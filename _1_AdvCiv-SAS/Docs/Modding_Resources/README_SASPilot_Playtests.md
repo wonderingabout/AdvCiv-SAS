@@ -14,6 +14,8 @@ What agents learned by playing through SASPilot: games played as a person would,
 [Ireland Continents replays, 2026-11-19](#ireland-continents-replays-2026-11-19)\
 &emsp;[Validation run, the agent alone](#validation-run-the-agent-alone)\
 [Late-game lessons, 2026-11-22](#late-game-lessons-2026-11-22)\
+[Space race lost unseen, 2026-11-28](#space-race-lost-unseen-2026-11-28)\
+&emsp;[Replay from turn 301](#replay-from-turn-301)\
 [Where to take it](#where-to-take-it)\
 &emsp;[Modern baseline, 2026-11-14](#modern-baseline-2026-11-14)\
 &emsp;[Turn-0 game, 2026-11-14](#turn-0-game-2026-11-14)
@@ -518,6 +520,43 @@ Charlemagne in the ASOKA turn-301 Huge Pangaea save, turns 302 to 307, at war wi
   - Counterweights: a civ refused as a vassal may capitulate to another power, which then defends it; and a vassal votes for its master in U.N. elections (`CvPlayerAI::AI_diploVote`), which matters when its votes would close the gap.
 - Before attacking from a stack, check the group's size and its path's turns: a unit moves its whole group, and the slowest unit sets the pace. Bomb a city's defenses to 0 first; Gunships win fights but cannot take the city.
 - Selling a tech to the one rival as strong as us was refused even for 355 gold, with the treasury positive again.
+
+## Space race lost unseen, 2026-11-28
+
+Charlemagne in the ASOKA turn-323 Huge Pangaea save, at war with Suryavarman and Moctezuma; played by Claude Code Opus 5.5 in the play role with fog on, to see which commands an agent reaches for after the advisor-tab commands were added. Each gap was fixed as it came up; the code comments at each fix say what failed first.
+
+| Turn | What failed or was missing | Now |
+| --- | --- | --- |
+| 323 | `units player=14` was refused in the play role, so the enemy units in sight could not be listed, and `units player=all` failed on `int("all")` | `units` may name another team or `all` under the play role, as its C++ writer shows only what the team sees; Codex's review then had rivals listed by the owner the map shows, without moves left, experience, level or group |
+| 323 | `group unit=` meant as a look split a Modern Tank out of a 41-unit stack: without `with=`, the unit left its group, and the client logged `group` as a read | a bare `group` lists the group, `leave=1` leaves, `with=` joins; both acting forms are logged as orders |
+| 323 | 56 orders failed as "unknown MissionTypes MISSION_SLEEP", a valid name: the agent's command file had CRLF lines, and the error hid the `\r` | the error shows the name with `repr` and lists the valid names |
+| 323 | two SASPilotConsole windows: the first client's console had stayed open two hours, its output paused by a text selection (QuickEdit) | a watchdog thread closes a console whose client has ended, whatever the console's state |
+| 324 | Suleiman won the Space Race one turn after peace with Suryavarman, with nothing in `turn`, `todo` or `victory` saying his ship flew: the launch message had come before the save, and the window's countdown shows only our own ship | `victory` lists each met team's launched ship and `todo` lists them as `spaceshipsLaunched`; the arrival in turns only for our own ship or without fog, as the announcement gives no delay (Codex's review) |
+| 325 | going back to the turn-301 save closed and relaunched Civ4, about a minute, as the guide advised for big late games (KI#1084); the user found it wasteful | `start --save` loads in the open client, in 5 s here, and relaunches only if that client dies during the load |
+
+- The lesson for play: a war 14 plots away took the whole turn's attention, while the game was being lost on the Victory screen. In a late game, read `victory` at the start of each turn, not only `todo`; `todo` now carries launched ships, but parts still being built show only in `victory`.
+- `trade with=14` showed `TRADE_PEACE_TREATY` with no denial, and `propose` signed it at once; because Wang Kon is our ally, Moctezuma's war ended with it.
+- Found on the way: `graph` without `kind=` fails, while the Info screen's graphs are `graph kind=history metric=score` (or power, industry and the others).
+
+### Replay from turn 301
+
+The user suggested replaying from the turn-301 save, to see the race coming and act on it. Suleiman had both engines and 4 of 5 casings; he launched at turn 306. Taking his capital would have ended it: `CvCity::kill` calls `CvTeam::resetVictoryProgress` when a capital falls, which clears the countdown and every part.
+
+| Turn | What failed or was missing | Now |
+| --- | --- | --- |
+| 303 | 16 of 17 cities starving and unhappy after lost luxury imports, and nothing said which would shrink first: `foodTurnsLeft` is -1 for a starving city | `city`, `cities` and `domestic` give `starvesInTurns` |
+| 303 | the city screen's production panel was missing: production per turn with modifiers, overflow, the draft and why a hurry is not possible (the user's list) | `city` gives `productionPerTurn`, `productionModifierPercent`, `overflowProduction`, `featureProduction`, `draft` and `hurry` (each kind's costs, whether a civic allows it and the anger turns) |
+| 302 | 91 units waited for orders, and a loop through them failed first on CRLF names, then on units that can fortify, which are not offered sleep | `SASPilotClient.py park` gives each idle group a standing order: Workers automated, others fortified, else asleep |
+| 308 | which of our cities the Stealth Bombers could strike Istanbul from: `unit` gave no range | `unit` gives `airRange`; it was 12, and our nearest city lay 13 plots away |
+| 309 | a 22-unit stack routed past Edirne, held by 27 Ottoman units in sight the turn before, lost 10 units to its counterattack; `path` had said nothing of them | `path` gives `hostilesNear`, the hostile units in sight beside each step |
+
+- What went wrong in play, for the next agent:
+  - The stack was moved next to Istanbul under open borders, then war was declared. `CvTeam::declareWar` ends every deal between the two teams before the war starts, so the open borders ended first and the stack was bounced out of Ottoman land, from (38,22) to (33,25): inherited BtS, and a rule players know. Wait in neutral land beside the target instead.
+  - The declaration itself takes `contact`, then the "something else" reply, then the war reply, then a held `BUTTONPOPUP_DECLAREWARMOVE` confirmation in `popups`; `leave` closed the screen before the confirmation had been answered, so the first try declared nothing.
+  - A group moves at its slowest unit: the Paratroopers' and Modern Infantry's single move held the stack to one plot a turn until they were split off with `group leave=1`.
+  - Building Libraries with research at 0% during a race against the clock was a poor choice (the user's remark); the cities that could not build Modern Tanks, which need a Factory, were the ones building them.
+  - Aachen, at 132 to 147 production a turn, lost its overflow twice, converted to gold at half value, on one-turn buildings; a city that strong wants larger items queued.
+- Stopped at turn 310 (`SASPILOT_SPACERACE_T310`) with 12 damaged units retreating to Aachen; whether Istanbul could still fall before turn 324 was not played out.
 
 ## Where to take it
 

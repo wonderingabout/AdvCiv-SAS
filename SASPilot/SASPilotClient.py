@@ -39,7 +39,8 @@ LOGS_DIR = MAILBOX_ROOT.parent / "Logs"
 # <!-- custom: The ui* commands that only read or redraw what is shown; uiopen, uipress and uiselect act as clicks do, and uiplot gives a mission with x and y. Before 2026-11-20 none was listed, so the log and SASPilotConsole called uistate or uihover orders. (Claude code Opus 5.5) -->
 READ_COMMANDS = frozenset(("pyerrors", "uifont", "uioptions", "uiopen", "uiscreens", "uiwidgets", "uitabs", "uiread", "uihover", "uiitems", "uistate", "uimain", "uirecord", "uibench", "uiprobe", "uiplot", "help", "ping", "advise", "role", "demographics", "trainable", "bonustrade", "tech", "graph", "deals", "scores", "player", "players", "units", "unit", "cities", "city", "plot", "plots", "grid", "fog", "path", "targets", "wartargets", "messages", "todo", "info", "routes", "group", "diplo", "trade", "techs", "odds", "sites", "builds", "look", "finance", "domestic", "military", "battles", "relations", "espionage", "spy", "turn", "popups", "civics", "sliders", "religion", "types", "pedia", "citizens", "greatpeople", "workers", "map", "scout", "resources", "reminders", "research", "hurry", "freetech"))
 # <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-ORDER_ARGS = {"fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
+# <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
+ORDER_ARGS = {"group": ("with", "leave"), "fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
@@ -741,6 +742,36 @@ def print_settings_check():
 		print("  'python LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on' sets the GlobalDefines ones; edit with Civ4 closed.", file=sys.stderr)
 
 
+def start_in_running(pid, save, args):
+	# <!-- custom: The client's role stays as it was locked at its launch, so a different --role, or one asked of a client locked to another, needs a new client: refused here rather than loading a save under a role the caller did not ask for. (Claude code Opus 5.5) -->
+	try:
+		role = call(pid, "role", {}, 60.0)
+	except PilotError as error:
+		raise PilotError("Civ4 %d is running but its SASPilot did not answer (%s); close it or pass --multiple" % (pid, error))
+	szRole = role.get("role") or "all"
+	# <!-- custom: Kept for start's fallback: a play client that dies during the load must not come back as a full-view client when the caller gave no --role or --fog (Codex's review, 2026-11-28); an unlocked play or assist role too, as a load in place would have kept it (Codex's third review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bReusedFog = bool(call(pid, "fog", {}, 60.0).get("fog"))
+	args.reused_role = szRole != "all" and szRole or None
+	args.reused_fog = bReusedFog
+	if args.role and role.get("locked") and args.role != szRole:
+		raise PilotError("Civ4 %d is locked to the %s role; close it to start with --role %s" % (pid, szRole, args.role))
+	# <!-- custom: Role and fog are the bridge's session state, which a load keeps, so they are set before the load and hold from the first reply on the new game; --fog is honored whatever the role, as with --role all it was skipped (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.role and not role.get("locked"):
+		reply = request(pid, "role", {"set": args.role, "lock": 1}, 60.0)
+		if not reply.get("ok"):
+			raise PilotError("could not set the role: %s" % reply.get("error"))
+	if args.fog:
+		reply = request(pid, "fog", {"on": 1}, 60.0)
+		if not reply.get("ok"):
+			raise PilotError("could not switch fog on: %s" % reply.get("error"))
+	state = load_game(pid, save, args.timeout)
+	state["reusedClient"] = pid
+	state["role"] = args.role or szRole
+	state["fog"] = call(pid, "fog", {}, 60.0).get("fog")
+	state["watch"] = ensure_watcher(pid, args.watch_slots, args.watch_slot)
+	return state
+
+
 def start(args):
 	print_settings_check()
 	# <!-- custom: desktop_windows finds running clients and launches Civ4 detached, and run_autoplay writes the per-run INI; imported here as only start needs them. (Claude code Opus 5.5) -->
@@ -771,6 +802,22 @@ def start(args):
 			settings["SyncRandSeed"] = "1"
 			settings["MapRandSeed"] = "1"
 	running = desktop_windows.civ4_processes()
+	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). A new resolution or --multiple still launches. (Claude code Opus 5.5) -->
+	# <!-- custom: Leaving a Huge late game in place has crashed Civ4 inside the EXE (KI#1084), the reason agents closed and relaunched instead; so if the client dies during the load, a fresh Civ4 loads the save as before, and the reply says what happened. See KI#1084. (Claude code Opus 5.5) -->
+	if save is not None and len(running) == 1 and not args.multiple and not args.resolution:
+		reused_pid = running[0][0]
+		try:
+			return start_in_running(reused_pid, save, args)
+		except PilotError as error:
+			if desktop_windows.process_alive(reused_pid):
+				raise
+			# <!-- custom: A client that died before its role and fog were read leaves no policy to carry over, so without an explicit one the relaunch is refused rather than started with full view (Codex's fourth review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if not hasattr(args, "reused_role") and not args.role and not args.fog:
+				raise PilotError("Civ4 %d ended before its role and fog could be read (%s); start again with --role and --fog as needed. See KI#1084." % (reused_pid, error))
+			print("SASPilot: Civ4 %d ended while loading in place (%s); launching a new client. See KI#1084." % (reused_pid, error), file=sys.stderr, flush=True)
+			args.role = args.role or getattr(args, "reused_role", None)
+			args.fog = args.fog or getattr(args, "reused_fog", False)
+			running = desktop_windows.civ4_processes()
 	if running and not args.multiple:
 		raise PilotError("Civ4 is already running (%s); close it or pass --multiple" % ", ".join(str(p) for p, _ in running))
 	remove_dead_mailboxes()
@@ -1198,6 +1245,32 @@ def leave_screens(pid, timeout, rounds=12):
 	return {"closed": closed, "open": "still open after %d screens" % rounds}
 
 
+def park_idle(pid, timeout):
+	# <!-- custom: Every idle group gets the standing order a person gives once and forgets: Workers and Work Boats automated, groups fortified where they can fortify, else asleep.
+	# At turn 302 of the ASOKA save (2026-11-28), 91 units waited for orders, and the agent's own loop through a command file failed on all 56 orders at first (CRLF names), then on 12 units that can fortify and so cannot sleep.
+	# One order per group, through 'mission' and 'command', so the command log keeps each one. (Claude code Opus 5.5) -->
+	todo = call(pid, "todo", {}, timeout)
+	done = {"automated": [], "fortified": [], "asleep": [], "left": []}
+	seen_groups = set()
+	for unit in todo.get("idleUnits", []):
+		if unit["group"] in seen_groups:
+			continue
+		seen_groups.add(unit["group"])
+		actions = call(pid, "unit", {"unit": unit["id"]}, timeout).get("actions", {})
+		if "AUTOMATE_BUILD" in actions.get("automations", []):
+			call(pid, "command", {"unit": unit["id"], "command": "COMMAND_AUTOMATE", "data1": "AUTOMATE_BUILD"}, timeout)
+			done["automated"].append(unit["id"])
+		elif "MISSION_FORTIFY" in actions.get("missions", []):
+			call(pid, "mission", {"unit": unit["id"], "mission": "MISSION_FORTIFY"}, timeout)
+			done["fortified"].append(unit["id"])
+		elif "MISSION_SLEEP" in actions.get("missions", []):
+			call(pid, "mission", {"unit": unit["id"], "mission": "MISSION_SLEEP"}, timeout)
+			done["asleep"].append(unit["id"])
+		else:
+			done["left"].append({"id": unit["id"], "type": unit["type"]})
+	return dict((key, len(value) if key != "left" else value) for key, value in done.items())
+
+
 def ask_price(pid, price_args, timeout):
 	# <!-- custom: Asking an AI's price took five shell steps each time: 'contact' with the items on the table, waiting for the screen, 'reply' with "What do you want for this?", reading the counter-offer and leaving; the chained one-liners broke as soon as an AI's own offer was already on screen (Water Wheel and Machinery at turns 168 and 169, 2026-11-13).
 	# 'price' does them in order and leaves the screen with nothing agreed, so a price can be compared across leaders before buying through 'contact' and 'reply'. (Claude code Opus 5.5) -->
@@ -1418,7 +1491,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -1458,6 +1531,8 @@ def main():
 				result = wait_for_turn(pid, args.timeout or 600.0)
 			elif args.command == "leave":
 				result = leave_screens(pid, args.timeout or 60.0)
+			elif args.command == "park":
+				result = park_idle(pid, args.timeout or 60.0)
 			elif args.command == "shot":
 				shot_args = {}
 				for item in args.arguments:

@@ -19,6 +19,8 @@ ROLES = {
 	# <!-- custom: The agent's notes, its reasons, were bright white at first and hardly stood out from the plain text; the user found them the most useful lines for a watcher and asked for a color (2026-11-14), so bold orchid (256-color 213), unlike the other roles. (Claude code Opus 5.5) -->
 	"note": ("\x1b[1;38;5;213m", "#ff87ff"),
 	"code": ("\x1b[38;5;120m", "#87ff87"),
+	# <!-- custom: The game's news, what changed since the last reply, shared the notes' orchid, so news from the game and the agent's own reasons looked alike; the user asked for another color (2026-11-28), so orange (256-color 208), free among the roles. (Claude code Opus 5.5) -->
+	"news": ("\x1b[38;5;208m", "#ff8700"),
 }
 RESET = "\x1b[0m"
 # <!-- custom: The console's own text color, which plain text keeps, and its background, for to_html. (Claude code Opus 5.5) -->

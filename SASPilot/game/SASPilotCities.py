@@ -29,6 +29,23 @@ def _foodProduction(city):
 	return result
 
 
+def _hurryOptions(city):
+	# <!-- custom: Each hurry kind as the city screen's buttons show it, shared by 'city' and 'hurry'.
+	# canHurry alone said false with no reason; civicAllows tells a civic that does not allow it (Slavery, Universal Suffrage) from a city that cannot use it now, such as an empty queue or a population cap.
+	# The costs only for an order that can be hurried: with an empty queue or a process, a population rush compared no production against a MAX_INT target, which trips a Debug DLL assertion (Codex's review, 2026-11-28), so they are null then; 'hurry' had asked for them regardless. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	player = gc.getPlayer(city.getOwner())
+	bHurryable = city.getOrderQueueLength() > 0 and not city.isProductionProcess()
+	options = []
+	for i in range(gc.getNumHurryInfos()):
+		row = {"hurry": gc.getHurryInfo(i).getType(), "civicAllows": bool(player.canHurry(i)), "can": bool(city.canHurry(i, False)), "goldCost": None, "populationCost": None, "production": None}
+		if bHurryable:
+			row["goldCost"] = city.hurryGold(i)
+			row["populationCost"] = city.hurryPopulation(i)
+			row["production"] = city.hurryProduction(i)
+		options.append(row)
+	return options
+
+
 def _cityFull(city):
 	result = saspilot._cityBrief(city)
 	iOwner = city.getOwner()
@@ -41,6 +58,15 @@ def _cityFull(city):
 	result["productionNeeded"] = None
 	if city.getOrderQueueLength() > 0:
 		result["productionNeeded"] = city.getProductionNeeded()
+	# <!-- custom: The city screen's production bar and its buttons, which the user listed at turn 303 of the ASOKA save (2026-11-28) as what an agent still lacked: the hammers each turn adds with the city's modifiers (yieldRate has only the raw hammers), the overflow carried in and a chop's stored production, and the draft and hurry details beyond 'hurry's costs. (Claude code Opus 5.5) -->
+	player = gc.getPlayer(iOwner)
+	result["productionPerTurn"] = city.getCurrentProductionDifference(False, False)
+	result["productionModifierPercent"] = city.getProductionModifier()
+	result["overflowProduction"] = city.getOverflowProduction()
+	result["featureProduction"] = city.getFeatureProduction()
+	iConscript = city.getConscriptUnit()
+	result["draft"] = {"can": bool(city.canConscript()), "unit": saspilot._typeOrNone(gc.getUnitInfo, iConscript), "populationCost": city.getConscriptPopulation(), "minPopulation": city.conscriptMinCityPopulation(), "angerTurnsLeft": city.getConscriptAngerTimer(), "angerTurnsPerDraft": city.flatConscriptAngerLength(), "draftedThisTurn": player.getConscriptCount(), "draftsPerTurn": player.getMaxConscript()}
+	result["hurry"] ={"angerTurnsLeft": city.getHurryAngerTimer(), "angerTurnsPerHurry": city.flatHurryAngerLength(), "options": _hurryOptions(city)}
 	result["yieldRate"] = saspilot._yields(city.getYieldRate)
 	result["commerceRate"] = [city.getCommerceRate(CommerceTypes(i)) for i in range(CommerceTypes.NUM_COMMERCE_TYPES)]
 	result["culture"] = city.getCulture(iOwner)
@@ -284,7 +310,7 @@ def cmd_hurry(args):
 	# <!-- custom: 'hurry city=Gondar' without a type raised a bare KeyError while looking for a way to rush a Trireme (2026-11-13, turn 154); like 'freetech' and 'research', it now lists the choices instead. (Claude code Opus 5.5) -->
 	if args.get("hurry") is None:
 		# <!-- custom: maxHurryPopulation, the most citizens a whip may take (half the city in CvCity::maxHurryPopulation): in the scouting trial (2026-11-14) a size-3 Constantinople read can=false for a 2-citizen whip with no reason given, and the DLL's canHurry showed the cap. (Claude code Opus 5.5) -->
-		result = {"city": city.getName(), "gold": gc.getPlayer(city.getOwner()).getGold(), "population": city.getPopulation(), "maxHurryPopulation": city.maxHurryPopulation(), "hurries": [{"hurry": gc.getHurryInfo(i).getType(), "can": bool(city.canHurry(i, False)), "goldCost": city.hurryGold(i), "populationCost": city.hurryPopulation(i)} for i in range(gc.getNumHurryInfos())]}
+		result = {"city": city.getName(), "gold": gc.getPlayer(city.getOwner()).getGold(), "population": city.getPopulation(), "maxHurryPopulation": city.maxHurryPopulation(), "hurries": _hurryOptions(city)}
 		# <!-- custom: What a whip trades: at turn 38 of the 2026-11-19 validation run 1 citizen (a 24-food bar to regrow) saved about 3 turns of a food-production Settler, which the user called a last resort at that stage.
 		# Hammers it would add and turns saved, against the food bar a citizen costs. (Claude code Opus 5.5) -->
 		if city.getOrderQueueLength() > 0:

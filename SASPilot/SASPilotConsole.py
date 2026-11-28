@@ -132,6 +132,37 @@ class TextLogTee:
 		return getattr(self.stream, name)
 
 
+# <!-- custom: The console's text log once it is open, for the watchdog, which starts before it (see start_client_watchdog). (Claude code Opus 5.5) -->
+_WATCHDOG_LOG = [None]
+
+
+def start_client_watchdog(pid, instance):
+	# <!-- custom: On 2026-11-28 a console stayed open 2 hours after its Civ4 (34728) had closed, beside the new client's console, so the user saw two: its title read "Sélection SASPilotConsole", as a click had selected text, and Windows' QuickEdit pauses a console's output while text is selected, so the main loop's "the watcher stops" print blocked (no CPU, its thread waiting) and the exit after it never came.
+	# This thread checks every 5 s and ends the process without writing to the console, so a paused console still closes with its client; its reason goes to the text log only.
+	# Selecting text stays possible, to copy a row.
+	# It starts before the console's first write, as an early print could stall on a selection too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	import threading
+
+	def watch():
+		while True:
+			time.sleep(5.0)
+			if instance is None or process_instance(pid) != instance:
+				# <!-- custom: Give the main loop's own message a moment to print first while the console is not paused. (Claude code Opus 5.5) -->
+				time.sleep(12.0)
+				text_log = _WATCHDOG_LOG[0]
+				if text_log is not None:
+					try:
+						text_log.write("=== %s Civ4 process %d has ended; the watcher stops (watchdog) ===\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), pid))
+						text_log.flush()
+					except (OSError, ValueError):
+						pass
+				os._exit(0)
+
+	thread = threading.Thread(target=watch, name="client-watchdog")
+	thread.daemon = True
+	thread.start()
+
+
 def emit(text):
 	# <!-- custom: A line for the console, or for the page when --html collects them. (Claude code Opus 5.5) -->
 	if "html" in _style:
@@ -218,7 +249,8 @@ def format_record(record, width, pretty=False, max_lines=40, inline_width=140):
 		# <!-- custom: Imported here, as the settings check below does, so the console starts without the client; the wording is shared with the client's stderr line. (Claude code Opus 5.5) -->
 		import SASPilotClient as saspilot
 		# <!-- custom: Numbered like notes and errors, "news #00004 (op1)", so a piece of news can be pointed at (the user, 2026-11-28); it was "since the last reply:", unnumbered. (Claude code Opus 5.5) -->
-		lines.append(paint("    news %s: %s" % (_count(record, "news"), saspilot.news_text(record["news"])), "note"))
+		# <!-- custom: In orange since 2026-11-28, apart from the notes' orchid, as news is the game's and notes are the agent's (the user's remark). (Claude code Opus 5.5) -->
+		lines.append(paint("    news %s: %s" % (_count(record, "news"), saspilot.news_text(record["news"])), "news"))
 	if record.get("newsError"):
 		lines.append(paint("    news failed: " + record["newsError"], "error"))
 	if not record.get("ok"):
@@ -426,6 +458,8 @@ def main():
 	# <!-- custom: The console window and the game window's size at its last layout, for follow; None when nothing was arranged, so nothing follows. (Claude code Opus 5.5) -->
 	follow_hwnd = None
 	follow_size = None
+	if args.pid and not args.once and not args.html:
+		start_client_watchdog(args.pid, process_instance(args.pid))
 	if args.arrange_self:
 		try:
 			# <!-- custom: The console is resolved before Civ4 is moved, so a console that cannot be placed leaves Civ4 where it was (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
@@ -464,6 +498,7 @@ def main():
 	# <!-- custom: A console that follows a log keeps what it prints in SASPilotConsole_<start>_<pid>.log beside it, colours stripped, so its own notices, its settings warnings and a traceback printed before it ends are kept too, none of which the command log holds (the user's question, 2026-11-28).
 	# The file is appended to, one per client; --once and --html, one-off reads, write none.
 	# A reopened console, which prints the session from its start, marks itself in the log and leaves it until its replay ends, as those rows are there already: rewriting the file, as first done, erased the console-only lines the log is kept for (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	text_log = None
 	if not args.once and not args.html and path.name.startswith("SASPilot_"):
 		try:
 			text_log_path = path.with_name("SASPilotConsole_" + path.stem[len("SASPilot_"):] + ".log")
@@ -472,6 +507,7 @@ def main():
 			if bReplaying:
 				text_log.write("=== %s console %d reopened; the rows it prints again from the start are not repeated here ===\n" % (time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), os.getpid()))
 				text_log.flush()
+			_WATCHDOG_LOG[0] = text_log
 			sys.stdout = TextLogTee(sys.stdout, text_log, bReplaying)
 			sys.stderr = TextLogTee(sys.stderr, text_log, bReplaying)
 		except OSError as error:

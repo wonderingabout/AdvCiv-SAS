@@ -638,7 +638,9 @@ def _enum(enumClass, szName):
 		return szName
 	value = getattr(enumClass, szName, None)
 	if value is None:
-		raise ValueError("unknown %s %s" % (enumClass.__name__, szName))
+		# <!-- custom: At turn 323 of the ASOKA save (2026-11-28) 56 orders failed as "unknown MissionTypes MISSION_SLEEP", a valid name: the agent's command file had CRLF lines, so each name ended in an unseen \r. repr shows such a character, and the valid names follow, as a wrong guess needs them too. (Claude code Opus 5.5) -->
+		names = sorted([name for name in dir(enumClass) if name.isupper() and not name.startswith("NUM_") and not name.startswith("NO_")])
+		raise ValueError("unknown %s %r; it takes %s" % (enumClass.__name__.split(".")[-1], szName, ", ".join(names)))
 	return value
 
 
@@ -705,9 +707,17 @@ def _unit(args):
 	if not args.has_key("unit"):
 		raise ValueError("this command needs unit=<id>; 'units' lists ours")
 	unit = player.getUnit(int(args["unit"]))
-	if unit is None or unit.isNone():
+	# <!-- custom: Under fog, another team's unit the team does not see as that player's, masked (a Privateer flying as a Barbarian) or out of sight, is refused here as a unit the player does not have, from this one line: a refusal raised elsewhere sent a different traceback, which still told a masked unit from a missing one (Codex's fourth review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if unit is None or unit.isNone() or _hiddenUnderFog(args, unit):
 		raise ValueError("player %d has no unit %s" % (player.getID(), args["unit"]))
 	return unit
+
+
+def _hiddenUnderFog(args, unit):
+	iTeam = _fogTeam(args)
+	if iTeam < 0 or unit.getTeam() == iTeam:
+		return False
+	return _fogOwner(unit, iTeam) is None
 
 
 def _city(args):
@@ -738,17 +748,32 @@ def _yields(getter):
 
 # <!-- custom: Views (Claude code Opus 5.5) -->
 
+def _fogOwner(unit, iFogTeam):
+	# <!-- custom: The owner iFogTeam sees for a rival unit, through the C++ 'units' writer (getSASFogVisualOwner), so a Privateer stays a Barbarian even in Debug Mode, where CyUnit.getVisualOwner gives the real owner (Codex's review, 2026-11-28).
+	# The writer is asked for the real owner's units, which it lists by the owner the team sees: the unit is there only when it is not masked. Matching across all players picked the first of two units sharing an ID, plot and type, as IDs are per player, and 'unit player=<real owner>' answering at all confirmed a masked unit's owner (Codex's third review).
+	# None for a unit not listed, masked or out of sight, which _unit refuses as one the player does not have. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	szType = gc.getUnitInfo(unit.getUnitType()).getType()
+	for other in fromJson(_pilotGame("getSASPilotPathJson").getSASPilotUnitsJson(unit.getOwner(), iFogTeam)):
+		if other["id"] == unit.getID() and other["x"] == unit.getX() and other["y"] == unit.getY() and other["type"] == szType:
+			return other["owner"]
+	return None
+
+
 def _unitBrief(unit, iFogTeam=None):
 	# <!-- custom: The 'units' list and the units inside plots come from appendSASPilotUnitJson in CvGameInterface.cpp instead; keep the two writers' fields the same. (Claude code Opus 5.5) -->
 	# <!-- custom: experience, level and the unit's own name added as in the C++ writer (2026-11-14). (Claude code Opus 5.5) -->
-	result = {"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "x": unit.getX(), "y": unit.getY(), "owner": unit.getOwner(), "movesLeft": unit.movesLeft(), "damage": unit.getDamage(), "group": unit.getGroupID(), "experience": unit.getExperience(), "level": unit.getLevel()}
+	if iFogTeam is None:
+		iFogTeam = _fogTeam({})
+	# <!-- custom: Under fog, a rival's owner as the viewing team sees it and no moves left, experience, level or group, as in the C++ writer (Codex's review, 2026-11-28); the owner comes from that writer (_fogOwner), as CyUnit.getVisualOwner gives the real owner in Debug Mode. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iFogTeam >= 0 and unit.getTeam() != iFogTeam:
+		result = {"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "x": unit.getX(), "y": unit.getY(), "owner": _fogOwner(unit, iFogTeam), "damage": unit.getDamage()}
+	else:
+		result = {"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "x": unit.getX(), "y": unit.getY(), "owner": unit.getOwner(), "movesLeft": unit.movesLeft(), "damage": unit.getDamage(), "group": unit.getGroupID(), "experience": unit.getExperience(), "level": unit.getLevel()}
 	if unit.getNameNoDesc():
 		result["name"] = unit.getNameNoDesc()
 	# <!-- custom: The unit's state as in the C++ writer (2026-11-15): for every unit in the full view, and for our own units under fog, as the game shows rivals' states nowhere.
 	# iFogTeam is the request's (_fogTeam(args)); the first version read the session switch alone, so 'fog=1' on one request still gave a rival's orders, which the C++ writer omits (Codex's review).
 	# Callers without a request leave it None for the session switch. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	if iFogTeam is None:
-		iFogTeam = _fogTeam({})
 	group = unit.getGroup()
 	if iFogTeam < 0 or unit.getTeam() == iFogTeam:
 		result["activity"] = _enumName(ActivityTypes, group.getActivityType())
@@ -808,6 +833,9 @@ def _unitFull(unit, iFogTeam=None):
 	result["name"] = unit.getName()
 	result["strength"] = unit.baseCombatStr()
 	result["baseMoves"] = unit.baseMoves()
+	# <!-- custom: An air unit's range, as its hover shows it: planning strikes on Istanbul at turn 308 of the ASOKA save (2026-11-28) needed to know which of our cities the Stealth Bombers could reach it from, and 'unit' gave no range. (Claude code Opus 5.5) -->
+	if unit.airRange() > 0:
+		result["airRange"] = unit.airRange()
 	# <!-- custom: Whether the unit may enter peaks, as SAS's Scout may; SASPilotScout.py then keeps peaks as look-outs (2026-11-19). (Claude code Opus 5.5) -->
 	result["canMoveImpassable"] = unit.canMoveImpassable()
 	result["level"] = unit.getLevel()
@@ -848,9 +876,18 @@ def _orderData(order):
 	return "ORDER_%d" % int(eOrder)
 
 
+def _starvesInTurns(city):
+	# <!-- custom: Turns until a starving city loses a citizen, None when it is not starving or cannot shrink: foodTurnsLeft is -1 then, so at turn 303 of the ASOKA save (2026-11-28), with 16 cities starving after lost luxury imports, nothing said which would shrink first (the user asked about the food reserve).
+	# CvCity::doGrowth shrinks the city once its stored food goes below 0, so 3 stored at -3 a turn lasts one turn and shrinks on the second. (Claude code Opus 5.5) -->
+	iDiff = city.foodDifference(True)
+	if iDiff >= 0 or city.getPopulation() <= 1:
+		return None
+	return city.getFood() // -iDiff + 1
+
+
 def _cityBrief(city):
 	queue = [_orderData(city.getOrderFromQueue(i)) for i in range(city.getOrderQueueLength())]
-	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "population": city.getPopulation(), "queue": queue, "productionTurnsLeft": city.getProductionTurnsLeft(), "foodTurnsLeft": city.getFoodTurnsLeft()}
+	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "population": city.getPopulation(), "queue": queue, "productionTurnsLeft": city.getProductionTurnsLeft(), "foodTurnsLeft": city.getFoodTurnsLeft(), "starvesInTurns": _starvesInTurns(city)}
 
 
 def _plotFull(plot):
@@ -1160,6 +1197,10 @@ def _commandRole(name, args):
 	return _COMMAND_ROLES.get(name, "play")
 
 
+# <!-- custom: Reads whose other-team results are already limited to what the active team sees, so the play role lets player= name another team for them. (Claude code Opus 5.5) -->
+_FOG_FILTERED_PLAYER_READS = ("units",)
+
+
 def _checkRole(name, args):
 	# <!-- custom: Under a play role, also refuse player= naming another team, which would give orders or reads for a rival, and fog=0 on a single request. Batch and profile check each command they run. (Claude code Opus 5.5) -->
 	szRole = _state.get("role")
@@ -1175,6 +1216,13 @@ def _checkRole(name, args):
 		raise ValueError("'%s' has the %s role, which the session's %s role does not allow; %s" % (name, szNeeds, szRole, szHow))
 	# <!-- custom: sas-ci-string-compare-exemption: The mailbox uses stable role keys. (GPT-6.2-Sol) -->
 	if szRole != "all" and args.get("player") is not None:
+		# <!-- custom: 'units' filters other teams' units by fog in C++ (getSASPilotUnitsJson), as the map shows them, and the play role keeps fog on, so it may name another team or all. Playing the turn-323 border war (2026-11-28), 'units player=14' was refused, leaving no way to list the enemy units in sight, and 'units player=all' failed on int("all"). (Claude code Opus 5.5) -->
+		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+		if name in _FOG_FILTERED_PLAYER_READS:
+			# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts player=all, as 'units' documents. (Claude code Opus 5.5) -->
+			if args["player"] != "all":
+				_checkedPlayerId(args["player"])
+			return
 		# <!-- custom: Through _checkedPlayerId, as player=-2 reached gc.getPlayer unchecked here, an out-of-bounds read in a Release DLL (Codex's review, P1). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		iPlayer = _checkedPlayerId(args["player"])
 		if gc.getPlayer(iPlayer).getTeam() != gc.getPlayer(_activePlayerId()).getTeam():
@@ -1284,6 +1332,10 @@ def cmd_todo(args):
 			result["freeTechOwed"] = displayed[0]["data1"]
 	# <!-- custom: One flag for a turn loop: at turn 65 of the islands replay (2026-11-15) Pericles opened first contact, and a loop that stopped only for idle cities, units, popups and research ended the turn against the open diplomacy screen six times.
 	# True while anything here waits on the player. (Claude code Opus 5.5) -->
+	# <!-- custom: A launched spaceship of a team we have met, which ends the game on arrival; listed each turn as it waits on no order but on a decision (see _launchedSpaceships). (Claude code Opus 5.5) -->
+	launched = _launchedSpaceships(args, player.getTeam())
+	if launched:
+		result["spaceshipsLaunched"] = launched
 	result["blocking"] = bool(result["idleCities"] or result["idleUnits"] or result["needsResearch"] or result.get("heldPopups") or result.get("diplomacy") or result.get("freeTechOwed"))
 	return result
 
@@ -2437,7 +2489,7 @@ def cmd_settings(args):
 	return result
 
 
-_HELP["victory"] = "The Victory screen's Victories tab, per victory still valid: Time (turns left, our score and the best met team's), Conquest (rivals left, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the best met team's seen cities), Space Race (each part needed, ours and the best met team's). The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources are in 'world'. args: player."
+_HELP["victory"] = "The Victory screen's Victories tab, per victory still valid: Time (turns left, our score and the best met team's), Conquest (rivals left, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the best met team's seen cities), Space Race (each part needed, ours and the best met team's, and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched). The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources are in 'world'. args: player."
 
 
 def _victoryValue(loopTeam, szKind, iArg):
@@ -2476,6 +2528,29 @@ def _victoryBestMet(iTeam, szKind, iArg=-1):
 
 def _victoryCultureCities(screenObject, iTeam, victory):
 	return [{"city": c[1].getName(), "culture": c[0], "turnsLeft": c[2]} for c in screenObject.getListCultureCities(iTeam, victory)]
+
+
+def _launchedSpaceships(args, iTeam, iOnlyVictory=-1):
+	# <!-- custom: Playing the ASOKA save from turn 323 (2026-11-28), Suleiman won the Space Race the next turn with nothing in 'turn', 'todo' or 'victory' saying his ship was on its way: the game tells every civ once, "Suleiman has launched a spaceship!", a message gone a turn later, and the window's countdown (the HUD and the Victory screen) shows only our own team's ship.
+	# So each team we have met whose ship flies: the launch is announced to all.
+	# Its arrival in turns only for our own ship or without fog, as the announcement gives no delay and the Victory screen's best-per-part rows need not be the launching team's build (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	team = gc.getTeam(iTeam)
+	iFogTeam = _fogTeam(args)
+	rows = []
+	for iVictory in range(gc.getNumVictoryInfos()):
+		if iOnlyVictory >= 0 and iVictory != iOnlyVictory:
+			continue
+		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
+			loopTeam = gc.getTeam(iLoopTeam)
+			if not loopTeam.isAlive() or (iLoopTeam != iTeam and not team.isHasMet(iLoopTeam)):
+				continue
+			iCountdown = loopTeam.getVictoryCountdown(iVictory)
+			if iCountdown >= 0:
+				row = {"team": loopTeam.getName(), "teamId": iLoopTeam, "ours": iLoopTeam == iTeam, "victory": gc.getVictoryInfo(iVictory).getType()}
+				if iFogTeam < 0 or iLoopTeam == iFogTeam:
+					row["arrivesInTurns"] = iCountdown
+				rows.append(row)
+	return rows
 
 
 def cmd_victory(args):
@@ -2564,6 +2639,7 @@ def cmd_victory(args):
 				parts.append({"project": info.getType(), "needed": info.getVictoryThreshold(iVictory), "minimum": info.getVictoryMinThreshold(iVictory), "ours": team.getProjectCount(iProject), "bestMet": _victoryBestMet(iTeam, "project", iProject)})
 		if parts:
 			row["spaceParts"] = parts
+			row["launched"] = _launchedSpaceships(args, iTeam, iVictory)
 		buildings = []
 		for iClass in range(gc.getNumBuildingClassInfos()):
 			if gc.getBuildingClassInfo(iClass).getVictoryThreshold(iVictory) > 0:
@@ -4365,6 +4441,10 @@ def _followOrder(name, args):
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 		if name == "hurry" and args.get("hurry") is None:
 			return
+		# <!-- custom: Bare 'group' only lists the group since 2026-11-28, so like 'hurry' it follows only in its acting forms. (Claude code Opus 5.5) -->
+		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+		if name == "group" and args.get("with") is None and not args.get("leave"):
+			return
 		if name in FOLLOW_UNIT_ORDERS and args.get("unit") is not None:
 			unit = _unit(args)
 			if unit.getOwner() == gc.getGame().getActivePlayer():
@@ -4498,7 +4578,7 @@ def cmd_finance(args):
 	return result
 
 
-_HELP["domestic"] = "The Domestic Advisor's Overview 1, from the table's own code: one row per city with population, religions and holy cities, happiness and health margins (negative is a problem), food surplus, production, commerce by type, culture and Great People turns to the next, Great People rate, trade route commerce, maintenance with inflation as the table shows it, what it builds and in how many turns (productionTurns), defense, garrison and revolt chance (per mille); plus food stored, growth threshold, war weariness, turn founded, culture and its next level, Great People progress, coastal and the queue's first order. With page=2, 3 or 4 instead, the tab's Overview 2 (food, production and stores, happiness and health with their parts, yield, commerce and trade route modifiers), 3 (culture and its threshold, rate and turns, Great People progress, threshold, base and full rate, modifier, turns and settled count, and the maintenance, war weariness, hurry anger, unhealthy population, military, space, air, nuke and espionage defense modifiers) or 4 (founding year, real population, corporation headquarters and active corporations, free experience, specialists by type, angry citizens, coordinates) per city, from the tab's own code. args: page, player."
+_HELP["domestic"] = "The Domestic Advisor's Overview 1, from the table's own code: one row per city with population, religions and holy cities, happiness and health margins (negative is a problem), food surplus, production, commerce by type, culture and Great People turns to the next, Great People rate, trade route commerce, maintenance with inflation as the table shows it, what it builds and in how many turns (productionTurns), defense, garrison and revolt chance (per mille); plus food stored, growth threshold, war weariness, turn founded, culture and its next level, Great People progress, coastal and the queue's first order, as page=1 gives too. With page=2, 3 or 4 instead, the tab's Overview 2 (food, production and stores, happiness and health with their parts, yield, commerce and trade route modifiers), 3 (culture and its threshold, rate and turns, Great People progress, threshold, base and full rate, modifier, turns and settled count, and the maintenance, war weariness, hurry anger, unhealthy population, military, space, air, nuke and espionage defense modifiers) or 4 (founding year, real population, corporation headquarters and active corporations, free experience, specialists by type, angry citizens, coordinates) per city, from the tab's own code. args: page, player."
 
 
 def _domesticPage(player, iPage):
@@ -4529,11 +4609,12 @@ def _domesticPage(player, iPage):
 def cmd_domestic(args):
 	# <!-- custom: Under fog, another team's cities are refused, as the advisor shows only the viewing team's: player= reached the collectors unchecked (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	_requireOwnTeamUnderFog(args, _player(args), "city details")
-	if args.get("page") is not None:
+	# <!-- custom: page=1 is Overview 1, the bare form; it was refused, as only pages 2 to 4 had been added, though the tab map's four pages invite page=1 too (the user's remark, 2026-11-28). (Claude code Opus 5.5) -->
+	if args.get("page") is not None and int(args["page"]) != 1:
 		# <!-- custom: Overview 1 is the command's own selection, as before; pages 2 to 4 have no command fields of their own, so they are the tab's rows. (Claude code Opus 5.5) -->
 		iPage = int(args["page"])
 		if iPage not in (2, 3, 4):
-			raise ValueError("page %d: the Domestic Advisor's Overview 2, 3 or 4; without page, the overview this command gives" % iPage)
+			raise ValueError("page %d: the Domestic Advisor's Overview 1 to 4; without page, Overview 1" % iPage)
 		return _domesticPage(_player(args), iPage)
 	# <!-- custom: The Domestic Advisor shows every city's state at a glance, while 'cities' gave only population and queue and 'city' one city at a time, so judging fifteen cities took fifteen requests (visual pass, 2026-11-14). (Claude code Opus 5.5) -->
 	# <!-- custom: Since 2026-11-28 each row is Overview 1's own, from CvDomesticAdvisor.collectOverview1Row, which the table draws from too (the user, after pages 2 to 4 got theirs): this command had computed its own fields and drifted from the table, its maintenance before inflation (the table and the main interface add it, advc.004), its turns and culture from other getters.
@@ -4560,6 +4641,7 @@ def cmd_domestic(args):
 		# <!-- custom: Coastal, as the Domestic Advisor's columns mark it (isCoastal with the game's MIN_WATER_SIZE_FOR_OCEAN), with an empire summary below: the user asked at turn 156 of the turn-0 game (2026-11-14) how many coastal cities we have, since a Harbor or Lighthouse pays per coastal city, and which cities need health or happiness, as the advisor's overview shows at a glance. (Claude code Opus 5.5) -->
 		row["coastal"] = bool(city.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN()))
 		row["foodStored"] = city.getFood()
+		row["starvesInTurns"] = _starvesInTurns(city)
 		row["growthThreshold"] = city.growthThreshold()
 		row["warWearinessPercent"] = city.getWarWearinessModifier()
 		row["foundedTurn"] = city.getGameTurnFounded()

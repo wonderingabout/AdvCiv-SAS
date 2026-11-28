@@ -678,12 +678,13 @@ _HELP["uitabs"] = "The footer tabs of an open advisor (Domestic, Military, Forei
 
 
 # <!-- custom: The command that gives each tab's facts without the screen, keyed by CvScreenEnums.ADVISOR_TABS' advisor and tab keys; None where no command does yet, with what covers part of it.
+# The note gives the arguments the tab needs, as a bare 'graph' failed for the Info screen's graphs, which are 'graph kind=history' (2026-11-28 playtest); the command itself stays a bare name, which advisor_tab_registry.py checks.
 # From the 2026-11-22 audit, which opened every tab by name and compared it with the commands: the gaps show in 'uitabs all=1' itself, and a tab added to the registry without an entry here shows as "unmapped". (Claude code Opus 5.5) -->
 _TAB_COMMANDS = {
-	"domestic/OVERVIEW1": ("domestic", None),
-	"domestic/OVERVIEW2": ("domestic", None),
-	"domestic/OVERVIEW3": ("domestic", None),
-	"domestic/OVERVIEW4": ("domestic", None),
+	"domestic/OVERVIEW1": ("domestic", "page=1, or none"),
+	"domestic/OVERVIEW2": ("domestic", "page=2"),
+	"domestic/OVERVIEW3": ("domestic", "page=3"),
+	"domestic/OVERVIEW4": ("domestic", "page=4"),
 	"domestic/FINANCE": ("finance", None),
 	"policy/CIVICS": ("civics", None),
 	"policy/RELIGIONS": ("religion", None),
@@ -705,7 +706,7 @@ _TAB_COMMANDS = {
 	"world/TERRITORY": ("territory", None),
 	"world/ENVIRONMENT": ("environment", None),
 	"world/CHANGES": (None, "Advanced Start and WorldBuilder changes"),
-	"info/GRAPH": ("graph", None),
+	"info/GRAPH": ("graph", "kind=history; metric= picks the graph, score by default"),
 	"info/SCORE": ("scores", None),
 	"info/TIMELINE": ("timeline", None),
 	"info/DEMOGRAPHICS": ("demographics", None),

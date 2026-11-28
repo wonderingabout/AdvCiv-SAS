@@ -184,7 +184,34 @@ def cmd_path(args):
 	# Name what blocks it, as the window shows the terrain. See KI#1076.2. (Claude code Opus 5.5) -->
 	if text.replace(" ", "") == '{"found":false}':
 		return _pathBlocked(unit, plot, iTeam)
-	return saspilot.RawJson(text)
+	# <!-- custom: hostilesNear: for each step beside hostile units in sight, their count and types, as a player sees enemy stacks along the route drawn on the map.
+	# At turn 309 of the ASOKA save (2026-11-28), a 22-unit stack routed past Edirne, held by 27 Ottoman units, lost 10 units to its counterattack, and the path had said nothing of it.
+	# Only units the team sees, at war or Barbarian.
+	# The units come from the C++ 'units' list for the seeing team, which applies sight, invisibility and the owner that team sees, so a Privateer counts as the Barbarian it flies as, not by war with its hidden owner (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	reply = saspilot.fromJson(text)
+	team = gc.getTeam(gc.getPlayer(unit.getOwner()).getTeam())
+	iSeer = (iTeam >= 0 and [iTeam] or [unit.getTeam()])[0]
+	seen = {}
+	for other in saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotUnitsJson(-1, iSeer)):
+		owner = gc.getPlayer(other["owner"])
+		if owner.isBarbarian() or team.isAtWar(owner.getTeam()):
+			seen.setdefault((other["x"], other["y"]), []).append(other["type"])
+	near = []
+	for step in reply.get("steps", []):
+		types = {}
+		for dx in (-1, 0, 1):
+			for dy in (-1, 0, 1):
+				# <!-- custom: Through the map, which wraps a neighbour across a wrapping map's edge: x=-1 missed a hostile at the last column (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				adj = CyMap().plot(step["x"] + dx, step["y"] + dy)
+				if adj.isNone():
+					continue
+				for szType in seen.get((adj.getX(), adj.getY()), []):
+					types[szType] = types.get(szType, 0) + 1
+		if types:
+			near.append({"x": step["x"], "y": step["y"], "count": sum(types.values()), "types": types})
+	if near:
+		reply["hostilesNear"] = near
+	return reply
 
 
 def _pathBlocked(unit, target, iTeam):
@@ -396,20 +423,27 @@ def _checkMissionData(eMission, iData1, iData2, bQueued):
 		raise ValueError("%s cannot be queued behind other missions by SASPilot; give it when the queue is empty" % szMission)
 
 
-_HELP["group"] = "Group units on one plot as selecting them together does, so they move and take missions as one: with=<unit> joins 'unit' to that unit's group; without it, 'unit' leaves its group. Then order the group through any of its units. args: unit, with, player."
+_HELP["group"] = "A unit's group, the units that move and take missions as one; with=<unit> joins 'unit' to that unit's group, as selecting them together does (both on one plot), and leave=1 takes 'unit' out of its group. Then order the group through any of its units. args: unit, with, leave, player."
 
 
 def cmd_group(args):
 	# <!-- custom: At turn 91 of the fog-on playthrough (2026-11-13) a Settler had to go where Barbarian Archers had pillaged, and SASPilot could not escort it: Python has no joinGroup.
 	# See joinSASPilotGroup in CvGameInterface.cpp. (Claude code Opus 5.5) -->
 	unit = saspilot._unit(args)
-	iHead = -1
-	if args.get("with") is not None:
-		iHead = saspilot._unit({"unit": args["with"], "player": args.get("player")}).getID()
-	text = saspilot._pilotGame("joinSASPilotGroup").joinSASPilotGroup(unit.getOwner(), unit.getID(), iHead)
-	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
-	if text == "null":
-		raise ValueError("unit %d cannot join unit %s's group: both must be the player's, on one plot and of one domain" % (unit.getID(), args.get("with")))
+	# <!-- custom: Without with= the unit left its group, so 'group unit=' meant as a look split a Modern Tank out of a 41-unit stack at turn 323 of the ASOKA save (2026-11-28); leaving now takes leave=1, and the bare form lists the group. (Claude code Opus 5.5) -->
+	if args.get("with") is not None and args.get("leave"):
+		raise ValueError("group takes with= to join or leave=1 to leave, not both")
+	if args.get("with") is not None or args.get("leave"):
+		saspilot._requireOwnTeamUnderFog(args, gc.getPlayer(unit.getOwner()), "group orders")
+		iHead = -1
+		if args.get("with") is not None:
+			iHead = saspilot._unit({"unit": args["with"], "player": args.get("player")}).getID()
+		text = saspilot._pilotGame("joinSASPilotGroup").joinSASPilotGroup(unit.getOwner(), unit.getID(), iHead)
+		# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
+		if text == "null":
+			raise ValueError("unit %d cannot join unit %s's group: both must be the player's, on one plot and of one domain" % (unit.getID(), args.get("with")))
+	elif saspilot._requireSeen(args, unit.getOwner(), unit.plot(), "unit %d" % unit.getID()):
+		raise ValueError("unit %d is another team's; its group is not shown under fog" % unit.getID())
 	group = unit.getGroup()
 	return {"group": unit.getGroupID(), "units": [saspilot._unitBrief(group.getUnitAt(i)) for i in range(group.getNumUnits())]}
 

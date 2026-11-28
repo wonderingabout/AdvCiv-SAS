@@ -3205,19 +3205,30 @@ namespace
 		else szOut += "{\"damage\":";
 		// <!-- custom: experience, level and a unit's own name (BUG Unit Naming's or a Great General's; left out when it has none) added after a look at the Military Advisor's individual-unit list, which shows them, while 'units' needed one 'unit' request per unit for them (2026-11-14). (Claude code Opus 5.5) -->
 		appendSASPilotJsonInt(szOut, kUnit.getDamage());
-		szOut += ",\"experience\":";
-		appendSASPilotJsonInt(szOut, kUnit.getExperience());
+		// <!-- custom: Under fog a rival's experience, level, group and moves left are not written: the hover shows a rival's base moves, keeps exact experience to its own team and group IDs to Debug Mode (Codex's review, 2026-11-28, after the play role let 'units' name another team). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bOwnView = (eFogTeam == NO_TEAM || kUnit.getTeam() == eFogTeam);
+		if (bOwnView)
+		{
+			szOut += ",\"experience\":";
+			appendSASPilotJsonInt(szOut, kUnit.getExperience());
+		}
 		if (bState)
 		{
 			szOut += ",\"fortifyTurns\":";
 			appendSASPilotJsonInt(szOut, kUnit.getFortifyTurns());
 		}
-		szOut += ",\"group\":";
-		appendSASPilotJsonInt(szOut, kUnit.getGroupID());
+		if (bOwnView)
+		{
+			szOut += ",\"group\":";
+			appendSASPilotJsonInt(szOut, kUnit.getGroupID());
+		}
 		szOut += ",\"id\":";
 		appendSASPilotJsonInt(szOut, kUnit.getID());
-		szOut += ",\"level\":";
-		appendSASPilotJsonInt(szOut, kUnit.getLevel());
+		if (bOwnView)
+		{
+			szOut += ",\"level\":";
+			appendSASPilotJsonInt(szOut, kUnit.getLevel());
+		}
 		if (bState)
 		{
 			CLLNode<MissionData> const* pNode = pGroup->headMissionQueueNode();
@@ -3234,15 +3245,19 @@ namespace
 				szOut += ']';
 			}
 		}
-		szOut += ",\"movesLeft\":";
-		appendSASPilotJsonInt(szOut, kUnit.movesLeft());
+		if (bOwnView)
+		{
+			szOut += ",\"movesLeft\":";
+			appendSASPilotJsonInt(szOut, kUnit.movesLeft());
+		}
 		if (!kUnit.getNameNoDesc().empty())
 		{
 			szOut += ",\"name\":";
 			appendSASPilotJsonWide(szOut, kUnit.getNameNoDesc().GetCString());
 		}
 		szOut += ",\"owner\":";
-		appendSASPilotJsonInt(szOut, kUnit.getOwner());
+		// <!-- custom: The owner the viewing team sees, so a Privateer shows as the Barbarian it flies as, as on the map, even in Debug Mode (getSASFogVisualOwner; Codex's reviews, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		appendSASPilotJsonInt(szOut, eFogTeam == NO_TEAM ? kUnit.getOwner() : kUnit.getSASFogVisualOwner(eFogTeam));
 		if (bState)
 			szOut += (kUnit.isPromotionReady() ? ",\"promotionReady\":true" : ",\"promotionReady\":false");
 		szOut += ",\"type\":";
@@ -3656,16 +3671,20 @@ std::string getSASPilotUnitsJson(int iPlayer, int iFogTeam)
 	std::string szOut;
 	szOut += '[';
 	bool bFirst = true;
+	// <!-- custom: Under fog, player= matches the owner the viewing team sees (getSASFogVisualOwner, which Debug Mode does not change), as the map shows it, so every player's units are read and a hidden-nationality unit is listed under the owner it flies as (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool const bByVisualOwner = (eFogTeam != NO_TEAM && iPlayer != -1);
 	for (int i = 0; i < MAX_PLAYERS; i++)
 	{
-		if (iPlayer != -1 && i != iPlayer)
+		if (iPlayer != -1 && i != iPlayer && !bByVisualOwner)
 			continue;
 		CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)i);
-		if (iPlayer == -1 && !kPlayer.isAlive())
+		if ((iPlayer == -1 || bByVisualOwner) && !kPlayer.isAlive())
 			continue;
 		FOR_EACH_UNIT(pUnit, kPlayer)
 		{
 			if (eFogTeam != NO_TEAM && (!pUnit->getPlot().isVisible(eFogTeam) || pUnit->isInvisible(eFogTeam, false)))
+				continue;
+			if (bByVisualOwner && pUnit->getSASFogVisualOwner(eFogTeam) != (PlayerTypes)iPlayer)
 				continue;
 			if (!bFirst)
 				szOut += ',';

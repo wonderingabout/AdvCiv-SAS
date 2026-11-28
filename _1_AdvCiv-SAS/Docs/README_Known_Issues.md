@@ -39336,6 +39336,7 @@ So the crash comes from leaving this game, not from loading it, and from none of
 - The saves are `huge_t305_civic.CivBeyondSwordSave` and `held_roundtrip.CivBeyondSwordSave`, made by SASPilot on 2026-11-13 from a Pangaea Huge game with fixed seeds autoplayed to turn 300.
 - Workaround for agents: in a big late game, load a save with `SASPilotClient.py close` and `SASPilotClient.py start --save` rather than `SASPilotClient.py menu path=`; a fresh Civ4 loaded both saves without trouble.
 - Steps to take it further: try the same reload in base AdvCiv, leave the game through the main menu as a player would, and compare a Huge game at turn 100 and 200 to see whether size or unit count sets it off.
+- Update (2026-11-28): leaving a Huge game in place worked once more, from the ASOKA Huge Pangaea game at turn 325 (Suleiman's Space Race win, 510 units in our team's sight) to its turn-301 save, through `start --save`, which since then loads in the open client and relaunches only if that client dies during the load; the user found relaunching only to load a save wasteful.
 
 Found and narrowed down by Claude code Opus 5.5 on 2026-11-13, after Codex (GPT-6.1-Sol) suggested the save-and-reload check; wonderingabout saw the first crash and asked for it to be captured and debugged.
 
