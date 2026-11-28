@@ -25,6 +25,8 @@ DIPLOMACY = ROOT / "SASPilot/game/SASPilotDiplomacy.py"
 MAP = ROOT / "SASPilot/game/SASPilotMap.py"
 # <!-- custom: The tech commands and the tech graph's builders, such as _techNodes, moved out of SASPilotCommands.py the same day. (Claude code Opus 5.5) -->
 TECHS = ROOT / "SASPilot/game/SASPilotTechs.py"
+# <!-- custom: The standings commands and the history graph's helpers, such as _historyStart, moved out the same day. (Claude code Opus 5.5) -->
+STANDINGS = ROOT / "SASPilot/game/SASPilotStandings.py"
 
 
 def infos(relative_path, element):
@@ -65,12 +67,15 @@ class PilotGraphTests(unittest.TestCase):
             self.diplomacy = runpy.run_path(str(DIPLOMACY))
             mapModule = runpy.run_path(str(MAP))
             techsModule = runpy.run_path(str(TECHS))
+            standingsModule = runpy.run_path(str(STANDINGS))
         self.scope = commands["cmd_graph"].__globals__
         # <!-- custom: The map module's own globals, as run_path returns a copy; it reaches the command module as saspilot, here a view of the test scope, so the stubs each test puts in self.scope reach the moved commands too. (Claude code Opus 5.5) -->
         self.mapScope = mapModule["cmd_grid"].__globals__
         self.mapScope["saspilot"] = ScopeView(self.scope)
         self.techsScope = techsModule["cmd_tech"].__globals__
         self.techsScope["saspilot"] = ScopeView(self.scope)
+        self.standingsScope = standingsModule["cmd_scores"].__globals__
+        self.standingsScope["saspilot"] = ScopeView(self.scope)
 
     def mapFunction(self, name):
         # <!-- custom: A map command or helper, with the gc the test put in self.scope, as the map module keeps its own. (Claude code Opus 5.5) -->
@@ -185,7 +190,8 @@ class PilotGraphTests(unittest.TestCase):
             hasEverSeenDemographics=lambda i: i in (1, 2))
         team = SimpleNamespace(isHasMet=lambda i: i < 4, getHasMetTurn=lambda i: 27)
         self.scope["gc"] = SimpleNamespace(getTeam=lambda i: team)
-        start = self.scope["_historyStart"]
+        self.standingsScope["gc"] = self.scope["gc"]
+        start = self.standingsScope["_historyStart"]
 
         def rival(i):
             return SimpleNamespace(getTeam=lambda: i, getID=lambda: i)
