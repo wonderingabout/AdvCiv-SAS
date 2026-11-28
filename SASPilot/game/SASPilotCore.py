@@ -620,12 +620,6 @@ def _errorText(writes):
 
 # <!-- custom: Lookups (Claude code Opus 5.5) -->
 
-def _typeName(info):
-	if info is None:
-		return None
-	return info.getType()
-
-
 def _typeOrNone(getter, iType):
 	if iType is None or iType < 0:
 		return None
@@ -834,55 +828,6 @@ def _headMissionPlot(group, iViewTeam):
 	return None
 
 
-def _missionQueue(group):
-	queue = []
-	for i in range(group.getLengthMissionQueue()):
-		iData1 = group.getMissionData1(i)
-		# <!-- custom: A build mission's data1 is a BuildTypes index, which came back as 17 in the fog-on playthrough (2026-11-13); name it as every other type.
-		# Move targets keep their x and y. (Claude code Opus 5.5) -->
-		if group.getMissionType(i) == MissionTypes.MISSION_BUILD and iData1 >= 0:
-			iData1 = gc.getBuildInfo(iData1).getType()
-		queue.append({"mission": gc.getMissionInfo(group.getMissionType(i)).getType(), "data1": iData1, "data2": group.getMissionData2(i)})
-	return queue
-
-
-def _unitFull(unit, iFogTeam=None):
-	# <!-- custom: iFogTeam passed on to the briefs, as with _unitBrief: 'unit unit=<ours> fog=1' with the session switch off still gave the live missionPlot of a followed rival (Codex's review, 2026-11-15). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	result = _unitBrief(unit, iFogTeam)
-	group = unit.getGroup()
-	result["name"] = unit.getName()
-	result["strength"] = unit.baseCombatStr()
-	result["baseMoves"] = unit.baseMoves()
-	# <!-- custom: An air unit's range, as its hover shows it: planning strikes on Istanbul at turn 308 of the ASOKA save (2026-11-28) needed to know which of our cities the Stealth Bombers could reach it from, and 'unit' gave no range. (Claude code Opus 5.5) -->
-	if unit.airRange() > 0:
-		result["airRange"] = unit.airRange()
-	# <!-- custom: Whether the unit may enter peaks, as SAS's Scout may; SASPilotScout.py then keeps peaks as look-outs (2026-11-19). (Claude code Opus 5.5) -->
-	result["canMoveImpassable"] = unit.canMoveImpassable()
-	result["level"] = unit.getLevel()
-	result["experience"] = unit.getExperience()
-	result["fortifyTurns"] = unit.getFortifyTurns()
-	result["canMove"] = unit.canMove()
-	result["domain"] = _typeOrNone(gc.getDomainInfo, unit.getDomainType())
-	result["unitAI"] = _typeOrNone(gc.getUnitAIInfo, unit.getUnitAIType())
-	result["promotions"] = [gc.getPromotionInfo(i).getType() for i in range(gc.getNumPromotionInfos()) if unit.isHasPromotion(i)]
-	result["cargo"] = unit.getCargo()
-	# <!-- custom: After COMMAND_LOAD at turn 114 of the fog-on playthrough (2026-11-13), the Galley showed cargo 1 but not which unit, and the Archer did not show its ship; the window shows both. (Claude code Opus 5.5) -->
-	result["cargoSpace"] = unit.cargoSpace()
-	result["transport"] = None
-	if unit.isCargo():
-		result["transport"] = unit.getTransportUnit().getID()
-	if unit.hasCargo():
-		plot = unit.plot()
-		result["cargoUnits"] = [_unitBrief(plot.getUnit(i), iFogTeam) for i in range(plot.getNumUnits()) if plot.getUnit(i).isCargo() and plot.getUnit(i).getTransportUnit().getID() == unit.getID() and plot.getUnit(i).getOwner() == unit.getOwner()]
-	result["groupSize"] = group.getNumUnits()
-	# <!-- custom: These first came as numbers ("activity": 6, "automate": 3) while every other type is a name; the fog-on playthrough (2026-11-13) needed the enum read up to know a scout was exploring. (Claude code Opus 5.5) -->
-	result["activity"] = _enumName(ActivityTypes, group.getActivityType())
-	result["automate"] = _enumName(AutomateTypes, group.getAutomateType())
-	result["readyToMove"] = group.readyToMove(False)
-	result["missions"] = _missionQueue(group)
-	return result
-
-
 def _orderData(order):
 	eOrder = order.eOrderType
 	if eOrder == OrderTypes.ORDER_TRAIN:
@@ -908,25 +853,6 @@ def _starvesInTurns(city):
 def _cityBrief(city):
 	queue = [_orderData(city.getOrderFromQueue(i)) for i in range(city.getOrderQueueLength())]
 	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "population": city.getPopulation(), "queue": queue, "productionTurnsLeft": city.getProductionTurnsLeft(), "foodTurnsLeft": city.getFoodTurnsLeft(), "starvesInTurns": _starvesInTurns(city)}
-
-
-def _plotFull(plot):
-	# <!-- custom: Written in C++ by CyGame.getSASPilotPlotsJson, which took 0.32 ms for 441 plots against 8 ms for the Python writer it replaced (2026-11-13); the user preferred the long-term speed.
-	# There is one writer only, so a new plot field goes in appendSASPilotPlotJson in CvGameInterface.cpp and needs a DLL build; see "Would the DLL be faster?"
-	# in README_SASPilot.md. (Claude code Opus 5.5) -->
-	return RawJson(_plotsJson(plot.getX(), plot.getY(), 0)[1:-1])
-
-
-def _plotsJson(iX, iY, iRadius, iFogTeam=-1):
-	text = _pilotGame("getSASPilotPathJson").getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam)
-	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
-	if text == "null":
-		raise ValueError("radius %d is out of range: 0 to the larger map side" % iRadius)
-	# <!-- custom: The area ID comes from the true map, so with fog it leaked hidden geography: in the scouting trial (2026-11-14) the bay by the capital and a sea seen far south-west shared one ID, telling that they connect through plots nobody had seen.
-	# appendSASPilotPlotJson now writes null with fog; this blanks it for a DLL built before that change and can go once one is installed. (Claude code Opus 5.5) -->
-	if iFogTeam >= 0:
-		text = re.sub(r'"area":-?\d+', '"area":null', text)
-	return text
 
 
 def _pilotGame(szNewestBinding):
@@ -1268,13 +1194,6 @@ _GRAPH_CACHE = {}
 
 def _infoTypes(getter, indices):
 	return sorted(set([getter(i).getType() for i in indices if i >= 0]))
-
-
-def _prerequisites(info, allCount, anyCount):
-	return {
-		"all": _infoTypes(gc.getTechInfo, [info.getPrereqAndTechs(i) for i in range(allCount)]),
-		"any": _infoTypes(gc.getTechInfo, [info.getPrereqOrTechs(i) for i in range(anyCount)]),
-	}
 
 
 _HELP["graph"] = "Read a graph as structured JSON. tech: prerequisite groups, F6 grid and effects for the selected civilization. promotions: prerequisite groups, tech and eligible unit combat classes. upgrades: direct unit upgrade links for the selected civilization. relations: current F3 relationships by player ID. history: completed-turn series from the Info graphs, metric defaults to score. Use type to look up a single rules node. args: kind (tech, promotions, upgrades, relations or history), type, metric, start, end, player."

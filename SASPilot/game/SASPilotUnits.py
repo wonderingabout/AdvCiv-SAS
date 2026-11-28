@@ -102,7 +102,7 @@ def cmd_unit(args):
 		result["strength"] = unit.baseCombatStr()
 		result["promotions"] = [gc.getPromotionInfo(i).getType() for i in range(gc.getNumPromotionInfos()) if unit.isHasPromotion(i)]
 		return result
-	result = saspilot._unitFull(unit, saspilot._fogTeam(args))
+	result = _unitFull(unit, saspilot._fogTeam(args))
 	result["actions"] = _unitActions(unit)
 	heal = _healOptions(unit)
 	if heal is not None:
@@ -364,7 +364,7 @@ def cmd_mission(args):
 	unit = gc.getPlayer(iOwner).getUnit(iUnit)
 	if unit is None or unit.isNone() or unit.isDead():
 		return {"unitGone": True}
-	return saspilot._unitFull(unit)
+	return _unitFull(unit)
 
 
 _HELP["buildsteps"] = "A Worker's plan over several plots in one order, as shift-clicks queue it in the window: steps=BUILD_ROAD@99,26;BUILD_FARM@100,27 moves to each plot and builds there, in order, each through the checks 'mission' makes. It replaces the unit's queue unless append=1. Returns the queue. args: unit, steps, append, player."
@@ -397,7 +397,7 @@ def cmd_buildsteps(args):
 		build.update({"mission": "MISSION_BUILD", "data1": szBuild, "append": bAppend})
 		cmd_mission(build)
 		bAppend = True
-	return {"unit": unit.getID(), "missions": saspilot._missionQueue(unit.getGroup())}
+	return {"unit": unit.getID(), "missions": _missionQueue(unit.getGroup())}
 
 
 _QUEUE_PLAIN_MISSIONS = ("MISSION_SKIP", "MISSION_SLEEP", "MISSION_FORTIFY", "MISSION_HEAL", "MISSION_SENTRY", "MISSION_SENTRY_HEAL", "MISSION_FOUND", "MISSION_PILLAGE", "MISSION_PLUNDER")
@@ -842,6 +842,56 @@ def cmd_command(args):
 			upgraded = [plot.getUnit(i) for i in range(plot.getNumUnits()) if plot.getUnit(i).getOwner() == iOwner and plot.getUnit(i).getUnitType() == iData1]
 			if upgraded:
 				upgraded.sort(lambda a, b: cmp(b.getID(), a.getID()))
-				result["upgradedTo"] = saspilot._unitFull(upgraded[0])
+				result["upgradedTo"] = _unitFull(upgraded[0])
 		return result
-	return saspilot._unitFull(unit)
+	return _unitFull(unit)
+
+
+# <!-- custom: A unit's full row ('unit') and its group's mission queue, moved here from SASPilotCore.py on 2026-11-28: after the topic split only the unit commands used them, which an audit of every helper left in the core found (the user's question); _headMissionPlot stays there, as the shared _unitBrief reads it. (Claude code Opus 5.5) -->
+def _missionQueue(group):
+	queue = []
+	for i in range(group.getLengthMissionQueue()):
+		iData1 = group.getMissionData1(i)
+		# <!-- custom: A build mission's data1 is a BuildTypes index, which came back as 17 in the fog-on playthrough (2026-11-13); name it as every other type.
+		# Move targets keep their x and y. (Claude code Opus 5.5) -->
+		if group.getMissionType(i) == MissionTypes.MISSION_BUILD and iData1 >= 0:
+			iData1 = gc.getBuildInfo(iData1).getType()
+		queue.append({"mission": gc.getMissionInfo(group.getMissionType(i)).getType(), "data1": iData1, "data2": group.getMissionData2(i)})
+	return queue
+
+
+def _unitFull(unit, iFogTeam=None):
+	# <!-- custom: iFogTeam passed on to the briefs, as with _unitBrief: 'unit unit=<ours> fog=1' with the session switch off still gave the live missionPlot of a followed rival (Codex's review, 2026-11-15). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	result = saspilot._unitBrief(unit, iFogTeam)
+	group = unit.getGroup()
+	result["name"] = unit.getName()
+	result["strength"] = unit.baseCombatStr()
+	result["baseMoves"] = unit.baseMoves()
+	# <!-- custom: An air unit's range, as its hover shows it: planning strikes on Istanbul at turn 308 of the ASOKA save (2026-11-28) needed to know which of our cities the Stealth Bombers could reach it from, and 'unit' gave no range. (Claude code Opus 5.5) -->
+	if unit.airRange() > 0:
+		result["airRange"] = unit.airRange()
+	# <!-- custom: Whether the unit may enter peaks, as SAS's Scout may; SASPilotScout.py then keeps peaks as look-outs (2026-11-19). (Claude code Opus 5.5) -->
+	result["canMoveImpassable"] = unit.canMoveImpassable()
+	result["level"] = unit.getLevel()
+	result["experience"] = unit.getExperience()
+	result["fortifyTurns"] = unit.getFortifyTurns()
+	result["canMove"] = unit.canMove()
+	result["domain"] = saspilot._typeOrNone(gc.getDomainInfo, unit.getDomainType())
+	result["unitAI"] = saspilot._typeOrNone(gc.getUnitAIInfo, unit.getUnitAIType())
+	result["promotions"] = [gc.getPromotionInfo(i).getType() for i in range(gc.getNumPromotionInfos()) if unit.isHasPromotion(i)]
+	result["cargo"] = unit.getCargo()
+	# <!-- custom: After COMMAND_LOAD at turn 114 of the fog-on playthrough (2026-11-13), the Galley showed cargo 1 but not which unit, and the Archer did not show its ship; the window shows both. (Claude code Opus 5.5) -->
+	result["cargoSpace"] = unit.cargoSpace()
+	result["transport"] = None
+	if unit.isCargo():
+		result["transport"] = unit.getTransportUnit().getID()
+	if unit.hasCargo():
+		plot = unit.plot()
+		result["cargoUnits"] = [saspilot._unitBrief(plot.getUnit(i), iFogTeam) for i in range(plot.getNumUnits()) if plot.getUnit(i).isCargo() and plot.getUnit(i).getTransportUnit().getID() == unit.getID() and plot.getUnit(i).getOwner() == unit.getOwner()]
+	result["groupSize"] = group.getNumUnits()
+	# <!-- custom: These first came as numbers ("activity": 6, "automate": 3) while every other type is a name; the fog-on playthrough (2026-11-13) needed the enum read up to know a scout was exploring. (Claude code Opus 5.5) -->
+	result["activity"] = saspilot._enumName(ActivityTypes, group.getActivityType())
+	result["automate"] = saspilot._enumName(AutomateTypes, group.getAutomateType())
+	result["readyToMove"] = group.readyToMove(False)
+	result["missions"] = _missionQueue(group)
+	return result

@@ -294,6 +294,36 @@ def cmd_check(args):
 	return 1 if missing or unresolved else 0
 
 
+def cmd_owners(args):
+	# <!-- custom: After several splits, which of the module's helpers only one sibling uses (to move there) and which nothing uses (to remove, or keep with a reason): a helper can be left behind when the code that shared it moves later.
+	# Written for the audit of SASPilotCore.py on 2026-11-28, the user's question about _unitFull and _missionQueue, left in the core after 'command' moved to the unit module; it found those, _prerequisites, _plotsJson and two unused helpers, and is kept as later splits need it again. (Claude code Opus 5.5) -->
+	text = read(args.file)
+	defs = top_level(text)
+	codes = {}
+	for path in sorted(Path(args.file).parent.glob("*.py")):
+		codes[path.name] = strip_literals(read(path))
+	me = Path(args.file).name
+	single = []
+	unused = []
+	for (name, (start, end, body)) in sorted(defs.items(), key=lambda item: item[1][0]):
+		if name.startswith(args.command_prefix) or not name.startswith("_") or name in args.skip.split(","):
+			continue
+		pattern = re.compile(r"(?<![\w])" + re.escape(name) + r"\b")
+		users = {}
+		for (fileName, code) in codes.items():
+			count = len(pattern.findall(code)) - (1 if fileName == me else 0)
+			if count > 0:
+				users[fileName] = count
+		if not users:
+			unused.append(name)
+		elif len(users) == 1 and me not in users:
+			single.append("%s (%s)" % (name, list(users.keys())[0]))
+	# <!-- custom: Candidates, from text matches in the folder's .py files: a call through getattr() reads as unused, and a local of the same name elsewhere as a use, so verify each before moving or deleting it (Codex reproduced both). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	print("candidates, from text matches; verify each before moving or deleting")
+	print("used by one other file only, not this one: %s" % (", ".join(single) or "none"))
+	print("used nowhere after its definition: %s" % (", ".join(unused) or "none"))
+
+
 def main():
 	parser = argparse.ArgumentParser(description="Split a group of commands and their helpers out of a large Python module into a sibling module.")
 	parser.add_argument("--command-prefix", default="cmd_", help="the prefix of command functions, default cmd_")
@@ -315,7 +345,12 @@ def main():
 	step.add_argument("file")
 	step.add_argument("module")
 	step.add_argument("--prefix", default="saspilot")
+	step = sub.add_parser("owners", help="list the module's _helpers that one other file in its folder alone uses, and those nothing uses")
+	step.add_argument("file")
+	step.add_argument("--skip", default="_HELP,_state", help="names left out, default _HELP,_state")
 	args = parser.parse_args()
+	if args.step == "owners":
+		return cmd_owners(args)
 	if args.step == "graph":
 		cmd_graph(args)
 	elif args.step == "move":

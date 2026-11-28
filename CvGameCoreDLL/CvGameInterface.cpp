@@ -3269,7 +3269,7 @@ namespace
 		szOut += '}';
 	}
 
-	// <!-- custom: Mirrors _plotFull in SASPilotCore.py field for field, keys in the sorted order the Python writer uses. (Claude code Opus 5.5) -->
+	// <!-- custom: The one writer of a plot's fields for SASPilot since it replaced the Python writer on 2026-11-13, keys in the sorted order SASPilot's JSON writer uses; it had said it mirrored _plotFull, a wrapper of this function removed as unused on 2026-11-28. (Claude code Opus 5.5) -->
 	// <!-- custom: eFogTeam added so SASPilot can also see the map as a player of that team does, to play as a person would rather than with full information (the user's request, 2026-11-13); NO_TEAM keeps the full view.
 	// With fog, a plot the team has not revealed is left out by the caller, so a big map costs only what is known; a revealed plot out of sight gives what the team last saw (owner, improvement, route) and no units; a plot in sight hides invisible units; a bonus shows only once its tech reveals it.
 	// Yields and the feature are the plot's current ones even out of sight. (Claude code Fable 5.2) -->

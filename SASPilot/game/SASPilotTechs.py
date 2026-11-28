@@ -26,7 +26,7 @@ def _techNodes():
 			info = gc.getTechInfo(i)
 			rows.append({"type": info.getType(), "name": info.getDescription(), "baseCost": info.getResearchCost(),
 				"era": saspilot._typeOrNone(gc.getEraInfo, info.getEra()), "grid": [info.getGridX(), info.getGridY()],
-				"requires": saspilot._prerequisites(info, gc.getNUM_AND_TECH_PREREQS(), gc.getNUM_OR_TECH_PREREQS()),
+				"requires": _prerequisites(info, gc.getNUM_AND_TECH_PREREQS(), gc.getNUM_OR_TECH_PREREQS()),
 				"disabled": bool(info.isDisable()), "repeatable": bool(info.isRepeat()), "tradeable": bool(info.isTrade())})
 		saspilot._GRAPH_CACHE["tech"] = rows
 	return saspilot._GRAPH_CACHE["tech"]
@@ -424,3 +424,11 @@ def techGraphNodes(iCiv):
 	# <!-- custom: 'graph kind=tech' for the civilization iCiv: each tech's node with its effects, which SASPilotCore.py's 'graph' asks for since the 2026-11-28 split. (Claude code Opus 5.5) -->
 	effects = _techEffects(iCiv)
 	return [dict(node, effects=effects[node["type"]]) for node in _techNodes()]
+
+
+# <!-- custom: A tech's 'all' and 'any' prerequisites, moved here from SASPilotCore.py on 2026-11-28, as only the tech graph's nodes read them (the core audit). (Claude code Opus 5.5) -->
+def _prerequisites(info, allCount, anyCount):
+	return {
+		"all": saspilot._infoTypes(gc.getTechInfo, [info.getPrereqAndTechs(i) for i in range(allCount)]),
+		"any": saspilot._infoTypes(gc.getTechInfo, [info.getPrereqOrTechs(i) for i in range(anyCount)]),
+	}

@@ -284,7 +284,8 @@ class PilotGraphTests(unittest.TestCase):
         self.scope["_player"] = lambda args: "owner"
         with patch.dict(self.scope, {"_requireOwnTeamUnderFog": lambda args, player, what: self.assertEqual("owner", player),
                 "_unit": lambda args: SimpleNamespace(plot=lambda: SimpleNamespace(getX=lambda: 4, getY=lambda: 9)),
-                "_fogTeam": lambda args: 2, "_plotsJson": lambda x, y, radius, team: str((x, y, radius, team))}):
+                "_fogTeam": lambda args: 2}), patch.dict(self.mapScope, {"_plotsJson": lambda x, y, radius, team: str((x, y, radius, team))}):
+            # <!-- custom: _plotsJson lives in the map module since the core audit of 2026-11-28, so it is stubbed there. (Claude code Opus 5.5) -->
             self.assertEqual("(4, 9, 2, 2)", self.mapFunction("cmd_plots")({"unit": 7, "radius": 2}).text)
             with self.assertRaises(ValueError):
                 self.mapFunction("cmd_plots")({"unit": 7, "x": 4, "y": 9})

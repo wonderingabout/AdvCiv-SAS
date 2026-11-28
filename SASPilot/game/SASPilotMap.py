@@ -9,6 +9,8 @@
 from CvPythonExtensions import *
 # <!-- custom: os finds a map script's preview files; SASCurrentDefines reads the tech diffusion defines 'geography' explains; getInfoTypeOrFail finds forest, jungle, ocean and railroad, as in SASPilotCore. (Claude code Opus 5.5) -->
 import os
+# <!-- custom: re for _plotsJson, which moved here from SASPilotCore.py with the core audit (2026-11-28). (Claude code Opus 5.5) -->
+import re
 import SASCurrentDefines
 from SASUtils import getInfoTypeOrFail
 
@@ -26,7 +28,7 @@ _HELP["plot"] = "One plot in full, with its units. args: x, y."
 
 def cmd_plot(args):
 	plot = saspilot._plot(args)
-	text = saspilot._plotsJson(plot.getX(), plot.getY(), 0, saspilot._fogTeam(args))
+	text = _plotsJson(plot.getX(), plot.getY(), 0, saspilot._fogTeam(args))
 	if text == "[]":
 		raise ValueError("plot %d,%d is not revealed; fog is on" % (plot.getX(), plot.getY()))
 	return saspilot.RawJson(text[1:-1])
@@ -48,7 +50,7 @@ def cmd_plots(args):
 			plot = saspilot._city(args).plot()
 	else:
 		plot = saspilot._plot(args)
-	return saspilot.RawJson(saspilot._plotsJson(plot.getX(), plot.getY(), int(args.get("radius", 1)), saspilot._fogTeam(args)))
+	return saspilot.RawJson(_plotsJson(plot.getX(), plot.getY(), int(args.get("radius", 1)), saspilot._fogTeam(args)))
 
 
 _HELP["potential"] = "What each revealed plot of a square could yield once improved, for judging sites and Workers by more than today's yields: each plot's yields now, and every improvement the player could build there, with its yields as [food, production, commerce] and now=true when it can start today (false: a tech is missing). Yields count the player's techs now, so later tech bonuses (a Cottage growing, Farms with Biology) are not in them. Center as for 'plots': x and y, unit, city or camera=1; radius (default 2, a city's square). args: x, y, unit, city, camera, radius, player."
@@ -940,3 +942,16 @@ def cmd_territory(args):
 	(plotCounts, terrainCounts, featureCounts, routeCounts, bonusCounts, improvementCounts) = _worldAdvisorView(player).collectTerritoryCounts(saspilot._revealDebug(args))
 	plots = {"bfc": dict(zip(_BFC_PLOT_NAMES, [pair[0] for pair in plotCounts])), "outside": dict(zip(_BFC_PLOT_NAMES, [pair[1] for pair in plotCounts]))}
 	return {"player": player.getID(), "plots": plots, "terrains": _splitCounts(terrainCounts, gc.getTerrainInfo), "features": _splitCounts(featureCounts, gc.getFeatureInfo), "bonuses": _splitCounts(bonusCounts, gc.getBonusInfo), "improvements": _splitCounts(improvementCounts, gc.getImprovementInfo), "routes": _splitCounts(routeCounts, gc.getRouteInfo)}
+
+
+# <!-- custom: The call to the C++ plot writer (CyGame.getSASPilotPlotsJson) that 'plot' and 'plots' read, moved here from SASPilotCore.py on 2026-11-28: its other caller, _plotFull, was removed as unused, which left the map commands its only users (the core audit). (Claude code Opus 5.5) -->
+def _plotsJson(iX, iY, iRadius, iFogTeam=-1):
+	text = saspilot._pilotGame("getSASPilotPathJson").getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam)
+	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
+	if text == "null":
+		raise ValueError("radius %d is out of range: 0 to the larger map side" % iRadius)
+	# <!-- custom: The area ID comes from the true map, so with fog it leaked hidden geography: in the scouting trial (2026-11-14) the bay by the capital and a sea seen far south-west shared one ID, telling that they connect through plots nobody had seen.
+	# appendSASPilotPlotJson now writes null with fog; this blanks it for a DLL built before that change and can go once one is installed. (Claude code Opus 5.5) -->
+	if iFogTeam >= 0:
+		text = re.sub(r'"area":-?\d+', '"area":null', text)
+	return text
