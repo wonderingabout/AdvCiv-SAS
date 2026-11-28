@@ -1,7 +1,7 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: SASPilotUnits: commanding units as a player does: reading them ('units', 'unit'), where they can go and what they can hit ('path', 'targets', 'odds'), moving them ('move', 'step', 'mission', 'group') and a Worker's builds ('builds', 'buildsteps', 'workers').
+# <!-- custom: SASPilotUnits: commanding units as a player does: reading them ('units', 'unit'), where they can go and what they can hit ('path', 'targets', 'odds'), moving them ('move', 'step', 'mission', 'group'), their standing orders and commands ('settle', 'command', moved here from SASPilotCommands.py later on 2026-11-28) and a Worker's builds ('builds', 'buildsteps', 'workers').
 # Split from SASPilotCommands.py on 2026-11-28, the fourth part moved out by topic, as Codex (GPT-6.2-Sol) proposed after the cities; the rules every command shares stay there, the fog's _requireSeen and the role's _adviceAllowed included although only these commands call them, as are the selection and camera helpers other orders use, and are reached as saspilot.
 # SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
@@ -782,3 +782,66 @@ def cmd_step(args):
 				if other.getTeam() != iTeam and not other.isInvisible(iTeam, False):
 					foreign.append({"owner": other.getOwner(), "type": gc.getUnitInfo(other.getUnitType()).getType(), "x": plot.getX(), "y": plot.getY(), "atWar": bool(gc.getTeam(iTeam).isAtWar(other.getTeam()))})
 	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "movesLeft": unit.movesLeft(), "stepsLeft": len(path["steps"]) - 1, "newlyRevealed": after - before, "foreignNear": foreign}
+
+
+_HELP["settle"] = "Give every idle group the first of MISSION_FORTIFY, MISSION_SLEEP or MISSION_SKIP it can start, as a player would before ending the turn: 'todo's idleUnits, once per group. MISSION_SKIP lasts one turn, so those units come back. args: player."
+
+
+def cmd_settle(args):
+	# <!-- custom: Written as a shell loop over 'todo' twice at turns 271-276 of the modern baseline (2026-11-14), the second time for 20 Musketmen upgraded to Riflemen, which come out awake as in the window.
+	# The first loop gave each unit Fortify, else Sleep, else Skip, and Skip overrode a group-mate's Fortify, which already covered the unit but made its own Fortify fail; so order once per group, and only groups still awake. (Claude code Opus 5.5) -->
+	player = gc.getPlayer(saspilot._playerId(args))
+	seen = {}
+	result = []
+	for unit in saspilot._units(player):
+		group = unit.getGroup()
+		if seen.has_key(group.getID()) or not group.readyToMove(False) or group.getLengthMissionQueue() != 0 or group.isAutomated():
+			continue
+		seen[group.getID()] = True
+		szGiven = None
+		for szMission in ("MISSION_FORTIFY", "MISSION_SLEEP", "MISSION_SKIP"):
+			eMission = getattr(MissionTypes, szMission)
+			if group.canStartMission(eMission, -1, -1, unit.plot(), False):
+				group.pushMission(eMission, -1, -1, 0, False, True, MissionAITypes.NO_MISSIONAI, None, None)
+				szGiven = szMission
+				break
+		result.append({"unit": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "groupSize": group.getNumUnits(), "mission": szGiven})
+	return {"groups": result}
+
+
+_HELP["command"] = "Give a unit a command, e.g. COMMAND_PROMOTION data1=PROMOTION_ type, COMMAND_DELETE confirm=1 (deleting needs confirm, as it cannot be undone), COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE ('unit' lists the automations it can take). args: unit, command, data1, data2, confirm, player."
+
+
+def cmd_command(args):
+	unit = saspilot._unit(args)
+	eCommand = saspilot._enum(CommandTypes, args["command"])
+	iData1 = args.get("data1", -1)
+	# <!-- custom: 'command command=COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE' first failed with "unknown XML type", as automation types are an enum without XML; the help asked for a number instead. Resolve AUTOMATE_ names on the enum. (Claude code Opus 5.5) -->
+	if isinstance(iData1, (str, unicode)) and iData1.startswith("AUTOMATE_"):
+		iData1 = int(saspilot._enum(AutomateTypes, iData1))
+	elif isinstance(iData1, (str, unicode)):
+		iData1 = saspilot._infoIndex(iData1)
+	iData2 = int(args.get("data2", -1))
+	# <!-- custom: Deleting a unit cannot be undone, so it needs confirm=1, as the window asks "Are you sure?": at turn 90 of the turn-0 game (2026-11-14) the agent sent COMMAND_DELETE to two new Workers, meaning to clear their mission queues, and one Worker was lost; the other was saved only because it was moving. A queue is cleared with a new order without append. (Claude code Opus 5.5) -->
+	# <!-- custom: confirm must be 1 or true: the client passes confirm=no and confirm=False as non-empty strings, which a plain truth test took as yes (Codex's review, round 35). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	if eCommand == CommandTypes.COMMAND_DELETE and str(args.get("confirm")).lower() not in ("1", "true"):
+		raise ValueError("COMMAND_DELETE removes unit %d for good; send confirm=1 if that is meant. To clear its orders instead, give a new mission without append=1" % unit.getID())
+	if not unit.canDoCommand(eCommand, iData1, iData2, False):
+		raise ValueError("unit %d cannot do %s (%s, %s) now" % (unit.getID(), args["command"], iData1, iData2))
+	# <!-- custom: Looked up again by ID afterwards: upgrading a Spearman to a Bazooka at turn 265 of the modern baseline (2026-11-14) worked, but reading the old object then raised an unidentifiable C++ exception, as an upgrade replaces the unit with a new one, like the used-up Work Boat in cmd_mission.
+	# The new unit is the one of the target type with the highest ID on that plot. (Claude code Opus 5.5) -->
+	iUnit = unit.getID()
+	iOwner = unit.getOwner()
+	(iX, iY) = (unit.getX(), unit.getY())
+	unit.doCommand(eCommand, iData1, iData2)
+	unit = gc.getPlayer(iOwner).getUnit(iUnit)
+	if unit is None or unit.isNone() or unit.isDead():
+		result = {"unitGone": True}
+		if eCommand == CommandTypes.COMMAND_UPGRADE:
+			plot = CyMap().plot(iX, iY)
+			upgraded = [plot.getUnit(i) for i in range(plot.getNumUnits()) if plot.getUnit(i).getOwner() == iOwner and plot.getUnit(i).getUnitType() == iData1]
+			if upgraded:
+				upgraded.sort(lambda a, b: cmp(b.getID(), a.getID()))
+				result["upgradedTo"] = saspilot._unitFull(upgraded[0])
+		return result
+	return saspilot._unitFull(unit)

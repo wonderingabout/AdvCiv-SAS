@@ -260,13 +260,13 @@ def poll(state, szReloadError):
 _UI_NAME = "SASPilotUI"
 # <!-- custom: SASPilotNews.py beside it builds the news every reply carries, split from this file as a concept of its own that grows (the user's suggestion, 2026-11-28); loaded the same way, but only when a reply is built, so idle ticks do not check a second file. (Claude code Opus 5.5) -->
 _NEWS_NAME = "SASPilotNews"
-# <!-- custom: The files beside this one that hold commands by topic, the parts of this file moved out since 2026-11-28: SASPilotCatalog.py the commands reading the game's definitions ('info', 'types', 'pedia'), SASPilotDiplomacy.py those talking and trading with the other players, SASPilotCities.py those running a city, SASPilotTechs.py technologies and research, SASPilotMilitary.py the forces, wars and espionage, SASPilotPolicy.py civics, religion and corporations, SASPilotEconomy.py gold, sliders, the cities' overview, growth limits and Great People, SASPilotStandings.py how the players stand (scores, victory, world), SASPilotTurnFlow.py the turn (todo, reminders, messages, popups, endturn), SASPilotUnits.py those commanding units, SASPilotMap.py the map as the player knows it, SASPilotExpansion.py where to explore and settle, SASPilotOptions.py Civ4's and BUG's settings.
+# <!-- custom: The files beside this one that hold commands by topic, the parts of this file moved out since 2026-11-28: SASPilotCatalog.py the commands reading the game's definitions ('info', 'types', 'pedia'), SASPilotDiplomacy.py those talking and trading with the other players, SASPilotCities.py those running a city, SASPilotTechs.py technologies and research, SASPilotMilitary.py the forces, wars and espionage, SASPilotPolicy.py civics, religion and corporations, SASPilotEconomy.py gold, sliders, the cities' overview, growth limits and Great People, SASPilotStandings.py how the players stand (scores, victory, world), SASPilotTurnFlow.py the turn (todo, reminders, messages, popups, endturn), SASPilotSession.py the session (save, menu, autoplay, resolution, control), SASPilotUnits.py those commanding units, SASPilotMap.py the map as the player knows it, SASPilotExpansion.py where to explore and settle, SASPilotOptions.py Civ4's and BUG's settings.
 # They are grouped by concept, not by the game's screens or by how a player or Firaxis divides them (the user, 2026-11-28): diplomacy and trade share a module although the game splits them between the diplomacy screen and the Foreign Advisor, and a city's production and citizens share one.
 # Each is loaded before a request is served, as its commands and help must be there when the request is checked; SASPilotUI.py, loaded every tick for its hooks, is apart. (Claude code Opus 5.5) -->
 _CATALOG_NAME = "SASPilotCatalog"
 _TECHS_NAME = "SASPilotTechs"
 _STANDINGS_NAME = "SASPilotStandings"
-_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", "SASPilotCities", _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotEconomy", _STANDINGS_NAME, "SASPilotTurnFlow", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
+_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", "SASPilotCities", _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotEconomy", _STANDINGS_NAME, "SASPilotTurnFlow", "SASPilotSession", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
 # <!-- custom: Each sibling file's (size, modification time) when it was last read; this was _uiStamp, the UI's alone, before SASPilotNews.py shared the loader. (Claude code Opus 5.5) -->
 _siblingStamps = {}
 
@@ -1571,31 +1571,6 @@ def _addTechCases(player, args, entries):
 # <!-- custom: Missions that take no data, which can be queued behind others with data -1. (Claude code Opus 5.5) -->
 
 
-_HELP["settle"] = "Give every idle group the first of MISSION_FORTIFY, MISSION_SLEEP or MISSION_SKIP it can start, as a player would before ending the turn: 'todo's idleUnits, once per group. MISSION_SKIP lasts one turn, so those units come back. args: player."
-
-
-def cmd_settle(args):
-	# <!-- custom: Written as a shell loop over 'todo' twice at turns 271-276 of the modern baseline (2026-11-14), the second time for 20 Musketmen upgraded to Riflemen, which come out awake as in the window.
-	# The first loop gave each unit Fortify, else Sleep, else Skip, and Skip overrode a group-mate's Fortify, which already covered the unit but made its own Fortify fail; so order once per group, and only groups still awake. (Claude code Opus 5.5) -->
-	player = gc.getPlayer(_playerId(args))
-	seen = {}
-	result = []
-	for unit in _units(player):
-		group = unit.getGroup()
-		if seen.has_key(group.getID()) or not group.readyToMove(False) or group.getLengthMissionQueue() != 0 or group.isAutomated():
-			continue
-		seen[group.getID()] = True
-		szGiven = None
-		for szMission in ("MISSION_FORTIFY", "MISSION_SLEEP", "MISSION_SKIP"):
-			eMission = getattr(MissionTypes, szMission)
-			if group.canStartMission(eMission, -1, -1, unit.plot(), False):
-				group.pushMission(eMission, -1, -1, 0, False, True, MissionAITypes.NO_MISSIONAI, None, None)
-				szGiven = szMission
-				break
-		result.append({"unit": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "groupSize": group.getNumUnits(), "mission": szGiven})
-	return {"groups": result}
-
-
 def _launchedSpaceships(args, iTeam, iOnlyVictory=-1):
 	# <!-- custom: Playing the ASOKA save from turn 323 (2026-11-28), Suleiman won the Space Race the next turn with nothing in 'turn', 'todo' or 'victory' saying his ship was on its way: the game tells every civ once, "Suleiman has launched a spaceship!", a message gone a turn later, and the window's countdown (the HUD and the Victory screen) shows only our own team's ship.
 	# So each team we have met whose ship flies: the launch is announced to all.
@@ -1639,7 +1614,6 @@ def _openScreens():
 	# <!-- custom: The Greatest Civilizations screen (CvTopCivs) has no getScreen method, so the loop above missed it: at turn 82 of the islands replay (2026-11-15) the user saw it up while 'todo' reported nothing.
 	# Its screen object exists once shown. (Claude code Opus 5.5) -->
 	# <!-- custom: Asked of the screen by its ID: CvEventManager shows it through its own throwaway instance, so CvScreensInterface.topCivs never had it up, and 'todo' missed the screen again at turn 82 of the 2026-11-19 validation run. (Claude code Opus 5.5) -->
-	import CvScreenEnums
 	if CyGInterfaceScreen("CvTopCivs", CvScreenEnums.TOP_CIVS).isActive():
 		result.append("topCivs")
 	if CyInterface().isCityScreenUp():
@@ -1791,33 +1765,6 @@ def _adviseThreats(args):
 				threats.append({"x": plot.getX(), "y": plot.getY(), "type": gc.getUnitInfo(other.getUnitType()).getType(), "animal": bool(other.isAnimal()), "distance": iDistance, "theirMoves": iTheirMoves, "ourMoves": unit.baseMoves(), "theirStrength": other.baseCombatStr(), "ourStrength": unit.baseCombatStr(), "theirDamage": other.getDamage(), "couldReach": bReach, "theyWinPerMille": iTheyWin, "weWinPerMille": iWeWin, "avoid": bAvoid})
 	threats.sort(lambda a, b: cmp((not a["avoid"], a["distance"]), (not b["avoid"], b["distance"])))
 	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "damage": unit.getDamage(), "rule": "avoid where it could attack us this turn on open ground (same domain, distance <= its moves) and would win more often than not (always, against a unit that cannot fight), or where we could attack it and would win under 70% of the time; odds are null for an attack that cannot happen", "threats": threats}
-
-
-_HELP["meet"] = "Make our team meet other teams, as the WorldBuilder's diplomacy screen can: every living team, or the ones in team (a number or a list). For setting up tests, such as an SAS48 scoreboard that must overflow; changes the game, so the create role. Returns the teams met now. args: team."
-
-
-def cmd_meet(args):
-	# <!-- custom: Was a 'py' loop on 2026-11-20 to fill an SAS48 scoreboard so its scroll buttons appear; the user's rule: what the game can do (here the WorldBuilder) and is likely needed again becomes a command. (Claude code Opus 5.5) -->
-	# <!-- custom: Codex's review: CyTeam.meet changes only this machine's game in a network game, and a bad team number late in the list raised after the earlier ones were met; so network games are refused and the list is checked first. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if gc.getGame().isNetworkMultiPlayer():
-		raise ValueError("'meet' is for single-player tests; in a network game it would change only this machine's game")
-	player = _player(args)
-	team = gc.getTeam(player.getTeam())
-	targets = args.get("team")
-	if targets is None:
-		targets = range(gc.getMAX_CIV_TEAMS())
-	elif not isinstance(targets, list):
-		targets = [targets]
-	targets = [int(iTeam) for iTeam in targets]
-	for iTeam in targets:
-		if iTeam < 0 or iTeam >= gc.getMAX_CIV_TEAMS():
-			raise ValueError("no team %d; nothing was met" % iTeam)
-	met = []
-	for iTeam in targets:
-		if iTeam != player.getTeam() and gc.getTeam(iTeam).isAlive() and not team.isHasMet(iTeam):
-			team.meet(iTeam, False)
-			met.append(iTeam)
-	return {"met": met, "hasMet": team.getHasMetCivCount(True)}
 
 
 def _diploState():
@@ -2014,44 +1961,6 @@ def cmd_look(args):
 	return result
 
 
-_HELP["command"] = "Give a unit a command, e.g. COMMAND_PROMOTION data1=PROMOTION_ type, COMMAND_DELETE confirm=1 (deleting needs confirm, as it cannot be undone), COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE ('unit' lists the automations it can take). args: unit, command, data1, data2, confirm, player."
-
-
-def cmd_command(args):
-	unit = _unit(args)
-	eCommand = _enum(CommandTypes, args["command"])
-	iData1 = args.get("data1", -1)
-	# <!-- custom: 'command command=COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE' first failed with "unknown XML type", as automation types are an enum without XML; the help asked for a number instead. Resolve AUTOMATE_ names on the enum. (Claude code Opus 5.5) -->
-	if isinstance(iData1, (str, unicode)) and iData1.startswith("AUTOMATE_"):
-		iData1 = int(_enum(AutomateTypes, iData1))
-	elif isinstance(iData1, (str, unicode)):
-		iData1 = _infoIndex(iData1)
-	iData2 = int(args.get("data2", -1))
-	# <!-- custom: Deleting a unit cannot be undone, so it needs confirm=1, as the window asks "Are you sure?": at turn 90 of the turn-0 game (2026-11-14) the agent sent COMMAND_DELETE to two new Workers, meaning to clear their mission queues, and one Worker was lost; the other was saved only because it was moving. A queue is cleared with a new order without append. (Claude code Opus 5.5) -->
-	# <!-- custom: confirm must be 1 or true: the client passes confirm=no and confirm=False as non-empty strings, which a plain truth test took as yes (Codex's review, round 35). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	if eCommand == CommandTypes.COMMAND_DELETE and str(args.get("confirm")).lower() not in ("1", "true"):
-		raise ValueError("COMMAND_DELETE removes unit %d for good; send confirm=1 if that is meant. To clear its orders instead, give a new mission without append=1" % unit.getID())
-	if not unit.canDoCommand(eCommand, iData1, iData2, False):
-		raise ValueError("unit %d cannot do %s (%s, %s) now" % (unit.getID(), args["command"], iData1, iData2))
-	# <!-- custom: Looked up again by ID afterwards: upgrading a Spearman to a Bazooka at turn 265 of the modern baseline (2026-11-14) worked, but reading the old object then raised an unidentifiable C++ exception, as an upgrade replaces the unit with a new one, like the used-up Work Boat in cmd_mission.
-	# The new unit is the one of the target type with the highest ID on that plot. (Claude code Opus 5.5) -->
-	iUnit = unit.getID()
-	iOwner = unit.getOwner()
-	(iX, iY) = (unit.getX(), unit.getY())
-	unit.doCommand(eCommand, iData1, iData2)
-	unit = gc.getPlayer(iOwner).getUnit(iUnit)
-	if unit is None or unit.isNone() or unit.isDead():
-		result = {"unitGone": True}
-		if eCommand == CommandTypes.COMMAND_UPGRADE:
-			plot = CyMap().plot(iX, iY)
-			upgraded = [plot.getUnit(i) for i in range(plot.getNumUnits()) if plot.getUnit(i).getOwner() == iOwner and plot.getUnit(i).getUnitType() == iData1]
-			if upgraded:
-				upgraded.sort(lambda a, b: cmp(b.getID(), a.getID()))
-				result["upgradedTo"] = _unitFull(upgraded[0])
-		return result
-	return _unitFull(unit)
-
-
 def _attitudeCount(iFrom, iTo):
 	# <!-- custom: The number the Glance tab shows: the sum of the hover's modifiers, as AttitudeUtil.getAttitudeCount reads them, since AI_getAttitudeVal is not exposed to Python. (Claude code Opus 5.5) -->
 	iTotal = 0
@@ -2060,88 +1969,6 @@ def _attitudeCount(iFrom, iTo):
 		if match:
 			iTotal += int(match.group(1))
 	return iTotal
-
-
-_HELP["control"] = "Run a game control, as its hotkey or menu entry would, e.g. CONTROL_QUICK_SAVE, CONTROL_DOMESTIC_SCREEN, CONTROL_WORLD_BUILDER. args: control."
-
-
-def cmd_control(args):
-	eControl = _enum(ControlTypes, args["control"])
-	gc.getGame().doControl(eControl)
-	return None
-
-
-_HELP["autoplay"] = "Start AI Auto Play for a number of turns; 0 stops it. args: turns."
-
-
-def cmd_autoplay(args):
-	gc.getGame().setAIAutoPlay(int(args["turns"]))
-	return {"autoPlayTurns": gc.getGame().getAIAutoPlay()}
-
-
-def _unusedSibling(path, szTag):
-	# <!-- custom: Keeps the save extension last, so the EXE writes the name it was given. (Claude code Opus 5.5) -->
-	root, ext = os.path.splitext(path)
-	i = 0
-	while True:
-		candidate = "%s.%s%d_%d%s" % (root, szTag, os.getpid(), i, ext)
-		if not os.path.exists(candidate):
-			return candidate
-		i = i + 1
-
-
-_HELP["save"] ="Save the game; through SASPilotClient.py a bare name goes to Saves/single with the .CivBeyondSwordSave extension, else a full path. An existing file is refused unless overwrite=true. args: path, overwrite."
-
-
-def cmd_save(args):
-	# <!-- custom: Saving over an existing file made the EXE ask "already exists. Press OK to proceed, overwriting the file" in the window, which SASPilot cannot answer, and the reply still said exists for the old file (2026-11-13). So an existing file is refused unless overwrite=true, and then removed first, which is what that OK does. (Claude code Opus 5.5) -->
-	# <!-- custom: With overwrite, the new save is written beside the old one and replaces it only once it exists: the first version removed the old file first, so a failed write would have lost both (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	if os.path.isfile(args["path"]):
-		if args.get("overwrite") is not True:
-			raise ValueError("%s exists; pass overwrite=true to replace it" % args["path"])
-		# <!-- custom: The second version still used one fixed ".new" name, so a file left by an earlier failed attempt could pass the size check and be installed stale, and it removed the old save before the rename, so a failed rename left only the temporary file (Codex's review).
-		# Both side files now get names unused at that moment, and the old save is only renamed aside until the new one is in place; Python 2.4 on Windows has no atomic replace, since os.rename refuses an existing target. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-		szNew = _unusedSibling(args["path"], "new")
-		gc.getGame().saveGame(str(szNew))
-		if not os.path.isfile(szNew) or os.path.getsize(szNew) == 0:
-			raise ValueError("the new save was not written; %s is unchanged" % args["path"])
-		# <!-- custom: Codex's round-16 review, with mocked failures: when putting the old save back failed too, the error did not say it was kept as the .old file, and a failed removal of that file after the new save was in place reported the whole save as failed.
-		# Each outcome now names where the files are. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-		szOld = _unusedSibling(args["path"], "old")
-		os.rename(args["path"], szOld)
-		try:
-			os.rename(szNew, args["path"])
-		except OSError:
-			try:
-				os.rename(szOld, args["path"])
-			except OSError:
-				raise ValueError("could not install the new save; the old one is kept as %s and the new one is %s" % (szOld, szNew))
-			raise ValueError("could not install the new save; %s is unchanged and the new one is %s" % (args["path"], szNew))
-		result = {"path": args["path"], "exists": True, "replaced": True}
-		try:
-			os.remove(szOld)
-		except OSError:
-			result["oldKeptAs"] = szOld
-		return result
-	gc.getGame().saveGame(str(args["path"]))
-	return {"path": args["path"], "exists": os.path.isfile(args["path"])}
-
-
-_HELP["menu"] = "Leave the game for the main menu; with path, load that save instead. The reply is written first; SASPilot answers again once a game runs. args: path."
-
-
-def cmd_menu(args):
-	# <!-- custom: Leaving a Huge turn-305 game this way crashed Civ4 in the EXE every time (2026-11-13), whatever was loaded next; in big games close the client and start it with the save instead. See KI#1084. (Claude code Opus 5.5) -->
-	# <!-- custom: The EXE's binding takes (path, bool) although its help string shows the path alone; False loaded the save in the same process.
-	# What the bool changes is not known. (Claude code Fable 5.2) -->
-	# <!-- custom: Refused while a diplomacy screen is open, as the window does, its screen being modal: loaded from under an open screen, the screen stayed open over the new game with the old partner and offers, and 1 of 4 such loads crashed Civ4 with the diplomacy screen on the stack, while 8 of 8 loads with it closed worked (2026-11-13). See KI#1088. (Claude code Opus 5.5) -->
-	if _diploState()["open"]:
-		raise ValueError("a diplomacy screen is open; close it first ('diplo', then 'reply' with its Farewell), as the window allows no load while it is open")
-	# <!-- custom: Also while a contact is queued but its screen not yet open, which would then open over the loaded game (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	if _pendingContact() is not None:
-		raise ValueError("a diplomacy screen is about to open; read 'diplo' and close it first")
-	CyInterface().exitingToMainMenu(str(args.get("path", "")), False)
-	return None
 
 
 _HELP["screen"] = "Call a CvScreensInterface function, e.g. name=showDomesticAdvisor, name=pediaJumpToUnit args=[UNIT_ index], name=pediaShow. args: name, args (list, optional)."
@@ -2265,44 +2092,6 @@ CITY_TIP_CALLBACK = "cityWarningOnClickedCallback"
 
 
 # <!-- custom: Empire choices (Claude code Opus 5.5) -->
-
-
-_HELP["resolution"] = "Without args: the game's screen resolution and the modes the Options screen's Graphics tab offers. size=WIDTHxHEIGHT, such as 1920x1080 or 2560x1440, switches to that mode during play, as choosing it there does; SAS's screens follow such a change (KI#123.2 to KI#123.5). args: size."
-
-
-def cmd_resolution(args):
-	# <!-- custom: Through CyUserProfile, as the Options screen's handleResolutionDropdownInput does, so a test at another size keeps the running game.
-	# Before (2026-11-28) an agent restarted Civ4 to go from 2560 x 1440 to 1920 x 1080, losing the client's state, as nothing told it the screens follow a change made during play; switching in the Options by clicks works but needs coordinates per window size. (Claude code Opus 5.5) -->
-	# <!-- custom: current is the screen's real size, profile the mode the profile names: they can differ, as an unanswered "keep this resolution" dialog puts the old size back but leaves the profile on the new mode (2026-11-28).
-	# The switch applies after this reply, which so still shows the old size; SASPilotClient.py waits for the window and confirms the dialog. (Claude code Opus 5.5) -->
-	profile = CyUserProfile()
-	modes = [profile.getResolutionString(i) for i in range(profile.getResolutionMaxModes())]
-	iProfile = profile.getResolution()
-	screen = CyGInterfaceScreen("MainInterface", CvScreenEnums.MAIN_INTERFACE)
-	szCurrent = "%d x %d" % (screen.getXResolution(), screen.getYResolution())
-	result = {"current": szCurrent, "profile": modes[iProfile]}
-	if args.get("size") is None:
-		result["modes"] = modes
-		return result
-	szWanted = str(args["size"]).replace(" ", "").lower()
-	matches = [i for i in range(len(modes)) if modes[i].replace(" ", "").lower() == szWanted]
-	if not matches:
-		raise ValueError("no resolution mode %s; modes: %s" % (args["size"], ", ".join(modes)))
-	bScreenFits = szCurrent.replace(" ", "").lower() == szWanted
-	# <!-- custom: Nothing to do when the screen and the profile both have the size: no switch, so no keep dialog, and the client presses no key.
-	# The first version switched anyway and the client pressed Enter, which is also the End Turn key, with no dialog up (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if bScreenFits and matches[0] == iProfile:
-		result["unchanged"] = True
-		return result
-	# <!-- custom: Setting the mode the profile already names does nothing, so when an earlier revert left the profile on the wanted mode and the screen elsewhere, say so rather than reply as if it switched.
-	# Switching to the screen's own size realigns the profile (it shows the keep dialog too), after which the wanted size switches. (Claude code Opus 5.5) -->
-	if matches[0] == iProfile:
-		raise ValueError("the profile already names %s while the screen is %s, after an unanswered keep dialog; switch to %s first" % (modes[iProfile], szCurrent, szCurrent))
-	profile.setResolution(matches[0])
-	# <!-- custom: "initiated", not "switched": the EXE then asks whether to keep the mode and puts the old one back unless answered, so the switch is not done when this replies; SASPilotClient.py logs the verified outcome in a row of its own (the user, 2026-11-28).
-	# The name came from the user's review: "requested", the first one, read as asking permission, and of "attempted" and "initiated" the user chose "initiated", as the switch has begun but awaits its answer. (Claude code Opus 5.5) -->
-	result["initiated"] = modes[matches[0]]
-	return result
 
 
 # <!-- custom: Game text, which several commands read; the Sevopedia's data commands moved to SASPilotCatalog.py on 2026-11-28. (Claude code Opus 5.5) -->
