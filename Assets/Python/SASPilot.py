@@ -2,11 +2,11 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 
 # <!-- custom: SASPilot lets an external agent read and drive the running game from the command line instead of through the UI: requests arrive as JSON files in a per-process mailbox folder, run inside the game's Python, and are answered as JSON files.
-# This module is only the stable loader: it decides once whether SASPilot is on, then on game updates and screen updates hands the mailbox to SASPilot/game/SASPilotCommands.py, loaded from disk and reloaded when that file changes.
+# This module is only the stable loader: it decides once whether SASPilot is on, then on game updates and screen updates hands the mailbox to SASPilot/game/SASPilotCore.py, loaded from disk and reloaded when that file changes.
 # Off unless SAS_PILOT_ON is 1 or the ini= launch file has an [SASPilot] section with On = 1, so ordinary players pay one comparison per game update and per frame.
 # See SASPilot/SASPilotClient.py and _1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md. (Claude code Fable 5.2) -->
 
-# <!-- custom: imp loads the command module from its file, os handles the mailbox folder and PID, sys and traceback report a failed reload; BugPath finds the mod and user folders; SASAutoplayRequest shares its ini= reader. (Claude code Fable 5.2) -->
+# <!-- custom: imp loads the core module from its file, os handles the mailbox folder and PID, sys and traceback report a failed reload; BugPath finds the mod and user folders; SASAutoplayRequest shares its ini= reader. (Claude code Fable 5.2) -->
 from CvPythonExtensions import *
 import imp
 # <!-- custom: md5 for the command file's content digest; hashlib came only with Python 2.5. (Claude code Opus 5.5) -->
@@ -24,7 +24,7 @@ import SASCurrentDefines
 gc = CyGlobalContext()
 
 _SECTION = "SASPilot"
-_COMMANDS_NAME = "SASPilotCommands"
+_COMMANDS_NAME = "SASPilotCore"
 
 # <!-- custom: None until the first tick resolves it; XML defines and the command line are not safe to read at import. (Claude code Fable 5.2) -->
 _bEnabled = None
@@ -33,7 +33,7 @@ _commandsPath = None
 _commandsStamp = None
 _commandsDigest = None
 _szReloadError = None
-# <!-- custom: Survives hot reloads of the command module: mailbox folder, tick counters and the "py" command's namespace. (Claude code Fable 5.2) -->
+# <!-- custom: Survives hot reloads of the core module: mailbox folder, tick counters and the "py" command's namespace. (Claude code Fable 5.2) -->
 state = {"mailbox": None, "ticks": {"gameUpdate": 0, "Update": 0, "screenUpdate": 0}, "py": {}, "served": 0, "loads": 0, "tickErrorCount": 0}
 
 # <!-- custom: Ticks between checks of the command file's size and mtime.
@@ -65,7 +65,7 @@ def _resolveEnabled():
 			state["session"] = None
 		return True
 	section = _pilotSection()
-	# <!-- custom: The launch's session ID, which SASPilotClient.py start writes beside On = 1 and finds again in hello.json; requests must carry it, see SASPilotCommands._serve. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	# <!-- custom: The launch's session ID, which SASPilotClient.py start writes beside On = 1 and finds again in hello.json; requests must carry it, see SASPilotCore._serve. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	state["session"] = section.get("session")
 	return int(section.get("on", "0")) > 0
 
@@ -92,7 +92,7 @@ def _loadCommands(bCompareContent=False):
 		return
 	if stamp == _commandsStamp and not bCompareContent:
 		return
-	# <!-- custom: The read can meet a save in progress: on 2026-11-19 a script rewriting SASPilotCommands.py made it fail with IOError Errno 13 (Permission denied), and the traceback reached PythonErr.log.
+	# <!-- custom: The read can meet a save in progress: on 2026-11-19 a script rewriting SASPilotCore.py made it fail with IOError Errno 13 (Permission denied), and the traceback reached PythonErr.log.
 	# The stamp was also set before the read, so a failed read counted as loaded until the next content check.
 	# Now a failed read leaves the stamp as it was and returns quietly; the next check, a fraction of a second later, reads the finished file. (Claude code Opus 5.5) -->
 	try:
@@ -108,7 +108,7 @@ def _loadCommands(bCompareContent=False):
 	_commandsStamp = stamp
 	try:
 		# <!-- custom: Civ4 caches the mod's Python at startup, so an ordinary import or reload() would return the code from launch (civai found the same); loading from the file picks up edits without restarting Civ4.
-		# imp.load_source did that but left a SASPilotCommands.pyc beside the source, so compile the text ourselves into a fresh module. (Claude code Fable 5.2) -->
+		# imp.load_source did that but left a SASPilotCore.pyc beside the source, so compile the text ourselves into a fresh module. (Claude code Fable 5.2) -->
 		_commandsDigest = md5.new(data).hexdigest()
 		source = data.replace("\r\n", "\n")
 		module = imp.new_module(_COMMANDS_NAME)

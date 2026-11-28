@@ -6,7 +6,7 @@
 # Scanning every .py file instead would trip on code the game never runs: the user's example is _1_AdvCiv-SAS/Docs/examples/source_comparison/CvMainInterface_1_12_singleline.py, base AdvCiv 1.12's main interface collapsed to one line per call for comparison, whose findings would be false positives tedious to exempt one by one.
 # Kept as a plain tuple, as python24_compile.py imports it under Python 2.4 itself.
 # A branch that runs Python from another folder, such as SASPilot's SASPilot/game, adds it here, and every check follows; SASLiveDefineOverrides/ would join it only if Python ever moved there, as it holds text files alone today. (Claude code Opus 5.5) -->
-# <!-- custom: SASPilot/game holds SASPilotCommands.py and SASPilotUI.py, which run inside the game's Python 2.4 too; the SASPilot branch adds it here, as this list's comment asks of such a branch, so every runtime check scans it, the per-check folder lists it had replaced when main was merged on 2026-11-27. (Claude code Opus 5.5) -->
+# <!-- custom: SASPilot/game holds SASPilotCore.py and SASPilotUI.py, which run inside the game's Python 2.4 too; the SASPilot branch adds it here, as this list's comment asks of such a branch, so every runtime check scans it, the per-check folder lists it had replaced when main was merged on 2026-11-27. (Claude code Opus 5.5) -->
 RUNTIME_PYTHON_DIRS = ("Assets/Python", "PrivateMaps", "SASPilot/game")
 
 # <!-- custom: Single files the game runs from a folder that also holds modern tooling Python, each with why, so they need no whole folder listed above, which the Python 2.4 compile would then scan; empty on main.

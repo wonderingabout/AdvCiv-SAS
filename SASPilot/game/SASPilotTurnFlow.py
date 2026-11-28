@@ -2,22 +2,22 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotTurnFlow: a turn as a player goes through it: what must be decided before it ends ('todo'), what is worth pointing out ('reminders'), the game's messages ('messages'), the popups that wait for an answer ('popups', 'answer', 'closepopups'), and the turn itself ('turn', 'endturn').
-# Split from SASPilotCommands.py on 2026-11-28, as the user and Codex (GPT-6.2-Sol) grouped it: todo, reminders and messages tell the agent what to look at, while SASPilotNews.py stays on what changed between replies.
-# Helpers other files share, such as the popup and diplomacy state, stay in SASPilotCommands.py and are reached as saspilot; SASPilotCommands.py loads this file from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, as the user and Codex (GPT-6.2-Sol) grouped it: todo, reminders and messages tell the agent what to look at, while SASPilotNews.py stays on what changed between replies.
+# Helpers other files share, such as the popup and diplomacy state, stay in SASPilotCore.py and are reached as saspilot; SASPilotCore.py loads this file from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: CvScreenEnums and CvScreensInterface reach the screens 'todo' and the popups read; getInfoTypeOrFail looks up required types.
-# All stay imported in SASPilotCommands.py too, whose other commands use them. (Claude code Opus 5.5) -->
+# All stay imported in SASPilotCore.py too, whose other commands use them. (Claude code Opus 5.5) -->
 import CvScreenEnums
 import CvScreensInterface
 from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

@@ -1233,7 +1233,7 @@ def check_change(path: str, old_text: str | None, new_text: str | None, warnings
     if suffix in CPP_SUFFIXES | PY_SUFFIXES and not base_copy:
         for _start, _end, directives in import_include_changes(old_text, new_text, suffix):
             for action, line, _kind, target, raw in directives:
-                # <!-- custom: A directive removed from one changed file and added, word for word, to another moved with its code and is no new dependency: splitting SASPilotCommands.py by topic moved function-local imports such as "import BugPath" with their functions, and each counted as removed there (2026-11-28). (Claude code Opus 5.5) -->
+                # <!-- custom: A directive removed from one changed file and added, word for word, to another moved with its code and is no new dependency: splitting SASPilotCore.py by topic moved function-local imports such as "import BugPath" with their functions, and each counted as removed there (2026-11-28). (Claude code Opus 5.5) -->
                 if raw in moved_directives[0 if action == "added" else 1]:
                     continue
                 position = line if action == "added" else map_old_line_to_new(line, opcodes)

@@ -2,17 +2,17 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotExpansion: where to look and where to settle: exploration ('directions' around a city, 'scout' steps and frontiers for a land unit, 'seareach' for a ship) and expansion ('sites' a selected Settler circles, 'plansites' planned ahead).
-# Split from SASPilotCommands.py on 2026-11-28, the sixth part moved out by concept; Codex (GPT-6.2-Sol) grouped exploration and expansion apart, and they share one module here as the two are small (under 400 lines together) and both answer where the empire grows next, which keeps the file count down, the user's caution against many small files.
-# The map helpers they share, such as _coastLaneRows and _revealedLandmass, stay in SASPilotCommands.py and are reached as saspilot.; 'advise', '_remindHomeUnknown' and '_remindSitesChanged' there call these commands through _command. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, the sixth part moved out by concept; Codex (GPT-6.2-Sol) grouped exploration and expansion apart, and they share one module here as the two are small (under 400 lines together) and both answer where the empire grows next, which keeps the file count down, the user's caution against many small files.
+# The map helpers they share, such as _coastLaneRows and _revealedLandmass, stay in SASPilotCore.py and are reached as saspilot.; 'advise', '_remindHomeUnknown' and '_remindSitesChanged' there call these commands through _command. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 def _seaReach(unit, iCandidates):
 	# <!-- custom: For each direction from the ship (by the larger of its east-west and north-south offsets, the seam of a wrapping map counted), the nearest revealed water plots that border unrevealed ones, and whether the ship can reach them and in how many turns, by the pathfinder 'path' uses (fog respected: our own unit, default flags).

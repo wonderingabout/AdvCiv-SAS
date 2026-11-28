@@ -30,7 +30,7 @@ TEXT = Path("Assets/XML/Text")
 INHERITED = Path("_0_Legacy/Docs/Manifests/xml_sas_text_inherited_hashes.tsv")
 SASPILOT_UI = Path("SASPilot/game/SASPilotUI.py")
 # <!-- custom: The folder whose files' cmd_ functions are SASPilot's commands, so each _TAB_COMMANDS command can be checked to exist.
-# All of SASPilot/game since 2026-11-28, when SASPilotCatalog.py took the first commands out of SASPilotCommands.py by topic: a list of files would need each new one added. (Claude code Opus 5.5) -->
+# All of SASPilot/game since 2026-11-28, when SASPilotCatalog.py took the first commands out of SASPilotCore.py by topic: a list of files would need each new one added. (Claude code Opus 5.5) -->
 SASPILOT_GAME = Path("SASPilot/game")
 DLL = Path("CvGameCoreDLL")
 # <!-- custom: The Info page numbers the DLL passes to showInfoScreen, with the tab each means: CvDLLWidgetData.cpp opens Score with py.showInfoScreen(1).

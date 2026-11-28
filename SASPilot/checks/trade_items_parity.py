@@ -3,7 +3,7 @@
 
 # <!-- custom: Run inside the game with 'SASPilotClient.py py @checks/trade_items_parity.py': compares the C++ trade table (getSASPilotTradeItemsJson) with the Python loop it replaced on 2026-11-13, for every pair of living players, and lists any entry only one side has.
 # An empty "differences" is the expected result; written for the port's first test and kept to recheck after either side changes. (Claude code Opus 5.5) -->
-# <!-- custom: CvPythonExtensions for TradeData and the enums; 'saspilot' is the command module the py namespace provides, as a module or, when loaded by exec, its globals dict. (Claude code Opus 5.5) -->
+# <!-- custom: CvPythonExtensions for TradeData and the enums; 'saspilot' is the core module the py namespace provides, as a module or, when loaded by exec, its globals dict. (Claude code Opus 5.5) -->
 from CvPythonExtensions import *
 
 

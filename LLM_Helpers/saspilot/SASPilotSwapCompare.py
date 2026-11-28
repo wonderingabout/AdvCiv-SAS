@@ -3,10 +3,10 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: Checks that a refactor of SASPilot's game files, such as moving commands into a new module, left every reply as it was: runs the given read commands in a running client with the current files, swaps in the old copies (which the game reloads, no restart), runs them again, puts the current files back and diffs the two sets of replies.
-# Written for the Techs split on 2026-11-28, where it showed 18 replies identical, the play role's refusals under fog included, while each traceback named its own file, SASPilotTechs.py against SASPilotCommands.py, so both versions had really run; the first try was a scratchpad script, kept here as the next splits need it again (AGENTS.md).
+# Written for the Techs split on 2026-11-28, where it showed 18 replies identical, the play role's refusals under fog included, while each traceback named its own file, SASPilotTechs.py against SASPilotCore.py, so both versions had really run; the first try was a scratchpad script, kept here as the next splits need it again (AGENTS.md).
 # Traceback lines are left out of the comparison, as their file names and line numbers differ by design. (Claude code Opus 5.5) -->
 
-# <!-- custom: argparse reads the options; difflib shows replies whose line count changed; hashlib gives the MD5 the game reports for the loaded SASPilotCommands.py; json writes each result as indented lines to compare; shutil and os copy the game files and rename them into place; tempfile keeps the current files during the swap; time paces the wait for a reload. (Claude code Opus 5.5) -->
+# <!-- custom: argparse reads the options; difflib shows replies whose line count changed; hashlib gives the MD5 the game reports for the loaded SASPilotCore.py; json writes each result as indented lines to compare; shutil and os copy the game files and rename them into place; tempfile keeps the current files during the swap; time paces the wait for a reload. (Claude code Opus 5.5) -->
 import argparse
 import difflib
 import hashlib
@@ -77,7 +77,7 @@ def source_digest(pid):
 
 
 def wait_digest(pid, digest, bSame=True):
-	# <!-- custom: Waits until 'ping' says the game serves SASPilotCommands.py with this content's MD5.
+	# <!-- custom: Waits until 'ping' says the game serves SASPilotCore.py with this content's MD5.
 	# With bSame false, until it no longer says digest: the old copy swapped in may predate SOURCE_DIGEST, so its 'ping' says none.
 	# Why: Assets/Python/SASPilot.py checks that file only every 20 ticks, while requests are served every tick, so the first request after a swap could still be served by the core just replaced: in the second negative test (2026-11-28) it asked for the moved-aside SASPilotTechs.py and failed, a false difference.
 	# The first wait watched 'ping''s loads, which counts save loads, not code reloads, so it timed out (Codex's review).
@@ -87,13 +87,13 @@ def wait_digest(pid, digest, bSame=True):
 		if (source_digest(pid) == digest) == bSame:
 			return
 		if time.time() > deadline:
-			raise SystemExit("the game did not %s SASPilotCommands.py with MD5 %s within 30 s; a failed reload keeps the previous version ('ping''s reloadError)" % (bSame and "serve" or "stop serving", digest))
+			raise SystemExit("the game did not %s SASPilotCore.py with MD5 %s within 30 s; a failed reload keeps the previous version ('ping''s reloadError)" % (bSame and "serve" or "stop serving", digest))
 		time.sleep(0.2)
 
 
 def main():
 	parser = argparse.ArgumentParser(description="Compare a running client's replies with the current SASPilot game files and with older copies swapped in.")
-	parser.add_argument("old", help="a folder holding the old copies of the game files that changed, such as a backup of SASPilotCommands.py made before a move")
+	parser.add_argument("old", help="a folder holding the old copies of the game files that changed, such as a backup of SASPilotCore.py made before a move")
 	parser.add_argument("commands", help="a text file, one read command with its arguments per line, such as 'tech type=TECH_WRITING'; # starts a comment")
 	parser.add_argument("--absent", action="append", default=[], help="a game file the old version did not have, such as SASPilotTechs.py, moved aside during the swap so its commands do not clash; repeatable")
 	parser.add_argument("--pid", type=int, help="the client to ask; required with several clients running")
@@ -107,13 +107,16 @@ def main():
 	if orders:
 		raise SystemExit("orders would run twice, once per version: %s" % "; ".join(orders))
 	olds = sorted(Path(args.old).glob("*.py"))
+	# <!-- custom: A backup by the core's former name is refused with the way out: the files are matched to the game folder by name, and SASPilotCommands.py became SASPilotCore.py on 2026-11-28, so such a copy would have been put beside the core rather than swapped for it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if [path for path in olds if path.name == "SASPilotCommands.py"]:
+		raise SystemExit("%s holds SASPilotCommands.py, the core's name before 2026-11-28; rename the copy to SASPilotCore.py, which it is swapped for" % args.old)
 	if not olds:
 		raise SystemExit("no .py files in %s" % args.old)
 	# <!-- custom: One client for the whole run, pinned by its PID, so both versions answer from the same game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	pid = saspilot.pick_pid(args.pid)
-	currentDigest = hashlib.md5((GAME / "SASPilotCommands.py").read_bytes()).hexdigest()
+	currentDigest = hashlib.md5((GAME / "SASPilotCore.py").read_bytes()).hexdigest()
 	# <!-- custom: A reload is waited for only when the old core differs from the current one: with an identical copy among the old files, the game's digest never changes, and the wait timed out (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	bCore = [path for path in olds if path.name == "SASPilotCommands.py" and hashlib.md5(path.read_bytes()).hexdigest() != currentDigest] != []
+	bCore = [path for path in olds if path.name == "SASPilotCore.py" and hashlib.md5(path.read_bytes()).hexdigest() != currentDigest] != []
 	if bCore:
 		wait_digest(pid, currentDigest)
 	current = replies(commands, pid)

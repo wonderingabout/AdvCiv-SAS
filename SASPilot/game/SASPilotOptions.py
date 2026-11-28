@@ -13,10 +13,10 @@ import BugOptions
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 # <!-- custom: The Options screen's dropdowns, sliders and checkboxes kept in the profile, as (name, getter, setter, kind, choices, applies): the screen's callbacks show a restart popup after the globe view (reload) and graphics level (restart); the screen draws no graphics level, so it is left out.

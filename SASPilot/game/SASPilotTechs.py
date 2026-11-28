@@ -2,9 +2,9 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotTechs: technologies as a player weighs them: one tech and the path to it ('tech'), what to research and in what order ('research', 'freetech'), and the techs of the players met ('techs', 'rivaltechs'), with the tech graph's nodes and effects that 'graph kind=tech' returns.
-# Split from SASPilotCommands.py and SASPilotDiplomacy.py on 2026-11-28, named techs rather than research as research is one part of it (the user): 'techs' and 'rivaltechs' came from Diplomacy, as buying and selling techs is weighed against researching them, while 'trade', 'propose' and 'price', which deal in every item, stay there.
-# 'graph' stays one command in SASPilotCommands.py, which checks its arguments and asks each module for its kind's nodes, as Codex (GPT-6.2-Sol) proposed; helpers other files share, such as _techPathVisit (SASPilotMap's ship paths), _addTechCases (the research reminders) and _tradeTechs ('trade'), stay there and are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py and SASPilotDiplomacy.py on 2026-11-28, named techs rather than research as research is one part of it (the user): 'techs' and 'rivaltechs' came from Diplomacy, as buying and selling techs is weighed against researching them, while 'trade', 'propose' and 'price', which deal in every item, stay there.
+# 'graph' stays one command in SASPilotCore.py, which checks its arguments and asks each module for its kind's nodes, as Codex (GPT-6.2-Sol) proposed; helpers other files share, such as _techPathVisit (SASPilotMap's ship paths), _addTechCases (the research reminders) and _tradeTechs ('trade'), stay there and are reached as saspilot.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: getInfoTypeOrFail finds the techs 'tech' checks as missing. (Claude code Opus 5.5) -->
@@ -12,10 +12,10 @@ from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 
@@ -421,6 +421,6 @@ def cmd_techs(args):
 
 
 def techGraphNodes(iCiv):
-	# <!-- custom: 'graph kind=tech' for the civilization iCiv: each tech's node with its effects, which SASPilotCommands.py's 'graph' asks for since the 2026-11-28 split. (Claude code Opus 5.5) -->
+	# <!-- custom: 'graph kind=tech' for the civilization iCiv: each tech's node with its effects, which SASPilotCore.py's 'graph' asks for since the 2026-11-28 split. (Claude code Opus 5.5) -->
 	effects = _techEffects(iCiv)
 	return [dict(node, effects=effects[node["type"]]) for node in _techNodes()]

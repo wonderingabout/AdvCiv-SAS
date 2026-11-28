@@ -145,7 +145,7 @@ python SASPilotClient.py look follow=1
 - [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes a request as `req_<id>.json`, whole and then renamed into place. On its next frame the game claims it by renaming it `run_<id>.json`, runs it and writes `rep_<id>.json` the same way: `{"id", "ok", "result" or "error" and "traceback", "gameTurn", "gameMs", "tick"}`, where `tick` names the event that served it.
   - On a timeout the client deletes its `req_` if it is still there, so the command never runs; a `run_` means the game took it, so the error says to check the game's state before retrying.
   - The game reads a request before claiming it (2026-11-27). The first claim renamed and then read, so a read failing for a moment left the request under `run_`, which the game never looks at again, and the client waited out its timeout; Codex (GPT-6.2-Sol) met it in the late-game Sevopedia sweep on the Hammurabi T403 save and swapped the order, with a test that locks the request for one tick.
-- The commands themselves are in [`SASPilotCommands.py`](/SASPilot/game/SASPilotCommands.py), which the loader reads from disk; it is Python 2.4, run inside Civ4.
+- The commands themselves are in [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py), which the loader reads from disk; it is Python 2.4, run inside Civ4.
 - Commands see everything, without fog of war, and orders are applied directly to the game objects, as a human's are in single player. Network games are untested.
 - Python 2.4 has no `json` module, so the command file carries its own small writer and reader.
 
@@ -158,7 +158,7 @@ python SASPilotClient.py look follow=1
 
 ### Changing commands while Civ4 runs
 
-- Save an edit to `SASPilotCommands.py` and the running game picks it up within a fraction of a second (it compares the file's size and time every 20 updates, about 30 times a second in game). `ping` then shows `reloadError` if the new file failed to load; the previous version keeps serving.
+- Save an edit to `SASPilotCore.py` and the running game picks it up within a fraction of a second (it compares the file's size and time every 20 updates, about 30 times a second in game). `ping` then shows `reloadError` if the new file failed to load; the previous version keeps serving.
   - The failure is also written to stderr, which the game shows as a Python error in its window. On 2026-11-13 an edit saved a help string with double quotes inside it, the user watching saw the error, and the corrected file loaded 4 seconds later; so an error that appears while an agent edits this file is usually such a transient save, and `PythonErr.log` names the line.
   - Checking the edit first with Python 2.4 (`C:\Python24\python.exe`, as in [Syntax checks](/AGENTS.md#syntax-checks-and-linting)) before relying on the reload catches such a slip, but the Edit tool saves at once, so the game may load the broken version first.
 - This is why the command file lives in `SASPilot/game/` and not in `Assets/Python/`; see [What did not work](#what-did-not-work-and-why).
@@ -419,7 +419,7 @@ A sign (`text=`) gives the reason, such as "2 Corn, contested with Persia and Me
 
 ### Graph queries
 
-Fetch the full rules graph once when planning across several turns, then use a type filter for an individual lookup. SASPilot builds the three rules graphs from the running game's loaded definitions and caches them for the lifetime of the command module. Tech effects and upgrades use the selected player's civilization, so unique units and buildings appear in place of their generic counterparts.
+Fetch the full rules graph once when planning across several turns, then use a type filter for an individual lookup. SASPilot builds the three rules graphs from the running game's loaded definitions and caches them for the lifetime of the core module. Tech effects and upgrades use the selected player's civilization, so unique units and buildings appear in place of their generic counterparts.
 
 ```powershell
 python SASPilotClient.py graph kind=tech
@@ -632,7 +632,7 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 ```
 
 - One expression returns its value; otherwise set `result`. What the code prints is shown first.
-- The namespace persists between calls and holds `gc`, `game`, `map`, `interface`, `player` (the active one), `describe()`, `saspilot` (the command module) and everything from `CvPythonExtensions`.
+- The namespace persists between calls and holds `gc`, `game`, `map`, `interface`, `player` (the active one), `describe()`, `saspilot` (the core module) and everything from `CvPythonExtensions`.
 - `py -` reads the code from standard input and `py @file.py` from a file, for anything longer than a line.
 - `describe(obj)` calls every zero-argument `get`/`is`/`can`/`has`/`count` method of an object, which is how `info` works; use it to see what a `CyCity` or `CyPlayer` can tell.
 - The [Sevopedia debug dumps](/_1_AdvCiv-SAS/Docs/Sevopedia/Debug/) and the [BUG API text](/_0_Legacy/Docs/Civ4BUG_Python_API/all_classes_web.txt) say which methods exist; with SASPilot a doubt is now settled by calling the method in a running game.
@@ -741,7 +741,7 @@ The Esc menu and its confirmations still open, so a person at the window can lea
   - Two choose-production popups for one city, differing only in `data2` (0 and -1), were both held; `produce` for that city cleared both.
 - Codex (GPT-6.1-Sol) reviewed this round too and found four more, all fixed:
   - Held popups were lost on a save: the save writes the queue and the displayed popups, not the held list, and taking from the queue made it worse. `CvPlayer::write` now writes the held popups with the queue; a fresh Civ4 loading such a save on 2026-11-13 held the same three choices again.
-  - `answer` passed any button to the game's handler; for an election, a negative button would have indexed its vote options out of range. `answer` now takes only the popup types listed in `_ANSWER_MAX_BUTTON` in `SASPilotCommands.py`, each with its highest button, and refuses others with the list of those it takes.
+  - `answer` passed any button to the game's handler; for an election, a negative button would have indexed its vote options out of range. `answer` now takes only the popup types listed in `_ANSWER_MAX_BUTTON` in `SASPilotCore.py`, each with its highest button, and refuses others with the list of those it takes.
   - A held or taken popup skipped `reportButtonPopupLaunched`, which keeps count of relaunched popups to keep their sound quiet, so a later popup could have lost its sound; both paths now report it.
   - The client: see [At scale, and the client's own cost](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#at-scale-and-the-clients-own-cost).
 - Codex's suggested check, saving and reloading in the same Civ4 to see the held popups come back, crashed Civ4 every time. Narrowing it down showed the crash came from leaving that Huge game, not from SASPilot or the day's DLL; see [KI#1084](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084).
@@ -759,7 +759,7 @@ The Esc menu and its confirmations still open, so a person at the window can lea
 
 ## Screens and buttons by name (SASPilotUI)
 
-The user's idea (2026-11-20): click what a player clicks, by name, without memorizing hotkeys, tab positions or screen coordinates, and without screenshots. [`SASPilotUI.py`](/SASPilot/game/SASPilotUI.py) holds its commands; `SASPilotCommands.py` loads it from disk and reloads it when it changes, as the loader does for the command file.
+The user's idea (2026-11-20): click what a player clicks, by name, without memorizing hotkeys, tab positions or screen coordinates, and without screenshots. [`SASPilotUI.py`](/SASPilot/game/SASPilotUI.py) holds its commands; `SASPilotCore.py` loads it from disk and reloads it when it changes, as the loader does for the command file.
 
 | Command | What it does |
 | --- | --- |

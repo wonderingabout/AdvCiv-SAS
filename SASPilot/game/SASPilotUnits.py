@@ -1,21 +1,21 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: SASPilotUnits: commanding units as a player does: reading them ('units', 'unit'), where they can go and what they can hit ('path', 'targets', 'odds'), moving them ('move', 'step', 'mission', 'group'), their standing orders and commands ('settle', 'command', moved here from SASPilotCommands.py later on 2026-11-28) and a Worker's builds ('builds', 'buildsteps', 'workers').
-# Split from SASPilotCommands.py on 2026-11-28, the fourth part moved out by topic, as Codex (GPT-6.2-Sol) proposed after the cities; the rules every command shares stay there, the fog's _requireSeen and the role's _adviceAllowed included although only these commands call them, as are the selection and camera helpers other orders use, and are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: SASPilotUnits: commanding units as a player does: reading them ('units', 'unit'), where they can go and what they can hit ('path', 'targets', 'odds'), moving them ('move', 'step', 'mission', 'group'), their standing orders and commands ('settle', 'command', moved here from SASPilotCore.py later on 2026-11-28) and a Worker's builds ('builds', 'buildsteps', 'workers').
+# Split from SASPilotCore.py on 2026-11-28, the fourth part moved out by topic, as Codex (GPT-6.2-Sol) proposed after the cities; the rules every command shares stay there, the fog's _requireSeen and the role's _adviceAllowed included although only these commands call them, as are the selection and camera helpers other orders use, and are reached as saspilot.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
-# <!-- custom: SASCurrentDefines reads CAN_CHOP_UNOWNED_FEATURES for a Worker's builds; getInfoTypeOrFail finds UNITCLASS_WORKER, as in SASPilotCommands. (Claude code Opus 5.5) -->
+# <!-- custom: SASCurrentDefines reads CAN_CHOP_UNOWNED_FEATURES for a Worker's builds; getInfoTypeOrFail finds UNITCLASS_WORKER, as in SASPilotCore. (Claude code Opus 5.5) -->
 import SASCurrentDefines
 from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

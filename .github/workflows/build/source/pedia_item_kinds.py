@@ -4,7 +4,7 @@
 #
 # Build check: the Sevopedia's item kinds come from CvScreenEnums.PEDIA_ITEM_KINDS, and every Sevopedia page an entry point jumps to by item has a row there.
 
-# <!-- custom: Until 2026-11-28 two lists named the Sevopedia's item kinds, SevoPediaMain's SAS_linkMatchDefs and SASPilotCommands' _PEDIA_KINDS, and each lacked kinds the other had; neither had votes or event triggers, though CvScreensInterface has pediaJumpToVote and pediaJumpToEventTrigger.
+# <!-- custom: Until 2026-11-28 two lists named the Sevopedia's item kinds, SevoPediaMain's SAS_linkMatchDefs and SASPilotCore' _PEDIA_KINDS, and each lacked kinds the other had; neither had votes or event triggers, though CvScreensInterface has pediaJumpToVote and pediaJumpToEventTrigger.
 # This check keeps the table the one source:
 # - each row is (prefix, count method, info method, category, landing categories, link-matched), with SevoScreenEnums categories that exist and the row's category among its landing ones;
 # - each pediaJumpTo* entry point's Sevopedia category is a row's category, unless JUMPS_WITHOUT_ROW says why it has none;

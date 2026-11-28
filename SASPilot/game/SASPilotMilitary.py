@@ -2,22 +2,22 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotMilitary: the empire's forces and wars as a player weighs them: the Military Advisor's tabs ('military', 'battles', 'composition'), where a war would be fought ('wartargets', 'rivalcities') and espionage ('espionage', 'spy').
-# Split from SASPilotCommands.py on 2026-11-28, with 'composition' from SASPilotUnits.py, as the user suggested military as the next part after the techs; espionage joins it, as Codex (GPT-6.2-Sol) grouped it.
-# A unit's own fighting, 'targets' and 'odds', stays in SASPilotUnits.py with the unit commands; helpers other files share, such as _unit and _cities, stay in SASPilotCommands.py and are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, with 'composition' from SASPilotUnits.py, as the user suggested military as the next part after the techs; espionage joins it, as Codex (GPT-6.2-Sol) grouped it.
+# A unit's own fighting, 'targets' and 'odds', stays in SASPilotUnits.py with the unit commands; helpers other files share, such as _unit and _cities, stay in SASPilotCore.py and are reached as saspilot.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: SASBattleHistory holds the Military Advisor's Battles tab rows, saved in the game through BugData; 'battles' reads them.
 # It is already loaded by the advisor's module, so importing it here runs no new code.
-# Moved here from SASPilotCommands.py with 'battles' (2026-11-28). (Claude code Opus 5.5) -->
+# Moved here from SASPilotCore.py with 'battles' (2026-11-28). (Claude code Opus 5.5) -->
 import SASBattleHistory
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

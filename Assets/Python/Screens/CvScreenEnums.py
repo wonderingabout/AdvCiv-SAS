@@ -257,7 +257,7 @@ def getSASScreenName(iScreen, bUsingSevopedia=False):
 
 
 # <!-- custom: The XML tables the Sevopedia has a page per entry for, in one place, as ADVISOR_TABS is for the advisors' tabs (the user's idea, 2026-11-28).
-# Two copies had grown apart: SevoPediaMain's SAS_linkMatchDefs (count and info getters on gc, category) for link(), and SASPilotCommands' _PEDIA_KINDS (XML type prefix, the same getters, a pediaJumpTo* name, the categories a page lands in) for 'types', 'pedia' and 'uiopen item='; each lacked kinds the other had, such as UNITCOMBAT_ in SASPilot and ERA_ in link().
+# Two copies had grown apart: SevoPediaMain's SAS_linkMatchDefs (count and info getters on gc, category) for link(), and SASPilotCore' _PEDIA_KINDS (XML type prefix, the same getters, a pediaJumpTo* name, the categories a page lands in) for 'types', 'pedia' and 'uiopen item='; each lacked kinds the other had, such as UNITCOMBAT_ in SASPilot and ERA_ in link().
 # Each row is (XML type prefix, gc count method, gc info method, category pediaJump takes or None for no page, categories the page may land in, whether link() matches it); pediaJump moves a building into a Wonders category and a new concept into Shortcuts, hence the landing column.
 # Row order is link()'s order, first match wins, so keep it when adding a row; the kinds link() does not match come last.
 # CONCEPT_ starts both concept tables' types, so a prefix alone does not name the table: a reader checks the entry's own type, as SASPilot's _pediaKind does. See KI#1110.2. (Claude code Opus 5.5) -->

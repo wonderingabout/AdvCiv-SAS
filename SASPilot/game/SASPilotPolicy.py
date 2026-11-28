@@ -2,23 +2,23 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotPolicy: the empire's policies, as the Policy Advisor shows them: civics ('civics'), religion ('religion') and corporations ('corporations').
-# Split from SASPilotCommands.py on 2026-11-28, the user's grouping: these are choices between alternatives a player adopts and switches, a state religion or a civic in each category, while techs are a path one completes, which is why they are not with SASPilotTechs.py.
+# Split from SASPilotCore.py on 2026-11-28, the user's grouping: these are choices between alternatives a player adopts and switches, a state religion or a civic in each category, while techs are a path one completes, which is why they are not with SASPilotTechs.py.
 # Religion also spreads culture, but choosing a state religion is a policy, so it is here rather than with culture.
-# Helpers other files share stay in SASPilotCommands.py and are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5) -->
+# Helpers other files share stay in SASPilotCore.py and are reached as saspilot.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5) -->
 
 from CvPythonExtensions import *
 # <!-- custom: CvScreensInterface for the Policy Advisor screen object 'corporations' copies to read the tab through its own code; SASCurrentDefines for the corporation define that screen reads when first drawn.
-# Both stay imported in SASPilotCommands.py too, whose other commands use them. (Claude code Opus 5.5) -->
+# Both stay imported in SASPilotCore.py too, whose other commands use them. (Claude code Opus 5.5) -->
 import CvScreensInterface
 import SASCurrentDefines
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

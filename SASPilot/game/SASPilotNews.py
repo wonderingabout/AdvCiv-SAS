@@ -6,13 +6,13 @@
 # Before, it learned of these only by asking 'turn', 'cities' or 'relations', and the AI's turn changes several at once.
 # Named news: the first name, changes, the user found too generic, as a change can go forward or backward and be the agent's own action or something that happened to it; updates and feedback were weighed too, but updates still means some intervention, active or passive, and feedback reads as a reaction to the agent's order.
 # News is what a person hears about between orders, good or bad, whoever caused it.
-# SASPilotCommands.py loads this file from disk, as it loads SASPilotUI.py, again whenever it changes; 'saspilot' in this module's namespace is that command module, whose helpers and session state this one uses. (Claude code Opus 5.5) -->
+# SASPilotCore.py loads this file from disk, as it loads SASPilotUI.py, again whenever it changes; 'saspilot' in this module's namespace is that core module, whose helpers and session state this one uses. (Claude code Opus 5.5) -->
 
 from CvPythonExtensions import *
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first call. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first call. (Claude code Opus 5.5) -->
 saspilot = None
 
 # <!-- custom: Bump when the snapshot's fields change. (Claude code Opus 5.5) -->
@@ -23,7 +23,7 @@ MESSAGES_SHOWN = 20
 
 
 def report(reply, requestArgs):
-	# <!-- custom: Sets reply['news'] and the baseline the poll keeps once the reply is written; SASPilotCommands' _reportNews calls it once the game is initialized, and reports what it raises as newsError. (Claude code Opus 5.5) -->
+	# <!-- custom: Sets reply['news'] and the baseline the poll keeps once the reply is written; SASPilotCore' _reportNews calls it once the game is initialized, and reports what it raises as newsError. (Claude code Opus 5.5) -->
 	iPlayer = saspilot._activePlayerId()
 	# <!-- custom: The request's own fog=1 counts too, as for its result: read from the session alone, a full-view session's request with fog=1 got a rank counting unmet rivals (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	iFogTeam = saspilot._fogTeam(requestArgs)

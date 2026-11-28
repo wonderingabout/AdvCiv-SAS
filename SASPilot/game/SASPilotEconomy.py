@@ -2,18 +2,18 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotEconomy: the empire's economy as a player runs it from the Finance and Domestic Advisors: gold and where it goes ('finance'), the commerce sliders ('sliders'), the cities' overview tables ('domestic'), happiness and health as limits on growth ('limits') and Great People ('greatpeople').
-# Split from SASPilotCommands.py on 2026-11-28, as Codex (GPT-6.2-Sol) grouped it: limits and Great People inform city growth and specialist planning.
+# Split from SASPilotCore.py on 2026-11-28, as Codex (GPT-6.2-Sol) grouped it: limits and Great People inform city growth and specialist planning.
 # The user's idea of a culture module with Great People, as the city screen shows the two side by side, could take greatpeople later.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help; helpers other files share are reached as saspilot. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help; helpers other files share are reached as saspilot. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

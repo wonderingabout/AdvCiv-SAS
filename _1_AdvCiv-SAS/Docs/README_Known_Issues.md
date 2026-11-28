@@ -39422,7 +39422,7 @@ Found by Claude code Opus 5.5 on 2026-11-13, following up Codex's (GPT-6.1-Sol) 
   - **Screen closed first:** 8 of 8 loads worked, five of them right after a trade made through the screen.
   - **Screen open:** the screen stayed open over the reloaded game with the old partner and offers each time, and 1 of 4 loads crashed.
 - A person cannot do this: the diplomacy screen is modal, so the game's menu cannot be reached while it is open. Only SASPilot's `menu path=` could load past it.
-- The SASPilot work, on its own branch as of 2026-11-16, avoids it: its `SASPilotCommands.py` `menu` refuses while a diplomacy screen is open and asks for its Farewell first, as the window does. Whether the open screen caused both crashes, and whether KI#1084's EXE crash in a Huge game shares the cause, was not shown.
+- The SASPilot work, on its own branch as of 2026-11-16, avoids it: its `SASPilotCore.py` `menu` refuses while a diplomacy screen is open and asks for its Farewell first, as the window does. Whether the open screen caused both crashes, and whether KI#1084's EXE crash in a Huge game shares the cause, was not shown.
 - Dumps, each with the DLL and PDB of the Debug-opt build that crashed, outside the repository:
   - `Downloads/AdvCiv-SAS_LLM/crash_dumps/20261113_small_t148_reload_plotgroups`: the first crash, a normal dump (22 MB), so the heap and the plot-group list cannot be read.
   - `Downloads/AdvCiv-SAS_LLM/crash_dumps/20261113_small_t148_reload_with_diplomacy_open`: the second, a full dump (1.38 GB, written in about a dozen seconds), with its SASRuntime exit and history files.
@@ -39552,7 +39552,7 @@ Found by Claude Code Opus 5.5 during a visual pass over the advisors that the us
 ## KI#1093 - (Fixed AdvCiv-SAS bug; a pitfall for any Python inside Civ4) Inside Civ4, Python's time.time() moves in 128-second steps, so SASPilot's queued contact never expired and blocked every later contact
 
 - Direct3D sets the Civ4 process's floating point unit to single precision, so doubles computed there keep only about 24 bits: a timestamp near 1.79 billion seconds moves in steps of 128 seconds. In the running game, `time.time()` returned 1794652928.0 a minute after a contact was queued at the same value, and `1794652928.0 + 1.5` printed `1794652928.0`.
-- Found through the SASPilot work, on its own branch, at turn 291 of its modern-era baseline (2026-11-14): two `SASPilotClient.py price` calls during a war left a contact queued whose screen never opened, and `contact` then refused every new contact with "a contact is already queued", as the 10-second expiry in `SASPilotCommands._pendingContact` measured nothing.
+- Found through the SASPilot work, on its own branch, at turn 291 of its modern-era baseline (2026-11-14): two `SASPilotClient.py price` calls during a war left a contact queued whose screen never opened, and `contact` then refused every new contact with "a contact is already queued", as the 10-second expiry in `SASPilotCore._pendingContact` measured nothing.
 - Fixed there with `time.clock()`, which counts from the process start, small enough to stay precise.
 - For any Python inside Civ4:
   - No in-game Python on main calls `time.time()` (2026-11-17); measure intervals with `time.clock()`.
@@ -39593,8 +39593,8 @@ Found by Claude Code Opus 5.5 while asking for peace through SASPilot.
 
 ## KI#1096 - (Fixed AdvCiv-SAS bug in SASPilot's code, on its own branch) SASPilot's `save` to `...\update_T0.CivBeyondSwordSave` failed with "truncated \UXXXXXXXX escape", while `...\preserve_T0` worked: the request reader took the path's `\u` for a unicode escape
 
-- `SASPilotCommands.fromJson` read the client's JSON as a Python 2 literal and decoded `\uXXXX` escapes afterwards. A Windows path whose backslash comes before a "u" looks the same, so `...\save_transplants\sas4986_249_variants\update_T0` broke the request, while the `preserve_T0` save in the same folder had worked minutes before.
-- Found on 2026-11-16 in SASSaveTransplanter's first `--map-variants both` run, on its own branch. Requests are now read by `requestFromJson` in SASPilot's `SASPilotCommands.py`, which reads every JSON string as a Python unicode literal (both escapes known) and returns plain ASCII strings as before; checked under Python 2.4 with `\update` and a literal `\u`. The DLL's replies still go through `fromJson`, as they carry no backslash paths.
+- `SASPilotCore.fromJson` read the client's JSON as a Python 2 literal and decoded `\uXXXX` escapes afterwards. A Windows path whose backslash comes before a "u" looks the same, so `...\save_transplants\sas4986_249_variants\update_T0` broke the request, while the `preserve_T0` save in the same folder had worked minutes before.
+- Found on 2026-11-16 in SASSaveTransplanter's first `--map-variants both` run, on its own branch. Requests are now read by `requestFromJson` in SASPilot's `SASPilotCore.py`, which reads every JSON string as a Python unicode literal (both escapes known) and returns plain ASCII strings as before; checked under Python 2.4 with `\update` and a literal `\u`. The DLL's replies still go through `fromJson`, as they carry no backslash paths.
 - Exactly which strings it hit: `_unescapeStrings` decoded a string only when it held a lowercase `\u`, and then decoded the whole string with `unicode_escape`.
   - The error came from the path's `C:\Users`, read as a `\U` escape once `\update` had triggered the decoding; without a `\u`, the same `C:\Users` path passed untouched, as in every earlier `save`.
   - A triggered string would also have turned `\t` or `\n` in a folder name into a tab or a line break.
@@ -40407,7 +40407,7 @@ Rechecked, and the mailbox fixed, by Codex (GPT-6.2-Sol), 2026-11-27.
 
 - Two lists named the XML tables the Sevopedia has a page per entry for:
   - [`SevoPediaMain.py`](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py)'s `SAS_linkMatchDefs`, the count and info getters and the category that `link()` searches to follow a `<link>` in game text;
-  - [`SASPilotCommands.py`](/SASPilot/game/SASPilotCommands.py)'s `_PEDIA_KINDS`, written on 2026-11-28 for `types`, `pedia` and `uiopen name=pedia item=`, with the same getters plus an XML type prefix, the name of a `pediaJumpTo*` entry point and the categories a page lands in.
+  - [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py)'s `_PEDIA_KINDS`, written on 2026-11-28 for `types`, `pedia` and `uiopen name=pedia item=`, with the same getters plus an XML type prefix, the name of a `pediaJumpTo*` entry point and the categories a page lands in.
 - How the Sevopedia got there, the same step repeated as its tables were shared more widely:
   - BUG's Sevopedia, as base AdvCiv has it, matched links in `link()` with an `if/elif` per category key (`PEDIA_MAIN_TECH`, `PEDIA_MAIN_UNIT`...), then one loop per XML table.
   - SAS practical 5298 (`aca1924815`, 2026-01-05) made the categories one `SAS_CATEGORY_DEFS` table, with order, list, page and link key per row. The per-table loops became `SAS_linkMatchDefs`, so a category is added or moved in one row.
@@ -40421,7 +40421,7 @@ Rechecked, and the mailbox fixed, by Codex (GPT-6.2-Sol), 2026-11-27.
   - `CONCEPT_` starts the types of both concept tables, so SASPilot finds a type's table by the entry's own type rather than by its prefix alone, and `types kind=CONCEPT_` lists both tables, 103 types.
   - The landing column exists because `pediaJump` moves a building into a Wonders category and a new concept that is a shortcut into Shortcuts.
 - Two other duplicated SASPilot lists went with it:
-  - The screens a player opens were one list in [`SASPilotUI.py`](/SASPilot/game/SASPilotUI.py) and their controls a second. The play role's allowed `screen` calls were a third, in `SASPilotCommands.py`. They are now one `_OPENERS` table (short name, show function, control), and the play role's list is derived from it.
+  - The screens a player opens were one list in [`SASPilotUI.py`](/SASPilot/game/SASPilotUI.py) and their controls a second. The play role's allowed `screen` calls were a third, in `SASPilotCore.py`. They are now one `_OPENERS` table (short name, show function, control), and the play role's list is derived from it.
   - `uiitems` now gives each build button the order it pushes, such as `order=ORDER_TRAIN`, as `CvDLLWidgetData`'s `doTrain` to `doMaintain` do. [`SASPilotCityScreenAudit.py`](/LLM_Helpers/saspilot/SASPilotCityScreenAudit.py) filters on it instead of keeping its own list of the four widgets.
 - Tested on 2026-11-28 at turn 307 of the ASOKA Huge save, play role with fog, at 1920 x 1080:
   - `uiopen name=pedia item=` landed on the expected category for 12 types: one of each new kind, both concept tables with `CONCEPT_SHORTCUTS_UNITS` under Shortcuts, `BUILDING_PYRAMID` under World Wonders, `BUILDING_PALACE` under National Wonders, and `ERA_ANCIENT` in the Era chart.
@@ -40433,4 +40433,4 @@ Rechecked, and the mailbox fixed, by Codex (GPT-6.2-Sol), 2026-11-27.
 
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-28.
 
-- Update (2026-11-28, later the same day): `_PEDIA_KINDS`, with `types`, `pedia` and `info`, moved to [`SASPilotCatalog.py`](/SASPilot/game/SASPilotCatalog.py), the first part of `SASPilotCommands.py` moved out by topic; `pedia_item_kinds.py` reads it there.
+- Update (2026-11-28, later the same day): `_PEDIA_KINDS`, with `types`, `pedia` and `info`, moved to [`SASPilotCatalog.py`](/SASPilot/game/SASPilotCatalog.py), the first part of `SASPilotCore.py` moved out by topic; `pedia_item_kinds.py` reads it there.

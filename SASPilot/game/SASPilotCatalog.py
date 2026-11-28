@@ -2,8 +2,8 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotCatalog: the game's definitions as data, read through its API rather than through the Sevopedia screen, which only SASPilotUI opens: 'info' gives an XML info's getters, 'types' the types of a kind and 'pedia' an entry's texts, with the Sevopedia's item kinds they share.
-# Split from SASPilotCommands.py on 2026-11-28, as its first part moved out by topic; Codex (GPT-6.2-Sol) named it Catalog, as Info could be taken for the Info Screen or the live game state.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help; 'saspilot' in this module's namespace is that command module. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, as its first part moved out by topic; Codex (GPT-6.2-Sol) named it Catalog, as Info could be taken for the Info Screen or the live game state.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help; 'saspilot' in this module's namespace is that core module. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 # <!-- custom: CvScreenEnums holds PEDIA_ITEM_KINDS, the Sevopedia's item kinds that its link() reads too. (Claude code Opus 5.5) -->
 from CvPythonExtensions import *
@@ -11,10 +11,10 @@ import CvScreenEnums
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 
@@ -183,9 +183,9 @@ def cmd_pedia(args):
 	return result
 
 
-# <!-- custom: The rules graphs 'graph' returns for promotions and upgrades, and the unit and building requirements the tech effects read, moved here from SASPilotCommands.py on 2026-11-28: they read the game's definitions, as the Sevopedia's charts do, while the live graphs stay with their topics (history in SASPilotStandings.py, relations in SASPilotDiplomacy.py).
+# <!-- custom: The rules graphs 'graph' returns for promotions and upgrades, and the unit and building requirements the tech effects read, moved here from SASPilotCore.py on 2026-11-28: they read the game's definitions, as the Sevopedia's charts do, while the live graphs stay with their topics (history in SASPilotStandings.py, relations in SASPilotDiplomacy.py).
 # The user's distinction of fixed rules from live state; Codex (GPT-6.2-Sol) moved all three here.
-# Their cache, _GRAPH_CACHE, stays in SASPilotCommands.py, so a reload of this file keeps it, as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Their cache, _GRAPH_CACHE, stays in SASPilotCore.py, so a reload of this file keeps it, as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def _promotionNodes():
 	if "promotions" not in saspilot._GRAPH_CACHE:
 		rows = []

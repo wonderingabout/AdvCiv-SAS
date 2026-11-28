@@ -2,20 +2,20 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotCities: running a city as a player does: reading it ('cities', 'city'), what it builds ('buildable', 'trainable', 'produce', 'dequeue', 'hurry') and who works where ('citizens', 'work', 'specialist', 'emphasize').
-# Split from SASPilotCommands.py on 2026-11-28, the third part moved out by topic; grouped by concept rather than by the game's screens, as the user asked, so production and citizens share one module as a player manages both from the city.
+# Split from SASPilotCore.py on 2026-11-28, the third part moved out by topic; grouped by concept rather than by the game's screens, as the user asked, so production and citizens share one module as a player manages both from the city.
 # The helpers other commands share, such as _city and _cityBrief, stay there and are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5) -->
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5) -->
 
 from CvPythonExtensions import *
-# <!-- custom: getInfoTypeOrFail finds the unit types 'trainable' lists; the first move left it out, as the name came from SASPilotCommands' own from-import, and 'trainable' raised NameError in game (2026-11-28). (Claude code Opus 5.5) -->
+# <!-- custom: getInfoTypeOrFail finds the unit types 'trainable' lists; the first move left it out, as the name came from SASPilotCore' own from-import, and 'trainable' raised NameError in game (2026-11-28). (Claude code Opus 5.5) -->
 from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

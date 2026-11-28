@@ -2,8 +2,8 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotDiplomacy: talking and trading with the other players as a player does: the diplomacy screen ('diplo', 'contact', 'reply'), deals and trades ('deals', 'canceldeal', 'bonustrade', 'trade', 'propose'; 'techs' and 'rivaltechs' moved on to SASPilotTechs.py on 2026-11-28) and the relations between players ('relations').
-# Split from SASPilotCommands.py on 2026-11-28, the second part moved out by topic, as Codex (GPT-6.2-Sol) proposed; the helpers other commands share, such as the diplomacy screen's state and _who, stay there and are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help, so commands there that call one of these, such as 'endturn' calling 'diplo', still find it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, the second part moved out by topic, as Codex (GPT-6.2-Sol) proposed; the helpers other commands share, such as the diplomacy screen's state and _who, stay there and are reached as saspilot.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help, so commands there that call one of these, such as 'endturn' calling 'diplo', still find it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: SASCurrentDefines reads PEACE_TREATY_LENGTH for a deal's turns to cancellation; time stamps a pending contact. (Claude code Opus 5.5) -->
@@ -12,10 +12,10 @@ import time
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

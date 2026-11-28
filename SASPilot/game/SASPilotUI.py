@@ -2,7 +2,7 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotUI: screens, tabs and buttons by name, as a click would use them, without coordinates, hotkeys or screenshots (the user's idea, 2026-11-20).
-# SASPilotCommands.py loads this file from disk, like itself, and adds its cmd_ functions and help; 'saspilot' in this module's namespace is that command module.
+# SASPilotCore.py loads this file from disk, like itself, and adds its cmd_ functions and help; 'saspilot' in this module's namespace is that core module.
 # Screens cannot list their widgets, so the recorder below notes each one as a screen creates it; 'uipress' then hands the screen the input a click on it sends. (Claude code Opus 5.5) -->
 
 # <!-- custom: CvScreensInterface holds the screen objects and handleInput; CvScreenEnums names the screen IDs. (Claude code Opus 5.5) -->
@@ -24,7 +24,7 @@ import SASTextScale
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before installing any UI hooks. (GPT-6.2-Sol) -->
+# <!-- custom: The loader binds the core module before installing any UI hooks. (GPT-6.2-Sol) -->
 saspilot = None
 
 
@@ -533,7 +533,7 @@ def _openScreen(szName, bRecord):
 	if bRecord:
 		_install()
 	# <!-- custom: Through the screen's control, as its key does, where it has one: opened by calling showMilitaryAdvisor from the bridge, the Military Advisor's Map tab showed an empty minimap, black or blue, until the tab was pressed again, while F5 and 'control control=CONTROL_MILITARY_SCREEN' drew it at once (2026-11-20).
-	# Religion and Corporation have no control since SAS moved them into the Policy Advisor, so they keep the call, as does the Policy Advisor (see SASPilotCommands' _OPENERS). (Claude code Opus 5.5) -->
+	# Religion and Corporation have no control since SAS moved them into the Policy Advisor, so they keep the call, as does the Policy Advisor (see SASPilotCore' _OPENERS). (Claude code Opus 5.5) -->
 	if szControl is not None:
 		gc.getGame().doControl(getattr(ControlTypes, szControl))
 	else:
@@ -1827,7 +1827,7 @@ def cmd_uihover(args):
 	return {"widget": target["name"], "type": saspilot._enumName(WidgetTypes, target["widget"]), "data1": target["data1"], "data2": target["data2"], "help": _plainCell(szHelp, args.get("raw"))}
 
 
-# <!-- custom: The screen commands, which open, close, look at and read the screens a player sees ('screen', 'closescreens', 'look', 'hover'), moved here from SASPilotCommands.py on 2026-11-28, as Codex (GPT-6.2-Sol) placed them with the ui* commands; _openScreens and _lookAt stay there, as the turn commands and the camera's following use them. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: The screen commands, which open, close, look at and read the screens a player sees ('screen', 'closescreens', 'look', 'hover'), moved here from SASPilotCore.py on 2026-11-28, as Codex (GPT-6.2-Sol) placed them with the ui* commands; _openScreens and _lookAt stay there, as the turn commands and the camera's following use them. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 _HELP["hover"] = "The hover text a player reads for units, as plain text: without unit, each of the player's units in one line, as the plot hover lists them; with unit, that unit's full hover, as the plot list shows it. Under fog, another player's unit only while the active team sees it. args: unit, player."
 
 

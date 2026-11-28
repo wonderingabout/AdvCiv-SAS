@@ -2,12 +2,12 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotStandings: how the players stand against each other and the world, as the Victory screen, the Info screen and the World Advisor show it: scores, demographics and statistics, the timeline and top civilizations, the victory conditions and game settings, the world's state and its environment, and the Info screen's history graphs ('graph kind=history').
-# Split from SASPilotCommands.py on 2026-11-28, as the user and Codex had agreed after the techs; the user liked the name. _launchedSpaceships stays in SASPilotCommands.py, as 'todo' reads it too; helpers other files share are reached as saspilot.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, as the user and Codex had agreed after the techs; the user liked the name. _launchedSpaceships stays in SASPilotCore.py, as 'todo' reads it too; helpers other files share are reached as saspilot.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: re reads the timeline's text; CvScreenEnums and CvScreensInterface reach the screens whose own collectors these commands read; getInfoTypeOrFail looks up required types.
-# All stay imported in SASPilotCommands.py too, whose other commands use them. (Claude code Opus 5.5) -->
+# All stay imported in SASPilotCore.py too, whose other commands use them. (Claude code Opus 5.5) -->
 import re
 import CvScreenEnums
 import CvScreensInterface
@@ -15,10 +15,10 @@ from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

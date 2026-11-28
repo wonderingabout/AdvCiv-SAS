@@ -1,7 +1,7 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 
-# <!-- custom: Exercise SASPilot command module with small Civ4 API substitutes.
+# <!-- custom: Exercise SASPilot core module with small Civ4 API substitutes.
 # The live DLL supplies these getters in game, but Linux CI can still verify the JSON relationships and the player-specific projections. (GPT-6.1-Sol) -->
 # <!-- custom: json encodes test replies without the game's Python 2 JSON shim. (GPT-6.2-Sol) -->
 import json
@@ -18,12 +18,12 @@ import xml.etree.ElementTree as ET
 
 
 ROOT = Path(__file__).resolve().parents[4]
-COMMANDS = ROOT / "SASPilot/game/SASPilotCommands.py"
-# <!-- custom: The diplomacy commands and their helpers, such as _addRelationLink, moved out of SASPilotCommands.py on 2026-11-28. (Claude code Opus 5.5) -->
+COMMANDS = ROOT / "SASPilot/game/SASPilotCore.py"
+# <!-- custom: The diplomacy commands and their helpers, such as _addRelationLink, moved out of SASPilotCore.py on 2026-11-28. (Claude code Opus 5.5) -->
 DIPLOMACY = ROOT / "SASPilot/game/SASPilotDiplomacy.py"
-# <!-- custom: The map commands, such as cmd_grid and cmd_plots, moved out of SASPilotCommands.py the same day. (Claude code Opus 5.5) -->
+# <!-- custom: The map commands, such as cmd_grid and cmd_plots, moved out of SASPilotCore.py the same day. (Claude code Opus 5.5) -->
 MAP = ROOT / "SASPilot/game/SASPilotMap.py"
-# <!-- custom: The tech commands and the tech graph's builders, such as _techNodes, moved out of SASPilotCommands.py the same day. (Claude code Opus 5.5) -->
+# <!-- custom: The tech commands and the tech graph's builders, such as _techNodes, moved out of SASPilotCore.py the same day. (Claude code Opus 5.5) -->
 TECHS = ROOT / "SASPilot/game/SASPilotTechs.py"
 # <!-- custom: The standings commands and the history graph's helpers, such as _historyStart, moved out the same day. (Claude code Opus 5.5) -->
 STANDINGS = ROOT / "SASPilot/game/SASPilotStandings.py"
@@ -56,7 +56,7 @@ class PilotGraphTests(unittest.TestCase):
         extension.TradeableItems = SimpleNamespace(TRADE_TECHNOLOGIES=1, TRADE_RESOURCES=2, TRADE_CIVIC=3, TRADE_RELIGION=4,
                                                   TRADE_CITIES=5, TRADE_PEACE=6, TRADE_WAR=7, TRADE_EMBARGO=8)
         # <!-- custom: SASCurrentDefines too, imported since the commands read their defines through it (2026-11-27); these graph tests read none. (Claude code Opus 5.5) -->
-        # <!-- custom: The graph tests load the command module outside Civ4, with stand-ins for the advisor history and strict XML accessor. (GPT-6.2-Sol) -->
+        # <!-- custom: The graph tests load the core module outside Civ4, with stand-ins for the advisor history and strict XML accessor. (GPT-6.2-Sol) -->
         utils = ModuleType("SASUtils")
         utils.getInfoTypeOrFail = lambda name: self.scope["gc"].getInfoTypeForString(name)
         # <!-- custom: CvScreenEnums too, whose PEDIA_ITEM_KINDS the commands take at import since 2026-11-28 (KI#1110.2); these graph tests use no Sevopedia kind. (Claude code Opus 5.5) -->
@@ -72,7 +72,7 @@ class PilotGraphTests(unittest.TestCase):
             standingsModule = runpy.run_path(str(STANDINGS))
             catalogModule = runpy.run_path(str(CATALOG))
         self.scope = commands["cmd_graph"].__globals__
-        # <!-- custom: The map module's own globals, as run_path returns a copy; it reaches the command module as saspilot, here a view of the test scope, so the stubs each test puts in self.scope reach the moved commands too. (Claude code Opus 5.5) -->
+        # <!-- custom: The map module's own globals, as run_path returns a copy; it reaches the core module as saspilot, here a view of the test scope, so the stubs each test puts in self.scope reach the moved commands too. (Claude code Opus 5.5) -->
         self.mapScope = mapModule["cmd_grid"].__globals__
         self.mapScope["saspilot"] = ScopeView(self.scope)
         self.techsScope = techsModule["cmd_tech"].__globals__

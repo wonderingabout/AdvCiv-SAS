@@ -3186,7 +3186,7 @@ namespace
 		szOut += '"';
 	}
 
-	// <!-- custom: The brief unit of _unitBrief in SASPilotCommands.py, keys sorted as the Python writer sorts them; used inside plots and by getSASPilotUnitsJson. (Claude code Opus 5.5) -->
+	// <!-- custom: The brief unit of _unitBrief in SASPilotCore.py, keys sorted as the Python writer sorts them; used inside plots and by getSASPilotUnitsJson. (Claude code Opus 5.5) -->
 	// <!-- custom: eFogTeam added with the unit's state (activity, automation, head mission and its target plot, fortify turns, a ready promotion), which the user asked for after the islands replay (2026-11-15), where 'units' gave none of it and 'unit' had to be read one by one.
 	// The state is written for every unit in the full view (NO_TEAM) and for the viewing team's own units under fog, as the game shows rivals' states nowhere. (Claude code Opus 5.5) -->
 	void appendSASPilotUnitJson(std::string& szOut, CvUnit const& kUnit, TeamTypes eFogTeam)
@@ -3269,7 +3269,7 @@ namespace
 		szOut += '}';
 	}
 
-	// <!-- custom: Mirrors _plotFull in SASPilotCommands.py field for field, keys in the sorted order the Python writer uses. (Claude code Opus 5.5) -->
+	// <!-- custom: Mirrors _plotFull in SASPilotCore.py field for field, keys in the sorted order the Python writer uses. (Claude code Opus 5.5) -->
 	// <!-- custom: eFogTeam added so SASPilot can also see the map as a player of that team does, to play as a person would rather than with full information (the user's request, 2026-11-13); NO_TEAM keeps the full view.
 	// With fog, a plot the team has not revealed is left out by the caller, so a big map costs only what is known; a revealed plot out of sight gives what the team last saw (owner, improvement, route) and no units; a plot in sight hides invisible units; a bonus shows only once its tech reveals it.
 	// Yields and the feature are the plot's current ones even out of sight. (Claude code Fable 5.2) -->
@@ -3998,7 +3998,7 @@ namespace
 		return true;
 	}
 
-	// <!-- custom: Reads "kind:data,kind:data" (TradeableItems and iData as numbers, from SASPilotCommands.py) into a trade list; false on a malformed entry, a kind out of range, invalid data, or an item given twice.
+	// <!-- custom: Reads "kind:data,kind:data" (TradeableItems and iData as numbers, from SASPilotCore.py) into a trade list; false on a malformed entry, a kind out of range, invalid data, or an item given twice.
 	// Duplicates are refused because canTradeItem checks each item alone: two gold items could each pass and together overspend, and a singleton term such as Open Borders makes no sense twice (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	bool readSASPilotTradeList(char const* szItems, CvPlayer const& kGiver, CLinkList<TradeData>& kList)
 	{

@@ -1067,7 +1067,7 @@ Stages a file with chosen regions taken from HEAD or dropped, leaving the workin
 - Added on 2026-11-19, when the SASPilot strategy commit had to leave out the Greatest Civilizations work in the same files, kept for its own commit; a scratch script did it first, and the user asked that such scripts join the repository.
 
 ```powershell
-python LLM_Helpers\commits\stage_partial.py SASPilot\game\SASPilotCommands.py --head "def cmd_topcivs(args):" "\n\n\n" --dry-run
+python LLM_Helpers\commits\stage_partial.py SASPilot\game\SASPilotCore.py --head "def cmd_topcivs(args):" "\n\n\n" --dry-run
 ```
 
 ## `context/`
@@ -1905,19 +1905,19 @@ python LLM_Helpers\formatting\rename_identifiers.py SAS_EXE_PATCH_=SAS_EXE_P_ --
 
 Moves a group of commands and the helpers only they use out of a large Python module into a sibling module, which reaches the rest through a prefix such as `saspilot.`, and checks that nothing was lost.
 
-- Written on 2026-11-28 while `SASPilotCommands.py`, over 8,000 lines, was split by topic into `SASPilotCatalog.py`, `SASPilotDiplomacy.py` and `SASPilotCities.py`; the steps began as scratchpad scripts and are kept here, as the next split needs them again.
+- Written on 2026-11-28 while `SASPilotCore.py`, over 8,000 lines, was split by topic into `SASPilotCatalog.py`, `SASPilotDiplomacy.py` and `SASPilotCities.py`; the steps began as scratchpad scripts and are kept here, as the next split needs them again.
 - `graph FILE city,produce,...` lists, from the commands named, the helpers only they use (the group), the names the group shares with the rest (left in place) and the moved names the rest still calls, with a JSON config for `move`.
-  - A moved command the rest still calls keeps working in SASPilot, whose loader adds a sibling's commands to the command module; a moved helper the rest calls would not, so it stays.
+  - A moved command the rest still calls keeps working in SASPilot, whose loader adds a sibling's commands to the core module; a moved helper the rest calls would not, so it stays.
 - `move FILE CONFIG` moves each definition verbatim, with the comments directly above it and its `_HELP["name"]` line wherever that is, adds the prefix to the shared names and writes the new module under the config's header; `--dry-run` only counts.
 - `check BEFORE FILE MODULE` compares a copy of the module made before the move with the two files after, line for line once the prefix is removed, and lists the names the new module takes from the old one without the prefix.
-  - Where it tripped: the first name check counted only definitions and plain imports, so `getInfoTypeOrFail`, which `SASPilotCommands.py` has from `from SASUtils import getInfoTypeOrFail`, reached the game unresolved and `trainable` raised `NameError`; it counts from-imports and classes now, and replaying that move on a copy flags the name.
+  - Where it tripped: the first name check counted only definitions and plain imports, so `getInfoTypeOrFail`, which `SASPilotCore.py` has from `from SASUtils import getInfoTypeOrFail`, reached the game unresolved and `trainable` raised `NameError`; it counts from-imports and classes now, and replaying that move on a copy flags the name.
 - Guards added from Codex's reviews: names are changed only in code, not in strings or comments, nor after a dot, even with spaces between (`obj. shared` is an attribute); a definition's decorators move with it, as one left behind applied itself to the next function; a shared name the moved code also binds locally, such as a parameter, is refused, as the prefix would give `def cmd_b(old.shared)`, found by Python 2.4's own parser, since a line-by-line text match let a multiline tuple target through and the move changed game state; both results go through `compile()` with `--python` (by default Civ4's 2.4 at `C:/Python24`) before either is written, as its parser alone accepts a top-level `return`; and `graph` keeps a helper that another file in the folder reaches through the prefix, as the map's first graph would have moved `_yields`, which `SASPilotCities.py` calls.
 - The new module still needs its imports, its registration with the loader and a live test of its commands; CI tests that load the old module's scope may name a moved helper, as `test_saspilot_graphs.py` did `_addRelationLink`.
 
 ```powershell
-python LLM_Helpers\formatting\split_python_module.py graph SASPilot\game\SASPilotCommands.py city,cities,produce
-python LLM_Helpers\formatting\split_python_module.py move SASPilot\game\SASPilotCommands.py cities.json --dry-run
-python LLM_Helpers\formatting\split_python_module.py check before\SASPilotCommands.py SASPilot\game\SASPilotCommands.py SASPilot\game\SASPilotCities.py
+python LLM_Helpers\formatting\split_python_module.py graph SASPilot\game\SASPilotCore.py city,cities,produce
+python LLM_Helpers\formatting\split_python_module.py move SASPilot\game\SASPilotCore.py cities.json --dry-run
+python LLM_Helpers\formatting\split_python_module.py check before\SASPilotCore.py SASPilot\game\SASPilotCore.py SASPilot\game\SASPilotCities.py
 ```
 
 ### C++ source cleanup helpers
@@ -2942,7 +2942,7 @@ python LLM_Helpers/packaging/refresh_commit_diffs.py --dry-run
 
 ## `saspilot/`
 
-Tools agents built on SASPilot, which drive or read a running game through [`SASPilotClient.py`](/SASPilot/README.md#saspilotclientpy-and-saspilotcommandspy); SASPilot's machinery, the client, the console and the files Civ4 loads, stays in [`SASPilot/`](/SASPilot/README.md).
+Tools agents built on SASPilot, which drive or read a running game through [`SASPilotClient.py`](/SASPilot/README.md#saspilotclientpy-and-saspilotcorepy); SASPilot's machinery, the client, the console and the files Civ4 loads, stays in [`SASPilot/`](/SASPilot/README.md).
 
 - Moved from `SASPilot/` on 2026-11-28, the user's idea and Codex's grouping: they are helpers in Python 3 on the desktop, not part of the bridge. Each imports `_saspilot_path.py` first, which puts `SASPilot/` on the import path for the client, as a script's own folder no longer holds it.
 
@@ -2988,7 +2988,7 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
   - See [Sweeping the screens](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#sweeping-the-screens-tested-on-a-late-game).
 - [`SASPilotSwapCompare.py`](/LLM_Helpers/saspilot/SASPilotSwapCompare.py) checks that a refactor of the game files left every reply as it was: it runs a list of read commands in a running client, swaps in the old copies of the files, which the game reloads without a restart, runs them again, puts the current files back and diffs the replies, tracebacks left out.
   - Written for the `SASPilotTechs.py` move on 2026-11-28: 18 commands, the play role's refusals under fog included, gave identical replies, while each traceback named its own file, so both versions had run. A field renamed in the old copy was reported, from just before the change.
-  - It waits until `ping`'s `sourceDigest`, the MD5 of the `SASPilotCommands.py` the game runs, shows the swap: `Assets/Python/SASPilot.py` checks that file only every 20 ticks, so the first request after a swap could still meet the replaced version.
+  - It waits until `ping`'s `sourceDigest`, the MD5 of the `SASPilotCore.py` the game runs, shows the swap: `Assets/Python/SASPilot.py` checks that file only every 20 ticks, so the first request after a swap could still meet the replaced version.
   - From Codex's review: the first wait watched `ping`'s `loads`, which counts save loads, and timed out; files go back before any request; one client is pinned; orders are refused, as they would run twice.
   - From his second: replies are compared as the game gave them, through the client's `request`, as two identical timeouts had read as the same reply; a client that does not answer stops the run; and no reload is waited for when the old core is identical to the current one.
   - Used again the same day for the `SASPilotMilitary.py` and `SASPilotPolicy.py` moves: 14 and 7 replies identical.

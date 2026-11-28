@@ -2,21 +2,21 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: SASPilotSession: the game session around the play, as a player handles it through the menus and hotkeys: saving ('save'), leaving or loading ('menu'), autoplay ('autoplay'), the screen resolution ('resolution'), a hotkey or menu control ('control') and Debug Mode's contact with every player ('meet').
-# Split from SASPilotCommands.py on 2026-11-28, as Codex (GPT-6.2-Sol) grouped the session controls; the screen commands ('screen', 'closescreens', 'look', 'hover') belong with SASPilotUI.py instead.
-# SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help; helpers other files share are reached as saspilot. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# Split from SASPilotCore.py on 2026-11-28, as Codex (GPT-6.2-Sol) grouped the session controls; the screen commands ('screen', 'closescreens', 'look', 'hover') belong with SASPilotUI.py instead.
+# SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help; helpers other files share are reached as saspilot. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: os for the save folder 'save' and 'menu' read; CvScreenEnums for the main interface 'resolution' reads its size from.
-# Both stay imported in SASPilotCommands.py too. (Claude code Opus 5.5) -->
+# Both stay imported in SASPilotCore.py too. (Claude code Opus 5.5) -->
 import os
 import CvScreenEnums
 
 gc = CyGlobalContext()
 
-# <!-- custom: The loader binds the command module before the first command. (Claude code Opus 5.5) -->
+# <!-- custom: The loader binds the core module before the first command. (Claude code Opus 5.5) -->
 saspilot = None
 
-# <!-- custom: This module's command help, which the loader adds to the command module's. (Claude code Opus 5.5) -->
+# <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
 
 

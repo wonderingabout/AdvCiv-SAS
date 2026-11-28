@@ -2,7 +2,7 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: Moves a group of top-level functions and constants out of a large Python module into a sibling module that reaches the rest as <prefix>.<name>, and checks that nothing was lost, as SASPilotCommands.py was split into SASPilotCatalog.py, SASPilotDiplomacy.py and SASPilotCities.py on 2026-11-28.
+# <!-- custom: Moves a group of top-level functions and constants out of a large Python module into a sibling module that reaches the rest as <prefix>.<name>, and checks that nothing was lost, as SASPilotCore.py was split into SASPilotCatalog.py, SASPilotDiplomacy.py and SASPilotCities.py on 2026-11-28.
 # Three steps, run in order:
 # - graph: from the commands named, the helpers only they use (the group to move), the names they share with the rest (left in place, reached through the prefix) and the moved names the rest still calls.
 # - move: moves the group verbatim, each definition with the comments directly above it and, for a command, its help line wherever it is, adding the prefix to the shared names; writes the new module under its header.

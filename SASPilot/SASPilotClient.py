@@ -363,7 +363,7 @@ def remind(args, failed):
 	# <!-- custom: Reminders the agent gets with each command's output, so the user need not point these out every time (the user, 2026-11-14): an error, and a 'py' order, whose snippet may belong in a command (AGENTS.md); 'SASPilotClient.py review' gathers them.
 	# Printed on stderr, which the agent's tool shows beside the reply. (Claude code Opus 5.5) -->
 	if args.command == "py":
-		print("SASPilot: reminder: a 'py' order; if a later game would ask this again, make it a command in SASPilotCommands.py rather than writing the code again (AGENTS.md). 'SASPilotClient.py review' lists this session's snippets.", file=sys.stderr)
+		print("SASPilot: reminder: a 'py' order; if a later game would ask this again, make it a command in the module of its topic in SASPilot/game, such as SASPilotCities.py or SASPilotUnits.py (SASPilot/README.md lists them), rather than writing the code again (AGENTS.md). 'SASPilotClient.py review' lists this session's snippets.", file=sys.stderr)
 	elif failed:
 		print("SASPilot: reminder: 'SASPilotClient.py review' lists this session's errors and 'py' snippets.", file=sys.stderr)
 
@@ -638,7 +638,7 @@ def _request(pid, command, args=None, timeout=60.0):
 				raise PilotError("Civ4 %d has exited" % pid)
 		if time.monotonic() > deadline:
 			# <!-- custom: Withdraw the unanswered request so it does not run later, out of context. (Claude code Fable 5.2) -->
-			# <!-- custom: Only a request the game has not claimed can be withdrawn: it renames req_ to run_ before running it (SASPilotCommands.poll).
+			# <!-- custom: Only a request the game has not claimed can be withdrawn: it renames req_ to run_ before running it (SASPilotCore.poll).
 			# The error now says which case it was, as a retry after a command already started would repeat it (ChatGPT's review, 2026-11-14). (Claude code Opus 5.5 + ChatGPT-5.6-Sol) -->
 			try:
 				(mailbox / request_name).unlink()
@@ -897,7 +897,7 @@ def start(args):
 		state["fog"] = True
 	# <!-- custom: --role play keeps the session fair from its first command: fog on, and 'py', the WorldBuilder, fog=0 and other teams' player= refused by the bridge (the user's roles idea, 2026-11-14). (Claude code Opus 5.5) -->
 	if args.role:
-		# <!-- custom: Locked, as a later 'role set=all' from the same mailbox lifted it (Codex's review, round 32); the bridge has applied it from the INI by now, so this confirms it and gives an older command module the role too. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		# <!-- custom: Locked, as a later 'role set=all' from the same mailbox lifted it (Codex's review, round 32); the bridge has applied it from the INI by now, so this confirms it and gives an older core module the role too. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		reply = request(pid, "role", {"set": args.role, "lock": 1}, 60.0)
 		if not reply.get("ok"):
 			raise PilotError("could not set the role: %s" % reply.get("error"))
