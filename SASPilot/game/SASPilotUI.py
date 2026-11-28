@@ -537,7 +537,7 @@ def _openScreen(szName, bRecord):
 	if szControl is not None:
 		gc.getGame().doControl(getattr(ControlTypes, szControl))
 	else:
-		saspilot.cmd_screen({"name": szShow})
+		cmd_screen({"name": szShow})
 	after = _activeScreens()
 	opened = [iScreen for iScreen in after if iScreen not in before]
 	for iScreen in opened:
@@ -1825,3 +1825,110 @@ def cmd_uihover(args):
 		import WidgetUtil
 		szHelp = WidgetUtil.getWidgetHelp((WidgetTypes(target["widget"]), target["data1"], target["data2"], target["option"])) or u""
 	return {"widget": target["name"], "type": saspilot._enumName(WidgetTypes, target["widget"]), "data1": target["data1"], "data2": target["data2"], "help": _plainCell(szHelp, args.get("raw"))}
+
+
+# <!-- custom: The screen commands, which open, close, look at and read the screens a player sees ('screen', 'closescreens', 'look', 'hover'), moved here from SASPilotCommands.py on 2026-11-28, as Codex (GPT-6.2-Sol) placed them with the ui* commands; _openScreens and _lookAt stay there, as the turn commands and the camera's following use them. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_HELP["hover"] = "The hover text a player reads for units, as plain text: without unit, each of the player's units in one line, as the plot hover lists them; with unit, that unit's full hover, as the plot list shows it. Under fog, another player's unit only while the active team sees it. args: unit, player."
+
+
+def cmd_hover(args):
+	# <!-- custom: Checking the unit-state hover text (2026-11-15) took a 'py' call to CyGameTextMgr().getSpecificUnitHelp; any later change to that text, or a question about what a player sees, asks it again. (Claude code Opus 5.5) -->
+	iTeam = saspilot._fogTeam(args)
+	if args.get("unit") is None:
+		player = saspilot._player(args)
+		# <!-- custom: The list too keeps to what the team sees under fog: the first version filtered only one unit, so 'hover player=<rival>' listed the rival's every unit (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		result = []
+		for unit in saspilot._units(player):
+			if iTeam >= 0 and unit.getTeam() != iTeam and (not unit.plot().isVisible(iTeam, False) or unit.isInvisible(iTeam, False)):
+				continue
+			result.append({"id": unit.getID(), "text": saspilot._plainText(CyGameTextMgr().getSpecificUnitHelp(unit, True, False))})
+		return result
+	unit = saspilot._unit(args)
+	if iTeam >= 0 and unit.getTeam() != iTeam and (not unit.plot().isVisible(iTeam, False) or unit.isInvisible(iTeam, False)):
+		raise ValueError("unit %d is not in sight; fog is on" % unit.getID())
+	return {"id": unit.getID(), "text": saspilot._plainText(CyGameTextMgr().getSpecificUnitHelp(unit, False, False))}
+
+
+_HELP["closescreens"] = "Close the screens left open in the window, as Esc or their Exit button does: every advisor or other Python screen 'todo' lists in openScreens, and the city screen; or only one with name (as openScreens names it, or cityScreen). Returns what was closed. args: name."
+
+
+def cmd_closescreens(args):
+	# <!-- custom: SASPilot could open an advisor ('control', 'screen') but not close it: the Foreign Advisor from a test (2026-11-14) took an Esc sent to the window.
+	# hideScreen is what an advisor's Exit button calls; the city screen closes by clearing the selected cities, as noted in 'todo'. (Claude code Opus 5.5) -->
+	import CvScreensInterface
+	szOnly = args.get("name")
+	closed = []
+	for szName in saspilot._openScreens():
+		if szOnly is not None and szName != szOnly:
+			continue
+		if szName == "cityScreen":
+			CyInterface().clearSelectedCities()
+		# <!-- custom: The Greatest Civilizations screen has no getScreen; its screen object is closed directly, as its Exit button does (islands replay, 2026-11-15). (Claude code Opus 5.5) -->
+		elif szName == "topCivs":
+			# <!-- custom: CvScreenEnums for the screen's ID, TOP_CIVS: closed by its ID, as CvEventManager shows it through its own instance that CvScreensInterface.topCivs is not (2026-11-19 validation run). (Claude code Opus 5.5) -->
+			import CvScreenEnums
+			CyGInterfaceScreen("CvTopCivs", CvScreenEnums.TOP_CIVS).hideScreen()
+		else:
+			getattr(CvScreensInterface, szName).getScreen().hideScreen()
+		closed.append(szName)
+	if szOnly is not None and not closed:
+		raise ValueError("no open screen named %s; 'todo' lists the open ones" % szOnly)
+	return {"closed": closed}
+
+
+_HELP["look"] = "Turn the window's camera to a plot, a unit or a city, as clicking the minimap does, so a person watching sees what SASPilot acts on. Following is on by default: each 'move' (attacks included) looks at its destination first, and an order on one of our units or cities (mission, command, group, hurry with hurry=, produce, dequeue, citizens with automated=, work, specialist, emphasize); reads never move it looks at it; follow=0 stops that and follow=1 restores it. zoom sets the camera's distance (the EXE's scale; the window starts near 1). args: x, y, unit, city, follow, zoom, player."
+
+
+def cmd_look(args):
+	# <!-- custom: The user watches the playthrough in the window, and SASPilot never moved the camera: when Paper was discovered the view was too far from the action to follow it (2026-11-13).
+	# The camera changes only what is drawn, not the game. (Claude code Opus 5.5) -->
+	if args.get("follow") is not None:
+		saspilot._state["follow"] = bool(args["follow"])
+	if args.get("zoom") is not None:
+		CyCamera().SetZoom(float(args["zoom"]))
+	plot = None
+	# <!-- custom: Under fog, a unit or city of another team would have its place shown and returned, which the window does not tell (Codex's review); a plot by x and y is still allowed, as clicking the minimap is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	iFogTeam = saspilot._fogTeam(args)
+	if iFogTeam >= 0 and (args.get("unit") is not None or args.get("city") is not None) and gc.getPlayer(saspilot._playerId(args)).getTeam() != iFogTeam:
+		raise ValueError("with fog on, look at another team's unit or city by its plot instead")
+	if args.get("unit") is not None:
+		plot = saspilot._unit(args).plot()
+	elif args.get("city") is not None:
+		plot = saspilot._city(args).plot()
+	elif args.get("x") is not None:
+		plot = saspilot._plot(args)
+	if plot is not None:
+		saspilot._lookAt(plot)
+	result = {"follow": bool(saspilot._state.get("follow", True))}
+	if plot is not None:
+		result["x"] = plot.getX()
+		result["y"] = plot.getY()
+	return result
+
+
+# <!-- custom: Fixed arguments for the play screens that index an argument list, as the play role allows them only without args and the None retry below failed for them (Codex's review, round 34): the Info Screen's first tab outside the end of a game, the Hall of Fame without replays, the Sevopedia's first category (see cmd_screen). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+# <!-- custom: showForeignAdvisorScreen too: called with None it passed None as the tab to SASGameRecordActions.logScreenAction, whose DLL binding takes an int, and failed (turn 114 of the turn-0 game, 2026-11-14); -1 is its own default tab. (Claude code Opus 5.5) -->
+_SCREEN_DEFAULT_ARGS = {"showInfoScreen": [0, 0], "showHallOfFame": [0], "showForeignAdvisorScreen": [-1]}
+
+
+_HELP["screen"] = "Call a CvScreensInterface function, e.g. name=showDomesticAdvisor, name=pediaJumpToUnit args=[UNIT_ index], name=pediaShow. args: name, args (list, optional)."
+
+
+def cmd_screen(args):
+	function = getattr(CvScreensInterface, args["name"])
+	# <!-- custom: pediaMain [0] failed in SevoPediaMain.showContents with "'NoneType' object is not callable": SAS's Sevopedia has no list for category 0 (2026-11-20).
+	# Its own first category, which pediaShow falls back to, is used instead. (Claude code Opus 5.5) -->
+	if "args" not in args and args["name"] == "pediaMain":
+		CvScreensInterface.createCivilopedia()
+		function([CvScreensInterface.pediaMainScreen.SAS_defaultCategory])
+	elif "args" not in args and _SCREEN_DEFAULT_ARGS.has_key(args["name"]):
+		function(_SCREEN_DEFAULT_ARGS[args["name"]])
+	elif "args" in args:
+		function(args["args"])
+	else:
+		try:
+			function()
+		except TypeError:
+			function(None)
+	# <!-- custom: Replied null, the screen functions' own return, which read as a failure in SASPilotConsole (the user, 2026-11-19); the call made is said instead. (Claude code Opus 5.5) -->
+	return {"called": args["name"], "args": args.get("args")}
