@@ -484,6 +484,34 @@ def reopen(path, args):
 	return False
 
 
+def scale_console_font(iPercent):
+	# <!-- custom: Scales the font of this console window, its own, by iPercent of the height the console started with, through kernel32's GetCurrentConsoleFontEx and SetCurrentConsoleFontEx; returns (old, new) heights, or None when the console gives no font.
+	# Why: the user found the text a bit small to read and asked for about 130% on opening, then a little more: 150% was too much, 140% stayed (2026-11-28); a percent of the starting font follows whatever size Windows gives the console, rather than a fixed pixel size.
+	# Run before the window is laid out, as the font sets how many columns the laid-out window holds; the buffer is not touched, as narrowing it in place once closed the console host (KI#123). (Claude code Opus 5.5) -->
+	import ctypes
+	from ctypes import wintypes
+
+	class COORD(ctypes.Structure):
+		_fields_ = [("X", wintypes.SHORT), ("Y", wintypes.SHORT)]
+
+	class CONSOLE_FONT_INFOEX(ctypes.Structure):
+		_fields_ = [("cbSize", wintypes.ULONG), ("nFont", wintypes.DWORD), ("dwFontSize", COORD), ("FontFamily", wintypes.UINT), ("FontWeight", wintypes.UINT), ("FaceName", wintypes.WCHAR * 32)]
+
+	kernel32 = ctypes.windll.kernel32
+	handle = kernel32.GetStdHandle(-11)
+	info = CONSOLE_FONT_INFOEX()
+	info.cbSize = ctypes.sizeof(CONSOLE_FONT_INFOEX)
+	if not kernel32.GetCurrentConsoleFontEx(handle, False, ctypes.byref(info)) or info.dwFontSize.Y <= 0:
+		return None
+	iOld = info.dwFontSize.Y
+	info.dwFontSize.Y = max(1, iOld * iPercent // 100)
+	# <!-- custom: Width 0 lets the console pick the width that matches the height for the face. (Claude code Opus 5.5) -->
+	info.dwFontSize.X = 0
+	if not kernel32.SetCurrentConsoleFontEx(handle, False, ctypes.byref(info)):
+		return None
+	return (iOld, info.dwFontSize.Y)
+
+
 def open_window(args):
 	# <!-- custom: A console of its own, so the watcher is on the desktop rather than inside an app's terminal panel, which the user had to open to see it (2026-11-14).
 	# The child arranges itself once its console exists, as only then does it have a window. (Claude code Opus 5.5) -->
@@ -511,6 +539,7 @@ def main():
 	parser.add_argument("--no-color", action="store_true", help="plain text, without the colors a console otherwise gets (errors red, banners yellow, results sky blue, notes bold orchid, code light green)")
 	parser.add_argument("--short-code", action="store_true", help="cut 'py' code: a multi-line one to its first line, a long line to 100 characters; by default the whole code is shown, multi-line code as a block")
 	parser.add_argument("--html", help="write the whole log, as the console shows it with colors, to this HTML file and exit, e.g. for documentation; takes --all, --pretty and --width")
+	parser.add_argument("--font-scale", type=int, default=140, help="--window: the console's font in percent of the size Windows starts it at (default 140, the user's choice; 100 leaves it)")
 	parser.add_argument("--arrange-self", action="store_true", help=argparse.SUPPRESS)
 	args = parser.parse_args()
 	if args.window:
@@ -534,6 +563,16 @@ def main():
 	if args.pid and not args.once and not args.html:
 		start_client_watchdog(args.pid, process_instance(args.pid))
 	if args.arrange_self:
+		# <!-- custom: The font first, as it sets how many columns the window holds once laid out. (Claude code Opus 5.5) -->
+		if args.font_scale != 100:
+			try:
+				fontHeights = scale_console_font(args.font_scale)
+				if fontHeights is None:
+					print("could not read or set the console's font; it keeps its size", file=sys.stderr)
+				else:
+					_style["font"] = (args.font_scale, fontHeights[0], fontHeights[1])
+			except Exception as error:
+				print("could not scale the console's font: %s" % error, file=sys.stderr)
 		try:
 			# <!-- custom: The console is resolved before Civ4 is moved, so a console that cannot be placed leaves Civ4 where it was (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 			hwnd = console_window()
@@ -606,6 +645,9 @@ def main():
 		print("client:  Civ4 process %d, started %s UTC (from the log's name)" % (args.pid, path.stem.split("_")[1] if path.stem.count("_") >= 2 else "?"), file=sys.stderr)
 	# <!-- custom: "filter:" was "shows:", which the user read as the arguments (2026-11-14); it is which lines are printed. (Claude code Opus 5.5) -->
 	print("filter:  %s" % ("every command" if args.all else "orders, errors, and game and operator banners; --all adds reads"), file=sys.stderr)
+	# <!-- custom: The font's scale in the header, as the user asked to see what it is set to (2026-11-28). (Claude code Opus 5.5) -->
+	if _style.get("font"):
+		print("font:    %d%% of the console's starting size (%d to %d pixels high); --font-scale changes it" % _style["font"], file=sys.stderr)
 	# <!-- custom: The recommended-settings check, here as well as on the game banner: a game started before the banner carried it never showed it, and the user looked for it at the console's start (2026-11-14).
 	# SASPilotClient.py is imported only for this, as saspilot since 2026-11-27, so the name says which tool it is. (Claude code Opus 5.5) -->
 	try:

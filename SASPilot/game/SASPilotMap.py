@@ -893,11 +893,6 @@ def _worldAdvisorView(player):
 	return view
 
 
-def _revealDebug(args):
-	# <!-- custom: Debug Mode's reveal-all for the collectors only when the request's fog is off: with fog on, Debug Mode let 'bfc' count a plot the team never revealed (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	return bool(gc.getGame().isDebugMode() and saspilot._fogTeam(args) < 0)
-
-
 def _countsByType(counts, getInfo):
 	# <!-- custom: A per-type count list as {TYPE: count}, zeros left out, which the tab draws as columns with empty cells. (Claude code Opus 5.5) -->
 	result = {}
@@ -919,7 +914,7 @@ def cmd_bfc(args):
 	player = saspilot._player(args)
 	saspilot._requireOwnTeamUnderFog(args, player, "city plots")
 	view = _worldAdvisorView(player)
-	bReveal = _revealDebug(args)
+	bReveal = saspilot._revealDebug(args)
 	(rows1, plotTotals, terrainCounts, featureCounts) = view.collectBFC1Data(bReveal)
 	(rows2, bonusCounts, improvementCounts, routeCounts) = view.collectBFC2Data(bReveal)
 	cities = []
@@ -942,6 +937,6 @@ def cmd_territory(args):
 	# <!-- custom: Reads CvWorldAdvisorScreen.collectTerritoryCounts, split from the tab's row building for this on 2026-11-28; 'geography' covered parts of the tab before. (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
 	saspilot._requireOwnTeamUnderFog(args, player, "territory")
-	(plotCounts, terrainCounts, featureCounts, routeCounts, bonusCounts, improvementCounts) = _worldAdvisorView(player).collectTerritoryCounts(_revealDebug(args))
+	(plotCounts, terrainCounts, featureCounts, routeCounts, bonusCounts, improvementCounts) = _worldAdvisorView(player).collectTerritoryCounts(saspilot._revealDebug(args))
 	plots = {"bfc": dict(zip(_BFC_PLOT_NAMES, [pair[0] for pair in plotCounts])), "outside": dict(zip(_BFC_PLOT_NAMES, [pair[1] for pair in plotCounts]))}
 	return {"player": player.getID(), "plots": plots, "terrains": _splitCounts(terrainCounts, gc.getTerrainInfo), "features": _splitCounts(featureCounts, gc.getFeatureInfo), "bonuses": _splitCounts(bonusCounts, gc.getBonusInfo), "improvements": _splitCounts(improvementCounts, gc.getImprovementInfo), "routes": _splitCounts(routeCounts, gc.getRouteInfo)}

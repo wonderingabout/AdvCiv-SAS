@@ -6,7 +6,8 @@
 # SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
-# <!-- custom: re reads the timeline's text; CvScreenEnums and CvScreensInterface reach the screens whose own collectors these commands read; getInfoTypeOrFail looks up required types. All stay imported in SASPilotCommands.py too, whose other commands use them. (Claude code Opus 5.5) -->
+# <!-- custom: re reads the timeline's text; CvScreenEnums and CvScreensInterface reach the screens whose own collectors these commands read; getInfoTypeOrFail looks up required types.
+# All stay imported in SASPilotCommands.py too, whose other commands use them. (Claude code Opus 5.5) -->
 import re
 import CvScreenEnums
 import CvScreensInterface
@@ -644,74 +645,66 @@ def cmd_topcivs(args):
 	return {"latest": history[-1], "ourRank": iOurRank, "screenUp": bUp, "history": history}
 
 
-_HELP["scores"] = "The Info screen's Score tab, per player met and ourselves: score and its change since last turn, techs known, land share, power and power per city where the demographics are visible (as the scoreboard's ratio), cities seen, state religion and holy city, vassal status, will to talk, and current research and progress where espionage lets it be seen (research null: seen, researching nothing). Also its other columns: traits, land in hundredths of a percent, masters and vassals by player ID, and per rival the power ratio (per mille, theirs against ours), attitude and its value, worst enemy, war, peace treaty, trade network, open borders, defensive pact, golden age, anarchy and our espionage weight. sort=<field> puts the highest first, sort=-<field> the lowest, as clicking a column header does; default score. args: sort, player."
+_HELP["scores"] = "The Info screen's Score tab, read through the tab's own row collector: per player it lists, in its order, score and its change since last turn, techs known, cities seen, land share where met (in hundredths of a percent, and per mille), power and power per city where the demographics are visible, the power ratio as the tab shows it (per mille; BUG's default is theirs against ours), state religion and holy city, masters and vassals by player ID, traits, and per rival met attitude and its value, worst enemy, war, peace treaty, trade network, open borders, defensive pact, golden age, anarchy and whether we spend espionage on them, with our weight. A player not met is listed as the tab lists it, without its name. research and researchPercent where the tab shows research (research null: seen, researching nothing); our own research always. sort=<field> puts the highest first, sort=-<field> the lowest, as clicking a column header does; default score. args: sort, player."
 
 
 def cmd_scores(args):
 	# <!-- custom: The user pointed to the Info screen's Score tab at turn 150 of the turn-0 game (2026-11-14): it showed at a glance that we knew 27 techs against 29 to 37 for every rival, that Pericles gained +42 score a turn, and power totals per city, which no SASPilot command gave together.
-	# Follows CvInfoScreen.drawScoreTab: the same tests decide what is visible. (Claude code Opus 5.5) -->
+	# Read through CvInfoScreen.collectScoreRows since 2026-11-28, on a copy of the screen set to the player, as 'statistics' reads collectStatsData: this command had copied the tab's tests and drifted from them, counting the score change, the cities seen, the will to talk, the worst enemy and the research it showed in its own ways. (Claude code Opus 5.5) -->
+	import copy
 	player = saspilot._player(args)
-	team = gc.getTeam(player.getTeam())
-	iTurn = gc.getGame().getGameTurn()
-	map = CyMap()
-	iLand = map.getLandPlots()
+	view = copy.copy(CvScreensInterface.infoScreen)
+	view.iActivePlayer = player.getID()
 	rows = []
-	for iOther in range(gc.getMAX_CIV_PLAYERS()):
+	for tab in view.collectScoreRows(saspilot._revealDebug(args)):
+		iOther = tab["player"]
 		other = gc.getPlayer(iOther)
-		if not other.isAlive() or other.isBarbarian() or other.isMinorCiv():
-			continue
 		bUs = iOther == player.getID()
-		if not bUs and not team.isHasMet(other.getTeam()):
-			continue
-		otherTeam = gc.getTeam(other.getTeam())
-		iTechs = len([i for i in range(gc.getNumTechInfos()) if otherTeam.isHasTech(i)])
-		row = {"player": iOther, "name": other.getName(), "score": gc.getGame().getPlayerScore(iOther), "techs": iTechs}
-		if iTurn >= 1:
-			row["scoreChange"] = other.getScoreHistory(iTurn - 1) - other.getScoreHistory(max(0, iTurn - 2))
-		if iLand > 0:
-			row["landPerMille"] = 1000 * other.getTotalLand() / iLand
-		cities = [city for city in saspilot._cities(other) if bUs or city.isRevealed(player.getTeam(), False)]
-		row["citiesSeen"] = len(cities)
-		if bUs or player.canSeeDemographics(iOther):
-			row["power"] = other.getPower()
-			if cities:
-				row["powerPerCity"] = other.getPower() / len(cities)
-		iReligion = other.getStateReligion()
-		if iReligion >= 0:
-			row["religion"] = gc.getReligionInfo(iReligion).getType()
-			row["holyCity"] = bool(other.hasHolyCity(iReligion))
-		row["vassal"] = bool(otherTeam.isAVassal())
-		# <!-- custom: The rest of the Score tab's columns, the user's ask at turn 200 of a Large autoplay (2026-11-15), where the tab and this reply were compared column by column: traits, land to the hundredth of a percent, V/M, and for rivals the power ratio, attitude and its number, war or forced peace, trade network, open borders, defensive pact, worst enemy, golden age or anarchy and our espionage weight, each under the test drawScoreTab applies. (Claude code Opus 5.5) -->
-		leader = gc.getLeaderHeadInfo(other.getLeaderType())
-		row["traits"] = [gc.getTraitInfo(i).getType() for i in range(gc.getNumTraitInfos()) if leader.hasTrait(i)][:2]
-		if iLand > 0:
-			row["landPerTenThousand"] = 10000 * other.getTotalLand() / iLand
-		met = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and (i == player.getID() or team.isHasMet(gc.getPlayer(i).getTeam()))]
-		row["masters"] = [p.getID() for p in met if p.getTeam() != other.getTeam() and otherTeam.isVassal(p.getTeam())]
-		row["vassals"] = [p.getID() for p in met if p.getTeam() != other.getTeam() and gc.getTeam(p.getTeam()).isVassal(other.getTeam())]
-		if not bUs:
-			row["willTalk"] = bool(other.AI_isWillingToTalk(player.getID()) and player.AI_isWillingToTalk(iOther))
-			if "power" in row and row["power"] > 0:
-				# <!-- custom: Their power against ours, as the tab shows it with BUG's default 'them versus you' (0.752 for Gandhi); per mille to stay an integer. (Claude code Opus 5.5) -->
-				row["powerRatioPerMille"] = 1000 * row["power"] / max(1, player.getPower())
-			if not other.isHuman():
+		row = {"player": iOther, "met": tab["met"], "name": None, "score": tab["score"], "scoreChange": tab["scoreDelta"], "techs": tab["techs"], "citiesSeen": tab["cities"]}
+		if tab["met"]:
+			row["name"] = other.getName()
+		row["traits"] = [gc.getTraitInfo(iTrait).getType() for iTrait in tab["traits"] if iTrait > -1]
+		if tab["landTimes100"] is not None:
+			row["landPerTenThousand"] = tab["landTimes100"]
+			row["landPerMille"] = tab["landTimes100"] / 10
+		if tab["power"] > -1:
+			row["power"] = tab["power"]
+		if tab["powerPerCity"] > -1:
+			row["powerPerCity"] = tab["powerPerCity"]
+		if tab["powerRatio"] is not None:
+			# <!-- custom: The ratio as the tab shows it, which BUG's 'power: them versus you' option orients, its default giving theirs against ours (0.752 for Gandhi); per mille, rounded, to stay an integer. (Claude code Opus 5.5) -->
+			row["powerRatioPerMille"] = int(tab["powerRatio"] * 1000 + 0.5)
+		if tab["stateReligion"] != -1:
+			row["religion"] = gc.getReligionInfo(tab["stateReligion"]).getType()
+			row["holyCity"] = tab["holyCity"]
+		row["masters"] = tab["masters"]
+		row["vassals"] = tab["vassals"]
+		row["vassal"] = bool(tab["masters"])
+		if not bUs and tab["met"]:
+			row["willTalk"] = not tab["wontTalk"]
+			if tab["attitudeCount"] is not None:
 				row["attitude"] = saspilot._enumName(AttitudeTypes, other.AI_getAttitude(player.getID()))
-				row["attitudeValue"] = saspilot._attitudeCount(iOther, player.getID())
-				row["worstEnemy"] = bool(not otherTeam.isHuman() and other.getWorstEnemyName() and other.getWorstEnemyName() == team.getName())
-			row["atWar"] = bool(otherTeam.isAtWar(player.getTeam()))
-			row["peaceTreaty"] = bool(team.isForcePeace(other.getTeam()))
-			row["tradeNetwork"] = bool(other.canTradeNetworkWith(player.getID()))
-			row["openBorders"] = bool(otherTeam.isOpenBorders(player.getTeam()))
-			row["defensivePact"] = bool(otherTeam.isDefensivePact(player.getTeam()))
-			row["goldenAge"] = bool(other.isGoldenAge())
-			row["anarchy"] = bool(other.isAnarchy())
+				row["attitudeValue"] = tab["attitudeCount"]
+			row["worstEnemy"] = tab["worstEnemy"]
+			row["atWar"] = tab["atWar"]
+			row["peaceTreaty"] = tab["forcedPeace"]
+			row["tradeNetwork"] = tab["tradeNetwork"]
+			row["openBorders"] = tab["openBorders"]
+			row["defensivePact"] = tab["defensivePact"]
+			row["goldenAge"] = tab["goldenAge"]
+			row["anarchy"] = tab["anarchy"]
+			row["espionage"] = tab["espionage"]
 			row["espionageWeight"] = player.getEspionageSpendingWeightAgainstTeam(other.getTeam())
-		if player.canSeeResearch(iOther) or bUs:
+		# <!-- custom: Our own research too, which the tab leaves blank in a one-player team, as the scoreboard and the tech bar already show it; a player always knows it. (Claude code Opus 5.5) -->
+		if tab["researchVisible"] or bUs:
 			iTech = other.getCurrentResearch()
 			# <!-- custom: A visible rival researching nothing was left out, so at turn 200 of a Large autoplay (2026-11-15) Kublai looked hidden while the scoreboard showed him at 0% (advc.085) and the Score tab a blank percent.
 			# Now research is null with no percent, as the tab shows it. (Claude code Opus 5.5) -->
 			row["research"] = saspilot._typeOrNone(gc.getTechInfo, iTech)
-			if iTech >= 0:
+			if tab["researchPct"] > -1:
+				row["researchPercent"] = tab["researchPct"]
+			elif bUs and iTech >= 0:
+				otherTeam = gc.getTeam(other.getTeam())
 				row["researchPercent"] = 100 * otherTeam.getResearchProgress(iTech) / max(1, otherTeam.getResearchCost(iTech))
 		rows.append(row)
 	# <!-- custom: Sorting as the tab's column headers do, the user's follow-up: sort=<field> puts the highest first, sort=-<field> the lowest; players without that field (hidden power, say) come last either way. (Claude code Opus 5.5) -->
@@ -727,73 +720,49 @@ def cmd_scores(args):
 	return {"players": shown + [row for row in rows if row.get(szField) is None], "sortedBy": szSort}
 
 
-_HELP["demographics"] = "The Info screen's Demographics tab: for soldiers (military power), land, population, economy (commerce), industry (production) and agriculture (food), our value, our rank among us and our rivals (1 is best), and the rivals' best, average and worst. Rivals are every living non-Barbarian player of another team, met or not, as the tab counts them; their economy, industry and agriculture are last turn's, as the tab shows them (advc.077). args: player."
+_HELP["demographics"] = "The Info screen's Demographics tab, read through the tab's own data collector: for each of its rows, soldiers (military power), land, population, economy (commerce), industry (production), agriculture (food), happiness and health (percent of faces content or healthy) and net trade (commerce exported), our value and our rank (1 is best, among the players the tab ranks: those we have met, by its default), and the rivals' best, worst and average where the tab shows them. A best or worst rival is given by player ID (null when unmet) and value, the value null where the tab shows '?', as for a rival whose demographics we cannot see; the average appears above 3 rivals, rounded to a multiple of 5 as the tab rounds it. Rivals' economy, industry and agriculture are last turn's (advc.077). rivals counts the players the tab treats as rivals, seenRivals those whose demographics we see. args: player."
+
+# <!-- custom: The tab's rows in its order, each with the stem of the collector's names: iEconomy, iEconomyRank, iEconomyGameAverage and economyGameBest for 'economy'. (Claude code Opus 5.5) -->
+_DEMOGRAPHICS_ROWS = (("soldiers", "Military"), ("land", "LandArea"), ("population", "Population"), ("economy", "Economy"), ("industry", "Industry"), ("agriculture", "Agriculture"), ("happiness", "Happiness"), ("health", "Health"), ("netTrade", "NetTrade"))
+
+
+def _demographicsRival(view, pair):
+	# <!-- custom: A best or worst pair as the tab's getPlayerValueStr shows it: the player when met, the value only when its demographics can be seen. (Claude code Opus 5.5) -->
+	(iValue, iPlayer) = pair
+	if iPlayer < 0:
+		return None
+	rival = gc.getPlayer(iPlayer)
+	bMet = view.pActiveTeam.isHasMet(rival.getTeam()) or view.bRevealAll
+	entry = {"player": None, "value": None}
+	if bMet:
+		entry["player"] = iPlayer
+	if (bMet and view.pActivePlayer.canSeeDemographics(iPlayer)) or view.bRevealAll:
+		entry["value"] = iValue
+	return entry
 
 
 def cmd_demographics(args):
 	# <!-- custom: The user pointed out at turn 90 of the turn-0 game (2026-11-14) that we were falling behind militarily, and that a player sees it on the Info screen's Demographics tab; SASPilot had no command for it, and 'relations' hides power under fog.
-	# This follows CvInfoScreen.drawDemographicsTab (advc.077): the same rivals, current power, land and population for all, history for the rivals' economy, industry and agriculture. (Claude code Opus 5.5) -->
+	# Read through CvInfoScreen.collectDemographicsData since 2026-11-28, on a copy of the screen set to the player with its setPerspective, as 'scores' reads collectScoreRows: this command had copied the tab's rules, advc.077's fog rules included (Codex's review, round 35), and gave six of its nine rows. (Claude code Opus 5.5) -->
+	import copy
 	player = gc.getPlayer(saspilot._playerId(args))
 	saspilot._requireOwnTeamUnderFog(args, player, "the demographics")
-	team = gc.getTeam(player.getTeam())
-	iTurn = gc.getGame().getGameTurn() - 1
-	rows = {"soldiers": [], "land": [], "population": [], "economy": [], "industry": [], "agriculture": []}
-	ours = {}
-	for i in range(gc.getMAX_PLAYERS()):
-		other = gc.getPlayer(i)
-		if not (other.isAlive() or i == player.getID()) or other.isBarbarian() or other.isMinorCiv():
-			continue
-		bUs = i == player.getID()
-		if not bUs:
-			otherTeam = gc.getTeam(other.getTeam())
-			# <!-- custom: The tab leaves out our own team, and a master and its other vassals unless we are a vassal ourselves. (Claude code Opus 5.5) -->
-			if otherTeam.getID() == team.getID() or (not team.isAVassal() and otherTeam.getMasterTeam() == team.getMasterTeam()):
-				continue
-		values = {"soldiers": other.getPower() * 1000, "land": other.getTotalLand() * 1000, "population": other.getRealPopulation()}
-		if bUs:
-			values["economy"] = other.calculateTotalCommerce()
-			values["industry"] = other.calculateTotalYield(YieldTypes.YIELD_PRODUCTION)
-			values["agriculture"] = other.calculateTotalYield(YieldTypes.YIELD_FOOD)
-			ours = values
-		elif iTurn >= 0:
-			values["economy"] = other.getEconomyHistory(iTurn)
-			values["industry"] = other.getIndustryHistory(iTurn)
-			values["agriculture"] = other.getAgricultureHistory(iTurn)
-		else:
-			values["economy"] = values["industry"] = values["agriculture"] = 0
-		# <!-- custom: Under fog, the tab's own display rules with its default settings (bRanksAmongKnown, bShowBestKnown): the first version gave exact rival best, worst and average before meeting anyone (Codex's review, round 35).
-		# The rank counts only players we have met; best and worst only met rivals whose demographics we can see, best with one such rival and worst with two; the average all rivals, met or not, shown above 3 rivals and rounded to a multiple of 5 (of 5,000 for the values scaled by 1,000).
-		# Without fog, exact values for every rival, for debugging. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-		bMet = bUs or team.isHasMet(other.getTeam())
-		bSeen = bUs or player.canSeeDemographics(i)
-		for szKey in rows.keys():
-			rows[szKey].append((values[szKey], bUs, bMet, bSeen))
-	bFog = saspilot._fogTeam(args) >= 0
-	multiples = {"soldiers": 5000, "land": 5000, "population": 5000, "economy": 5, "industry": 5, "agriculture": 5}
-	result = {}
-	for szKey in rows.keys():
-		allRivals = [row[0] for row in rows[szKey] if not row[1]]
-		if bFog:
-			ranked = [row[0] for row in rows[szKey] if not row[1] and row[2]]
-			shown = [row[0] for row in rows[szKey] if not row[1] and row[2] and row[3]]
-		else:
-			ranked = allRivals
-			shown = allRivals
-		entry = {"value": ours[szKey], "rank": 1 + len([value for value in ranked if value > ours[szKey]])}
-		if len(shown) >= 1:
-			entry["rivalBest"] = max(shown)
-		if len(shown) >= 2 or (not bFog and shown):
-			entry["rivalWorst"] = min(shown)
-		if allRivals and (not bFog or len(allRivals) > 3):
-			iAverage = sum(allRivals) / len(allRivals)
-			if bFog:
-				iMultiple = multiples[szKey]
-				# <!-- custom: CvInfoScreen.roundToMultiple in integers: Civ4's single-precision FPU (KI#1093) would round 5,000-scaled values in floats. (Claude code Opus 5.5) -->
-				iAverage = iAverage + iMultiple / 2
-				iAverage -= iAverage % iMultiple
-			entry["rivalAverage"] = iAverage
+	view = copy.copy(CvScreensInterface.infoScreen)
+	view.setPerspective(player.getID())
+	# <!-- custom: The tab reveals every value in Debug Mode (bRevealAll); under SASPilot's fog only a finished game does, so fog on with Debug Mode exposed exact rival values (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	view.bRevealAll = view.bRevealAll and (saspilot._revealDebug(args) or gc.getGame().getGameState() == GameStateTypes.GAMESTATE_OVER)
+	data = view.collectDemographicsData()
+	result = {"rivals": data["iActiveRivals"], "seenRivals": data["iKnownRivalDemogr"]}
+	for (szKey, szStem) in _DEMOGRAPHICS_ROWS:
+		szLower = szStem[0].lower() + szStem[1:]
+		entry = {"value": data["i" + szStem], "rank": data["i" + szStem + "Rank"]}
+		if data["bShowBest"]:
+			entry["rivalBest"] = _demographicsRival(view, data[szLower + "GameBest"])
+		if data["bShowWorst"]:
+			entry["rivalWorst"] = _demographicsRival(view, data[szLower + "GameWorst"])
+		if data["bShowAvg"]:
+			entry["rivalAverage"] = data["i" + szStem + "GameAverage"]
 		result[szKey] = entry
-	result["rivals"] = len([1 for row in rows["soldiers"] if not row[1]])
 	return result
 
 

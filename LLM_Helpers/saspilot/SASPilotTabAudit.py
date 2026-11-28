@@ -24,8 +24,10 @@ def plain(text):
 
 
 class Audit:
-	def __init__(self, pid):
+	# <!-- custom: bCells added on 2026-11-28, default off as before: it keeps every table cell in the report for --compare. (Claude code Opus 5.5) -->
+	def __init__(self, pid, bCells=False):
 		self.pid = pid
+		self.bCells = bCells
 
 	def call(self, command, **arguments):
 		reply = saspilot.request(self.pid, command, arguments)
@@ -46,6 +48,9 @@ class Audit:
 				read = self.call("uiread", widget=widget["name"])
 				rows = read.get("rows") or []
 				tables.append({"widget": widget["name"], "rows": len(rows), "columns": read.get("columns"), "sample": [plain(cell) for cell in (rows[0] if rows else [])]})
+				# <!-- custom: Every cell as read, with --cells, so a report taken before a change to a tab can be compared cell by cell with one taken after (--compare), as for the Score and Demographics tabs' collectors on 2026-11-28. (Claude code Opus 5.5) -->
+				if self.bCells:
+					tables[-1]["cells"] = rows
 			elif "ListBox" in method:
 				# <!-- custom: List boxes report their entries through uiitems.
 				# The first restored audit treated them as tables and reported every trade list as empty. (GPT-6.2-Sol) -->
@@ -102,23 +107,71 @@ def summary(report):
 	return "\n".join(lines)
 
 
+def compare(before, after, advisors):
+	# <!-- custom: Each table of the earlier report against the same tab's now, cell for cell: written after a collector was split out of the Score and Demographics tabs' drawing (2026-11-28), whose check, every cell the same before and after a Civ4 restart, began as a scratchpad script.
+	# Both reports are walked, within the advisors asked for: the first version walked only the new one, so a table or tab gone since counted as no change (Codex reproduced it).
+	# A table or tab on one side only, or a side without cells, counts as a change. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def keyed(report):
+		result = {}
+		for entry in report:
+			if advisors and entry["advisor"] not in advisors:
+				continue
+			if entry.get("skipped") or entry.get("error"):
+				continue
+			for (index, table) in enumerate(entry.get("tables", [])):
+				result[(entry["advisor"], entry["tab"], index)] = table
+		return result
+	old = keyed(before)
+	new = keyed(after)
+	iChanged = 0
+	for key in sorted(set(old.keys()) | set(new.keys())):
+		label = "%-17s %-15s table %d:" % key
+		if key not in new:
+			iChanged += 1
+			print("%s GONE (in the earlier report only)" % label)
+			continue
+		if key not in old:
+			iChanged += 1
+			print("%s NEW (not in the earlier report)" % label)
+			continue
+		if "cells" not in old[key] or "cells" not in new[key]:
+			iChanged += 1
+			print("%s no cells on one side; take both reports with --cells" % label)
+			continue
+		if old[key]["cells"] == new[key]["cells"]:
+			print("%s %d rows, same" % (label, len(new[key]["cells"])))
+			continue
+		iChanged += 1
+		print("%s CHANGED (%d rows before, %d now)" % (label, len(old[key]["cells"]), len(new[key]["cells"])))
+		for (rowBefore, rowNow) in zip(old[key]["cells"], new[key]["cells"]):
+			if rowBefore != rowNow:
+				print("    before " + plain(rowBefore)[:200])
+				print("    now    " + plain(rowNow)[:200])
+	return iChanged
+
+
 def main():
 	parser = argparse.ArgumentParser(description="Open every advisor tab of CvScreenEnums.ADVISOR_TABS by key, list its tables, list boxes and texts beside the command that gives its facts, and show where the UI or the commands fall short. Start from the map with no screen open.")
 	parser.add_argument("--pid", type=int, help="the Civ4 client; default the only one")
 	parser.add_argument("--advisors", default="", help="comma-separated advisor short names; default all")
 	parser.add_argument("--out", help="also write the full report as JSON to this file")
+	parser.add_argument("--cells", action="store_true", help="keep every table cell in the report, for --compare")
+	parser.add_argument("--compare", help="a report written earlier with --cells --out: list the tables whose cells differ now; implies --cells")
 	args = parser.parse_args()
 	pid = pick_pid(args.pid)
 	advisors = [name for name in args.advisors.split(",") if name]
 	try:
-		report = Audit(pid).run(advisors)
+		report = Audit(pid, args.cells or bool(args.compare)).run(advisors)
 	except PilotError as error:
 		parser.exit(1, "%s\n" % error)
 	print(summary(report))
+	iChanged = 0
+	if args.compare:
+		iChanged = compare(json.load(open(args.compare, encoding="utf-8")), report, advisors)
 	if args.out:
 		with open(args.out, "w", encoding="utf-8") as handle:
 			json.dump(report, handle, ensure_ascii=False, indent=1)
-	return 1 if any(entry.get("error") for entry in report) else 0
+	return 1 if iChanged or any(entry.get("error") for entry in report) else 0
 
 
 if __name__ == "__main__":

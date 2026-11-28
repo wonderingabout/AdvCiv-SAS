@@ -376,6 +376,11 @@ def _loadCommandSiblings():
 		_loadCommandSibling(szName)
 
 
+def _revealDebug(args):
+	# <!-- custom: Debug Mode's reveal-all for the screens' collectors ('bfc', 'territory', 'scores', 'demographics') only when the request's fog is off: with fog on, Debug Mode let 'bfc' count a plot the team never revealed (Codex's review, 2026-11-28); here since the Standings commands needed it too. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	return bool(gc.getGame().isDebugMode() and _fogTeam(args) < 0)
+
+
 def _sibling(szName):
 	# <!-- custom: A command sibling for code here that needs one of its helpers rather than a command, such as 'graph' asking SASPilotTechs.py for the tech graph's nodes; raises if it never loaded.
 	# Generalized from _catalog when the tech commands moved out (2026-11-28), as a second file's helpers were then needed here. (Claude code Opus 5.5) -->
