@@ -7052,6 +7052,33 @@ void CvGame::doGlobalWarming()
 							"TXT_KEY_GW_DESTROYED",
 							GC.getInfo(eOldImprov).getDescription()));
 				}
+				// <!-- custom: The cities in whose radius the plot lies, where the strike can change what they work, or that it lies in none: "strikes near Ulundi (Grassland to Plains)" said neither (the user, 2026-11-28).
+				// Every such city, not only the named one: radii overlap, and the nearest city named need not be among them (the user's follow-up).
+				// Only cities of this player's team or on a plot it sees now: a plot stays revealed out of sight, and a city founded or renamed there since would have leaked its current name (Codex's review), so "outside" reads "any known city's radius".
+				// The radius is symmetric, so they are the cities on CityPlotIter's plots around this one: at most 21 plots per announced strike.
+				// SAS_GW_MSG_CITY_RADIUS_ON turns it off, a matter of taste (the user). (Claude code Opus 5.5) -->
+				static const bool bSAS_GW_MSG_CITY_RADIUS_ON = GC.getDefineBOOL("SAS_GW_MSG_CITY_RADIUS_ON");
+				if (bSAS_GW_MSG_CITY_RADIUS_ON)
+				{
+					// <!-- custom: A known city out of sight, such as Edirne in the test, may hold the plot, so the first wording, "outside any known city's radius", was wrong beside its name: with only such cities in range nothing is added, as the player cannot tell. (Claude code Opus 5.5) -->
+					CvWString szRadiusCities;
+					bool bFirstRadiusCity = true;
+					bool bUnseenRadiusCity = false;
+					for (CityPlotIter it(kPlot); it.hasNext(); ++it)
+					{
+						CvCity const* pRadiusCity = it->getPlotCity();
+						if (pRadiusCity == NULL)
+							continue;
+						if (pRadiusCity->getTeam() == itPlayer->getTeam() || it->isVisible(itPlayer->getTeam()))
+							setListHelp(szRadiusCities, L"", pRadiusCity->getName().GetCString(), L", ", bFirstRadiusCity);
+						else if (it->isRevealed(itPlayer->getTeam()))
+							bUnseenRadiusCity = true;
+					}
+					if (!bFirstRadiusCity)
+						aszGWEffects.push_back(gDLL->getText("TXT_KEY_SAS_GW_IN_CITY_RADIUS", szRadiusCities.GetCString()));
+					else if (!bUnseenRadiusCity)
+						aszGWEffects.push_back(gDLL->getText("TXT_KEY_SAS_GW_OUTSIDE_CITY_RADIUS"));
+				}
 				bool bFirst = true;
 				for (size_t j = 0; j < aszGWEffects.size(); j++)
 				{

@@ -25,6 +25,16 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_PLOT_HELP_COORDINATES</Tag>
 		<English>%d1,%d2</English>
 	</TEXT>
+	<!-- custom: The cities in whose radius a Global Warming strike fell, where it can change what they work, or that it fell in none; added to the strike's message (CvGame.cpp, advc.055's messages).
+	The user asked for it on 2026-11-28. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GW_IN_CITY_RADIUS</Tag>
+		<English>in the radius of %s1</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GW_OUTSIDE_CITY_RADIUS</Tag>
+		<English>outside any known city's radius</English>
+	</TEXT>
 	<!-- custom: A unit's state in its hover help (setSASUnitStateHelp, SAS_PLOT_HELP_UNIT_STATE_ON): automation, activity or mission, and a ready promotion. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_BUILD</Tag>
