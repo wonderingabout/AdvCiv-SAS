@@ -27,6 +27,8 @@ MAP = ROOT / "SASPilot/game/SASPilotMap.py"
 TECHS = ROOT / "SASPilot/game/SASPilotTechs.py"
 # <!-- custom: The standings commands and the history graph's helpers, such as _historyStart, moved out the same day. (Claude code Opus 5.5) -->
 STANDINGS = ROOT / "SASPilot/game/SASPilotStandings.py"
+# <!-- custom: The promotion and upgrade graphs' builders, _promotionNodes, _upgradeNodes and _assetRequirements, moved into the catalog the same day, as rules read from the game's definitions. (Claude code Opus 5.5) -->
+CATALOG = ROOT / "SASPilot/game/SASPilotCatalog.py"
 
 
 def infos(relative_path, element):
@@ -68,6 +70,7 @@ class PilotGraphTests(unittest.TestCase):
             mapModule = runpy.run_path(str(MAP))
             techsModule = runpy.run_path(str(TECHS))
             standingsModule = runpy.run_path(str(STANDINGS))
+            catalogModule = runpy.run_path(str(CATALOG))
         self.scope = commands["cmd_graph"].__globals__
         # <!-- custom: The map module's own globals, as run_path returns a copy; it reaches the command module as saspilot, here a view of the test scope, so the stubs each test puts in self.scope reach the moved commands too. (Claude code Opus 5.5) -->
         self.mapScope = mapModule["cmd_grid"].__globals__
@@ -76,11 +79,19 @@ class PilotGraphTests(unittest.TestCase):
         self.techsScope["saspilot"] = ScopeView(self.scope)
         self.standingsScope = standingsModule["cmd_scores"].__globals__
         self.standingsScope["saspilot"] = ScopeView(self.scope)
+        # <!-- custom: The core reaches the catalog through _catalog(), which loads the file from disk in the game; here it returns the catalog's own globals, given the gc each test puts in self.scope. (Claude code Opus 5.5) -->
+        self.catalogScope = catalogModule["_promotionNodes"].__globals__
+        self.catalogScope["saspilot"] = ScopeView(self.scope)
+        self.scope["_catalog"] = self.catalogView
 
     def mapFunction(self, name):
         # <!-- custom: A map command or helper, with the gc the test put in self.scope, as the map module keeps its own. (Claude code Opus 5.5) -->
         self.mapScope["gc"] = self.scope["gc"]
         return self.mapScope[name]
+
+    def catalogView(self):
+        self.catalogScope["gc"] = self.scope["gc"]
+        return ScopeView(self.catalogScope)
 
     def techsFunction(self, name):
         # <!-- custom: A tech command or helper, with the gc the test put in self.scope, as for the map module. (Claude code Opus 5.5) -->
@@ -167,11 +178,12 @@ class PilotGraphTests(unittest.TestCase):
                 getPrereqBuilding=lambda: -1, getPrereqCorporation=lambda: -1, getUnitClassType=lambda: min(index, 1),
                 getUpgradeUnitClass=lambda target: index == 0 and target == 1)
 
-        self.scope["_assetRequirements"] = lambda info, kind: {"techAll": []}
+        self.catalogScope["_assetRequirements"] = lambda info, kind: {"techAll": []}
         self.scope["gc"] = SimpleNamespace(getCivilizationInfo=lambda i: civs[i], getNumUnitClassInfos=lambda: 2,
             getUnitInfo=unit, getBuildingInfo=None, getCorporationInfo=None, getUnitClassInfo=lambda i: SimpleNamespace(getType=lambda: str(i)))
-        self.assertEqual([names[1]], self.scope["_upgradeNodes"](0)[0]["upgradesTo"])
-        self.assertEqual([names[2]], self.scope["_upgradeNodes"](1)[0]["upgradesTo"])
+        upgradeNodes = self.catalogView()._upgradeNodes
+        self.assertEqual([names[1]], upgradeNodes(0)[0]["upgradesTo"])
+        self.assertEqual([names[2]], upgradeNodes(1)[0]["upgradesTo"])
 
     def test_relations_graph_dispatch_and_directed_vassalage(self):
         self.scope["cmd_relations"] = lambda args: {"viewer": args["player"], "graphRequested": args["graph"]}

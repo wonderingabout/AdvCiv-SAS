@@ -181,3 +181,57 @@ def cmd_pedia(args):
 	if args.get("long"):
 		result["civilopedia"] = saspilot._plainText(info.getCivilopedia())
 	return result
+
+
+# <!-- custom: The rules graphs 'graph' returns for promotions and upgrades, and the unit and building requirements the tech effects read, moved here from SASPilotCommands.py on 2026-11-28: they read the game's definitions, as the Sevopedia's charts do, while the live graphs stay with their topics (history in SASPilotStandings.py, relations in SASPilotDiplomacy.py).
+# The user's distinction of fixed rules from live state; Codex (GPT-6.2-Sol) moved all three here.
+# Their cache, _GRAPH_CACHE, stays in SASPilotCommands.py, so a reload of this file keeps it, as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _promotionNodes():
+	if "promotions" not in saspilot._GRAPH_CACHE:
+		rows = []
+		for i in range(gc.getNumPromotionInfos()):
+			info = gc.getPromotionInfo(i)
+			rows.append({"type": info.getType(), "name": info.getDescription(),
+				"requires": {"all": saspilot._infoTypes(gc.getPromotionInfo, [info.getPrereqPromotion()]),
+					"any": saspilot._infoTypes(gc.getPromotionInfo, [info.getPrereqOrPromotion1(), info.getPrereqOrPromotion2(), info.getPrereqOrPromotion3()])},
+				"tech": saspilot._typeOrNone(gc.getTechInfo, info.getTechPrereq()),
+				"stateReligion": saspilot._typeOrNone(gc.getReligionInfo, info.getStateReligionPrereq()),
+				"requiresLeader": bool(info.isLeader()),
+				"unitCombats": saspilot._infoTypes(gc.getUnitCombatInfo, [j for j in range(gc.getNumUnitCombatInfos()) if info.getUnitCombat(j)])})
+		saspilot._GRAPH_CACHE["promotions"] = rows
+	return saspilot._GRAPH_CACHE["promotions"]
+
+
+def _assetRequirements(info, kind):
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
+	if kind == "unit":
+		allCount = gc.getNUM_UNIT_AND_TECH_PREREQS()
+		bonusCount = gc.getNUM_UNIT_PREREQ_OR_BONUSES()
+	else:
+		allCount = gc.getNUM_BUILDING_AND_TECH_PREREQS()
+		bonusCount = gc.getNUM_BUILDING_PREREQ_OR_BONUSES()
+	return {"techAll": saspilot._infoTypes(gc.getTechInfo, [info.getPrereqAndTech()] + [info.getPrereqAndTechs(i) for i in range(allCount)]),
+		"bonusAll": saspilot._infoTypes(gc.getBonusInfo, [info.getPrereqAndBonus()]),
+		"bonusAny": saspilot._infoTypes(gc.getBonusInfo, [info.getPrereqOrBonuses(i) for i in range(bonusCount)]),
+		"cityReligion": saspilot._typeOrNone(gc.getReligionInfo, info.getPrereqReligion()),
+		"stateReligion": saspilot._typeOrNone(gc.getReligionInfo, info.getStateReligion())}
+
+
+def _upgradeNodes(iCiv):
+	key = ("upgrades", iCiv)
+	if key not in saspilot._GRAPH_CACHE:
+		civ = gc.getCivilizationInfo(iCiv)
+		units = [civ.getCivilizationUnits(i) for i in range(gc.getNumUnitClassInfos())]
+		rows = []
+		for i in units:
+			if i < 0:
+				continue
+			info = gc.getUnitInfo(i)
+			requires = _assetRequirements(info, "unit")
+			requires["building"] = saspilot._typeOrNone(gc.getBuildingInfo, info.getPrereqBuilding())
+			requires["corporation"] = saspilot._typeOrNone(gc.getCorporationInfo, info.getPrereqCorporation())
+			rows.append({"type": info.getType(), "name": info.getDescription(),
+				"class": gc.getUnitClassInfo(info.getUnitClassType()).getType(), "requires": requires,
+				"upgradesTo": saspilot._infoTypes(gc.getUnitInfo, [units[j] for j in range(len(units)) if info.getUpgradeUnitClass(j)])})
+		saspilot._GRAPH_CACHE[key] = rows
+	return saspilot._GRAPH_CACHE[key]

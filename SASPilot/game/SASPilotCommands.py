@@ -1275,57 +1275,6 @@ def _prerequisites(info, allCount, anyCount):
 	}
 
 
-def _promotionNodes():
-	if "promotions" not in _GRAPH_CACHE:
-		rows = []
-		for i in range(gc.getNumPromotionInfos()):
-			info = gc.getPromotionInfo(i)
-			rows.append({"type": info.getType(), "name": info.getDescription(),
-				"requires": {"all": _infoTypes(gc.getPromotionInfo, [info.getPrereqPromotion()]),
-					"any": _infoTypes(gc.getPromotionInfo, [info.getPrereqOrPromotion1(), info.getPrereqOrPromotion2(), info.getPrereqOrPromotion3()])},
-				"tech": _typeOrNone(gc.getTechInfo, info.getTechPrereq()),
-				"stateReligion": _typeOrNone(gc.getReligionInfo, info.getStateReligionPrereq()),
-				"requiresLeader": bool(info.isLeader()),
-				"unitCombats": _infoTypes(gc.getUnitCombatInfo, [j for j in range(gc.getNumUnitCombatInfos()) if info.getUnitCombat(j)])})
-		_GRAPH_CACHE["promotions"] = rows
-	return _GRAPH_CACHE["promotions"]
-
-
-def _assetRequirements(info, kind):
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if kind == "unit":
-		allCount = gc.getNUM_UNIT_AND_TECH_PREREQS()
-		bonusCount = gc.getNUM_UNIT_PREREQ_OR_BONUSES()
-	else:
-		allCount = gc.getNUM_BUILDING_AND_TECH_PREREQS()
-		bonusCount = gc.getNUM_BUILDING_PREREQ_OR_BONUSES()
-	return {"techAll": _infoTypes(gc.getTechInfo, [info.getPrereqAndTech()] + [info.getPrereqAndTechs(i) for i in range(allCount)]),
-		"bonusAll": _infoTypes(gc.getBonusInfo, [info.getPrereqAndBonus()]),
-		"bonusAny": _infoTypes(gc.getBonusInfo, [info.getPrereqOrBonuses(i) for i in range(bonusCount)]),
-		"cityReligion": _typeOrNone(gc.getReligionInfo, info.getPrereqReligion()),
-		"stateReligion": _typeOrNone(gc.getReligionInfo, info.getStateReligion())}
-
-
-def _upgradeNodes(iCiv):
-	key = ("upgrades", iCiv)
-	if key not in _GRAPH_CACHE:
-		civ = gc.getCivilizationInfo(iCiv)
-		units = [civ.getCivilizationUnits(i) for i in range(gc.getNumUnitClassInfos())]
-		rows = []
-		for i in units:
-			if i < 0:
-				continue
-			info = gc.getUnitInfo(i)
-			requires = _assetRequirements(info, "unit")
-			requires["building"] = _typeOrNone(gc.getBuildingInfo, info.getPrereqBuilding())
-			requires["corporation"] = _typeOrNone(gc.getCorporationInfo, info.getPrereqCorporation())
-			rows.append({"type": info.getType(), "name": info.getDescription(),
-				"class": gc.getUnitClassInfo(info.getUnitClassType()).getType(), "requires": requires,
-				"upgradesTo": _infoTypes(gc.getUnitInfo, [units[j] for j in range(len(units)) if info.getUpgradeUnitClass(j)])})
-		_GRAPH_CACHE[key] = rows
-	return _GRAPH_CACHE[key]
-
-
 _HELP["graph"] = "Read a graph as structured JSON. tech: prerequisite groups, F6 grid and effects for the selected civilization. promotions: prerequisite groups, tech and eligible unit combat classes. upgrades: direct unit upgrade links for the selected civilization. relations: current F3 relationships by player ID. history: completed-turn series from the Info graphs, metric defaults to score. Use type to look up a single rules node. args: kind (tech, promotions, upgrades, relations or history), type, metric, start, end, player."
 
 
@@ -1351,13 +1300,13 @@ def cmd_graph(args):
 		return result
 	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 	if kind == "promotions":
-		nodes = _promotionNodes()
+		nodes = _catalog()._promotionNodes()
 	elif kind in ("tech", "upgrades"):
 		iCiv = _player(args).getCivilizationType()
 		result["civilization"] = gc.getCivilizationInfo(iCiv).getType()
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 		if kind == "upgrades":
-			nodes = _upgradeNodes(iCiv)
+			nodes = _catalog()._upgradeNodes(iCiv)
 		else:
 			# <!-- custom: The tech graph's nodes come from SASPilotTechs.py since the 2026-11-28 split; this command keeps the arguments and the type filter common to every kind. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			nodes = _sibling(_TECHS_NAME).techGraphNodes(iCiv)
@@ -1369,10 +1318,10 @@ def cmd_graph(args):
 			raise ValueError("%s is not in the %s graph" % (szType, kind))
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 		if kind == "upgrades":
-			result["upgradesFrom"] = [node["type"] for node in _upgradeNodes(iCiv) if szType in node["upgradesTo"]]
+			result["upgradesFrom"] = [node["type"] for node in _catalog()._upgradeNodes(iCiv) if szType in node["upgradesTo"]]
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 		if kind == "promotions":
-			result["requiredBy"] = [{"type": node["type"], "group": group} for node in _promotionNodes()
+			result["requiredBy"] = [{"type": node["type"], "group": group} for node in _catalog()._promotionNodes()
 				for group in ("all", "any") if szType in node["requires"][group]]
 	result["nodes"] = nodes
 	return result

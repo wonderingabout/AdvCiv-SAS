@@ -55,7 +55,7 @@ def _techEffects(iCiv):
 		for i in range(getattr(gc, "getNum" + kind + "Infos")()):
 			info = getattr(gc, "get" + kind + "Info")(i)
 			_recordTechEffect(effects, info.getTechPrereq(), "prerequisite", info.getType())
-	for node in saspilot._upgradeNodes(iCiv):
+	for node in saspilot._catalog()._upgradeNodes(iCiv):
 		for tech in node["requires"]["techAll"]:
 			effects[tech].append({"effect": "prerequisite", "target": node["type"], "requires": node["requires"]})
 	civ = gc.getCivilizationInfo(iCiv)
@@ -63,7 +63,7 @@ def _techEffects(iCiv):
 		iBuilding = civ.getCivilizationBuildings(i)
 		if iBuilding >= 0:
 			info = gc.getBuildingInfo(iBuilding)
-			requires = saspilot._assetRequirements(info, "building")
+			requires = saspilot._catalog()._assetRequirements(info, "building")
 			requires["corporation"] = saspilot._typeOrNone(gc.getCorporationInfo, info.getPrereqCorporation())
 			for tech in requires["techAll"]:
 				effects[tech].append({"effect": "prerequisite", "target": info.getType(), "requires": requires})
