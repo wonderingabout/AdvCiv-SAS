@@ -486,7 +486,7 @@ def reopen(path, args):
 
 def scale_console_font(iPercent):
 	# <!-- custom: Scales the font of this console window, its own, by iPercent of the height the console started with, through kernel32's GetCurrentConsoleFontEx and SetCurrentConsoleFontEx; returns (old, new) heights, or None when the console gives no font.
-	# Why: the user found the text a bit small to read and asked for about 130% on opening, then a little more: 150% was too much, 140% stayed (2026-11-28); a percent of the starting font follows whatever size Windows gives the console, rather than a fixed pixel size.
+	# Why: the user found the text a bit small to read and asked for about 130% on opening, then a little more: 150% was too much, then 140%, then 135% (2026-11-28); a percent of the starting font follows whatever size Windows gives the console, rather than a fixed pixel size.
 	# Run before the window is laid out, as the font sets how many columns the laid-out window holds; the buffer is not touched, as narrowing it in place once closed the console host (KI#123). (Claude code Opus 5.5) -->
 	import ctypes
 	from ctypes import wintypes
@@ -539,7 +539,7 @@ def main():
 	parser.add_argument("--no-color", action="store_true", help="plain text, without the colors a console otherwise gets (errors red, banners yellow, results sky blue, notes bold orchid, code light green)")
 	parser.add_argument("--short-code", action="store_true", help="cut 'py' code: a multi-line one to its first line, a long line to 100 characters; by default the whole code is shown, multi-line code as a block")
 	parser.add_argument("--html", help="write the whole log, as the console shows it with colors, to this HTML file and exit, e.g. for documentation; takes --all, --pretty and --width")
-	parser.add_argument("--font-scale", type=int, default=140, help="--window: the console's font in percent of the size Windows starts it at (default 140, the user's choice; 100 leaves it)")
+	parser.add_argument("--font-scale", type=int, default=135, help="--window: the console's font in percent of the size Windows starts it at (default 135, the user's choice; 100 leaves it)")
 	parser.add_argument("--arrange-self", action="store_true", help=argparse.SUPPRESS)
 	args = parser.parse_args()
 	if args.window:

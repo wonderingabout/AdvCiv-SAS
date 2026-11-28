@@ -115,6 +115,14 @@ def _loadCommands(bCompareContent=False):
 		module.__file__ = _commandsPath
 		# <!-- custom: Was the statement form exec ... in module.__dict__, which Ruff's modern parser cannot read; eval of an "exec" code object runs it the same way in Python 2.4 (Codex found it). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		eval(compile(source + "\n", _commandsPath, "exec"), module.__dict__)
+		# <!-- custom: Checked before the module replaces the one serving: an empty or partly written file compiles to a module without them, and was published first, so the working module was lost while the load reported failure.
+		# Found on 2026-11-28 when SASPilotSwapCompare.py's copy left the file empty for a moment ("'module' object has no attribute 'PILOT_REVISION'"); Codex then confirmed that an empty save displaced a loaded module. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: Usable, not only present: with PILOT_REVISION = None and the hooks None, the first check let the module replace the working one before the revision's logging raised (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not isinstance(getattr(module, "PILOT_REVISION", None), int):
+			raise ImportError("%s has no integer PILOT_REVISION; the file may be empty or partly written, so the previous version keeps serving" % _commandsPath)
+		for szName in ("poll", "aroundMainInterfaceBuild"):
+			if not callable(getattr(module, szName, None)):
+				raise ImportError("%s has no callable %s; the file may be empty or partly written, so the previous version keeps serving" % (_commandsPath, szName))
 		sys.modules[_COMMANDS_NAME] = module
 		_commands = module
 		_szReloadError = None

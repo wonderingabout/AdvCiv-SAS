@@ -61,7 +61,7 @@ def _snapshot(iPlayer, iFogTeam, iMessagesSince):
 	wonders = [iClass for iClass in _worldWonderClasses() if game.getBuildingClassCreatedCount(iClass) > 0]
 	# <!-- custom: The messages the player received, the ones the window shows at its top left and in the Event Log (the user's question, 2026-11-28), from iMessagesSince on, as messages made as a turn starts carry that turn; 'turn' and 'messages' read the same list. (Claude code Opus 5.5) -->
 	# <!-- custom: Each with its type, such as COMBAT_MESSAGE for a Combat Log line or MAJOR_EVENT, so news can be told apart without reading the text: the Event Log and the Combat Log draw from this one list (the user, 2026-11-28). (Claude code Opus 5.5) -->
-	messages = [(message["turn"], message["text"], message["x"], message["y"], message["messageType"]) for message in saspilot.cmd_messages({"player": iPlayer, "since": iMessagesSince})]
+	messages = [(message["turn"], message["text"], message["x"], message["y"], message["messageType"]) for message in saspilot._command("messages")({"player": iPlayer, "since": iMessagesSince})]
 	# <!-- custom: Each war's team with its name, kept here: a team eliminated since has no name to read, and its war ended as "war ended with " with nothing after it (turn 320 of the Asoka save, 2026-11-28). (Claude code Opus 5.5) -->
 	wars = {}
 	# <!-- custom: The teams ours is a vassal of, with their names, as the scoreboard and Foreign Advisor show it. (Claude code Opus 5.5) -->

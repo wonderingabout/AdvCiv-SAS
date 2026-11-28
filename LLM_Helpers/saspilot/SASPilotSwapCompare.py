@@ -6,11 +6,12 @@
 # Written for the Techs split on 2026-11-28, where it showed 18 replies identical, the play role's refusals under fog included, while each traceback named its own file, SASPilotTechs.py against SASPilotCommands.py, so both versions had really run; the first try was a scratchpad script, kept here as the next splits need it again (AGENTS.md).
 # Traceback lines are left out of the comparison, as their file names and line numbers differ by design. (Claude code Opus 5.5) -->
 
-# <!-- custom: argparse reads the options; difflib shows replies whose line count changed; hashlib gives the MD5 the game reports for the loaded SASPilotCommands.py; json writes each result as indented lines to compare; shutil copies the game files; tempfile keeps the current files during the swap; time paces the wait for a reload. (Claude code Opus 5.5) -->
+# <!-- custom: argparse reads the options; difflib shows replies whose line count changed; hashlib gives the MD5 the game reports for the loaded SASPilotCommands.py; json writes each result as indented lines to compare; shutil and os copy the game files and rename them into place; tempfile keeps the current files during the swap; time paces the wait for a reload. (Claude code Opus 5.5) -->
 import argparse
 import difflib
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tempfile
@@ -22,6 +23,27 @@ import _saspilot_path
 GAME = _saspilot_path.SASPILOT / "game"
 # <!-- custom: SASPilotClient's command_kind and parse_value classify each command line as a read or an order, as its log does. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
+
+
+def place(source, target):
+	# <!-- custom: Puts a file into the game folder in one step: copied beside the target under another name, then renamed over it.
+	# Why: shutil.copy empties the target before writing it, and the game's reload check read the core in between, an empty module with no PILOT_REVISION, which raised in Assets/Python/SASPilot.py's _loadCommands and made one reply differ (the turn-flow move, 2026-11-28). (Claude code Opus 5.5) -->
+	# <!-- custom: A temporary file of its own beside the target, and a few tries at the rename: a fixed '.swap' name overwrote a file of that name, and os.replace raised PermissionError while another process held the target open (Codex reproduced both, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	(handle, staging) = tempfile.mkstemp(prefix=target.name + ".", suffix=".swap", dir=str(target.parent))
+	os.close(handle)
+	try:
+		shutil.copy(source, staging)
+		for iTry in range(20):
+			try:
+				os.replace(staging, target)
+				return
+			except PermissionError:
+				if iTry == 19:
+					raise
+				time.sleep(0.25)
+	finally:
+		if os.path.exists(staging):
+			os.remove(staging)
 
 
 def parse(line):
@@ -106,16 +128,21 @@ def main():
 			(GAME / name).unlink()
 		for path in olds:
 			# <!-- custom: copy, not copy2: the copy is stamped now, so the game's (size, mtime) check sees a change even when the old file's size and saved time match the current one's. (Claude code Opus 5.5) -->
-			shutil.copy(path, GAME / path.name)
+			place(path, GAME / path.name)
 		if bCore:
 			wait_digest(pid, currentDigest, False)
 		previous = replies(commands, pid)
 	finally:
-		# <!-- custom: The files go back before any request: the first version pinged first, so a client that had gone left the old files in the working tree (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		for path in olds:
-			shutil.copy(keep / path.name, GAME / path.name)
-		for name in args.absent:
-			shutil.copy2(keep / name, GAME / name)
+		# <!-- custom: The files go back before any request: the first version pinged first, so a client that had gone left the old files in the working tree (Codex's review).
+		# Every file is tried, and the copies are kept and named when one fails: the loop stopped at the first failure, leaving the files after it swapped or missing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		failed = []
+		for name in [path.name for path in olds] + list(args.absent):
+			try:
+				place(keep / name, GAME / name)
+			except OSError as error:
+				failed.append("%s (%s)" % (name, error))
+		if failed:
+			raise SystemExit("could not restore %s; the current versions are in %s, copy them back into %s" % (", ".join(failed), keep, GAME))
 	shutil.rmtree(keep)
 	if bCore:
 		wait_digest(pid, currentDigest)
