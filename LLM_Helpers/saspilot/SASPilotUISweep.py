@@ -15,6 +15,8 @@ import time
 from collections import Counter
 from pathlib import Path
 
+# <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
+import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 from SASPilotClient import PilotError, pick_pid
@@ -33,7 +35,7 @@ EXPECTED_TAB = {"religion": 1, "corporation": 2, "espionage": 3}
 PEDIA_NO_ITEMS = ("PEDIA_MOVIES", "PEDIA_MUSIC")
 def magicNumber(szName):
 	# <!-- custom: A number from SASMagicNumbers.py, read as text: importing it here would write a __pycache__ folder under Assets/Python, and any file written there while Civ4 runs risks the game (see AGENTS.md's runtime safety). (Claude code Opus 5.5) -->
-	text = (Path(__file__).resolve().parents[1] / "Assets" / "Python" / "SASMagicNumbers.py").read_text(encoding="utf-8")
+	text = (_saspilot_path.REPO / "Assets" / "Python" / "SASMagicNumbers.py").read_text(encoding="utf-8")
 	match = re.search(r"^%s\s*=\s*(\d+)" % szName, text, re.MULTILINE)
 	if match is None:
 		raise SystemExit("%s not found in SASMagicNumbers.py" % szName)
@@ -374,7 +376,7 @@ class Sweep(object):
 
 
 def main():
-	parser = argparse.ArgumentParser(description="Open each advisor through SASPilotUI, visit its footer tabs, close and reopen it, and list Python errors, tabs that do not switch, widgets left over between tabs and typed widgets with no hover. Presses only screens and their footer tabs; a popup stops it. Example: python SASPilot/SASPilotUISweep.py; --screens military,domestic; --dry-run.")
+	parser = argparse.ArgumentParser(description="Open each advisor through SASPilotUI, visit its footer tabs, close and reopen it, and list Python errors, tabs that do not switch, widgets left over between tabs and typed widgets with no hover. Presses only screens and their footer tabs; a popup stops it. Example: python LLM_Helpers/saspilot/SASPilotUISweep.py; --screens military,domestic; --dry-run.")
 	parser.add_argument("--pid", type=int, help="the Civ4 client; default the only one")
 	parser.add_argument("--screens", default=",".join(SCREENS), help="comma-separated, from: %s" % ", ".join(SCREENS))
 	parser.add_argument("--hover", type=int, default=10, help="typed widgets to hover per tab (default 10; 0 for none)")

@@ -37,10 +37,48 @@ POLL_SECONDS = 0.001
 LOGS_DIR = MAILBOX_ROOT.parent / "Logs"
 # <!-- custom: Commands that never change the game; a command with one of ORDER_ARGS is an order even so, e.g. 'espionage weight=' or 'fog on='. Everything else, 'py' included, is logged as an order, since it may change the game. (Claude code Opus 5.5) -->
 # <!-- custom: The ui* commands that only read or redraw what is shown; uiopen, uipress and uiselect act as clicks do, and uiplot gives a mission with x and y. Before 2026-11-20 none was listed, so the log and SASPilotConsole called uistate or uihover orders. (Claude code Opus 5.5) -->
-READ_COMMANDS = frozenset(("pyerrors", "uifont", "uioptions", "uiopen", "uiscreens", "uiwidgets", "uitabs", "uiread", "uihover", "uiitems", "uistate", "uimain", "uirecord", "uibench", "uiprobe", "uiplot", "help", "ping", "advise", "role", "demographics", "trainable", "bonustrade", "tech", "graph", "deals", "scores", "player", "players", "units", "unit", "cities", "city", "plot", "plots", "grid", "fog", "path", "targets", "wartargets", "messages", "todo", "info", "routes", "group", "diplo", "trade", "techs", "odds", "sites", "builds", "look", "finance", "domestic", "military", "battles", "relations", "espionage", "spy", "turn", "popups", "civics", "sliders", "religion", "types", "pedia", "citizens", "greatpeople", "workers", "map", "scout", "resources", "reminders", "research", "hurry", "freetech"))
+# <!-- custom: Sorted, one line per first letter: one line of 120 names was hard to scan for a name, the user asked (2026-11-28), and AGENTS.md lets a long uniform listing span lines. (Claude code Opus 5.5) -->
+READ_COMMANDS = frozenset((
+	"advise",
+	"battles", "bfc", "bonustrade", "borders", "buildable", "builds", "buildsteps",
+	"cities", "citizens", "city", "civics", "composition", "corporations",
+	"deals", "demographics", "diplo", "directions", "domestic",
+	"environment", "espionage",
+	"finance", "fog", "freetech",
+	"geography", "graph", "greatpeople", "grid", "group",
+	"help", "hover", "hurry",
+	"info",
+	"limits", "look",
+	"map", "messages", "military",
+	"odds", "options",
+	"path", "pedia", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
+	"relations", "religion", "reminders", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
+	"scores", "scout", "seareach", "settings", "shore", "signs", "sites", "sliders", "spy", "statistics",
+	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
+	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "unit", "units",
+	"victory",
+	"wartargets", "workers", "world",
+))
+# <!-- custom: The commands that change the game or what is shown, always orders; with READ_COMMANDS they name every command, which test_saspilot_command_kinds.py checks.
+# Why: READ_COMMANDS was kept by hand, and 26 commands added since, such as 'rivaltechs', 'victory', 'statistics' and 'buildable', were missing from it, so the log and SASPilotConsole called them orders (the user's screenshot of the console, 2026-11-28); a new command now fails CI until it is put in one of the two.
+# Codex's review moved bare 'resolution', which reads the size, to the reads, size= staying an order, and made 'reminders mute=' and 'unmute=' orders. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+ORDER_COMMANDS = frozenset((
+	"answer", "autoplay",
+	"batch",
+	"canceldeal", "closepopups", "closescreens", "command", "contact", "control",
+	"dequeue",
+	"emphasize", "endturn",
+	"mark", "meet", "menu", "mission", "move",
+	"option",
+	"produce", "profile", "propose", "py",
+	"reply",
+	"save", "screen", "settle", "specialist", "step",
+	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
+	"work",
+))
 # <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 # <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
-ORDER_ARGS = {"group": ("with", "leave"), "fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
+ORDER_ARGS = {"group": ("with", "leave"), "reminders": ("mute", "unmute"), "fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->

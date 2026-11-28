@@ -9,6 +9,8 @@
 import argparse
 import sys
 
+# <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
+import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 from SASPilotClient import PilotError, pick_pid
@@ -28,7 +30,7 @@ def listed(pid, command, key, player):
 
 
 def main():
-	parser = argparse.ArgumentParser(description="Run SASPilot's unit and city commands over every unit and city of a running game and list the failures, such as a C++ exception. Example: python SASPilot/SASPilotSweep.py; --commands unit; --player 3 under the all role.")
+	parser = argparse.ArgumentParser(description="Run SASPilot's unit and city commands over every unit and city of a running game and list the failures, such as a C++ exception. Example: python LLM_Helpers/saspilot/SASPilotSweep.py; --commands unit; --player 3 under the all role.")
 	parser.add_argument("--pid", type=int, help="the Civ4 client; default the only one")
 	parser.add_argument("--commands", default="unit,city", help="comma-separated, from: %s" % ", ".join(sorted(SWEEPS)))
 	parser.add_argument("--player", type=int, help="another player's units and cities, under the all role; default ours")

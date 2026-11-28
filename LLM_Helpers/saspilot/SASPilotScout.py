@@ -9,6 +9,8 @@ import json
 import math
 import sys
 
+# <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
+import _saspilot_path
 # <!-- custom: SASPilotClient sends the requests to the running game. (Claude code Opus 5.5) -->
 from SASPilotClient import PilotError, pick_pid, request
 

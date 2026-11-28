@@ -561,6 +561,12 @@ python SASPilot/SASPilotConsole.py
 - A console following `--pid` closes a few seconds after its client ends.
   - On 2026-11-28 one stayed open two hours beside the next client's, so the user saw two: a click had selected text in it (its title began "Sélection"), and Windows' QuickEdit pauses a console's output while text is selected, so its last print blocked before it could exit.
   - A watchdog thread now ends it without writing to the console, and the reason goes to its text log; selecting text to copy still works, and Escape resumes the output.
+- Long lines wrap at a space, else after a comma or closing bracket, with each further line indented under the first and its colour kept; the text log keeps them whole.
+  - Before, the window cut them at its edge by character, so `--role` read `-` and `-role` on two lines, `weHaveTheyLack` was split after its T, and each piece restarted at column 0 (the user's screenshot, 2026-11-28).
+  - Codex's review found two edge cases, an empty first line and a last line of indent alone, both fixed; 20,000 random long lines then gave no empty line, none past the width and no text lost.
+- Each row's kind, `read` or `order`, comes from the client's `READ_COMMANDS` and `ORDER_COMMANDS`, with `ORDER_ARGS` turning a read into an order, such as `research tech=`.
+  - `READ_COMMANDS` was kept by hand, and 26 commands added since, such as `rivaltechs`, `victory` and `buildable`, were missing from it, so they showed as orders (the user's screenshot, 2026-11-28).
+  - [`test_saspilot_command_kinds.py`](/.github/workflows/tests/source/test_saspilot_command_kinds.py) now fails when a command in `SASPilot/game` is in neither set, or in both.
 - `note=<why>` on any command, or `--note`, writes the agent's reason beside it, shown as `why:`; it is taken out before the request, so the game never sees it.
 - Why: the user had nothing to watch while an agent played, as replies are deleted once read, and a game reviewed later lacked the orders and their reasons to set beside SASGameRecord (2026-11-14).
 - The log costs the game nothing, as the client writes it, and the client about 0.2 ms a command, against about 7 ms for the request itself (measured 2026-11-14); `SAS_PILOT_LOG=0` in the environment switches it off.
@@ -600,9 +606,9 @@ python SASPilot/SASPilotConsole.py
 
 ### Watching a person play
 
-[`SASPilotWatch.py`](/SASPilot/SASPilotWatch.py) follows a game a person plays in the window: clicks there do not pass through the command log, so it polls the game every 2 seconds and prints one line per change, units moved, created or gone, city sizes, queues and worked plots, research, the game's messages and each new turn.
+[`SASPilotWatch.py`](/LLM_Helpers/saspilot/SASPilotWatch.py) follows a game a person plays in the window: clicks there do not pass through the command log, so it polls the game every 2 seconds and prints one line per change, units moved, created or gone, city sizes, queues and worked plots, research, the game's messages and each new turn.
 
-- Run it under a streaming tool, such as Claude Code's Monitor, so each line reaches the agent as it happens: `python -u SASPilotWatch.py --interval 2 --saves sas_pilot_<game>`.
+- Run it under a streaming tool, such as Claude Code's Monitor, so each line reaches the agent as it happens: `python -u LLM_Helpers/saspilot/SASPilotWatch.py --interval 2 --saves sas_pilot_<game>`.
 - It also prints the game's messages (hut results, combat, techs), foreign units and rival cities that come into sight within 3 plots of ours, with a rival Settler flagged as `RIVAL SETTLER`, and `research queue empty` when a turn would pass without research.
 - `--saves PREFIX` takes a named save at key moments, at most one a turn, and prints its name: a new Settler, Worker or Scout, a city founded or growing while at most size 3, a contact or war message, and a new research goal (a tech landing toward the same goal does not count). Autosaves are named by game year, so a replay reaching the same year overwrites them.
 - It only reads, and reads never move the camera: the first watch, on 2026-11-19, read each city's `citizens`, which then followed the camera like an order, and pulled the user's view back to Dublin every few seconds. Following is now for orders only, as [`look`](#commands) describes.
@@ -680,14 +686,14 @@ saspilot.wait_for_turn(pid, 600, after_turn=0)
 
 ### Replaying commands
 
-[`SASPilotReplay.py`](/SASPilot/SASPilotReplay.py) runs a sequence, a list of commands against a save, and compares each reply with the run last accepted. A changed answer after a DLL rebuild or an edit of the command file then shows as a list of differences, instead of turning up in the middle of a playthrough.
+[`SASPilotReplay.py`](/LLM_Helpers/saspilot/SASPilotReplay.py) runs a sequence, a list of commands against a save, and compares each reply with the run last accepted. A changed answer after a DLL rebuild or an edit of the command file then shows as a list of differences, instead of turning up in the middle of a playthrough.
 
 ```bash
-python SASPilotReplay.py sequences/fogplay_t105_freetech.json
+python LLM_Helpers/saspilot/SASPilotReplay.py LLM_Helpers/saspilot/sequences/fogplay_t105_freetech.json
 ```
 
 - They were called scenarios until 2026-11-13. Civ4 already uses "scenario" for its scenario maps and "replay" for Hall of Fame replays, so the user and Codex chose "command sequence", which says what the files hold; the runner kept its name.
-- A sequence is JSON in [`sequences/`](/SASPilot/sequences/): `save` (a file in `Saves/single`, or a full path) and `steps`, each with `cmd`, `args`, and optionally `ignore` (result keys left out for that step) and `expectError`.
+- A sequence is JSON in [`sequences/`](/LLM_Helpers/saspilot/sequences/): `save` (a file in `Saves/single`, or a full path) and `steps`, each with `cmd`, `args`, and optionally `ignore` (result keys left out for that step) and `expectError`.
 - The first clean run is written as the baseline, `Logs/SASPilotReplay_<sequence>.json`; later runs list each differing path, such as `steps[3].result.queue[0].turns: 5 -> 4`, and exit 1. `--accept` makes the run the new baseline once a change is meant.
 - It starts its own client from the save and closes it after (`--keep` leaves it open), or loads the save in a running one with `--pid`.
 - Timings and reply sizes are left out; a failed step is kept by its error line, not its traceback, whose line numbers move with every edit.
@@ -1003,11 +1009,11 @@ On the SAS48 game at turn 0, 2026-11-20, one turn was played through the `ui` co
 
 ### Sweeping the screens, tested on a late game
 
-[`SASPilotUISweep.py`](/SASPilot/SASPilotUISweep.py) opens every advisor and the Sevopedia through SASPilotUI and lists what went wrong, as a read-only regression check after a Python or DLL change. Codex (GPT-6.2-Sol) and Claude Code Opus 5.5 listed it as the next step after [`SASPilotSweep.py`](/SASPilot/SASPilotSweep.py) on 2026-11-20.
+[`SASPilotUISweep.py`](/LLM_Helpers/saspilot/SASPilotUISweep.py) opens every advisor and the Sevopedia through SASPilotUI and lists what went wrong, as a read-only regression check after a Python or DLL change. Codex (GPT-6.2-Sol) and Claude Code Opus 5.5 listed it as the next step after [`SASPilotSweep.py`](/LLM_Helpers/saspilot/SASPilotSweep.py) on 2026-11-20.
 
 ```text
-python SASPilot/SASPilotUISweep.py --screens military,pedia --pedia-items all
-python SASPilot/SASPilotUISweep.py --dry-run
+python LLM_Helpers/saspilot/SASPilotUISweep.py --screens military,pedia --pedia-items all
+python LLM_Helpers/saspilot/SASPilotUISweep.py --dry-run
 ```
 
 - It presses only navigation: each screen, its footer tabs (`uitabs`), its scroll arrows to the bottom and back to the top (`uiscroll`), its Exit, and every Sevopedia category with its first entries (3 by default, `--pedia-items all` for every one; Movies and Music entries are not pressed, as they play).
@@ -1042,10 +1048,10 @@ python SASPilot/SASPilotUISweep.py --dry-run
 
 ### A city's screen, audited on a late game
 
-[`SASPilotCityScreenAudit.py`](/SASPilot/SASPilotCityScreenAudit.py) does what a player does in one city, through the UI, and checks each step against the commands that give the same facts. The tab audit and the sweep show that every screen opens and reads; this route shows that an agent can also act there, from "this city needs a Worker" to a queued Worker.
+[`SASPilotCityScreenAudit.py`](/LLM_Helpers/saspilot/SASPilotCityScreenAudit.py) does what a player does in one city, through the UI, and checks each step against the commands that give the same facts. The tab audit and the sweep show that every screen opens and reads; this route shows that an agent can also act there, from "this city needs a Worker" to a queued Worker.
 
 ```text
-python SASPilot/SASPilotCityScreenAudit.py --city Vienna --item BUILDING_AQUEDUCT
+python LLM_Helpers/saspilot/SASPilotCityScreenAudit.py --city Vienna --item BUILDING_AQUEDUCT
 ```
 
 - The steps:

@@ -1,7 +1,7 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: SASPilotDiplomacy: talking and trading with the other players as a player does: the diplomacy screen ('diplo', 'contact', 'reply'), deals and trades ('deals', 'canceldeal', 'bonustrade', 'techs', 'rivaltechs', 'trade', 'propose') and the relations between players ('relations').
+# <!-- custom: SASPilotDiplomacy: talking and trading with the other players as a player does: the diplomacy screen ('diplo', 'contact', 'reply'), deals and trades ('deals', 'canceldeal', 'bonustrade', 'trade', 'propose'; 'techs' and 'rivaltechs' moved on to SASPilotTechs.py on 2026-11-28) and the relations between players ('relations').
 # Split from SASPilotCommands.py on 2026-11-28, the second part moved out by topic, as Codex (GPT-6.2-Sol) proposed; the helpers other commands share, such as the diplomacy screen's state and _who, stay there and are reached as saspilot.
 # SASPilotCommands.py loads it from beside itself, again whenever it changes, and adds its commands and help, so commands there that call one of these, such as 'endturn' calling 'diplo', still find it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
@@ -256,137 +256,6 @@ def cmd_reply(args):
 	return cmd_diplo({})
 
 
-def _tradeTechs(giver, iReceiver):
-	# <!-- custom: The techs giver could put on the table, by ID, with the AI's denial (None when it would trade). (Claude code Opus 5.5) -->
-	result = {}
-	# <!-- custom: Tech rows only: reading the whole table for them made 'techs' take 3.3 ms against 0.77 ms before the port (2026-11-13). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	for entry in saspilot.fromJson(saspilot._tradeItemsJson(giver, iReceiver, int(TradeableItems.TRADE_TECHNOLOGIES))):
-		result[entry["data"]] = entry.get("denial")
-	return result
-
-
-_HELP["rivaltechs"] = "Met rivals' tech trees beside ours, as the tech screen shows which met civs know each tech. With one rival: the techs they know, the ones they could research next, what they have that we lack (to ask for), what we have that they lack (to offer), and races (one of their next techs that we research or queue). layout gives the tree by tech-screen column, each tech with who knows it ('us' and player IDs) and next:ID for a rival that could research it next; with several rivals (with=8,3 or with=all for every met one) the layout overlaps them all. args: with (player ID, list or all), player."
-
-
-def cmd_rivaltechs(args):
-	# <!-- custom: The user's idea at turn 65 of the islands replay (2026-11-15), just after first contact with Pericles: research a tech he lacks to trade for his, and lay the rivals' trees out beside ours, one or several overlapped, to reason about them. The tech screen shows which met civs know each tech, so these are a player's facts; what a rival researches now needs espionage ('research ahead=N' shows it then). (Claude code Opus 5.5) -->
-	player = saspilot._player(args)
-	ourTeam = gc.getTeam(player.getTeam())
-	if args.get("with") is None:
-		raise ValueError("this command needs with=<player ID>, a list or all; 'players' lists them")
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if str(args["with"]) == "all":
-		rivals = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and i != player.getID() and gc.getPlayer(i).getTeam() != player.getTeam() and ourTeam.isHasMet(gc.getPlayer(i).getTeam())]
-	else:
-		rivals = []
-		for szId in str(args["with"]).replace("[", "").replace("]", "").split(","):
-			rival = gc.getPlayer(int(szId))
-			if rival is None or rival.isNone() or not rival.isAlive():
-				raise ValueError("no living player %s" % szId)
-			if not ourTeam.isHasMet(rival.getTeam()):
-				raise ValueError("%s is not met; their techs are not shown to us" % rival.getName())
-			rivals.append(rival)
-	if not rivals:
-		raise ValueError("no met rival")
-	# <!-- custom: CyPlayer has no queue list; isResearchingTech covers the current tech and the queue (a first version called a getResearchQueueTech that does not exist). (Claude code Opus 5.5) -->
-	queued = {}
-	for i in range(gc.getNumTechInfos()):
-		if player.isResearchingTech(i):
-			queued[i] = True
-	columns = {}
-	single = len(rivals) == 1
-	known, nextUp, weLack, theyLack, races = [], [], [], [], []
-	for i in range(gc.getNumTechInfos()):
-		info = gc.getTechInfo(i)
-		holders = []
-		if ourTeam.isHasTech(i):
-			holders.append("us")
-		nexts = []
-		for rival in rivals:
-			bThem = gc.getTeam(rival.getTeam()).isHasTech(i)
-			if bThem:
-				holders.append(str(rival.getID()))
-			elif rival.canResearch(i, False):
-				nexts.append("next:%d" % rival.getID())
-			if single:
-				if bThem:
-					known.append(info.getType())
-					if not ourTeam.isHasTech(i):
-						weLack.append({"tech": info.getType(), "xmlTradeable": bool(info.isTrade())})
-				elif rival.canResearch(i, False):
-					nextUp.append(info.getType())
-					if queued.has_key(i):
-						races.append(info.getType())
-				# <!-- custom: Each with the XML trade flag: SAS turns it off for Writing and The Wheel, so Writing, the one tech we had and Pericles lacked, was never on the trade screen. (Claude code Opus 5.5) -->
-				if ourTeam.isHasTech(i) and not bThem:
-					theyLack.append({"tech": info.getType(), "xmlTradeable": bool(info.isTrade())})
-		if holders or nexts:
-			columns.setdefault(info.getGridX(), []).append("%s[%s]" % (info.getType()[5:], ",".join(holders + nexts)))
-	layout = ["col %d: %s" % (iColumn, " ".join(columns[iColumn])) for iColumn in sorted(columns.keys())]
-	result = {"with": [{"player": rival.getID(), "name": rival.getName()} for rival in rivals], "layout": layout}
-	if single:
-		result.update({"knownCount": len(known), "next": nextUp, "theyHaveWeLack": weLack, "weHaveTheyLack": theyLack, "races": races})
-	return result
-
-
-_HELP["techs"] = "The tech market across the players met: each tech the player lacks that some of them have, with its research cost, whether the XML lets it be traded at all (bTrade; SAS turns that off for some techs), and per holder whether it can be traded now and the AI's answer (DENIAL_ type, or null when it would trade). Then the techs we can research that none of them has (nobodyHas, research these and trade them on; unseenPlayers counts met players whose techs the fog hides), and per player met, the techs the player could give them. A holder at war ('atWar') can still answer for a tech put in the same deal as a peace treaty, as the diplomacy screen allows. args: player."
-
-
-def cmd_techs(args):
-	# <!-- custom: Buying techs well needs the whole market: who has what, which techs the XML forbids trading (32 in SAS by bTrade, such as Bronze Working, Iron Working, Engineering, Gunpowder and Code of Laws), and which holder would trade.
-	# 'trade' answered one leader at a time; the user asked for a view to get the best deals (2026-11-13). (Claude code Opus 5.5) -->
-	player = saspilot._player(args)
-	team = gc.getTeam(player.getTeam())
-	# <!-- custom: Under fog, as the Foreign Advisor's tech tab shows it (CvForeignAdvisor.py): a met player's techs only when canSeeTech allows, and a tech they hold but cannot trade only when we could research it.
-	# The first version listed every met player's techs, which Codex's review found reveals more than the window (2026-11-13). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	iFogTeam = saspilot._fogTeam(args)
-	if iFogTeam >= 0 and player.getTeam() != iFogTeam:
-		raise ValueError("with fog on, 'techs' is only for the viewing team")
-	others = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and not gc.getPlayer(i).isBarbarian() and not gc.getPlayer(i).isMinorCiv() and team.isHasMet(gc.getPlayer(i).getTeam())]
-	iMet = len(others)
-	if iFogTeam >= 0:
-		others = [other for other in others if player.canSeeTech(other.getID())]
-	wanted = []
-	nobodyHas = []
-	offers = dict([(other.getID(), []) for other in others])
-	# <!-- custom: One C++ table read per player and direction, rather than canTradeItem and getTradeDenial per tech and player. (Claude code Opus 5.5) -->
-	theyCan = dict([(other.getID(), _tradeTechs(other, player.getID())) for other in others])
-	weCan = dict([(other.getID(), _tradeTechs(player, other.getID())) for other in others])
-	for iTech in range(gc.getNumTechInfos()):
-		info = gc.getTechInfo(iTech)
-		if team.isHasTech(iTech):
-			for other in others:
-				if iTech in weCan[other.getID()]:
-					offers[other.getID()].append(info.getType())
-			continue
-		holders = []
-		for other in others:
-			if not gc.getTeam(other.getTeam()).isHasTech(iTech):
-				continue
-			entry = {"player": other.getID(), "name": other.getName(), "atWar": bool(team.isAtWar(other.getTeam())), "canTrade": iTech in theyCan[other.getID()]}
-			if iFogTeam >= 0 and not entry["canTrade"] and not player.canResearch(iTech, False):
-				continue
-			if entry["canTrade"] and not other.isHuman():
-				entry["denial"] = theyCan[other.getID()][iTech]
-				# <!-- custom: canTradeItem says the tech may go in a deal, not that its holder would: the advisor marks "Will Trade" only with no denial and a leader willing to talk (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-				entry["willTalk"] = bool(other.AI_isWillingToTalk(player.getID()))
-			holders.append(entry)
-		if holders:
-			wanted.append({"tech": info.getType(), "cost": team.getResearchCost(iTech), "progress": team.getResearchProgress(iTech), "xmlTradeable": bool(info.isTrade()), "canResearch": bool(player.canResearch(iTech, False)), "holders": holders})
-		# <!-- custom: Techs we can research that no player listed here has: the user pointed out at turn 139 of the turn-0 game (2026-11-14) that the agent kept researching techs every neighbour had, which trade buys far cheaper (Zara sold Philosophy, 425 beakers, for 70 gold), while a tech nobody has can be traded to several leaders.
-		# Players whose techs the fog hides are not listed, so 'unseenPlayers' says how many could still hold these. (Claude code Opus 5.5) -->
-		elif player.canResearch(iTech, False):
-			nobodyHas.append({"tech": info.getType(), "cost": team.getResearchCost(iTech), "progress": team.getResearchProgress(iTech), "xmlTradeable": bool(info.isTrade())})
-	weCouldGive = []
-	for other in others:
-		entry = {"player": other.getID(), "name": other.getName(), "techs": offers[other.getID()]}
-		# <!-- custom: The gold each leader could pay at once, as the Foreign Advisor's Techs tab shows it under its coin column (AI_maxGoldTrade, when either side has gold trading and the leader will talk): the user pointed to the tab at turn 140 of the turn-0 game (2026-11-14), where Zara Yaqob held 590, a buyer for a tech nobody else has. (Claude code Opus 5.5) -->
-		if not other.isHuman() and other.AI_isWillingToTalk(player.getID()) and (team.isGoldTrading() or gc.getTeam(other.getTeam()).isGoldTrading()):
-			entry["maxGoldTrade"] = other.AI_maxGoldTrade(player.getID())
-		weCouldGive.append(entry)
-	return {"wanted": wanted, "nobodyHas": nobodyHas, "unseenPlayers": iMet - len(others), "weCouldGive": weCouldGive}
-
-
 _HELP["trade"] = "The two columns of the diplomacy screen with another player: what each side could put on the table, techsNotOffered (techs they hold and we lack that are off the table, each with why: bTrade off in the XML, a prerequisite we lack, or the game's trade rules), tradeRoutes (whether a route with them can exist: a foreign trade route needs open borders or other free trade, the partner city revealed to us and our trade networks connected, so exploring finds partners; resource trades follow a stricter rule, CvPlayer::canTradeNetworkWith with advc.124, where their city must also reach their own capital, given as bonustrade's connected), and for each item the other player would not give, the game's reason (DENIAL_ type). Gold is the most each side could give. args: with (player ID), player."
 
 
@@ -406,7 +275,7 @@ def cmd_trade(args):
 	# <!-- custom: At turn 54 of the 2026-11-19 validation run Cyrus held The Wheel and Construction but 'trade' listed neither, with no reason; the Foreign Advisor's tech tab showed The Wheel has bTrade off in SAS and Construction needs The Wheel first.
 	# So each tech they hold, that we lack and that is off the table, comes with why, from the XML flag and our prerequisites, as the advisor shows them (only when we can see their techs). (Claude code Opus 5.5) -->
 	if player.canSeeTech(other.getID()):
-		offered = _tradeTechs(other, player.getID())
+		offered = saspilot._tradeTechs(other, player.getID())
 		notOffered = []
 		for iTech in range(gc.getNumTechInfos()):
 			if ourTeam.isHasTech(iTech) or not theirTeam.isHasTech(iTech) or iTech in offered:

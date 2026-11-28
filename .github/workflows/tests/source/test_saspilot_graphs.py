@@ -23,6 +23,8 @@ COMMANDS = ROOT / "SASPilot/game/SASPilotCommands.py"
 DIPLOMACY = ROOT / "SASPilot/game/SASPilotDiplomacy.py"
 # <!-- custom: The map commands, such as cmd_grid and cmd_plots, moved out of SASPilotCommands.py the same day. (Claude code Opus 5.5) -->
 MAP = ROOT / "SASPilot/game/SASPilotMap.py"
+# <!-- custom: The tech commands and the tech graph's builders, such as _techNodes, moved out of SASPilotCommands.py the same day. (Claude code Opus 5.5) -->
+TECHS = ROOT / "SASPilot/game/SASPilotTechs.py"
 
 
 def infos(relative_path, element):
@@ -62,15 +64,23 @@ class PilotGraphTests(unittest.TestCase):
             commands = runpy.run_path(str(COMMANDS))
             self.diplomacy = runpy.run_path(str(DIPLOMACY))
             mapModule = runpy.run_path(str(MAP))
+            techsModule = runpy.run_path(str(TECHS))
         self.scope = commands["cmd_graph"].__globals__
         # <!-- custom: The map module's own globals, as run_path returns a copy; it reaches the command module as saspilot, here a view of the test scope, so the stubs each test puts in self.scope reach the moved commands too. (Claude code Opus 5.5) -->
         self.mapScope = mapModule["cmd_grid"].__globals__
         self.mapScope["saspilot"] = ScopeView(self.scope)
+        self.techsScope = techsModule["cmd_tech"].__globals__
+        self.techsScope["saspilot"] = ScopeView(self.scope)
 
     def mapFunction(self, name):
         # <!-- custom: A map command or helper, with the gc the test put in self.scope, as the map module keeps its own. (Claude code Opus 5.5) -->
         self.mapScope["gc"] = self.scope["gc"]
         return self.mapScope[name]
+
+    def techsFunction(self, name):
+        # <!-- custom: A tech command or helper, with the gc the test put in self.scope, as for the map module. (Claude code Opus 5.5) -->
+        self.techsScope["gc"] = self.scope["gc"]
+        return self.techsScope[name]
 
     def test_poll_retries_a_request_that_cannot_be_read_yet(self):
         with TemporaryDirectory() as directory:
@@ -118,12 +128,12 @@ class PilotGraphTests(unittest.TestCase):
         self.scope["gc"] = SimpleNamespace(getNumTechInfos=lambda: len(rows), getTechInfo=tech_info, getEraInfo=None,
             getNUM_AND_TECH_PREREQS=lambda: max(len(row.findall("AndPreReqs/PrereqTech")) for row in rows),
             getNUM_OR_TECH_PREREQS=lambda: max(len(row.findall("OrPreReqs/PrereqTech")) for row in rows))
-        nodes = self.scope["_techNodes"]()
+        nodes = self.techsFunction("_techNodes")()
         for row, node in zip(rows, nodes):
             self.assertEqual(row.findtext("Type"), node["type"])
             for group, key in zip(groups, ("all", "any")):
                 self.assertEqual(sorted({value.text for value in row.findall(group + "/PrereqTech") if value.text in names}), node["requires"][key])
-        self.assertIs(self.scope["_techNodes"](), nodes)
+        self.assertIs(self.techsFunction("_techNodes")(), nodes)
 
     def test_promotion_graph_keeps_the_third_or_prerequisite_and_reverse_links(self):
         names = ["PROMOTION_ROOT", "PROMOTION_LEFT", "PROMOTION_MIDDLE", "PROMOTION_RIGHT", "PROMOTION_TARGET"]

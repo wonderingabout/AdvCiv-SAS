@@ -132,6 +132,79 @@ class TextLogTee:
 		return getattr(self.stream, name)
 
 
+# <!-- custom: A colour code or one visible character, for wrap_line. (Claude code Opus 5.5) -->
+_WRAP_TOKENS = re.compile(r"\x1b\[[0-9;]*m|.", re.S)
+
+
+def wrap_line(line, width):
+	# <!-- custom: One console line cut into pieces of at most width visible characters, at the last space, or after the last comma or closing bracket, with each further piece indented under the line's own indent plus four and its colour opened again.
+	# Why: the console window broke long lines at its edge by character, so "-role" read "-" and "role" on two lines, "weHaveTheyLack" was split after its T, and each piece restarted at column 0, outside the line's indent (the user's screenshot, 2026-11-28: "columns clopping"). (Claude code Opus 5.5) -->
+	tokens = _WRAP_TOKENS.findall(line)
+	chars = [token for token in tokens if not token.startswith("\x1b")]
+	if width <= 20 or len(chars) <= width:
+		return [line]
+	plain = "".join(chars)
+	indent = min(len(plain) - len(plain.lstrip(" ")), width // 3) + 4
+	pieces = []
+	colour = ""
+	current = []
+	visible = 0
+	available = width
+	spaceAt = None
+	commaAt = None
+	for token in tokens:
+		if token.startswith("\x1b"):
+			colour = "" if token == console_colors.RESET else token
+			current.append(token)
+			continue
+		# <!-- custom: A space that would start a continuation is dropped: after a cut with no space before it, the space after it made an empty piece. (Claude code Opus 5.5) -->
+		if token == " " and pieces and visible == 0:
+			continue
+		current.append(token)
+		visible += 1
+		# <!-- custom: Not at a space of the line's own indent, which made an empty first piece when a long word followed it (Codex reproduced it, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if token == " " and not (not pieces and visible <= len(plain) - len(plain.lstrip(" "))):
+			spaceAt = (len(current), colour, visible)
+		elif token in ",]}":
+			commaAt = (len(current), colour, visible)
+		if visible >= available:
+			# <!-- custom: A space in the piece's second half first, so a tech's [holders] list stays whole where it can, then a comma or closing bracket; with neither, such as a long path, it is cut where it is full. (Claude code Opus 5.5) -->
+			breakAt = (spaceAt and spaceAt[2] * 2 >= available and spaceAt) or commaAt or spaceAt
+			(cut, cutColour) = (breakAt or (len(current), colour, visible))[:2]
+			head = "".join(current[:cut]).rstrip(" ")
+			pieces.append(head + (cutColour and console_colors.RESET or ""))
+			rest = current[cut:]
+			while rest and rest[0] == " ":
+				rest = rest[1:]
+			current = [" " * indent, cutColour] + rest
+			visible = len([token for token in rest if not token.startswith("\x1b")])
+			available = width - indent
+			spaceAt = None
+			commaAt = None
+	# <!-- custom: The last piece only with text in it: a continuation that ended exactly at the edge left a line of indent alone (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if [token for token in current if not token.startswith("\x1b") and token.strip()]:
+		pieces.append("".join(current))
+	return pieces
+
+
+class WrapStream:
+	# <!-- custom: Wraps each line written to the console window at its current width with wrap_line; the text log, written before this stream, keeps the lines whole. (Claude code Opus 5.5) -->
+	def __init__(self, stream):
+		self.stream = stream
+
+	def write(self, text):
+		# <!-- custom: shutil asks the console its width at each write, so a resized window wraps at its new width; one column less, as Windows moves the cursor down by itself after a full line, which with the newline left a blank line. (Claude code Opus 5.5) -->
+		import shutil
+		width = shutil.get_terminal_size((0, 0)).columns - 1
+		self.stream.write("\n".join(["\n".join(wrap_line(line, width)) for line in text.split("\n")]))
+
+	def flush(self):
+		self.stream.flush()
+
+	def __getattr__(self, name):
+		return getattr(self.stream, name)
+
+
 # <!-- custom: The console's text log once it is open, for the watchdog, which starts before it (see start_client_watchdog). (Claude code Opus 5.5) -->
 _WATCHDOG_LOG = [None]
 
@@ -498,6 +571,10 @@ def main():
 	# <!-- custom: A console that follows a log keeps what it prints in SASPilotConsole_<start>_<pid>.log beside it, colours stripped, so its own notices, its settings warnings and a traceback printed before it ends are kept too, none of which the command log holds (the user's question, 2026-11-28).
 	# The file is appended to, one per client; --once and --html, one-off reads, write none.
 	# A reopened console, which prints the session from its start, marks itself in the log and leaves it until its replay ends, as those rows are there already: rewriting the file, as first done, erased the console-only lines the log is kept for (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Lines wrap at spaces and commas in a console window (see wrap_line); not when the output goes to a file or a pipe. (Claude code Opus 5.5) -->
+	if not args.html and sys.stdout.isatty():
+		sys.stdout = WrapStream(sys.stdout)
+		sys.stderr = WrapStream(sys.stderr)
 	text_log = None
 	if not args.once and not args.html and path.name.startswith("SASPilot_"):
 		try:

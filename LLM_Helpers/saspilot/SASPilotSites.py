@@ -8,6 +8,8 @@ import argparse
 import json
 import sys
 
+# <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
+import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the grid request, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 from SASPilotClient import PilotError, pick_pid, request

@@ -14,6 +14,8 @@ import sys
 import time
 from pathlib import Path
 
+# <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
+import _saspilot_path
 # <!-- custom: Named saspilot, not pilot, so the name says which tool it is, as everywhere SASPilot is meant (the user, 2026-11-27). (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 

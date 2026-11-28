@@ -29,9 +29,6 @@ import CvScreensInterface
 import CvScreenEnums
 # <!-- custom: SASCurrentDefines reads the inherited defines the geography, deal and builds commands show, as main's python_define_reads_cached.py requires once it covered SASPilot/game (Codex's review of the 2026-11-27 merge); a leaf module, so no cycle. See KI#128.9. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 import SASCurrentDefines
-# <!-- custom: SASBattleHistory holds the Military Advisor's Battles tab rows, saved in the game through BugData; 'battles' reads them.
-# It is already loaded by the advisor's module, so importing it here runs no new code. (Claude code Opus 5.5) -->
-import SASBattleHistory
 # <!-- custom: Required types from game data use the shared strict lookup; optional tags and command input retain their own missing-tag handling. (GPT-6.2-Sol) -->
 from SASUtils import getInfoTypeOrFail
 
@@ -39,6 +36,11 @@ gc = CyGlobalContext()
 
 # <!-- custom: Bump when a command's name, arguments or reply changes, so a client can tell which bridge it talks to. (Claude code Fable 5.2) -->
 PILOT_REVISION = 1
+
+# <!-- custom: The MD5 of the source this module was loaded from, which Assets/Python/SASPilot.py sets before running it, so 'ping' tells which version of this file serves requests; None outside the game, as in CI's tests.
+# Why: SASPilotSwapCompare.py swaps this file and must know when the swapped version serves; 'ping''s loads counts save loads, not code reloads, so its first wait timed out (Codex's review, 2026-11-28).
+# A failed reload keeps the previous module, whose digest stays. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+SOURCE_DIGEST = getattr(sys.modules.get("SASPilot"), "_commandsDigest", None)
 
 _state = None
 
@@ -252,10 +254,18 @@ def poll(state, szReloadError):
 			pass  # <!-- custom: the reply is out; a run_ file left behind only means the claim was not cleaned up (Claude code Opus 5.5) -->
 
 
+# <!-- custom: Every file beside this one that it loads is named in this block, the UI and news files first, then the command siblings: they were in two places 300 lines apart, the user noticed (2026-11-28).
+# A file only code here loads needs no shared module of names. (Claude code Opus 5.5) -->
 # <!-- custom: SASPilotUI.py beside this file holds the ui* commands, loaded as SASPilot.py loads this one: compiled from the file, again whenever it changes, and once more after this module reloads (_siblingStamps starts over). (Claude code Opus 5.5) -->
 _UI_NAME = "SASPilotUI"
 # <!-- custom: SASPilotNews.py beside it builds the news every reply carries, split from this file as a concept of its own that grows (the user's suggestion, 2026-11-28); loaded the same way, but only when a reply is built, so idle ticks do not check a second file. (Claude code Opus 5.5) -->
 _NEWS_NAME = "SASPilotNews"
+# <!-- custom: The files beside this one that hold commands by topic, the parts of this file moved out since 2026-11-28: SASPilotCatalog.py the commands reading the game's definitions ('info', 'types', 'pedia'), SASPilotDiplomacy.py those talking and trading with the other players, SASPilotCities.py those running a city, SASPilotTechs.py technologies and research, SASPilotMilitary.py the forces, wars and espionage, SASPilotPolicy.py civics, religion and corporations, SASPilotUnits.py those commanding units, SASPilotMap.py the map as the player knows it, SASPilotExpansion.py where to explore and settle, SASPilotOptions.py Civ4's and BUG's settings.
+# They are grouped by concept, not by the game's screens or by how a player or Firaxis divides them (the user, 2026-11-28): diplomacy and trade share a module although the game splits them between the diplomacy screen and the Foreign Advisor, and a city's production and citizens share one.
+# Each is loaded before a request is served, as its commands and help must be there when the request is checked; SASPilotUI.py, loaded every tick for its hooks, is apart. (Claude code Opus 5.5) -->
+_CATALOG_NAME = "SASPilotCatalog"
+_TECHS_NAME = "SASPilotTechs"
+_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", "SASPilotCities", _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
 # <!-- custom: Each sibling file's (size, modification time) when it was last read; this was _uiStamp, the UI's alone, before SASPilotNews.py shared the loader. (Claude code Opus 5.5) -->
 _siblingStamps = {}
 
@@ -343,13 +353,6 @@ def _loadNews():
 	return sys.modules.get(_NEWS_NAME)
 
 
-# <!-- custom: The files beside this one that hold commands by topic, the parts of this file moved out since 2026-11-28: SASPilotCatalog.py the commands reading the game's definitions ('info', 'types', 'pedia'), SASPilotDiplomacy.py those talking and trading with the other players, SASPilotCities.py those running a city, SASPilotUnits.py those commanding units, SASPilotMap.py the map as the player knows it, SASPilotExpansion.py where to explore and settle, SASPilotOptions.py Civ4's and BUG's settings.
-# They are grouped by concept, not by the game's screens or by how a player or Firaxis divides them (the user, 2026-11-28): diplomacy and trade share a module although the game splits them between the diplomacy screen and the Foreign Advisor, and a city's production and citizens share one.
-# Each is loaded before a request is served, as its commands and help must be there when the request is checked; SASPilotUI.py, loaded every tick for its hooks, is apart. (Claude code Opus 5.5) -->
-_CATALOG_NAME = "SASPilotCatalog"
-_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", "SASPilotCities", "SASPilotUnits", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
-
-
 def _loadCommandSibling(szName):
 	# <!-- custom: Loads or reloads a command sibling if its file changed, replacing its commands and help in this module; a failed load keeps the previous version, and its commands then report the error, as the ui commands do, in _state[szName + "LoadError"].
 	# It never raises, so a broken sibling stops only its own commands, not every request. (Claude code Opus 5.5) -->
@@ -372,12 +375,18 @@ def _loadCommandSiblings():
 		_loadCommandSibling(szName)
 
 
-def _catalog():
-	# <!-- custom: The catalog module for code that needs its helpers, such as SASPilotUI's Sevopedia kinds and the 'py' namespace's describe; raises if it never loaded. (Claude code Opus 5.5) -->
-	module = _loadCommandSibling(_CATALOG_NAME)
+def _sibling(szName):
+	# <!-- custom: A command sibling for code here that needs one of its helpers rather than a command, such as 'graph' asking SASPilotTechs.py for the tech graph's nodes; raises if it never loaded.
+	# Generalized from _catalog when the tech commands moved out (2026-11-28), as a second file's helpers were then needed here. (Claude code Opus 5.5) -->
+	module = _loadCommandSibling(szName)
 	if module is None:
-		raise ValueError("SASPilotCatalog.py failed to load:\n%s" % _state.get(_CATALOG_NAME + "LoadError"))
+		raise ValueError("%s.py failed to load:\n%s" % (szName, _state.get(szName + "LoadError")))
 	return module
+
+
+def _catalog():
+	# <!-- custom: The catalog module for code that needs its helpers, such as SASPilotUI's Sevopedia kinds and the 'py' namespace's describe. (Claude code Opus 5.5) -->
+	return _sibling(_CATALOG_NAME)
 
 
 def _command(szName):
@@ -993,7 +1002,7 @@ _HELP["ping"] = "Bridge and game state: revision, PID, whether a game runs, turn
 def cmd_ping(args):
 	game = gc.getGame()
 	iActive = game.getActivePlayer()
-	result = {"pilotRevision": PILOT_REVISION, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError")}
+	result = {"pilotRevision": PILOT_REVISION, "sourceDigest": SOURCE_DIGEST, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError")}
 	result["inGame"] = (iActive >= 0 and game.isFinalInitialized())
 	result["activePlayer"] = iActive
 	if result["inGame"]:
@@ -1357,19 +1366,6 @@ def _prerequisites(info, allCount, anyCount):
 	}
 
 
-def _techNodes():
-	if "tech" not in _GRAPH_CACHE:
-		rows = []
-		for i in range(gc.getNumTechInfos()):
-			info = gc.getTechInfo(i)
-			rows.append({"type": info.getType(), "name": info.getDescription(), "baseCost": info.getResearchCost(),
-				"era": _typeOrNone(gc.getEraInfo, info.getEra()), "grid": [info.getGridX(), info.getGridY()],
-				"requires": _prerequisites(info, gc.getNUM_AND_TECH_PREREQS(), gc.getNUM_OR_TECH_PREREQS()),
-				"disabled": bool(info.isDisable()), "repeatable": bool(info.isRepeat()), "tradeable": bool(info.isTrade())})
-		_GRAPH_CACHE["tech"] = rows
-	return _GRAPH_CACHE["tech"]
-
-
 def _promotionNodes():
 	if "promotions" not in _GRAPH_CACHE:
 		rows = []
@@ -1419,109 +1415,6 @@ def _upgradeNodes(iCiv):
 				"upgradesTo": _infoTypes(gc.getUnitInfo, [units[j] for j in range(len(units)) if info.getUpgradeUnitClass(j)])})
 		_GRAPH_CACHE[key] = rows
 	return _GRAPH_CACHE[key]
-
-
-def _recordTechEffect(effects, iTech, effect, target, details=None):
-	if iTech < 0:
-		return
-	row = {"effect": effect, "target": target}
-	if details:
-		row.update(details)
-	effects[gc.getTechInfo(iTech).getType()].append(row)
-
-
-def _techEffects(iCiv):
-	key = ("effects", iCiv)
-	if key in _GRAPH_CACHE:
-		return _GRAPH_CACHE[key]
-	effects = dict([(node["type"], []) for node in _techNodes()])
-	# <!-- custom: Was "prerequisite" like the units and buildings a tech unlocks, so reading what a tech brings meant sorting TECH_ targets from the rest by hand (Continents game, 2026-11-14); techs it leads to now say leadsTo. (Claude code Opus 5.5) -->
-	for node in _techNodes():
-		for relation in ("all", "any"):
-			for tech in node["requires"][relation]:
-				effects[tech].append({"effect": "leadsTo", "target": node["type"], "group": relation})
-	for kind in ("Build", "Civic", "Project", "Process", "Religion", "Corporation", "Promotion", "SpecialBuilding", "EspionageMission"):
-		for i in range(getattr(gc, "getNum" + kind + "Infos")()):
-			info = getattr(gc, "get" + kind + "Info")(i)
-			_recordTechEffect(effects, info.getTechPrereq(), "prerequisite", info.getType())
-	for node in _upgradeNodes(iCiv):
-		for tech in node["requires"]["techAll"]:
-			effects[tech].append({"effect": "prerequisite", "target": node["type"], "requires": node["requires"]})
-	civ = gc.getCivilizationInfo(iCiv)
-	for i in range(gc.getNumBuildingClassInfos()):
-		iBuilding = civ.getCivilizationBuildings(i)
-		if iBuilding >= 0:
-			info = gc.getBuildingInfo(iBuilding)
-			requires = _assetRequirements(info, "building")
-			requires["corporation"] = _typeOrNone(gc.getCorporationInfo, info.getPrereqCorporation())
-			for tech in requires["techAll"]:
-				effects[tech].append({"effect": "prerequisite", "target": info.getType(), "requires": requires})
-			_recordTechEffect(effects, info.getObsoleteTech(), "obsoletes", info.getType())
-	for i in range(gc.getNumSpecialBuildingInfos()):
-		info = gc.getSpecialBuildingInfo(i)
-		_recordTechEffect(effects, info.getObsoleteTech(), "obsoletes", info.getType())
-	for i in range(gc.getNumBonusInfos()):
-		info = gc.getBonusInfo(i)
-		for effect, tech in (("reveals", info.getTechReveal()), ("allowsResourceConnection", info.getTechCityTrade()), ("obsoletes", info.getTechObsolete())):
-			_recordTechEffect(effects, tech, effect, info.getType())
-	for i in range(gc.getNumBuildInfos()):
-		info = gc.getBuildInfo(i)
-		iTech = info.getTechPrereq()
-		for effect, getter, target in (("allowsImprovementBuild", gc.getImprovementInfo, info.getImprovement()), ("allowsRouteBuild", gc.getRouteInfo, info.getRoute())):
-			if target >= 0:
-				result = getter(target)
-				details = {"build": info.getType()}
-				if effect == "allowsImprovementBuild":
-					details["connectsBonuses"] = _infoTypes(gc.getBonusInfo, [j for j in range(gc.getNumBonusInfos()) if result.isImprovementBonusTrade(j)])
-				else:
-					details["bonusAll"] = _infoTypes(gc.getBonusInfo, [result.getPrereqBonus()])
-					details["bonusAny"] = _infoTypes(gc.getBonusInfo, [result.getPrereqOrBonus(j) for j in range(gc.getNUM_ROUTE_PREREQ_OR_BONUSES())])
-				_recordTechEffect(effects, iTech, effect, result.getType(), details)
-		for j in range(gc.getNumFeatureInfos()):
-			if info.isFeatureRemove(j):
-				_recordTechEffect(effects, info.getFeatureTech(j), "allowsFeatureRemoval", gc.getFeatureInfo(j).getType(), {"build": info.getType(), "buildTech": _typeOrNone(gc.getTechInfo, iTech), "production": info.getFeatureProduction(j)})
-	for i in range(gc.getNumTechInfos()):
-		info = gc.getTechInfo(i)
-		rows = effects[info.getType()]
-		for flag in ("MapCentering", "MapVisible", "MapTrading", "TechTrading", "GoldTrading", "OpenBordersTrading", "DefensivePactTrading", "PermanentAllianceTrading", "VassalStateTrading", "BridgeBuilding", "Irrigation", "IgnoreIrrigation", "WaterWork", "RiverTrade", "ExtraWaterSeeFrom"):
-			if getattr(info, "is" + flag)():
-				rows.append({"effect": "enables", "target": flag})
-		for field in ("TradeRoutes", "FeatureProductionModifier", "WorkerSpeedModifier", "Health", "Happiness", "FirstFreeTechs"):
-			amount = getattr(info, "get" + field)()
-			if amount:
-				rows.append({"effect": "changes", "target": field, "amount": amount})
-		iClass = info.getFirstFreeUnitClass()
-		if iClass >= 0:
-			iUnit = civ.getCivilizationUnits(iClass)
-			if iUnit >= 0:
-				rows.append({"effect": "firstDiscoveryUnit", "target": gc.getUnitInfo(iUnit).getType()})
-		for j in range(gc.getNumTerrainInfos()):
-			if info.isTerrainTrade(j):
-				rows.append({"effect": "allowsTerrainTrade", "target": gc.getTerrainInfo(j).getType()})
-		for j in range(gc.getNumRouteInfos()):
-			route = gc.getRouteInfo(j)
-			amount = route.getTechMovementChange(i)
-			if amount:
-				rows.append({"effect": "changesRouteMovementCost", "target": route.getType(), "amount": amount})
-		for j in range(int(DomainTypes.NUM_DOMAIN_TYPES)):
-			amount = info.getDomainExtraMoves(j)
-			if amount:
-				rows.append({"effect": "changesDomainMoves", "target": _enumName(DomainTypes, j), "amount": amount})
-		for j in range(int(CommerceTypes.NUM_COMMERCE_TYPES)):
-			commerce = gc.getCommerceInfo(j).getType()
-			if info.isCommerceFlexible(j):
-				rows.append({"effect": "allowsCommerceSlider", "target": commerce})
-			for effect, amount in (("changesCommerceModifier", info.getCommerceModifier(j)), ("changesSpecialistCommerce", info.getSpecialistExtraCommerce(j))):
-				if amount:
-					rows.append({"effect": effect, "target": commerce, "amount": amount})
-		for j in range(gc.getNumImprovementInfos()):
-			improvement = gc.getImprovementInfo(j)
-			for iYield in range(YieldTypes.NUM_YIELD_TYPES):
-				amount = improvement.getTechYieldChanges(i, iYield)
-				if amount:
-					rows.append({"effect": "changesImprovementYield", "target": improvement.getType(), "yield": gc.getYieldInfo(iYield).getType(), "amount": amount})
-	_GRAPH_CACHE[key] = effects
-	return effects
 
 
 # <!-- custom: Read the Info screen's completed-turn series without opening it.
@@ -1619,8 +1512,8 @@ def cmd_graph(args):
 		if kind == "upgrades":
 			nodes = _upgradeNodes(iCiv)
 		else:
-			effects = _techEffects(iCiv)
-			nodes = [dict(node, effects=effects[node["type"]]) for node in _techNodes()]
+			# <!-- custom: The tech graph's nodes come from SASPilotTechs.py since the 2026-11-28 split; this command keeps the arguments and the type filter common to every kind. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			nodes = _sibling(_TECHS_NAME).techGraphNodes(iCiv)
 	else:
 		raise ValueError("graph kind must be tech, promotions, upgrades, relations or history")
 	if szType is not None:
@@ -1636,43 +1529,6 @@ def cmd_graph(args):
 				for group in ("all", "any") if szType in node["requires"][group]]
 	result["nodes"] = nodes
 	return result
-
-
-_HELP["tech"] = "Show one technology: rule effects and prerequisites, plus live research cost, progress, availability and which immediate prerequisites are missing. path lists every tech still to research for it, prerequisites first, in the order 'research tech=...' queues them, each with its remaining beakers and turns at the current rate; pathRemaining and pathTurns add them up. Effects say leadsTo for techs it is a prerequisite of, and prerequisite for the units, buildings and other things it unlocks. args: type (TECH_ type), player."
-
-
-def cmd_tech(args):
-	player = _player(args)
-	_requireOwnTeamUnderFog(args, player, "research progress")
-	iTech = _typedIndex(args["type"], "TECH_", gc.getNumTechInfos(), gc.getTechInfo)
-	node = dict(_techNodes()[iTech])
-	team = gc.getTeam(player.getTeam())
-	effects = _techEffects(player.getCivilizationType())[node["type"]]
-	node["effects"] = []
-	for effect in effects:
-		row = dict(effect)
-		if "requires" in row:
-			row["otherMissingTechs"] = [tech for tech in row["requires"]["techAll"] if tech != node["type"]
-				and not team.isHasTech(getInfoTypeOrFail(tech))]
-		node["effects"].append(row)
-	requires = node["requires"]
-	node["missingAll"] = [tech for tech in requires["all"] if not team.isHasTech(getInfoTypeOrFail(tech))]
-	node["missingAny"] = []
-	if requires["any"] and not [tech for tech in requires["any"] if team.isHasTech(getInfoTypeOrFail(tech))]:
-		node["missingAny"] = requires["any"]
-	node["known"] = bool(team.isHasTech(iTech))
-	node["canResearch"] = bool(player.canResearch(iTech, False))
-	node["cost"] = team.getResearchCost(iTech)
-	node["progress"] = team.getResearchProgress(iTech)
-	# <!-- custom: missingAll and missingAny named only the immediate prerequisites, so at turn 19 of the Continents game (2026-11-14) a tech plan toward a goal meant one 'tech' call per step and adding the costs by hand.
-	# The path lists every tech still to research, prerequisites first, with what each costs and takes at the current rate. (Claude code Opus 5.5) -->
-	path = []
-	if not node["known"]:
-		_techPathVisit(player, team, iTech, path, {}, {})
-	node["path"] = [{"tech": gc.getTechInfo(i).getType(), "remaining": team.getResearchCost(i) - team.getResearchProgress(i), "turns": player.getResearchTurnsLeft(i, True)} for i in path]
-	node["pathRemaining"] = sum([entry["remaining"] for entry in node["path"]])
-	node["pathTurns"] = sum([entry["turns"] for entry in node["path"]])
-	return node
 
 
 def _techPathLength(team, iTech, memo):
@@ -1712,9 +1568,6 @@ def _techPathVisit(player, team, iTech, path, seen, memo):
 		_techPathVisit(player, team, iBest, path, seen, memo)
 	seen[iTech] = True
 	path.append(iTech)
-
-
-_HELP["research"] = "Without args: the techs the player knows (known), the techs it can research now, each with its turns and its case (resources of ours it improves, met civs that would sell it to us now in buyFrom, how many met civs lack it in sellTo when the XML lets it be traded, the techs it leads to, what it unlocks, and meetsNeeds: a happiness or health building where a city has a margin of 1 or less, marking the limit that binds first, or a land unit stronger than any we train, with the resources it needs and our status for each), and limits (each city's happy and health margins, and which binds first), and the research queue. With tech: research it; a tech not available yet is queued after its missing prerequisites, as a shift-click in the tech tree does. append=1 adds to the queue instead of replacing it. With effects=1, include the effects of each available tech. With ahead=N, every tech at most N techs away, in F6 column then row order, with era, steps, beakers and turns to reach it, the techs on the way, its OR alternatives (orChoice), what it unlocks or reveals, the met players seen to hold it and whether the XML lets it be traded; rivals lists each met player's current research with its percent, or unknown when espionage does not show it. args: tech (TECH_ type), append, effects, ahead, player."
 
 
 # <!-- custom: Needs a tech's case lists before counting the rest. (Claude code Opus 5.5) -->
@@ -1774,7 +1627,7 @@ def _addTechCases(player, args, entries):
 	for row in market["wanted"]:
 		holders[row["tech"]] = len(row["holders"])
 		sellers[row["tech"]] = [holder["name"] for holder in row["holders"] if holder["canTrade"] and holder.get("denial") is None and holder.get("willTalk", True)]
-	effects = _techEffects(player.getCivilizationType())
+	effects = _sibling(_TECHS_NAME)._techEffects(player.getCivilizationType())
 	# <!-- custom: The user, same turn: what units and buildings a tech gives and whether the empire needs them (happiness, health, defense).
 	# Needs from our cities now: the smallest happy and health margin, and the strongest land unit any city can train, so a tech's buildings and units are weighed against them. (Claude code Opus 5.5) -->
 	cities = _cities(player)
@@ -1847,105 +1700,6 @@ def _addTechCases(player, args, entries):
 	return limits
 
 
-def cmd_research(args):
-	player = _player(args)
-	# <!-- custom: The user's idea (2026-11-15): go by proximity and read techs in the tree's own layout rather than from memory. ahead=N lists every tech whose path holds at most N techs, sorted by F6 column then row, with its era. (Claude code Opus 5.5) -->
-	if args.get("ahead") is not None:
-		_requireOwnTeamUnderFog(args, player, "research progress")
-		iFogTeam = _fogTeam(args)
-		return _techsAhead(player, int(args["ahead"]), iFogTeam >= 0)
-	if args.get("tech") is None:
-		# <!-- custom: The list first held only the names, so choosing a tech meant a 'py' call per tech for what the window's tech chooser shows at a glance, its turns (fog-on playthrough, 2026-11-13).
-		# Each entry now has its turns at the current rate, its cost and the progress already made. (Claude code Opus 5.5) -->
-		team = gc.getTeam(player.getTeam())
-		available = [{"tech": gc.getTechInfo(i).getType(), "turns": player.getResearchTurnsLeft(i, True), "cost": team.getResearchCost(i), "progress": team.getResearchProgress(i)} for i in range(gc.getNumTechInfos()) if player.canResearch(i, False)]
-		if args.get("effects"):
-			effects = _techEffects(player.getCivilizationType())
-			for entry in available:
-				entry["effects"] = effects[entry["tech"]]
-		# <!-- custom: For each tech, the resources in sight whose improvement it would unlock, so "what would this tech do for the land we know" is read beside it: at turn 16 of the Continents replay (2026-11-19) the user looked through the resources to find that Agriculture had nothing to improve yet, and asked for it in the API. (Claude code Opus 5.5) -->
-		uses = {}
-		for resource in _command("resources")(args)["resources"]:
-			for build in resource["builds"]:
-				if not build["haveTech"] and build["tech"]:
-					uses.setdefault(build["tech"], []).append("%s@%d,%d" % (resource["bonus"][6:], resource["x"], resource["y"]))
-		for entry in available:
-			entry["forOurResources"] = uses.get(entry["tech"], [])
-		# <!-- custom: At turn 54 of the 2026-11-19 validation run the agent researched Calendar with no case for it, then nearly dropped it for The Wheel; the user asked whether it had read the market and a need.
-		# So each tech comes with its case: who would sell it to us now (buy, don't research), how many met civs lack it while the XML lets it be traded (sell it on), and the techs it leads to.
-		# A tech with none of these and no resource of ours to improve is named in 'reminders' (research). (Claude code Opus 5.5) -->
-		limits = _addTechCases(player, args, available)
-		# <!-- custom: The techs already known, as the tech screen shows them; at turn 0 of the Continents game (2026-11-19) they took a 'py' snippet, which the play role refuses. (Claude code Opus 5.5) -->
-		known = [gc.getTechInfo(i).getType() for i in range(gc.getNumTechInfos()) if team.isHasTech(i)]
-		return {"known": known, "available": available, "queue": _researchQueue(player), "limits": limits}
-	iTech = _typedIndex(args["tech"], "TECH_", gc.getNumTechInfos(), gc.getTechInfo)
-	# <!-- custom: Only techs available now were taken, so 'tech=TECH_BRONZE_WORKING' was refused while Mining was its one missing prerequisite (fog-on playthrough, 2026-11-13).
-	# CvPlayer::pushResearch queues the missing prerequisites first, as the tech tree's shift-click does, so take any tech the player could ever research and does not have. (Claude code Opus 5.5) -->
-	if gc.getTeam(player.getTeam()).isHasTech(iTech):
-		raise ValueError("player %d already has %s" % (player.getID(), args["tech"]))
-	if not player.canEverResearch(iTech):
-		raise ValueError("player %d can never research %s" % (player.getID(), args["tech"]))
-	# <!-- custom: pushResearch returns false when it could not queue the tech, and a clearing push may then leave the queue empty or partly filled (Codex's review); report it with the queue as it is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	# <!-- custom: Cleared here rather than by pushResearch's own flag: CvPlayer::pushResearch returns before clearing when the tech is already queued, so in the scouting trial (2026-11-14) 'research tech=TECH_AGRICULTURE', meant to restart the queue at the current tech, left Mining before Animal Husbandry. Progress is kept per tech, so clearing loses none. (Claude code Opus 5.5) -->
-	if not args.get("append", False):
-		player.clearResearchQueue()
-	if not player.pushResearch(iTech, False):
-		raise ValueError("could not queue %s; research queue now: %s" % (args["tech"], ", ".join([entry["tech"] for entry in _researchQueue(player)]) or "empty"))
-	return {"research": _typeOrNone(gc.getTechInfo, player.getCurrentResearch()), "queue": _researchQueue(player)}
-
-
-def _techsAhead(player, iMaxSteps, bFog):
-	team = gc.getTeam(player.getTeam())
-	memo = {}
-	rows = []
-	effects = _techEffects(player.getCivilizationType())
-	# <!-- custom: The user's follow-up (2026-11-15): alternatives and rivals' techs help strategize.
-	# Holders are the met players whose techs we can see, under fog only those canSeeTech allows, as in 'techs'. (Claude code Opus 5.5) -->
-	others = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and not gc.getPlayer(i).isBarbarian() and not gc.getPlayer(i).isMinorCiv() and team.isHasMet(gc.getPlayer(i).getTeam())]
-	if bFog:
-		others = [other for other in others if player.canSeeTech(other.getID())]
-	for iTech in range(gc.getNumTechInfos()):
-		if team.isHasTech(iTech) or not player.canEverResearch(iTech):
-			continue
-		path = []
-		_techPathVisit(player, team, iTech, path, {}, memo)
-		if len(path) > iMaxSteps:
-			continue
-		info = gc.getTechInfo(iTech)
-		rows.append({"tech": info.getType(), "era": _typeOrNone(gc.getEraInfo, info.getEra()), "grid": [info.getGridX(), info.getGridY()], "steps": len(path),
-			"pathRemaining": sum([team.getResearchCost(i) - team.getResearchProgress(i) for i in path]), "pathTurns": sum([player.getResearchTurnsLeft(i, True) for i in path]),
-			"path": [gc.getTechInfo(i).getType() for i in path[:-1]],
-			"unlocks": [effect["target"] for effect in effects[info.getType()] if effect["effect"] in ("prerequisite", "reveals")],
-			"holders": [other.getName() for other in others if gc.getTeam(other.getTeam()).isHasTech(iTech)], "xmlTradeable": bool(info.isTrade())})
-		options = [info.getPrereqOrTechs(i) for i in range(gc.getNUM_OR_TECH_PREREQS()) if info.getPrereqOrTechs(i) >= 0]
-		if len(options) > 1:
-			rows[-1]["orChoice"] = [gc.getTechInfo(i).getType() for i in options]
-	rows.sort(lambda a, b: cmp(a["grid"], b["grid"]))
-	# <!-- custom: The user asked whether a rival is researching a tech, with its percent, or whether that is unknown (2026-11-15).
-	# The game shows a rival's research only through espionage (K-Mod's canSeeResearch, as the Espionage Advisor does), so under fog the rest say unknown. (Claude code Opus 5.5) -->
-	rivals = []
-	for other in [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and not gc.getPlayer(i).isBarbarian() and not gc.getPlayer(i).isMinorCiv() and team.isHasMet(gc.getPlayer(i).getTeam())]:
-		entry = {"player": other.getID(), "name": other.getName(), "research": "unknown"}
-		iResearch = other.getCurrentResearch()
-		if not bFog or player.canSeeResearch(other.getID()):
-			entry["research"] = _typeOrNone(gc.getTechInfo, iResearch)
-			if iResearch >= 0:
-				otherTeam = gc.getTeam(other.getTeam())
-				entry["percent"] = otherTeam.getResearchProgress(iResearch) * 100 / max(1, otherTeam.getResearchCost(iResearch))
-				for row in rows:
-					if row["tech"] == entry["research"]:
-						row.setdefault("researchedBy", []).append(other.getName())
-		rivals.append(entry)
-	return {"ahead": rows, "rivals": rivals}
-
-
-def _researchQueue(player):
-	# <!-- custom: CyPlayer exposes no queue list, only each tech's position in it (1 is the current one), so rebuild the order from getQueuePosition. (Claude code Opus 5.5) -->
-	queued = [(player.getQueuePosition(i), i) for i in range(gc.getNumTechInfos()) if player.isResearchingTech(i)]
-	queued.sort()
-	return [{"tech": gc.getTechInfo(i).getType(), "turns": player.getResearchTurnsLeft(i, False)} for (iPosition, i) in queued]
-
-
 # <!-- custom: Order commands (Claude code Opus 5.5) -->
 
 
@@ -1975,135 +1729,6 @@ def cmd_settle(args):
 				break
 		result.append({"unit": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "groupSize": group.getNumUnits(), "mission": szGiven})
 	return {"groups": result}
-
-
-_HELP["wartargets"] = "War targets and threats side by side, facts rather than one score. Per player met: power against ours (per mille, where the scoreboard shows it), our frontier and the distance from their nearest seen city to ours (from 'borders'), cities seen, war, their attitude toward us and whether we are their worst enemy; then the diplomatic cost of a war on them: who is Pleased or Friendly with them (angered), who has them as worst enemy or fights them (pleased), who would join a war on them if asked, and the players a war on them also brings in, their defensive pacts, masters and vassals. 'threat' flags a rival at least as strong as us that is Annoyed or Furious with us, has us as worst enemy or fights us, however far away: an attack from far is rarer but happens. Sorted by frontier. args: player."
-
-
-def cmd_wartargets(args):
-	# <!-- custom: Named wartargets, as it first reused the name of the unit command 'targets' and its later definition silently replaced that one until Ruff's F811 caught it. (Claude code Opus 5.5) -->
-	# <!-- custom: The user's points at turn 200 of a Large autoplay (2026-11-15): pick a target on more than weakness and nearness, as a war costs attitude with the target's friends (and expansion annoys some anyway), attacking someone's friend angers them, and a strong rival far away rarely attacks but is not harmless.
-	# 'relations' and 'borders' each held part of this; this puts it in one row per player. (Claude code Opus 5.5) -->
-	player = _player(args)
-	team = gc.getTeam(player.getTeam())
-	fronts = dict([(row["player"], row) for row in _command("borders")(args)["players"]])
-	relations = _command("relations")(args)["players"]
-	rows = []
-	for entry in relations:
-		iOther = entry["player"]
-		other = gc.getPlayer(iOther)
-		otherTeam = gc.getTeam(other.getTeam())
-		front = fronts.get(iOther, {})
-		row = {"player": iOther, "name": entry["name"], "powerRatioPerMille": entry.get("powerRatioPerMille"), "frontier": front.get("frontier", 0), "closestCityDistance": entry.get("closestCityDistance"),
-			"citiesSeen": entry["citiesSeen"], "atWar": entry["atWar"], "attitudeToUs": entry["attitude"][9:], "attitudeValue": entry.get("attitudeValue"),
-			"weAreWorstEnemy": bool(not otherTeam.isHuman() and other.getWorstEnemyName() and other.getWorstEnemyName() == team.getName())}
-		angered = []
-		pleased = []
-		joiners = []
-		for third in relations:
-			if third["player"] == iOther:
-				continue
-			view = third["viewsOf"].get(entry["name"])
-			if view is None:
-				continue
-			if view["attitude"] in ("PLEASED", "FRIENDLY"):
-				angered.append(third["name"])
-			if view["worstEnemy"] or view["atWar"]:
-				pleased.append(third["name"])
-			if view.get("wouldJoinWarIfAsked"):
-				joiners.append(third["name"])
-		row["angered"] = angered
-		row["pleased"] = pleased
-		row["wouldJoinIfAsked"] = joiners
-		# <!-- custom: A war on a vassal is a war on its master, and a defensive pact brings the partner in; both are known to a player from the Foreign Advisor. (Claude code Opus 5.5) -->
-		row["alsoAtWarWith"] = [gc.getPlayer(i).getName() for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() != other.getTeam() and gc.getPlayer(i).getTeam() != player.getTeam()
-			and team.isHasMet(gc.getPlayer(i).getTeam()) and (otherTeam.isDefensivePact(gc.getPlayer(i).getTeam()) or otherTeam.isVassal(gc.getPlayer(i).getTeam()) or gc.getTeam(gc.getPlayer(i).getTeam()).isVassal(other.getTeam()))]
-		if otherTeam.isVassal(player.getTeam()):
-			row["ourVassal"] = True
-		iRatio = row["powerRatioPerMille"]
-		row["threat"] = bool(iRatio is not None and iRatio >= 1000 and (row["attitudeToUs"] in ("ANNOYED", "FURIOUS") or row["weAreWorstEnemy"] or row["atWar"]))
-		rows.append(row)
-	rows.sort(lambda a, b: cmp(b["frontier"], a["frontier"]))
-	return {"players": rows}
-
-
-_HELP["rivalcities"] = "Rival cities near ours, as a player can judge them: per seen city within 'range' plots of our nearest city (default 12; player=<id> of the owner to keep one rival), its owner, population, capital, coast, the defense bonus its city bar shows, the defenders on it when we see the plot now, the bonuses in its radius we do not have, and an estimate of its food surplus and production from the tiles we have seen, assuming it works its best tiles for its population. Beside them our cities' population (average and largest) and the game's progress. args: range, owner, player."
-
-
-def cmd_rivalcities(args):
-	# <!-- custom: The user's next step in choosing a target at turn 200 of a Large autoplay (2026-11-15): look at the nearby cities, how well guarded, which bonuses they have that we lack, their population against ours and the game's stage, their growth and production; estimated from the yields we can see when we cannot look inside. (Claude code Opus 5.5) -->
-	player = _player(args)
-	_requireOwnTeamUnderFog(args, player, "rival cities")
-	iTeam = _fogTeam(args)
-	iSeeTeam = player.getTeam()
-	team = gc.getTeam(iSeeTeam)
-	iRange = int(args.get("range", 12))
-	ours = _cities(player)
-	if not ours:
-		raise ValueError("player %d has no city to measure from" % player.getID())
-	game = gc.getGame()
-	pops = [city.getPopulation() for city in ours]
-	result = {"turn": game.getGameTurn(), "estimatedEndTurn": game.getEstimateEndTurn(), "ourCities": len(ours), "ourAveragePopulation": sum(pops) / len(pops), "ourLargestPopulation": max(pops)}
-	iFoodPerPop = gc.getFOOD_CONSUMPTION_PER_POPULATION()
-	cities = []
-	for iOwner in range(gc.getMAX_CIV_PLAYERS()):
-		other = gc.getPlayer(iOwner)
-		if iOwner == player.getID() or not other.isAlive() or not team.isHasMet(other.getTeam()):
-			continue
-		if args.get("owner") is not None and int(args["owner"]) != iOwner:
-			continue
-		for city in _cities(other):
-			if iTeam >= 0 and not city.isRevealed(iTeam, False):
-				continue
-			iDistance = min([plotDistance(city.getX(), city.getY(), mine.getX(), mine.getY()) for mine in ours])
-			if iDistance > iRange:
-				continue
-			row = {"owner": iOwner, "ownerName": other.getName(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "distance": iDistance, "population": city.getPopulation(),
-				"capital": bool(city.isCapital()), "coastal": bool(city.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())), "defensePercent": city.getDefenseModifier(False)}
-			center = city.plot()
-			# <!-- custom: Defenders only while we see the plot now, as the window shows a city's units; otherwise null, not an empty list, which would read as undefended. (Claude code Opus 5.5) -->
-			row["defenders"] = None
-			if iTeam < 0 or center.isVisible(iSeeTeam, False):
-				units = [center.getUnit(i) for i in range(center.getNumUnits())]
-				# <!-- custom: CyUnit.canDefend takes the plot, unlike CvUnit::canDefend's default argument: canDefend() failed with a Boost ArgumentError on the first run. (Claude code Opus 5.5) -->
-				row["defenders"] = [{"unit": gc.getUnitInfo(unit.getUnitType()).getType(), "strength": unit.baseCombatStr(), "damage": unit.getDamage()} for unit in units if unit.canDefend(center) and not unit.isInvisible(iSeeTeam, False)]
-			lacking = {}
-			tiles = []
-			for i in range(gc.getNUM_CITY_PLOTS()):
-				plot = city.getCityIndexPlot(i)
-				if plot is None or plot.isNone() or (iTeam >= 0 and not plot.isRevealed(iTeam, False)):
-					continue
-				iBonus = plot.getBonusType(iSeeTeam)
-				iPlotOwner = plot.getOwner()
-				if iTeam >= 0:
-					iPlotOwner = plot.getRevealedOwner(iTeam, False)
-				if iBonus >= 0 and iPlotOwner == iOwner and player.getNumAvailableBonuses(iBonus) == 0:
-					lacking[gc.getBonusInfo(iBonus).getType()] = True
-				# <!-- custom: Yields from what we have seen: the plot's nature for our team plus the improvement we last saw there, for the owner, not the live yield, which would tell of improvements built out of sight. (Claude code Opus 5.5) -->
-				iImprovement = plot.getImprovementType()
-				if iTeam >= 0:
-					iImprovement = plot.getRevealedImprovementType(iTeam, False)
-				yields = []
-				# <!-- custom: Both yield calls are bound with some enum types themselves, so plain ints failed with Boost ArgumentErrors on the first runs: calculateNatureYield wants YieldTypes and TeamTypes, calculateImprovementYieldChange YieldTypes but ints for the improvement and player. (Claude code Opus 5.5) -->
-				for iYield in range(3):
-					iAmount = plot.calculateNatureYield(YieldTypes(iYield), TeamTypes(iSeeTeam), False)
-					if iImprovement >= 0:
-						iAmount += plot.calculateImprovementYieldChange(iImprovement, YieldTypes(iYield), iOwner, False)
-					yields.append(max(0, iAmount))
-				if i == 0:
-					center_yields = yields
-				elif iPlotOwner == iOwner:
-					tiles.append(yields)
-			row["bonusesWeLack"] = sorted(lacking.keys())
-			# <!-- custom: Best tiles by food twice plus production plus commerce, as a city governor favours food; the estimate ignores specialists, buildings, health and happiness, so it is a rough guide. (Claude code Opus 5.5) -->
-			tiles.sort(lambda a, b: cmp(2 * b[0] + b[1] + b[2], 2 * a[0] + a[1] + a[2]))
-			worked = tiles[:city.getPopulation()]
-			row["estimate"] = {"foodSurplus": center_yields[0] + sum([t[0] for t in worked]) - iFoodPerPop * city.getPopulation(), "production": center_yields[1] + sum([t[1] for t in worked]),
-				"commerce": center_yields[2] + sum([t[2] for t in worked]), "tilesSeen": len(tiles), "tilesWorked": len(worked)}
-			cities.append(row)
-	cities.sort(lambda a, b: cmp(a["distance"], b["distance"]))
-	result["cities"] = cities
-	return result
 
 
 _HELP["world"] = "What every player can know about the world, met or not, as the Info screen's Top 5 Cities / Wonders tab shows it: each world wonder built with its year (negative BC, as the tab dates it), and its owner and city only where the tab names them (our team, a player met, or a city seen; otherwise null); national and team wonders of our team and of met players in cities seen; every project built, its team named once met; the five top cities by the tab's own ranking with size, founding turn and world wonders, named with their owner only once seen, and from their wonders what a player can work out: the owner the Wonders list gives one of them (ownerFromWonders), the religions whose holy city it is (a shrine), and foundedAtStart (a capital, so each is another civilization); how many rivals are alive against how many we have met (the Victory screen's Rivals left); each founded religion's turn and world influence with its holy city and leader once seen, each corporation's headquarters once seen; and each vote source, whether its building stands, its builder once met, its religion and total votes. The rival averages in 'demographics' count unmet rivals too. args: player."
@@ -4280,30 +3905,6 @@ def cmd_meet(args):
 	return {"met": met, "hasMet": team.getHasMetCivCount(True)}
 
 
-_HELP["freetech"] = "Choose a free tech, such as the Oracle's, as the tech chooser does: 'todo' lists the held BUTTONPOPUP_CHOOSETECH with data1 above 0 while one is owed. Without tech: the techs it may be. args: tech (TECH_ type)."
-
-
-def cmd_freetech(args):
-	# <!-- custom: The Oracle's free tech at turn 105 of the fog-on playthrough (2026-11-13) waited in a held choose-tech popup that 'todo' hid, as it left out every choose-tech popup while research was set; 'answer' only drops it.
-	# The count of techs owed is the popup's data1. (Claude code Opus 5.5) -->
-	player = gc.getPlayer(_activePlayerId())
-	if not _pilotGame("isSASPilotChoosingFreeTech").isSASPilotChoosingFreeTech():
-		raise ValueError("no free tech is owed now")
-	# <!-- custom: Held choosers only: the DLL cannot close one on display, and Codex's review found that a spent displayed chooser becomes usable again with a later award.
-	# Holding starts at the load, so one on display is rare; it is then the window's to answer. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	held = [popup for popup in _popups() if popup["state"] == "HELD" and popup["type"] == "BUTTONPOPUP_CHOOSETECH" and popup["data1"] > 0]
-	if not held:
-		raise ValueError("the free-tech chooser is on display, not held; choose in the window")
-	if args.get("tech") is None:
-		return {"owed": held[0]["data1"], "techs": [gc.getTechInfo(i).getType() for i in range(gc.getNumTechInfos()) if player.canResearch(i, False)]}
-	iTech = _typedIndex(args["tech"], "TECH_", gc.getNumTechInfos(), gc.getTechInfo)
-	# <!-- custom: The DLL now takes the chooser's ID (-1 for the one on display), reads the count from it and removes only that one: closing choosers by type and count could discard a second award (Codex's review).
-	# Needs a DLL built after 2026-11-13's round 7. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	if not _pilotGame("chooseSASPilotFreeTech").chooseSASPilotFreeTech(iTech, held[0]["id"]):
-		raise ValueError("%s cannot be the free tech" % args["tech"])
-	return {"chosen": args["tech"]}
-
-
 def _diploState():
 	# <!-- custom: CvDiplomacy.py records what the screen shows in SASPilotScreen, as CyDiplomacy has no getter for the AI's line or the replies; the EXE imports that module itself, so this reads the same state. (Claude code Opus 5.5) -->
 	import CvDiplomacy
@@ -4405,6 +4006,16 @@ def _tradeItemsJson(giver, iReceiver, iKind=-1):
 	# <!-- custom: Written in C++ by CyGame.getSASPilotTradeItemsJson since 2026-11-13: the Python loop here, every tradeable item with canTradeItem and getTradeDenial, took 3.5 ms of game time per 'trade' at turn 176 against 0.23 ms for a bare request, the slowest list command measured, and the user prefers the faster version even for a small measured gain.
 	# Same entries, in the enum's order. (Claude code Opus 5.5) -->
 	return _pilotGame("getSASPilotTradeItemsJson").getSASPilotTradeItemsJson(giver.getID(), iReceiver, iKind)
+
+
+def _tradeTechs(giver, iReceiver):
+	# <!-- custom: The techs giver could put on the table, by ID, with the AI's denial (None when it would trade).
+	# Here since 2026-11-28, moved from SASPilotDiplomacy.py when 'techs' went to SASPilotTechs.py, as 'trade' there and 'techs' both read it. (Claude code Opus 5.5) -->
+	result = {}
+	# <!-- custom: Tech rows only: reading the whole table for them made 'techs' take 3.3 ms against 0.77 ms before the port (2026-11-13). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	for entry in fromJson(_tradeItemsJson(giver, iReceiver, int(TradeableItems.TRADE_TECHNOLOGIES))):
+		result[entry["data"]] = entry.get("denial")
+	return result
 
 
 def _who(iPlayer):
@@ -4705,78 +4316,6 @@ def cmd_greatpeople(args):
 	return {"threshold": iThreshold, "created": player.getGreatPeopleCreated(), "cities": cities, "firstDiscoveryFree": firstFree}
 
 
-_HELP["battles"] = "The Military Advisor's Battles tab: our battles as the save records them, newest first, each with its turn, our side's outcome (won, lost, retreated, or theirRetreat), the winner and loser (attacker and defender for a retreat) with their unit types, the plot with its terrain, feature, hill or peak and whether it was a city defended or captured, the attacker's and defender's strength at the start, their maximum and their strength at the end, times 100 (strengthX100), a unit captured after it, and each side's experience and whether it had a Great General. since= a turn, limit= rows (default 50). args: player, since, limit."
-
-
-# <!-- custom: The rows' slots as SASBattleHistory writes them (recordCombatResult, recordCombatRetreat, _getEntryWithCapture, _getEntryWithPlotContext, _getEntryWithUnitContext); older rows are shorter, so a missing slot gives no field. (Claude code Opus 5.5) -->
-_BATTLE_CITY_CONTEXT = {0: None, 1: "defended", 2: "captured"}
-
-
-def _battleSlot(entry, i):
-	if len(entry) > i:
-		return entry[i]
-	return None
-
-
-def _battleRow(entry, iPlayer):
-	# <!-- custom: Slots through _battleSlot rather than a nested function, as Civ4's Python code avoids closures (AGENTS.md). (Claude code Opus 5.5) -->
-	bRetreat = SASBattleHistory.isRetreatEntry(entry)
-	if bRetreat:
-		szOutcome = _battleSlot(entry, 1) == iPlayer and "retreated" or "theirRetreat"
-	else:
-		szOutcome = _battleSlot(entry, 1) == iPlayer and "won" or "lost"
-	row = {"turn": _battleSlot(entry, 0), "outcome": szOutcome, "x": _battleSlot(entry, 5), "y": _battleSlot(entry, 6)}
-	if bRetreat:
-		row.update({"attacker": _battleSlot(entry, 1), "defender": _battleSlot(entry, 2), "attackerUnit": _typeOrNone(gc.getUnitInfo, _battleSlot(entry, 3)), "defenderUnit": _typeOrNone(gc.getUnitInfo, _battleSlot(entry, 4))})
-	else:
-		row.update({"winner": _battleSlot(entry, 1), "loser": _battleSlot(entry, 2), "winnerUnit": _typeOrNone(gc.getUnitInfo, _battleSlot(entry, 3)), "loserUnit": _typeOrNone(gc.getUnitInfo, _battleSlot(entry, 4))})
-	# <!-- custom: A retreat always records end strength, even when there was no matching combat callback for start/max strength.
-	# The writer zero-pads that missing block.
-	# Older lethal rows can have start/max without end strength.
-	# Report each block only when recorded, in the game's units (1430 is 14.3). See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	strength = {}
-	if _battleSlot(entry, 12):
-		if not bRetreat:
-			row.update({"attacker": entry[7], "defender": entry[8]})
-		strength.update({"attackerStart": entry[9], "attackerMax": entry[10], "defenderStart": entry[11], "defenderMax": entry[12]})
-	if bRetreat or (strength and len(entry) >= 18):
-		strength.update({"attackerEnd": entry[16], "defenderEnd": entry[17]})
-	if strength:
-		row["strengthX100"] = strength
-	if _battleSlot(entry, 15):
-		row["captured"] = {"by": _battleSlot(entry, 13), "unit": _typeOrNone(gc.getUnitInfo, _battleSlot(entry, 14)), "count": _battleSlot(entry, 15)}
-	(iTerrain, iFeature, iHillPeak, iCity) = SASBattleHistory.getPlotContext(entry)
-	if iTerrain is not None and iTerrain >= 0:
-		row["terrain"] = _typeOrNone(gc.getTerrainInfo, iTerrain)
-		row["feature"] = _typeOrNone(gc.getFeatureInfo, iFeature)
-		row["hillOrPeak"] = _typeOrNone(gc.getTerrainInfo, iHillPeak)
-		row["city"] = _BATTLE_CITY_CONTEXT.get(iCity)
-	(iAttackerXP, bAttackerGG, iDefenderXP, bDefenderGG) = SASBattleHistory.getUnitContext(entry)
-	if iAttackerXP >= 0 or iDefenderXP >= 0:
-		experience = {}
-		if iAttackerXP >= 0:
-			experience.update({"attacker": iAttackerXP, "attackerGreatGeneral": bool(bAttackerGG)})
-		if iDefenderXP >= 0:
-			experience.update({"defender": iDefenderXP, "defenderGreatGeneral": bool(bDefenderGG)})
-		row["experience"] = experience
-	return row
-
-
-def cmd_battles(args):
-	# <!-- custom: The 2026-11-22 tab audit found no command for the Battles tab, which an agent at war needs (which units won where, against what), and reading its 143-row table through the UI cost a screen per look.
-	# Under fog, refuse another team's history even in a role that can select that team. See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	player = _player(args)
-	_requireOwnTeamUnderFog(args, player, "battle history")
-	iPlayer = player.getID()
-	iSince = int(args.get("since", -1))
-	iLimit = int(args.get("limit", 50))
-	if iLimit < 0:
-		raise ValueError("limit must be nonnegative")
-	entries = [entry for entry in SASBattleHistory.getEntriesForPlayer(iPlayer) if len(entry) >= 7 and entry[0] >= iSince]
-	entries.reverse()
-	return {"player": iPlayer, "total": len(entries), "battles": [_battleRow(entry, iPlayer) for entry in entries[:iLimit]]}
-
-
 _HELP["environment"] = "The World Advisor's Environment tab: global warming's severity (low, medium or high, as the tab's title), the player's pollution by source (population, buildings, resources, power) and in total, its offsets, impact and sustainability threshold, the world's pollution, offsets, threshold and change rate, the player's share of the responsibility, the warming index, the expected events per turn (as the tab's one-decimal text, exact with the Debug Mode values), the events so far and the player's anger from warming (from 2%, as the tab). As the tab, the severity rating, the warming chances and, before the first event, the responsibility are given in Debug Mode only. args: player."
 
 
@@ -4833,54 +4372,6 @@ def cmd_statistics(args):
 	return {"player": player.getID(), "minutesPlayed": gc.getGame().getMinutesPlayed(), "citiesBuilt": iCitiesBuilt, "citiesRazed": iCitiesRazed, "religionsFounded": iReligionsFounded, "units": units, "buildings": buildings}
 
 
-_HELP["military"] ="The Military Advisor's summary as decisions need it: unit counts by domain, military and civilian; where they stand (own cities, own land, neutral land, enemy land, other land); the wounded by ID; every unit that can upgrade now with its targets and cheapest cost, and the total; Great General progress and generals created; cities with walls and castles. args: player."
-
-
-def cmd_military(args):
-	# <!-- custom: From a visual pass over SAS's Military Advisor Summary at turn 265 of the modern baseline (2026-11-14): SASPilot had the unit list but not what it adds up to, and the Summary's "Upgradeable: 24, total cost 2574" gave no unit IDs to act on.
-	# This lists them, cheapest target first; canUpgrade is the game's own check, so an SAS tech gate such as the Rifleman's Military Tradition is respected. (Claude code Opus 5.5) -->
-	player = _player(args)
-	team = gc.getTeam(player.getTeam())
-	domains = {}
-	where = {"ownCity": 0, "ownLand": 0, "neutral": 0, "enemyLand": 0, "otherLand": 0}
-	wounded = []
-	upgradeable = []
-	iMilitary = 0
-	(unit, it) = player.firstUnit(False)
-	while unit:
-		szDomain = _enumName(DomainTypes, unit.getDomainType())
-		domains[szDomain] = domains.get(szDomain, 0) + 1
-		if unit.canFight():
-			iMilitary = iMilitary + 1
-		plot = unit.plot()
-		iOwner = plot.getOwner()
-		if iOwner == player.getID() and plot.isCity():
-			where["ownCity"] = where["ownCity"] + 1
-		elif iOwner == player.getID():
-			where["ownLand"] = where["ownLand"] + 1
-		elif iOwner < 0:
-			where["neutral"] = where["neutral"] + 1
-		elif team.isAtWar(gc.getPlayer(iOwner).getTeam()):
-			where["enemyLand"] = where["enemyLand"] + 1
-		else:
-			where["otherLand"] = where["otherLand"] + 1
-		if unit.getDamage() > 0:
-			wounded.append({"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "damage": unit.getDamage(), "x": unit.getX(), "y": unit.getY()})
-		targets = [(unit.upgradePrice(i), gc.getUnitInfo(i).getType()) for i in range(gc.getNumUnitInfos()) if unit.canUpgrade(i, False)]
-		if targets:
-			targets.sort()
-			upgradeable.append({"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "x": unit.getX(), "y": unit.getY(), "to": [t[1] for t in targets], "cheapest": targets[0][0]})
-		(unit, it) = player.nextUnit(it, False)
-	defenses = {}
-	for szClass in ("BUILDINGCLASS_WALLS", "BUILDINGCLASS_CASTLE"):
-		iClass = _findOptionalInfoType(szClass)
-		if iClass >= 0:
-			iBuilding = gc.getCivilizationInfo(player.getCivilizationType()).getCivilizationBuildings(iClass)
-			defenses[szClass[14:]] = len([city for city in _cities(player) if iBuilding >= 0 and city.getNumBuilding(iBuilding) > 0])
-	# <!-- custom: Generals created too: checking why a turn-301 autoplay save showed "0 / 29" took a 'py' snippet three times (2026-11-21). (Claude code Opus 5.5) -->
-	return {"units": player.getNumUnits(), "military": iMilitary, "byDomain": domains, "where": where, "wounded": wounded, "upgradeable": upgradeable, "upgradeTotalCost": sum([u["cheapest"] for u in upgradeable]), "greatGeneralProgress": player.getCombatExperience(), "greatGeneralThreshold": player.greatPeopleThreshold(True), "greatGeneralsCreated": player.getGreatGeneralsCreated(), "cities": player.getNumCities(), "citiesWith": defenses}
-
-
 def _attitudeCount(iFrom, iTo):
 	# <!-- custom: The number the Glance tab shows: the sum of the hover's modifiers, as AttitudeUtil.getAttitudeCount reads them, since AI_getAttitudeVal is not exposed to Python. (Claude code Opus 5.5) -->
 	iTotal = 0
@@ -4889,58 +4380,6 @@ def _attitudeCount(iFrom, iTo):
 		if match:
 			iTotal += int(match.group(1))
 	return iTotal
-
-
-_HELP["espionage"] ="The espionage screen: per team met, the points gathered against it, the spending weight given to it and its counterespionage against us. With team and weight, set that weight, as the screen's +/- buttons do. args: team, weight, player."
-
-
-def cmd_espionage(args):
-	# <!-- custom: SASPilot had nothing for espionage (2026-11-14): no points per rival, no spending weights, which the Espionage Advisor sets with its +/- buttons. (Claude code Opus 5.5) -->
-	player = _player(args)
-	team = gc.getTeam(player.getTeam())
-	if args.get("team") is not None:
-		iTeam = int(args["team"])
-		if iTeam < 0 or iTeam >= gc.getMAX_CIV_TEAMS() or iTeam == player.getTeam() or not team.isHasMet(iTeam):
-			raise ValueError("team %d is not a team the player has met" % iTeam)
-		if args.get("weight") is None:
-			raise ValueError("team needs weight, the new spending weight")
-		player.changeEspionageSpendingWeightAgainstTeam(iTeam, int(args["weight"]) - player.getEspionageSpendingWeightAgainstTeam(iTeam))
-	teams = []
-	for iTeam in range(gc.getMAX_CIV_TEAMS()):
-		if iTeam == player.getTeam() or not gc.getTeam(iTeam).isAlive() or not team.isHasMet(iTeam):
-			continue
-		teams.append({"team": iTeam, "leaders": [gc.getPlayer(i).getName() for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() == iTeam], "points": team.getEspionagePointsAgainstTeam(iTeam), "weight": player.getEspionageSpendingWeightAgainstTeam(iTeam), "theirCounterespionageTurns": gc.getTeam(iTeam).getCounterespionageTurnsLeftAgainstTeam(player.getTeam())})
-	return {"teams": teams}
-
-
-_HELP["spy"] = "What a spy could do where it stands, as the window's espionage popups offer it: the plot's owner (target), our espionage points against that team, and missions: each mission with its cost, and for a mission with a target (a building, unit, project, tech, civic or religion), each target with its cost. Run one with 'mission' as the window's click does: mission=MISSION_ESPIONAGE data1=<mission> data2=<data>. args: unit, player."
-
-
-def cmd_spy(args):
-	# <!-- custom: In C++, as the costs depend on the spy, which the Python bindings do not pass; see getSASPilotEspionageJson (2026-11-14). (Claude code Opus 5.5) -->
-	unit = _unit(args)
-	_requireOwnTeamUnderFog(args, gc.getPlayer(unit.getOwner()), "a spy's missions")
-	missions = RawJson(_pilotGame("getSASPilotEspionageJson").getSASPilotEspionageJson(unit.getOwner(), unit.getID()))
-	# <!-- custom: A spy sent to Madrid at turn 274 of the modern baseline (2026-11-14) arrived after Kublai had captured it, and 'spy' gave a bare [] there: the 40 points held against Kublai paid for no mission, as the window's popup lists only those it could.
-	# Name the plot's owner and the points against that team, so an empty list says why. (Claude code Opus 5.5) -->
-	iOwner = unit.plot().getOwner()
-	if iOwner < 0:
-		return {"target": None, "points": None, "missions": missions}
-	iTargetTeam = gc.getPlayer(iOwner).getTeam()
-	reply = {"target": iOwner, "targetName": gc.getPlayer(iOwner).getName(), "points": gc.getTeam(unit.getTeam()).getEspionagePointsAgainstTeam(iTargetTeam), "missions": missions}
-	# <!-- custom: At Oporto on turn 283 (2026-11-14), with 901 points against Roosevelt, 'spy' still gave no missions: the spy had moved that turn, and CvUnit::canEspionage refuses a spy that moved or attacked this turn, or one the target team can see.
-	# 'blocked' names the first such reason, so the agent waits a turn instead of guessing. (Claude code Opus 5.5) -->
-	if unit.hasMoved():
-		reply["blocked"] = "moved this turn; a spy can act only on a turn it has not moved"
-	elif unit.isMadeAttack():
-		reply["blocked"] = "attacked this turn"
-	elif not unit.isInvisible(iTargetTeam, False):
-		# <!-- custom: Under fog, naming the detection would tell more than the window, which only greys the button (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-		if _fogTeam(args) >= 0:
-			reply["blocked"] = "no mission can start here this turn"
-		else:
-			reply["blocked"] = "the target team can see this spy"
-	return reply
 
 
 _HELP["endturn"] = "End the active player's turn, as the End Turn button does once nothing waits for orders."
@@ -5342,72 +4781,6 @@ def cmd_answer(args):
 
 # <!-- custom: Empire choices (Claude code Opus 5.5) -->
 
-_HELP["civics"] = "Without set: each civic option with the current civic and the ones the player can adopt, and whether a revolution is possible now. Timing: each civic or religion change costs its own anarchy, and no second change can start while anarchy runs (CvPlayer::canRevolution and canConvert refuse it), so changes cannot share one anarchy; a golden age makes both free. Switch when a candidate pays soon (couldWhipNow, upkeep saved, a needed effect, the binding happiness or health limit rather than a spare one); weigh the anarchy turns' cost (anarchyCostPerTurn) against what the civic returns soon, rather than adopting it because it is available: the 2026-11-19 validation run took Slavery for 2 turns of anarchy at turn 37, and its two whips in the next 20 turns (a Settler 3 turns sooner, an Archer about 12 turns sooner in a 2-hammer city with no defender) likely repaid it. With set: adopt those civics, one per option at most, as the civics screen's Revolution button does; a change with anarchy needs confirm=1. args: set (list of CIVIC_ types), confirm, player."
-
-
-def cmd_civics(args):
-	player = _player(args)
-	civics = [player.getCivics(i) for i in range(gc.getNumCivicOptionInfos())]
-	if args.get("set") is None:
-		options = {}
-		for iOption in range(gc.getNumCivicOptionInfos()):
-			available = [gc.getCivicInfo(i).getType() for i in range(gc.getNumCivicInfos()) if gc.getCivicInfo(i).getCivicOptionType() == iOption and player.canDoCivics(i)]
-			options[gc.getCivicOptionInfo(iOption).getType()] = {"current": gc.getCivicInfo(civics[iOption]).getType(), "available": available}
-		# <!-- custom: When a switch pays, not only that it is possible: the user's request after Slavery cost 2 turns of anarchy at turn 26 of the 2026-11-19 validation run with nothing to whip.
-		# Per candidate civic: anarchy turns alone, upkeep change, and for a whip civic the cities that could whip now; anarchyCostPerTurn is what the empire makes in a turn, all lost in anarchy. (Claude code Opus 5.5) -->
-		iUpkeepNow = player.getCivicUpkeep(civics, False)
-		candidates = []
-		for iOption in range(gc.getNumCivicOptionInfos()):
-			for iCivic in range(gc.getNumCivicInfos()):
-				kCivic = gc.getCivicInfo(iCivic)
-				if kCivic.getCivicOptionType() != iOption or iCivic == civics[iOption] or not player.canDoCivics(iCivic):
-					continue
-				changed = list(civics)
-				changed[iOption] = iCivic
-				entry = {"civic": kCivic.getType(), "anarchyTurns": player.getCivicAnarchyLength(changed), "upkeepChange": player.getCivicUpkeep(changed, False) - iUpkeepNow}
-				whips = [i for i in range(gc.getNumHurryInfos()) if kCivic.isHurry(i) and gc.getHurryInfo(i).getProductionPerPopulation() > 0]
-				if whips:
-					ready = []
-					(city, it) = player.firstCity(False)
-					while city:
-						iNeeded = city.getProductionNeeded() - city.getProduction()
-						iPerPop = gc.getHurryInfo(whips[0]).getProductionPerPopulation() * gc.getGameSpeedInfo(gc.getGame().getGameSpeedType()).getHurryPercent() / 100
-						if city.getOrderQueueLength() > 0 and city.maxHurryPopulation() > 0 and iPerPop > 0:
-							iPop = (iNeeded + iPerPop - 1) / iPerPop
-							if iPop <= city.maxHurryPopulation():
-								ready.append({"city": city.getName(), "build": str(_orderData(city.getOrderFromQueue(0))), "population": iPop})
-						(city, it) = player.nextCity(it, False)
-					entry["couldWhipNow"] = ready
-				candidates.append(entry)
-		iHammers = 0
-		(city, it) = player.firstCity(False)
-		while city:
-			iHammers += city.getYieldRate(YieldTypes.YIELD_PRODUCTION)
-			(city, it) = player.nextCity(it, False)
-		return {"options": options, "canRevolution": player.canRevolution(0), "revolutionTimer": player.getRevolutionTimer(), "anarchyTurns": player.getAnarchyTurns(), "candidates": candidates, "anarchyCostPerTurn": {"hammers": iHammers, "commerce": player.calculateTotalYield(YieldTypes.YIELD_COMMERCE)}}
-	wanted = args["set"]
-	if isinstance(wanted, (str, unicode)):
-		wanted = [wanted]
-	for szCivic in wanted:
-		iCivic = _typedIndex(szCivic, "CIVIC_", gc.getNumCivicInfos(), gc.getCivicInfo)
-		# <!-- custom: canAdopt (CvPlayer::canRevolution) only checks that a revolution is possible and changes something, not that each civic is available: the first test adopted Slavery on turn 0, without its tech (2026-11-13).
-		# The civics screen never offers such a civic, so check it here. (Claude code Fable 5.2) -->
-		if not player.canDoCivics(iCivic):
-			raise ValueError("player %d cannot adopt %s; 'civics' lists the available ones" % (player.getID(), szCivic))
-		civics[gc.getCivicInfo(iCivic).getCivicOptionType()] = iCivic
-	if not player.canAdopt(civics):
-		# <!-- custom: After enemy spies imposed Despotism at turn 113 of the fog-on playthrough (2026-11-13), restoring Hereditary Rule was refused with no reason; the revolution timer was at 4.
-		# Say so. (Claude code Opus 5.5) -->
-		raise ValueError("player %d cannot start a revolution to %s now (revolution timer %d, anarchy turns %d)" % (player.getID(), ", ".join(wanted), player.getRevolutionTimer(), player.getAnarchyTurns()))
-	iAnarchy = player.getCivicAnarchyLength(civics)
-	# <!-- custom: At turn 26 of the 2026-11-19 validation run Slavery was adopted at once for 2 turns of anarchy, which stopped production as well as research (the Worker sat at 56 of 60), while size-2 Dublin had nothing to whip yet; the user asked why so soon. (Claude code Opus 5.5) -->
-	if iAnarchy > 0 and not args.get("confirm"):
-		raise ValueError("this revolution costs %d turn(s) of anarchy, in which cities produce nothing and research stops: switch when the civic pays at once (a whip ready, a big upkeep saving) and bundle changes into one anarchy; confirm=1 adopts" % iAnarchy)
-	# <!-- custom: Applied directly rather than with CyMessageControl().sendUpdateCivics, which the civics screen uses: the net message is handled after the reply is written, so the first test's reply still showed the old civics.
-	# Both end in CvPlayer::revolution; a network game would need the message. (Claude code Fable 5.2) -->
-	player.revolution(civics, False)
-	return {"civics": [gc.getCivicInfo(player.getCivics(i)).getType() for i in range(gc.getNumCivicOptionInfos())], "anarchyLength": iAnarchy}
-
 
 _HELP["sliders"] = "Without args: the commerce percentages (gold is what the others leave). With commerce and percent: set one, as the +/- buttons do. args: commerce (COMMERCE_ type), percent, player."
 
@@ -5461,104 +4834,6 @@ def cmd_resolution(args):
 	# The name came from the user's review: "requested", the first one, read as asking permission, and of "attempted" and "initiated" the user chose "initiated", as the switch has begun but awaits its answer. (Claude code Opus 5.5) -->
 	result["initiated"] = modes[matches[0]]
 	return result
-
-
-_HELP["corporations"] = "The Policy Advisor's Corporations tab: per corporation, when it was founded (turn, or null), the unit that founds it, the resources it consumes and produces, and what each resource it consumes yields in a city, scaled to the map size as the tab shows it (yieldsPerResource and commercesPerResource, in hundredths as the tab's rows store them: 50 is +0.5); then per city of the player, whether it is the capital, the headquarters it holds, the corporations in it with whether each is active and the yields and commerces each gives that city now, and the gold the city pays for them per turn in hundredths (maintenanceX100, an estimate of the sum of the tab's per-corporation figures: the tab rounds each corporation's share down, so its sum can be lower, by up to one gold per corporation; Python cannot read them one by one). args: player."
-
-
-def cmd_corporations(args):
-	# <!-- custom: The 2026-11-22 tab audit left policy/CORPORATIONS with no command ('world' lists corporations, not this tab's per-city detail); Codex suggested it next on 2026-11-28, for spread decisions.
-	# The inputs and per-resource outputs come from the tab's own helpers on a copy of the screen, so their world-size scaling (KI#231) is the tab's; the per-city numbers are the city's own per-corporation getters, as the tab's text comes from CyGameTextMgr. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	import copy
-	player = _player(args)
-	_requireOwnTeamUnderFog(args, player, "corporations in cities")
-	view = copy.copy(CvScreensInterface.policyAdvisorScreen)
-	# <!-- custom: The screen reads this define when it first draws the tab, so it was None in a session where the tab had not been opened, and the first run raised "range() integer end argument expected, got NoneType"; read here through SASCurrentDefines, the shared cache CI asks for, on the copy only. (Claude code Opus 5.5) -->
-	if view.NUM_CORPORATION_PREREQ_BONUSES is None:
-		view.NUM_CORPORATION_PREREQ_BONUSES = SASCurrentDefines.getInt("NUM_CORPORATION_PREREQ_BONUSES")
-	iWorldPercent = gc.getWorldInfo(gc.getMap().getWorldSize()).getCorporationMaintenancePercent()
-	game = gc.getGame()
-	corporations = []
-	for iCorp in range(gc.getNumCorporationInfos()):
-		info = gc.getCorporationInfo(iCorp)
-		iTurn = game.getCorporationGameTurnFounded(iCorp)
-		szBuiltBy = None
-		for iBuilding in range(gc.getNumBuildingInfos()):
-			if gc.getBuildingInfo(iBuilding).getFoundsCorporation() == iCorp:
-				for iUnit in range(gc.getNumUnitInfos()):
-					if gc.getUnitInfo(iUnit).getBuildings(iBuilding) or gc.getUnitInfo(iUnit).getForceBuildings(iBuilding):
-						szBuiltBy = gc.getUnitInfo(iUnit).getType()
-						break
-				break
-		yields = {}
-		for iYield in range(YieldTypes.NUM_YIELD_TYPES):
-			iValue = view.getScaledCorporationGeneratedValue(info.getYieldProduced(iYield), iWorldPercent)
-			if iValue:
-				yields[_enumName(YieldTypes, iYield)] = iValue
-		commerces = {}
-		for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
-			iValue = view.getScaledCorporationGeneratedValue(info.getCommerceProduced(iCommerce), iWorldPercent)
-			if iValue:
-				commerces[_enumName(CommerceTypes, iCommerce)] = iValue
-		# <!-- custom: Turn 0 is founded too: 'iTurn >= 0 and iTurn or None' gave None for it, as 0 is false (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		iFoundedTurn = None
-		if iTurn >= 0:
-			iFoundedTurn = iTurn
-		corporations.append({"type": info.getType(), "foundedTurn": iFoundedTurn, "builtBy": szBuiltBy, "consumes": [gc.getBonusInfo(eBonus).getType() for eBonus in view.getCorporationConsumedBonuses(info)], "produces": _typeOrNone(gc.getBonusInfo, info.getBonusProduced()), "yieldsPerResource": yields, "commercesPerResource": commerces})
-	cities = []
-	for city in _cities(player):
-		inCity = []
-		for iCorp in range(gc.getNumCorporationInfos()):
-			if not city.isHasCorporation(iCorp):
-				continue
-			yields = {}
-			for iYield in range(YieldTypes.NUM_YIELD_TYPES):
-				iValue = city.getCorporationYieldByCorporation(iYield, iCorp)
-				if iValue:
-					yields[_enumName(YieldTypes, iYield)] = iValue
-			commerces = {}
-			for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
-				iValue = city.getCorporationCommerceByCorporation(iCommerce, iCorp)
-				if iValue:
-					commerces[_enumName(CommerceTypes, iCommerce)] = iValue
-			inCity.append({"type": gc.getCorporationInfo(iCorp).getType(), "active": bool(city.isActiveCorporation(iCorp)), "yields": yields, "commerces": commerces})
-		headquarters = [gc.getCorporationInfo(iCorp).getType() for iCorp in range(gc.getNumCorporationInfos()) if city.isHeadquartersByType(iCorp)]
-		# <!-- custom: The tab shows each corporation's gold maintenance in the city (Aachen -21); Python has only the city's total, while the per-corporation figure is CvCity's alone, so the total is given.
-		# calculateCorporationMaintenanceTimes100 is before inflation (it divides by it), which gave Aachen 11; the tab's text (CvGameTextMgr::setCorporationHelpCity) applies the city's maintenance modifier and the K-Mod inflation rate, as here.
-		# It is an estimate of the tab's sum: the tab applies both factors to each corporation and truncates each, so with two base costs of 101 hundredths and a -50% modifier it gives 50 + 50 where this gives 101 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		iMaintenance = city.calculateCorporationMaintenanceTimes100() * (100 + city.getMaintenanceModifier()) / 100
-		iMaintenance = iMaintenance * (100 + player.calculateInflationRate()) / 100
-		cities.append({"city": city.getName(), "cityId": city.getID(), "capital": bool(city.isCapital()), "headquarters": headquarters, "corporations": inCity, "maintenanceX100": iMaintenance})
-	return {"player": player.getID(), "corporations": corporations, "cities": cities}
-
-
-_HELP["religion"] ="Without args: the state religion and the religions the player can convert to now, each candidate with our cities that have it (where the state religion's happiness, happinessFromCivics, applies), our holy city of it, and the met civs whose state religion it is (sharedWith, who like us for it) or who follow another (otherFaithOf, who dislike a different one), each with its power against ours and its closest city's distance: happiness against diplomacy, where a near or strong neighbour weighs most. With convert: convert to it (NO_RELIGION: none). args: convert (RELIGION_ type), player."
-
-
-def cmd_religion(args):
-	player = _player(args)
-	if args.get("convert") is not None:
-		iReligion = -1
-		if args["convert"] != "NO_RELIGION":
-			iReligion = _typedIndex(args["convert"], "RELIGION_", gc.getNumReligionInfos(), gc.getReligionInfo)
-		if not player.canConvert(iReligion):
-			raise ValueError("player %d cannot convert to %s now" % (player.getID(), args["convert"]))
-		# <!-- custom: Applied directly, as in 'civics', so the reply shows the result. (Claude code Fable 5.2) -->
-		player.convert(iReligion)
-	# <!-- custom: At turn 56 of the 2026-11-19 validation run Hinduism was founded in Cork while Paganism had spread there too; Paganism was chosen for Cyrus, its follower and the neighbour with 3 times our power, who went to Pleased (+4, "brothers and sisters of the faith"), while Hinduism would have given the same +1 happiness in Cork alone.
-	# That trade-off was worked out by hand, so each candidate now gives: our cities that have it (where a state religion's happiness applies), our holy city of it, and the met civs whose state religion it is or is not, as a player reads them on the scoreboard. (Claude code Opus 5.5) -->
-	cities = _cities(player)
-	met = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and not gc.getPlayer(i).isBarbarian() and gc.getTeam(player.getTeam()).isHasMet(gc.getPlayer(i).getTeam())]
-	# <!-- custom: The user, same game: align with a neighbour's faith, a strong one especially, though even a weaker one may attack; so each civ comes with its power against ours and its closest city's distance, from 'relations', which applies the scoreboard's visibility. (Claude code Opus 5.5) -->
-	known = {}
-	for row in _command("relations")({"player": player.getID(), "fog": args.get("fog")})["players"]:
-		known[row["name"]] = {"name": row["name"], "powerRatioPerMille": row.get("powerRatioPerMille"), "closestCityDistance": row.get("closestCityDistance")}
-	candidates = []
-	for i in range(gc.getNumReligionInfos()):
-		if not player.canConvert(i) and player.getStateReligion() != i:
-			continue
-		candidates.append({"religion": gc.getReligionInfo(i).getType(), "inOurCities": [city.getName() for city in cities if city.isHasReligion(i)], "ourHolyCity": [city.getName() for city in cities if city.isHolyCityByType(i)], "sharedWith": [known.get(other.getName(), other.getName()) for other in met if other.getStateReligion() == i], "otherFaithOf": [known.get(other.getName(), other.getName()) for other in met if other.getStateReligion() >= 0 and other.getStateReligion() != i]})
-	return {"stateReligion": _typeOrNone(gc.getReligionInfo, player.getStateReligion()), "canConvertTo": [gc.getReligionInfo(i).getType() for i in range(gc.getNumReligionInfos()) if player.canConvert(i)], "anarchyLength": player.getReligionAnarchyLength(), "happinessFromCivics": player.getStateReligionHappiness(), "candidates": candidates}
 
 
 # <!-- custom: Game text, which several commands read; the Sevopedia's data commands moved to SASPilotCatalog.py on 2026-11-28. (Claude code Opus 5.5) -->
