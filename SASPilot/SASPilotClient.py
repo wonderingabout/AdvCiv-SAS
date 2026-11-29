@@ -679,6 +679,23 @@ def call(pid, command, args=None, timeout=60.0):
 	return reply.get("result")
 
 
+def failure_dialog(pid):
+	# <!-- custom: The failure dialog the runtime exit observer saw on this client, from its SASRuntimeExit_<start>_<pid>.json, or None.
+	# A client stuck on such a dialog stays alive, so a wait that checked only for the process waited out its whole timeout: loading an older SAS48 save on 2026-11-29 raised a Microsoft Visual C++ Runtime Error during LOADING_SAVE, which the observer recorded within a second, while 'start' waited on and the user noticed the dialog first. (Claude code Opus 5.5) -->
+	# <!-- custom: Only the newest receipt for this process ID, whose observer still watches a live process, and only a dialog still on screen: an earlier process with the same ID leaves its receipt EXITED, and a dismissed dialog stays recorded with visible false; matching on the ID alone stopped a healthy client (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	paths = sorted(LOGS_DIR.glob("SASRuntimeExit_*_%d.json" % pid))
+	if not paths:
+		return None
+	try:
+		observation = json.loads(paths[-1].read_text(encoding="utf-8-sig"))
+	except (OSError, ValueError):
+		return None
+	dialog = observation.get("failureDialog")
+	if observation.get("observerState") == "EXITED" or not dialog or not dialog.get("visible"):
+		return None
+	return dialog
+
+
 def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
 	# <!-- custom: Until a game runs and it is the active player's turn with no autoplay left: after start, endturn, autoplay or a load. (Claude code Fable 5.2) -->
 	import desktop_windows
@@ -687,6 +704,12 @@ def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
 	while time.monotonic() < deadline:
 		if not desktop_windows.process_alive(pid):
 			raise PilotError("Civ4 %d has exited" % pid)
+		dialog = failure_dialog(pid)
+		if dialog:
+			context = dialog.get("runtimeContext") or {}
+			# <!-- custom: The title stands in for a dialog with no text, which had raised IndexError instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			lines = (dialog.get("text") or "").strip().splitlines() or [dialog.get("title") or "no text"]
+			raise PilotError("Civ4 %d shows a failure dialog, %s, during %s: %s" % (pid, dialog.get("kind"), context.get("activity", "?"), lines[0]))
 		try:
 			last = call(pid, "ping", timeout=min(10.0, max(1.0, deadline - time.monotonic())))
 		except PilotError:
