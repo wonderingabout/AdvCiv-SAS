@@ -191,6 +191,8 @@ A command that gives what a screen shows reads it through the screen's own code,
 
 A survey of every screen-like command on 2026-11-29 (a subagent reading the code, each finding then checked before a fix) found 14 that read the screens cleanly, such as `composition`, `timeline`, `sliders`, `odds` and `buildable`. The others are below; this list is updated as each is fixed.
 
+[`SASPilotCollectorAudit.py`](/LLM_Helpers/README.md#saspilot) lists the leads for the next audit without a game: commands that say they mirror a screen but reach none of its code.
+
 - Fixed the same day:
   - `greatpeople` computed its rate, modifier and turns beside the city screen's breakdown; it reads `collectGreatPeopleBreakdown` now (KI#101).
   - `rivaltechs` listed every met rival's techs under fog, while the Foreign Advisor's Techs tab hides them unless `canSeeTech` allows (advc.120d).
