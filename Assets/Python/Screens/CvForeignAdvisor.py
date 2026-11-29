@@ -2199,11 +2199,81 @@ class CvForeignAdvisor:
 			self.cityIconGrid.scrollDown()
 		# </advc.ctr>
 
+	# <!-- custom: The Techs tab's figures, computed apart from its drawing so SASPilot's 'techs' reads the tab's own rules rather than copies of them (the collector audit, 2026-11-29): which met leaders show their techs (canSeeTech, advc.120d), the BUG status, the gold a leader could pay, and each tech column.
+	# One row per leader met, in player order as the tab lists them; tech lists hold IDs, and wontTrade pairs each tech with the leader's denial, which the tab tests but does not show.
+	# canGive lists every tech we could put on the table for that leader, a denial of ours or not, as 'techs' offers them; the tab's Wants column keeps only those without (Codex's review).
+	# noTechTradingHint marks where the tab writes the No Tech Trading option in the Will Trade column: on row 0 when that leader cannot put some tech on the table and the option is on (advc.550i).
+	# tradeableTechs(giver, iReceiver) gives the techs giver could put on the table for iReceiver, each with its denial, None when giver would trade; by default the tab's own canTradeItem and getTradeDenial in Python (tradeableTechs below).
+	# SASPilot passes the DLL's trade table, the same two calls per tech in C++: at turn 100 of a Huge game the Python loops made the rows take 2.05 ms against 0.70 ms for 'techs' on that table, and the shipped DLL lacks the table, so the tab keeps Python.
+	# bRevealAll fills the tech columns of a leader whose techs canSeeTech hides too, still marked hidden, for SASPilot with its fog off; the tab never does. (Claude code Opus 5.5) -->
+	def collectTechDealRows(self, iActiveLeader, tradeableTechs=None, bRevealAll=False):
+		if tradeableTechs is None:
+			tradeableTechs = self.tradeableTechs
+		activePlayer = gc.getPlayer(iActiveLeader)
+		iActiveTeam = activePlayer.getTeam()
+		bNoTechTradingOption = gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_TECH_TRADING)
+		# <!-- custom: Our side's tests read once per tech rather than once per tech and leader, and each leader's canResearch once per tech where the columns asked it up to twice: SASPilot's 'techs' on these rows took 2.29 ms at turn 100 of a Huge game, against 0.70 ms before it read them; with these, 1.18 ms, and the tab's rows 1.34 ms against the 2.05 ms of its own former loop. (Claude code Opus 5.5) -->
+		iNumTechs = gc.getNumTechInfos()
+		activeTeam = gc.getTeam(iActiveTeam)
+		weHave = [activeTeam.isHasTech(iLoopTech) for iLoopTech in range(iNumTechs)]
+		weCanResearch = [activePlayer.canResearch(iLoopTech, False) for iLoopTech in range(iNumTechs)]
+		rows = []
+		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+			currentPlayer = gc.getPlayer(iLoopPlayer)
+			iLoopTeam = currentPlayer.getTeam()
+			currentTeam = gc.getTeam(iLoopTeam)
+
+			if ( currentPlayer.isAlive() and not currentPlayer.isBarbarian() and not currentPlayer.isMinorCiv() and gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam()) and iLoopPlayer != iActiveLeader ):
+				row = {"player": iLoopPlayer, "hidden": not activePlayer.canSeeTech(iLoopPlayer), "willTalkBug": DiplomacyUtil.isWillingToTalk(currentPlayer, activePlayer), "atWar": currentTeam.isAtWar(iActiveTeam), "forcePeace": currentTeam.isForcePeace(iActiveTeam), "maxGoldTrade": None, "wants": [], "cantYou": [], "research": [], "willTrade": [], "wontTrade": [], "cantThem": [], "canGive": [], "noTechTradingHint": False}
+				# advc.036:
+				bWillTalk = currentPlayer.AI_isWillingToTalk(iActiveLeader)
+				row["willTalk"] = bWillTalk
+				if (gc.getTeam(activePlayer.getTeam()).isGoldTrading() or gc.getTeam(currentPlayer.getTeam()).isGoldTrading()) and bWillTalk:
+					row["maxGoldTrade"] = currentPlayer.AI_maxGoldTrade(iActiveLeader)
+
+				#if (gc.getTeam(activePlayer.getTeam()).isTechTrading() or gc.getTeam(currentPlayer.getTeam()).isTechTrading() ):
+				if not row["hidden"] or bRevealAll: # advc.120d
+					weCanGive = tradeableTechs(activePlayer, iLoopPlayer)
+					row["canGive"] = [iLoopTech for iLoopTech in range(iNumTechs) if weCanGive.has_key(iLoopTech)]
+					theyCanGive = tradeableTechs(currentPlayer, iActiveLeader)
+					for iLoopTech in range(iNumTechs):
+						if (weCanGive.has_key(iLoopTech) and weCanGive[iLoopTech] is None): # wants
+							row["wants"].append(iLoopTech)
+						elif currentPlayer.canResearch(iLoopTech, False):
+							if weHave[iLoopTech]:
+								row["cantYou"].append(iLoopTech)
+							else:
+								row["research"].append(iLoopTech)
+						if (theyCanGive.has_key(iLoopTech)):
+							if theyCanGive[iLoopTech] is None and bWillTalk: # will trade
+								row["willTrade"].append(iLoopTech)
+							else: # won't trade
+								row["wontTrade"].append((iLoopTech, theyCanGive[iLoopTech]))
+						else:
+							if len(rows) == 0 and bNoTechTradingOption:
+								row["noTechTradingHint"] = True
+							if (weCanResearch[iLoopTech] and currentTeam.isHasTech(iLoopTech)):
+								row["cantThem"].append(iLoopTech)
+				rows.append(row)
+		return rows
+
+	# <!-- custom: The tab's own tradeable test for collectTechDealRows: each tech giver may put on the table for iReceiver (canTradeItem), with its getTradeDenial, None for NO_DENIAL. (Claude code Opus 5.5) -->
+	def tradeableTechs(self, giver, iReceiver):
+		tradeData = TradeData()
+		tradeData.ItemType = TradeableItems.TRADE_TECHNOLOGIES
+		result = {}
+		for iLoopTech in range(gc.getNumTechInfos()):
+			tradeData.iData = iLoopTech
+			if giver.canTradeItem(iReceiver, tradeData, False):
+				eDenial = giver.getTradeDenial(iReceiver, tradeData)
+				if eDenial == DenialTypes.NO_DENIAL:
+					eDenial = None
+				result[iLoopTech] = eDenial
+		return result
+
 	def drawTechDeals(self, bInitial):
 		screen = self.getScreen()
-		activePlayer = gc.getPlayer(self.iActiveLeader)
-		iActiveTeam = activePlayer.getTeam()
-		activeTeam = gc.getTeam(iActiveTeam)
+		# <!-- custom: The active player and team locals went with the tests they served, into collectTechDealRows. (Claude code Opus 5.5) -->
 
 		self.initTechTable()
 
@@ -2224,68 +2294,47 @@ class CvForeignAdvisor:
 		self.techIconGrid.createGrid()
 
 		self.techIconGrid.clearData()
-		tradeData = TradeData()
-		tradeData.ItemType = TradeableItems.TRADE_TECHNOLOGIES
-		currentRow = 0
-
-		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+		# <!-- custom: The rows come from collectTechDealRows, which SASPilot's 'techs' reads too; the drawing below only lays them out. (Claude code Opus 5.5) -->
+		iCurrentRow = 0
+		for row in self.collectTechDealRows(self.iActiveLeader):
+			iLoopPlayer = row["player"]
 			currentPlayer = gc.getPlayer(iLoopPlayer)
-			iLoopTeam = currentPlayer.getTeam()
-			currentTeam = gc.getTeam(iLoopTeam)
+			message = ""
+			# advc.120d: Make sure that Tech tab is consistent with Espionage screen
+			if row["hidden"]:
+				message = self.TEXT_NO_TECH_TRADING
+			self.techIconGrid.appendRow(labelText(currentPlayer.getName()), labelText(message))
+			self.techIconGrid.addIcon( iCurrentRow, iTechColLeader, gc.getLeaderHeadInfo(currentPlayer.getLeaderType()).getButton(), 64, WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader )
 
-			if ( currentPlayer.isAlive() and not currentPlayer.isBarbarian() and not currentPlayer.isMinorCiv() and gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam()) and iLoopPlayer != self.iActiveLeader ):
-				message = ""
-				#if ( not gc.getTeam(activePlayer.getTeam()).isTechTrading() and not gc.getTeam(currentPlayer.getTeam()).isTechTrading() ):
-				# advc.120d: Make sure that Tech tab is consistent with Espionage screen
-				if not activePlayer.canSeeTech(iLoopPlayer):
-					message = self.TEXT_NO_TECH_TRADING
-				self.techIconGrid.appendRow(labelText(currentPlayer.getName()), labelText(message))
-				self.techIconGrid.addIcon( currentRow, iTechColLeader, gc.getLeaderHeadInfo(currentPlayer.getLeaderType()).getButton(), 64, WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader )
+			# BUG - AI status - start
+			zsStatus = ""
+			if not row["willTalkBug"]:
+				zsStatus += u"!"
 
-				# BUG - AI status - start
-				zsStatus = ""
-				if not DiplomacyUtil.isWillingToTalk(currentPlayer, activePlayer):
-					zsStatus += u"!"
+			if row["atWar"]:
+				zsStatus += self.WAR_ICON
+			elif row["forcePeace"]:
+				zsStatus += self.PEACE_ICON
 
-				if (currentTeam.isAtWar(iActiveTeam)):
-					zsStatus += self.WAR_ICON
-				elif (currentTeam.isForcePeace(iActiveTeam)):
-					zsStatus += self.PEACE_ICON
+			self.techIconGrid.setText(iCurrentRow, iTechColStatus, labelText(zsStatus))
+			# BUG - AI status - end
+			if row["maxGoldTrade"] is not None:
+				self.techIconGrid.setText(iCurrentRow, iTechColGold, labelText(str(row["maxGoldTrade"])))
 
-				self.techIconGrid.setText(currentRow, iTechColStatus, labelText(zsStatus))
-				# BUG - AI status - end
-				# advc.036:
-				bWillTalk = currentPlayer.AI_isWillingToTalk(self.iActiveLeader)
-				if (gc.getTeam(activePlayer.getTeam()).isGoldTrading() or gc.getTeam(currentPlayer.getTeam()).isGoldTrading()) and bWillTalk:
-					# <!-- custom: looks like gc.getPlayer(iLoopPlayer) could be optimized with the cached currentPlayer variable so did as such -->
-					sAmount = str(currentPlayer.AI_maxGoldTrade(self.iActiveLeader))
-					self.techIconGrid.setText(currentRow, iTechColGold, labelText(sAmount))
-
-				#if (gc.getTeam(activePlayer.getTeam()).isTechTrading() or gc.getTeam(currentPlayer.getTeam()).isTechTrading() ):
-				if activePlayer.canSeeTech(iLoopPlayer): # advc.120d
-					for iLoopTech in range(gc.getNumTechInfos()):
-						tradeData.iData = iLoopTech
-						if (activePlayer.canTradeItem(iLoopPlayer, tradeData, False) and activePlayer.getTradeDenial(iLoopPlayer, tradeData) == DenialTypes.NO_DENIAL): # wants
-							self.techIconGrid.addIcon( currentRow, iTechColWants, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
-						elif (gc.getTeam(activePlayer.getTeam()).isHasTech(iLoopTech) and currentPlayer.canResearch(iLoopTech, False)):
-							self.techIconGrid.addIcon( currentRow, iTechColCantYou, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
-						elif currentPlayer.canResearch(iLoopTech, False):
-							self.techIconGrid.addIcon( currentRow, iTechColResearch, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
-						if (currentPlayer.canTradeItem(self.iActiveLeader, tradeData, False)):
-							if currentPlayer.getTradeDenial(self.iActiveLeader, tradeData) == DenialTypes.NO_DENIAL and bWillTalk: # will trade
-								self.techIconGrid.addIcon( currentRow, iTechColWill, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
-							else: # won't trade
-								# advc.073: Changed so that WIDGET_PEDIA_JUMP_TO_TECH_TRADE works w/o BugDll
-								self.techIconGrid.addIcon( currentRow, iTechColWont, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH_TRADE, iLoopTech, iLoopPlayer )
-						else:
-							# <advc.550i> If tech trading disabled, show a hint about that only once (in row 0).
-							if currentRow == 0 and gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_TECH_TRADING):
-								message = gc.getGameOptionInfo(GameOptionTypes.GAMEOPTION_NO_TECH_TRADING).getDescription()
-								self.techIconGrid.setText(currentRow, iTechColWill, labelText(message))
-							# </advc.550i>
-							if (gc.getTeam(currentPlayer.getTeam()).isHasTech(iLoopTech) and activePlayer.canResearch(iLoopTech, False)):
-								self.techIconGrid.addIcon( currentRow, iTechColCantThem, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
-				currentRow += 1
+			for (szColumn, iColumn) in (("wants", iTechColWants), ("cantYou", iTechColCantYou), ("research", iTechColResearch), ("willTrade", iTechColWill)):
+				for iLoopTech in row[szColumn]:
+					self.techIconGrid.addIcon( iCurrentRow, iColumn, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
+			for (iLoopTech, eDenial) in row["wontTrade"]:
+				# advc.073: Changed so that WIDGET_PEDIA_JUMP_TO_TECH_TRADE works w/o BugDll
+				self.techIconGrid.addIcon( iCurrentRow, iTechColWont, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH_TRADE, iLoopTech, iLoopPlayer )
+			# <advc.550i> If tech trading disabled, show a hint about that only once (in row 0).
+			if iCurrentRow == 0 and row["noTechTradingHint"]:
+				message = gc.getGameOptionInfo(GameOptionTypes.GAMEOPTION_NO_TECH_TRADING).getDescription()
+				self.techIconGrid.setText(iCurrentRow, iTechColWill, labelText(message))
+			# </advc.550i>
+			for iLoopTech in row["cantThem"]:
+				self.techIconGrid.addIcon( iCurrentRow, iTechColCantThem, gc.getTechInfo(iLoopTech).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iLoopTech )
+			iCurrentRow += 1
 		self.techIconGrid.refresh()
 
 	def initTechTable(self):

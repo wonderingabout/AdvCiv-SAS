@@ -162,34 +162,36 @@ def _battleSlot(entry, i):
 	return None
 
 
-def _battleRow(entry, iPlayer):
+def _battleRow(entry, iPlayer, battle):
 	# <!-- custom: Slots through _battleSlot rather than a nested function, as Civ4's Python code avoids closures (AGENTS.md). (Claude code Opus 5.5) -->
-	bRetreat = SASBattleHistory.isRetreatEntry(entry)
+	# <!-- custom: Since 2026-11-29 the slots come decoded by the Battles tab's own CvMilitaryAdvisor.collectBattleEntry (battle), as this had read the raw slots itself (the collector audit); captures, plot and unit context stay SASBattleHistory's, which the tab reads too. (Claude code Opus 5.5) -->
+	bRetreat = battle["retreat"]
 	if bRetreat:
-		szOutcome = _battleSlot(entry, 1) == iPlayer and "retreated" or "theirRetreat"
+		szOutcome = battle["winner"] == iPlayer and "retreated" or "theirRetreat"
 	else:
-		szOutcome = _battleSlot(entry, 1) == iPlayer and "won" or "lost"
-	row = {"turn": _battleSlot(entry, 0), "outcome": szOutcome, "x": _battleSlot(entry, 5), "y": _battleSlot(entry, 6)}
+		szOutcome = battle["winner"] == iPlayer and "won" or "lost"
+	row = {"turn": battle["turn"], "outcome": szOutcome, "x": battle["x"], "y": battle["y"]}
 	if bRetreat:
-		row.update({"attacker": _battleSlot(entry, 1), "defender": _battleSlot(entry, 2), "attackerUnit": saspilot._typeOrNone(gc.getUnitInfo, _battleSlot(entry, 3)), "defenderUnit": saspilot._typeOrNone(gc.getUnitInfo, _battleSlot(entry, 4))})
+		row.update({"attacker": battle["attacker"], "defender": battle["defender"], "attackerUnit": saspilot._typeOrNone(gc.getUnitInfo, battle["attackerUnit"]), "defenderUnit": saspilot._typeOrNone(gc.getUnitInfo, battle["defenderUnit"])})
 	else:
-		row.update({"winner": _battleSlot(entry, 1), "loser": _battleSlot(entry, 2), "winnerUnit": saspilot._typeOrNone(gc.getUnitInfo, _battleSlot(entry, 3)), "loserUnit": saspilot._typeOrNone(gc.getUnitInfo, _battleSlot(entry, 4))})
+		row.update({"winner": battle["winner"], "loser": battle["loser"], "winnerUnit": saspilot._typeOrNone(gc.getUnitInfo, battle["winnerUnit"]), "loserUnit": saspilot._typeOrNone(gc.getUnitInfo, battle["loserUnit"])})
 	# <!-- custom: A retreat always records end strength, even when there was no matching combat callback for start/max strength.
 	# The writer zero-pads that missing block.
 	# Older lethal rows can have start/max without end strength.
 	# Report each block only when recorded, in the game's units (1430 is 14.3). See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	strength = {}
-	if _battleSlot(entry, 12):
+	if battle["defenderMax"]:
 		if not bRetreat:
-			row.update({"attacker": entry[7], "defender": entry[8]})
-		strength.update({"attackerStart": entry[9], "attackerMax": entry[10], "defenderStart": entry[11], "defenderMax": entry[12]})
-	if bRetreat or (strength and len(entry) >= 18):
-		strength.update({"attackerEnd": entry[16], "defenderEnd": entry[17]})
+			row.update({"attacker": battle["attacker"], "defender": battle["defender"]})
+		strength.update({"attackerStart": battle["attackerStart"], "attackerMax": battle["attackerMax"], "defenderStart": battle["defenderStart"], "defenderMax": battle["defenderMax"]})
+	if bRetreat or (strength and battle["endRecorded"]):
+		strength.update({"attackerEnd": battle["attackerEnd"], "defenderEnd": battle["defenderEnd"]})
 	if strength:
 		row["strengthX100"] = strength
 	if _battleSlot(entry, 15):
 		row["captured"] = {"by": _battleSlot(entry, 13), "unit": saspilot._typeOrNone(gc.getUnitInfo, _battleSlot(entry, 14)), "count": _battleSlot(entry, 15)}
-	(iTerrain, iFeature, iHillPeak, iCity) = SASBattleHistory.getPlotContext(entry)
+	# <!-- custom: The plot context as the tab shows it, through its observer check (KI#335), from the decoded battle. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	(iTerrain, iFeature, iHillPeak, iCity) = (battle["terrain"], battle["feature"], battle["hillPeakTerrain"], battle["cityContext"])
 	if iTerrain is not None and iTerrain >= 0:
 		row["terrain"] = saspilot._typeOrNone(gc.getTerrainInfo, iTerrain)
 		row["feature"] = saspilot._typeOrNone(gc.getFeatureInfo, iFeature)
@@ -219,9 +221,19 @@ def cmd_battles(args):
 	iLimit = int(args.get("limit", 50))
 	if iLimit < 0:
 		raise ValueError("limit must be nonnegative")
-	entries = [entry for entry in SASBattleHistory.getEntriesForPlayer(iPlayer) if len(entry) >= 7 and entry[0] >= iSince]
+	# <!-- custom: Entries the tab drops, with an invalid unit type, are dropped here too (collectBattleEntry gives None); the tab's advisor object is a fresh one set to the player, as for 'military'. (Claude code Opus 5.5) -->
+	import CvMilitaryAdvisor
+	import CvScreenEnums
+	view = CvMilitaryAdvisor.CvMilitaryAdvisor(CvScreenEnums.MILITARY_ADVISOR)
+	view.iActivePlayer = iPlayer
+	# <!-- custom: Counted with the tab's cheap shown test, and only the newest limit entries decoded, as the history has no cap (Codex's review).
+	# With fog on, the observer is the fog's team, which the guard above makes ours, and nothing is revealed; with fog off every plot is, as before: a first version revealed them only in Debug Mode, so fog=0 hid plots by player= (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	entries = [entry for entry in SASBattleHistory.getEntriesForPlayer(iPlayer) if len(entry) >= 7 and entry[0] >= iSince and view.isBattleEntryShown(entry)]
 	entries.reverse()
-	return {"player": iPlayer, "total": len(entries), "battles": [_battleRow(entry, iPlayer) for entry in entries[:iLimit]]}
+	iFogTeam = saspilot._fogTeam(args)
+	bReveal = iFogTeam < 0
+	rows = [_battleRow(entry, iPlayer, view.collectBattleEntry(entry, iFogTeam, bReveal)) for entry in entries[:iLimit]]
+	return {"player": iPlayer, "total": len(entries), "battles": rows}
 
 
 _HELP["military"] = "The Military Advisor's Summary, read through the tab's own collector: units in all, military and civilian; military units by domain; where all units stand as the tab splits it (ownCity, ownLand, allied, neutral, enemyLand, wild, atSea); the wounded military units by ID; every unit whose type can upgrade, as the tab counts them, with its targets, cheapest cost and canUpgradeNow (affordable and allowed where it stands this turn), and the tab's total; Great General progress and generals created; cities with walls and castles. args: player."

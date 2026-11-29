@@ -385,34 +385,41 @@ def cmd_techs(args):
 	iFogTeam = saspilot._fogTeam(args)
 	if iFogTeam >= 0 and player.getTeam() != iFogTeam:
 		raise ValueError("with fog on, 'techs' is only for the viewing team")
-	others = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and not gc.getPlayer(i).isBarbarian() and not gc.getPlayer(i).isMinorCiv() and team.isHasMet(gc.getPlayer(i).getTeam())]
-	iMet = len(others)
+	# <!-- custom: Since 2026-11-29 the Techs tab's own rows, from CvForeignAdvisor.collectTechDealRows (the collector audit): this command had copied its gates, which leaders show their techs (canSeeTech), "will trade" as no denial from a leader willing to talk, the gold a leader could pay, and under fog a held tech only when tradeable or one we could research.
+	# The rows read the DLL's trade table (_tradeTechs), the same canTradeItem and getTradeDenial per tech as the tab's Python, as the Python took 2.05 ms against 0.70 ms at turn 100 of a Huge game (1.18 ms now, the rows' extra tests included); on that save the reply matched the copy's, fog on and off; with fog off they fill hidden leaders too (bRevealAll), as this command did before. (Claude code Opus 5.5) -->
+	import CvScreensInterface
+	rows = CvScreensInterface.foreignAdvisor.collectTechDealRows(player.getID(), saspilot._tradeTechs, iFogTeam < 0)
+	iMet = len(rows)
 	if iFogTeam >= 0:
-		others = [other for other in others if player.canSeeTech(other.getID())]
+		rows = [row for row in rows if not row["hidden"]]
+	others = [gc.getPlayer(row["player"]) for row in rows]
+	byPlayer = dict([(row["player"], row) for row in rows])
+	# <!-- custom: What each leader could put on the table for us, with its denial: the tab's Will Trade and Won't Trade columns. (Claude code Opus 5.5) -->
+	theyCan = {}
+	for row in rows:
+		denials = dict([(iTech, None) for iTech in row["willTrade"]])
+		for (iTech, szDenial) in row["wontTrade"]:
+			denials[iTech] = szDenial
+		theyCan[row["player"]] = denials
 	wanted = []
 	nobodyHas = []
-	offers = dict([(other.getID(), []) for other in others])
-	# <!-- custom: One C++ table read per player and direction, rather than canTradeItem and getTradeDenial per tech and player. (Claude code Opus 5.5) -->
-	theyCan = dict([(other.getID(), saspilot._tradeTechs(other, player.getID())) for other in others])
-	weCan = dict([(other.getID(), saspilot._tradeTechs(player, other.getID())) for other in others])
 	for iTech in range(gc.getNumTechInfos()):
 		info = gc.getTechInfo(iTech)
 		if team.isHasTech(iTech):
-			for other in others:
-				if iTech in weCan[other.getID()]:
-					offers[other.getID()].append(info.getType())
 			continue
 		holders = []
 		for other in others:
 			if not gc.getTeam(other.getTeam()).isHasTech(iTech):
 				continue
-			entry = {"player": other.getID(), "name": other.getName(), "atWar": bool(team.isAtWar(other.getTeam())), "canTrade": iTech in theyCan[other.getID()]}
-			if iFogTeam >= 0 and not entry["canTrade"] and not player.canResearch(iTech, False):
+			row = byPlayer[other.getID()]
+			entry = {"player": other.getID(), "name": other.getName(), "atWar": bool(row["atWar"]), "canTrade": theyCan[other.getID()].has_key(iTech)}
+			# <!-- custom: Under fog, a tech held but not tradeable shows only where we could research it, the tab's Can't Trade (Them) column. (Claude code Opus 5.5) -->
+			if iFogTeam >= 0 and not entry["canTrade"] and iTech not in row["cantThem"]:
 				continue
 			if entry["canTrade"] and not other.isHuman():
 				entry["denial"] = theyCan[other.getID()][iTech]
 				# <!-- custom: canTradeItem says the tech may go in a deal, not that its holder would: the advisor marks "Will Trade" only with no denial and a leader willing to talk (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-				entry["willTalk"] = bool(other.AI_isWillingToTalk(player.getID()))
+				entry["willTalk"] = bool(row["willTalk"])
 			holders.append(entry)
 		if holders:
 			wanted.append({"tech": info.getType(), "cost": team.getResearchCost(iTech), "progress": team.getResearchProgress(iTech), "xmlTradeable": bool(info.isTrade()), "canResearch": bool(player.canResearch(iTech, False)), "holders": holders})
@@ -422,10 +429,12 @@ def cmd_techs(args):
 			nobodyHas.append({"tech": info.getType(), "cost": team.getResearchCost(iTech), "progress": team.getResearchProgress(iTech), "xmlTradeable": bool(info.isTrade())})
 	weCouldGive = []
 	for other in others:
-		entry = {"player": other.getID(), "name": other.getName(), "techs": offers[other.getID()]}
+		row = byPlayer[other.getID()]
+		# <!-- custom: Every tech we could put on the table, a denial of ours or not, the rows' canGive: the tab's Wants column drops those we would refuse, which an AI player= would have lost here (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		entry = {"player": other.getID(), "name": other.getName(), "techs": [gc.getTechInfo(iTech).getType() for iTech in row["canGive"]]}
 		# <!-- custom: The gold each leader could pay at once, as the Foreign Advisor's Techs tab shows it under its coin column (AI_maxGoldTrade, when either side has gold trading and the leader will talk): the user pointed to the tab at turn 140 of the turn-0 game (2026-11-14), where Zara Yaqob held 590, a buyer for a tech nobody else has. (Claude code Opus 5.5) -->
-		if not other.isHuman() and other.AI_isWillingToTalk(player.getID()) and (team.isGoldTrading() or gc.getTeam(other.getTeam()).isGoldTrading()):
-			entry["maxGoldTrade"] = other.AI_maxGoldTrade(player.getID())
+		if not other.isHuman() and row["maxGoldTrade"] is not None:
+			entry["maxGoldTrade"] = row["maxGoldTrade"]
 		weCouldGive.append(entry)
 	return {"wanted": wanted, "nobodyHas": nobodyHas, "unseenPlayers": iMet - len(others), "weCouldGive": weCouldGive}
 

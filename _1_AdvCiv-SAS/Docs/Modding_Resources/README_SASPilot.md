@@ -213,8 +213,17 @@ A survey of every screen-like command on 2026-11-29 (a subagent reading the code
     - It reads `collectSettingsPlayers` in [`CvVictoryScreen.py`](/Assets/Python/Screens/CvVictoryScreen.py) now; on the Asoka turn-100 save both gave 12 met and `3 / 15 Unknown Players`, with fog on and off.
     - With fog off and Debug Mode on, the tab names a fully random rival not met, and so does the command now; the copy had counted it as unknown.
     - Under fog it now refuses another team's player, as `victory` does, which would have shown whom that team had met (Codex's review).
+  - `techs` copied the Foreign Advisor's Techs tab's gates: which leaders show their techs (`canSeeTech`), "will trade" as no denial from a leader willing to talk, the gold a leader could pay, and under fog a held tech only when tradeable or one we could research.
+    - It reads `collectTechDealRows` in [`CvForeignAdvisor.py`](/Assets/Python/Screens/CvForeignAdvisor.py) now, which the tab draws from; on the Asoka turn-100 save its reply matched the copy's, fog on and off.
+    - The rows take a reader for what a leader could put on the table: the tab's own `canTradeItem` and `getTradeDenial` in Python by default, as the shipped DLL lacks SASPilot's trade table, and that table for `techs`, the same calls in C++.
+    - Timed on that save: `techs` took 0.70 ms as a copy and 2.29 ms on the first rows, then 1.18 ms once the rows read our side's tests once per tech; the tab's rows, 1.34 ms, are faster than its former loop, 2.05 ms.
+    - The rows carry `canGive`, every tech we could put on the table, beside the tab's Wants column, which drops those we would refuse: Codex found the first version offering an AI `player=` only the Wants.
+  - `battles` decoded the battle history's raw slots itself, without the tab's two rules: drop an entry whose unit type is invalid, and show the winner as attacker for an entry saved before roles were recorded.
+    - It reads `collectBattleEntry` in [`CvMilitaryAdvisor.py`](/Assets/Python/Screens/CvMilitaryAdvisor.py) now, beside the tab's `getBattleEntryColumns`; at turn 310 its 149 battles matched the copy's byte for byte.
+    - The tab's result codes became class constants: `initText` had set them, which a fresh advisor object never runs, the trap `finance` hit with `PROCESS_WEALTH`.
+    - Codex found the copy giving each battle's plot, terrain and city context raw, while the tab hides them where the viewer has not revealed the plot ([KI#335](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-335)); the command now passes the same check under fog, with our team as the viewer, and still reveals every plot with `fog=0`. At turn 310 every battle plot was revealed, so the reply did not change.
 - Copying a screen's or the DLL's logic, agreeing today, open:
-  - `world` (top cities' value and ranking, wonder visibility), `techs` (the Techs tab's gates), `battles` (battle-entry slots).
+  - `world` (top cities' value and ranking, wonder visibility).
   - The power ratio in `relations` and `turn`, `deals`' turns to cancel, `corporations`' maintenance, and the turns that `builds`, `hurry` and `citizens` recompute with ceil(left / rate), leaving out overflow and chop production.
 
 ## Commands
