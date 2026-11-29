@@ -138,6 +138,52 @@ WidgetUtil.setWidgetHelpFunction(WIDGET_ANNOTATIONS_TOGGLE, _annotationsToggleHe
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_BREAKDOWNS, _cityBreakdownsHelp)
 # <advc.090>
 import math
+# <!-- custom: The city screen's building list, one row per building the city has, in the list's order (advc.097: active first, free and obsolete ones last), whatever the list's filter: its count, whether active, and as the list shows each instance, happiness, health, yield changes per copy (the XML change plus the class change, as CvCity counts each active copy) and, active or not, Great People points (only with a unit for the class, KI#101) and commerce per instance.
+# Split from updateCityScreen on 2026-11-29 so SASPilot's 'city' reads the list's own figures and the Raw Yields tracker counts every building (the collector audit). See KI#1112. (Claude code Opus 5.5) -->
+def collectBuildingRows(pCity):
+	aCityBldgs = [iBuilding for iBuilding in range(gc.getNumBuildingInfos()) if pCity.getNumBuilding(iBuilding) > 0]
+	# <!-- custom: advc.097's order, moved here from updateCityScreen with the list: active buildings first, free and obsolete ones at the end, by ID within each; AdvCiv's note there weighed a chronological order instead, in a commented-out sort dropped with the move, as nothing used it. (Claude code Opus 5.5) -->
+	aCityBldgs = sorted(aCityBldgs, key=lambda iBuilding: iBuilding - 2000 * pCity.getNumActiveBuilding(iBuilding) + 1000 * pCity.getNumFreeBuilding(iBuilding))
+	pCiv = gc.getCivilizationInfo(pCity.getCivilizationType())
+	rows = []
+	for iBuilding in aCityBldgs:
+		info = gc.getBuildingInfo(iBuilding)
+		iCount = pCity.getNumBuilding(iBuilding)
+		row = {"building": iBuilding, "count": iCount, "activeCount": pCity.getNumActiveBuilding(iBuilding), "active": pCity.getNumActiveBuilding(iBuilding) > 0, "happiness": 0, "health": 0, "yields": [0] * YieldTypes.NUM_YIELD_TYPES, "greatPeopleRate": 0, "commerce": [0] * CommerceTypes.NUM_COMMERCE_TYPES}
+		if row["active"]:
+			row["happiness"] = pCity.getBuildingHappiness(iBuilding)
+			row["health"] = pCity.getBuildingHealth(iBuilding)
+			# <!-- custom: Per copy, as CvCity adds XML change plus class change for each active copy: the list had shown the class change times the count on every copy, and the tracker added that per copy, 14 for two copies of a +1 building with a +3 class change where the city gets 8 (Codex's review); only stacked copies differ. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			for iYield in range(YieldTypes.NUM_YIELD_TYPES):
+				row["yields"][iYield] = info.getYieldChange(iYield) + pCity.getBuildingYieldChange(info.getBuildingClassType(), iYield)
+		iGPClass = info.getGreatPeopleUnitClass()
+		if info.getGreatPeopleRateChange() > 0 and iGPClass >= 0 and pCiv.getCivilizationUnits(iGPClass) >= 0:
+			row["greatPeopleRate"] = info.getGreatPeopleRateChange()
+		for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
+			row["commerce"][iCommerce] = pCity.getBuildingCommerceByBuilding(iCommerce, iBuilding) / iCount
+		rows.append(row)
+	return rows
+
+
+# <!-- custom: BUG's Raw Yields tracker for a city from the city screen's own rows: buildings' yield changes, added once per active copy as CvCity counts them, and domestic or foreign trade commerce, then the tracker's own tiles, specialists, corporations and modifiers (processCity).
+# Shared by the screen and SASPilot's 'city' (2026-11-29). See KI#1112. (Claude code Opus 5.5) -->
+def fillRawYieldTracker(tracker, pCity, buildingRows, tradeRows):
+	for buildingRow in buildingRows:
+		if buildingRow["active"]:
+			for k in range(buildingRow["activeCount"]):
+				for iYield in range(YieldTypes.NUM_YIELD_TYPES):
+					if buildingRow["yields"][iYield] != 0:
+						tracker.addBuilding(iYield, buildingRow["yields"][iYield])
+	for tradeRow in tradeRows:
+		iTradeProfit = tradeRow["yields"][YieldTypes.YIELD_COMMERCE]
+		if iTradeProfit != 0:
+			if pCity.getTeam() == tradeRow["city"].getTeam():
+				tracker.addDomesticTrade(iTradeProfit)
+			else:
+				tracker.addForeignTrade(iTradeProfit)
+	tracker.processCity(pCity)
+
+
 # <!-- custom: The city screen's trade route panel, one row per route the city has, as the screen draws them: each route's number, its partner city, the route's yields by type (times 100 under BUG's fractional trade, as TradeUtil gives them) and K-Mod's trade culture times 100, shown when at least 20 and USE_KMOD_TRADE_CULTURE is on.
 # Split from updateCityScreen on 2026-11-29 so SASPilot's 'city' reads the panel's own figures (the collector audit, toward a whole city-screen collector one panel at a time): it gave commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture.
 # iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines, passed in as it redraws often. (Claude code Opus 5.5) -->
@@ -5503,45 +5549,32 @@ class CvMainInterface:
 			szName = "BonusBack" + str(i)
 			screen.show(szName)
 		iNumBuildings = 0
+		# <!-- custom: Every building's figures from collectBuildingRows, in the list's order (advc.097's sort, which moved there), which SASPilot's 'city' reads too; the filter below picks only what the list draws.
+		# The Raw Yields tracker takes the buildings and trade routes from the rows (fillRawYieldTracker), every building whatever the filter: the tracker had been filled inside this drawing loop, so with the list filtered to wonders the Buildings line of the yield breakdown left out every regular building (SAS's filter, 5384). See KI#1112. (Claude code Opus 5.5) -->
+		buildingRows = collectBuildingRows(pHeadSelectedCity)
 # BUG - Raw Yields - start
 		self.yields = RawYields.Tracker()
 # BUG - Raw Yields - end
-		# <advc.097> Sort the building list?
 		aCityBldgs = []
-		for iBuilding in range(gc.getNumBuildingInfos()):
-			if pHeadSelectedCity.getNumBuilding(iBuilding) > 0:
-				eBuildingClass = gc.getBuildingInfo(iBuilding).getBuildingClassType()
-				if self.iBuildingFilter == 1:
-					if not self.isRegularBuildingClass(eBuildingClass):
-						continue
-				elif self.iBuildingFilter == 2:
-					if not self.isNationalWonderClass(eBuildingClass):
-						continue
-				elif self.iBuildingFilter == 3:
-					if not self.isWorldWonderClass(eBuildingClass):
-						continue
-				aCityBldgs.append(iBuilding)
-		# I don't know ... This will result in a different order in every city.
-		# Something chronological based on tech reqs (but also taking special care of wonders and free buildings) should work better than the XML ordering - tbd.?
-		#
-		# aCityBldgs = sorted(aCityBldgs, key=lambda iBuilding:
-		# 		# AdvCiv returns -32768 for free buildings. Let's just treat
-		# 		# all strange year numbers as 10000, which will move them
-		# 		# to the end of the list. The or is a hack for a
-		# 		# conditional expression (properly added in Python 2.5).
-		# 		(abs(pHeadSelectedCity.getBuildingOriginalTime(iBuilding)) >= 10000 and 10000
-		# 		or pHeadSelectedCity.getBuildingOriginalTime(iBuilding))
-		# 		+ iBuilding) # id as tiebreaker
-		#
-		# Let's at least put free and obsolete buildings at the end
-		aCityBldgs = sorted(aCityBldgs, key=lambda iBuilding: iBuilding - 2000 * pHeadSelectedCity.getNumActiveBuilding(iBuilding) + 1000 * pHeadSelectedCity.getNumFreeBuilding(iBuilding))
-		# </advc.097>
+		for buildingRow in buildingRows:
+			eBuildingClass = gc.getBuildingInfo(buildingRow["building"]).getBuildingClassType()
+			if self.iBuildingFilter == 1:
+				if not self.isRegularBuildingClass(eBuildingClass):
+					continue
+			elif self.iBuildingFilter == 2:
+				if not self.isNationalWonderClass(eBuildingClass):
+					continue
+			elif self.iBuildingFilter == 3:
+				if not self.isWorldWonderClass(eBuildingClass):
+					continue
+			aCityBldgs.append(buildingRow)
 		iTotalBuildingRows = 0
-		for iBuilding in aCityBldgs:
-			iTotalBuildingRows += pHeadSelectedCity.getNumBuilding(iBuilding)
+		for buildingRow in aCityBldgs:
+			iTotalBuildingRows += buildingRow["count"]
 		screen.setTableNumRows("BuildingListTable", iTotalBuildingRows)
-		for iBuilding in aCityBldgs:
-			for k in range(pHeadSelectedCity.getNumBuilding(iBuilding)):
+		for buildingRow in aCityBldgs:
+			iBuilding = buildingRow["building"]
+			for k in range(buildingRow["count"]):
 				# <advc.097>
 				if CityScreenOpt.isBuildings_IconOnly():
 					szLeftBuffer = ""
@@ -5550,9 +5583,9 @@ class CvMainInterface:
 				# </advc.097>
 				szRightBuffer = u""
 				bFirst = True
-				if pHeadSelectedCity.getNumActiveBuilding(iBuilding) > 0:
+				if buildingRow["active"]:
 					# K-Mod. I've just swapped the order of health / happiness, to match the DLL hover-text.
-					iHappiness = pHeadSelectedCity.getBuildingHappiness(iBuilding)
+					iHappiness = buildingRow["happiness"]
 					if iHappiness != 0:
 						if not bFirst:
 							szRightBuffer = szRightBuffer + ", "
@@ -5564,7 +5597,7 @@ class CvMainInterface:
 						else:
 							szTempBuffer = u"+%d%s" %(-iHappiness, SASVisuals.Font.UNHAPPY_CHAR)
 							szRightBuffer = szRightBuffer + szTempBuffer
-					iHealth = pHeadSelectedCity.getBuildingHealth(iBuilding)
+					iHealth = buildingRow["health"]
 					if iHealth != 0:
 						if not bFirst:
 							szRightBuffer = szRightBuffer + ", "
@@ -5578,8 +5611,7 @@ class CvMainInterface:
 							szRightBuffer = szRightBuffer + szTempBuffer
 					# K-Mod end
 					for iYield in range(YieldTypes.NUM_YIELD_TYPES):
-						iChange = gc.getBuildingInfo(iBuilding).getYieldChange(iYield)
-						iChange += (pHeadSelectedCity.getNumBuilding(iBuilding) * pHeadSelectedCity.getBuildingYieldChange(gc.getBuildingInfo(iBuilding).getBuildingClassType(), iYield))
+						iChange = buildingRow["yields"][iYield]
 						if iChange == 0:
 							continue
 						if (not bFirst):
@@ -5592,7 +5624,6 @@ class CvMainInterface:
 						else:
 							szTempBuffer = u"%s%d%s" %("", iChange, SASVisuals.Yield.char(iYield))
 							szRightBuffer = szRightBuffer + szTempBuffer
-						self.yields.addBuilding(iYield, iChange) # BUG - Raw Yields
 
 				# <advc.097> Gray out names of obsolete buildings
 				else:
@@ -5601,17 +5632,15 @@ class CvMainInterface:
 				# <!-- custom: add the +1 great person icon in buildings list as it is handy to have and tedious to check every time, with the help of gemini 3 pro thanks.
 				# Update: also show GPP from buildings even if obsolete (e.g., Oracle) to fix this information being missing, since it is accounted by total it seems. See KI#101. (GPT-5.2-Codex) -->
 				# <!-- custom: Only when the city's civilization has a unit for the building's Great Person class, as the DLL adds the points only then and collectGreatPeopleBreakdown counts them (2026-11-29); a modmod giving points without such a unit would have shown them here though the city never earns them. See KI#101. (Claude code Opus 5.5) -->
-				iGPRate = gc.getBuildingInfo(iBuilding).getGreatPeopleRateChange()
-				iGPClass = gc.getBuildingInfo(iBuilding).getGreatPeopleUnitClass()
-				if iGPRate > 0 and iGPClass >= 0 and gc.getCivilizationInfo(pHeadSelectedCity.getCivilizationType()).getCivilizationUnits(iGPClass) >= 0:
+				iGPRate = buildingRow["greatPeopleRate"]
+				if iGPRate > 0:
 					if not bFirst:
 						szRightBuffer = szRightBuffer + ", "
 					else:
 						bFirst = False
 					szRightBuffer = szRightBuffer + u"+%d%s" % (iGPRate, SASVisuals.Font.GREAT_PEOPLE_CHAR)
 				for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
-					iChange = pHeadSelectedCity.getBuildingCommerceByBuilding(iCommerce, iBuilding)
-					iChange /= pHeadSelectedCity.getNumBuilding(iBuilding)
+					iChange = buildingRow["commerce"][iCommerce]
 					if iChange == 0:
 						continue
 					if not bFirst:
@@ -5644,7 +5673,8 @@ class CvMainInterface:
 			self.iMAX_TRADE_ROUTES = gc.getDefineINT("MAX_TRADE_ROUTES")
 			self.IS_USE_KMOD_TRADE_CULTURE = (gc.getDefineINT("USE_KMOD_TRADE_CULTURE") != 0)
 		# <!-- custom: The routes and their figures from collectTradeRouteRows, which SASPilot's 'city' reads too; the loop below only draws them. (Claude code Opus 5.5) -->
-		for tradeRow in collectTradeRouteRows(pHeadSelectedCity, self.iMAX_TRADE_ROUTES, self.IS_USE_KMOD_TRADE_CULTURE):
+		tradeRows = collectTradeRouteRows(pHeadSelectedCity, self.iMAX_TRADE_ROUTES, self.IS_USE_KMOD_TRADE_CULTURE)
+		for tradeRow in tradeRows:
 			i = tradeRow["route"]
 			pLoopCity = tradeRow["city"]
 			if 1:
@@ -5669,11 +5699,7 @@ class CvMainInterface:
 							szRightBuffer = szRightBuffer + szTempBuffer
 # BUG - Fractional Trade - end
 # BUG - Raw Yields - start
-						if (j == YieldTypes.YIELD_COMMERCE):
-							if pHeadSelectedCity.getTeam() == pLoopCity.getTeam():
-								self.yields.addDomesticTrade(iTradeProfit)
-							else:
-								self.yields.addForeignTrade(iTradeProfit)
+						# <!-- custom: The tracker's trade lines are added by fillRawYieldTracker from the same rows. (Claude code Opus 5.5) -->
 # K-Mod: Trade culture
 				iTradeCultureTimes100 = tradeRow["tradeCultureTimes100"]
 				# advc.125:
@@ -5808,7 +5834,7 @@ class CvMainInterface:
 		screen.show("MaintenanceAmountText")
 # BUG - Raw Yields - start
 		if bShowRawYields:
-			self.yields.processCity(pHeadSelectedCity)
+			fillRawYieldTracker(self.yields, pHeadSelectedCity, buildingRows, tradeRows)
 			self.yields.fillTable(screen, "TradeRouteTable", g_iYieldType, g_iYieldTiles)
 # BUG - Raw Yields - end
 		szBuffer = u""
