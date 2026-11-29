@@ -90,7 +90,7 @@ def cmd_civics(args):
 	return {"civics": [gc.getCivicInfo(player.getCivics(i)).getType() for i in range(gc.getNumCivicOptionInfos())], "anarchyLength": iAnarchy}
 
 
-_HELP["corporations"] = "The Policy Advisor's Corporations tab: per corporation, when it was founded (turn, or null), the unit that founds it, the resources it consumes and produces, and what each resource it consumes yields in a city, scaled to the map size as the tab shows it (yieldsPerResource and commercesPerResource, in hundredths as the tab's rows store them: 50 is +0.5); then per city of the player, whether it is the capital, the headquarters it holds, the corporations in it with whether each is active and the yields and commerces each gives that city now, and the gold the city pays for them per turn in hundredths (maintenanceX100, an estimate of the sum of the tab's per-corporation figures: the tab rounds each corporation's share down, so its sum can be lower, by up to one gold per corporation; Python cannot read them one by one). args: player."
+_HELP["corporations"] = "The Policy Advisor's Corporations tab: per corporation, when it was founded (turn, or null), the unit that founds it, the resources it consumes and produces, and what each resource it consumes yields in a city, scaled to the map size as the tab shows it (yieldsPerResource and commercesPerResource, in hundredths as the tab's rows store them: 50 is +0.5); then per city of the player, whether it is the capital, the headquarters it holds, the corporations in it with whether each is active and the yields and commerces each gives that city now and its gold maintenance per turn in hundredths as its hover shows it (maintenanceX100, 0 while inactive), and the city's total, the sum of those. args: player."
 
 
 def cmd_corporations(args):
@@ -134,6 +134,11 @@ def cmd_corporations(args):
 		corporations.append({"type": info.getType(), "foundedTurn": iFoundedTurn, "builtBy": szBuiltBy, "consumes": [gc.getBonusInfo(eBonus).getType() for eBonus in view.getCorporationConsumedBonuses(info)], "produces": saspilot._typeOrNone(gc.getBonusInfo, info.getBonusProduced()), "yieldsPerResource": yields, "commercesPerResource": commerces})
 	cities = []
 	for city in saspilot._cities(player):
+		# <!-- custom: The tab shows each corporation's gold maintenance in the city (Aachen -21), the figure CvGameTextMgr::setCorporationHelpCity computes per corporation with the city's maintenance modifier and K-Mod's inflation.
+		# This had estimated it from the city's total, which truncates once where the hover truncates per corporation (50 + 50 where the estimate gave 101, Codex's review); since 2026-11-29 each corporation's is the hover's own (CyCity.calculateShownCorporationMaintenanceTimes100), and maintenanceX100 their sum. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not hasattr(city, "calculateShownCorporationMaintenanceTimes100"):
+			raise ValueError("this DLL predates CyCity.calculateShownCorporationMaintenanceTimes100; build or install a current one")
+		iMaintenance = 0
 		inCity = []
 		for iCorp in range(gc.getNumCorporationInfos()):
 			if not city.isHasCorporation(iCorp):
@@ -148,13 +153,13 @@ def cmd_corporations(args):
 				iValue = city.getCorporationCommerceByCorporation(iCommerce, iCorp)
 				if iValue:
 					commerces[saspilot._enumName(CommerceTypes, iCommerce)] = iValue
-			inCity.append({"type": gc.getCorporationInfo(iCorp).getType(), "active": bool(city.isActiveCorporation(iCorp)), "yields": yields, "commerces": commerces})
+			# <!-- custom: Each corporation's maintenance as its hover shows it, from CvCity::calculateShownCorporationMaintenanceTimes100, which the hover calls too (2026-11-29); 0 while inactive, as the hover adds it only then. (Claude code Opus 5.5) -->
+			iCorpMaintenance = 0
+			if city.isActiveCorporation(iCorp):
+				iCorpMaintenance = city.calculateShownCorporationMaintenanceTimes100(iCorp)
+			iMaintenance += iCorpMaintenance
+			inCity.append({"type": gc.getCorporationInfo(iCorp).getType(), "active": bool(city.isActiveCorporation(iCorp)), "yields": yields, "commerces": commerces, "maintenanceX100": iCorpMaintenance})
 		headquarters = [gc.getCorporationInfo(iCorp).getType() for iCorp in range(gc.getNumCorporationInfos()) if city.isHeadquartersByType(iCorp)]
-		# <!-- custom: The tab shows each corporation's gold maintenance in the city (Aachen -21); Python has only the city's total, while the per-corporation figure is CvCity's alone, so the total is given.
-		# calculateCorporationMaintenanceTimes100 is before inflation (it divides by it), which gave Aachen 11; the tab's text (CvGameTextMgr::setCorporationHelpCity) applies the city's maintenance modifier and the K-Mod inflation rate, as here.
-		# It is an estimate of the tab's sum: the tab applies both factors to each corporation and truncates each, so with two base costs of 101 hundredths and a -50% modifier it gives 50 + 50 where this gives 101 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		iMaintenance = city.calculateCorporationMaintenanceTimes100() * (100 + city.getMaintenanceModifier()) / 100
-		iMaintenance = iMaintenance * (100 + player.calculateInflationRate()) / 100
 		cities.append({"city": city.getName(), "cityId": city.getID(), "capital": bool(city.isCapital()), "headquarters": headquarters, "corporations": inCity, "maintenanceX100": iMaintenance})
 	return {"player": player.getID(), "corporations": corporations, "cities": cities}
 

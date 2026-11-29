@@ -975,6 +975,12 @@ int CyCity::calculateCorporationMaintenanceTimes100()	const
 	return m_pCity ? m_pCity->calculateCorporationMaintenanceTimes100() : -1;
 }
 
+// <!-- custom: For SASPilot's 'corporations'; see the declaration. (Claude code Opus 5.5) -->
+int CyCity::calculateShownCorporationMaintenanceTimes100(int /*CorporationTypes*/ eCorporation) const
+{
+	return m_pCity ? m_pCity->calculateShownCorporationMaintenanceTimes100((CorporationTypes)eCorporation) : -1;
+}
+
 int CyCity::calculateCorporationMaintenance()	const
 {
 	return m_pCity ? m_pCity->calculateCorporationMaintenance() : -1;

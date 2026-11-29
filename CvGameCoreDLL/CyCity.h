@@ -210,6 +210,8 @@ public:
 	int calculateColonyMaintenanceTimes100() const;
 	int calculateColonyMaintenance() const;
 	int calculateCorporationMaintenanceTimes100() const;
+	// <!-- custom: For SASPilot's 'corporations': one corporation's maintenance as its hover shows it (CvCity::calculateShownCorporationMaintenanceTimes100). (Claude code Opus 5.5) -->
+	int calculateShownCorporationMaintenanceTimes100(int /*CorporationTypes*/ eCorporation) const;
 	int calculateCorporationMaintenance() const;
 	int getMaintenanceModifier();
 	int getWarWearinessModifier();
