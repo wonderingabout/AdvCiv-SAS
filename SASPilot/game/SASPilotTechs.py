@@ -298,7 +298,7 @@ def cmd_freetech(args):
 	return {"chosen": args["tech"]}
 
 
-_HELP["rivaltechs"] = "Met rivals' tech trees beside ours, as the tech screen shows which met civs know each tech. With one rival: the techs they know, the ones they could research next, what they have that we lack (to ask for), what we have that they lack (to offer), and races (one of their next techs that we research or queue). layout gives the tree by tech-screen column, each tech with who knows it ('us' and player IDs) and next:ID for a rival that could research it next; with several rivals (with=8,3 or with=all for every met one) the layout overlaps them all. args: with (player ID, list or all), player."
+_HELP["rivaltechs"] = "Met rivals' tech trees beside ours; under fog only the rivals whose techs we can see (canSeeTech, advc.120d), as the Foreign Advisor's Techs tab shows them, the one window that does (the tech screen shows other trees only in Debug Mode). With one rival: the techs they know, the ones they could research next, what they have that we lack (to ask for), what we have that they lack (to offer), and races (one of their next techs that we research or queue). layout gives the tree by tech-screen column, each tech with who knows it ('us' and player IDs) and next:ID for a rival that could research it next; with several rivals (with=8,3 or with=all for every met one) the layout overlaps them all. args: with (player ID, list or all), player."
 
 
 def cmd_rivaltechs(args):
@@ -308,7 +308,8 @@ def cmd_rivaltechs(args):
 	if args.get("with") is None:
 		raise ValueError("this command needs with=<player ID>, a list or all; 'players' lists them")
 	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if str(args["with"]) == "all":
+	bAll = str(args["with"]) == "all"
+	if bAll:
 		rivals = [gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and i != player.getID() and gc.getPlayer(i).getTeam() != player.getTeam() and ourTeam.isHasMet(gc.getPlayer(i).getTeam())]
 	else:
 		rivals = []
@@ -319,8 +320,16 @@ def cmd_rivaltechs(args):
 			if not ourTeam.isHasMet(rival.getTeam()):
 				raise ValueError("%s is not met; their techs are not shown to us" % rival.getName())
 			rivals.append(rival)
+	# <!-- custom: Under fog, only rivals whose techs the window shows: the Foreign Advisor's Techs tab hides a player's techs unless canSeeTech allows (advc.120d), as 'techs' already checks, while this listed every met rival's (the collector audit of 2026-11-29); the tech screen shows other trees only in Debug Mode. (Claude code Opus 5.5) -->
+	if saspilot._fogTeam(args) >= 0:
+		if bAll:
+			rivals = [rival for rival in rivals if player.canSeeTech(rival.getID())]
+		else:
+			hidden = [rival.getName() for rival in rivals if not player.canSeeTech(rival.getID())]
+			if hidden:
+				raise ValueError("%s's techs are not shown to us (the Foreign Advisor's Techs tab hides them until we can see their research, advc.120d)" % ", ".join(hidden))
 	if not rivals:
-		raise ValueError("no met rival")
+		raise ValueError("no met rival whose techs we can see")
 	# <!-- custom: CyPlayer has no queue list; isResearchingTech covers the current tech and the queue (a first version called a getResearchQueueTech that does not exist). (Claude code Opus 5.5) -->
 	queued = {}
 	for i in range(gc.getNumTechInfos()):

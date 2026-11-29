@@ -30,6 +30,7 @@ The video demos cover two stages of the playtest.
 &emsp;[Switching it on](#switching-it-on)\
 &emsp;[Changing commands while Civ4 runs](#changing-commands-while-civ4-runs)\
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
+&emsp;[Screens' own figures](#screens-own-figures)\
 [Commands](#commands)\
 &emsp;[Trade fields](#trade-fields)\
 &emsp;[City sites](#city-sites)\
@@ -183,6 +184,25 @@ The user asked on 2026-11-13 whether the bridge would be faster or more reliable
   - Correction after a C++ prototype the same day: C++ did both reading and writing the JSON in 0.32 ms against Python's 8 ms, but a bridge served from the DLL alone still waited about 200 ms, as the EXE calls the DLL only about four times a second. See [Would the DLL be faster?](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#would-the-dll-be-faster).
 - The DLL is needed for reach: what Python cannot see or do at all. Popups were the first case, so `CyGame` gained `getSASPilotPopups`, `closeSASPilotPopups` and `answerSASPilotPopup`; deals and a hook at the main menu would be next.
 - So the split is: small DLL bindings for what Python lacks, and the commands themselves in Python on top of them.
+
+### Screens' own figures
+
+A command that gives what a screen shows reads it through the screen's own code, so the two cannot drift: where a screen computes values as it draws them, that part is split into a collector the screen draws from and the command returns, such as `collectCultureBreakdown` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) for `culture`. AGENTS.md states the rule.
+
+A survey of every screen-like command on 2026-11-29 (a subagent reading the code, each finding then checked before a fix) found 14 that read the screens cleanly, such as `composition`, `timeline`, `sliders`, `odds` and `buildable`. The others are below; this list is updated as each is fixed.
+
+- Fixed the same day:
+  - `greatpeople` computed its rate, modifier and turns beside the city screen's breakdown; it reads `collectGreatPeopleBreakdown` now (KI#101).
+  - `rivaltechs` listed every met rival's techs under fog, while the Foreign Advisor's Techs tab hides them unless `canSeeTech` allows (advc.120d).
+  - `civics`' `couldWhipNow` computed a whip's population with the game speed only; it reads the DLL's `hurryPopulation` now, as the whip button does.
+- Already disagreeing with the screen, open:
+  - `military` computes the Summary itself beside `CvMilitaryAdvisor.collectSummaryData`, and counts upgrades, domains and the neutral, allied or wild ground differently.
+  - `victory` copies the Victory screen's best-team loops; its buildings and space parts pick the best team differently (the screen sums all classes and counts only teams that built Apollo), and its religion row lists another set.
+  - `relations`' attitude cells copy `AttitudeUtil.getAttitudeText` but differ on forced peace with a vassal's master and on war trades during peace.
+  - `bonustrade` copies the Foreign Advisor's resource tab; with a human partner the tab turns no denial into JOKING or NO_GAIN, which it does not.
+- Copying a screen's or the DLL's logic, agreeing today, open:
+  - `world` (top cities' value and ranking, wonder visibility), `finance` (inflated expenses), `settings` (random-pick tests), `techs` (the Techs tab's gates), `battles` (battle-entry slots).
+  - The power ratio in `relations` and `turn`, `deals`' turns to cancel, `corporations`' maintenance, and the turns that `builds`, `hurry` and `citizens` recompute with ceil(left / rate), leaving out overflow and chop production.
 
 ## Commands
 

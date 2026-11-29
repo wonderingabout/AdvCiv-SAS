@@ -50,11 +50,10 @@ def cmd_civics(args):
 					ready = []
 					(city, it) = player.firstCity(False)
 					while city:
-						iNeeded = city.getProductionNeeded() - city.getProduction()
-						iPerPop = gc.getHurryInfo(whips[0]).getProductionPerPopulation() * gc.getGameSpeedInfo(gc.getGame().getGameSpeedType()).getHurryPercent() / 100
-						if city.getOrderQueueLength() > 0 and city.maxHurryPopulation() > 0 and iPerPop > 0:
-							iPop = (iNeeded + iPerPop - 1) / iPerPop
-							if iPop <= city.maxHurryPopulation():
+						# <!-- custom: The DLL's own population cost (CvCity::hurryPopulation), as the city screen's whip and 'hurry' use it: this computed (needed + per citizen - 1) / per citizen with the game speed only, leaving out the hurry modifiers, the new-build penalty and this turn's production, so it could disagree with the whip button (the collector audit of 2026-11-29). (Claude code Opus 5.5) -->
+						if city.getOrderQueueLength() > 0 and city.maxHurryPopulation() > 0:
+							iPop = city.hurryPopulation(whips[0])
+							if iPop > 0 and iPop <= city.maxHurryPopulation():
 								ready.append({"city": city.getName(), "build": str(saspilot._orderData(city.getOrderFromQueue(0))), "population": iPop})
 						(city, it) = player.nextCity(it, False)
 					entry["couldWhipNow"] = ready
