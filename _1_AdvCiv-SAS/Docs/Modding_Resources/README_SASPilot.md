@@ -197,6 +197,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 
 - A collector must not read what the screen sets only when drawn: SASPilot calls it on a fresh advisor object, where `initText` and the like have not run. Twice on 2026-11-29 this raised an AttributeError, `PROCESS_WEALTH` for `finance` and the Battles tab's `RESULT_` codes for `battles`; look such a value up in the collector, or make a fixed one a class constant.
 - A new binding for a collector's figure goes in the class's last numbered interface file: one more in `CyCityInterface1.cpp` failed the build with C1067 ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+- A rule the screen applies while drawing, such as whether a row names its city, becomes a method the drawing and the command both call, such as `isWonderCityShown` in [`CvInfoScreen.py`](/Assets/Python/Screens/CvInfoScreen.py) or `isBattleEntryShown` in the Military Advisor.
 - Touching comment lines form one block for `source_change_provenance.py`: a custom note placed right under an inherited comment, or an inherited line moved out of such a block, makes the block look rewritten; keep the inherited block whole and put the note after it.
 
 - Fixed the same day:
@@ -238,8 +239,12 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
     - Then the resource panel: `collectCityBonusRows` gives `city` its `resources`, each with its amount and its happiness and health in the city, in the panel's order.
   - `deals`' turns to cancel and `canceldeal`'s test copied the deal's first turn plus `PEACE_TREATY_LENGTH`, without advc.034's shorter disengagement, and `builds`' cost of a refused build copied `CvPlayer::getBuildCost`; the DLL exposes `CyDeal.turnsToCancel`, `CyDeal.isCancelable` and `CyPlayer.getBuildCost` since 2026-11-29, which they read.
   - `corporations`' maintenance estimated a city's from its total, where the corporation hover truncates per corporation in C++ (50 + 50 where the estimate gave 101); `CvCity::calculateShownCorporationMaintenanceTimes100`, split from the hover, which calls it, gives each corporation's, exposed to Python. At turn 310 Augsburg's two read 665 and 265, the hover's -6 and -2, where the estimate gave 931.
-- Copying a screen's or the DLL's logic, agreeing today, open:
-  - `world` (top cities' value and ranking, wonder visibility): the Info screen keeps its wonder modes' names in its layout code and decides a city name's visibility while drawing, so its rules need more than a collector split.
+  - `world` copied the Info screen's Top 5 Cities ranking and the Wonders list's visibility rules, and had none of the wonders and projects under construction the list shows: ours, and a rival's in a city we may investigate with espionage.
+    - It reads [`CvInfoScreen.py`](/Assets/Python/Screens/CvInfoScreen.py)'s `collectTopCityRows`, `collectTopCityWonders`, `collectWonderRows` and `isWonderCityShown` now, which the tab draws from, and returns the new `beingBuilt`; at turn 310 its wonders, national wonders, projects and top cities held the same items as the copy's, and the tab drew the same 48 wonders and five cities.
+    - Under fog it refuses another team's player and reveals nothing, Debug Mode and a finished game included, as the copy did; Codex's review found the screen's reveal-all would otherwise have named cities the copy kept hidden.
+    - The Info screen had set its wonder modes' names in its layout code and found the investigate mission in `showScreen`, neither of which SASPilot's copy of the screen runs; the names are class constants now and the mission a module function, `getInvestigateCityMission`.
+    - The list first tested every building in every city for each mode, so `world` took 69 ms against the copy's 10.5 ms; finding the mode's buildings once, then testing in each city only those whose class its owner holds and the one it is building, brought it to 16.3 ms, which the tab gains too.
+      - The city's own `getNumWorldWonders` would have skipped more, 13.8 ms, but the DLL counts only real copies there, so a city holding a wonder for free would have dropped out of the list; the owner's `getBuildingClassCount` counts free copies too.
 - Kept on purpose: the power ratio in `relations` and `turn` uses the scoreboard's gate, `canSeeDemographics`, and only orients the ratio as theirs over ours in per mille, which their help states, where the scoreboard follows BUG's option.
 
 ## Commands

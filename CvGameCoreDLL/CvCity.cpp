@@ -9451,7 +9451,11 @@ void CvCity::setNumFreeBuilding(BuildingTypes eBuilding, int iNewValue)
 	int const iOldNumBuilding = getNumBuilding(eBuilding);
 	m_aiNumFreeBuilding.set(eBuilding, iNewValue);
 	if (iOldNumBuilding != getNumBuilding(eBuilding))
-		processBuilding(eBuilding, iNewValue - iOldNumBuilding);
+	// <!-- custom: Was iNewValue - iOldNumBuilding, the new free count less the old count of real and free copies, which is the change only while a city holds at most one copy: with CITY_MAX_NUM_BUILDINGS at 2, a free copy added beside a real one took the city from 1 to 2 copies but processed 1 - 1 = 0, so the player's class count and the building's effects missed it.
+	// Now the change in getNumBuilding, as setNumRealBuilding does. See KI#1115. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	{
+		processBuilding(eBuilding, getNumBuilding(eBuilding) - iOldNumBuilding);
+	}
 }
 
 

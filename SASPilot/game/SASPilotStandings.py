@@ -87,7 +87,7 @@ def _historyGraph(args, result):
 	return result
 
 
-_HELP["world"] = "What every player can know about the world, met or not, as the Info screen's Top 5 Cities / Wonders tab shows it: each world wonder built with its year (negative BC, as the tab dates it), and its owner and city only where the tab names them (our team, a player met, or a city seen; otherwise null); national and team wonders of our team and of met players in cities seen; every project built, its team named once met; the five top cities by the tab's own ranking with size, founding turn and world wonders, named with their owner only once seen, and from their wonders what a player can work out: the owner the Wonders list gives one of them (ownerFromWonders), the religions whose holy city it is (a shrine), and foundedAtStart (a capital, so each is another civilization); how many rivals are alive against how many we have met (the Victory screen's Rivals left); each founded religion's turn and world influence with its holy city and leader once seen, each corporation's headquarters once seen; and each vote source, whether its building stands, its builder once met, its religion and total votes. The rival averages in 'demographics' count unmet rivals too. args: player."
+_HELP["world"] = "What every player can know about the world, met or not, as the Info screen's Top 5 Cities / Wonders tab shows it: each world wonder built with its year (negative BC, as the tab dates it), and its owner and city only where the tab names them (our team, a player met, or a city seen; otherwise null); national and team wonders of our team and of met players in cities seen; every project built, its team named once met; the wonders and projects under construction the tab lists (beingBuilt: ours, and a rival's in a city we may investigate with espionage), each with its kind (world, national or project); the five top cities by the tab's own ranking with size, founding turn and world wonders, named with their owner only once seen, and from their wonders what a player can work out: the owner the Wonders list gives one of them (ownerFromWonders), the religions whose holy city it is (a shrine), and foundedAtStart (a capital, so each is another civilization); how many rivals are alive against how many we have met (the Victory screen's Rivals left); each founded religion's turn and world influence with its holy city and leader once seen, each corporation's headquarters once seen; and each vote source, whether its building stands, its builder once met, its religion and total votes. The rival averages in 'demographics' count unmet rivals too. args: player."
 
 
 def cmd_world(args):
@@ -97,54 +97,57 @@ def cmd_world(args):
 	player = saspilot._player(args)
 	team = gc.getTeam(player.getTeam())
 	iTeam = player.getTeam()
+	# <!-- custom: Read through the Info screen's own collectors since 2026-11-29 (collectWonderRows, collectTopCityRows, collectTopCityWonders, isWonderCityShown), on a copy of the screen set to the player as 'demographics' does: this command had copied the tab's rules and left out the wonders under construction the tab lists (ours, and a rival's in a city we may investigate). See KI#1113. (Claude code Opus 5.5) -->
+	import copy
+	# <!-- custom: Under fog only our own team, and nothing revealed: another team's perspective would show what it builds, and a finished game's reveal-all would name cities the copy kept hidden (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "world")
+	view = copy.copy(CvScreensInterface.infoScreen)
+	view.setPerspective(player.getID())
+	bFogOff = saspilot._fogTeam(args) < 0
+	view.bRevealAll = view.bRevealAll and bFogOff
+	view.bRevealDebug = view.bRevealDebug and bFogOff
+	beingBuilt = []
+	lists = {}
+	for (szKind, szMode, getInfo) in (("world", view.szWDM_WorldWonder, gc.getBuildingInfo), ("national", view.szWDM_NatnlWonder, gc.getBuildingInfo), ("project", view.szWDM_Project, gc.getProjectInfo)):
+		(aBeing, aBuilt) = view.collectWonderRows(szMode)
+		lists[szKind] = aBuilt
+		for (iType, szCiv, pCity, iOwner) in aBeing:
+			szCity = None
+			if view.isWonderCityShown(pCity):
+				szCity = pCity.getName()
+			beingBuilt.append({"kind": szKind, "type": getInfo(iType).getType(), "owner": gc.getPlayer(iOwner).getName(), "ownerId": iOwner, "city": szCity})
 	wonders = []
-	nationalWonders = []
-	ranked = []
-	# <!-- custom: The wonder buildings are found once, not per city: the first version tested every building's XML for every city, and at turn 120 of the SAS48 islands save (48 players) world took 52 ms in game, and 4 ms after this change, with the same reply. (Claude code Opus 5.5) -->
-	worldWonderIds = []
-	nationalWonderIds = []
-	for iBuilding in range(gc.getNumBuildingInfos()):
-		info = gc.getBuildingInfo(iBuilding)
-		buildingClass = gc.getBuildingClassInfo(info.getBuildingClassType())
-		if buildingClass.getMaxGlobalInstances() > -1:
-			worldWonderIds.append((iBuilding, info.getType()))
-		# <!-- custom: The tab's National Wonders mode (the user's follow-up): national and team wonders of our team, and of a met player only in a city we have seen, so these are not public like world wonders. (Claude code Opus 5.5) -->
-		elif (buildingClass.getMaxPlayerInstances() > -1 or buildingClass.getMaxTeamInstances() > -1) and not info.isCapital():
-			nationalWonderIds.append((iBuilding, info.getType()))
-	for iOwner in range(gc.getMAX_PLAYERS()):
-		owner = gc.getPlayer(iOwner)
-		if not owner.isAlive():
-			continue
-		bKnown = owner.getTeam() == iTeam or team.isHasMet(owner.getTeam())
-		for city in saspilot._cities(owner):
-			bSeen = city.isRevealed(iTeam, False)
-			cityWonders = []
-			if owner.getTeam() == iTeam or (bKnown and bSeen):
-				for iBuilding, szType in nationalWonderIds:
-					if city.getNumBuilding(iBuilding) > 0:
-						nationalWonders.append({"wonder": szType, "year": city.getBuildingOriginalTime(iBuilding), "owner": owner.getName(), "city": city.getName()})
-			for iBuilding, szType in worldWonderIds:
-				if city.getNumBuilding(iBuilding) > 0:
-					cityWonders.append(szType)
-					entry = {"wonder": szType, "year": city.getBuildingOriginalTime(iBuilding), "owner": None, "city": None}
-					# <!-- custom: As the tab's list does (advc.001d): the owner is named for our team, a player met or a city seen, as its borders' colour tells whose it is; the city only once seen. (Claude code Opus 5.5) -->
-					if bKnown or bSeen:
-						entry["owner"] = owner.getName()
-						entry["ownerId"] = iOwner
-					if bSeen:
-						entry["city"] = city.getName()
-					wonders.append(entry)
-			if not owner.isBarbarian():
-				# <!-- custom: The tab's ranking, CvInfoScreen.calculateTopCities: (culture / 5 + food + production + gold rates) times population.
-				# Its getFoodRate and the others are PyHelpers' PyCity wrappers over getYieldRate, which CyCity lacks: the first run failed on getFoodRate. (Claude code Opus 5.5) -->
-				iValue = (city.getCulture(iOwner) / 5 + city.getYieldRate(YieldTypes.YIELD_FOOD) + city.getYieldRate(YieldTypes.YIELD_PRODUCTION) + city.getYieldRate(YieldTypes.YIELD_COMMERCE)) * city.getPopulation()
-				row = {"population": city.getPopulation(), "founded": city.getGameTurnFounded(), "wonders": cityWonders, "name": None, "owner": None}
-				if bSeen:
-					row["name"] = city.getName()
-					row["owner"] = owner.getName()
-				ranked.append((iValue, row))
+	for (iYear, iType, bKnown, szCiv, pCity, iOwner) in lists["world"]:
+		# <!-- custom: As the tab's list does (advc.001d): the owner is named for our team, a player met or a city seen, as its borders' colour tells whose it is; the city only once seen. (Claude code Opus 5.5) -->
+		entry = {"wonder": gc.getBuildingInfo(iType).getType(), "year": iYear, "owner": None, "city": None}
+		if bKnown:
+			entry["owner"] = gc.getPlayer(iOwner).getName()
+			entry["ownerId"] = iOwner
+		if view.isWonderCityShown(pCity):
+			entry["city"] = pCity.getName()
+		wonders.append(entry)
 	wonders.sort(lambda a, b: cmp(a["year"], b["year"]))
-	ranked.sort(lambda a, b: cmp(b[0], a[0]))
+	# <!-- custom: The tab's National Wonders mode (the user's follow-up): national and team wonders of our team, and of a met player only in a city we have seen, so these are not public like world wonders. (Claude code Opus 5.5) -->
+	nationalWonders = []
+	for (iYear, iType, bKnown, szCiv, pCity, iOwner) in lists["national"]:
+		szCity = None
+		if view.isWonderCityShown(pCity):
+			szCity = pCity.getName()
+		nationalWonders.append({"wonder": gc.getBuildingInfo(iType).getType(), "year": iYear, "owner": gc.getPlayer(iOwner).getName(), "city": szCity})
+	# <!-- custom: The tab's Projects mode: every project any team has built is listed, its team named only for ours or a met one, and without a date, as the tab shows them; so a mod-mod's early project shows up even from players not met. (Claude code Opus 5.5) -->
+	projects = []
+	for (iYear, iType, bKnown, szCiv, pCity, iOwner) in lists["project"]:
+		builder = None
+		if bKnown:
+			builder = gc.getTeam(gc.getPlayer(iOwner).getTeam()).getName()
+		projects.append({"project": gc.getProjectInfo(iType).getType(), "builder": builder})
+	topCities = []
+	for (pCity, iValue, bNamed) in view.collectTopCityRows():
+		row = {"population": pCity.getPopulation(), "founded": pCity.getGameTurnFounded(), "wonders": [gc.getBuildingInfo(i).getType() for i in view.collectTopCityWonders(pCity)], "name": None, "owner": None}
+		if bNamed:
+			row["name"] = pCity.getName()
+			row["owner"] = gc.getPlayer(pCity.getOwner()).getName()
+		topCities.append(row)
 	# <!-- custom: The user hoped a top city's name would tell an unmet rival's civilization; it does not: unseen cities show "UNKNOWN", and AdvCiv (advc.001d) even dropped BtS's naming of a met player's unseen city.
 	# Its wonder icons still tell what a player can work out from the two public lists: a wonder the Wonders tab gives an owner names the top city's owner (at turn 120 of the SAS48 islands save, the Natya Shastra made the third an unseen Maya city); a shrine marks a religion's holy city; a city founded on the start turn is a capital, so each is another civilization. (Claude code Opus 5.5) -->
 	# <!-- custom: By player ID, not name: in the same save the Settings tab listed a second, unmet Pacal II of Maya beside the met one, as random setups can repeat a leader or civilization. (Claude code Opus 5.5) -->
@@ -153,7 +156,7 @@ def cmd_world(args):
 		if entry["owner"] is not None:
 			wonderOwners[entry["wonder"]] = entry["ownerId"]
 	iStartTurn = gc.getGame().getStartTurn()
-	for (iValue, row) in ranked[:5]:
+	for row in topCities:
 		row["foundedAtStart"] = row["founded"] == iStartTurn
 		row["holyCityOf"] = []
 		inferred = []
@@ -171,18 +174,6 @@ def cmd_world(args):
 			row["ownerFromWonders"] = {"id": inferred[0], "name": gc.getPlayer(inferred[0]).getName()}
 	rivals =[gc.getPlayer(i) for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and not gc.getPlayer(i).isMinorCiv() and gc.getPlayer(i).getTeam() != iTeam]
 	game = gc.getGame()
-	# <!-- custom: The tab's Projects mode: every project any team has built is listed, its team named only for ours or a met one, and without a date, as the tab shows them; so a mod-mod's early project shows up even from players not met. (Claude code Opus 5.5) -->
-	projects = []
-	for iLoopTeam in range(gc.getMAX_TEAMS()):
-		loopTeam = gc.getTeam(iLoopTeam)
-		if not loopTeam.isAlive() or loopTeam.isBarbarian():
-			continue
-		for iProject in range(gc.getNumProjectInfos()):
-			for i in range(loopTeam.getProjectCount(iProject)):
-				builder = None
-				if iLoopTeam == iTeam or team.isHasMet(iLoopTeam):
-					builder = loopTeam.getName()
-				projects.append({"project": gc.getProjectInfo(iProject).getType(), "builder": builder})
 	# <!-- custom: The Policy Advisor's Religions and Corporations tabs, the user's next pointer at the same turn: every founded religion's date and world influence, which count unmet civs, but its holy city and leader only once the city is seen, as CvPolicyAdvisorScreen tests (advc.001d); likewise a corporation's headquarters. (Claude code Opus 5.5) -->
 	religions = []
 	for iReligion in range(gc.getNumReligionInfos()):
@@ -272,7 +263,7 @@ def cmd_world(args):
 				resolutions.append(entry)
 			row["resolutions"] = resolutions
 		voteSources.append(row)
-	return {"wonders": wonders, "topCities": [row for (iValue, row) in ranked[:5]], "rivalsAlive": len(rivals), "rivalsMet": len([p for p in rivals if team.isHasMet(p.getTeam())]), "religions": religions, "corporations": corporations, "voteSources": voteSources, "nationalWonders": nationalWonders, "projects": projects}
+	return {"wonders": wonders, "beingBuilt": beingBuilt, "topCities": topCities, "rivalsAlive": len(rivals), "rivalsMet": len([p for p in rivals if team.isHasMet(p.getTeam())]), "religions": religions, "corporations": corporations, "voteSources": voteSources, "nationalWonders": nationalWonders, "projects": projects}
 
 
 _HELP["timeline"] = "The Info screen's Timeline tab as entries, newest first: the same filter, so only what the player may know: events of met players in plots revealed to us (era changes, first discoveries, Great People born, cities founded where we saw the owner, wars, wonders), plus the public announcements every player gets, religion and corporation foundings and world wonders, in their faraway-land form where the tab words them so. Each entry has its turn, date, text, kind (MAJOR_EVENT or CITY_FOUNDED), its player once met (else null) and public (a public announcement). since=<turn> keeps later turns, find=<text> entries whose text holds it (any case), public=1 only public announcements; limit (default 40) caps the list, 'total' counts every match. args: since, find, public, limit, player."
