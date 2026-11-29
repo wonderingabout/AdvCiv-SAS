@@ -716,7 +716,7 @@ _TAB_COMMANDS = {
 	"victory/SETTINGS": ("settings", None),
 	"victory/RESOLUTIONS": ("world", "voteSources resolutions"),
 	"victory/MEMBERS": ("world", "voteSources members"),
-	"victory/RISE_FALL_SCORE": (None, "Rise and Fall games only"),
+	"victory/RISE_FALL_SCORE": (None, "Rise and Fall games only, which SAS does not currently support (the root README's Not supported in AdvCiv-SAS)"),
 }
 
 

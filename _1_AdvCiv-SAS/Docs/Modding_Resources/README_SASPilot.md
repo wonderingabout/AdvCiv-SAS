@@ -1257,6 +1257,8 @@ Speed, the C++ versus Python question and the client's own cost are in [SASPilot
 - A save made while popups were held writes them into the player's popup queue. Loading it with SASPilot on held them again; loading it with SASPilot off, where they should show in the window, was not tried.
 - A request made during a long AI turn or a load waits until the game updates again; raise `--timeout` rather than repeat it.
 - `info` and `describe` skip getters that need arguments, such as yields per type; read those with `py`.
+- Rise and Fall games, which SAS does not currently support (the root README's [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas)): the Victory screen's Rise and Fall score tab has no command, though it reads as text through `uiopen` and `uiread`.
+- Two other screens have no command: the World Advisor's Changes tab, the Advanced Start and WorldBuilder changes, empty in an ordinary game; and the Hall of Fame, which holds earlier games rather than the current one. Both read as text the same way.
 
 ## Where to take it
 
