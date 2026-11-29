@@ -9,6 +9,8 @@ from CvPythonExtensions import *
 # <!-- custom: SASCurrentDefines reads PEACE_TREATY_LENGTH for a deal's turns to cancellation; time stamps a pending contact. (Claude code Opus 5.5) -->
 import SASCurrentDefines
 import time
+# <!-- custom: CvScreensInterface reaches the Foreign Advisor, whose collectResourceDealRows 'bonustrade' reads. (Claude code Opus 5.5) -->
+import CvScreensInterface
 
 gc = CyGlobalContext()
 
@@ -29,51 +31,37 @@ def _otherAiId(player, value):
 	return iOther
 
 
-_HELP["bonustrade"] = "The Foreign Advisor's Bonuses tab: our resources with how many we have (spare when more than one) and who would import each; and per leader met, whether our trade networks connect, the most gold per turn they would pay (when gold trading is open and they will talk), and which resources they would import from us, will export, won't export, and which we do not need. A resource sale or swap starts here; 'price' then asks the deal's price. args: player."
+_HELP["bonustrade"] = "The Foreign Advisor's Bonuses tab: our resources with how many we have (spare when more than one) and who would import each; and per leader met, whether our trade networks connect, the most gold per turn they would pay (when gold trading is open and they will talk), and which resources they would import from us, will export, won't export, and which we do not need (a human leader, who never refuses, is sorted as the tab sorts one); and the running deals' resources they are importing from us and exporting to us, and the net gold per turn they pay us. A resource sale or swap starts here; 'price' then asks the deal's price. args: player."
 
 
 def cmd_bonustrade(args):
 	# <!-- custom: The user advised at turn 111 of the turn-0 game (2026-11-14) trading spare resources actively, for gold or what we lack, and pointed to the Foreign Advisor's Bonuses tab and its hover over our resources ("Will import: Augustus (4)" in 1.514_foreign_advisor (2).JPG).
 	# The agent had asked four leaders one by one with 'price' and learned only that nobody wanted a Pig.
-	# This follows CvForeignAdvisor.drawResourceDeals (advc.036, advc.073) for an AI-facing player: the same tests, so what it lists is what the tab shows. (Claude code Opus 5.5) -->
+	# Reads CvForeignAdvisor.collectResourceDealRows (advc.036, advc.073), which the tab draws from: before (2026-11-29) this command copied the tab's tests but not its rule for a human partner, who never denies, so it listed as exports what the tab files under "no need" or "won't export". (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._playerId(args))
 	saspilot._requireOwnTeamUnderFog(args, player, "the resource trade table")
-	team = gc.getTeam(player.getTeam())
-	tradeData = TradeData()
-	tradeData.ItemType = TradeableItems.TRADE_RESOURCES
+	data = CvScreensInterface.foreignAdvisor.collectResourceDealRows(player.getID())
+	# <!-- custom: In the tab's order: its surplus row first, which also needs a met partner able to take the resource, then the rest; 'spare' is the count alone, more than one, as the help says (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	ours = []
-	for iBonus in range(gc.getNumBonusInfos()):
+	for iBonus in [entry[0] for entry in data["surplus"]] + data["nonSurplus"]:
 		iCount = player.getNumTradeableBonuses(iBonus)
-		if iCount > 0:
-			ours.append({"bonus": gc.getBonusInfo(iBonus).getType(), "have": iCount, "importers": []})
+		ours.append({"bonus": gc.getBonusInfo(iBonus).getType(), "have": iCount, "spare": iCount > 1, "importers": []})
 	byBonus = dict([(entry["bonus"], entry) for entry in ours])
 	leaders = []
-	for iOther in range(gc.getMAX_PLAYERS()):
-		other = gc.getPlayer(iOther)
-		if iOther == player.getID() or not other.isAlive() or other.isBarbarian() or other.isMinorCiv() or not team.isHasMet(other.getTeam()):
-			continue
-		bWillTalk = bool(other.AI_isWillingToTalk(player.getID()))
-		row = {"player": iOther, "name": other.getName(), "connected": bool(player.canTradeNetworkWith(iOther)), "willTalk": bWillTalk, "willImport": [], "willExport": [], "wontExport": [], "weDontNeed": []}
-		if (team.isGoldTrading() or gc.getTeam(other.getTeam()).isGoldTrading()) and bWillTalk:
-			row["maxGoldPerTurn"] = other.AI_maxGoldPerTurnTrade(player.getID())
-		for iBonus in range(gc.getNumBonusInfos()):
-			tradeData.iData = iBonus
+	for row in data["rows"]:
+		iOther = row["player"]
+		bWillTalk = bool(row["willTalk"])
+		# <!-- custom: Named as the tab's headers, from the leader's side like willImport: 'importing' is what they take from us in running deals (Frederick's Rice, for which he pays us 16 a turn at turn 310), 'exporting' what they give us, and paysUsPerTurn the net gold per turn, negative when we pay. (Claude code Opus 5.5) -->
+		entry = {"player": iOther, "name": gc.getPlayer(iOther).getName(), "connected": bool(row["connected"]), "willTalk": bWillTalk, "willImport": [], "willExport": [gc.getBonusInfo(i).getType() for i in row["willExport"]], "wontExport": [gc.getBonusInfo(i).getType() for i in row["wontExport"]], "weDontNeed": [gc.getBonusInfo(i).getType() for i in row["noNeed"]], "importing": [gc.getBonusInfo(i).getType() for (i, iDeal) in row["activeExport"]], "exporting": [gc.getBonusInfo(i).getType() for (i, iDeal) in row["activeImport"]], "paysUsPerTurn": row["goldPerTurn"]}
+		if row["maxGoldPerTurn"] is not None:
+			entry["maxGoldPerTurn"] = row["maxGoldPerTurn"]
+		for iBonus in row["willImport"]:
 			szBonus = gc.getBonusInfo(iBonus).getType()
-			# <!-- custom: Would import: we can put it on the table, and it passes the AI's own test of a deal it would take (the tab's "surplus" test with bTestDenial). (Claude code Opus 5.5) -->
-			if player.canTradeItem(iOther, tradeData, False) and player.canTradeItem(iOther, tradeData, not other.isHuman()):
-				row["willImport"].append(szBonus)
-				# <!-- custom: As the hover lists them: only leaders willing to talk, and with their overall gold-per-turn cap, labelled as such, not a price for this resource, which comes from CvPlayerAI::AI_goldForBonus and is not exposed to Python (Codex's review, round 36). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-				if byBonus.has_key(szBonus) and bWillTalk:
-					byBonus[szBonus]["importers"].append({"player": iOther, "name": other.getName(), "leaderMaxGoldPerTurn": row.get("maxGoldPerTurn")})
-			if other.canTradeItem(player.getID(), tradeData, False):
-				iDenial = other.getTradeDenial(player.getID(), tradeData)
-				if iDenial == DenialTypes.DENIAL_JOKING:
-					row["weDontNeed"].append(szBonus)
-				elif iDenial == DenialTypes.NO_DENIAL and bWillTalk:
-					row["willExport"].append(szBonus)
-				else:
-					row["wontExport"].append(szBonus)
-		leaders.append(row)
+			entry["willImport"].append(szBonus)
+			# <!-- custom: As the hover lists them: only leaders willing to talk, and with their overall gold-per-turn cap, labelled as such, not a price for this resource, which comes from CvPlayerAI::AI_goldForBonus and is not exposed to Python (Codex's review, round 36). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+			if byBonus.has_key(szBonus) and bWillTalk:
+				byBonus[szBonus]["importers"].append({"player": iOther, "name": entry["name"], "leaderMaxGoldPerTurn": entry.get("maxGoldPerTurn")})
+		leaders.append(entry)
 	return {"ours": ours, "leaders": leaders}
 
 

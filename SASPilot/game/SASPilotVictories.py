@@ -19,141 +19,126 @@ saspilot = None
 _HELP = {}
 
 
-def _victoryValue(loopTeam, szKind, iArg):
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "score":
-		return gc.getGame().getTeamScore(loopTeam.getID())
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "population":
-		return loopTeam.getTotalPopulation()
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "land":
-		return loopTeam.getTotalLand()
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "project":
-		return loopTeam.getProjectCount(iArg)
-	return loopTeam.getBuildingClassCount(iArg)
-
-
-def _victoryBestMet(iTeam, szKind, iArg=-1):
-	# <!-- custom: The tab's 'best' column: the met team, not ours, with the highest value; None when no met team has any.
-	# A value kind rather than a lambda, as AGENTS.md avoids closures in Civ4 Python. (Claude code Opus 5.5) -->
-	team = gc.getTeam(iTeam)
-	iBest = -1
-	best = 0
-	for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-		loopTeam = gc.getTeam(iLoopTeam)
-		if iLoopTeam != iTeam and loopTeam.isAlive() and not loopTeam.isMinorCiv() and not loopTeam.isBarbarian() and team.isHasMet(iLoopTeam):
-			value = _victoryValue(loopTeam, szKind, iArg)
-			if value > best:
-				best = value
-				iBest = iLoopTeam
-	if iBest == -1:
+def _teamRef(iTeam, value=None):
+	# <!-- custom: A team the tab names, or None where it names none; value is the figure beside it. (Claude code Opus 5.5) -->
+	if iTeam < 0:
 		return None
-	return {"team": gc.getTeam(iBest).getName(), "teamId": iBest, "value": best}
+	ref = {"team": gc.getTeam(iTeam).getName(), "teamId": iTeam}
+	if value is not None:
+		ref["value"] = value
+	return ref
 
 
-def _victoryCultureCities(screenObject, iTeam, victory):
-	return [{"city": c[1].getName(), "culture": c[0], "turnsLeft": c[2]} for c in screenObject.getListCultureCities(iTeam, victory)]
+# <!-- custom: Takes the collector's city list, where it took the screen and a team to list them itself. (Claude code Opus 5.5) -->
+def _victoryCultureCities(cities):
+	return [{"city": c[1].getName(), "culture": c[0], "turnsLeft": c[2]} for c in cities]
 
 
-_HELP["victory"] = "The Victory screen's Victories tab, per victory still valid: Time (turns left, our score and the best met team's), Conquest (rivals left, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the best met team's seen cities), Space Race (each part needed, ours and the best met team's, and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched). The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources are in 'world'. args: player."
+_HELP["victory"] = "The Victory screen's Victories tab, per victory it shows, from the tab's own figures (CvVictoryScreen.collectVictoryRows): Time and Score (turns left, target, our score and the best met team's), Conquest (rivals left, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the met team whose seen cities come closest), Space Race (one best team over all parts, among the met teams with the Apollo Program, as the tab picks it; each part needed, ours, ours in production, the best team's, and whether each side has the part's tech, the best team's only when its techs can be seen; and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched), Diplomatic (who built each vote source's building, or unknown when unmet), and a religion or total-culture victory where a mod-mod has one. The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources' members are in 'world'. args: player."
 
 
 def cmd_victory(args):
 	# <!-- custom: The user's follow-up after the Settings tab (2026-11-15).
-	# Follows CvVictoryScreen.showVictoryConditionScreen; the culture rows reuse its getListCultureCities, which lists only cities the active team has seen (advc.001d). (Claude code Opus 5.5) -->
+	# Reads CvVictoryScreen.collectVictoryRows, which the tab draws from: before (2026-11-29) this command had its own copy of the tab's rules, which picked the best met team per spaceship part and per building, so at turn 310 of a space-race save it named Cyrus for Life Support while the tab named Suleiman, the one team it picks over all parts.
+	# The culture rows list only cities the viewed team has seen (advc.001d).
+	# Under fog, player= must be our own team, and Debug Mode's reveal-all applies only with fog off, else the tab's Debug Mode tests named unmet rivals and their unseen cities (Codex's review).
+	# Beyond what the tab draws, it gives our own part counts and production even where BUG's Apollo rows leave them blank, as they are our own; the best team's tech is what we see of its techs (TechUtil.getVisibleKnownTechs), the tab's own test for its orange count. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	player = saspilot._player(args)
+	saspilot._requireOwnTeamUnderFog(args, player, "the victory conditions")
 	iTeam = player.getTeam()
-	team = gc.getTeam(iTeam)
 	g = gc.getGame()
-	import GameUtil
-	screenObject = CvScreensInterface.victoryScreen
-	iTotalPop = g.getTotalPopulation()
-	iLandPlots = gc.getMap().getLandPlots()
-	iRivals = 0
-	iMet = 0
-	iVassals = 0
-	for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-		loopTeam = gc.getTeam(iLoopTeam)
-		if iLoopTeam != iTeam and loopTeam.isAlive() and not loopTeam.isMinorCiv() and not loopTeam.isBarbarian():
-			iRivals += 1
-			if team.isHasMet(iLoopTeam):
-				iMet += 1
-			if loopTeam.isVassal(iTeam):
-				iVassals += 1
+	data = CvScreensInterface.victoryScreen.collectVictoryRows(player.getID(), saspilot._revealDebug(args))
+	iTotalPop = data["totalPop"]
+	iLandPlots = data["totalLand"]
 	# <!-- custom: Our share of world population and land is our total over the world's, which counts unmet players: so the world totals, and the population everyone but us holds, are public even before contact. (Claude code Opus 5.5) -->
-	world = {"population": iTotalPop, "landPlots": iLandPlots, "ourPopulation": team.getTotalPopulation(), "populationNotOurs": iTotalPop - team.getTotalPopulation(), "ourLand": team.getTotalLand()}
+	world = {"population": iTotalPop, "landPlots": iLandPlots, "ourPopulation": data["ourPop"], "populationNotOurs": iTotalPop - data["ourPop"], "ourLand": data["ourLand"]}
 	victories = []
 	for iVictory in range(gc.getNumVictoryInfos()):
-		if not g.isVictoryValid(iVictory):
+		if iVictory not in data["victories"]:
 			continue
 		victory = gc.getVictoryInfo(iVictory)
+		vData = data["victories"][iVictory]
 		row = {"victory": victory.getType()}
-		if victory.isEndScore() or victory.isTargetScore():
-			row["score"] = g.getTeamScore(iTeam)
-			row["bestMetScore"] = _victoryBestMet(iTeam, "score")
-			if victory.isEndScore() and g.getMaxTurns() > g.getElapsedGameTurns():
-				row["turnsLeft"] = g.getMaxTurns() - g.getElapsedGameTurns()
-			if victory.isTargetScore() and g.getTargetScore() != 0:
-				row["targetScore"] = g.getTargetScore()
+		# <!-- custom: The tab's rows, in its order; a victory with none, such as Score without a target score, is left out as the tab leaves it out. (Claude code Opus 5.5) -->
+		if "turnsLeft" in vData:
+			row["turnsLeft"] = vData["turnsLeft"]
+		if (victory.isTargetScore() and vData["targetScore"] != 0) or victory.isEndScore():
+			row["score"] = data["ourScore"]
+			row["bestMetScore"] = _teamRef(data["bestScoreTeam"], data["bestScore"])
+			if victory.isTargetScore() and vData["targetScore"] != 0:
+				row["targetScore"] = vData["targetScore"]
 		if victory.isConquest():
-			row["rivalsLeft"] = iRivals
-			row["rivalsMet"] = iMet
-			row["ourVassals"] = iVassals
-		if g.getAdjustedPopulationPercent(iVictory) > 0:
-			bestPop = _victoryBestMet(iTeam, "population")
+			row["rivalsLeft"] = data["rivals"]
+			row["rivalsMet"] = data["known"]
+			row["ourVassals"] = data["vassaled"]
+		if vData["popPercentNeeded"] > 0:
+			bestPop = _teamRef(data["bestPopTeam"], data["bestPop"])
 			if bestPop is not None:
-				bestPop["percent"] = bestPop["value"] * 100.0 / max(1, iTotalPop)
-			row["populationPercentNeeded"] = g.getAdjustedPopulationPercent(iVictory)
-			row["ourPopulationPercent"] = team.getTotalPopulation() * 100.0 / max(1, iTotalPop)
+				bestPop["percent"] = data["bestPop"] * 100.0 / iTotalPop
+			row["populationPercentNeeded"] = vData["popPercentNeeded"]
+			row["ourPopulationPercent"] = data["popPercent"]
 			row["bestMetPopulation"] = bestPop
-		if g.getAdjustedLandPercent(iVictory) > 0:
-			bestLand = _victoryBestMet(iTeam, "land")
+		if vData["landPercentNeeded"] > 0:
+			bestLand = _teamRef(data["bestLandTeam"], data["bestLand"])
 			if bestLand is not None:
-				bestLand["percent"] = bestLand["value"] * 100.0 / max(1, iLandPlots)
-			row["landPercentNeeded"] = g.getAdjustedLandPercent(iVictory)
-			row["ourLandPercent"] = team.getTotalLand() * 100.0 / max(1, iLandPlots)
+				bestLand["percent"] = data["bestLand"] * 100.0 / iLandPlots
+			row["landPercentNeeded"] = vData["landPercentNeeded"]
+			row["ourLandPercent"] = data["landPercent"]
 			row["bestMetLand"] = bestLand
 		if victory.getReligionPercent() > 0:
 			row["religionPercentNeeded"] = victory.getReligionPercent()
-			row["religions"] = [{"religion": gc.getReligionInfo(i).getType(), "percent": g.calculateReligionPercent(i), "ourHolyCity": bool(team.hasHolyCity(i))} for i in range(gc.getNumReligionInfos()) if g.getReligionGameTurnFounded(i) >= 0]
-		if victory.getCityCulture() != CultureLevelTypes.NO_CULTURELEVEL and victory.getNumCultureCities() > 0:
-			iThreshold = GameUtil.getCultureThreshold(victory.getCityCulture())
-			row["cultureCitiesNeeded"] = victory.getNumCultureCities()
-			row["cultureLevel"] = gc.getCultureLevelInfo(victory.getCityCulture()).getType()
-			row["cultureThreshold"] = iThreshold
-			row["ourCultureCities"] = _victoryCultureCities(screenObject, iTeam, victory)
-			# <!-- custom: As the tab picks it (K-Mod): the met team whose best seen cities, each capped at the threshold, hold the most culture. (Claude code Opus 5.5) -->
-			iBestTeam = -1
-			iBestTotal = 0
-			for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-				loopTeam = gc.getTeam(iLoopTeam)
-				if iLoopTeam != iTeam and loopTeam.isAlive() and not loopTeam.isMinorCiv() and not loopTeam.isBarbarian() and team.isHasMet(iLoopTeam):
-					iTotal = 0
-					for c in screenObject.getListCultureCities(iLoopTeam, victory):
-						iTotal += min(c[0], iThreshold)
-					if iTotal >= iBestTotal:
-						iBestTotal = iTotal
-						iBestTeam = iLoopTeam
-			row["bestMetCultureCities"] = None
-			if iBestTeam != -1:
-				row["bestMetCultureCities"] = {"team": gc.getTeam(iBestTeam).getName(), "teamId": iBestTeam, "cities": _victoryCultureCities(screenObject, iBestTeam, victory)}
-		parts = []
-		for iProject in range(gc.getNumProjectInfos()):
-			info = gc.getProjectInfo(iProject)
-			if info.getVictoryThreshold(iVictory) > 0:
-				parts.append({"project": info.getType(), "needed": info.getVictoryThreshold(iVictory), "minimum": info.getVictoryMinThreshold(iVictory), "ours": team.getProjectCount(iProject), "bestMet": _victoryBestMet(iTeam, "project", iProject)})
-		if parts:
+			row["ourHolyCityReligion"] = None
+			if data["ourReligion"] != -1:
+				row["ourHolyCityReligion"] = {"religion": gc.getReligionInfo(data["ourReligion"]).getType(), "percent": data["ourReligionPercent"]}
+			row["bestOtherReligion"] = None
+			if data["bestReligion"] != -1:
+				row["bestOtherReligion"] = {"religion": gc.getReligionInfo(data["bestReligion"]).getType(), "percent": data["bestReligionPercent"]}
+		if victory.getTotalCultureRatio() > 0:
+			row["totalCultureRatioNeeded"] = victory.getTotalCultureRatio()
+			row["ourTotalCulture"] = vData["ourCulture"]
+			row["bestMetTotalCulture"] = _teamRef(vData["bestCultureTeam"], vData["bestCulture"])
+		if vData["buildings"]:
+			row["bestMetBuildingTeam"] = _teamRef(vData["bestBuildingTeam"])
+			row["buildings"] = [{"buildingClass": gc.getBuildingClassInfo(c[0]).getType(), "needed": c[1], "ours": c[2], "bestMet": c[3]} for c in vData["buildings"]]
+		if vData["projects"]:
+			row["apolloBuiltBySomeoneMet"] = vData["apolloBuilt"]
+			row["ourApollo"] = vData["ourApollo"]
+			row["bestMetSpaceTeam"] = _teamRef(vData["bestProjectTeam"])
+			# <!-- custom: Whether the best team knows a part's tech is given only when its techs can be seen: under fog, canSeeTech (advc.120d), as 'rivaltechs' checks, since getVisibleKnownTechs, the tab's test for its orange count, does not check it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bShowBestTech = False
+			if vData["bestProjectTeam"] != -1:
+				bShowBestTech = saspilot._fogTeam(args) < 0 or player.canSeeTech(gc.getTeam(vData["bestProjectTeam"]).getLeaderID())
+			parts = []
+			for part in vData["projects"]:
+				entry = {"project": gc.getProjectInfo(part["project"]).getType(), "needed": part["needed"], "minimum": part["minimum"], "ours": part["ours"], "oursInProduction": part["making"], "ourTech": part["hasTech"]}
+				if "best" in part:
+					entry["bestMet"] = part["best"]
+					if bShowBestTech:
+						entry["bestMetTech"] = part["bestHasTech"]
+				parts.append(entry)
 			row["spaceParts"] = parts
 			row["launched"] = saspilot._launchedSpaceships(args, iTeam, iVictory)
-		buildings = []
-		for iClass in range(gc.getNumBuildingClassInfos()):
-			if gc.getBuildingClassInfo(iClass).getVictoryThreshold(iVictory) > 0:
-				buildings.append({"buildingClass": gc.getBuildingClassInfo(iClass).getType(), "needed": gc.getBuildingClassInfo(iClass).getVictoryThreshold(iVictory), "ours": team.getBuildingClassCount(iClass), "bestMet": _victoryBestMet(iTeam, "buildingClass", iClass)})
-		if buildings:
-			row["buildings"] = buildings
-		victories.append(row)
+		if victory.isDiploVote():
+			elections = []
+			for (iVoteBuildingClass, iBuiltTeam, bUnknown) in data["voteBuildings"]:
+				entry = {"buildingClass": gc.getBuildingClassInfo(iVoteBuildingClass).getType(), "builtBy": None}
+				if iBuiltTeam != -1:
+					entry["builtBy"] = "unknown"
+					if not bUnknown:
+						entry["builtBy"] = _teamRef(iBuiltTeam)
+				elections.append(entry)
+			row["elections"] = elections
+		if "ourBestCities" in vData:
+			row["cultureCitiesNeeded"] = victory.getNumCultureCities()
+			row["cultureLevel"] = gc.getCultureLevelInfo(victory.getCityCulture()).getType()
+			row["cultureThreshold"] = vData["cultureThreshold"]
+			row["ourCultureCities"] = _victoryCultureCities(vData["ourBestCities"])
+			row["bestMetCultureCities"] = None
+			if vData["bestCityCultureTeam"] != -1:
+				row["bestMetCultureCities"] = _teamRef(vData["bestCityCultureTeam"])
+				row["bestMetCultureCities"]["cities"] = _victoryCultureCities(vData["theirBestCities"])
+		if len(row) > 1:
+			victories.append(row)
 	return {"victories": victories, "world": world, "turn": g.getGameTurn()}
 
 
