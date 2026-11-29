@@ -836,16 +836,21 @@ class CvVictoryScreen:
 			sString += localText.getText("TXT_KEY_BUG_VICTORY_VOTES_REQUIRED", (sVoteReq,))
 		SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, sString, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
+		# <!-- custom: Each candidate's total out of the votes possible (iMaxVotes, which the percentages above use), as x / y (the user's x / y idea, 2026-11-29).
+		# iMaxVotes is the first vote with any possible votes, not necessarily the one shown, which a modmod could tell apart (Codex's review). See KI#327.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		szOutOf = u""
+		if iMaxVotes > 0:
+			szOutOf = u" / %d" % iMaxVotes
 		if iCand1Known == 1:
 			# color code the totals
-			sVoteTotal = str(iVoteTotal[0])
+			sVoteTotal = str(iVoteTotal[0]) + szOutOf
 			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[0], iVoteCand[0], iVoteTotal[0] > iVoteTotal[1], self.VoteType == 2)
 			if iColor != -1:
 				sVoteTotal = localText.changeTextColor(sVoteTotal, iColor)
 			SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, sVoteTotal, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 		if iCand2Known == 1:
-			sVoteTotal = str(iVoteTotal[1])
+			sVoteTotal = str(iVoteTotal[1]) + szOutOf
 			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[1], iVoteCand[1], iVoteTotal[1] > iVoteTotal[0], self.VoteType == 2)
 			if iColor != -1:
 				sVoteTotal = localText.changeTextColor(sVoteTotal, iColor)

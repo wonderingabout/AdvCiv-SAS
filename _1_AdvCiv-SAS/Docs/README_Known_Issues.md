@@ -515,6 +515,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#326 - (Fixed minor inherited K-Mod diagnostic issue; no gameplay effect) OOS attitude checksum used invalid high-player shifts](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-326)\
 [KI#327 - (Rejected finding; hidden inherited BUG/K-Mod poll) Exact diplomatic-vote prediction was not a desirable repair](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327)\
 [KI#327.2 - (Fixed inherited K-Mod choice) BUG's colored Victories rows stayed hidden behind an option whose checkbox K-Mod had commented out, so players saw a bare 0 beside each spaceship part](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2)\
+[KI#327.3 - (Pending latent inherited BUG, modmods only) The Members poll's vote totals and percentages count out of the first vote that has possible votes, not the election shown: a modmod weighing a source's votes differently per resolution would show the wrong total](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.3)\
 [KI#328 - (Fixed minor inherited Planet/C2C bug) getGridSize returned a float to Civ4's integer callback](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-328)\
 [KI#329 - (Defensively hardened inherited BTG robustness hazards; no supported trigger reproduced) Grid retry and Cross/Grid forced-Silver fallback](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-329)\
 [KI#330 - (Fixed AdvCiv-SAS bug) Master/vassal tech-contact power-bias exemption depended on an unrelated toggle](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-330)\
@@ -24648,6 +24649,20 @@ Update (2026-11-29): the user found the `:` after each name ugly, as in `Charlem
 
 - BtS and base AdvCiv already drew the value in the next column, as Codex checked in both installed copies, so the colon was inherited punctuation, which beside the leader icons SAS added read only as noise.
 - Names of leaders, teams, religions and cities now drop it, while labels such as `Rivals left:` and `U.N. Secretary General:` keep theirs.
+
+<a id="ki-327.3"></a>
+
+## KI#327.3 - (Pending latent inherited BUG, modmods only) The Members poll's vote totals and percentages count out of the first vote that has possible votes, not the election shown: a modmod weighing a source's votes differently per resolution would show the wrong total
+
+Found by Codex's review (GPT-6.2-Sol, 2026-11-29) while each candidate's vote total in BUG's Members poll on the Victory screen was given as x / y, out of the votes possible, `iMaxVotes`.
+
+- `iMaxVotes` is `countPossibleVote` for the first vote type of the source with any possible votes, not the Secretary General election or diplomatic victory vote the poll shows, and the poll's percentages divide by it too.
+- With SAS's XML every resolution of a source counts the same votes, so the figure is right; a modmod giving a source's resolutions different weights would get the wrong total and percentages.
+- The fix Codex outlined: find the vote shown, by `isSecretaryGeneral()` for the election or `isVictory()` for the victory vote, and use that one vote ID for `countPossibleVote`, each player's `getVotes` and `getVoteRequired`, guarding the divisions where no vote matches or the total is zero; the poll's own `iVoteIdx` finds only the chair vote and is -1 before a chair exists.
+- Left pending as no SAS game reaches it; the x / y total shares `iMaxVotes` with the percentages, so both would follow such a fix.
+- Same poll as KI#327, whose exact-prediction repair was rejected; this is its vote count, not its prediction.
+
+Found with the help of GPT-6.2-Sol; documented with the help of Claude Code Opus 5.5, 2026-11-29.
 
 <a id="ki-328"></a>
 

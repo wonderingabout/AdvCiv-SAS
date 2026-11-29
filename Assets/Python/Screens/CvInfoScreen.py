@@ -4297,7 +4297,8 @@ class CvInfoScreen:
 		iCol = 0
 		SASTextScale.setTableTextLabel(screen, szTopChart, iCol, iRow, self.TEXT_NUM_RELIGIONS_FOUNDED, SASVisuals.StaticArt.CONVERT_RELIGION_BUTTON, statsRowWidget, statsRowId1, statsRowId2, statsRowFont)
 		iCol = 1
-		SASTextScale.setTableTextLabel(screen, szTopChart, iCol, iRow, str(iNumReligionsFounded), "", statsRowWidget, statsRowId1, statsRowId2, statsRowFont)
+		# <!-- custom: Out of the religions the game has, as x / y (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+		SASTextScale.setTableTextLabel(screen, szTopChart, iCol, iRow, u"%d / %d" % (iNumReligionsFounded, gc.getNumReligionInfos()), "", statsRowWidget, statsRowId1, statsRowId2, statsRowFont)
 
 		# K-Mod.
 		iNumGoldenAges = CyStatistics().getPlayerNumGoldenAges(self.iActivePlayer)
