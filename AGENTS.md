@@ -187,6 +187,8 @@ Release preparation: when preparing a stable release or substantial release upda
   - Before squash-merging a PR, check the drafted squash message with [`squash_message.py`](/.github/workflows/README.md#buildrepositorysquash_messagepy)` --message FILE`: its title must name the revisions and new KIs the PR brings, which CI can check only after the merge.
   - A marker does not authorize what it states: a DLL ships only when the user approved it, as under [DLL inclusion in commits](#dll-inclusion-in-commits).
 - Validation text in commit messages is optional; keep it brief when it explains a meaningful technical risk or supports a bug-fix claim. Omit routine checklists that add little; this does not waive appropriate checks.
+- Leave model credits out of commit messages, such as a closing "Implemented with the help of GPT-6.2-Sol (Codex)."; name a model only where it explains something, such as "Codex found that the numTxt labels fell out of the panel".
+  - Why (the user, 2026-11-29): a credit on every commit would mean crediting every agent every time, and the code comments and docs already carry each change's model credits.
 
 ## Research and references
 

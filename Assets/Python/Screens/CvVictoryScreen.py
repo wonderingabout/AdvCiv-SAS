@@ -353,8 +353,8 @@ class CvVictoryScreen:
 			if iChairPlayer >= 0:
 				szName = gc.getPlayer(iChairPlayer).getName()
 				szButton = self.getLeaderButton(iChairPlayer)
-			# <!-- custom: The leader in the fourth column and its value in the last, as every row pairs "Leader:" with a value; the last column cut "U.N. Secretary General" short until it took 50 from the first. (Claude code Opus 5.5) -->
-			self.setLeaderCell(screen, szTable, 4, iRow, szName + u":", szButton, iChairPlayer, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: The leader in the fourth column and its value in the last, as every row pairs a leader with a value; the last column cut "U.N. Secretary General" short until it took 50 from the first. (Claude code Opus 5.5) -->
+			self.setLeaderCell(screen, szTable, 4, iRow, szName, szButton, iChairPlayer, CvUtil.FONT_LEFT_JUSTIFY)
 		else:
 			SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, u"-", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 		# <!-- custom: One "Not active", not "not yet" and "no longer": that split would rest on the game remembering the last chair, which a modmod switching sources off and on could clear, making a source that has voted read "not yet active".
@@ -2002,7 +2002,9 @@ class CvVictoryScreen:
 
 		# <!-- custom: cache active player name and leader button before loop (claude opus 4.5). (GPT-5.2-Codex (summarized)) -->
 		# <!-- custom: Every row with a leader cell here counts a team, the score, the population and land, the buildings and the spaceship parts, so they name the team as CvTeam::getName does: the player's name alone, or its members joined, such as "A/B", in a team game, where the first member's name stood for the whole team (the user asked to follow the team rules, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
-		szActivePlayerNameWithColon = activePlayer.getTeam().getName() + ":"
+		# <!-- custom: Names without BtS's trailing ":": BtS and base AdvCiv already drew the value in the next column, so beside the leader icons SAS added the colon read only as noise (the user, 2026-11-29; Codex checked both installed copies).
+		# Labels such as "Arrival:" keep theirs. See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		szActivePlayerName = activePlayer.getTeam().getName()
 		szActivePlayerButton = self.getLeaderButton(self.iActivePlayer)
 
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
@@ -2036,7 +2038,7 @@ class CvVictoryScreen:
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_TARGET_SCORE", (iTargetScore, )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					# <!-- custom: add leader icon to active player (claude opus 4.5) -->
-					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerNameWithColon, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
+					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerName, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
 					# <!-- custom: add thousand separator to score (claude opus 4.5) -->
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, separateThousands(ourScore, self.TEXT_THOUSANDS_SEPARATOR_COMMA), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
@@ -2044,7 +2046,7 @@ class CvVictoryScreen:
 						# <!-- custom: add leader icon (claude opus 4.5) -->
 
 						iBestPlayer = self.getPlayerOnTeam(iBestScoreTeam)
-						szBestName = gc.getTeam(iBestScoreTeam).getName() + ":"
+						szBestName = gc.getTeam(iBestScoreTeam).getName()
 						szBestButton = ""
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
@@ -2063,7 +2065,7 @@ class CvVictoryScreen:
 					szScoreText = u"%s %s" % (self.szTrophyImgTag, szText1)
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szScoreText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					# <!-- custom: add leader icon to active player (claude opus 4.5) -->
-					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerNameWithColon, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
+					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerName, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
 					# <!-- custom: add thousand separator to score (claude opus 4.5) -->
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, separateThousands(ourScore, self.TEXT_THOUSANDS_SEPARATOR_COMMA), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
@@ -2071,7 +2073,7 @@ class CvVictoryScreen:
 						# <!-- custom: add leader icon (claude opus 4.5) -->
 						iBestPlayer = self.getPlayerOnTeam(iBestScoreTeam)
 
-						szBestName = gc.getTeam(iBestScoreTeam).getName() + ":"
+						szBestName = gc.getTeam(iBestScoreTeam).getName()
 						szBestButton = ""
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
@@ -2112,13 +2114,13 @@ class CvVictoryScreen:
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szPopText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					# <!-- custom: add leader icon to active player (claude opus 4.5) -->
-					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerNameWithColon, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
+					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerName, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, (u"%.2f%%" % popPercent), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					if (iBestPopTeam != -1):
 						# <!-- custom: add leader icon (claude opus 4.5) -->
 						iBestPlayer = self.getPlayerOnTeam(iBestPopTeam)
-						szBestName = gc.getTeam(iBestPopTeam).getName() + ":"
+						szBestName = gc.getTeam(iBestPopTeam).getName()
 						szBestButton = ""
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
@@ -2137,13 +2139,13 @@ class CvVictoryScreen:
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szLandText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					# <!-- custom: add leader icon to active player (claude opus 4.5) -->
-					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerNameWithColon, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
+					self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerName, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, (u"%.2f%%" % landPercent), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					if (iBestLandTeam != -1):
 						# <!-- custom: add leader icon (claude opus 4.5) -->
 						iBestPlayer = self.getPlayerOnTeam(iBestLandTeam)
-						szBestName = gc.getTeam(iBestLandTeam).getName() + ":"
+						szBestName = gc.getTeam(iBestLandTeam).getName()
 						szBestButton = ""
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
@@ -2158,13 +2160,13 @@ class CvVictoryScreen:
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_PERCENT_RELIGION", (victory.getReligionPercent(), )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					if (iOurReligion != -1):
 						# <!-- custom: The religion cells now hover and open the religion's Sevopedia page. (Claude code Opus 5.5) -->
-						SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, gc.getReligionInfo(iOurReligion).getDescription() + ":", "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iOurReligion, 1, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, gc.getReligionInfo(iOurReligion).getDescription(), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iOurReligion, 1, CvUtil.FONT_LEFT_JUSTIFY)
 						SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, (u"%d%%" % ourReligionPercent), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					else:
-						SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 						SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, u"No Holy City", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					if (iBestReligion != -1):
-						SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, gc.getReligionInfo(iBestReligion).getDescription() + ":", "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iBestReligion, 1, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, gc.getReligionInfo(iBestReligion).getDescription(), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iBestReligion, 1, CvUtil.FONT_LEFT_JUSTIFY)
 						# <!-- custom: Vanilla Civ4 printed religionPercent, left over from the loop above with the last religion's share, not the best one's; no SAS victory sets iReligionPercent, so this row shows only in a mod-mod with a religious victory. See KI#115.2. (Claude code Opus 5.5) -->
 						SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, (u"%d%%" % bestReligionPercent), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					bEntriesFound = True
@@ -2180,7 +2182,7 @@ class CvVictoryScreen:
 					# advc.004: The above is neither helpful nor really a percentage. Let's simply show the target ratio for now. What's really needed is, I think, the ratio of bestCulture to secondBestCulture, where secondBestCulture is computed w/o checking isHasMet. Or possibly that ratio divided by victory.getTotalCultureRatio (meaning that 100% is needed for victory). 
 					iCulturePercent = victory.getTotalCultureRatio()
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_PERCENT_CULTURE", (iCulturePercent, )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, unicode(ourCulture), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					# <!-- custom: Vanilla Civ4 tested iBestLandTeam here, then read iBestCultureTeam: a met team owning land but no culture yet, as early in a game, would reach getPlayerOnTeam(-1) and gc.getTeam(-1).
@@ -2188,7 +2190,7 @@ class CvVictoryScreen:
 					if (iBestCultureTeam != -1):
 						# <!-- custom: add leader icon (claude opus 4.5) -->
 						iBestPlayer = self.getPlayerOnTeam(iBestCultureTeam)
-						szBestName = gc.getTeam(iBestCultureTeam).getName() + ":"
+						szBestName = gc.getTeam(iBestCultureTeam).getName()
 						szBestButton = ""
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
@@ -2203,13 +2205,13 @@ class CvVictoryScreen:
 					szNumber = unicode(iBuildingNeeded)
 					# <!-- custom: The required building's row now hovers and opens its Sevopedia page. (Claude code Opus 5.5) -->
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getBuildingClassInfo(i).getTextKey())), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, gc.getBuildingClassInfo(i).getDefaultBuildingIndex(), -1, CvUtil.FONT_LEFT_JUSTIFY)
-					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, iOurBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					if (iBestBuildingTeam != -1):
 						# <!-- custom: add leader icon (claude opus 4.5) -->
 						iBestPlayer = self.getPlayerOnTeam(iBestBuildingTeam)
-						szBestName = gc.getTeam(iBestBuildingTeam).getName() + ":"
+						szBestName = gc.getTeam(iBestBuildingTeam).getName()
 						szBestButton = ""
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
@@ -2258,11 +2260,11 @@ class CvVictoryScreen:
 					# <!-- custom: Spaceship part rows now hover and open the part's Sevopedia page. (Claude code Opus 5.5) -->
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, sSSPart, szProjectButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, i, 1, CvUtil.FONT_LEFT_JUSTIFY)
 
-					self.setOurProjectCells(screen, szTable, iRow, i, part["ours"], part["needed"], part["minimum"], part["making"], part["canCreate"], part["missing"], szActivePlayerNameWithColon, szActivePlayerButton)
+					self.setOurProjectCells(screen, szTable, iRow, i, part["ours"], part["needed"], part["minimum"], part["making"], part["canCreate"], part["missing"], szActivePlayerName, szActivePlayerButton)
 
 					# add AI space ship info
 					if (iBestProjectTeam != -1):
-						sSSPlayer = szBestName + ":"
+						sSSPlayer = szBestName
 						sSSCount = u"%d / %d" % (part["best"], part["needed"])
 
 						iSSColor = 0
@@ -2350,7 +2352,7 @@ class CvVictoryScreen:
 
 					for i in range(victory.getNumCultureCities()):
 						if (len(ourBestCities) > i):
-							SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, ourBestCities[i][1].getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+							SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, ourBestCities[i][1].getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 # BUG Additions Start
 							# <!-- custom: add thousand separator and percentage to culture values (claude opus 4.5) -->
 							iCultureValue = ourBestCities[i][0]
@@ -2363,7 +2365,7 @@ class CvVictoryScreen:
 # BUG Additions End
 
 						if (len(theirBestCities) > i):
-							SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, theirBestCities[i][1].getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+							SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, theirBestCities[i][1].getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 # BUG Additions Start
 							# <!-- custom: add thousand separator and percentage to rival culture values (claude opus 4.5) -->

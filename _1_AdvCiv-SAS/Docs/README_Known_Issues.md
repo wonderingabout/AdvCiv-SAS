@@ -24617,6 +24617,11 @@ The Members checkbox stays hidden, as KI#327 decided.
 
 Investigated, implemented and documented with the help of Claude code Opus 5.5, reviewed with the help of GPT-6.2-Sol and suggested by wonderingabout, thanks.
 
+Update (2026-11-29): the user found the `:` after each name ugly, as in `Charlemagne:` beside its leader icon.
+
+- BtS and base AdvCiv already drew the value in the next column, as Codex checked in both installed copies, so the colon was inherited punctuation, which beside the leader icons SAS added read only as noise.
+- Names of leaders, teams, religions and cities now drop it, while labels such as `Rivals left:` and `U.N. Secretary General:` keep theirs.
+
 <a id="ki-328"></a>
 
 ## KI#328 - (Fixed minor inherited Planet/C2C bug) getGridSize returned a float to Civ4's integer callback
