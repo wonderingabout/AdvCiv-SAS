@@ -2530,15 +2530,19 @@ class CvInfoScreen:
 			aiGroup.append((iValue, iPlayer))
 
 	# <!-- custom: helper function to format rank with medal icons for ranks 1-3, added with claude opus 4.5's help thanks. -->
-	def getRankStr(self, iRank):
+	# <!-- custom: aiGroup added: with it the rank reads as x / y, out of the players ranked (the met rivals and us while ranks count only known players), as the Military Advisor gives its power rank, where a bare rank left the total unknown (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+	def getRankStr(self, iRank, aiGroup = None):
 		if iRank == 1:
-			return self.szRank1ImgTag
+			szRank = self.szRank1ImgTag
 		elif iRank == 2:
-			return self.szRank2ImgTag
+			szRank = self.szRank2ImgTag
 		elif iRank == 3:
-			return self.szRank3ImgTag
+			szRank = self.szRank3ImgTag
 		else:
-			return str(iRank)
+			szRank = str(iRank)
+		if aiGroup is None:
+			return szRank
+		return u"%s / %d" % (szRank, len(aiGroup))
 
 	# <!-- custom: rank buttons for demographics tab, added with claude opus 4.5's help thanks.
 	# Old code removed or commented-out for concision and readability. -->
@@ -3086,21 +3090,21 @@ class CvInfoScreen:
 			iCol = iValueCol
 			iOffset = 1
 		# <!-- custom: use getRankStr to show medal icons for ranks 1-3, added with claude opus 4.5's help thanks. -->
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 0 + iOffset, self.getRankStr(iEconomyRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 3 + iOffset, self.getRankStr(iIndustryRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 6 + iOffset, self.getRankStr(iAgricultureRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 9 + iOffset, self.getRankStr(iMilitaryRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 0 + iOffset, self.getRankStr(iEconomyRank, aiGroupEconomy), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 3 + iOffset, self.getRankStr(iIndustryRank, aiGroupIndustry), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 6 + iOffset, self.getRankStr(iAgricultureRank, aiGroupAgriculture), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 9 + iOffset, self.getRankStr(iMilitaryRank, aiGroupMilitary), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 11
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 12 + iOffset, self.getRankStr(iLandAreaRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 12 + iOffset, self.getRankStr(iLandAreaRank, aiGroupLandArea), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 14
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 15 + iOffset, self.getRankStr(iPopulationRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 15 + iOffset, self.getRankStr(iPopulationRank, aiGroupPopulation), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 16
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 18 + iOffset, self.getRankStr(iHappinessRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 18 + iOffset, self.getRankStr(iHappinessRank, aiGroupHappiness), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 18
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 21 + iOffset, self.getRankStr(iHealthRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 21 + iOffset, self.getRankStr(iHealthRank, aiGroupHealth), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		if self.bShowExports:
 			# row was 21
-			SASTextScale.setTableTextLabel(screen, szTable, iCol, 24 + iOffset, self.getRankStr(iNetTradeRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+			SASTextScale.setTableTextLabel(screen, szTable, iCol, 24 + iOffset, self.getRankStr(iNetTradeRank, aiGroupNetTrade), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# </advc.077>
 		return
 

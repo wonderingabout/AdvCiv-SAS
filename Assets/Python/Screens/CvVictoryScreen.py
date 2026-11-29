@@ -2216,7 +2216,8 @@ class CvVictoryScreen:
 					# <!-- custom: The required building's row now hovers and opens its Sevopedia page. (Claude code Opus 5.5) -->
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getBuildingClassInfo(i).getTextKey())), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, gc.getBuildingClassInfo(i).getDefaultBuildingIndex(), -1, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, iOurBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+					# <!-- custom: The counts as x / y of the buildings needed, as the space rows give "0 / 5" (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, u"%d / %d" % (iOurBuildings, iBuildingNeeded), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					if (iBestBuildingTeam != -1):
 						# <!-- custom: add leader icon (claude opus 4.5) -->
@@ -2226,7 +2227,7 @@ class CvVictoryScreen:
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
 						self.setLeaderCell(screen, szTable, 4, iRow, szBestName, szBestButton, iBestPlayer, CvUtil.FONT_LEFT_JUSTIFY)
-						SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, iBestBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, u"%d / %d" % (iBestBuildings, iBuildingNeeded), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					bEntriesFound = True
 
