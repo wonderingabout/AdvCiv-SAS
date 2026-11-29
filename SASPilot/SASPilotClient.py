@@ -90,7 +90,10 @@ _log_context = {"command": None, "note": None, "operator": None, "session": None
 
 # <!-- custom: A widget's or a game text's words without its markup tags, such as <font=4>EXIT</font>, for the SASPilot tools that read the window: SASPilotUISweep.py, SASPilotTabAudit.py and SASPilotCityScreenAudit.py each had their own copy (the user, 2026-11-29). (Claude code Opus 5.5) -->
 def plain(text):
-	return re.sub(r"<[^>]*>", "", str(text or "")).strip()
+	# <!-- custom: None is empty, but 0 and False stay text, as the tools' copies kept them through str(text) (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if text is None:
+		return ""
+	return re.sub(r"<[^>]*>", "", str(text)).strip()
 
 
 class PilotError(Exception):

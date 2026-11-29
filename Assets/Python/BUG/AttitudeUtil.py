@@ -114,9 +114,9 @@ def getAttitudeText (nPlayer, nTarget, bNumber, bSmily, bWorstEnemy, bWarPeace, 
 	if bNumber:
 		szText.append(BugUtil.colorText(u"%+d" % nAttitude, getAttitudeColor(nPlayer, nTarget)))
 
-	# <!-- custom: The icons' rules now come from getAttitudeFacts below, which SASPilot's 'relations' reads too, so its Glance cells cannot drift from these; its copy had already missed the peace with a vassal's master and war trades during that peace (the collector audit, 2026-11-29).
-	# The text is drawn as before. (Claude code Opus 5.5) -->
-	facts = getAttitudeFacts(nPlayer, nTarget, gc.getGame().getActiveTeam())
+	# <!-- custom: The icons' rules now come from getAttitudeFacts below, which SASPilot's 'relations' reads too, so its Glance cells cannot drift from these; its copy had already missed the peace with a vassal's master (the collector audit, 2026-11-29).
+	# The text is drawn as before; the count read above is passed on, and the AI's war-trade answer is asked only when that icon is on, as before (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	facts = getAttitudeFacts(nPlayer, nTarget, gc.getGame().getActiveTeam(), bWarTrades, nAttitude)
 	szIcons = u""
 	if bWorstEnemy and facts["worstEnemy"]:
 		szIcons += SASVisuals.Font.ANGRY_POP_CHAR
@@ -138,10 +138,11 @@ def getAttitudeText (nPlayer, nTarget, bNumber, bSmily, bWorstEnemy, bWarPeace, 
 
 	return u" ".join(szText)
 
-# <!-- custom: What getAttitudeText shows for nPlayer's attitude toward nTarget, as data, for a viewer team: the modifier count, worst enemy, war, peace (a peace treaty, or one with nTarget's master, shown only when the viewer is one side; advc.152), and warTrade, whether nPlayer would join a war on nTarget if the viewer asked (only between two other teams, neither human; advc.152).
-# Split out on 2026-11-29 so SASPilot's 'relations' reads these rules rather than its own copy, which had missed the peace with a vassal's master and let war trades show during such a peace.
-# warTrade is false during peace even when the war and peace icons are off, where the text's test, inside the icons' option, had let it show. (Claude code Opus 5.5) -->
-def getAttitudeFacts(nPlayer, nTarget, nViewerTeam):
+# <!-- custom: What getAttitudeText shows for nPlayer's attitude toward nTarget, as data, for a viewer team: the modifier count, worst enemy, war, peace (a peace treaty, or one with nTarget's master, shown only when the viewer is one side; advc.152), and warTrade, whether nPlayer would join a war on nTarget if the viewer asked (only when the viewer is neither side and nPlayer's team is not human; advc.152).
+# Split out on 2026-11-29 so SASPilot's 'relations' reads these rules rather than its own copy, which had missed the peace with a vassal's master.
+# The two icons cannot meet, as peace needs the viewer on one side and a war trade a third-party viewer, and the DLL's AI_declareWarTrade already refuses during a forced peace (Codex's review corrected a claimed change there).
+# nCount and bWarTrades let getAttitudeText pass the count it read and skip the AI's war-trade query while that icon is off. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def getAttitudeFacts(nPlayer, nTarget, nViewerTeam, bWarTrades=True, nCount=None):
 	pPlayer = gc.getPlayer(nPlayer)
 	pTarget = gc.getPlayer(nTarget)
 	nTeam = pPlayer.getTeam()
@@ -158,8 +159,10 @@ def getAttitudeFacts(nPlayer, nTarget, nViewerTeam):
 				if pTargetTeam.isVassal(nOwnerTeam) and pTeam.isForcePeace(nOwnerTeam):
 					bPeace = True
 					break
-	bWarTrade = bool(not bPeace and nTargetTeam != nViewerTeam and nTeam != nViewerTeam and nTeam != nTargetTeam and not bAtWar and not pTeam.isHuman() and pTeam.AI_declareWarTrade(nTargetTeam, nViewerTeam) == -1)
-	return {"count": getAttitudeCount(nPlayer, nTarget), "worstEnemy": bool(isWorstEnemy(pPlayer, pTarget)), "atWar": bAtWar, "peace": bPeace, "warTrade": bWarTrade}
+	bWarTrade = bool(bWarTrades and not bPeace and nTargetTeam != nViewerTeam and nTeam != nViewerTeam and nTeam != nTargetTeam and not bAtWar and not pTeam.isHuman() and pTeam.AI_declareWarTrade(nTargetTeam, nViewerTeam) == -1)
+	if nCount is None:
+		nCount = getAttitudeCount(nPlayer, nTarget)
+	return {"count": nCount, "worstEnemy": bool(isWorstEnemy(pPlayer, pTarget)), "atWar": bAtWar, "peace": bPeace, "warTrade": bWarTrade}
 
 
 def initModifiers (argsList=None):

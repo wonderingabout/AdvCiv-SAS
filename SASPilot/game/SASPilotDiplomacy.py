@@ -428,8 +428,8 @@ def cmd_relations(args):
 			if bGraph and third.isMinorCiv():
 				continue
 			# <!-- custom: The Glance tab's cell, not just the category: the user had the agent compare the tab with this reply at turn 127 of the turn-0 game (2026-11-14), and it showed numbers (+11 against +1 for the same Cautious-to-Pleased range), the worst-enemy icon, war and forced peace, and whether the leader would join a war against that player if asked (advc.152), all of which help pick a war target and its likely friends.
-			# Read through AttitudeUtil.getAttitudeFacts since 2026-11-29, the rules the tab's getAttitudeText draws from: a copy here had shown forced peace only when our team was the third side, missing a peace with a vassal's master, and had let war trades show during peace (the collector audit).
-			# Its guards stay those of the tab: peace only where our team is one side, war trades only between two other teams, neither human, not one team, as the first version had asked a team to declare war on its own teammate (Codex's review, round 37). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+			# Read through AttitudeUtil.getAttitudeFacts since 2026-11-29, the rules the tab's getAttitudeText draws from: a copy here had shown forced peace only when our team was the cell's target, missing a peace with a vassal's master (the collector audit).
+			# Its guards stay those of the tab: peace only where our team is one side, war trades only when our team is neither side and theirs is not human, as the first version had asked a team to declare war on its own teammate (Codex's review, round 37). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 			otherTeam = gc.getTeam(other.getTeam())
 			# <!-- custom: Imported here rather than at the top, as the source tests load this module without the game's Python, where BUG's AttitudeUtil is missing (they failed on it, 2026-11-29). (Claude code Opus 5.5) -->
 			import AttitudeUtil
