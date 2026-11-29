@@ -184,6 +184,25 @@ def fillRawYieldTracker(tracker, pCity, buildingRows, tradeRows):
 	tracker.processCity(pCity)
 
 
+# <!-- custom: The city screen's resource panel, one row per resource the city has, in the panel's order (advc.004: by happiness, then health, then amount, then ID), each with its amount, happiness, health and column: 2 when it gives happiness (or unhappiness), else 1 for health, else 0, as the panel files them.
+# Split from updateCityScreen on 2026-11-29 so SASPilot's 'city' reads the panel's own figures (the collector audit). (Claude code Opus 5.5) -->
+def collectCityBonusRows(pCity):
+	# <!-- custom: advc.004's sort, moved here from updateCityScreen with the panel: by effect, amount, ID, over the resources the city has. (Claude code Opus 5.5) -->
+	aCityBonuses = [iBonus for iBonus in range(gc.getNumBonusInfos()) if pCity.hasBonus(iBonus)]
+	aCityBonuses = sorted(aCityBonuses, key=lambda iBonus: - 10000 * pCity.getBonusHappiness(iBonus) - 9000 * pCity.getBonusHealth(iBonus) - 1000 * pCity.getNumBonuses(iBonus) + iBonus)
+	rows = []
+	for iBonus in aCityBonuses:
+		iHappiness = pCity.getBonusHappiness(iBonus)
+		iHealth = pCity.getBonusHealth(iBonus)
+		iColumn = 0
+		if iHappiness != 0:
+			iColumn = 2
+		elif iHealth != 0:
+			iColumn = 1
+		rows.append({"bonus": iBonus, "amount": pCity.getNumBonuses(iBonus), "happiness": iHappiness, "health": iHealth, "column": iColumn})
+	return rows
+
+
 # <!-- custom: The city screen's trade route panel, one row per route the city has, as the screen draws them: each route's number, its partner city, the route's yields by type (times 100 under BUG's fractional trade, as TradeUtil gives them) and K-Mod's trade culture times 100, shown when at least 20 and USE_KMOD_TRADE_CULTURE is on.
 # Split from updateCityScreen on 2026-11-29 so SASPilot's 'city' reads the panel's own figures (the collector audit, toward a whole city-screen collector one panel at a time): it gave commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture.
 # iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines, passed in as it redraws often. (Claude code Opus 5.5) -->
@@ -5718,23 +5737,11 @@ class CvMainInterface:
 		#if (iNumTradeRoutes > g_iNumTradeRoutes):
 		#	g_iNumTradeRoutes = iNumTradeRoutes
 		# <advc.004> Sort the resources by effect, amount, id
-		aCityBonuses = []
-		for iBonus in range(gc.getNumBonusInfos()):
-			aCityBonuses.append(iBonus)
-		# </advc.004>
-		aCityBonuses = sorted(aCityBonuses, key=lambda iBonus: - 10000 * pHeadSelectedCity.getBonusHappiness(iBonus) - 9000 * pHeadSelectedCity.getBonusHealth(iBonus) - 1000 * pHeadSelectedCity.getNumBonuses(iBonus) + iBonus)
+		# <!-- custom: That sort now runs in collectCityBonusRows, which gives the resources, their order and columns, and which SASPilot's 'city' reads too; the loops below only size and draw them. (Claude code Opus 5.5) -->
+		bonusRows = collectCityBonusRows(pHeadSelectedCity)
 		aCityBonusColumnCounts = [0, 0, 0]
-		for iBonus in aCityBonuses:
-			if not pHeadSelectedCity.hasBonus(iBonus):
-				continue
-			iHealth = pHeadSelectedCity.getBonusHealth(iBonus)
-			iHappiness = pHeadSelectedCity.getBonusHappiness(iBonus)
-			if iHappiness != 0:
-				aCityBonusColumnCounts[2] += 1
-			elif iHealth != 0:
-				aCityBonusColumnCounts[1] += 1
-			else:
-				aCityBonusColumnCounts[0] += 1
+		for bonusRow in bonusRows:
+			aCityBonusColumnCounts[bonusRow["column"]] += 1
 		bUseCityBonusButtons = (self.bCityBonusButtons and self.SAS_MAIN_UI_CITY_BONUS_ICON_MODE > 0)
 		iMaxCityBonusRows = 0
 		for iCount in aCityBonusColumnCounts:
@@ -5759,17 +5766,16 @@ class CvMainInterface:
 		iLeftCount = 0
 		iCenterCount = 0
 		iRightCount = 0
-		for iBonus in aCityBonuses:
+		for bonusRow in bonusRows:
 			bHandled = False
-			if not pHeadSelectedCity.hasBonus(iBonus):
-				continue
-			iHealth = pHeadSelectedCity.getBonusHealth(iBonus)
-			iHappiness = pHeadSelectedCity.getBonusHappiness(iBonus)
+			iBonus = bonusRow["bonus"]
+			iHealth = bonusRow["health"]
+			iHappiness = bonusRow["happiness"]
 			szBuffer = u""
 			szLeadBuffer = u""
 			szTempBuffer = szFontStart + (u"%s" %(SASVisuals.Bonus.char(iBonus)))
 			szLeadBuffer = szLeadBuffer + szTempBuffer
-			iAmount = pHeadSelectedCity.getNumBonuses(iBonus)
+			iAmount = bonusRow["amount"]
 			if iAmount > 1:
 				szTempBuffer = u"(%d)" %(iAmount)
 				szLeadBuffer = szLeadBuffer + szTempBuffer

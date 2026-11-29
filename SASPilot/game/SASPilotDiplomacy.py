@@ -6,8 +6,7 @@
 # SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help, so commands there that call one of these, such as 'endturn' calling 'diplo', still find it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
-# <!-- custom: SASCurrentDefines reads PEACE_TREATY_LENGTH for a deal's turns to cancellation; time stamps a pending contact. (Claude code Opus 5.5) -->
-import SASCurrentDefines
+# <!-- custom: time stamps a pending contact; SASCurrentDefines, which read PEACE_TREATY_LENGTH for a deal's turns to cancellation, went when CyDeal.turnsToCancel was exposed (2026-11-29). (Claude code Opus 5.5) -->
 import time
 # <!-- custom: CvScreensInterface reaches the Foreign Advisor, whose collectResourceDealRows 'bonustrade' reads. (Claude code Opus 5.5) -->
 import CvScreensInterface
@@ -109,13 +108,15 @@ def cmd_deals(args):
 			bWeFirst = False
 		else:
 			continue
-		deals.append({"id": deal.getID(), "with": iOther, "name": gc.getPlayer(iOther).getName(), "sinceTurn": deal.getInitialGameTurn(), "turnsToCancel": max(0, _dealTurnsToCancel(deal)), "weGive": _dealItems(deal, bWeFirst), "weGet": _dealItems(deal, not bWeFirst)})
+		deals.append({"id": deal.getID(), "with": iOther, "name": gc.getPlayer(iOther).getName(), "sinceTurn": deal.getInitialGameTurn(), "turnsToCancel": max(0, _dealTurnsToCancel(deal, iPlayer)), "weGive": _dealItems(deal, bWeFirst), "weGet": _dealItems(deal, not bWeFirst)})
 	return {"deals": deals}
 
 
-def _dealTurnsToCancel(deal):
-	# <!-- custom: CvDeal::turnsToCancel, which Python cannot call: the deal's first turn plus PEACE_TREATY_LENGTH, less the current turn (advc.034 shortens it for a disengagement, which this leaves out, so for one it can say later than the game, never earlier, as Codex's review noted in round 37). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	return deal.getInitialGameTurn() + SASCurrentDefines.getInt("PEACE_TREATY_LENGTH") - gc.getGame().getGameTurn()
+def _dealTurnsToCancel(deal, iPlayer):
+	# <!-- custom: CvDeal::turnsToCancel itself since 2026-11-29, exposed as CyDeal.turnsToCancel (the collector audit): this had copied the deal's first turn plus PEACE_TREATY_LENGTH, less the current turn, which left out advc.034's shorter disengagement, so for one it could say later than the game (Codex's review, round 37). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	if not hasattr(deal, "turnsToCancel"):
+		raise ValueError("this DLL predates CyDeal.turnsToCancel; build or install a current one")
+	return deal.turnsToCancel(iPlayer)
 
 
 _HELP["canceldeal"] = "Cancel one of our deals, as the Foreign Advisor's cancel button does: it raises the same confirmation popup, which 'answer' then confirms (button 0) or declines (button 1). Refused before the game allows it ('deals' gives turnsToCancel) and for deals holding a vassal item. args: deal (ID from 'deals')."
@@ -123,7 +124,8 @@ _HELP["canceldeal"] = "Cancel one of our deals, as the Foreign Advisor's cancel 
 
 def cmd_canceldeal(args):
 	# <!-- custom: Our only Iron went to Gilgamesh inside a Pig sale at turn 118 of the turn-0 game (2026-11-14), and SASPilot could not cancel a deal.
-	# CvDLLWidgetData::doDealKill tests CvDeal::isCancelable, then raises BUTTONPOPUP_DEAL_CANCELED, whose Yes sends the kill as a network message; isCancelable is not exposed, so its turn rule is checked here and vassal deals, which it may refuse, are left to the window. (Claude code Opus 5.5) -->
+	# CvDLLWidgetData::doDealKill tests CvDeal::isCancelable, then raises BUTTONPOPUP_DEAL_CANCELED, whose Yes sends the kill as a network message; vassal deals, which it may refuse, are left to the window. (Claude code Opus 5.5) -->
+	# <!-- custom: isCancelable itself since 2026-11-29 (CyDeal.isCancelable), as the window tests it; before, its turn rule was copied here. (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._activePlayerId())
 	iDeal = int(args["deal"])
 	deal = gc.getGame().getDeal(iDeal)
@@ -133,9 +135,8 @@ def cmd_canceldeal(args):
 		for item in _dealItems(deal, bFirst):
 			if item["item"] in ("TRADE_VASSAL", "TRADE_SURRENDER"):
 				raise ValueError("deal %d holds a vassal item; cancel it from the Foreign Advisor" % iDeal)
-	iTurns = _dealTurnsToCancel(deal)
-	if iTurns > 0:
-		raise ValueError("deal %d can be cancelled in %d turns" % (iDeal, iTurns))
+	if not deal.isCancelable(player.getID()):
+		raise ValueError("deal %d cannot be cancelled now; the game allows it in %d turns" % (iDeal, max(0, _dealTurnsToCancel(deal, player.getID()))))
 	popupInfo = CyPopupInfo()
 	popupInfo.setButtonPopupType(ButtonPopupTypes.BUTTONPOPUP_DEAL_CANCELED)
 	popupInfo.setData1(iDeal)

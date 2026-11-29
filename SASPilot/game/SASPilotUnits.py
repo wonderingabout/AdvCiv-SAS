@@ -591,10 +591,10 @@ def cmd_builds(args):
 		elif iFeature >= 0 and info.getFeatureTech(iFeature) >= 0 and not team.isHasTech(info.getFeatureTech(iFeature)):
 			reason = "needs %s to work on %s" % (gc.getTechInfo(info.getFeatureTech(iFeature)).getType(), gc.getFeatureInfo(iFeature).getType())
 		else:
-			# <!-- custom: CvPlayer::getBuildCost: nothing once begun, else the XML cost with inflation. (Claude code Opus 5.5) -->
-			iCost = 0
-			if plot.getBuildProgress(i) <= 0:
-				iCost = max(0, info.getCost() * (100 + player.calculateInflationRate())) / 100
+			# <!-- custom: CvPlayer::getBuildCost itself since 2026-11-29 (CyPlayer.getBuildCost, the collector audit), nothing once begun, else the XML cost with inflation, which this had copied. (Claude code Opus 5.5) -->
+			if not hasattr(player, "getBuildCost"):
+				raise ValueError("this DLL predates CyPlayer.getBuildCost; build or install a current one")
+			iCost = player.getBuildCost(plot, i)
 			if max(0, player.getGold()) < iCost:
 				reason = "costs %d gold, inflation included" % iCost
 			else:

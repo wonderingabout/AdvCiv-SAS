@@ -229,9 +229,12 @@ A survey of every screen-like command on 2026-11-29 (a subagent reading the code
     - `city`'s maintenance was the raw `getMaintenance`, without the inflation the screen adds (K-Mod) and cut to whole gold; `collectMaintenanceTimes100` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) now gives the screen's figure, `maintenanceX100`: 3139 for Aachen at turn 310, the screen's 31.39.
     - Its trade routes gave commerce only, through `calculateTradeProfit` rather than the panel's TradeUtil, and no K-Mod trade culture; `collectTradeRouteRows` gives the panel's rows, every yield and the trade culture where shown. Aachen's five routes matched the panel's.
     - Then the building list and BUG's Raw Yields breakdown: `collectBuildingRows` and `fillRawYieldTracker` give `city` its `buildingEffects` and `yieldBreakdown`, which it had neither of, and fixed the breakdown leaving out buildings the list's filter hid ([KI#1112](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)).
+    - Then the resource panel: `collectCityBonusRows` gives `city` its `resources`, each with its amount and its happiness and health in the city, in the panel's order.
+  - `deals`' turns to cancel and `canceldeal`'s test copied the deal's first turn plus `PEACE_TREATY_LENGTH`, without advc.034's shorter disengagement, and `builds`' cost of a refused build copied `CvPlayer::getBuildCost`; the DLL exposes `CyDeal.turnsToCancel`, `CyDeal.isCancelable` and `CyPlayer.getBuildCost` since 2026-11-29, which they read.
 - Copying a screen's or the DLL's logic, agreeing today, open:
   - `world` (top cities' value and ranking, wonder visibility): the Info screen keeps its wonder modes' names in its layout code and decides a city name's visibility while drawing, so its rules need more than a collector split.
-  - The power ratio in `relations` and `turn`, `deals`' turns to cancel, `corporations`' maintenance, and `builds`' cost of a refused build (`CvPlayer::getBuildCost`, not exposed to Python).
+  - `corporations`' maintenance, which the corporation tooltip truncates per corporation in C++ (50 + 50 where the command gives 101); a record of the tooltip's lines, as `recordSASHelp` keeps for a city's conditions, would give the tooltip's own figures.
+- Kept on purpose: the power ratio in `relations` and `turn` uses the scoreboard's gate, `canSeeDemographics`, and only orients the ratio as theirs over ours in per mille, which their help states, where the scoreboard follows BUG's option.
 
 ## Commands
 
