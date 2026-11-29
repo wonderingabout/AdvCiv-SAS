@@ -1117,7 +1117,10 @@ CULTURE_PRESSURE_PCT = 70
 def _remindBorderPressure(player, args):
 	# <!-- custom: The user at turn 72 of the 2026-11-19 validation run: Emain Macha, founded 6 plots from Pasargadae, a holy city, would find it hard to hold the Gold 2 plots away without culture of its own.
 	# Per city, the strong plots of its radius (a bonus, or SHARED_STRONG_YIELD+ total yield) that a rival owns or whose rival culture reaches CULTURE_PRESSURE_PCT of ours, as a plot's hover shows each civ's culture, with the city's culture rate and the culture buildings it can build (read from the XML). (Claude code Opus 5.5) -->
+	# <!-- custom: It had read each revealed plot's live owner and raw culture, which under fog told a rival's culture and border changes on plots out of sight (Codex's review of the TurnFlow split, 2026-11-28).
+	# Now it follows the plot hover (CvGameTextMgr::setPlotHelp, isActiveVisible): with fog on, culture only on plots the team sees now, the owner the team last saw, and each civ's culture as the hover's percent rather than raw points, which the window never shows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	iTeam = player.getTeam()
+	iFogTeam = saspilot._fogTeam(args)
 	rivals = [i for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() != iTeam]
 	result = []
 	for city in saspilot._cities(player):
@@ -1126,15 +1129,28 @@ def _remindBorderPressure(player, args):
 			plot = city.getCityIndexPlot(j)
 			if plot is None or plot.isNone() or not plot.isRevealed(iTeam, False):
 				continue
+			if iFogTeam >= 0 and not plot.isVisible(iFogTeam, False):
+				continue
 			iBonus = plot.getBonusType(iTeam)
 			if iBonus < 0 and sum([plot.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]) < saspilot.SHARED_STRONG_YIELD:
 				continue
-			iOurs = plot.getCulture(player.getID())
-			(iRival, iWho) = max([(plot.getCulture(i), i) for i in rivals] or [(0, -1)])
+			iOurs = plot.calculateCulturePercent(player.getID())
+			(iRival, iWho) = max([(plot.calculateCulturePercent(i), i) for i in rivals] or [(0, -1)])
 			if iRival <= 0:
 				continue
-			if plot.getOwner() != player.getID() or iRival * 100 >= iOurs * CULTURE_PRESSURE_PCT:
-				pressed.append("%d,%d%s (%s %d against our %d)" % (plot.getX(), plot.getY(), (iBonus >= 0 and " " + gc.getBonusInfo(iBonus).getType()) or "", gc.getPlayer(iWho).getName(), iRival, iOurs))
+			if iFogTeam >= 0:
+				iOwner = plot.getRevealedOwner(iFogTeam, False)
+			else:
+				iOwner = plot.getOwner()
+			# <!-- custom: The test compares the hover's shares, each rounded down, so it can differ from the raw points near the threshold: 350 rival points against our 509 of 1,000 is under 70%, yet 35% against 50% passes (Codex's review).
+			# We keep what the player sees.
+			# Under fog the rival is named by the hover's civilization adjective, as its leader's name can belong to a player not yet met (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if iOwner != player.getID() or iRival * 100 >= iOurs * CULTURE_PRESSURE_PCT:
+				if iFogTeam >= 0:
+					szWho = gc.getPlayer(iWho).getCivilizationAdjective(0)
+				else:
+					szWho = gc.getPlayer(iWho).getName()
+				pressed.append("%d,%d%s (%s %d%% against our %d%%)" % (plot.getX(), plot.getY(), (iBonus >= 0 and " " + gc.getBonusInfo(iBonus).getType()) or "", szWho, iRival, iOurs))
 		if not pressed:
 			continue
 		buildings = [gc.getBuildingInfo(i).getType() for i in range(gc.getNumBuildingInfos()) if (gc.getBuildingInfo(i).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0 or gc.getBuildingInfo(i).getObsoleteSafeCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0) and city.canConstruct(i, False, False, False)]
