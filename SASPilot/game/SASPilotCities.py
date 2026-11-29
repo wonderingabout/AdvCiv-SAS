@@ -483,3 +483,80 @@ def cmd_emphasize(args):
 	city = saspilot._city(args)
 	city.doTask(TaskTypes.TASK_SET_EMPHASIZE, saspilot._typedIndex(args["type"], "EMPHASIZE_", gc.getNumEmphasizeInfos(), gc.getEmphasizeInfo), -1, bool(args.get("on", True)))
 	return _citizens(city)
+
+
+# <!-- custom: A rival's culture on a plot at this percent of ours or more counts as pressure; moved here from SASPilotTurnFlow.py with the plots' check on 2026-11-29, as 'culture detail=pressure' and the borderPressure reminder now share it. (Claude code Opus 5.5) -->
+CULTURE_PRESSURE_PCT = 70
+
+
+def _cityBorderPressure(player, city, iFogTeam):
+	# <!-- custom: The user at turn 72 of the 2026-11-19 validation run: Emain Macha, founded 6 plots from Pasargadae, a holy city, would find it hard to hold the Gold 2 plots away without culture of its own.
+	# The strong plots of the city's radius (a bonus, or SHARED_STRONG_YIELD+ total yield) that a rival owns or whose rival culture reaches CULTURE_PRESSURE_PCT of ours, as a plot's hover shows each civ's culture.
+	# It had read each revealed plot's live owner and raw culture, which under fog told a rival's culture and border changes on plots out of sight (Codex's review of the TurnFlow split, 2026-11-28).
+	# Now it follows the plot hover (CvGameTextMgr::setPlotHelp, isActiveVisible): with fog on, culture only on plots the team sees now, the owner the team last saw, and each civ's culture as the hover's percent rather than raw points, which the window never shows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	iTeam = player.getTeam()
+	rivals = [i for i in range(gc.getMAX_CIV_PLAYERS()) if i != player.getID() and gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() != iTeam]
+	pressed = []
+	for j in range(1, gc.getNUM_CITY_PLOTS()):
+		plot = city.getCityIndexPlot(j)
+		if plot is None or plot.isNone() or not plot.isRevealed(iTeam, False):
+			continue
+		if iFogTeam >= 0 and not plot.isVisible(iFogTeam, False):
+			continue
+		iBonus = plot.getBonusType(iTeam)
+		if iBonus < 0 and sum([plot.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]) < saspilot.SHARED_STRONG_YIELD:
+			continue
+		iOurs = plot.calculateCulturePercent(player.getID())
+		(iRival, iWho) = max([(plot.calculateCulturePercent(i), i) for i in rivals] or [(0, -1)])
+		if iRival <= 0:
+			continue
+		if iFogTeam >= 0:
+			iOwner = plot.getRevealedOwner(iFogTeam, False)
+		else:
+			iOwner = plot.getOwner()
+		# <!-- custom: The test compares the hover's shares, each rounded down, so it can differ from the raw points near the threshold: 350 rival points against our 509 of 1,000 is under 70%, yet 35% against 50% passes (Codex's review).
+		# We keep what the player sees.
+		# Under fog the rival is named by the hover's civilization adjective, as its leader's name can belong to a player not yet met (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if iOwner != player.getID() or iRival * 100 >= iOurs * CULTURE_PRESSURE_PCT:
+			if iFogTeam >= 0:
+				szWho = gc.getPlayer(iWho).getCivilizationAdjective(0)
+			else:
+				szWho = gc.getPlayer(iWho).getName()
+			pressed.append({"x": plot.getX(), "y": plot.getY(), "bonus": (iBonus >= 0 and gc.getBonusInfo(iBonus).getType()) or None, "rival": szWho, "rivalPercent": iRival, "ourPercent": iOurs, "ours": iOwner == player.getID()})
+	return pressed
+
+
+_HELP["culture"] = "Our cities' culture as the city screen's Culture Breakdown shows it, read through the screen's own collector (collectCultureBreakdown in CvMainInterface.py): per city its culture level, the base sources (slider in hundredths, religions, corporations, buildings, traits, specialists), the culture modifier on that base, Build Culture and No Espionage's transfer added after it (hundredths), the rate, progress and next level's threshold, and the turns to it (null when it does not grow). detail=pressure adds, per city, the strong plots of its radius under a rival's culture, as the plot hover shows each civ's share (ours: the requested player owns the plot as last seen, not a teammate) (the borderPressure reminder lists the same), and the culture buildings it can build. Domestic Overview 3 ('domestic page=3') has the same totals for every city at once; 'victory' the Legendary race. args: city (ID or name, default every city), detail, player."
+
+
+def cmd_culture(args):
+	# <!-- custom: The user's idea (2026-11-28) of a culture topic: the breakdown was only on the city screen, so an agent could see a city's culture rate but not where it came from, and border pressure only as a reminder.
+	# Kept in this module, as a city's culture is run from the city like its production, while Great People stay in SASPilotEconomy.py beside the specialists that make them (Codex's grouping). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	player = saspilot._player(args)
+	saspilot._requireOwnTeamUnderFog(args, player, "culture")
+	detail = args.get("detail")
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
+	if detail is not None and str(detail) != "pressure":
+		raise ValueError("detail= takes pressure")
+	import CvMainInterface
+	if args.get("city") is not None:
+		cities = [saspilot._city(args)]
+	else:
+		cities = saspilot._cities(player)
+	iFogTeam = saspilot._fogTeam(args)
+	result = []
+	for city in cities:
+		data = CvMainInterface.collectCultureBreakdown(city)
+		row = {"city": city.getName(), "id": city.getID(), "level": gc.getCultureLevelInfo(city.getCultureLevel()).getType()}
+		for szKey in ("sliderTimes100", "religions", "corporations", "buildings", "traits", "specialists", "modifierPercent", "buildCultureTimes100", "espionageTransferTimes100", "rateTimes100", "progressTimes100", "threshold", "turns"):
+			row[szKey] = data[szKey]
+		if detail is not None:
+			row["pressure"] = _cityBorderPressure(player, city, iFogTeam)
+			row["cultureBuildings"] = _cultureBuildings(city)
+		result.append(row)
+	return {"cities": result}
+
+
+def _cultureBuildings(city):
+	# <!-- custom: The buildings with culture (or obsolete-safe culture) that the city can build now, read from the XML. (Claude code Opus 5.5) -->
+	return [gc.getBuildingInfo(i).getType() for i in range(gc.getNumBuildingInfos()) if (gc.getBuildingInfo(i).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0 or gc.getBuildingInfo(i).getObsoleteSafeCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0) and city.canConstruct(i, False, False, False)]

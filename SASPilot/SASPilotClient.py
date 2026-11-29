@@ -41,7 +41,7 @@ LOGS_DIR = MAILBOX_ROOT.parent / "Logs"
 READ_COMMANDS = frozenset((
 	"advise",
 	"battles", "bfc", "bonustrade", "borders", "buildable", "builds", "buildsteps",
-	"cities", "citizens", "city", "civics", "composition", "corporations",
+	"cities", "citizens", "city", "civics", "composition", "corporations", "culture",
 	"deals", "demographics", "diplo", "directions", "domestic",
 	"environment", "espionage",
 	"finance", "fog", "freetech",

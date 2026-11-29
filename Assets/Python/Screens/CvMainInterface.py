@@ -138,6 +138,73 @@ WidgetUtil.setWidgetHelpFunction(WIDGET_ANNOTATIONS_TOGGLE, _annotationsToggleHe
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_BREAKDOWNS, _cityBreakdownsHelp)
 # <advc.090>
 import math
+# <!-- custom: The city screen's Culture Breakdown, computed here and drawn by the screen, so SASPilot's 'culture' reads the screen's own figures rather than a second copy of them (the collector pattern, AGENTS.md; 2026-11-29).
+# The figures and their order are KI#1063's: base sources (slider in hundredths, religions, corporations, buildings, traits, specialists), the modifier applied to that base, then Build Culture and No Espionage's transfer added after it; rate, progress and threshold, and the turns to the next level (None when it does not grow or is there). (Claude code Opus 5.5) -->
+def collectCultureBreakdown(pCity):
+	pPlayer = gc.getPlayer(pCity.getOwner())
+	data = {}
+	if hasattr(pCity, "getReligionCommerce"):
+		data["religions"] = pCity.getReligionCommerce(CommerceTypes.COMMERCE_CULTURE)
+	else:
+		data["religions"] = 0
+		for iReligion in range(gc.getNumReligionInfos()):
+			data["religions"] += pCity.getReligionCommerceByReligion(CommerceTypes.COMMERCE_CULTURE, iReligion)
+	if hasattr(pCity, "getCorporationCommerce"):
+		data["corporations"] = pCity.getCorporationCommerce(CommerceTypes.COMMERCE_CULTURE)
+	else:
+		data["corporations"] = 0
+		for iCorp in range(gc.getNumCorporationInfos()):
+			data["corporations"] += pCity.getCorporationCommerceByCorporation(CommerceTypes.COMMERCE_CULTURE, iCorp)
+	data["buildings"] = 0
+	for iBuilding in range(gc.getNumBuildingInfos()):
+		if pCity.getNumBuilding(iBuilding) > 0:
+			data["buildings"] += pCity.getBuildingCommerceByBuilding(CommerceTypes.COMMERCE_CULTURE, iBuilding)
+	data["traits"] = 0
+	for iTrait in range(gc.getNumTraitInfos()):
+		if pPlayer.hasTrait(iTrait):
+			data["traits"] += gc.getTraitInfo(iTrait).getCommerceChange(CommerceTypes.COMMERCE_CULTURE)
+	iSpecCulture = 0
+	for iSpecialist in range(gc.getNumSpecialistInfos()):
+		iCount = (pCity.getSpecialistCount(iSpecialist) + pCity.getFreeSpecialistCount(iSpecialist))
+		if iCount > 0:
+			iSpecCulture += (gc.getSpecialistInfo(iSpecialist).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) * iCount)
+	# <!-- custom: Add civic/tech per-specialist extras (e.g. civics/techs) if exposed in Python. (GPT-5.2-Codex) -->
+	iSpecExtraPer = 0
+	if hasattr(pPlayer, "getSpecialistExtraCommerce"):
+		iSpecExtraPer = pPlayer.getSpecialistExtraCommerce(CommerceTypes.COMMERCE_CULTURE)
+	if iSpecExtraPer != 0:
+		iSpecCulture += iSpecExtraPer * (pCity.getSpecialistPopulation() + pCity.getNumGreatPeople())
+	data["specialists"] = iSpecCulture
+	# <!-- custom: Complete the SAS Culture Breakdown from the same exact native partition as CvCity::updateCommerce: slider commerce joins the base sources, the modifier applies only to that base, Build Culture is added afterward, and No Espionage contributes the remaining transferred Espionage rate. See KI#1063. (GPT-5.6-Sol) -->
+	data["sliderTimes100"] = pCity.getCommerceFromPercent(CommerceTypes.COMMERCE_CULTURE, pCity.getYieldRate(YieldTypes.YIELD_COMMERCE) * 100)
+	iBaseCultureTimes100 = pCity.getBaseCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+	iTotalCultureRateTimes100 = pCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+	# <!-- custom: Before KI#308.2, the Culture Breakdown inferred its modifier by dividing the precise final rate by getBaseCommerceRate(), which had already truncated fractional slider commerce.
+	# CyCity exposes the exact combined commerce modifier; using it directly prevents the displayed percentage from depending on that rounding. See KI#308.2. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	iModPercent = pCity.getTotalCommerceRateModifier(CommerceTypes.COMMERCE_CULTURE) - 100
+	if pCity.isDisorder():
+		iModifiedBaseCultureTimes100 = 0
+		iProcessCultureTimes100 = 0
+	else:
+		iModifiedBaseCultureTimes100 = iBaseCultureTimes100 * (iModPercent + 100) / 100
+		iProcessCultureTimes100 = pCity.getYieldRate(YieldTypes.YIELD_PRODUCTION) * pCity.getProductionToCommerceModifier(CommerceTypes.COMMERCE_CULTURE)
+	iEspionageTransferTimes100 = 0
+	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE):
+		iEspionageTransferTimes100 = iTotalCultureRateTimes100 - iModifiedBaseCultureTimes100 - iProcessCultureTimes100
+	data["modifierPercent"] = iModPercent
+	data["buildCultureTimes100"] = iProcessCultureTimes100
+	data["espionageTransferTimes100"] = iEspionageTransferTimes100
+	data["rateTimes100"] = iTotalCultureRateTimes100
+	iCultureProgressTimes100 = pCity.getCultureTimes100(pCity.getOwner())
+	iCultureThreshold = pCity.getCultureThreshold()
+	data["progressTimes100"] = iCultureProgressTimes100
+	data["threshold"] = iCultureThreshold
+	data["turns"] = None
+	if iTotalCultureRateTimes100 > 0 and iCultureProgressTimes100 < 100 * iCultureThreshold:
+		data["turns"] = ((100 * iCultureThreshold - iCultureProgressTimes100 + iTotalCultureRateTimes100 - 1) / iTotalCultureRateTimes100)
+	return data
+
+
 def floor(f):
 	return int(math.floor(f))
 def ceil(f):
@@ -6067,55 +6134,18 @@ class CvMainInterface:
 
 			# <!-- custom: Culture breakdown summary (per-source base culture and total/turns), placed in the right half below specialists to mirror the specialist breakdown while keeping all other panels unchanged. (GPT-5.2-Codex) -->
 			if pHeadSelectedCity:
-				if hasattr(pHeadSelectedCity, "getReligionCommerce"):
-					iRelCulture = pHeadSelectedCity.getReligionCommerce(CommerceTypes.COMMERCE_CULTURE)
-				else:
-					iRelCulture = 0
-					for iReligion in range(gc.getNumReligionInfos()):
-						iRelCulture += pHeadSelectedCity.getReligionCommerceByReligion(CommerceTypes.COMMERCE_CULTURE, iReligion)
-				if hasattr(pHeadSelectedCity, "getCorporationCommerce"):
-					iCorpCulture = pHeadSelectedCity.getCorporationCommerce(CommerceTypes.COMMERCE_CULTURE)
-				else:
-					iCorpCulture = 0
-					for iCorp in range(gc.getNumCorporationInfos()):
-						iCorpCulture += pHeadSelectedCity.getCorporationCommerceByCorporation(CommerceTypes.COMMERCE_CULTURE, iCorp)
-				iBldgCulture = 0
-				for iBuilding in range(gc.getNumBuildingInfos()):
-					if pHeadSelectedCity.getNumBuilding(iBuilding) > 0:
-						iBldgCulture += pHeadSelectedCity.getBuildingCommerceByBuilding(CommerceTypes.COMMERCE_CULTURE, iBuilding)
-				iTraitCulture = 0
-				for iTrait in range(gc.getNumTraitInfos()):
-					if pPlayer.hasTrait(iTrait):
-						iTraitCulture += gc.getTraitInfo(iTrait).getCommerceChange(CommerceTypes.COMMERCE_CULTURE)
-				iSpecCulture = 0
-				for iSpecialist in range(gc.getNumSpecialistInfos()):
-					iCount = (pHeadSelectedCity.getSpecialistCount(iSpecialist) + pHeadSelectedCity.getFreeSpecialistCount(iSpecialist))
-					if iCount > 0:
-						iSpecCulture += (gc.getSpecialistInfo(iSpecialist).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) * iCount)
-				# <!-- custom: Add civic/tech per-specialist extras (e.g. civics/techs) if exposed in Python. (GPT-5.2-Codex) -->
-				iSpecExtraPer = 0
-				if hasattr(pPlayer, "getSpecialistExtraCommerce"):
-					iSpecExtraPer = pPlayer.getSpecialistExtraCommerce(CommerceTypes.COMMERCE_CULTURE)
-				if iSpecExtraPer != 0:
-					iSpecPop = pHeadSelectedCity.getSpecialistPopulation()
-					iSpecGreat = pHeadSelectedCity.getNumGreatPeople()
-					iSpecCulture += iSpecExtraPer * (iSpecPop + iSpecGreat)
-				# <!-- custom: Complete the SAS Culture Breakdown from the same exact native partition as CvCity::updateCommerce: slider commerce joins the base sources, the modifier applies only to that base, Build Culture is added afterward, and No Espionage contributes the remaining transferred Espionage rate. See KI#1063. (GPT-5.6-Sol) -->
-				iSliderCultureTimes100 = pHeadSelectedCity.getCommerceFromPercent(CommerceTypes.COMMERCE_CULTURE, pHeadSelectedCity.getYieldRate(YieldTypes.YIELD_COMMERCE) * 100)
-				iBaseCultureTimes100 = pHeadSelectedCity.getBaseCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
-				iTotalCultureRateTimes100 = pHeadSelectedCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
-				# <!-- custom: Before KI#308.2, the Culture Breakdown inferred its modifier by dividing the precise final rate by getBaseCommerceRate(), which had already truncated fractional slider commerce.
-				# CyCity exposes the exact combined commerce modifier; using it directly prevents the displayed percentage from depending on that rounding. See KI#308.2. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-				iModPercent = pHeadSelectedCity.getTotalCommerceRateModifier(CommerceTypes.COMMERCE_CULTURE) - 100
-				if pHeadSelectedCity.isDisorder():
-					iModifiedBaseCultureTimes100 = 0
-					iProcessCultureTimes100 = 0
-				else:
-					iModifiedBaseCultureTimes100 = iBaseCultureTimes100 * (iModPercent + 100) / 100
-					iProcessCultureTimes100 = pHeadSelectedCity.getYieldRate(YieldTypes.YIELD_PRODUCTION) * pHeadSelectedCity.getProductionToCommerceModifier(CommerceTypes.COMMERCE_CULTURE)
-				iEspionageTransferTimes100 = 0
-				if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE):
-					iEspionageTransferTimes100 = iTotalCultureRateTimes100 - iModifiedBaseCultureTimes100 - iProcessCultureTimes100
+				# <!-- custom: The figures come from collectCultureBreakdown above, which SASPilot's 'culture' returns too; they were computed here as the rows were built (2026-11-29). (Claude code Opus 5.5) -->
+				cultureData = collectCultureBreakdown(pHeadSelectedCity)
+				iRelCulture = cultureData["religions"]
+				iCorpCulture = cultureData["corporations"]
+				iBldgCulture = cultureData["buildings"]
+				iTraitCulture = cultureData["traits"]
+				iSpecCulture = cultureData["specialists"]
+				iSliderCultureTimes100 = cultureData["sliderTimes100"]
+				iModPercent = cultureData["modifierPercent"]
+				iProcessCultureTimes100 = cultureData["buildCultureTimes100"]
+				iEspionageTransferTimes100 = cultureData["espionageTransferTimes100"]
+				iTotalCultureRateTimes100 = cultureData["rateTimes100"]
 
 				# <!-- custom: Match the adjacent Great Person legend by using MAP_CHAR for building-derived points, leaving the Production glyph to identify Build Culture unambiguously. See KI#1063. (GPT-5.6-Sol) -->
 				szRow1 = SASTextScale.sasFontTagLabel + u"(%s%s %d%s %d%s %d%s %d%s %d%s)" % (formatExactHundredths(iSliderCultureTimes100), SASVisuals.Commerce.char(CommerceTypes.COMMERCE_CULTURE), iRelCulture, SASVisuals.Font.RELIGION_CHAR, iCorpCulture, SASVisuals.Font.TRADE_CHAR, iBldgCulture, SASVisuals.Font.MAP_CHAR, iTraitCulture, SASVisuals.Font.STAR_CHAR, iSpecCulture, SASVisuals.Font.CITIZEN_CHAR)
@@ -6123,12 +6153,10 @@ class CvMainInterface:
 					szRow1 += u" %+d%%" % (iModPercent)
 				szRow1 += SASTextScale.SAS_FONT_TAG_CLOSE
 
-				iCultureProgressTimes100 = pHeadSelectedCity.getCultureTimes100(pHeadSelectedCity.getOwner())
-				iCultureThreshold = pHeadSelectedCity.getCultureThreshold()
-				iCultureThresholdTimes100 = 100 * iCultureThreshold
-				if iTotalCultureRateTimes100 > 0 and iCultureProgressTimes100 < iCultureThresholdTimes100:
-					iTurns = ((iCultureThresholdTimes100 - iCultureProgressTimes100 + iTotalCultureRateTimes100 - 1) / iTotalCultureRateTimes100)
-					szTurns = u"(%d)" % iTurns
+				iCultureProgressTimes100 = cultureData["progressTimes100"]
+				iCultureThreshold = cultureData["threshold"]
+				if cultureData["turns"] is not None:
+					szTurns = u"(%d)" % cultureData["turns"]
 				else:
 					szTurns = u"(-)"
 				szRate = formatExactHundredths(iTotalCultureRateTimes100)

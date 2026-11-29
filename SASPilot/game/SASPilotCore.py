@@ -269,8 +269,9 @@ _NEWS_NAME = "SASPilotNews"
 # Each is loaded before a request is served, as its commands and help must be there when the request is checked; SASPilotUI.py, loaded every tick for its hooks, is apart. (Claude code Opus 5.5) -->
 _CATALOG_NAME = "SASPilotCatalog"
 _TECHS_NAME = "SASPilotTechs"
+_CITIES_NAME = "SASPilotCities"
 _STANDINGS_NAME = "SASPilotStandings"
-_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", "SASPilotCities", _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotEconomy", _STANDINGS_NAME, "SASPilotVictories", "SASPilotTurnFlow", "SASPilotSession", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
+_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", _CITIES_NAME, _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotEconomy", _STANDINGS_NAME, "SASPilotVictories", "SASPilotTurnFlow", "SASPilotSession", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
 # <!-- custom: Each sibling file's (size, modification time) when it was last read; this was _uiStamp, the UI's alone, before SASPilotNews.py shared the loader. (Claude code Opus 5.5) -->
 _siblingStamps = {}
 
@@ -387,9 +388,10 @@ def _revealDebug(args):
 
 def _sibling(szName):
 	# <!-- custom: A command sibling for code here that needs one of its helpers rather than a command, such as 'graph' asking SASPilotTechs.py for the tech graph's nodes; raises if it never loaded.
-	# Generalized from _catalog when the tech commands moved out (2026-11-28), as a second file's helpers were then needed here. (Claude code Opus 5.5) -->
+	# Generalized from _catalog when the tech commands moved out (2026-11-28), as a second file's helpers were then needed here.
+	# It also raises while the file's last load failed, rather than return the previous version: the sibling's commands report that error, so 'culture' failed while the borderPressure reminder, reaching the same helper through here, used the old one silently (Codex reproduced it, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	module = _loadCommandSibling(szName)
-	if module is None:
+	if module is None or _state.get(szName + "LoadError"):
 		raise ValueError("%s.py failed to load:\n%s" % (szName, _state.get(szName + "LoadError")))
 	return module
 
