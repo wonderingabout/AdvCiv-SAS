@@ -56,8 +56,8 @@ class Stop(Exception):
 
 
 def plain(text):
-	# <!-- custom: A widget's text without its font and color tags, such as <font=4>EXIT</font>. (Claude code Opus 5.5) -->
-	return re.sub(r"<[^>]*>", "", text or "").strip().upper()
+	# <!-- custom: A widget's text without its tags, upper-cased for this sweep's name matching; the tag stripping is SASPilotClient.plain's, shared with the other SASPilot tools since 2026-11-29. (Claude code Opus 5.5) -->
+	return saspilot.plain(text).upper()
 
 
 # <!-- custom: Identify links before pressing so subheadings and spacers do not consume the per-category page limit. (GPT-6.2-Sol) -->

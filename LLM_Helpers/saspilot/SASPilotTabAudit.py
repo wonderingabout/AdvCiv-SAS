@@ -6,21 +6,17 @@
 # Written for the 2026-11-22 audit of advisor coverage, which first ran as a scratchpad script; kept so a later UI or command change can be audited again (the user's request).
 # It answers two questions at once: where reading the UI falls short (a table read back with 0 rows while the screen shows content), and which tabs have no command yet. See KI#1110. (Claude code Opus 5.5) -->
 
-# <!-- custom: argparse and sys for the command line, json for --out, re strips tags from widget text. (Claude code Opus 5.5) -->
+# <!-- custom: argparse and sys for the command line, json for --out; the tag stripping is SASPilotClient's plain since 2026-11-29, which took re's place. (Claude code Opus 5.5) -->
 import argparse
 import json
-import re
 import sys
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid
-
-
-def plain(text):
-	return re.sub(r"<[^>]*>", "", str(text)).strip()
+# <!-- custom: plain, the shared tag stripping, moved to SASPilotClient on 2026-11-29 from a copy here (the user's wish to share repeated patterns). (Claude code Opus 5.5) -->
+from SASPilotClient import PilotError, pick_pid, plain
 
 
 class Audit:

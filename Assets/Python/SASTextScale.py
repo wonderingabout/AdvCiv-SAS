@@ -146,6 +146,14 @@ def applyFontTag(szText, szTag):
 		return szUnicode
 	return szTag + szUnicode + SAS_FONT_TAG_CLOSE
 
+# <!-- custom: Every markup tag, colour and link included, where stripFontTags removes only the font ones: text read for its words or numbers, such as BUG's attitude modifiers in AttitudeUtil.getAttitudeCount (2026-11-29, the user's wish to share such patterns rather than repeat them). (Claude code Opus 5.5) -->
+SAS_MARKUP_RE = re.compile(u"<[^>]*>")
+
+
+def stripMarkup(szText):
+	return SAS_MARKUP_RE.sub(u"", szText)
+
+
 def stripFontTags(szText):
 	if szText is None:
 		return szText

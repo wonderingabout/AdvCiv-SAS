@@ -8,27 +8,22 @@
 # A plain press first looked like it replaced the queue (Aachen, Worker to Settler), then put the new item first and kept the queue (Vienna, before its Stealth Bomber): K-Mod's CvGame::cityPushOrder replaces the current order only while no production is invested in it, and otherwise inserts the new one first so the hammers are kept.
 # So the audit reports the production before the press beside both queues, and takes the pressed order out again unless --keep. (Claude code Opus 5.5) -->
 
-# <!-- custom: argparse and sys for the command line, json for --out, re strips tags from the queue table's text. (Claude code Opus 5.5) -->
+# <!-- custom: argparse and sys for the command line, json for --out; the queue table's tags are stripped by SASPilotClient's plain since 2026-11-29, which took re's place. (Claude code Opus 5.5) -->
 import argparse
 import json
-import re
 import sys
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid
+# <!-- custom: plain, the shared tag stripping, moved to SASPilotClient on 2026-11-29 from a copy here (the user's wish to share repeated patterns). (Claude code Opus 5.5) -->
+from SASPilotClient import PilotError, pick_pid, plain
 
 # <!-- custom: The city screen's build buttons, one multi-list of the main interface; 'uiitems' marks each with the order it gives, which replaced this file's own list of the four order widgets (2026-11-28). See KI#1110.2. (Claude code Opus 5.5) -->
 BUILD_LIST = "BottomButtonList"
 # <!-- custom: The city screen's production queue, drawn by CvMainInterface as a table, one row per order with its turns. (Claude code Opus 5.5) -->
 QUEUE_TABLE = "SelectedCityText"
-
-
-def plain(text):
-	# <!-- custom: Strips font tags, as SASPilotTabAudit.py's plain does. (Claude code Opus 5.5) -->
-	return re.sub(r"<[^>]*>", "", str(text)).strip()
 
 
 class CityScreenAudit:

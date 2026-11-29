@@ -10,6 +10,8 @@
 import argparse
 import json
 import os
+# <!-- custom: re for plain, the tag stripping the SASPilot tools share; json already loads it, so importing it here costs nothing at a command's start (2026-11-29). (Claude code Opus 5.5) -->
+import re
 import sys
 import time
 import uuid
@@ -84,6 +86,11 @@ ORDER_ARGS = {"group": ("with", "leave"), "reminders": ("mute", "unmute"), "fog"
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
 _log_context = {"command": None, "note": None, "operator": None, "session": None}
+
+
+# <!-- custom: A widget's or a game text's words without its markup tags, such as <font=4>EXIT</font>, for the SASPilot tools that read the window: SASPilotUISweep.py, SASPilotTabAudit.py and SASPilotCityScreenAudit.py each had their own copy (the user, 2026-11-29). (Claude code Opus 5.5) -->
+def plain(text):
+	return re.sub(r"<[^>]*>", "", str(text or "")).strip()
 
 
 class PilotError(Exception):

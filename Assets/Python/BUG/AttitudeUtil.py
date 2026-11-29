@@ -18,6 +18,8 @@
 from CvPythonExtensions import *
 # <!-- custom: Consolidate this dependency at the shared SASVisualUtils/SASTextScale boundary instead of retaining the retired overlapping visual-resource helper imports. (ChatGPT-5.6-Sol) -->
 import SASVisualUtils as SASVisuals
+# <!-- custom: SASTextScale.stripMarkup strips the hover's colour tags before getAttitudeCount reads each modifier (2026-11-29). (Claude code Opus 5.5) -->
+import SASTextScale
 import BugUtil
 import PlayerUtil
 import re
@@ -94,7 +96,7 @@ def getAttitudeCount (nPlayer, nTarget):
 	#	    so it doesn't get tricked by leader names (": " fixes issue)
 	# <!-- custom: Done as the TODO above asks: one modifier per line, read at the line's start once its colour tags are stripped, so a "+3: " inside a leader's or a civilization's name cannot count; SASPilot's 'relations' had done this in its own copy, which now calls this (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
 	for szLine in sAttStr.split(u"\n"):
-		match = re.match(u"^\\s*([-+][0-9]+)\\s?:", re.sub(u"<[^>]*>", u"", szLine))
+		match = re.match(u"^\\s*([-+][0-9]+)\\s?:", SASTextScale.stripMarkup(szLine))
 		if match:
 			nAtt += int(match.group(1))
 	return nAtt
