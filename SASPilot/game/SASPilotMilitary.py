@@ -11,6 +11,8 @@ from CvPythonExtensions import *
 # It is already loaded by the advisor's module, so importing it here runs no new code.
 # Moved here from SASPilotCore.py with 'battles' (2026-11-28). (Claude code Opus 5.5) -->
 import SASBattleHistory
+# <!-- custom: getInfoTypeOrFail turns the collector's upgrade target types back into IDs for canUpgradeNow, failing loudly on a type that does not exist rather than passing -1 on (2026-11-29). (Claude code Opus 5.5) -->
+from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
@@ -222,44 +224,24 @@ def cmd_battles(args):
 	return {"player": iPlayer, "total": len(entries), "battles": [_battleRow(entry, iPlayer) for entry in entries[:iLimit]]}
 
 
-_HELP["military"] ="The Military Advisor's summary as decisions need it: unit counts by domain, military and civilian; where they stand (own cities, own land, neutral land, enemy land, other land); the wounded by ID; every unit that can upgrade now with its targets and cheapest cost, and the total; Great General progress and generals created; cities with walls and castles. args: player."
+_HELP["military"] = "The Military Advisor's Summary, read through the tab's own collector: units in all, military and civilian; military units by domain; where all units stand as the tab splits it (ownCity, ownLand, allied, neutral, enemyLand, wild, atSea); the wounded military units by ID; every unit whose type can upgrade, as the tab counts them, with its targets, cheapest cost and canUpgradeNow (affordable and allowed where it stands this turn), and the tab's total; Great General progress and generals created; cities with walls and castles. args: player."
 
 
 def cmd_military(args):
-	# <!-- custom: From a visual pass over SAS's Military Advisor Summary at turn 265 of the modern baseline (2026-11-14): SASPilot had the unit list but not what it adds up to, and the Summary's "Upgradeable: 24, total cost 2574" gave no unit IDs to act on.
-	# This lists them, cheapest target first; canUpgrade is the game's own check, so an SAS tech gate such as the Rifleman's Military Tradition is respected. (Claude code Opus 5.5) -->
+	# <!-- custom: From a visual pass over SAS's Military Advisor Summary at turn 265 of the modern baseline (2026-11-14): SASPilot had the unit list but not what it adds up to, and the Summary's "Upgradeable: 24, total cost 2574" gave no way to act on it.
+	# Read through the tab's own collector, collectSummaryData, since 2026-11-29: this had counted the units itself and disagreed with the tab (the collector audit): its domains counted civilians too, its wounded included civilians, its "neutral" was all unowned land where the tab tells wild land from open sea and allied ground from neutral, and its upgrades were only those affordable where the unit stands.
+	# The tab's upgrades are those open to the unit's type (upgradeAvailable and canTrain); canUpgradeNow, the game's own canUpgrade, adds whether one can be done this turn, gold and place included, and respects an SAS tech gate such as the Rifleman's Military Tradition. (Claude code Opus 5.5) -->
+	import CvMilitaryAdvisor
+	import CvScreenEnums
 	player = saspilot._player(args)
-	team = gc.getTeam(player.getTeam())
-	domains = {}
-	where = {"ownCity": 0, "ownLand": 0, "neutral": 0, "enemyLand": 0, "otherLand": 0}
-	wounded = []
-	upgradeable = []
-	iMilitary = 0
-	(unit, it) = player.firstUnit(False)
-	while unit:
-		szDomain = saspilot._enumName(DomainTypes, unit.getDomainType())
-		domains[szDomain] = domains.get(szDomain, 0) + 1
-		if unit.canFight():
-			iMilitary = iMilitary + 1
-		plot = unit.plot()
-		iOwner = plot.getOwner()
-		if iOwner == player.getID() and plot.isCity():
-			where["ownCity"] = where["ownCity"] + 1
-		elif iOwner == player.getID():
-			where["ownLand"] = where["ownLand"] + 1
-		elif iOwner < 0:
-			where["neutral"] = where["neutral"] + 1
-		elif team.isAtWar(gc.getPlayer(iOwner).getTeam()):
-			where["enemyLand"] = where["enemyLand"] + 1
-		else:
-			where["otherLand"] = where["otherLand"] + 1
-		if unit.getDamage() > 0:
-			wounded.append({"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "damage": unit.getDamage(), "x": unit.getX(), "y": unit.getY()})
-		targets = [(unit.upgradePrice(i), gc.getUnitInfo(i).getType()) for i in range(gc.getNumUnitInfos()) if unit.canUpgrade(i, False)]
-		if targets:
-			targets.sort()
-			upgradeable.append({"id": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "x": unit.getX(), "y": unit.getY(), "to": [t[1] for t in targets], "cheapest": targets[0][0]})
-		(unit, it) = player.nextUnit(it, False)
+	saspilot._requireOwnTeamUnderFog(args, player, "the Military Advisor's summary")
+	view = CvMilitaryAdvisor.CvMilitaryAdvisor(CvScreenEnums.MILITARY_ADVISOR)
+	view.iActivePlayer = player.getID()
+	view.initDefines()
+	data = view.collectSummaryData()
+	for row in data["upgrade_rows"]:
+		unit = player.getUnit(row["id"])
+		row["canUpgradeNow"] = bool([1 for szType in row["to"] if unit.canUpgrade(getInfoTypeOrFail(szType), False)])
 	defenses = {}
 	for szClass in ("BUILDINGCLASS_WALLS", "BUILDINGCLASS_CASTLE"):
 		iClass = saspilot._findOptionalInfoType(szClass)
@@ -267,7 +249,7 @@ def cmd_military(args):
 			iBuilding = gc.getCivilizationInfo(player.getCivilizationType()).getCivilizationBuildings(iClass)
 			defenses[szClass[14:]] = len([city for city in saspilot._cities(player) if iBuilding >= 0 and city.getNumBuilding(iBuilding) > 0])
 	# <!-- custom: Generals created too: checking why a turn-301 autoplay save showed "0 / 29" took a 'py' snippet three times (2026-11-21). (Claude code Opus 5.5) -->
-	return {"units": player.getNumUnits(), "military": iMilitary, "byDomain": domains, "where": where, "wounded": wounded, "upgradeable": upgradeable, "upgradeTotalCost": sum([u["cheapest"] for u in upgradeable]), "greatGeneralProgress": player.getCombatExperience(), "greatGeneralThreshold": player.greatPeopleThreshold(True), "greatGeneralsCreated": player.getGreatGeneralsCreated(), "cities": player.getNumCities(), "citiesWith": defenses}
+	return {"units": data["total"], "military": data["military"], "civilian": data["civilian"], "byDomain": {"DOMAIN_LAND": data["land"], "DOMAIN_SEA": data["sea"], "DOMAIN_AIR": data["air"]}, "where": {"ownCity": data["in_cities"], "ownLand": data["in_own_territory"], "allied": data["in_allied"], "neutral": data["in_neutral"], "enemyLand": data["in_enemy"], "wild": data["in_wild"], "atSea": data["at_sea"]}, "wounded": data["wounded_rows"], "upgradeable": data["upgrade_rows"], "upgradeTotalCost": data["upgrade_total"], "greatGeneralProgress": player.getCombatExperience(), "greatGeneralThreshold": player.greatPeopleThreshold(True), "greatGeneralsCreated": player.getGreatGeneralsCreated(), "cities": player.getNumCities(), "citiesWith": defenses}
 
 
 _HELP["espionage"] ="The espionage screen: per team met, the points gathered against it, the spending weight given to it and its counterespionage against us. With team and weight, set that weight, as the screen's +/- buttons do. args: team, weight, player."

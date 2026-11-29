@@ -195,8 +195,8 @@ A survey of every screen-like command on 2026-11-29 (a subagent reading the code
   - `greatpeople` computed its rate, modifier and turns beside the city screen's breakdown; it reads `collectGreatPeopleBreakdown` now (KI#101).
   - `rivaltechs` listed every met rival's techs under fog, while the Foreign Advisor's Techs tab hides them unless `canSeeTech` allows (advc.120d).
   - `civics`' `couldWhipNow` computed a whip's population with the game speed only; it reads the DLL's `hurryPopulation` now, as the whip button does.
+  - `military` counted its units itself and disagreed with the Military Advisor's Summary on domains, wounded, upgrades and where units stand; it reads the tab's `collectSummaryData` now, whose rows it adds, and in game every figure matched the tab.
 - Already disagreeing with the screen, open:
-  - `military` computes the Summary itself beside `CvMilitaryAdvisor.collectSummaryData`, and counts upgrades, domains and the neutral, allied or wild ground differently.
   - `victory` copies the Victory screen's best-team loops; its buildings and space parts pick the best team differently (the screen sums all classes and counts only teams that built Apollo), and its religion row lists another set.
   - `relations`' attitude cells copy `AttitudeUtil.getAttitudeText` but differ on forced peace with a vassal's master and on war trades during peace.
   - `bonustrade` copies the Foreign Advisor's resource tab; with a human partner the tab turns no denial into JOKING or NO_GAIN, which it does not.
