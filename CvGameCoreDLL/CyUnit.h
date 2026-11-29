@@ -353,6 +353,8 @@ public:
 	void setMadeInterception(bool bNewValue);
 
 	bool isPromotionReady();
+	// <!-- custom: The damage promoting heals now (half, none for a leader promotion), as CvUnit::promotionHeal decides; SASPilot's 'unit' had copied the 50% and could not follow a modmod changing it (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	int promotionHeal(int /*PromotionTypes*/ ePromotion);
 	void setPromotionReady(bool bNewValue);
 	int getOwner();
 	int getVisualOwner();

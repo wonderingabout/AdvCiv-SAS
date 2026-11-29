@@ -129,10 +129,6 @@ def _remindResearch(player, args):
 	return [{"text": "%s, our research, improves no resource we see, no met civ would buy it and it meets no current need; it leads to %s: check it fits the plan, or research a tech with a case ('research' lists each one's)" % (szTech, ", ".join(case["leadsTo"]) or "nothing"), "tech": szTech, "leadsTo": case["leadsTo"], "unlocks": case["unlocks"]}]
 
 
-# <!-- custom: Turns of growth a food-as-production build may cost before the foodProductionTiming reminder speaks; beyond that, growing first delays the build more than it gains. (Claude code Opus 5.5) -->
-FOOD_PRODUCTION_GROW_TURNS = 2
-
-
 def _remindCities(player, args):
 	result = []
 	# <!-- custom: Units the current research makes obsolete: in SAS, Animal Husbandry obsoletes the Warrior, and at turn 18 of the 2026-11-19 validation run Dublin's queued Warrior and its 12 hammers vanished without a message when it landed. (Claude code Opus 5.5) -->
@@ -161,7 +157,7 @@ def _remindCities(player, args):
 			iMissing = city.growthThreshold() - city.getFood()
 			if iSurplus > 0 and iMissing > 0:
 				iTurns = (iMissing + iSurplus - 1) / iSurplus
-				if iTurns <= FOOD_PRODUCTION_GROW_TURNS:
+				if iTurns <= saspilot._heuristics().FOOD_PRODUCTION_GROW_TURNS:
 					szItem = city.getOrderQueueLength() > 0 and str(saspilot._orderData(city.getOrderFromQueue(0))) or "its build"
 					result.append({"text": "%s is %d food from size %d, but %s takes the food as production and stops growth: build something else %d turn(s) first to grow" % (name, iMissing, city.getPopulation() + 1, szItem, iTurns), "city": city.getID(), "growsInIfNotFoodProduction": iTurns})
 		# <!-- custom: The user's idea while reading the domestic overview at turn 71 of the islands replay (2026-11-15): what the overview implies but does not say, a city about to grow past its happy or healthy limit.
@@ -184,7 +180,7 @@ def _remindWounded(player, args):
 	# <!-- custom: The scout that fought on at 15 HP outside our borders and died at turn 35 of the turn-0 game (2026-11-14): a wounded unit away from home should heal first. (Claude code Opus 5.5) -->
 	result = []
 	for unit in saspilot._units(player):
-		if unit.getDamage() >= 30 and unit.plot().getOwner() != player.getID() and unit.canFight():
+		if unit.getDamage() * 100 >= saspilot._heuristics().WOUNDED_DAMAGE_PCT * unit.maxHitPoints() and unit.plot().getOwner() != player.getID() and unit.canFight():
 			result.append({"text": "%s %d is at %d%% health outside our borders" % (gc.getUnitInfo(unit.getUnitType()).getType(), unit.getID(), 100 - unit.getDamage(), ), "unit": unit.getID(), "x": unit.getX(), "y": unit.getY()})
 	return result
 
@@ -376,10 +372,6 @@ def _remindSleepingWorkers(player, args):
 	return result
 
 
-# <!-- custom: Faces of happiness or health to spare at or under which a city counts as needing more of it. (Claude code Opus 5.5) -->
-ROAD_NEED_MARGIN = 1
-
-
 def _bonusNeed(player, iBonus):
 	# <!-- custom: What connecting this bonus would answer now, or None: its happiness or health where a city is within ROAD_NEED_MARGIN of the cap, or a unit or building that requires it (as AND or OR prerequisite) and we lack it. (Claude code Opus 5.5) -->
 	if iBonus < 0 or player.getNumAvailableBonuses(iBonus) > 0:
@@ -387,9 +379,9 @@ def _bonusNeed(player, iBonus):
 	info = gc.getBonusInfo(iBonus)
 	cities = saspilot._cities(player)
 	needs = []
-	if info.getHappiness() > 0 and [1 for city in cities if city.happyLevel() - city.unhappyLevel(0) <= ROAD_NEED_MARGIN]:
+	if info.getHappiness() > 0 and [1 for city in cities if city.happyLevel() - city.unhappyLevel(0) <= saspilot._heuristics().ROAD_NEED_MARGIN]:
 		needs.append("+%d happiness" % info.getHappiness())
-	if info.getHealth() > 0 and [1 for city in cities if city.goodHealth() - city.badHealth(False) <= ROAD_NEED_MARGIN]:
+	if info.getHealth() > 0 and [1 for city in cities if city.goodHealth() - city.badHealth(False) <= saspilot._heuristics().ROAD_NEED_MARGIN]:
 		needs.append("+%d health" % info.getHealth())
 	for i in range(gc.getNumUnitInfos()):
 		unitInfo = gc.getUnitInfo(i)
@@ -475,13 +467,6 @@ def _remindExports(player, args):
 
 # <!-- custom: The user asked for reminders the game does not give, so no turn is lost to an unnoticed gap (2026-11-14), made of small checks so each new reminder is one function in this list.
 # Each sees only what the player's own screens show. (Claude code Opus 5.5) -->
-IDLE_GARRISON_THREAT_PLOTS = 4
-
-
-# <!-- custom: Plots within which a seen rival city makes a city's only defender stay home. (Claude code Opus 5.5) -->
-GARRISON_RIVAL_RANGE = 8
-
-
 def _soleDefenderNearRival(player, unit):
 	# <!-- custom: At turn 59 of the 2026-11-19 validation run the reminder told Cork's only Archer to go exploring, while Pasargadae, Cyrus's city at 3 times our power with aggressive AI on, was 7 plots away and the user had just called us militarily very weak.
 	# The rule to explore stays for a city with other defenders or no rival city near, as in the 2026-11-14 game where nothing threatened. (Claude code Opus 5.5) -->
@@ -495,7 +480,7 @@ def _soleDefenderNearRival(player, unit):
 		if not rival.isAlive() or rival.getTeam() == iTeam:
 			continue
 		for city in saspilot._cities(rival):
-			if city.plot().isRevealed(iTeam, False) and plotDistance(plot.getX(), plot.getY(), city.getX(), city.getY()) <= GARRISON_RIVAL_RANGE:
+			if city.plot().isRevealed(iTeam, False) and plotDistance(plot.getX(), plot.getY(), city.getX(), city.getY()) <= saspilot._heuristics().GARRISON_RIVAL_RANGE:
 				return True
 	return False
 
@@ -546,7 +531,7 @@ def _remindIdleGarrison(player, args):
 				near = iDist
 		szNear = near is None and "no foreign military unit in sight" or "nearest foreign military unit %d plots away" % near
 		# <!-- custom: Says what to do instead: at turn 32 of the 2026-11-19 validation run the Warrior slept in Dublin with nothing in sight, and the user called it wasteful next to exploring. (Claude code Opus 5.5) -->
-		if near is None or near > IDLE_GARRISON_THREAT_PLOTS:
+		if near is None or near > saspilot._heuristics().IDLE_GARRISON_THREAT_PLOTS:
 			szNear += "; with no threat in reach it pays more exploring, fog-busting (the fogBusting posts) or escorting a Settler, and can come back when a threat shows"
 		counts = {}
 		for unit in units:
@@ -909,7 +894,7 @@ def _remindFogBusting(player, args):
 	cityPlots = [(c.getX(), c.getY()) for c in saspilot._cities(player)]
 	posts = []
 	left = target.copy()
-	while left and len(posts) < 8:
+	while left and len(posts) < saspilot._heuristics().FOG_POSTS_SHOWN:
 		best = None
 		for plot in candidates:
 			iRange = _fogPostSight(plot)
@@ -974,13 +959,6 @@ def _remindSharedBonuses(player, args):
 	return result
 
 
-# <!-- custom: Workers per city, less WORKERS_LESS, that expansionSupport aims for: 2N - 1, the user's rule of thumb. (Claude code Opus 5.5) -->
-WORKERS_PER_CITY = 2
-
-
-WORKERS_LESS = 1
-
-
 def _remindExpansionSupport(player, args):
 	# <!-- custom: At turn 52 of the 2026-11-19 validation run a second Settler was 2 turns out while our 2 cities had 1 Worker, no defender and 5 resources unimproved; the user caught it.
 	# Spoken while a Settler (a unit that founds, read from the XML) is queued or out: the Workers (units with a work rate) per city and the cities with no unit able to defend them, so expansion does not outrun what holds and improves the land. (Claude code Opus 5.5) -->
@@ -1003,7 +981,7 @@ def _remindExpansionSupport(player, args):
 		if not [1 for k in range(plot.getNumUnits()) if plot.getUnit(k).getOwner() == player.getID() and plot.getUnit(k).canDefend(plot) and plot.getUnit(k).canFight()]:
 			undefended.append(city.getName())
 	# <!-- custom: The user's rule of thumb, turn 81: about 2 Workers per city minus 1 (5 for 3 cities), as the user also gives the AI; the first version asked for 1 per city. (Claude code Opus 5.5) -->
-	iTarget = WORKERS_PER_CITY * len(cities) - WORKERS_LESS
+	iTarget = saspilot._heuristics().WORKERS_PER_CITY * len(cities) - saspilot._heuristics().WORKERS_LESS
 	if iSettlers + iSettlersQueued == 0 or (iWorkers >= iTarget and not undefended):
 		return []
 	szText = "a Settler is %s while %d cities have %d Worker(s) out (%d queued; about %d is the target)" % ((iSettlers and "out") or "queued", len(cities), iWorkers, iWorkersQueued, iTarget)
@@ -1013,21 +991,17 @@ def _remindExpansionSupport(player, args):
 	return [{"text": szText, "cities": len(cities), "workers": iWorkers, "workersQueued": iWorkersQueued, "settlers": iSettlers, "settlersQueued": iSettlersQueued, "undefended": undefended}]
 
 
-# <!-- custom: Plots from a city within which unknown land still matters for the empire's shape: the next city sites and the threats that could reach us lie there. (Claude code Opus 5.5) -->
-HOME_UNKNOWN_RADIUS = 6
-
-
 def _remindHomeUnknown(player, args):
 	# <!-- custom: At turn 54 of the 2026-11-19 validation run the land east and west of Dublin was still unknown while a unit had been fortified in the capital with no danger near; the user: the empire's shape and the next sites were then chosen blind.
 	# Per city, the directions whose known land borders the unknown within HOME_UNKNOWN_RADIUS plots, from 'directions'. (Claude code Opus 5.5) -->
 	result = []
 	for city in saspilot._cities(player):
 		# <!-- custom: Pass the city's ID, not its name: two cities can share a name, and the name lookup failed on a non-ASCII one (2026-11-22). (Claude code Opus 5.5) -->
-		sectors = saspilot._command("directions")({"player": player.getID(), "city": city.getID(), "radius": HOME_UNKNOWN_RADIUS, "fog": args.get("fog")})["sectors"]
+		sectors = saspilot._command("directions")({"player": player.getID(), "city": city.getID(), "radius": saspilot._heuristics().HOME_UNKNOWN_RADIUS, "fog": args.get("fog")})["sectors"]
 		edges = [(row["direction"], row["unknownEdge"]) for row in sectors if row["unknownEdge"] > 0]
 		if not edges:
 			continue
-		result.append({"text": "unknown land within %d plots of %s, by direction: %s; the next sites and threats lie there, so scout it before units sit idle or a site is chosen" % (HOME_UNKNOWN_RADIUS, city.getName(), ", ".join(["%s %d" % pair for pair in edges])), "city": city.getID(), "unknownEdge": dict(edges)})
+		result.append({"text": "unknown land within %d plots of %s, by direction: %s; the next sites and threats lie there, so scout it before units sit idle or a site is chosen" % (saspilot._heuristics().HOME_UNKNOWN_RADIUS, city.getName(), ", ".join(["%s %d" % pair for pair in edges])), "city": city.getID(), "unknownEdge": dict(edges)})
 	return result
 
 
@@ -1075,10 +1049,6 @@ def _remindHappyHealth(player, args):
 _lastSites = {}
 
 
-# <!-- custom: Sites the sitesChanged check follows, best by found value. (Claude code Opus 5.5) -->
-SITES_FOLLOWED = 12
-
-
 def _siteWorthSettling(szPriority):
 	return bool(szPriority) and not szPriority.startswith("skip") and not szPriority.startswith("dart") and not szPriority.endswith("(poor food)")
 
@@ -1086,10 +1056,10 @@ def _siteWorthSettling(szPriority):
 def _remindSitesChanged(player, args):
 	# <!-- custom: The user at turn 79 of the 2026-11-19 validation run: candidate sites must be reconsidered whenever new information arrives, fog cleared, a resource revealed, a war, a city founded or destroyed; the plan had kept 29,14 though Cork's grown borders made it take 2 of Cork's strong plots, while 30,15 shared none.
 	# All of those reach a site's priority, food, unknown plots or overlap, so a change in any of them since the last call is named; the first call only records. (Claude code Opus 5.5) -->
-	sites = saspilot._command("plansites")({"player": player.getID(), "legal": True, "spread": 0, "limit": SITES_FOLLOWED, "fog": args.get("fog")})["sites"]
+	sites = saspilot._command("plansites")({"player": player.getID(), "legal": True, "spread": 0, "limit": saspilot._heuristics().SITES_FOLLOWED, "fog": args.get("fog")})["sites"]
 	now = {}
 	for site in sites:
-		now[(site["x"], site["y"])] = (site.get("priority"), site.get("foodAtSize%d" % saspilot.SITE_FOOD_SIZE), site["unknownPlots"], site["sharedStrong"])
+		now[(site["x"], site["y"])] = (site.get("priority"), site.get("foodAtSize"), site["unknownPlots"], site["sharedStrong"])
 	before = _lastSites.get(player.getID())
 	_lastSites[player.getID()] = now
 	if before is None:
@@ -1104,7 +1074,7 @@ def _remindSitesChanged(player, args):
 			changes.append("%d,%d %s -> %s (food %s -> %s, unknown %d -> %d, strong shared %d -> %d)" % (xy[0], xy[1], before[xy][0], verdict[0], before[xy][1], verdict[1], before[xy][2], verdict[2], before[xy][3], verdict[3]))
 	for xy in before.keys():
 		if not now.has_key(xy) and _siteWorthSettling(before[xy][0]):
-			changes.append("%d,%d gone (founded, taken, no longer legal or out of the best %d)" % (xy[0], xy[1], SITES_FOLLOWED))
+			changes.append("%d,%d gone (founded, taken, no longer legal or out of the best %d)" % (xy[0], xy[1], saspilot._heuristics().SITES_FOLLOWED))
 	if not changes:
 		return []
 	return [{"text": "city sites changed since the last check: %s; review the dot-map marks" % "; ".join(changes), "changes": changes}]
@@ -1124,10 +1094,6 @@ def _remindBorderPressure(player, args):
 	return result
 
 
-# <!-- custom: Hammers a turn below which a city's production is named as a concern. (Claude code Opus 5.5) -->
-LOW_PRODUCTION_HAMMERS = 3
-
-
 def _remindLowProduction(player, args):
 	# <!-- custom: The user at turn 54 of the 2026-11-19 validation run: Dublin made 2 hammers a turn, so each Archer took 13 turns while the empire had no defender; look at hammer sources such as the Stone or a plains hill.
 	# For a city under LOW_PRODUCTION_HAMMERS: the unworked tiles of its radius giving 2 hammers or more now, and the improvements we can build on its own tiles that add hammers (the game's own canBuild and yield change, so other rules are followed), best first. (Claude code Opus 5.5) -->
@@ -1135,7 +1101,7 @@ def _remindLowProduction(player, args):
 	result = []
 	for city in saspilot._cities(player):
 		iHammers = city.getYieldRate(YieldTypes.YIELD_PRODUCTION)
-		if iHammers >= LOW_PRODUCTION_HAMMERS:
+		if iHammers >= saspilot._heuristics().LOW_PRODUCTION_HAMMERS:
 			continue
 		tiles = []
 		builds = []
@@ -1144,7 +1110,7 @@ def _remindLowProduction(player, args):
 			if plot is None or plot.isNone() or j == 0 or plot.getOwner() != player.getID() or not plot.isRevealed(iTeam, False):
 				continue
 			iNow = plot.getYield(YieldTypes.YIELD_PRODUCTION)
-			if iNow >= 2 and not city.isWorkingPlot(plot):
+			if iNow >= saspilot._heuristics().IDLE_TILE_HAMMERS and not city.isWorkingPlot(plot):
 				tiles.append((iNow, "%d,%d (%s)" % (plot.getX(), plot.getY(), "/".join([str(plot.getYield(YieldTypes(k))) for k in range(YieldTypes.NUM_YIELD_TYPES)]))))
 			for i in range(gc.getNumBuildInfos()):
 				iImprovement = gc.getBuildInfo(i).getImprovement()
@@ -1163,10 +1129,6 @@ def _remindLowProduction(player, args):
 			continue
 		result.append({"text": "%s makes %d hammer(s) a turn; unworked hammer tiles: %s; improvements adding hammers: %s" % (city.getName(), iHammers, ", ".join([text for (n, text) in tiles[:3]]) or "none", ", ".join([text for (r, n, text) in builds[:3]]) or "none"), "city": city.getID(), "hammers": iHammers})
 	return result
-
-
-# <!-- custom: Turns within which a whipped citizen regrows for the whip check to call the city food-rich. (Claude code Opus 5.5) -->
-WHIP_REGROW_TURNS = 6
 
 
 def _remindWhip(player, args):
@@ -1189,7 +1151,7 @@ def _remindWhip(player, args):
 			if iSurplus > 0:
 				iRegrow = (city.growthThreshold() + iSurplus - 1) / iSurplus
 			bCapped = iHappy <= 0 or iHealth <= 0
-			bFoodRich = iRegrow >= 0 and iRegrow <= WHIP_REGROW_TURNS
+			bFoodRich = iRegrow >= 0 and iRegrow <= saspilot._heuristics().WHIP_REGROW_TURNS
 			if not bCapped and not bFoodRich:
 				continue
 			# <!-- custom: Whip anger stacks: at turn 65 of the 2026-11-19 validation run this suggested whipping Dublin's Archer at no happy face to spare while the Granary whip's anger still ran 8 turns, which would add a second angry citizen.
@@ -1211,7 +1173,7 @@ def _remindWhip(player, args):
 
 def _remindStaleMarks(player, args):
 	# <!-- custom: The user's idea at turn 71 of the islands replay (2026-11-15), after Rotterdam was founded on its own dot-map site: a city-site mark that has done its job should go, so the map shows only the plan still open. A dot or sign on a plot where one of our cities stands, or within 2 plots of one (the site taken or crowded out); 'mark x= y= clear=1' removes both. What a mark is for cannot be read from it, so other marks, such as a road path, are left to the agent. (Claude code Opus 5.5) -->
-	cityPlots = [(city.getX(), city.getY(), city.getName()) for city in saspilot._cities(player)]
+	cities = saspilot._cities(player)
 	marks = {}
 	dotColors = {}
 	for dot in saspilot._dotMapCities(player.getID()):
@@ -1225,7 +1187,8 @@ def _remindStaleMarks(player, args):
 			marks[xy] = (marks.has_key(xy) and "dot and sign") or "sign"
 	result = []
 	for ((x, y), szKind) in marks.items():
-		near = [(plotDistance(x, y, cx, cy), name) for (cx, cy, name) in cityPlots if plotDistance(x, y, cx, cy) <= 2]
+		# <!-- custom: A mark inside one of our cities' work areas, asked of each city: the test had copied the fat cross's radius 2 (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		near = [(plotDistance(x, y, city.getX(), city.getY()), city.getName()) for city in cities if city.getCityPlotIndex(gc.getMap().plot(x, y)) >= 0]
 		if not near:
 			continue
 		near.sort()

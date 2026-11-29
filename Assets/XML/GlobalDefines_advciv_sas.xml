@@ -270,6 +270,13 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_UPGRADE_PRICE_PCT</DefineName>
 		<iDefineIntVal>75</iDefineIntVal>
 	</Define>
+	<!-- custom: Percent of its damage a unit heals when it takes a promotion: at 50, a unit at 40 damage heals 20; 0 makes promoting heal nothing, 100 heals the unit fully.
+	Leader promotions (a Great General joining) heal nothing, whatever this says; was 50, written into the DLL by AdvCiv (CvUnit::promotionHeal), and the promotion XML has no field for it (its heal changes are per turn), so changing it took a DLL compile; as a define, a rule change or modmod sets it here.
+	Found on 2026-11-29 while SASPilot's 'unit' stopped copying the 50% and asked the game instead (CyUnit.promotionHeal), which now follows this value too. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_PROMOTION_HEAL_PCT</DefineName>
+		<iDefineIntVal>50</iDefineIntVal>
+	</Define>
 	<!-- custom: Applied only after the attacker/defender strength ratio exceeds the existing AI_EVACUATION_THRESH-based doom threshold (raised for important cities, as it is worth defending them and generally bad to evacuate them).
 	Enable to make every eligible land unit attempt retreat; disable to use instead Base AdvCiv's probabilistic unit selection.
 	Note: Retreat can still fail without a safe city/path.

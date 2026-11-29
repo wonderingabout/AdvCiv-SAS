@@ -224,7 +224,7 @@ def cmd_reply(args):
 	if saspilot._state.get("diploSeen", {}).get(iScreen) != content:
 		raise ValueError("the screen no longer shows what read %s showed; read 'diplo' again" % iScreen)
 	if (("truncated", True),) in [item for side in content[-2:] for item in side]:
-		raise ValueError("the deal has more than %d items on a side, too many to check; answer in the window" % saspilot.DIPLO_OFFER_MAX_ITEMS)
+		raise ValueError("the deal has more than %d items on a side, too many to check; answer in the window" % saspilot._heuristics().DIPLO_OFFER_MAX_ITEMS)
 	# <!-- custom: The screen's partner as well, as Codex's review suggested: the count is per screen this module filled, and the partner is what the EXE shows now. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if CyDiplomacy().getWhoTradingWith() != state["who"]:
 		raise ValueError("the screen is now with player %d, not %d; read 'diplo' again" % (CyDiplomacy().getWhoTradingWith(), state["who"]))
@@ -402,7 +402,7 @@ def cmd_relations(args):
 		# The window shows a city once the city itself is revealed, as 'map' and 'cities' check. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		theirs = [city for city in saspilot._cities(other) if iFogTeam < 0 or city.isRevealed(iFogTeam, False)]
 		distances = [plotDistance(a.getX(), a.getY(), b.getX(), b.getY()) for a in ours for b in theirs]
-		near = [b for b in theirs if [a for a in ours if plotDistance(a.getX(), a.getY(), b.getX(), b.getY()) <= 10]]
+		near = [b for b in theirs if [a for a in ours if plotDistance(a.getX(), a.getY(), b.getX(), b.getY()) <= saspilot._heuristics().RIVAL_CITY_NEAR_DISTANCE]]
 		entry = {"player": iOther, "name": other.getName(), "team": other.getTeam(), "attitude": saspilot._enumName(AttitudeTypes, other.AI_getAttitude(player.getID())), "willTalk": bool(other.AI_isWillingToTalk(player.getID())), "atWar": bool(team.isAtWar(other.getTeam())), "peaceTreaty": bool(team.isForcePeace(other.getTeam())), "openBorders": bool(team.isOpenBorders(other.getTeam())), "defensivePact": bool(team.isDefensivePact(other.getTeam())), "score": gc.getGame().getPlayerScore(iOther), "citiesSeen": len(theirs), "citiesWithin10": len(near)}
 		if distances:
 			entry["closestCityDistance"] = min(distances)

@@ -669,9 +669,9 @@ def cmd_geography(args):
 		takeaways.append("No met rival seen on our landmass yet, but it is not fully explored: explore before judging how safe it is.")
 	# <!-- custom: Room only from a 3x3 block of unowned land up: the first run, at turn 120 of the SAS48 islands save, called a single unowned plot "room to settle". (Claude code Opus 5.5) -->
 	# <!-- custom: Shared with rivals, unowned plots are mostly gaps between borders, not room: at turn 300 of a Huge Pangaea, 58 of them lay between 14 neighbours, which the first wording called room to settle before rivals arrive. (Claude code Opus 5.5) -->
-	if iRoom >= 9 and not landRivals:
+	if iRoom >= saspilot._heuristics().ROOM_TO_SETTLE_PLOTS and not landRivals:
 		takeaways.append("%d unowned land plots seen on our landmass: room to settle before rivals arrive." % iRoom)
-	elif iRoom >= 9:
+	elif iRoom >= saspilot._heuristics().ROOM_TO_SETTLE_PLOTS:
 		takeaways.append("%d unowned land plots seen on our landmass, shared with rivals: mostly gaps between borders; 'sites' tells whether any is worth a city." % iRoom)
 	elif ours:
 		takeaways.append("Our landmass is nearly all ours (%d unowned plots seen): further growth means settling overseas or taking cities." % iRoom)

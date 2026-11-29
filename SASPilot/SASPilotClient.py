@@ -46,7 +46,7 @@ READ_COMMANDS = frozenset((
 	"environment", "espionage",
 	"finance", "fog", "freetech",
 	"geography", "graph", "greatpeople", "grid", "group",
-	"help", "hover", "hurry",
+	"help", "heuristics", "hover", "hurry",
 	"info",
 	"limits", "look",
 	"map", "messages", "military",

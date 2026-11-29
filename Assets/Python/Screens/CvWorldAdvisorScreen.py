@@ -1452,6 +1452,14 @@ class CvWorldAdvisorScreen:
 		data["responsibility"] = iResponsibility
 		data["expectedEvents"] = 1.0 * data["globalWarmingChances"] * self.iGLOBAL_WARMING_PROB / (10.0 * gc.getGameSpeedInfo(game.getGameSpeedType()).getVictoryDelayPercent())
 		data["gwPercentAnger"] = player.getGwPercentAnger()
+		# <!-- custom: The tab's LOW, MEDIUM and HIGH title (advc.137) and whether it shows the anger row (from 2%), decided here rather than in drawEnvironmentTab, so SASPilot's 'environment' reads them instead of copying the thresholds (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		if data["severityRating"] < 30:
+			data["severity"] = "low"
+		elif data["severityRating"] < 75:
+			data["severity"] = "medium"
+		else:
+			data["severity"] = "high"
+		data["angerShown"] = data["gwPercentAnger"] >= 2
 		return data
 
 	def drawEnvironmentTab(self):
@@ -1481,9 +1489,11 @@ class CvWorldAdvisorScreen:
 		# <!-- custom: The tab was plain text throughout (the user, 2026-11-21, Civ4ScreenShot0177): the title and the pollution, population, buildings, electricity and offsets rows now start with their game-font icon. (Claude code Opus 5.5) -->
 		szText = SASVisuals.Font.UNHEALTHY_CHAR + u" " + self.TEXT_GW_SEVERITY_RATING + ": "
 		# advc.137: Better use separate keys
-		if iSeverityRating < 30:
+		# <!-- custom: The thresholds moved into collectEnvironmentData, which SASPilot reads too.
+		# sas-ci-string-compare-exemption: the collector's fixed severity labels, which SASPilot's 'environment' returns as they are. (Claude code Opus 5.5) -->
+		if data["severity"] == "low":
 			szText += localText.getColorText("TXT_KEY_LOW", (), SASVisuals.Color.GREEN).upper()
-		elif iSeverityRating < 75:
+		elif data["severity"] == "medium":
 			szText += localText.getColorText("TXT_KEY_MEDIUM", (), SASVisuals.Color.YELLOW).upper()
 		else:
 			szText += localText.getColorText("TXT_KEY_HIGH", (), SASVisuals.Color.RED).upper()
@@ -1587,7 +1597,7 @@ class CvWorldAdvisorScreen:
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_EVENT_TALLY + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iGwEventTally) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		iGwPercentAnger = data["gwPercentAnger"]
-		if iGwPercentAnger >= 2:
+		if data["angerShown"]:
 			yLocation += 1.5 * Y_SPACING
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_LOCAL_ANGER_LEVEL + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_UNHAPPY, -1, -1)
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iGwPercentAnger) + u"%" + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_UNHAPPY, -1, -1)

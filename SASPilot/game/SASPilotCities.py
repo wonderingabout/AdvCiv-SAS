@@ -379,12 +379,6 @@ def _citizens(city):
 # At turn 0 of the Continents replay (2026-11-19) the user had Dublin work a 0/3/0 forested hill instead of a 1/2/0 hill: growth stalled, and the Fish's Work Boat came out on turn 7 instead of 9; the user then asked for the calculation in the API.
 # Production uses the city's own modifier; food counts as production while a Settler or Worker is built.
 # Plots with yields shown as they are now. (Claude code Opus 5.5) -->
-SWAPS_SHOWN = 6
-
-
-SWAPS_SHOWN_GROWTH = 3
-
-
 def _tileSwaps(city, plots):
 	if city.getOrderQueueLength() == 0:
 		return None
@@ -414,8 +408,8 @@ def _tileSwaps(city, plots):
 			result["swaps"].append(entry)
 	result["swaps"].sort(key=lambda e: (e["turns"] is None, e["turns"], -e["foodSurplus"]))
 	# <!-- custom: Fastest builds alone hid the improved Fish at turn 9 of the 2026-11-19 validation run (+5 food, 0 hammers), so the most food is listed too. (Claude code Opus 5.5) -->
-	byBuild = result["swaps"][:SWAPS_SHOWN]
-	byFood = [e for e in sorted(result["swaps"], key=lambda e: -e["foodSurplus"]) if e not in byBuild][:SWAPS_SHOWN_GROWTH]
+	byBuild = result["swaps"][:saspilot._heuristics().SWAPS_SHOWN]
+	byFood = [e for e in sorted(result["swaps"], key=lambda e: -e["foodSurplus"]) if e not in byBuild][:saspilot._heuristics().SWAPS_SHOWN_GROWTH]
 	result["swaps"] = byBuild
 	result["growthSwaps"] = byFood
 	return result
@@ -485,10 +479,6 @@ def cmd_emphasize(args):
 	return _citizens(city)
 
 
-# <!-- custom: A rival's culture on a plot at this percent of ours or more counts as pressure; moved here from SASPilotTurnFlow.py with the plots' check on 2026-11-29, as 'culture detail=pressure' and the borderPressure reminder now share it. (Claude code Opus 5.5) -->
-CULTURE_PRESSURE_PCT = 70
-
-
 def _cityBorderPressure(player, city, iFogTeam):
 	# <!-- custom: The user at turn 72 of the 2026-11-19 validation run: Emain Macha, founded 6 plots from Pasargadae, a holy city, would find it hard to hold the Gold 2 plots away without culture of its own.
 	# The strong plots of the city's radius (a bonus, or SHARED_STRONG_YIELD+ total yield) that a rival owns or whose rival culture reaches CULTURE_PRESSURE_PCT of ours, as a plot's hover shows each civ's culture.
@@ -504,7 +494,7 @@ def _cityBorderPressure(player, city, iFogTeam):
 		if iFogTeam >= 0 and not plot.isVisible(iFogTeam, False):
 			continue
 		iBonus = plot.getBonusType(iTeam)
-		if iBonus < 0 and sum([plot.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]) < saspilot.SHARED_STRONG_YIELD:
+		if iBonus < 0 and sum([plot.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]) < saspilot._heuristics().SHARED_STRONG_YIELD:
 			continue
 		iOurs = plot.calculateCulturePercent(player.getID())
 		(iRival, iWho) = max([(plot.calculateCulturePercent(i), i) for i in rivals] or [(0, -1)])
@@ -517,7 +507,7 @@ def _cityBorderPressure(player, city, iFogTeam):
 		# <!-- custom: The test compares the hover's shares, each rounded down, so it can differ from the raw points near the threshold: 350 rival points against our 509 of 1,000 is under 70%, yet 35% against 50% passes (Codex's review).
 		# We keep what the player sees.
 		# Under fog the rival is named by the hover's civilization adjective, as its leader's name can belong to a player not yet met (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		if iOwner != player.getID() or iRival * 100 >= iOurs * CULTURE_PRESSURE_PCT:
+		if iOwner != player.getID() or iRival * 100 >= iOurs * saspilot._heuristics().CULTURE_PRESSURE_PCT:
 			if iFogTeam >= 0:
 				szWho = gc.getPlayer(iWho).getCivilizationAdjective(0)
 			else:

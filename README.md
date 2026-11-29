@@ -354,7 +354,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 
 If you are a new player or want to play this mod and would like a few instructions on how to install it and play it, i have provided a few instructions in the [README_Quick_Install_Setup_Guide.md](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md)
 
-Note: settings live in three places, depending on who reads them and whether they may change during play; see [Tunability](/README.md#tunability).
+Note: settings live in three places, depending on who reads them and whether they may change during play; see [Tunability](/README.md#tunability), which also points to SASPilot's own guesses, kept apart in `SASPilotHeuristics.py`.
 
 - If you had changed a setting in `GlobalDefines_advciv_sas.xml` that has since moved to `SASSessionTunables.py`, set your value again there.
 - [`SASDefineGuard.py`](/Assets/Python/SASDefineGuard.py) reports missing or incorrect launch sentinels.
@@ -416,6 +416,8 @@ A setting lives in one of three places, chosen by who reads it and when it may c
   - Like the XML, the file is read once, so an edit needs a restart; a read is also the fastest of the three, about 0.02 microseconds against about 0.28 through the XML's `gc.getDefineINT`.
   - It holds plain values only, which CI keeps, so any screen or map script can import it.
 - **For a new setting:** the DLL or the EXE reads it, so the XML; Python alone reads it, so `SASSessionTunables.py`; it should change during play, so the XML plus an entry in the overrides' allowed list.
+- **A rule hardcoded in the code** becomes a setting when it is found: for example the damage a unit heals on promotion, written into the DLL as 50%, is now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29).
+- **SASPilot's own guesses**, such as when a rival's culture counts as pressure on a plot, are not game settings and sit apart, in [`SASPilotHeuristics.py`](/SASPilot/game/SASPilotHeuristics.py), each with its unit and why; SASPilot reads every value the game has from the game, so a rule change or modmod reaches it too. See the rule for agents in [AGENTS.md](/AGENTS.md#research-and-references).
 
 Note for modders: AdvCiv-SAS carries its own copy of many base-game Civ4 files it uses, changed or not, so they can be found, edited and checked by CI in the mod itself rather than in the Civ4 install ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)). Some hold tunable data, others plain code:
 

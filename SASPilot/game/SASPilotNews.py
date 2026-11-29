@@ -18,9 +18,6 @@ saspilot = None
 # <!-- custom: Bump when the snapshot's fields change. (Claude code Opus 5.5) -->
 SNAPSHOT_FORMAT = 7
 
-# <!-- custom: The most messages one reply's news carries; 'messages' gives them all. (Claude code Opus 5.5) -->
-MESSAGES_SHOWN = 20
-
 
 def report(reply, requestArgs):
 	# <!-- custom: Sets reply['news'] and the baseline the poll keeps once the reply is written; SASPilotCore' _reportNews calls it once the game is initialized, and reports what it raises as newsError. (Claude code Opus 5.5) -->
@@ -127,9 +124,10 @@ def _between(old, new):
 		else:
 			received.append({"text": message[1], "type": message[4][len("MESSAGE_TYPE_"):]})
 	if received:
-		news["messages"] = received[-MESSAGES_SHOWN:]
-		if len(received) > MESSAGES_SHOWN:
-			news["messagesNotShown"] = len(received) - MESSAGES_SHOWN
+		# <!-- custom: Sliced from the start, as received[-0:] is the whole list, so MESSAGES_SHOWN = 0 gave every message (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		news["messages"] = received[max(0, len(received) - saspilot._heuristics().MESSAGES_SHOWN):]
+		if len(received) > saspilot._heuristics().MESSAGES_SHOWN:
+			news["messagesNotShown"] = len(received) - saspilot._heuristics().MESSAGES_SHOWN
 			# <!-- custom: The turn they were read from, so 'messages since=N' lists them all: plain 'messages' reads two turns back only, which after a gap of several turns left some out (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			news["messagesSince"] = new["messagesSince"]
 	# <!-- custom: The game's end, with its winner and victory, as the victory screen shows every player: the Asoka save ended at turn 324 with no news, and 'autoplay' then waited without a word (2026-11-28). (Claude code Opus 5.5) -->

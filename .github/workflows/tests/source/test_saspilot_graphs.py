@@ -204,6 +204,9 @@ class PilotGraphTests(unittest.TestCase):
         self.scope["gc"] = SimpleNamespace(getTeam=lambda i: team)
         self.standingsScope["gc"] = self.scope["gc"]
         start = self.standingsScope["_historyStart"]
+        # <!-- custom: The Info Screen's rule (advc.091), which _historyStart asks since 2026-11-29; CvInfoScreen.py needs the game's modules, so its rule stands in here. (Claude code Opus 5.5) -->
+        sys.modules["CvInfoScreen"] = SimpleNamespace(isPartialScoreKnown=lambda iGameTurn, iMetTurn: iGameTurn - iMetTurn >= 5)
+        self.addCleanup(sys.modules.pop, "CvInfoScreen", None)
 
         def rival(i):
             return SimpleNamespace(getTeam=lambda: i, getID=lambda: i)

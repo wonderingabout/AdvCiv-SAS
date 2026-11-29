@@ -45,7 +45,9 @@ def _historyStart(player, other, metric, first, current, fog, partial):
 	if player.hasEverSeenDemographics(other.getID()):
 		return first
 	met = team.getHasMetTurn(other.getTeam())
-	if partial and current - met >= 5:
+	# <!-- custom: The Info Screen's own rule (advc.091) rather than its 5 turns copied here (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	import CvInfoScreen
+	if partial and CvInfoScreen.isPartialScoreKnown(current, met):
 		return max(first, met)
 	return None
 
@@ -643,16 +645,12 @@ def cmd_environment(args):
 	data = view.collectEnvironmentData()
 	# <!-- custom: The tab's Debug Mode-only values only when the request's fog is off too, as for 'bfc' (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	bDebug = gc.getGame().isDebugMode() and saspilot._fogTeam(args) < 0
-	# <!-- custom: The tab's own thresholds for its LOW, MEDIUM and HIGH title (advc.137). (Claude code Opus 5.5) -->
-	szSeverity = "high"
-	if data["severityRating"] < 30:
-		szSeverity = "low"
-	elif data["severityRating"] < 75:
-		szSeverity = "medium"
+	# <!-- custom: The tab's LOW, MEDIUM and HIGH title (advc.137), from its collector since 2026-11-29; its thresholds were copied here. (Claude code Opus 5.5) -->
+	szSeverity = data["severity"]
 	result = {"player": player.getID(), "severity": szSeverity, "pollution": {"population": data["population"], "buildings": data["buildings"], "resources": data["resources"], "power": data["power"], "total": data["localPollution"]}, "offsets": data["localDefence"], "impact": data["localPollution"] - data["localDefence"], "threshold": data["localThreshold"], "world": {"pollution": data["globalPollution"], "offsets": data["globalDefence"], "threshold": data["threshold"], "changeRate": max(0, data["changeRate"])}, "warmingIndex": data["globalWarmingIndex"], "expectedEventsPerTurn": u"%0.1f" % data["expectedEvents"]}
 	# <!-- custom: The tab shows one decimal, and the exact value is the hidden warming chance times a known factor (72 gave 1.44 at Normal speed), so the exact one only with the Debug Mode values (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	# <!-- custom: The tab shows the anger row from 2% only; the command first gave 1, which the tab hides (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if data["gwPercentAnger"] >= 2:
+	if data["angerShown"]:
 		result["angerPercent"] = data["gwPercentAnger"]
 	if data["gwEventTally"] >= 0:
 		result["events"] = data["gwEventTally"]

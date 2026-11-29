@@ -64,7 +64,7 @@ def _seaReach(unit, iCandidates):
 				row["reachable"] = {"x": x, "y": y, "turns": path.get("turns")}
 				# <!-- custom: Near the edge of a map that does not wrap north-south: at turn 78 of the islands replay (2026-11-15) the boat went round Suleiman's island by the north, where the ice cap and the map's edge end the way, as on our own island; the user pointed out it should have gone south.
 				# Weighed as 5 turns: with 3 it tied the 4-turn way south and lost on the direction's name. (Claude code Opus 5.5) -->
-				if not bWrapY and (y >= iHeight - 4 or y <= 3):
+				if not bWrapY and (y >= iHeight - saspilot._heuristics().MAP_EDGE_ROWS or y < saspilot._heuristics().MAP_EDGE_ROWS):
 					row["reachable"]["nearMapEdge"] = True
 				# <!-- custom: Beyond the lane rows on the side of the nearer map edge: the edge test alone still sent the boat to (130,27), the first step of the way north round Suleiman's island, as row 27 is not yet near the edge.
 				# Our row's lanes (24 to 26) lie near the north edge, so leaving them northward heads for the ice. (Claude code Opus 5.5) -->
@@ -124,7 +124,7 @@ def _sectorName(dx, dy):
 	return (dy > 0 and "N" or "S") + (dx > 0 and "E" or "W")
 
 
-_HELP["directions"] = "What we know in each of 8 compass sectors around a city (the capital by default) within radius plots (12 by default), to pick where scouting or the next cities pay: known land and water, good land (natural food plus production at least 2), poor land (tundra, desert, peaks and such), fresh-water land, revealed resources, plots rivals own, and the unknown edge (unrevealed plots next to known land, where more land may lie). value is a rough sort: good land, resources twice, fresh water and the unknown edge half, poor land minus half; rival plots are left out of it, as a contested side can be the urgent one. North is +y. args: city, radius, player."
+_HELP["directions"] = "What we know in each of 8 compass sectors around a city (the capital by default) within radius plots (DIRECTIONS_RADIUS in SASPilotHeuristics.py by default), to pick where scouting or the next cities pay: known land and water, good land (natural food plus production at least 2), poor land (tundra, desert, peaks and such), fresh-water land, revealed resources, plots rivals own, and the unknown edge (unrevealed plots next to known land, where more land may lie). value is a rough sort: good land, resources twice, fresh water and the unknown edge half, poor land minus half; rival plots are left out of it, as a contested side can be the urgent one. North is +y. args: city, radius, player."
 
 
 def cmd_directions(args):
@@ -139,7 +139,7 @@ def cmd_directions(args):
 		center = player.getCapitalCity()
 		if center is None or center.isNone():
 			raise ValueError("no capital: give city=")
-	iRadius = int(args.get("radius", 12))
+	iRadius = int(args.get("radius", saspilot._heuristics().DIRECTIONS_RADIUS))
 	if iRadius < 3 or iRadius > 25:
 		raise ValueError("radius must be between 3 and 25")
 	sectors = {}
@@ -174,7 +174,7 @@ def cmd_directions(args):
 				continue
 			entry["knownLand"] += 1
 			iFoodProd = plot.calculateNatureYield(YieldTypes.YIELD_FOOD, TeamTypes(iTeam), False) + plot.calculateNatureYield(YieldTypes.YIELD_PRODUCTION, TeamTypes(iTeam), False)
-			if iFoodProd >= 2:
+			if iFoodProd >= saspilot._heuristics().GOOD_LAND_FOOD_PRODUCTION:
 				entry["goodLand"] += 1
 			elif iBonus < 0:
 				entry["poorLand"] += 1
@@ -199,10 +199,6 @@ def _nearestOwnCityDistance(iPlayer, iX, iY):
 			best = iDistance
 		(city, it) = player.nextCity(it, False)
 	return best
-
-
-# <!-- custom: Far targets 'scout' gives, the nearest known land bordering the unknown. (Claude code Opus 5.5) -->
-SCOUT_FRONTIER_TARGETS = 6
 
 
 _HELP["scout"] ="Where a scout could step next: each plot next to the unit it can enter now, with how many unknown plots it would reveal (seeing one plot around, two from hills), its defense bonus, and the animals and barbarians we see within two plots of it, in a fixed order (north-west first, row by row). Also the unit's damage, and frontiers: the nearest known land of our landmass bordering the unknown, by distance from the unit, with how many unknown plots touch each and its direction, as far targets when the steps around reveal little, and frontierSectors: per direction from the unit, how many frontier plots lie there and the nearest, most first, to show where most of the unknown is. Facts only: 'advise about=scout' ranks the steps. args: unit, player."
@@ -249,7 +245,7 @@ def cmd_scout(args):
 						iReveal += 1
 			near = []
 			for (ex, ey, szType, bAnimal) in enemies:
-				if max(abs(ex - plot.getX()), abs(ey - plot.getY())) <= 2:
+				if max(abs(ex - plot.getX()), abs(ey - plot.getY())) <= saspilot._heuristics().SCOUT_ENEMY_NEAR:
 					near.append({"x": ex, "y": ey, "type": szType, "animal": bAnimal})
 			step = {"x": plot.getX(), "y": plot.getY(), "reveals": iReveal, "defense": plot.defenseModifier(iTeam, False, False), "hills": plot.isHills(), "feature": saspilot._typeOrNone(gc.getFeatureInfo, plot.getFeatureType()), "enemiesNear": near}
 			# <!-- custom: Each step's distance from our nearest city and whether it goes outward, sideways or back toward it: at turn 10 of the Continents replay (2026-11-19) the user weighed a hill revealing 9 but one plot back toward Dublin against forests revealing 2 outward, and asked for it beside the reveal. (Claude code Opus 5.5) -->
@@ -272,7 +268,7 @@ def cmd_scout(args):
 		if iUnknownNear > 0:
 			frontiers.append((plotDistance(unit.getX(), unit.getY(), fx, fy), -iUnknownNear, fx, fy))
 	frontiers.sort()
-	targets = [{"x": fx, "y": fy, "distance": iDistance, "unknownNear": -iNegUnknown, "direction": _sectorName(fx - unit.getX(), fy - unit.getY())} for (iDistance, iNegUnknown, fx, fy) in frontiers[:SCOUT_FRONTIER_TARGETS]]
+	targets = [{"x": fx, "y": fy, "distance": iDistance, "unknownNear": -iNegUnknown, "direction": _sectorName(fx - unit.getX(), fy - unit.getY())} for (iDistance, iNegUnknown, fx, fy) in frontiers[:saspilot._heuristics().SCOUT_FRONTIER_TARGETS]]
 	# <!-- custom: Nearest-first showed only 1-plot pockets near the Scout at turn 64, while the large unknown areas north and east lay farther; per direction, how many frontier plots lie there and the nearest one shows where most of the unknown is. (Claude code Opus 5.5) -->
 	sectors = {}
 	for (iDistance, iNegUnknown, fx, fy) in frontiers:
@@ -298,27 +294,7 @@ def cmd_sites(args):
 	return saspilot.RawJson(text)
 
 
-# <!-- custom: Plots a rival city may be farther from a site than our nearest city for the site to count as contested. (Claude code Opus 5.5) -->
-SITE_CONTEST_MARGIN = 2
-
-
-# <!-- custom: Plots from our nearest city within which a new city can be held: units reach it in a few turns. (Claude code Opus 5.5) -->
-SITE_HOLD_DISTANCE = 6
-
-
-# <!-- custom: Plots from our nearest government center beyond which an uncontested site waits until the ring around the capital is filled. (Claude code Opus 5.5) -->
-SITE_RADIAL_DISTANCE = 8
-
-
-# <!-- custom: Food at SITE_FOOD_SIZE at or under which a site is marked as poor in food. (Claude code Opus 5.5) -->
-SITE_POOR_FOOD = 2
-
-
-# <!-- custom: Unknown radius plots from which a site is to be scouted before it is judged. (Claude code Opus 5.5) -->
-SITE_SCOUT_UNKNOWN = 4
-
-
-_HELP["plansites"] = "Plan city sites ahead, as a player does before a Settler exists: each revealed plot of our landmasses where the player could found a city, rated by the AI's found value (CvPlayerAI::AI_foundValue), with whether it is coastal (sea, not lake), the revealed food bonuses and open coast in its radius, and how many of its plots our cities already reach. Best first; spread=N (default 3) keeps only sites at least N plots from each other and from our cities, as a plan. legal=1 also keeps sites the AI values at 0 (it gives 0 near our cities), ranked then by open coast and fewest shared plots, for planning a tight coastal fill: the AI's value is a reference, not the answer, as it follows general rules (on an isolated island, coast claimed by corner cities can outweigh the overlap it avoids). 'mark' puts a chosen one on the dot map. Each site also gives its distance to our nearest government center (toGovCenter) and our nearest city, the nearest seen rival city, whether it is nearer than ours and whether the site is contested (a rival city at most 2 plots farther than ours), withinReach (within 6 plots of our nearest city), foodAtSize6 (the centre's and best tiles' natural food less what 6 citizens eat) and priority: scout first (4+ radius plots unknown), skip (food 0 or less), first (contested and within reach), dart only (contested beyond reach: it needs defenders and a reason), later (uncontested and more than 8 plots from our government center: radial growth fills the ring around the capital first) or can wait (uncontested and near), the happiness resources in its radius (happyBonuses), each plot it shares with our cities with its yields and bonus (sharedPlots; strong with a bonus or 4+ total yield, counted in sharedStrong), and its radius plots still unknown (unknownPlots); upkeepReference gives the distance upkeep our cities pay now at their distances. How to weigh them: weigh more than value: a close site keeps upkeep low and the empire compact and defensible; avoid sharing strong plots (a bonus, or 4+ total yield) when another site shares fewer; a site nearer a rival city than ours is hard to hold early; grow radially: settle contested sites within 6 plots of our cities first (a rival city at most 2 plots farther than ours), as uncontested ones can wait while scouting finds better and a contested site out of reach is built for the rival to take, unless a dart with defenders claims a chokepoint or the map edge; unknownPlots counts radius plots still in fog, so scout those before settling. args: limit (default 8), spread, legal, player."
+_HELP["plansites"] = "Plan city sites ahead, as a player does before a Settler exists: each revealed plot of our landmasses where the player could found a city, rated by the AI's found value (CvPlayerAI::AI_foundValue), with whether it is coastal (sea, not lake), the revealed food bonuses and open coast in its radius, and how many of its plots our cities already reach. Best first; spread=N (default 3) keeps only sites at least N plots from each other and from our cities, as a plan. legal=1 also keeps sites the AI values at 0 (it gives 0 near our cities), ranked then by open coast and fewest shared plots, for planning a tight coastal fill: the AI's value is a reference, not the answer, as it follows general rules (on an isolated island, coast claimed by corner cities can outweigh the overlap it avoids). 'mark' puts a chosen one on the dot map. Each site also gives its distance to our nearest government center (toGovCenter) and our nearest city, the nearest seen rival city, whether it is nearer than ours and whether the site is contested (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), withinReach (within SITE_HOLD_DISTANCE plots of our nearest city), foodAtSize (the centre's and best tiles' natural food less what foodSize citizens eat, SITE_FOOD_SIZE) and priority: scout first (SITE_SCOUT_UNKNOWN+ radius plots unknown), skip (food 0 or less), first (contested and within reach), dart only (contested beyond reach: it needs defenders and a reason), later (uncontested and more than SITE_RADIAL_DISTANCE plots from our government center: radial growth fills the ring around the capital first) or can wait (uncontested and near), the happiness resources in its radius (happyBonuses), each plot it shares with our cities with its yields and bonus (sharedPlots; strong with a bonus or SHARED_STRONG_YIELD+ total yield, counted in sharedStrong), and its radius plots still unknown (unknownPlots); upkeepReference gives the distance upkeep our cities pay now at their distances. How to weigh them: weigh more than value: a close site keeps upkeep low and the empire compact and defensible; avoid sharing strong plots (a bonus, or SHARED_STRONG_YIELD+ total yield) when another site shares fewer; a site nearer a rival city than ours is hard to hold early; grow radially: settle contested sites within SITE_HOLD_DISTANCE plots of our cities first (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), as uncontested ones can wait while scouting finds better and a contested site out of reach is built for the rival to take, unless a dart with defenders claims a chokepoint or the map edge; unknownPlots counts radius plots still in fog, so scout those before settling. The upper-case names are values in SASPilotHeuristics.py, which 'heuristics' lists. args: limit (default 8), spread, legal, player."
 
 
 def cmd_plansites(args):
@@ -376,11 +352,12 @@ def cmd_plansites(args):
 				happy.append(gc.getBonusInfo(iBonus).getType())
 			if other.isWater() and not other.isLake() and not other.isImpassable():
 				iCoast += 1
-			for (cx, cy) in cityPlots:
-				if max(abs(other.getX() - cx), abs(other.getY() - cy)) <= 2 and plotDistance(other.getX(), other.getY(), cx, cy) <= 2:
+			# <!-- custom: Shared when one of our cities can work it, asked of the city: the test had copied the fat cross's radius 2, which a modmod changing the work area would have broken (the user, 2026-11-29). (Claude code Opus 5.5) -->
+			for city in ourCities:
+				if city.getCityPlotIndex(other) >= 0:
 					iShared += 1
 					yields = [other.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]
-					shared.append({"x": other.getX(), "y": other.getY(), "yields": yields, "bonus": saspilot._typeOrNone(gc.getBonusInfo, iBonus), "strong": bool(iBonus >= 0 or sum(yields) >= saspilot.SHARED_STRONG_YIELD)})
+					shared.append({"x": other.getX(), "y": other.getY(), "yields": yields, "bonus": saspilot._typeOrNone(gc.getBonusInfo, iBonus), "strong": bool(iBonus >= 0 or sum(yields) >= saspilot._heuristics().SHARED_STRONG_YIELD)})
 					break
 		site = {"x": plot.getX(), "y": plot.getY(), "value": iValue, "coastal": bool(plot.isCoastalLand()), "foodBonuses": food, "happyBonuses": happy, "openCoast": iCoast, "sharedWithOurCities": iShared, "sharedPlots": shared, "sharedStrong": len([1 for row in shared if row["strong"]]), "unknownPlots": iUnknown}
 		if govCenters:
@@ -393,35 +370,38 @@ def cmd_plansites(args):
 			site["nearerRivalThanUs"] = bool(cityPlots and iRival < site["toOurNearestCity"])
 			# <!-- custom: The user, same turn: the east was low value and uncontested, so no rush, while the north-west needed scouting; a contested site is settled first, an uncontested one can wait for scouting.
 			# Contested when a rival city is at most SITE_CONTEST_MARGIN plots farther than our nearest city. (Claude code Opus 5.5) -->
-			site["contested"] = bool(not cityPlots or iRival <= site["toOurNearestCity"] + SITE_CONTEST_MARGIN)
+			site["contested"] = bool(not cityPlots or iRival <= site["toOurNearestCity"] + saspilot._heuristics().SITE_CONTEST_MARGIN)
 		# <!-- custom: The user, next: 24,22 read as contested, yet it lay 9 plots from our nearest city and nearer Pasargadae, so we could not defend it and would build and improve it for Persia to take.
 		# Growth is usually radial; a dart ahead (a chokepoint, the map's edge) goes only with defenders.
 		# So priority: "first" for a contested site within SITE_HOLD_DISTANCE of our nearest city, "dart only" for a contested one beyond it, "can wait" for an uncontested one. (Claude code Opus 5.5) -->
-		bHoldable = bool(not cityPlots or site["toOurNearestCity"] <= SITE_HOLD_DISTANCE)
+		bHoldable = bool(not cityPlots or site["toOurNearestCity"] <= saspilot._heuristics().SITE_HOLD_DISTANCE)
 		site["withinReach"] = bHoldable
 		# <!-- custom: The user, next: the plains around 28,19 had very low food and no bonus, so no city there would grow, nor bridge to our land short of taking Pasargadae; marking it was pointless.
 		# calculateBestNatureYield takes a TeamTypes, not a plain int: the first version raised a Boost ArgumentError.
 		# Food at size SITE_FOOD_SIZE: the centre's and the best tiles' natural food (revealed bonuses included, improvements and the city tile's own bonus not) less what the citizens eat; at 0 or less the site gets priority "skip". (Claude code Opus 5.5) -->
 		foods.sort()
 		foods.reverse()
-		iFood = plot.calculateBestNatureYield(YieldTypes.YIELD_FOOD, TeamTypes(iTeam)) + sum(foods[:saspilot.SITE_FOOD_SIZE]) - saspilot.SITE_FOOD_SIZE * gc.getFOOD_CONSUMPTION_PER_POPULATION()
-		site["foodAtSize%d" % saspilot.SITE_FOOD_SIZE] = iFood
+		iFood = plot.calculateBestNatureYield(YieldTypes.YIELD_FOOD, TeamTypes(iTeam)) + sum(foods[:saspilot._heuristics().SITE_FOOD_SIZE]) - saspilot._heuristics().SITE_FOOD_SIZE * gc.getFOOD_CONSUMPTION_PER_POPULATION()
+		# <!-- custom: A fixed key, the size beside it: the key was foodAtSize6, named after SITE_FOOD_SIZE, so retuning the size in SASPilotHeuristics.py would have renamed a field the sitesChanged reminder compares across turns (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		site["foodAtSize"] = iFood
+		site["foodSize"] = saspilot._heuristics().SITE_FOOD_SIZE
 		# <!-- custom: The food check first called the sites west and east of Dublin (14,10 and 26,8) skip, though 8 of their radius plots were unknown; the user: exploring near the capital comes first.
 		# With SITE_SCOUT_UNKNOWN unknown plots or more, the site is judged after scouting. (Claude code Opus 5.5) -->
-		if iUnknown >= SITE_SCOUT_UNKNOWN:
+		if iUnknown >= saspilot._heuristics().SITE_SCOUT_UNKNOWN:
 			site["priority"] = "scout first: %d radius plots unknown" % iUnknown
 		elif iFood <= 0:
-			site["priority"] = "skip: its tiles cannot feed a city of %d" % saspilot.SITE_FOOD_SIZE
+			site["priority"] = "skip: its tiles cannot feed a city of %d" % saspilot._heuristics().SITE_FOOD_SIZE
 		elif site.get("contested"):
 			site["priority"] = (bHoldable and "first") or "dart only"
 		# <!-- custom: The user, turn 80: unless exceptionally good, grow radially from the capital; the east, far and unimpressive, waits.
 		# An uncontested site beyond SITE_RADIAL_DISTANCE of our nearest government center reads "later" rather than "can wait". (Claude code Opus 5.5) -->
-		elif site.get("toGovCenter") is not None and site["toGovCenter"] > SITE_RADIAL_DISTANCE:
+		elif site.get("toGovCenter") is not None and site["toGovCenter"] > saspilot._heuristics().SITE_RADIAL_DISTANCE:
 			site["priority"] = "later"
 		else:
 			site["priority"] = "can wait"
 		# <!-- custom: The user, turn 80: the west's plains and tundra were low on food, 13,11 at +1 at size 6; a site this weak is marked, not skipped, as a coastal or whip city can still use it. (Claude code Opus 5.5) -->
-		if iFood > 0 and iFood <= SITE_POOR_FOOD and not site["priority"].startswith("scout") and not site["priority"].startswith("skip"):
+		# <!-- custom: Poor when the surplus cannot feed one more citizen, at the game's food per citizen; it was SITE_POOR_FOOD = 2, a copy of the usual 2 (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if iFood > 0 and iFood <= gc.getFOOD_CONSUMPTION_PER_POPULATION() and not site["priority"].startswith("scout") and not site["priority"].startswith("skip"):
 			site["priority"] += " (poor food)"
 		rated.append(site)
 	rated.sort(lambda a, b: cmp((b["value"], b["openCoast"], -b["sharedWithOurCities"]), (a["value"], a["openCoast"], -a["sharedWithOurCities"])))

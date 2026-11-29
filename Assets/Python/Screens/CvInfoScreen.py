@@ -53,6 +53,11 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+# <!-- custom: advc.091's rule for the score graph's partial scores: a rival's score shows once 5 turns have passed since contact. A module function rather than inside showTotalScoreGraph, so SASPilot's 'graph kind=history' asks the screen's rule instead of copying the 5 (the user, 2026-11-29). (Claude code Opus 5.5) -->
+def isPartialScoreKnown(iGameTurn, iMetTurn):
+	return iGameTurn - iMetTurn >= 5
+
+
 class CvInfoScreen:
 	"Info Screen! Contains the Demographics, Wonders / Top Cities and Statistics Screens"
 
@@ -2434,7 +2439,8 @@ class CvInfoScreen:
 
 	# advc.091:
 	def showTotalScoreGraph(self, iPlayer):
-		return ((gc.getGame().getGameTurn() - self.pActiveTeam.getHasMetTurn(gc.getPlayer(iPlayer).getTeam()) >= 5 and AdvisorOpt.isPartialScoreGraphs()) or self.pActivePlayer.hasEverSeenDemographics(iPlayer))
+		# <!-- custom: The turns-since-contact rule moved to isPartialScoreKnown, which SASPilot's history graph reads too. (Claude code Opus 5.5) -->
+		return ((isPartialScoreKnown(gc.getGame().getGameTurn(), self.pActiveTeam.getHasMetTurn(gc.getPlayer(iPlayer).getTeam())) and AdvisorOpt.isPartialScoreGraphs()) or self.pActivePlayer.hasEverSeenDemographics(iPlayer))
 
 	def setPerspective(self, iPlayer):
 		# <!-- custom: The player the screen is seen as, set here since 2026-11-28 rather than inline in interfaceScreen, so SASPilot's copies of this screen set the same fields, bRevealAll included, which the demographics read. (Claude code Opus 5.5) -->

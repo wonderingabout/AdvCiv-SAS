@@ -112,9 +112,6 @@ def cmd_unit(args):
 
 # <!-- custom: A wounded unit's choices: heal where it stands, or walk to the best friendly plot or our nearest city first, each with travel and heal turns and the danger a player sees there.
 # At turn 22 of the Continents replay (2026-11-19) a Warrior at 25 HP walked 3 turns home to heal at 15 a turn, the same 8 turns as resting where it stood at 10, and lost those turns of scouting; the user asked for the calculation, and that danger counts too. (Claude code Opus 5.5) -->
-HEAL_SEARCH_RADIUS = 4
-
-
 def _healOptions(unit):
 	if not unit.isHurt() or not hasattr(unit, "healTurnsAt"):
 		return None
@@ -145,8 +142,8 @@ def _healOptions(unit):
 
 	result = {"damage": unit.getDamage(), "here": option(here, 0)}
 	best = {}
-	for dx in range(-HEAL_SEARCH_RADIUS, HEAL_SEARCH_RADIUS + 1):
-		for dy in range(-HEAL_SEARCH_RADIUS, HEAL_SEARCH_RADIUS + 1):
+	for dx in range(-saspilot._heuristics().HEAL_SEARCH_RADIUS, saspilot._heuristics().HEAL_SEARCH_RADIUS + 1):
+		for dy in range(-saspilot._heuristics().HEAL_SEARCH_RADIUS, saspilot._heuristics().HEAL_SEARCH_RADIUS + 1):
 			plot = CyMap().plot(here.getX() + dx, here.getY() + dy)
 			if plot.isNone() or (dx == 0 and dy == 0) or plot.getTeam() != iTeam or not plot.isRevealed(iTeam, False):
 				continue
@@ -288,9 +285,6 @@ def cmd_targets(args):
 	return {"mode": info.getType(), "mission": gc.getMissionInfo(info.getMissionType()).getType(), "plots": plots}
 
 
-FOUND_GUARD_RADIUS = 3
-
-
 def _unmovedOthers(unit):
 	# <!-- custom: Our units other than this one that still have all their moves and wait for orders: not fortified, asleep, automated or on a mission, nor inside the same group.
 	# Only within FOUND_GUARD_RADIUS plots of the Settler: the first version also named a Worker and an Archer 6 plots away in Dublin, which could reveal nothing about the site (Continents replay, turn 53). (Claude code Opus 5.5) -->
@@ -298,7 +292,7 @@ def _unmovedOthers(unit):
 	waiting = []
 	(loopUnit, iter) = player.firstUnit(False)
 	while loopUnit:
-		if loopUnit.getID() != unit.getID() and max(abs(loopUnit.getX() - unit.getX()), abs(loopUnit.getY() - unit.getY())) <= FOUND_GUARD_RADIUS and loopUnit.getGroupID() != unit.getGroupID() and loopUnit.canMove() and loopUnit.getMoves() == 0 and loopUnit.getGroup().getActivityType() == ActivityTypes.ACTIVITY_AWAKE and not loopUnit.isAutomated() and loopUnit.getGroup().getLengthMissionQueue() == 0:
+		if loopUnit.getID() != unit.getID() and max(abs(loopUnit.getX() - unit.getX()), abs(loopUnit.getY() - unit.getY())) <= saspilot._heuristics().FOUND_GUARD_RADIUS and loopUnit.getGroupID() != unit.getGroupID() and loopUnit.canMove() and loopUnit.getMoves() == 0 and loopUnit.getGroup().getActivityType() == ActivityTypes.ACTIVITY_AWAKE and not loopUnit.isAutomated() and loopUnit.getGroup().getLengthMissionQueue() == 0:
 			waiting.append(loopUnit)
 		(loopUnit, iter) = player.nextUnit(iter, False)
 	return waiting

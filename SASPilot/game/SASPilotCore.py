@@ -359,6 +359,61 @@ def _loadNews():
 	return sys.modules.get(_NEWS_NAME)
 
 
+# <!-- custom: SASPilotHeuristics.py beside it holds every value SASPilot assumes rather than reads from the game (the user, 2026-11-29); values only, so it is loaded apart from the command modules, which must export commands and _HELP. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_HEURISTICS_NAME = "SASPilotHeuristics"
+
+
+# <!-- custom: One line of SASPilotHeuristics.py: blank, a comment, or NAME = integer. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_HEURISTIC_LINE = re.compile(r"^(?:\s*(?:#.*)?|([A-Z][A-Z0-9_]*) = (-?[0-9]+))$")
+
+
+class _HeuristicValues:
+	# <!-- custom: The values of one good load of SASPilotHeuristics.py, as attributes, read as _heuristics().NAME. (Claude code Opus 5.5) -->
+	def __init__(self, values):
+		self.__dict__.update(values)
+
+
+def _refreshHeuristics():
+	# <!-- custom: Once per request, before the command and the news run, so every read in a request sees one snapshot and loops over the map do not check the file each time (Codex's review, 2026-11-29).
+	# The file is read as text, not run: each line must be blank, a comment or NAME = integer, as python_pure_modules.py also checks in CI; the first version ran it before checking, so a local edit could have run code (Codex's review).
+	# A reload must keep every name the last good version had: one holding only CULTURE_PRESSURE_PCT was accepted and left MESSAGES_SHOWN missing (Codex reproduced it). A failed load keeps the previous values, with the error in ping's heuristicsLoadError and each reply's heuristicsError. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	read = _readSibling(_HEURISTICS_NAME, "heuristicsLoadError")
+	if read is None:
+		return
+	try:
+		values = {}
+		iLine = 0
+		for szLine in read[1].split("\n"):
+			iLine += 1
+			match = _HEURISTIC_LINE.match(szLine)
+			if match is None:
+				raise ValueError("%s.py line %d is not a comment or NAME = integer: %s" % (_HEURISTICS_NAME, iLine, szLine))
+			if match.group(1):
+				if values.has_key(match.group(1)):
+					raise ValueError("%s.py sets %s twice" % (_HEURISTICS_NAME, match.group(1)))
+				values[match.group(1)] = int(match.group(2))
+		previous = _state.get("heuristics")
+		if previous is not None:
+			missing = [szName for szName in previous.__dict__.keys() if not values.has_key(szName)]
+			if missing:
+				raise ValueError("%s.py lost %s, which the commands read" % (_HEURISTICS_NAME, ", ".join(sorted(missing))))
+		if not values:
+			raise ValueError("%s.py defines no values" % _HEURISTICS_NAME)
+	except Exception:
+		_state["heuristicsLoadError"] = "%s: %s" % (sys.exc_info()[0].__name__, sys.exc_info()[1])
+	else:
+		_state["heuristicsLoadError"] = None
+		_state["heuristics"] = _HeuristicValues(values)
+
+
+def _heuristics():
+	if _state.get("heuristics") is None:
+		_refreshHeuristics()
+	if _state.get("heuristics") is None:
+		raise ValueError("%s.py failed to load: %s" % (_HEURISTICS_NAME, _state.get("heuristicsLoadError")))
+	return _state["heuristics"]
+
+
 def _loadCommandSibling(szName):
 	# <!-- custom: Loads or reloads a command sibling if its file changed, replacing its commands and help in this module; a failed load keeps the previous version, and its commands then report the error, as the ui commands do, in _state[szName + "LoadError"].
 	# It never raises, so a broken sibling stops only its own commands, not every request. (Claude code Opus 5.5) -->
@@ -550,6 +605,7 @@ def _serve(text):
 			raise ValueError("request %s is for session %s, not this game's %s; it was not run" % (request.get("id"), request.get("session"), _state.get("session")))
 		name = request["cmd"]
 		args = request.get("args") or {}
+		_refreshHeuristics()
 		_applyLaunchRole()
 		bAccepted = True
 		_loadCommandSiblings()
@@ -569,6 +625,9 @@ def _serve(text):
 	game = gc.getGame()
 	reply["gameTurn"] = game.getGameTurn()
 	_reportNewErrors(reply)
+	# <!-- custom: An edit of SASPilotHeuristics.py that failed to load keeps the previous values, so each reply says so until it loads, as newsError does for the news. (Claude code Opus 5.5) -->
+	if _state.get("heuristicsLoadError"):
+		reply["heuristicsError"] = "SASPilotHeuristics.py failed to load; the previous values stay: %s" % _state["heuristicsLoadError"]
 	# <!-- custom: Only for a request of this session, once its launch role is applied: a stale request from another session got news too, and could set a baseline without the role's fog, as the role is applied after the session check (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if bAccepted:
 		_reportNews(reply, requestArgs)
@@ -798,8 +857,9 @@ def _unitBrief(unit, iFogTeam=None):
 		result["promotionReady"] = bool(unit.isPromotionReady())
 		# <!-- custom: Promoting heals half the damage (CvUnit::promotionHeal, leader promotions excepted), and the pick can wait for the opponent: at turn 17 of the 2026-11-19 validation run the Warrior took Combat I at 17 damage, healing 8, which the user pointed out was the cheap use of both. (Claude code Opus 5.5) -->
 		if result["promotionReady"]:
-			result["promotionHealsNow"] = unit.getDamage() * 50 / 100
-			result["promotionAdvice"] = "promoting heals half the damage and the pick can wait: hold it while healthy and nothing is to fight, use it after a hard fight or just before a known matchup, as plans change (a planned city assault can turn into a field battle, or the reverse)"
+			# <!-- custom: The game's own figure (CyUnit.promotionHeal, SAS_PROMOTION_HEAL_PCT) since 2026-11-29; this read had copied its 50%. (Claude code Opus 5.5) -->
+			result["promotionHealsNow"] = unit.promotionHeal(-1)
+			result["promotionAdvice"] = "promoting heals part of the damage (promotionHealsNow) and the pick can wait: hold it while healthy and nothing is to fight, use it after a hard fight or just before a known matchup, as plans change (a planned city assault can turn into a field battle, or the reverse)"
 		result["mission"] = None
 		if group.getLengthMissionQueue() > 0:
 			result["mission"] = gc.getMissionInfo(group.getMissionType(0)).getType()
@@ -923,6 +983,7 @@ def _playerFull(player):
 
 # <!-- custom: Read commands (Claude code Opus 5.5) -->
 
+
 # <!-- custom: One line per command for 'help', kept beside each function instead of a docstring. (Claude code Fable 5.2) -->
 # <!-- custom: Help texts are returned as written, never %-formatted, so a percent sign is a plain %: the first 'advise' help had "70%%", from habit with format strings, which 'help' would have shown doubled (2026-11-14).
 # It now says per mille, as the odds are given. (Claude code Opus 5.5) -->
@@ -941,7 +1002,7 @@ _HELP["ping"] = "Bridge and game state: revision, PID, whether a game runs, turn
 def cmd_ping(args):
 	game = gc.getGame()
 	iActive = game.getActivePlayer()
-	result = {"pilotRevision": PILOT_REVISION, "sourceDigest": SOURCE_DIGEST, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError")}
+	result = {"pilotRevision": PILOT_REVISION, "sourceDigest": SOURCE_DIGEST, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError"), "heuristicsLoadError": _state.get("heuristicsLoadError")}
 	result["inGame"] = (iActive >= 0 and game.isFinalInitialized())
 	result["activePlayer"] = iActive
 	if result["inGame"]:
@@ -964,6 +1025,13 @@ def cmd_ping(args):
 		if game.getActivePlayer() >= 0:
 			result["playerHandicap"] = _typeOrNone(gc.getHandicapInfo, gc.getPlayer(game.getActivePlayer()).getHandicapType())
 	return result
+
+
+_HELP["heuristics"] = "Every value SASPilot assumes rather than reads from the game, as SASPilotHeuristics.py holds them: judgment thresholds (such as CULTURE_PRESSURE_PCT), ranges in plots, reply caps and a timeout, by name. Edit the file to change them; the next request loads it, and a failed load keeps the previous values and is named in loadError and each reply's heuristicsError. The file's comments say what each is and why. args: none."
+
+
+def cmd_heuristics(args):
+	return {"values": dict(_heuristics().__dict__), "loadError": _state.get("heuristicsLoadError")}
 
 
 _HELP["player"] = "One player's empire summary. args: player (default: the active player)."
@@ -1289,10 +1357,6 @@ def _techPathVisit(player, team, iTech, path, seen, memo):
 	path.append(iTech)
 
 
-# <!-- custom: Needs a tech's case lists before counting the rest. (Claude code Opus 5.5) -->
-MEETS_NEEDS_SHOWN = 3
-
-
 def _seenBonuses(player):
 	# <!-- custom: Each bonus type our team has seen on the map, "ours" when one lies in our borders, else "elsewhere". (Claude code Opus 5.5) -->
 	iTeam = player.getTeam()
@@ -1413,8 +1477,8 @@ def _addTechCases(player, args, entries):
 						szNeed = "%s, %s" % (szNeed[:-1], szResources + ")")
 					needs.append(szNeed)
 		# <!-- custom: Mounted Combat listed eight stronger units, one line each; the first MEETS_NEEDS_SHOWN keep a case readable, with the count of the rest. (Claude code Opus 5.5) -->
-		if len(needs) > MEETS_NEEDS_SHOWN:
-			needs = needs[:MEETS_NEEDS_SHOWN] + ["and %d more" % (len(needs) - MEETS_NEEDS_SHOWN)]
+		if len(needs) > _heuristics().MEETS_NEEDS_SHOWN:
+			needs = needs[:_heuristics().MEETS_NEEDS_SHOWN] + ["and %d more" % (len(needs) - _heuristics().MEETS_NEEDS_SHOWN)]
 		entry["meetsNeeds"] = needs
 	return limits
 
@@ -1587,7 +1651,7 @@ def _adviseThreats(args):
 				iWeWin = None
 				if bWeCanAttack:
 					iWeWin = getCombatOdds(unit, other)
-				bAvoid = (bReach and iTheyWin > 500) or (bWeCanAttack and iWeWin < 700)
+				bAvoid = (bReach and iTheyWin > _heuristics().THREAT_THEY_WIN_PER_MILLE) or (bWeCanAttack and iWeWin < _heuristics().THREAT_WE_WIN_PER_MILLE)
 				threats.append({"x": plot.getX(), "y": plot.getY(), "type": gc.getUnitInfo(other.getUnitType()).getType(), "animal": bool(other.isAnimal()), "distance": iDistance, "theirMoves": iTheirMoves, "ourMoves": unit.baseMoves(), "theirStrength": other.baseCombatStr(), "ourStrength": unit.baseCombatStr(), "theirDamage": other.getDamage(), "couldReach": bReach, "theyWinPerMille": iTheyWin, "weWinPerMille": iWeWin, "avoid": bAvoid})
 	threats.sort(lambda a, b: cmp((not a["avoid"], a["distance"]), (not b["avoid"], b["distance"])))
 	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "damage": unit.getDamage(), "rule": "avoid where it could attack us this turn on open ground (same domain, distance <= its moves) and would win more often than not (always, against a unit that cannot fight), or where we could attack it and would win under 70% of the time; odds are null for an attack that cannot happen", "threats": threats}
@@ -1618,12 +1682,9 @@ def _diploState():
 # <!-- custom: Timed with time.clock(), not time.time(): Direct3D sets the process's FPU to single precision, so inside Civ4 time.time() (about 1.79e9) moves in 128-second steps, and 1794652928.0 + 1.5 printed 1794652928.0 (turn 291, 2026-11-14).
 # A contact queued by a failed 'price' then never expired and blocked every later contact.
 # time.clock() counts from the process start, small enough to stay precise. See KI#1093. (Claude code Opus 5.5) -->
-CONTACT_PENDING_SECONDS = 10
-
-
 def _pendingContact():
 	pending = _state.get("contactPending")
-	if pending is not None and time.clock() - pending[2] > CONTACT_PENDING_SECONDS:
+	if pending is not None and time.clock() - pending[2] > _heuristics().CONTACT_PENDING_SECONDS:
 		del _state["contactPending"]
 		return None
 	return pending
@@ -1648,18 +1709,14 @@ def _screenContent(state):
 	return (state.get("conversation", 0), state["who"], state["aiComment"], diplo.getData(), tuple([(r["comment"], r["data1"], r["data2"]) for r in state["responses"]]), tuple([tuple(sorted(item.items())) for item in _diploOffer(diplo.getTheirTradeOffer)]), tuple([tuple(sorted(item.items())) for item in _diploOffer(diplo.getPlayerTradeOffer)]))
 
 
-# <!-- custom: More items than this are listed up to the limit with a "truncated" entry last, and 'reply' refuses such a screen, since a change past the limit would not show in its comparison (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-DIPLO_OFFER_MAX_ITEMS = 64
-
-
 def _diploOffer(getter):
 	# <!-- custom: CyDiplomacy gives the offer item by item and has no length; an index past the end returns None. (Claude code Opus 5.5) -->
 	items = []
-	for i in range(DIPLO_OFFER_MAX_ITEMS + 1):
+	for i in range(_heuristics().DIPLO_OFFER_MAX_ITEMS + 1):
 		item = getter(i)
 		if item is None:
 			break
-		if i == DIPLO_OFFER_MAX_ITEMS:
+		if i == _heuristics().DIPLO_OFFER_MAX_ITEMS:
 			items.append({"truncated": True})
 			break
 		entry = {"item": _enumName(TradeableItems, item.ItemType), "data": item.iData}
@@ -1712,12 +1769,6 @@ def _who(iPlayer):
 	# Only the ID is unique: with duplicate leaders or civilizations allowed (game options, scenarios, mod-mods), two players can share both name and civilization (the user, 2026-11-14). (Claude code Opus 5.5) -->
 	player = gc.getPlayer(iPlayer)
 	return {"player": iPlayer, "name": player.getName(), "civ": _typeOrNone(gc.getCivilizationInfo, player.getCivilizationType())}
-
-
-# <!-- custom: A shared plot counts as strong with a bonus or at least this total yield: Dublin's Fish (5/0/1) is strong, plain coast (1/0/2) and grassland (2/0/0) are not. (Claude code Opus 5.5) -->
-SHARED_STRONG_YIELD = 4
-# <!-- custom: The city size a site's natural food is checked against. (Claude code Opus 5.5) -->
-SITE_FOOD_SIZE = 6
 
 
 def _lookAt(plot):
