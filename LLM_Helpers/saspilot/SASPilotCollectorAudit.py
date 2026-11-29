@@ -25,16 +25,24 @@ CLAIM = re.compile(r"\b(screen|tab|advisor|tooltip|hover|scoreboard|sevopedia|as
 READS = re.compile(r"\bcollect[A-Z]\w*\(|CvScreensInterface\.|\bCv\w*(?:Screen|Advisor|Interface)\b|\b(?:AttitudeUtil|TechUtil|TradeUtil|GPUtil|DiplomacyUtil|PlayerUtil)\.|getSASPilot\w*Json|recordSASHelp|getSASHelp|getListCultureCities|getTimelineRecords|showTotalScoreGraph|isPartialScoreKnown")
 DEF = re.compile(r"^def (\w+)\(", re.M)
 HELP = re.compile(r"^_HELP\[\"(\w+)\"\] ?= ?\"((?:[^\"\\]|\\.)*)\"", re.M)
-CALL = re.compile(r"\b(_\w+)\(")
+# <!-- custom: Any call by name, as a helper need not start with an underscore; only names defined in the same module are followed (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+CALL = re.compile(r"\b(\w+)\(")
 
 
 def functions(text):
 	# <!-- custom: Each top-level function's body, from its def to the next top-level def. (Claude code Opus 5.5) -->
-	starts = [(m.start(), m.group(1)) for m in DEF.finditer(text)]
+	# <!-- custom: The body ends at the first line after the def that is not indented, and comments are dropped: the first version ran to the next def, so the next command's help counted, and a comment naming a collector counted as reading it (Codex reproduced both, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	lines = text.split("\n")
 	bodies = {}
-	for (i, (start, name)) in enumerate(starts):
-		end = starts[i + 1][0] if i + 1 < len(starts) else len(text)
-		bodies[name] = (text[:start].count("\n") + 1, text[start:end])
+	for m in DEF.finditer(text):
+		first = text[:m.start()].count("\n")
+		code = [lines[first]]
+		for line in lines[first + 1:]:
+			if line.strip() and not line[:1].isspace():
+				break
+			if not line.strip().startswith("#"):
+				code.append(line)
+		bodies[m.group(1)] = (first + 1, "\n".join(code))
 	return bodies
 
 

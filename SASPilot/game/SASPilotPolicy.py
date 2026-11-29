@@ -51,7 +51,9 @@ def cmd_civics(args):
 					(city, it) = player.firstCity(False)
 					while city:
 						# <!-- custom: The DLL's own population cost (CvCity::hurryPopulation), as the city screen's whip and 'hurry' use it: this computed (needed + per citizen - 1) / per citizen with the game speed only, leaving out the hurry modifiers, the new-build penalty and this turn's production, so it could disagree with the whip button (the collector audit of 2026-11-29). (Claude code Opus 5.5) -->
-						if city.getOrderQueueLength() > 0 and city.maxHurryPopulation() > 0:
+						# <!-- custom: CvCity::canHurry's other tests, all but the civic the preview assumes: a unit or building (a process such as Wealth needs MAX_INT production, and a project cannot be whipped), no disorder, and production not already enough to finish this turn, through the two-flag binding of its getCurrentProductionDifference (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						bWhippable = (city.isProductionUnit() or city.isProductionBuilding()) and not city.isDisorder() and city.getCurrentProductionDifference(True, True) + city.getProduction() + city.minPlotProduction() < city.getProductionNeeded()
+						if bWhippable and city.maxHurryPopulation() > 0:
 							iPop = city.hurryPopulation(whips[0])
 							if iPop > 0 and iPop <= city.maxHurryPopulation():
 								ready.append({"city": city.getName(), "build": str(saspilot._orderData(city.getOrderFromQueue(0))), "population": iPop})

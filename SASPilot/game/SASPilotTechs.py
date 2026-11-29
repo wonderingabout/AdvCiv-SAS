@@ -304,6 +304,8 @@ _HELP["rivaltechs"] = "Met rivals' tech trees beside ours; under fog only the ri
 def cmd_rivaltechs(args):
 	# <!-- custom: The user's idea at turn 65 of the islands replay (2026-11-15), just after first contact with Pericles: research a tech he lacks to trade for his, and lay the rivals' trees out beside ours, one or several overlapped, to reason about them. The tech screen shows which met civs know each tech, so these are a player's facts; what a rival researches now needs espionage ('research ahead=N' shows it then). (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
+	# <!-- custom: Under fog only our own team's view, as 'military' does: another team's contacts and tech visibility are not ours to read (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "rival techs")
 	ourTeam = gc.getTeam(player.getTeam())
 	if args.get("with") is None:
 		raise ValueError("this command needs with=<player ID>, a list or all; 'players' lists them")
@@ -314,11 +316,10 @@ def cmd_rivaltechs(args):
 	else:
 		rivals = []
 		for szId in str(args["with"]).replace("[", "").replace("]", "").split(","):
-			rival = gc.getPlayer(int(szId))
-			if rival is None or rival.isNone() or not rival.isAlive():
-				raise ValueError("no living player %s" % szId)
+			# <!-- custom: Checked before gc.getPlayer, which indexes the player array without a check, so a negative ID read before it; and an unmet player is refused by ID, as its name is not known to us (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			rival = gc.getPlayer(saspilot._checkedPlayerId(szId))
 			if not ourTeam.isHasMet(rival.getTeam()):
-				raise ValueError("%s is not met; their techs are not shown to us" % rival.getName())
+				raise ValueError("player %s is not met; their techs are not shown to us" % szId)
 			rivals.append(rival)
 	# <!-- custom: Under fog, only rivals whose techs the window shows: the Foreign Advisor's Techs tab hides a player's techs unless canSeeTech allows (advc.120d), as 'techs' already checks, while this listed every met rival's (the collector audit of 2026-11-29); the tech screen shows other trees only in Debug Mode. (Claude code Opus 5.5) -->
 	if saspilot._fogTeam(args) >= 0:
@@ -327,7 +328,7 @@ def cmd_rivaltechs(args):
 		else:
 			hidden = [rival.getName() for rival in rivals if not player.canSeeTech(rival.getID())]
 			if hidden:
-				raise ValueError("%s's techs are not shown to us (the Foreign Advisor's Techs tab hides them until we can see their research, advc.120d)" % ", ".join(hidden))
+				raise ValueError("%s's techs are not shown to us: the Foreign Advisor's Techs tab hides them while canSeeTech is false (advc.120d), which contact, tech trading or vassalage changes" % ", ".join(hidden))
 	if not rivals:
 		raise ValueError("no met rival whose techs we can see")
 	# <!-- custom: CyPlayer has no queue list; isResearchingTech covers the current tech and the queue (a first version called a getResearchQueueTech that does not exist). (Claude code Opus 5.5) -->
