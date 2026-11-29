@@ -117,7 +117,7 @@ Only the listed collections use this convention; other compact fields retain the
 ### Revision 219 - SAS practical 7016 (SASPilot branch)
 
 - **Date:** 2026-11-29
-- **Git commit:** pending
+- **Git commit:** `b0dea1a1de912530614e103f4d80ac9367912f36`
 - **Functional:** Yes
 - **Change:** From an SGR gap audit Codex (GPT-6.2-Sol) ran at the user's request during the SASPilot collector work (KI#1113), on what the saspilot branch made reachable and beyond, reviewed by it after, what the game holds that the record missed or gave from the wrong view:
   - `GAME_RECORD_KNOWN_AREA` and `GAME_RECORD_KNOWN_AREA_TYPES` count the revealed plots' improvements and routes as the team last saw them (`getRevealedImprovementType`, `getRevealedRouteType`), the plot state the game keeps per team: the revealed pass had read the live map, so a road built out of sight counted as known.

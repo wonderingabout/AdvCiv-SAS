@@ -39,6 +39,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 - Run several legs one after another with no watching: `run_autoplay.py` returns once the report is written, after closing Civ4 unless `--keep-open` is passed or the close fails (the report's `civ4` field says which), so one shell command can chain a DLL build and each leg, and the next starts only after the one before has ended.
   - Chain the legs with `;` rather than `&&`: a leg that ends in victory before its requested turns reports `ENDED_EARLY` and exits 1, which would stop an `&&` chain even when victory was the point (Codex (GPT-6.2-Sol)'s review).
   - Example (2026-11-29): the SGR revision 219 comparison chained a Debug-opt build of the old code, Asoka's T200 to T301 leg and the T301 to victory leg in one background command; Claude Code's background shell told the agent when the whole command exited, and an agent without such a notice can wait on the command itself or poll for the newest `Logs/SASAutoplay_*.json`.
+  - For that kind of before-and-after comparison, [`run_before_after.py`](/LLM_Helpers/README.md#run_before_afterpy) does the swapping, building, legs and comparison in one command.
 
 Everything goes through two Python 3 helpers in [`LLM_Helpers/game_runs/`](/LLM_Helpers/README.md#game_runs): [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) for whole runs and [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) for the window.
 

@@ -404,6 +404,9 @@ In particular but not only, these are usually helpful:
 - When comparing two level-3 records, run [`LLM_Helpers/diagnostics/compare_sasgamerecord_rng.py`](/LLM_Helpers/diagnostics/compare_sasgamerecord_rng.py) before manually inspecting RNG rows.
   - It validates each record's checkpoint arithmetic/state progression and reports the first authoritative-RNG or call-provenance divergence; its [maintained example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt) shows how to interpret the result.
   - For a change to SASGameRecord itself, [`compare_sasgamerecord_runs.py`](/LLM_Helpers/README.md#compare_sasgamerecord_runspy) compares a run before and after it on the same save: log size, rows added per record type, autoplay time, and history through the RNG comparer; added for SGR revision 219 (2026-11-29), whose overhead had been gathered by hand; its [maintained example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) shows that revision's run.
+    - To get those two runs, [`run_before_after.py`](/LLM_Helpers/README.md#run_before_afterpy) autoplays the same saves twice: first with a DLL built from the base commit's version of the changed C++ files, then with one built from the working files, and compares each pair.
+      - It backs the working files up first and always puts them back, as the step done by hand, copying the new code back, was easy to forget.
+      - While its base run plays, the changed files hold the base's code, so a diff viewer shows the change as undone until the script puts them back.
 
 The root Program Files Civ4 folder is here:
 
