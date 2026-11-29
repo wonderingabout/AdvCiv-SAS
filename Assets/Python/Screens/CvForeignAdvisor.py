@@ -1028,7 +1028,9 @@ class CvForeignAdvisor:
 			iBaseLeader = self.iActiveLeader
 		# K-Mod end
 		szLeaderHead = self.getNextWidgetName()
-		#screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(playerActive.getLeaderType()).getButton(), self.SAS_ART_BUTTON_HILITE_SQUARE, self.X_LEADER_CIRCLE_TOP - iLeaderWidth/2, int(fLeaderTop), iLeaderWidth, iLeaderHeight, WidgetTypes.WIDGET_LEADERHEAD, self.iActiveLeader, -1, ButtonStyles.BUTTON_STYLE_LABEL)
+		# <!-- custom: Disabled row kept in the current art pattern, SASVisuals.InterfaceArt, so re-enabling it follows the live line below; it still named self.SAS_ART_BUTTON_HILITE_SQUARE, an attribute gone since the art moved to SASVisuals, which define_mentions.py found (2026-11-29).
+		# Untested while disabled. (Claude code Opus 5.5) -->
+		#screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(playerActive.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE,self.X_LEADER_CIRCLE_TOP - iLeaderWidth/2, int(fLeaderTop), iLeaderWidth, iLeaderHeight, WidgetTypes.WIDGET_LEADERHEAD, self.iActiveLeader, -1, ButtonStyles.BUTTON_STYLE_LABEL)
 		screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(playerActive.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, self.X_LEADER_CIRCLE_TOP - iLeaderWidth/2, int(fLeaderTop), iLeaderWidth, iLeaderHeight, WidgetTypes.WIDGET_LEADERHEAD, self.iActiveLeader, iBaseLeader, ButtonStyles.BUTTON_STYLE_LABEL) # K-Mod
 		if (self.iActiveLeader in self.listSelectedLeaders):
 			screen.setState(szLeaderHead, True)

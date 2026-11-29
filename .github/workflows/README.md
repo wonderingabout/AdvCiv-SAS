@@ -123,6 +123,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/cpp_standard_conformance.py`](#buildsourcecpp_standard_conformancepy)
     - [`build/source/custom_comment_closing.py`](#buildsourcecustom_comment_closingpy)
     - [`build/source/custom_comment_indentation.py`](#buildsourcecustom_comment_indentationpy)
+    - [`build/source/define_mentions.py`](#buildsourcedefine_mentionspy)
     - [`build/source/float_format_int_division.py`](#buildsourcefloat_format_int_divisionpy)
     - [`build/source/inherited_files.py`](#buildsourceinherited_filespy)
     - [`build/source/lint_suppressions.py`](#buildsourcelint_suppressionspy)
@@ -1516,6 +1517,16 @@ Verifies that no `// <!-- custom: ... -->` or `# <!-- custom: ... -->` comment i
 
 - A scripted edit once inserted retirement notes two levels too deep in `RiseFall.cpp` and `GroupPathFinder.cpp`; the code still compiled, so only review noticed ([KI#136](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-136)).
 - Requiring both neighbours to be shallower allows ordinary end-of-block notes, and a comment directly under a block opener (`{`, `:`, `(`, `,`, `\`), including commented-out code, is skipped.
+
+#### `build/source/define_mentions.py`
+
+Fails when a doc or a code comment names a define that no code has: an SAS name quoted in backticks in Markdown, any upper-case name a doc calls a define, or any SAS name in a source comment.
+
+A name passes when the XML defines it, the code lines of the tracked sources hold it (settings, SASPilot's heuristics, code enums), a real name starts with it (log search keys), or the Deprecated rename table lists it, as [`retired_global_define_names.py`](#buildxmlretired_global_define_namespy) checks those; a family such as `SAS_CULT_VICT_*` must match one.
+
+- Known names come from code lines only, so a stale name written in a comment does not vouch for itself.
+- Why (2026-11-29): three Main Changes Guide entries had named CONVENIENCE_HUMAN defines for settings named `SAS_HUMAN_*`, a name no define ever had; a subagent found it while naming the defines behind 60 tunable entries. The user asked for code comments too, and the first run found a disabled line in `CvForeignAdvisor.py` still naming an art attribute gone since the art moved to `SASVisuals`.
+- A name written on purpose though no code has it, such as an old name in a naming lesson, goes in the script's `EXAMPLES` with why.
 
 #### `build/source/float_format_int_division.py`
 
