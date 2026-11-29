@@ -138,6 +138,29 @@ WidgetUtil.setWidgetHelpFunction(WIDGET_ANNOTATIONS_TOGGLE, _annotationsToggleHe
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_BREAKDOWNS, _cityBreakdownsHelp)
 # <advc.090>
 import math
+# <!-- custom: The city screen's trade route panel, one row per route the city has, as the screen draws them: each route's number, its partner city, the route's yields by type (times 100 under BUG's fractional trade, as TradeUtil gives them) and K-Mod's trade culture times 100, shown when at least 20 and USE_KMOD_TRADE_CULTURE is on.
+# Split from updateCityScreen on 2026-11-29 so SASPilot's 'city' reads the panel's own figures (the collector audit, toward a whole city-screen collector one panel at a time): it gave commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture.
+# iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines, passed in as it redraws often. (Claude code Opus 5.5) -->
+def collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture):
+	rows = []
+	for i in range(iMaxTradeRoutes):
+		pLoopCity = pCity.getTradeCity(i)
+		if (pLoopCity and pLoopCity.getOwner() >= 0):
+			iTradeCultureTimes100 = pLoopCity.getTradeCultureRateTimes100(pCity.getCultureLevel())
+			rows.append({"route": i, "city": pLoopCity, "yields": [TradeUtil.calculateTradeRouteYield(pCity, i, j) for j in range(YieldTypes.NUM_YIELD_TYPES)], "tradeCultureTimes100": iTradeCultureTimes100, "showTradeCulture": iTradeCultureTimes100 >= 20 and bKModTradeCulture})
+	return rows
+
+
+# <!-- custom: The city screen's maintenance, times 100 with inflation as K-Mod made the screen show it: SASPilot's 'city' gave the raw getMaintenance, without inflation and cut to whole gold, a third less than the screen at 50% inflation.
+# Split from updateCityScreen on 2026-11-29 (the collector audit). (Claude code Opus 5.5) -->
+def collectMaintenanceTimes100(pCity):
+	iMaintenance = pCity.getMaintenanceTimes100()
+	# <K-Mod>
+	iMaintenance *= 100 + gc.getPlayer(pCity.getOwner()).calculateInflationRate()
+	iMaintenance /= 100 # </K-Mod>
+	return iMaintenance
+
+
 # <!-- custom: The city screen's Culture Breakdown, computed here and drawn by the screen, so SASPilot's 'culture' reads the screen's own figures rather than a second copy of them (the collector pattern, AGENTS.md; 2026-11-29).
 # The figures and their order are KI#1063's: base sources (slider in hundredths, religions, corporations, buildings, traits, specialists), the modifier applied to that base, then Build Culture and No Espionage's transfer added after it; rate, progress and threshold, and the turns to the next level (None when it does not grow or is there). (Claude code Opus 5.5) -->
 def collectCultureBreakdown(pCity):
@@ -5620,15 +5643,17 @@ class CvMainInterface:
 		if self.iMAX_TRADE_ROUTES is None:
 			self.iMAX_TRADE_ROUTES = gc.getDefineINT("MAX_TRADE_ROUTES")
 			self.IS_USE_KMOD_TRADE_CULTURE = (gc.getDefineINT("USE_KMOD_TRADE_CULTURE") != 0)
-		for i in range(self.iMAX_TRADE_ROUTES):
-			pLoopCity = pHeadSelectedCity.getTradeCity(i)
-			if (pLoopCity and pLoopCity.getOwner() >= 0):
+		# <!-- custom: The routes and their figures from collectTradeRouteRows, which SASPilot's 'city' reads too; the loop below only draws them. (Claude code Opus 5.5) -->
+		for tradeRow in collectTradeRouteRows(pHeadSelectedCity, self.iMAX_TRADE_ROUTES, self.IS_USE_KMOD_TRADE_CULTURE):
+			i = tradeRow["route"]
+			pLoopCity = tradeRow["city"]
+			if 1:
 				player = gc.getPlayer(pLoopCity.getOwner())
 				szLeftBuffer = u"<color=%d,%d,%d,%d>%s</color>" %(player.getPlayerTextColorR(), player.getPlayerTextColorG(), player.getPlayerTextColorB(), player.getPlayerTextColorA(), pLoopCity.getName())
 				szRightBuffer = u""
 				for j in range(YieldTypes.NUM_YIELD_TYPES):
 # BUG - Fractional Trade - start
-					iTradeProfit = TradeUtil.calculateTradeRouteYield(pHeadSelectedCity, i, j)
+					iTradeProfit = tradeRow["yields"][j]
 					if (iTradeProfit != 0):
 						if (iTradeProfit > 0):
 							if TradeUtil.isFractionalTrade():
@@ -5650,9 +5675,9 @@ class CvMainInterface:
 							else:
 								self.yields.addForeignTrade(iTradeProfit)
 # K-Mod: Trade culture
-				iTradeCultureTimes100 = pLoopCity.getTradeCultureRateTimes100(pHeadSelectedCity.getCultureLevel())
+				iTradeCultureTimes100 = tradeRow["tradeCultureTimes100"]
 				# advc.125:
-				if (iTradeCultureTimes100 >= 20 and self.IS_USE_KMOD_TRADE_CULTURE):
+				if tradeRow["showTradeCulture"]:
 					szTradeCultureBuffer = u"%s%.1f%s" %("+", iTradeCultureTimes100/100.0, SASVisuals.Commerce.CULTURE_CHAR)
 					szRightBuffer = szRightBuffer + szTradeCultureBuffer
 # K-Mod: Trade culture end
@@ -5771,10 +5796,8 @@ class CvMainInterface:
 		g_iNumLeftBonus = iLeftCount
 		g_iNumCenterBonus = iCenterCount
 		g_iNumRightBonus = iRightCount
-		iMaintenance = pHeadSelectedCity.getMaintenanceTimes100()
-		# <K-Mod>
-		iMaintenance *= 100 + gc.getPlayer(pHeadSelectedCity.getOwner()).calculateInflationRate()
-		iMaintenance /= 100 # </K-Mod>
+		# <!-- custom: From collectMaintenanceTimes100, which SASPilot's 'city' reads too. (Claude code Opus 5.5) -->
+		iMaintenance = collectMaintenanceTimes100(pHeadSelectedCity)
 		szBuffer = self.szTextMaintenance
 		self.setLabel("MaintenanceText", "Background", SASTextScale.sasFontTagLabel + szBuffer + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, FontTypes.SMALL_FONT, -0.3, WidgetTypes.WIDGET_HELP_MAINTENANCE)
 		screen.show("MaintenanceText")

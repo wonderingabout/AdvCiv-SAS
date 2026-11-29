@@ -9,6 +9,10 @@
 from CvPythonExtensions import *
 # <!-- custom: getInfoTypeOrFail finds the unit types 'trainable' lists; the first move left it out, as the name came from SASPilotCore' own from-import, and 'trainable' raised NameError in game (2026-11-28). (Claude code Opus 5.5) -->
 from SASUtils import getInfoTypeOrFail
+# <!-- custom: SASCurrentDefines reads the trade route defines the city screen's own trade route collector takes (MAX_TRADE_ROUTES, USE_KMOD_TRADE_CULTURE), as python_define_reads_cached.py requires. (Claude code Opus 5.5) -->
+import SASCurrentDefines
+# <!-- custom: The city screen's per-panel collectors, collectTradeRouteRows and collectMaintenanceTimes100, which 'city' reads (2026-11-29). (Claude code Opus 5.5) -->
+import CvMainInterface
 
 gc = CyGlobalContext()
 
@@ -85,16 +89,20 @@ def _cityFull(city):
 	result["holyCityOf"] = [gc.getReligionInfo(i).getType() for i in range(gc.getNumReligionInfos()) if city.isHolyCityByType(i)]
 	result["corporations"] = [gc.getCorporationInfo(i).getType() for i in range(gc.getNumCorporationInfos()) if city.isHasCorporation(i)]
 	result["occupationTurns"] = city.getOccupationTimer()
-	result["maintenance"] = city.getMaintenance()
+	# <!-- custom: Maintenance as the city screen shows it, times 100 with inflation, from its own collectMaintenanceTimes100: this gave the raw getMaintenance, without inflation and cut to whole gold (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
+	result["maintenanceX100"] = CvMainInterface.collectMaintenanceTimes100(city)
 	# <!-- custom: What else the city screen shows: its trade routes with each partner and the commerce it brings, the defense bonus and its bombard damage, and Great People progress.
 	# The user asked at turn 141 of the turn-0 game (2026-11-14) whether SASPilot has the city screen's details; trade routes in particular need explored land and contact (a world map widens them), and 'city' had none of these. (Claude code Opus 5.5) -->
+	# <!-- custom: The routes as the city screen's trade route panel shows them, from its own collectTradeRouteRows (the collector audit, 2026-11-29): this read commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture.
+	# yields by type, times 100 under fractional trade as the panel shows them; tradeCultureX100 only where the panel shows it. (Claude code Opus 5.5) -->
 	routes = []
-	for i in range(city.getTradeRoutes()):
-		partner = city.getTradeCity(i)
-		if partner is None or partner.isNone():
-			continue
-		routes.append({"city": partner.getName(), "owner": partner.getOwner(), "commerce": city.calculateTradeYield(YieldTypes.YIELD_COMMERCE, city.calculateTradeProfit(partner))})
-	result["tradeRoutes"] = {"slots": city.getTradeRoutes(), "routes": routes}
+	for row in CvMainInterface.collectTradeRouteRows(city, SASCurrentDefines.getInt("MAX_TRADE_ROUTES"), SASCurrentDefines.getInt("USE_KMOD_TRADE_CULTURE") != 0):
+		partner = row["city"]
+		entry = {"city": partner.getName(), "owner": partner.getOwner(), "commerce": row["yields"][int(YieldTypes.YIELD_COMMERCE)], "yields": list(row["yields"])}
+		if row["showTradeCulture"]:
+			entry["tradeCultureX100"] = row["tradeCultureTimes100"]
+		routes.append(entry)
+	result["tradeRoutes"] = {"slots": city.getTradeRoutes(), "fractional": bool(CvMainInterface.TradeUtil.isFractionalTrade()), "routes": routes}
 	result["defense"] = {"percent": city.getDefenseModifier(False), "damagePercent": city.getDefenseDamage()}
 	result["greatPeople"] = {"progress": city.getGreatPeopleProgress(), "rate": city.getGreatPeopleRate(), "threshold": gc.getPlayer(city.getOwner()).greatPeopleThreshold(False)}
 	return result
@@ -128,7 +136,7 @@ def cmd_cities(args):
 	return [saspilot._cityBrief(city) for city in saspilot._cities(player)]
 
 
-_HELP["city"] = "One city in full, with what it can produce now. detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero; the health lines are listed then too. args: city (ID or name), detail, player."
+_HELP["city"] = "One city in full, with what it can produce now. Its maintenance is maintenanceX100, times 100 with inflation as the city screen shows it, and its trade routes the city screen's panel: each route's yields by type and commerce, both in hundredths when tradeRoutes.fractional is true (BUG's fractional trade), and tradeCultureX100 where the panel shows trade culture. detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero; the health lines are listed then too. args: city (ID or name), detail, player."
 
 
 def cmd_city(args):
@@ -313,10 +321,16 @@ def cmd_hurry(args):
 		result = {"city": city.getName(), "gold": gc.getPlayer(city.getOwner()).getGold(), "population": city.getPopulation(), "maxHurryPopulation": city.maxHurryPopulation(), "hurries": _hurryOptions(city)}
 		# <!-- custom: What a whip trades: at turn 38 of the 2026-11-19 validation run 1 citizen (a 24-food bar to regrow) saved about 3 turns of a food-production Settler, which the user called a last resort at that stage.
 		# Hammers it would add and turns saved, against the food bar a citizen costs. (Claude code Opus 5.5) -->
-		if city.getOrderQueueLength() > 0:
+		# <!-- custom: Not for a process such as Wealth, whose target is MAX_INT, which gave about 2.1 billion hammers left; and turnsSaved only while some population rush is allowed now (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if city.getOrderQueueLength() > 0 and not city.isProductionProcess():
 			iLeft = city.getProductionNeeded() - city.getProduction()
-			iRate = max(1, city.getCurrentProductionDifference(False, True))
-			result["whipTrade"] = {"hammersLeft": iLeft, "turnsSaved": (iLeft + iRate - 1) / iRate - 1, "foodToRegrowOneCitizen": city.growthThreshold(), "note": "worth it when the turns saved matter (a contested site, a defender in time) or the city is at its happy or health cap; otherwise growing is usually better"}
+			# <!-- custom: Turns saved from the city screen's own count, CvCity::getProductionTurnsLeft, which predicts overflow and this turn's chop production: this recomputed ceil(left / rate), without either (the collector audit, 2026-11-29); None while the city makes no production. (Claude code Opus 5.5) -->
+			iTurnsLeft = city.getProductionTurnsLeft()
+			iTurnsSaved = None
+			bCanWhip = len([row for row in result["hurries"] if row["can"] and row["populationCost"]]) > 0
+			if bCanWhip and iTurnsLeft < _NEVER_TURNS:
+				iTurnsSaved = max(0, iTurnsLeft - 1)
+			result["whipTrade"] = {"hammersLeft": iLeft, "turnsSaved": iTurnsSaved, "foodToRegrowOneCitizen": city.growthThreshold(), "note": "worth it when the turns saved matter (a contested site, a defender in time) or the city is at its happy or health cap; otherwise growing is usually better"}
 		return result
 	iHurry = saspilot._typedIndex(args["hurry"], "HURRY_", gc.getNumHurryInfos(), gc.getHurryInfo)
 	if not city.canHurry(iHurry, False):
@@ -379,8 +393,13 @@ def _citizens(city):
 # At turn 0 of the Continents replay (2026-11-19) the user had Dublin work a 0/3/0 forested hill instead of a 1/2/0 hill: growth stalled, and the Fish's Work Boat came out on turn 7 instead of 9; the user then asked for the calculation in the API.
 # Production uses the city's own modifier; food counts as production while a Settler or Worker is built.
 # Plots with yields shown as they are now. (Claude code Opus 5.5) -->
+# <!-- custom: The DLL's MAX_INT for never, as getProductionTurnsLeft and getFoodTurnsLeft return it; any count at or above it is never. (Claude code Opus 5.5) -->
+_NEVER_TURNS = 2147483647
+
+
 def _tileSwaps(city, plots):
-	if city.getOrderQueueLength() == 0:
+	# <!-- custom: None for a process too, as for an empty queue: its MAX_INT target gave the swaps huge finite turns (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if city.getOrderQueueLength() == 0 or city.isProductionProcess():
 		return None
 	iNeeded = city.getProductionNeeded() - city.getProduction()
 	iBaseHammers = city.getBaseYieldRate(YieldTypes.YIELD_PRODUCTION)
@@ -397,7 +416,16 @@ def _tileSwaps(city, plots):
 		entry["growsIn"] = (not bFoodProduction and iSurplus > 0) and (iGrowthLeft + iSurplus - 1) / iSurplus or None
 		return entry
 
-	result = {"build": str(saspilot._orderData(city.getOrderFromQueue(0))), "now": outcome(iBaseHammers, iFood), "swaps": []}
+	# <!-- custom: "now" is the city screen's own count, getProductionTurnsLeft and getFoodTurnsLeft, which predict overflow and this turn's chop production (the collector audit, 2026-11-29); nowSameFormula is the swaps' own formula for the current plots, as no game function takes a hypothetical plot set, so a swap is compared against it. (Claude code Opus 5.5) -->
+	iTurnsLeft = city.getProductionTurnsLeft()
+	iFoodTurns = city.getFoodTurnsLeft()
+	# <!-- custom: The surplus as the screen shows it, foodDifference(True), with disorder, food into production and the size-1 starvation floor; nowSameFormula keeps the raw yield minus consumption the swaps compare with (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	now = {"turns": None, "foodSurplus": city.foodDifference(True), "growsIn": None}
+	if iTurnsLeft < _NEVER_TURNS:
+		now["turns"] = iTurnsLeft
+	if not bFoodProduction and iFoodTurns > 0 and iFoodTurns < _NEVER_TURNS:
+		now["growsIn"] = iFoodTurns
+	result = {"build": str(saspilot._orderData(city.getOrderFromQueue(0))), "now": now, "nowSameFormula": outcome(iBaseHammers, iFood), "swaps": []}
 	worked = [p for p in plots if p["worked"] and (p["x"], p["y"]) != (city.getX(), city.getY())]
 	free = [p for p in plots if not p["worked"] and p["canWork"]]
 	for w in worked:
@@ -415,7 +443,7 @@ def _tileSwaps(city, plots):
 	return result
 
 
-_HELP["citizens"] = "A city's screen: each plot in its radius with whether it is worked and can be, its specialists with their limits, whether the governor assigns citizens, and its emphasis buttons. While it builds something, swaps gives the build's turns, food surplus and turns to grow now and after each single swap of a worked plot for a free one, fastest build first, so a trade such as stalling growth for a faster build is computed. With automated=1 or 0, switch the governor first. args: city, automated, player."
+_HELP["citizens"] = "A city's screen: each plot in its radius with whether it is worked and can be, its specialists with their limits, whether the governor assigns citizens, and its emphasis buttons. While it builds something, swaps gives the build's turns, food surplus and turns to grow now, as the city screen counts them (overflow and chop production included), and after each single swap of a worked plot for a free one, fastest build first, so a trade such as stalling growth for a faster build is computed; compare a swap with nowSameFormula, the swaps' own estimate for the current plots, which leaves overflow and chops out. With automated=1 or 0, switch the governor first. args: city, automated, player."
 
 
 def cmd_citizens(args):

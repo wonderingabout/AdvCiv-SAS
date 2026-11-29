@@ -222,9 +222,15 @@ A survey of every screen-like command on 2026-11-29 (a subagent reading the code
     - It reads `collectBattleEntry` in [`CvMilitaryAdvisor.py`](/Assets/Python/Screens/CvMilitaryAdvisor.py) now, beside the tab's `getBattleEntryColumns`; at turn 310 its 149 battles matched the copy's byte for byte.
     - The tab's result codes became class constants: `initText` had set them, which a fresh advisor object never runs, the trap `finance` hit with `PROCESS_WEALTH`.
     - Codex found the copy giving each battle's plot, terrain and city context raw, while the tab hides them where the viewer has not revealed the plot ([KI#335](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-335)); the command now passes the same check under fog, with our team as the viewer, and still reveals every plot with `fog=0`. At turn 310 every battle plot was revealed, so the reply did not change.
+  - `hurry`'s whip turns saved and `citizens`' current build and growth turns recomputed ceil(left / rate), without the overflow and chop production the city screen counts: at turn 310 Aachen's build finished next turn by the game's count, which the formula put at 2, so a whip was said to save a turn it did not.
+    - Both read the game's `getProductionTurnsLeft` and `getFoodTurnsLeft` now; `citizens` keeps the formula as `nowSameFormula`, the yardstick for its swaps, which no game function computes for a hypothetical plot set.
+    - Codex's review: a process such as Wealth now gives no build estimate (its MAX_INT target read as 2.1 billion hammers left), `turnsSaved` only where a population rush is allowed, and `now.foodSurplus` is the screen's `foodDifference(True)`.
+  - The city screen, one panel at a time toward a whole `collectCityScreen`: its Culture Breakdown and Great People came first (`culture`, `greatpeople`), then on 2026-11-29 its trade routes and maintenance, as `city` disagreed on both.
+    - `city`'s maintenance was the raw `getMaintenance`, without the inflation the screen adds (K-Mod) and cut to whole gold; `collectMaintenanceTimes100` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) now gives the screen's figure, `maintenanceX100`: 3139 for Aachen at turn 310, the screen's 31.39.
+    - Its trade routes gave commerce only, through `calculateTradeProfit` rather than the panel's TradeUtil, and no K-Mod trade culture; `collectTradeRouteRows` gives the panel's rows, every yield and the trade culture where shown. Aachen's five routes matched the panel's.
 - Copying a screen's or the DLL's logic, agreeing today, open:
-  - `world` (top cities' value and ranking, wonder visibility).
-  - The power ratio in `relations` and `turn`, `deals`' turns to cancel, `corporations`' maintenance, and the turns that `builds`, `hurry` and `citizens` recompute with ceil(left / rate), leaving out overflow and chop production.
+  - `world` (top cities' value and ranking, wonder visibility): the Info screen keeps its wonder modes' names in its layout code and decides a city name's visibility while drawing, so its rules need more than a collector split.
+  - The power ratio in `relations` and `turn`, `deals`' turns to cancel, `corporations`' maintenance, and `builds`' cost of a refused build (`CvPlayer::getBuildCost`, not exposed to Python).
 
 ## Commands
 
