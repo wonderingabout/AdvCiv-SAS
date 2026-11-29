@@ -140,6 +140,14 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_binding_targets.py
 
+      - name: Python binding files found at the debug-information limit do not grow
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_binding_file_size.py
+
+      - name: The city screen's collectors are all gathered for SASPilot
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_city_screen_collectors.py
+
       - name: Python wrappers pass None on where the native call takes NULL
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_wrapper_null_args.py

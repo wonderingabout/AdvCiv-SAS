@@ -87,6 +87,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#38.5 - (Fixed/Diagnosed DLL build-tooling defect) fastdep access-violated on a redundant include with a trailing custom comment](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.5)\
 [KI#38.6 - (Observed transient CI failure; cause undetermined) GitHub fixture cleanup failed, then an identical-tree retry passed](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.6)\
 [KI#38.7 - (Fixed in SAS's build provenance step of the Makefile, guarded by CI) A DLL build started from Git Bash ran Git's Unix find for the Makefile's FIND and stalled while it scanned the C drive](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.7)\
+[KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)\
 [KI#39 - (Seemingly fixed or enhanced) Make AI workers move sooner to City B or City C or such, and vice versa, if current city is already improved enough and don't need to be over improved, while other cities are not improved enough and would much rather need it](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-39)\
 [KI#40 - (Seemingly fixed / addressed) Tremendous/Major Plot allocation improvement 2: If we are high in happiness, favour food tiles much more, and hammer tiles much less if happiness is really high (favour growth dynamically and plot allocation of these the more we can afford it), even if production is slightly reduced short term as a result, it auto corrects at high happiness, with seemingly much stronger AI and developped cities as a result (excluded if food is production (e.g. worker, settler, etc))](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-40)\
 [KI#41 - (Seemingly fixed) Beyond Tremendously Improved AI worker mobility, flexibility, and reliability, now favouring minimal big city improvement (come back to it later but don't delay improving smaller ones), quick moving to smaller ones, and spending longer to improve smaller ones as they grow fast, as well as being braver in our own cultural borders or moving to other cities needing improvements rather than being parked in current city and such other changes to increase AI efficiency reliably, and other changes if any thanks to chatgpt 5 and me too](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-41)\
@@ -1345,8 +1346,11 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1109 - (Fixed inherited AdvCiv regression) Setting a string define from Python stored a bool instead: after `setDefineSTRING`, the next `getDefineSTRING` of that define raised "unidentifiable C++ exception", as AdvCiv's FVariableSystem refactor had no `char const*` setter, so the value fell to `setValue(bool)`](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1109)\
 [KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
 [KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)\
-[KI#1111 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)\
-[KI#1112 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)
+[KI#1111 - (Fixed latent inherited AdvCiv regression) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)\
+[KI#1112 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)\
+[KI#1112.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)\
+[KI#1113 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
+[KI#1114 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)
 
 <a id="ki-1"></a>
 
@@ -4061,6 +4065,20 @@ Found by Claude code Opus 5.5 on 2026-11-11, and again on 2026-11-13, when wonde
 Update (2026-11-13, later session): writing that fix through Claude Code's Bash had turned `\find.exe` into a form feed and `ind.exe`, in the Makefile and in the workflows README, so the repository-wide [`control_characters.py`](/.github/workflows/README.md#buildhygienecontrol_characterspy) should have failed.
 
 It passed, because it allowed form feed as an old page break, although no text file held one. It now rejects form feed too; a scan of all 2,018 text files found none.
+
+<a id="ki-38.8"></a>
+
+## KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for
+
+On 2026-11-29 a binding for SASPilot's `corporations`, `CyCity.calculateShownCorporationMaintenanceTimes100`, was added beside `calculateCorporationMaintenanceTimes100` in `CyCityInterface1.cpp`.
+
+The Debug-opt build then stopped with `C:\Program Files (x86)\Civ4SDK\Microsoft Visual C++ Toolkit 2003\include\memory(498) : fatal error C1067: compiler limit : debug information module size exceeded`, reported in a system header though the cause was the binding file.
+
+- The same binding in `CyCityInterface2.cpp` built: that file exists for this limit, as its header says ("kekm.34/advc: Added in order to reduce the size of CyCityInterface1.cpp"), and `CyPlayerInterface2.cpp` and the four `CyGlobalContextInterface` files are split likewise.
+- The [DLL Compilation Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Compilation.md#binding-files-at-the-debug-information-limit) says where a new binding goes.
+- CI cannot measure debug information without compiling, so [`python_binding_file_size.py`](/.github/workflows/README.md#buildsourcepython_binding_file_sizepy) caps each numbered binding file at its count of `.def` lines when the limit was found, a proxy rather than proof: a new binding there fails CI, with a pointer to the class's next file.
+
+Found and worked around with the help of Claude Code Opus 5.5, 2026-11-29.
 
 <a id="ki-39"></a>
 
@@ -40544,9 +40562,12 @@ Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 202
 
 <a id="ki-1111"></a>
 
-## KI#1111 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own
+## KI#1111 - (Fixed latent inherited AdvCiv regression) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again
 
 BULL's fractional trade routes give each route's commerce times 100, so a total must be divided by 100 once.
+
+- In short: 211 commerce of foreign trade, already divided by the helper, was divided again with integer division, 211 // 100 = 2, so the tab would have read 2 instead of 211, not 2.11 or 200. BUG had it right; AdvCiv's helper change introduced the second division, a regression rather than an unfinished fix; SAS carried it, unseen.
+- No before and after screenshots exist: neither AdvCiv nor SAS ever turned fractional trade on (see below), so the tab always drew the right figure.
 
 - AdvCiv's advc.001 put that division inside `TradeUtil.calculateTradeRoutes`, per city, so fractions add up within a city before they are cut; base AdvCiv's Exotic Foreign Advisor has its own division commented out.
   - Base AdvCiv's `EconomicsAdvisor.py`, the Finance tab SAS moved into the Domestic Advisor, kept its `iDomesticTrade //= 100` and `iForeignTrade //= 100` after that call, so its trade lines would read a hundredth of the commerce, and its Buildings line, the remainder of the total, the rest.
@@ -40573,3 +40594,56 @@ BUG's Raw Yields view of the city screen breaks a yield down by source: worked t
 - Codex's review found an inherited slip on the same lines: the list showed a building's class yield change times the number of copies on every copy, and the tracker added that per copy, 14 for two copies of a +1 building with a +3 class change, where `CvCity` gives 8. Rows now hold the per-copy change `CvCity` counts, which only stacked copies, as WorldBuilder or a modmod can give, ever showed.
 
 Found and fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1112.2"></a>
+
+## KI#1112.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1WV2_d9Nw5mldm3e4WnTxRooeVErrrlLM?usp=sharing).
+
+The user's screenshots at turn 310 (2026-11-29): Aachen with the Raw Yields view (`Civ4ScreenShot0813.JPG`) beside Prague with the trade route panel (`Civ4ScreenShot0814.JPG`).
+
+- The view's rows, Worked Tiles, Domestic Trade, Foreign Trade and Buildings, are drawn in BUG's small font by `RawYields.Tracker.fillTable`, which does not use SAS's `SASTextScale`, while the panels around them are upscaled.
+- Its Food, Production and Commerce buttons, which switch the yield shown, are laid over the Worked Tiles row, so clicks did not reach them.
+- The view is off by default (BUG's Show Raw Yields option), and SAS's own panels already show the city's yields, so it is listed under [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas): known, not fixed. KI#1112 fixed its figures.
+- Should it be wanted later, the user's idea from the screenshots: the commerce sliders panel above it could move up, leaving room for the buttons on their own row, or for one more trade route or building row; or the view could merge into the trade route panel with a toggle button.
+
+Reported by wonderingabout, 2026-11-29.
+
+<a id="ki-1113"></a>
+
+## KI#1113 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not
+
+A copied formula is brittle: each copy has to be found and changed with every rule change, by hand, which is tedious and error-prone, and a missed one drifts silently, as these had.
+
+AGENTS.md's collector rule (2026-11-28): a SASPilot command that gives what a screen shows reads it through the screen's own code, and where a screen computes its values while drawing, that part becomes a collector the screen draws from and the command returns.
+
+A survey of every screen-like command on 2026-11-29 found 14 that read their screens cleanly and the rest copying formulas, some already disagreeing.
+
+- Each fix is listed, with what the copy got wrong and how it was checked in game, in the SASPilot Guide's [Screens' own figures](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-own-figures): `greatpeople`, `rivaltechs`, `civics`, `military`, `relations`, `victory`, `bonustrade`, `finance`, `settings`, `techs`, `battles`, `hurry` and `citizens`, `city`'s maintenance, trade routes, buildings, yield breakdown and resources, `deals` and `canceldeal`, `builds` and `corporations`.
+- The city screen's panel collectors are gathered by `collectCityScreen` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py), which `city` reads in one call, at the user's suggestion; [`python_city_screen_collectors.py`](/.github/workflows/README.md#buildsourcepython_city_screen_collectorspy) fails when a new panel's collector is left out of it.
+- The collectors' comments in the screens give their contract; this entry and the guide keep the history, so each comment ends with `See KI#1113.`
+- Splitting the screens found bugs of their own: the Finance tab's double division of fractional trade (KI#1111), the Raw Yields breakdown losing filtered buildings (KI#1112), and packed sort keys (KI#1114). Codex's reviews of each split found fog leaks in the copies, such as `battles` giving a battle's plot the tab hides (KI#335).
+- Two traps came up twice, each recorded beside the rule in the guide: a collector reading what `initText` sets, which SASPilot's fresh advisor object never runs (`PROCESS_WEALTH`, the Battles tab's `RESULT_` codes), and a binding file at the compiler's debug-information limit (KI#38.8).
+- A CI check for the first trap was tried (2026-11-29, at the user's suggestion): flag a `collect*` method's `self.X` reads that neither the class body nor `__init__` sets.
+  - Over the screens it found 28, nearly all fine by contract, as SASPilot sets a screen's perspective, such as `iActivePlayer`, before calling, or calls a copy of the live screen, which has run `initText`.
+  - Telling those apart needs what the caller does, so the check was dropped and the guide's note kept.
+- Open: `world`, whose Info screen rules live partly in layout and drawing code. The power ratio in `relations` and `turn` keeps its own formula on purpose, with the scoreboard's gate.
+
+Raised by wonderingabout (the collector rule); implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-28 to 2026-11-29.
+
+<a id="ki-1114"></a>
+
+## KI#1114 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break
+
+The user asked about `10000 * pCity.getBonusHappiness(iBonus) - 9000 * pCity.getBonusHealth(iBonus)` in `collectCityBonusRows` (2026-11-29): what do the weights stand for, and could a larger value break them?
+
+- They pack several sort fields into one integer, each weight meant to dominate the next: the resource panel's key (advc.004) is `-10000 x happiness - 9000 x health - 1000 x amount + ID`, and the building list's (advc.097) `ID - 2000 x active + 1000 x free`.
+- That holds only while each field stays small against the weight above it. In the health column a resource held 11 times with +1 health weighs 20000, above one giving +2 health and held once, 19000, so it would sort first; +2 health, 18000, likewise outweighs +1 happiness, 10000. Building IDs reach 1000 only in a large modmod, past which active and free buildings would mix.
+  - At turn 310 it showed in Aachen's flat order: Pig, +2 health, came before Dye, +1 happiness, which the tuple key now puts first. The panel looked the same either way, as it files happiness and health resources in separate columns, each of which kept its order; SASPilot's `city`, which lists them in one sequence, now follows the intended order.
+- Archaeology through the `commit_diffs` corpus: AdvCiv brought both, the resource key with practical 3784 (`e491d6d576`, the merge of its `scalable-hud` branch into 1.06, advc.004) and the building key with 3890 (`1d337ea3a2`, "List free and obsolete city buildings last", advc.097). SAS moved them unchanged, last into the collectors of KI#1113.
+- Whether it deserved a KI was borderline, as nothing misordered on screen; it stands as the record of why the keys changed shape, and of the search for others.
+- Python 2.4 sorts tuples field by field, with no such limits: the keys are now `(-happiness, -health, -amount, ID)` and `(-active copies, free copies, ID)`, the same order within the old limits.
+- A search of the runtime Python for sort keys adding weighted fields (`key=lambda ...: ... 1000 * ...`, and `sort(lambda` with such weights) found only these two; a packed value built elsewhere and sorted later would not match that search.
+
+Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5, 2026-11-29.

@@ -129,7 +129,9 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/lint_suppressions.py`](#buildsourcelint_suppressionspy)
     - [`build/source/pedia_item_kinds.py`](#buildsourcepedia_item_kindspy)
     - [`build/source/python_aligned_columns.py`](#buildsourcepython_aligned_columnspy)
+    - [`build/source/python_binding_file_size.py`](#buildsourcepython_binding_file_sizepy)
     - [`build/source/python_binding_targets.py`](#buildsourcepython_binding_targetspy)
+    - [`build/source/python_city_screen_collectors.py`](#buildsourcepython_city_screen_collectorspy)
     - [`build/source/python_dead_stores.py`](#buildsourcepython_dead_storespy)
     - [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy)
     - [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy)
@@ -1596,6 +1598,13 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
 - A long table such as `COLUMNS_LIST` shows its columns only when its rows fit the editor: with VS Code's word wrap on, zoom out (Ctrl+-) to see the grid.
 - Tooling Python under `.github`, `LLM_Helpers` and `tests` is not checked, as it is indented with spaces.
 
+#### `build/source/python_binding_file_size.py`
+
+Fails when a Python binding file of the DLL that was found at VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+
+- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp` builds with 562. Only files found at the limit are capped, at their count then, with the next numbered file for new bindings, such as `CyCityInterface2.cpp`.
+- When another file hits C1067, add it to the script's `CAPS` with its count. Added on 2026-11-29.
+
 #### `build/source/python_binding_targets.py`
 
 Fails when a Python binding in the DLL's `Cy*Interface*.cpp` files points at a neighbour's target rather than its own, as a copied line left unchanged does. Comments are ignored, in the bindings and in the headers. Three rules:
@@ -1604,6 +1613,12 @@ Fails when a Python binding in the DLL's `Cy*Interface*.cpp` files points at a n
 - A method binding `.def("name", &Class::target)` fails when `Class` declares its own `name()` and `target` is neither `name` nor its `py_`/`py` wrapper. Methods AdvCiv retired by commenting out their declaration, such as `getStealTreasuryTypes`, pass.
 - Inside `python::class_<Owner>`, a `.def` fails when it points at a class that is neither `Owner` nor one of its bases.
 - Added on 2026-11-16 for [KI#1090.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1090.2). Run against the older files, it finds all seven slips known so far: [KI#1090](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1090)'s and KI#1090.2's four enum names, and the three getters [KI#122](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-122) fixed by hand.
+
+#### `build/source/python_city_screen_collectors.py`
+
+Fails when a module-level `collect*` function in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py), one city screen panel's collector such as `collectTradeRouteRows`, is not called inside `collectCityScreen`, which gathers them all for SASPilot's `city`: a new panel's collector would otherwise be missing from `city` without notice ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)).
+
+- Read with regular expressions, as the file is Python 2. Added on 2026-11-29 at the user's suggestion.
 
 #### `build/source/python_dead_stores.py`
 

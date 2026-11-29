@@ -639,10 +639,10 @@ class CvMilitaryAdvisor:
 			iDefenderUnit = iLoserUnit
 		return (iTurn, iResult, iColor, iAttacker, iAttackerUnit, iAttackerCurrStr, iAttackerEndStr, iAttackerMaxStr, iDefender, iDefenderUnit, iDefenderCurrStr, iDefenderEndStr, iDefenderMaxStr, iX, iY)
 
-	# <!-- custom: One battle-history entry as the Battles tab reads it, by name, for SASPilot's 'battles' (the collector audit, 2026-11-29), which had decoded the raw slots itself: the tab drops an entry whose unit types are invalid (None here), and for an entry saved before attacker and defender were recorded it shows the winner as attacker, which roleKnown False marks.
+	# <!-- custom: One battle-history entry as the Battles tab reads it, by name, for SASPilot's 'battles' (2026-11-29): the tab drops an entry whose unit types are invalid (None here), and for an entry saved before attacker and defender were recorded it shows the winner as attacker, which roleKnown False marks.
 	# Strengths are times 100, 0 where not recorded; won is from self.iActivePlayer's side, as the tab colours it.
-	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot: Codex found the first version giving the raw plot under fog.
-	# iObserverTeam and bRevealAll default to the tab's, the real active team and Debug Mode. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot.
+	# iObserverTeam and bRevealAll default to the tab's, the real active team and Debug Mode. See KI#1113. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectBattleEntry(self, entry, iObserverTeam=None, bRevealAll=None):
 		tColumns = self.getBattleEntryColumns(entry)
 		if tColumns is None:

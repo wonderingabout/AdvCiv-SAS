@@ -96,14 +96,15 @@ def _cityFull(city):
 	result["corporations"] = [gc.getCorporationInfo(i).getType() for i in range(gc.getNumCorporationInfos()) if city.isHasCorporation(i)]
 	result["occupationTurns"] = city.getOccupationTimer()
 	# <!-- custom: Maintenance as the city screen shows it, times 100 with inflation, from its own collectMaintenanceTimes100: this gave the raw getMaintenance, without inflation and cut to whole gold (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
-	result["maintenanceX100"] = CvMainInterface.collectMaintenanceTimes100(city)
+	# <!-- custom: The city screen's panels in one call, collectCityScreen, which gathers each panel's collector, so a new panel reaches here too. See KI#1113. (Claude code Opus 5.5) -->
+	cityScreen = CvMainInterface.collectCityScreen(city, SASCurrentDefines.getInt("MAX_TRADE_ROUTES"), SASCurrentDefines.getInt("USE_KMOD_TRADE_CULTURE") != 0)
+	result["maintenanceX100"] = cityScreen["maintenanceTimes100"]
 	# <!-- custom: What else the city screen shows: its trade routes with each partner and the commerce it brings, the defense bonus and its bombard damage, and Great People progress.
 	# The user asked at turn 141 of the turn-0 game (2026-11-14) whether SASPilot has the city screen's details; trade routes in particular need explored land and contact (a world map widens them), and 'city' had none of these. (Claude code Opus 5.5) -->
 	# <!-- custom: The routes as the city screen's trade route panel shows them, from its own collectTradeRouteRows (the collector audit, 2026-11-29): this read commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture.
 	# yields by type, times 100 under fractional trade as the panel shows them; tradeCultureX100 only where the panel shows it. (Claude code Opus 5.5) -->
 	routes = []
-	tradeRows = CvMainInterface.collectTradeRouteRows(city, SASCurrentDefines.getInt("MAX_TRADE_ROUTES"), SASCurrentDefines.getInt("USE_KMOD_TRADE_CULTURE") != 0)
-	for row in tradeRows:
+	for row in cityScreen["tradeRoutes"]:
 		partner = row["city"]
 		entry = {"city": partner.getName(), "owner": partner.getOwner(), "commerce": row["yields"][int(YieldTypes.YIELD_COMMERCE)], "yields": list(row["yields"])}
 		if row["showTradeCulture"]:
@@ -111,10 +112,8 @@ def _cityFull(city):
 		routes.append(entry)
 	result["tradeRoutes"] = {"slots": city.getTradeRoutes(), "fractional": bool(CvMainInterface.TradeUtil.isFractionalTrade()), "routes": routes}
 	# <!-- custom: The city screen's building list, each building with the effects the list shows, and BUG's Raw Yields breakdown per yield, from the screen's own collectBuildingRows and fillRawYieldTracker (the collector audit, 2026-11-29; see KI#1112), which 'city' had neither of: tiles worked, the city's other workable tiles, its owned and all tiles in its radius (each with its plot count), trade, buildings, corporations, specialists, and the base and production modifiers in percent. (Claude code Opus 5.5) -->
-	buildingRows = CvMainInterface.collectBuildingRows(city)
-	result["buildingEffects"] = [{"building": gc.getBuildingInfo(row["building"]).getType(), "count": row["count"], "active": row["active"], "happiness": row["happiness"], "health": row["health"], "yields": row["yields"], "greatPeopleRate": row["greatPeopleRate"], "commerce": row["commerce"]} for row in buildingRows]
-	tracker = RawYields.Tracker()
-	CvMainInterface.fillRawYieldTracker(tracker, city, buildingRows, tradeRows)
+	result["buildingEffects"] = [{"building": gc.getBuildingInfo(row["building"]).getType(), "count": row["count"], "active": row["active"], "happiness": row["happiness"], "health": row["health"], "yields": row["yields"], "greatPeopleRate": row["greatPeopleRate"], "commerce": row["commerce"]} for row in cityScreen["buildings"]]
+	tracker = cityScreen["rawYields"]
 	breakdown = {}
 	for eYield in RawYields.YIELDS:
 		entry = {}
@@ -128,10 +127,12 @@ def _cityFull(city):
 		breakdown[gc.getYieldInfo(eYield).getType()] = entry
 	result["yieldBreakdown"] = breakdown
 	# <!-- custom: The city screen's resource panel, from its own collectCityBonusRows (the collector audit, 2026-11-29): each resource the city has, in the panel's order, with its amount and its happiness and health in this city, which 'city' had none of. (Claude code Opus 5.5) -->
-	result["resources"] = [{"bonus": gc.getBonusInfo(row["bonus"]).getType(), "amount": row["amount"], "happiness": row["happiness"], "health": row["health"]} for row in CvMainInterface.collectCityBonusRows(city)]
+	result["resources"] = [{"bonus": gc.getBonusInfo(row["bonus"]).getType(), "amount": row["amount"], "happiness": row["happiness"], "health": row["health"]} for row in cityScreen["resources"]]
 	result["yieldBreakdownTiles"] = dict([(szKey, tracker.tileCounts[eType]) for (szKey, eType) in _RAW_YIELD_KEYS[:4]])
 	result["defense"] = {"percent": city.getDefenseModifier(False), "damagePercent": city.getDefenseDamage()}
-	result["greatPeople"] = {"progress": city.getGreatPeopleProgress(), "rate": city.getGreatPeopleRate(), "threshold": gc.getPlayer(city.getOwner()).greatPeopleThreshold(False)}
+	# <!-- custom: The Great People and Culture panels as collectCityScreen gathered them: progress, rate and threshold as before, now with the breakdown's modifier, sources and turns; and the Culture Breakdown, which 'culture' gives for every city (Codex's review: 'city' gathered both and returned neither). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	result["greatPeople"] = cityScreen["greatPeople"]
+	result["cultureBreakdown"] = cityScreen["culture"]
 	return result
 
 
@@ -163,7 +164,7 @@ def cmd_cities(args):
 	return [saspilot._cityBrief(city) for city in saspilot._cities(player)]
 
 
-_HELP["city"] = "One city in full, with what it can produce now. Its maintenance is maintenanceX100, times 100 with inflation as the city screen shows it, and its trade routes the city screen's panel: each route's yields by type and commerce, both in hundredths when tradeRoutes.fractional is true (BUG's fractional trade), and tradeCultureX100 where the panel shows trade culture. buildingEffects lists each building with the effects the city screen's list shows, and yieldBreakdown is BUG's Raw Yields view per yield, by source (tiles worked, other workable, owned and all tiles in the radius, trade, buildings, corporations, specialists) and the base and production modifiers in percent, with yieldBreakdownTiles the plot counts; resources lists each resource the city has, in the resource panel's order, with its amount and its happiness and health there. detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero; the health lines are listed then too. args: city (ID or name), detail, player."
+_HELP["city"] = "One city in full, with what it can produce now. Its maintenance is maintenanceX100, times 100 with inflation as the city screen shows it, and its trade routes the city screen's panel: each route's yields by type and commerce, both in hundredths when tradeRoutes.fractional is true (BUG's fractional trade), and tradeCultureX100 where the panel shows trade culture. buildingEffects lists each building with the effects the city screen's list shows, and yieldBreakdown is BUG's Raw Yields view per yield, by source (tiles worked, other workable, owned and all tiles in the radius, trade, buildings, corporations, specialists) and the base and production modifiers in percent, with yieldBreakdownTiles the plot counts; resources lists each resource the city has, in the resource panel's order, with its amount and its happiness and health there; greatPeople and cultureBreakdown are the city screen's Great People and Culture Breakdown panels. All of these come from the city screen's collectCityScreen. detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero; the health lines are listed then too. args: city (ID or name), detail, player."
 
 
 def cmd_city(args):

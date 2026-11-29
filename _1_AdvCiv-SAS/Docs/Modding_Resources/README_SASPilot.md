@@ -193,6 +193,12 @@ A survey of every screen-like command on 2026-11-29 (a subagent reading the code
 
 [`SASPilotCollectorAudit.py`](/LLM_Helpers/README.md#saspilot) lists the leads for the next audit without a game: commands that say they mirror a screen but reach none of its code.
 
+Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)):
+
+- A collector must not read what the screen sets only when drawn: SASPilot calls it on a fresh advisor object, where `initText` and the like have not run. Twice on 2026-11-29 this raised an AttributeError, `PROCESS_WEALTH` for `finance` and the Battles tab's `RESULT_` codes for `battles`; look such a value up in the collector, or make a fixed one a class constant.
+- A new binding for a collector's figure goes in the class's last numbered interface file: one more in `CyCityInterface1.cpp` failed the build with C1067 ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+- Touching comment lines form one block for `source_change_provenance.py`: a custom note placed right under an inherited comment, or an inherited line moved out of such a block, makes the block look rewritten; keep the inherited block whole and put the note after it.
+
 - Fixed the same day:
   - `greatpeople` computed its rate, modifier and turns beside the city screen's breakdown; it reads `collectGreatPeopleBreakdown` now (KI#101).
   - `rivaltechs` listed every met rival's techs under fog, while the Foreign Advisor's Techs tab hides them unless `canSeeTech` allows (advc.120d).
