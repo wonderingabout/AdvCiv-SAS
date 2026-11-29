@@ -1344,7 +1344,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1108.2 - (Fixed inherited BtS) The Foreign Advisors rebuilt BtS's tech prerequisite graph, TechTree, on every opening and tab click, pairing each of the 92 techs, as in BtS, base AdvCiv and, as of now, SAS, with every tech, 92 x 92 = 8,464 pairs, a count growing with the square of a mod's techs, though it was unread even in BtS's own Foreign Advisor](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108.2)\
 [KI#1109 - (Fixed inherited AdvCiv regression) Setting a string define from Python stored a bool instead: after `setDefineSTRING`, the next `getDefineSTRING` of that define raised "unidentifiable C++ exception", as AdvCiv's FVariableSystem refactor had no `char const*` setter, so the value fell to `setValue(bool)`](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1109)\
 [KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
-[KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)
+[KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)\
+[KI#1111 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)
 
 <a id="ki-1"></a>
 
@@ -40539,3 +40540,21 @@ Rechecked, and the mailbox fixed, by Codex (GPT-6.2-Sol), 2026-11-27.
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-28.
 
 - Update (2026-11-28, later the same day): `_PEDIA_KINDS`, with `types`, `pedia` and `info`, moved to [`SASPilotCatalog.py`](/SASPilot/game/SASPilotCatalog.py), the first part of `SASPilotCore.py` moved out by topic; `pedia_item_kinds.py` reads it there.
+
+<a id="ki-1111"></a>
+
+## KI#1111 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own
+
+BULL's fractional trade routes give each route's commerce times 100, so a total must be divided by 100 once.
+
+- AdvCiv's advc.001 put that division inside `TradeUtil.calculateTradeRoutes`, per city, so fractions add up within a city before they are cut; base AdvCiv's Exotic Foreign Advisor has its own division commented out.
+  - Base AdvCiv's `EconomicsAdvisor.py`, the Finance tab SAS moved into the Domestic Advisor, kept its `iDomesticTrade //= 100` and `iForeignTrade //= 100` after that call, so its trade lines would read a hundredth of the commerce, and its Buildings line, the remainder of the total, the rest.
+- Archaeology through the `commit_diffs` corpus:
+  - K-Mod's first snapshot (`KMod_4_593c549b51`) carries BUG's `EconomicsAdvisor.py` dividing the sum, which was right then: BUG's `calculateTradeRoutes` returned fractional trade times 100, as its comment still says.
+  - AdvCiv practical 1402 (`bd47281d75`, "More UI/accessibility changes") added advc.001's per-city division inside `calculateTradeRoutes`, which introduced the double division; the helper's BUG comment went stale with it, and SAS's note beside it now says so.
+  - AdvCiv 1423 (`9ef6229f10`, advc.004g "Always show this to avoid confusion") edited those very lines of the advisor and kept the division; SAS 5600 (`d25484e2bb`) carried it into the Domestic Advisor's Finance tab.
+- Codex noticed a second inherited quirk in the same advc.001 code: it divides once after summing when a partner is given, but tests the partner ID for truth, so partner 0 is divided per city like the whole; the Finance tab passes none, and the helper's note says so.
+- It never showed: `FRACTIONAL_TRADE` stays False, as the DLL does not expose `calculateTradeProfitTimes100`, so a turn-310 test cannot catch it either. The 2 against 211 in the title is that test's foreign trade, as the tab would have shown it with the option on.
+- Found by Codex (GPT-6.2-Sol) reviewing the Finance tab's split into `collectFinanceData` in [`CvDomesticAdvisor.py`](/Assets/Python/Screens/CvDomesticAdvisor.py) for SASPilot's `finance`, which had read the helper's figures without the second division. The collector now divides once, in the helper, for the tab and the command alike.
+
+Found with the help of GPT-6.2-Sol; fixed with the help of Claude Code Opus 5.5, 2026-11-29.

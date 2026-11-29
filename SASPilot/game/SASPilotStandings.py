@@ -377,22 +377,19 @@ _HELP["settings"] = "The Victory screen's Settings tab: the game being played. O
 
 def cmd_settings(args):
 	# <!-- custom: The user's point (2026-11-15): you need to know what game you are playing before making decisions.
-	# Follows CvVictoryScreen.showGameSettingsScreen line by line; the tab shows a rival not met only when the setup is known and that pick was not random, the same here. (Claude code Opus 5.5) -->
+	# Follows CvVictoryScreen.showGameSettingsScreen; the tab shows a rival not met only when the setup is known and that pick was not random, the same here. (Claude code Opus 5.5) -->
+	# <!-- custom: Since 2026-11-29 the random-pick tests and the rivals' split are the tab's own, from CvVictoryScreen.collectSettingsPlayers: this command had copied them line by line (the collector audit).
+	# Debug Mode's reveal-all only with fog off, as for 'victory', or a fully random rival not met would be listed under fog. (Claude code Opus 5.5) -->
+	import CvScreensInterface
 	player = saspilot._player(args)
+	# <!-- custom: Under fog only our own team's view, as 'victory' does: another team's player would show which rivals that team has met and, through the collector, their picks (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "game settings")
 	g = gc.getGame()
 	m = gc.getMap()
-	bSetupKnown = g.isCivLeaderSetupKnown()
-	bAllRandom = bSetupKnown
-	bNoneRandom = bSetupKnown
-	if bSetupKnown:
-		for i in range(gc.getMAX_CIV_PLAYERS()):
-			p = gc.getPlayer(i)
-			if not p.isEverAlive() or p.isMinorCiv():
-				continue
-			if p.wasCivRandomlyChosen() or p.wasLeaderRandomlyChosen():
-				bNoneRandom = False
-			if not p.wasCivRandomlyChosen() or not p.wasLeaderRandomlyChosen():
-				bAllRandom = False
+	settingsPlayers = CvScreensInterface.victoryScreen.collectSettingsPlayers(player.getID(), saspilot._revealDebug(args))
+	bSetupKnown = settingsPlayers["setupKnown"]
+	bAllRandom = settingsPlayers["allRandom"]
+	bNoneRandom = settingsPlayers["noneRandom"]
 	us = _settingsCiv(player.getLeaderType(), player.getCivilizationType())
 	us["name"] = player.getName()
 	us["civRandom"] = None
@@ -427,38 +424,35 @@ def cmd_settings(args):
 		result["maxCityElimination"] = g.getMaxCityElimination()
 	met = []
 	notMet = []
-	iUnknown = 0
-	for i in range(gc.getMAX_CIV_PLAYERS()):
+	iUnknown = settingsPlayers["unknown"]
+	for i in settingsPlayers["met"]:
 		p = gc.getPlayer(i)
-		if not p.isEverAlive() or i == player.getID() or p.isMinorCiv():
-			continue
-		if gc.getTeam(p.getTeam()).isHasMet(player.getTeam()):
-			row = _settingsCiv(p.getLeaderType(), p.getCivilizationType())
-			row["id"] = i
-			row["name"] = p.getName()
-			row["alive"] = bool(p.isAlive())
-			met.append(row)
-		elif bSetupKnown:
-			if p.wasCivRandomlyChosen() and p.wasLeaderRandomlyChosen():
-				iUnknown += 1
-				continue
-			eLeader = -1
-			eCiv = -1
-			if not p.wasLeaderRandomlyChosen():
-				eLeader = p.getLeaderType()
-			if not p.wasCivRandomlyChosen():
-				eCiv = p.getCivilizationType()
-			row = _settingsCiv(eLeader, eCiv)
-			# <!-- custom: A random pick is drawn from what the known half allows (CvInitCore: a random leader among the civilization's isLeaders, a random civilization among the playable ones that list the leader), unless Lead Any Civ is on, so a player narrows it with the Sevopedia: at turn 120 of the SAS48 islands save, five rivals were listed by civilization only. (Claude code Opus 5.5) -->
-			row["possibleLeaders"] = None
-			row["possibleCivilizations"] = None
-			if not g.isOption(GameOptionTypes.GAMEOPTION_LEAD_ANY_CIV):
-				if eLeader == -1 and eCiv != -1:
-					civ = gc.getCivilizationInfo(eCiv)
-					row["possibleLeaders"] = [_leaderFacts(l) for l in range(gc.getNumLeaderHeadInfos()) if civ.isLeaders(l)]
-				if eCiv == -1 and eLeader != -1:
-					row["possibleCivilizations"] = [gc.getCivilizationInfo(c).getType() for c in range(gc.getNumCivilizationInfos()) if gc.getCivilizationInfo(c).isPlayable() and gc.getCivilizationInfo(c).isLeaders(eLeader)]
-			notMet.append(row)
+		row = _settingsCiv(p.getLeaderType(), p.getCivilizationType())
+		row["id"] = i
+		row["name"] = p.getName()
+		row["alive"] = bool(p.isAlive())
+		met.append(row)
+	for i in settingsPlayers["knownNotMet"]:
+		p = gc.getPlayer(i)
+		eLeader = -1
+		eCiv = -1
+		# <!-- custom: With Debug Mode's reveal-all (fog off), the tab names a fully random rival in full, so the collector lists it here; its picks are then shown too. (Claude code Opus 5.5) -->
+		bReveal = saspilot._revealDebug(args)
+		if bReveal or not p.wasLeaderRandomlyChosen():
+			eLeader = p.getLeaderType()
+		if bReveal or not p.wasCivRandomlyChosen():
+			eCiv = p.getCivilizationType()
+		row = _settingsCiv(eLeader, eCiv)
+		# <!-- custom: A random pick is drawn from what the known half allows (CvInitCore: a random leader among the civilization's isLeaders, a random civilization among the playable ones that list the leader), unless Lead Any Civ is on, so a player narrows it with the Sevopedia: at turn 120 of the SAS48 islands save, five rivals were listed by civilization only. (Claude code Opus 5.5) -->
+		row["possibleLeaders"] = None
+		row["possibleCivilizations"] = None
+		if not g.isOption(GameOptionTypes.GAMEOPTION_LEAD_ANY_CIV):
+			if eLeader == -1 and eCiv != -1:
+				civ = gc.getCivilizationInfo(eCiv)
+				row["possibleLeaders"] = [_leaderFacts(l) for l in range(gc.getNumLeaderHeadInfos()) if civ.isLeaders(l)]
+			if eCiv == -1 and eLeader != -1:
+				row["possibleCivilizations"] = [gc.getCivilizationInfo(c).getType() for c in range(gc.getNumCivilizationInfos()) if gc.getCivilizationInfo(c).isPlayable() and gc.getCivilizationInfo(c).isLeaders(eLeader)]
+		notMet.append(row)
 	# <!-- custom: The tab's last Settings rows: the mod build running and the builds this save was made and continued with. (Claude code Opus 5.5) -->
 	import CvModName
 	result["runtimeSource"] = CvModName.getDisplayNameAndVersion()
