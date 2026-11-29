@@ -466,6 +466,8 @@ def cmd_topcivs(args):
 	# <!-- custom: Read through CyReplayInfo.createInfo, as the Timeline does, so each row's stored audience (KI#337) decides what this player sees; the first version checked the writer's current team, which a later team change would get wrong.
 	# A CvTopCivs.g_lastShown global went too, as it outlived loading an earlier save and a hot-seat change (Codex's review, 2026-11-19).
 	# Title rows are matched in the current language, so rows saved in another language are missed, as on the Timeline; a known limit kept for simplicity. (Claude code Opus 5.5) -->
+	# <!-- custom: Under fog only our own team's audience: player= naming a rival read the rankings that player was shown (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "topcivs")
 	replay = CyReplayInfo()
 	replay.createInfo(player.getID())
 	szTitle = CyTranslator().getText("TXT_KEY_TOPCIVS_TITLE", ())

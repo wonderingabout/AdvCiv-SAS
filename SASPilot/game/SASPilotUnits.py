@@ -250,6 +250,10 @@ _HELP["targets"] = "The plots a unit's group could pick for an interface mode fr
 def cmd_targets(args):
 	# <!-- custom: A scan of all 4368 plots of the turn-271 Large baseline took 2 to 4 ms in Python (2026-11-14), so this stays out of the DLL. (Claude code Opus 5.5) -->
 	unit = saspilot._unit(args)
+	# <!-- custom: The own-team check comes first: placed after the mode checks, a rival unit in sight could still have its modes listed, and a mode's refusal hint said whether it had moved (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	iTeam = saspilot._fogTeam(args)
+	if iTeam >= 0 and gc.getPlayer(unit.getOwner()).getTeam() != iTeam:
+		raise ValueError("with fog on, 'targets' takes the team's own units")
 	if not hasattr(gc, "getInterfaceModeInfo"):
 		raise ValueError("this DLL predates CyGlobalContext.getInterfaceModeInfo; build or install a current one")
 	# <!-- custom: Without mode it raised a bare KeyError for the first Jet Fighter (turn 285, 2026-11-14); like 'hurry', list the choices instead, the unit's targetModes. (Claude code Opus 5.5) -->
@@ -271,9 +275,6 @@ def cmd_targets(args):
 		if eMode == InterfaceModeTypes.INTERFACEMODE_PARADROP and not unit.plot().isCity():
 			hints.append("a drop starts from one of our cities or an airbase")
 		raise ValueError("unit %d cannot use %s now%s" % (unit.getID(), args["mode"], hints and " (" + "; ".join(hints) + ")" or ""))
-	iTeam = saspilot._fogTeam(args)
-	if iTeam >= 0 and gc.getPlayer(unit.getOwner()).getTeam() != iTeam:
-		raise ValueError("with fog on, 'targets' takes the team's own units")
 	kMap = gc.getMap()
 	plots = []
 	for i in range(kMap.numPlots()):

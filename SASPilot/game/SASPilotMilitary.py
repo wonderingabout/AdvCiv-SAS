@@ -23,7 +23,7 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["wartargets"] = "War targets and threats side by side, facts rather than one score. Per player met: power against ours (per mille, where the scoreboard shows it), our frontier and the distance from their nearest seen city to ours (from 'borders'), cities seen, war, their attitude toward us and whether we are their worst enemy; then the diplomatic cost of a war on them: who is Pleased or Friendly with them (angered), who has them as worst enemy or fights them (pleased), who would join a war on them if asked, and the players a war on them also brings in, their defensive pacts, masters and vassals. 'threat' flags a rival at least as strong as us that is Annoyed or Furious with us, has us as worst enemy or fights us, however far away: an attack from far is rarer but happens. Sorted by frontier. args: player."
+_HELP["wartargets"] = "War targets and threats side by side, facts rather than one score. Per player met: power against ours (per mille, where the scoreboard shows it), our frontier and the distance from their nearest seen city to ours (from 'borders'), cities seen, war, their attitude toward us and whether we are their worst enemy; then the diplomatic cost of a war on them: who is Pleased or Friendly with them (angered), who has them as worst enemy or fights them (pleased), who would join a war on them if asked, and their known direct ties that may bring others into a war on them, their defensive pacts, masters and vassals (alsoAtWarWith: the game's own declaration adds further gates and chains, so this is not the full list). 'threat' flags a rival at least as strong as us that is Annoyed or Furious with us, has us as worst enemy or fights us, however far away: an attack from far is rarer but happens. Sorted by frontier. args: player."
 
 
 def cmd_wartargets(args):
@@ -73,7 +73,7 @@ def cmd_wartargets(args):
 	return {"players": rows}
 
 
-_HELP["rivalcities"] = "Rival cities near ours, as a player can judge them: per seen city within 'range' plots of our nearest city (default 12; player=<id> of the owner to keep one rival), its owner, population, capital, coast, the defense bonus its city bar shows, the defenders on it when we see the plot now, the bonuses in its radius we do not have, and an estimate of its food surplus and production from the tiles we have seen, assuming it works its best tiles for its population. Beside them our cities' population (average and largest) and the game's progress. args: range, owner, player."
+_HELP["rivalcities"] = "Rival cities near ours, as a player can judge them: per seen city within 'range' plots of our nearest city (default 12; player=<id> of the owner to keep one rival), its owner, coast, the bonuses in its radius we do not have, and while we see the city now (always with fog off) its population, capital, the defense bonus its city bar shows, the defenders on it, and an estimate of its food surplus and production from the tiles we have seen, assuming it works its best tiles for its population (under fog the improvements count their XML yield only, and tiles out of sight are counted in tilesOutOfSight but left out); out of sight these are null and tilesSeen counts the land seen. Beside them our cities' population (average and largest) and the game's progress. args: range, owner, player."
 
 
 def cmd_rivalcities(args):
@@ -104,9 +104,15 @@ def cmd_rivalcities(args):
 			iDistance = min([plotDistance(city.getX(), city.getY(), mine.getX(), mine.getY()) for mine in ours])
 			if iDistance > iRange:
 				continue
-			row = {"owner": iOwner, "ownerName": other.getName(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "distance": iDistance, "population": city.getPopulation(),
-				"capital": bool(city.isCapital()), "coastal": bool(city.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())), "defensePercent": city.getDefenseModifier(False)}
 			center = city.plot()
+			# <!-- custom: Under fog, population, capital and defense only while we see the city now: the city bar's defense shield needs current sight, and nothing in the source shows the EXE refreshing a fogged city's size or star, so a revealed city out of sight had given them live (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bLiveFacts = iTeam < 0 or center.isVisible(iSeeTeam, False)
+			row = {"owner": iOwner, "ownerName": other.getName(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "distance": iDistance, "population": None,
+				"capital": None, "coastal": bool(city.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())), "defensePercent": None}
+			if bLiveFacts:
+				row["population"] = city.getPopulation()
+				row["capital"] = bool(city.isCapital())
+				row["defensePercent"] = city.getDefenseModifier(False)
 			# <!-- custom: Defenders only while we see the plot now, as the window shows a city's units; otherwise null, not an empty list, which would read as undefended. (Claude code Opus 5.5) -->
 			row["defenders"] = None
 			if iTeam < 0 or center.isVisible(iSeeTeam, False):
@@ -115,6 +121,7 @@ def cmd_rivalcities(args):
 				row["defenders"] = [{"unit": gc.getUnitInfo(unit.getUnitType()).getType(), "strength": unit.baseCombatStr(), "damage": unit.getDamage()} for unit in units if unit.canDefend(center) and not unit.isInvisible(iSeeTeam, False)]
 			lacking = {}
 			tiles = []
+			iDarkTiles = 0
 			for i in range(gc.getNUM_CITY_PLOTS()):
 				plot = city.getCityIndexPlot(i)
 				if plot is None or plot.isNone() or (iTeam >= 0 and not plot.isRevealed(iTeam, False)):
@@ -125,15 +132,23 @@ def cmd_rivalcities(args):
 					iPlotOwner = plot.getRevealedOwner(iTeam, False)
 				if iBonus >= 0 and iPlotOwner == iOwner and player.getNumAvailableBonuses(iBonus) == 0:
 					lacking[gc.getBonusInfo(iBonus).getType()] = True
+				# <!-- custom: Under fog a tile out of sight is counted but left out of the estimate: calculateNatureYield reads its live feature and extra yield, so a forest chopped out of sight changed the estimate (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if iTeam >= 0 and i != 0 and not plot.isVisible(iSeeTeam, False):
+					if iPlotOwner == iOwner:
+						iDarkTiles += 1
+					continue
 				# <!-- custom: Yields from what we have seen: the plot's nature for our team plus the improvement we last saw there, for the owner, not the live yield, which would tell of improvements built out of sight. (Claude code Opus 5.5) -->
 				iImprovement = plot.getImprovementType()
 				if iTeam >= 0:
 					iImprovement = plot.getRevealedImprovementType(iTeam, False)
 				yields = []
 				# <!-- custom: Both yield calls are bound with some enum types themselves, so plain ints failed with Boost ArgumentErrors on the first runs: calculateNatureYield wants YieldTypes and TeamTypes, calculateImprovementYieldChange YieldTypes but ints for the improvement and player. (Claude code Opus 5.5) -->
+				# <!-- custom: Under fog only the improvement's own XML yield: calculateImprovementYieldChange applies the plot's revealed owner's techs, civics and routes and checks live irrigation, which we may not know; passing our player first still left the owner's modifiers in (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				for iYield in range(3):
 					iAmount = plot.calculateNatureYield(YieldTypes(iYield), TeamTypes(iSeeTeam), False)
-					if iImprovement >= 0:
+					if iImprovement >= 0 and iTeam >= 0:
+						iAmount += gc.getImprovementInfo(iImprovement).getYieldChange(iYield)
+					elif iImprovement >= 0:
 						iAmount += plot.calculateImprovementYieldChange(iImprovement, YieldTypes(iYield), iOwner, False)
 					yields.append(max(0, iAmount))
 				if i == 0:
@@ -143,9 +158,15 @@ def cmd_rivalcities(args):
 			row["bonusesWeLack"] = sorted(lacking.keys())
 			# <!-- custom: Best tiles by food twice plus production plus commerce, as a city governor favours food; the estimate ignores specialists, buildings, health and happiness, so it is a rough guide. (Claude code Opus 5.5) -->
 			tiles.sort(lambda a, b: cmp(2 * b[0] + b[1] + b[2], 2 * a[0] + a[1] + a[2]))
+			# <!-- custom: Without the city's size, as under fog out of sight, no worked tiles to choose: estimate stays null, and tilesSeen still tells how much land was seen (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if row["population"] is None:
+				row["estimate"] = None
+				row["tilesSeen"] = len(tiles) + iDarkTiles
+				cities.append(row)
+				continue
 			worked = tiles[:city.getPopulation()]
 			row["estimate"] = {"foodSurplus": center_yields[0] + sum([t[0] for t in worked]) - iFoodPerPop * city.getPopulation(), "production": center_yields[1] + sum([t[1] for t in worked]),
-				"commerce": center_yields[2] + sum([t[2] for t in worked]), "tilesSeen": len(tiles), "tilesWorked": len(worked)}
+				"commerce": center_yields[2] + sum([t[2] for t in worked]), "tilesSeen": len(tiles) + iDarkTiles, "tilesOutOfSight": iDarkTiles, "tilesWorked": len(worked)}
 			cities.append(row)
 	cities.sort(lambda a, b: cmp(a["distance"], b["distance"]))
 	result["cities"] = cities
@@ -264,12 +285,14 @@ def cmd_military(args):
 	return {"units": data["total"], "military": data["military"], "civilian": data["civilian"], "byDomain": {"DOMAIN_LAND": data["land"], "DOMAIN_SEA": data["sea"], "DOMAIN_AIR": data["air"]}, "where": {"ownCity": data["in_cities"], "ownLand": data["in_own_territory"], "allied": data["in_allied"], "neutral": data["in_neutral"], "enemyLand": data["in_enemy"], "wild": data["in_wild"], "atSea": data["at_sea"]}, "wounded": data["wounded_rows"], "upgradeable": data["upgrade_rows"], "upgradeTotalCost": data["upgrade_total"], "greatGeneralProgress": player.getCombatExperience(), "greatGeneralThreshold": player.greatPeopleThreshold(True), "greatGeneralsCreated": player.getGreatGeneralsCreated(), "cities": player.getNumCities(), "citiesWith": defenses}
 
 
-_HELP["espionage"] ="The espionage screen: per team met, the points gathered against it, the spending weight given to it and its counterespionage against us. With team and weight, set that weight, as the screen's +/- buttons do. args: team, weight, player."
+_HELP["espionage"] ="The espionage screen: per team met, the points gathered against it, the spending weight given to it and whether its counterespionage against us is active (theirCounterespionageActive, the + the screen marks; with fog off also theirCounterespionageTurns). With team and weight (0 to 99), set that weight as the active player, through the message the screen's +/- buttons send, which lands on a later update: the reply names it as pending. args: team, weight, player."
 
 
 def cmd_espionage(args):
 	# <!-- custom: SASPilot had nothing for espionage (2026-11-14): no points per rival, no spending weights, which the Espionage Advisor sets with its +/- buttons. (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
+	# <!-- custom: Under fog only our own team's points and weights, which the Espionage tab shows only for us (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "espionage")
 	team = gc.getTeam(player.getTeam())
 	if args.get("team") is not None:
 		iTeam = int(args["team"])
@@ -277,13 +300,29 @@ def cmd_espionage(args):
 			raise ValueError("team %d is not a team the player has met" % iTeam)
 		if args.get("weight") is None:
 			raise ValueError("team needs weight, the new spending weight")
-		player.changeEspionageSpendingWeightAgainstTeam(iTeam, int(args["weight"]) - player.getEspionageSpendingWeightAgainstTeam(iTeam))
+		# <!-- custom: Through the game's message, as the tab's +/- buttons (CvForeignAdvisor.handleEspionageInput) send it, so it reaches every machine in multiplayer; the local setter changed this one only.
+		# The message is stamped with the active player, so only that player's weights can be set (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: The DLL clamps a weight to 0..99, so weight=100 replied pending 100 while 99 applied (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if int(args["weight"]) < 0 or int(args["weight"]) > 99:
+			raise ValueError("weight must be 0 to 99, as the game clamps it")
+		if player.getID() != saspilot._activePlayerId():
+			raise ValueError("a spending weight is sent as the active player, %d; player %d's cannot be set" % (saspilot._activePlayerId(), player.getID()))
+		CyMessageControl().sendEspionageSpendingWeightChange(iTeam, int(args["weight"]) - player.getEspionageSpendingWeightAgainstTeam(iTeam))
+		# <!-- custom: The message lands on a later game update, so this reply's weight is still the old one: at turn 310, weight=5 replied 0 and the next 'espionage' 5. (Claude code Opus 5.5) -->
+		pending = {"team": iTeam, "weight": int(args["weight"])}
 	teams = []
+	# <!-- custom: The tab marks only whether their counterespionage against us is active (+ after the multiplier, getEspionageMultiplierAgainstTarget's turns > 0), so under fog the turns left become theirCounterespionageActive; with fog off the exact turns stay (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bFog = saspilot._fogTeam(args) >= 0
 	for iTeam in range(gc.getMAX_CIV_TEAMS()):
 		if iTeam == player.getTeam() or not gc.getTeam(iTeam).isAlive() or not team.isHasMet(iTeam):
 			continue
-		teams.append({"team": iTeam, "leaders": [gc.getPlayer(i).getName() for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() == iTeam], "points": team.getEspionagePointsAgainstTeam(iTeam), "weight": player.getEspionageSpendingWeightAgainstTeam(iTeam), "theirCounterespionageTurns": gc.getTeam(iTeam).getCounterespionageTurnsLeftAgainstTeam(player.getTeam())})
-	return {"teams": teams}
+		teams.append({"team": iTeam, "leaders": [gc.getPlayer(i).getName() for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() == iTeam], "points": team.getEspionagePointsAgainstTeam(iTeam), "weight": player.getEspionageSpendingWeightAgainstTeam(iTeam), "theirCounterespionageActive": gc.getTeam(iTeam).getCounterespionageTurnsLeftAgainstTeam(player.getTeam()) > 0})
+		if not bFog:
+			teams[-1]["theirCounterespionageTurns"] = gc.getTeam(iTeam).getCounterespionageTurnsLeftAgainstTeam(player.getTeam())
+	reply = {"teams": teams}
+	if args.get("team") is not None:
+		reply["pending"] = pending
+	return reply
 
 
 _HELP["spy"] = "What a spy could do where it stands, as the window's espionage popups offer it: the plot's owner (target), our espionage points against that team, and missions: each mission with its cost, and for a mission with a target (a building, unit, project, tech, civic or religion), each target with its cost. Run one with 'mission' as the window's click does: mission=MISSION_ESPIONAGE data1=<mission> data2=<data>. args: unit, player."

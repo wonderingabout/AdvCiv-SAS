@@ -40665,6 +40665,8 @@ A survey of every screen-like command on 2026-11-29 found 14 that read their scr
 - Open: `world`, whose Info screen rules live partly in layout and drawing code. The power ratio in `relations` and `turn` keeps its own formula on purpose, with the scoreboard's gate.
 - Update (2026-11-29, later): `world` reads the Info screen's collectors now, its last open case; its wonder modes became class constants and the investigate mission a module function, as SASPilot's copy of the screen runs neither the layout code nor `showScreen` that set them. It gained the wonders under construction the tab lists, which the copy had left out.
   - Codex's reviews (GPT-6.2-Sol) found its fog gaps, a finished game's reveal-all and another team's perspective, the debug dropdown leaving the new `bRevealDebug` stale, and the free-copy gap behind KI#1115.
+- Update (2026-11-29, later still): [`SASPilotCollectorAudit.py`](/LLM_Helpers/README.md#saspilot)'s 22 leads, triaged by Codex, were mostly commands reading the game functions their screens call; the gaps were fog boundaries in `trade`, `topcivs`, `signs`, `espionage`, `targets`, `routes`, `hover` and `rivalcities`, now closed.
+  - The script follows helpers into SASPilotCore and lists the commands reviewed by hand. The guide's [Screens' own figures](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-own-figures) lists each; the script reports no lead left.
 
 Raised by wonderingabout (the collector rule); implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-28 to 2026-11-29.
 

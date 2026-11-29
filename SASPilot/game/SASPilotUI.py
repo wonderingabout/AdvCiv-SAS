@@ -1838,14 +1838,18 @@ def cmd_hover(args):
 		player = saspilot._player(args)
 		# <!-- custom: The list too keeps to what the team sees under fog: the first version filtered only one unit, so 'hover player=<rival>' listed the rival's every unit (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		result = []
+		# <!-- custom: Under fog, a unit whose owner the team cannot tell, such as a Privateer in sight, is left out as the plot hover groups it under its visual owner: the list's own sight test returned it under its real owner; and another team's units with Debug Mode on, whose full hover then adds details only Debug Mode shows, such as experience (the 2026-11-29 collector audit, KI#1113, Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bDebugUnderFog = iTeam >= 0 and gc.getGame().isDebugMode()
 		for unit in saspilot._units(player):
-			if iTeam >= 0 and unit.getTeam() != iTeam and (not unit.plot().isVisible(iTeam, False) or unit.isInvisible(iTeam, False)):
+			if iTeam >= 0 and unit.getTeam() != iTeam and (not unit.plot().isVisible(iTeam, False) or unit.isInvisible(iTeam, False) or saspilot._hiddenUnderFog(args, unit) or bDebugUnderFog):
 				continue
 			result.append({"id": unit.getID(), "text": saspilot._plainText(CyGameTextMgr().getSpecificUnitHelp(unit, True, False))})
 		return result
 	unit = saspilot._unit(args)
 	if iTeam >= 0 and unit.getTeam() != iTeam and (not unit.plot().isVisible(iTeam, False) or unit.isInvisible(iTeam, False)):
 		raise ValueError("unit %d is not in sight; fog is on" % unit.getID())
+	if iTeam >= 0 and unit.getTeam() != iTeam and gc.getGame().isDebugMode():
+		raise ValueError("unit %d is another team's: with fog and Debug Mode on, its hover would show what only Debug Mode shows; turn Debug Mode off" % unit.getID())
 	return {"id": unit.getID(), "text": saspilot._plainText(CyGameTextMgr().getSpecificUnitHelp(unit, False, False))}
 
 

@@ -22,11 +22,32 @@ GAME = Path(__file__).resolve().parents[2] / "SASPilot" / "game"
 # <!-- custom: What a help text says when the command gives what the window shows. (Claude code Opus 5.5) -->
 CLAIM = re.compile(r"\b(screen|tab|advisor|tooltip|hover|scoreboard|sevopedia|as the window|city bar|the window shows)\b", re.I)
 # <!-- custom: Code that reaches the screens' own computing: their collectors and objects, the BUG helpers they share, or the DLL's records of a tooltip or screen. (Claude code Opus 5.5) -->
-READS = re.compile(r"\bcollect[A-Z]\w*\(|CvScreensInterface\.|\bCv\w*(?:Screen|Advisor|Interface)\b|\b(?:AttitudeUtil|TechUtil|TradeUtil|GPUtil|DiplomacyUtil|PlayerUtil)\.|getSASPilot\w*Json|recordSASHelp|getSASHelp|getListCultureCities|getTimelineRecords|showTotalScoreGraph|isPartialScoreKnown")
+READS = re.compile(r"\bcollect[A-Z]\w*\(|CvScreensInterface\.|\bCv\w*(?:Screen|Advisor|Interface)\b|\b(?:AttitudeUtil|TechUtil|TradeUtil|GPUtil|DiplomacyUtil|PlayerUtil)\.|getSASPilot\w*Json|recordSASHelp|getSASHelp|getListCultureCities|getTimelineRecords|showTotalScoreGraph|isPartialScoreKnown|\b_?PEDIA_(?:ITEM_)?KINDS\b|\bCvDiplomacy\.|\bCyGameTextMgr\(|\bCyUserProfile\(|\bCyReplayInfo\(")
+# <!-- custom: Added on 2026-11-29 after Codex's triage of the 22 leads (KI#1113): the Sevopedia's shared item registry (SASPilotCatalog's _PEDIA_KINDS is CvScreenEnums.PEDIA_ITEM_KINDS), the diplomacy screen's recorded state (CvDiplomacy.SASPilotScreen), the DLL's help text builders, the Options screen's profile API and the replay records a screen writes are the screens' own sources too.
+# Commands checked by hand and found to read nothing a screen computes, each with why; a lead the script cannot tell apart from a copy stays in the list until reviewed so. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+REVIEWED = {
+	"players": "an ever-alive roster from native getters; the scoreboard's dead, minor and minimized options only choose which rows it draws (2026-11-29)",
+	"map": "an ASCII map with its own symbols, from team revelation and last-seen owners (2026-11-29)",
+	"hurry": "the game's getProductionTurnsLeft and hurry costs, which the city screen calls too (2026-11-29)",
+	"citizens": "the game's getProductionTurnsLeft and getFoodTurnsLeft; nowSameFormula is its own yardstick (2026-11-29)",
+	"deals": "CyDeal.turnsToCancel and isCancelable, the DLL's own rules (2026-11-29)",
+	"builds": "CyPlayer.getBuildCost and the unit's canBuild, the DLL's own rules (2026-11-29)",
+	"civics": "the DLL's hurryPopulation, as the whip button reads it (2026-11-29)",
+	"targets": "canDoInterfaceModeAt, the rule CvGame::getPlotHighlightColor uses; own team checked first under fog (2026-11-29)",
+	"routes": "a route map with its own symbols, last-seen owners and routes under fog, and the DLL's isConnectedToCapital (2026-11-29)",
+	"signs": "the engine's sign list, the active player's private signs under fog (2026-11-29)",
+	"wartargets": "'relations' and 'borders' figures, with its alsoAtWarWith described as known direct ties (2026-11-29)",
+	"rivaltechs": "the Techs tab's canSeeTech gate on the DLL's tech getters (2026-11-29)",
+	"espionage": "the tab's points and weight getters, its counterespionage marker as a boolean under fog, and writes through sendEspionageSpendingWeightChange as the tab's buttons (2026-11-29)",
+	"rivalcities": "its own estimate from what the team has seen; live population, capital and defense only in current sight (2026-11-29)",
+}
 DEF = re.compile(r"^def (\w+)\(", re.M)
 HELP = re.compile(r"^_HELP\[\"(\w+)\"\] ?= ?\"((?:[^\"\\]|\\.)*)\"", re.M)
 # <!-- custom: Any call by name, as a helper need not start with an underscore; only names defined in the same module are followed (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-CALL = re.compile(r"\b(\w+)\(")
+CALL = re.compile(r"(?<![\w.])(\w+)\(")
+# <!-- custom: saspilot.X( names a helper in SASPilotCore, which the topic modules import as saspilot; a bare X( one in the same module.
+# Codex reproduced a bare call crediting a same-named helper of another module before this split (2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+CORE_CALL = re.compile(r"\bsaspilot\.(\w+)\(")
 
 
 def functions(text):
@@ -46,26 +67,31 @@ def functions(text):
 	return bodies
 
 
-def reached(body, bodies, depth=2):
+# <!-- custom: core added, SASPilotCore's functions, where saspilot.X calls resolve, beside bodies, the command's own module (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def reached(body, bodies, core, depth=2):
 	# <!-- custom: The command's own code and that of the same module's helpers it calls, two levels down, as a command often reads the screen through a helper. (Claude code Opus 5.5) -->
 	seen = set()
-	todo = [(body, 0)]
+	todo = [(body, 0, bodies)]
 	found = []
 	while todo:
-		(code, level) = todo.pop()
+		(code, level, scope) = todo.pop()
 		found.extend(READS.findall(code))
 		if level >= depth:
 			continue
-		for name in CALL.findall(code):
-			if name in bodies and name not in seen:
-				seen.add(name)
-				todo.append((bodies[name][1], level + 1))
+		for (names, where) in ((CALL.findall(code), scope), (CORE_CALL.findall(code), core)):
+			for name in names:
+				if name in where and (id(where), name) not in seen:
+					seen.add((id(where), name))
+					todo.append((where[name][1], level + 1, where))
 	return sorted(set(found))
 
 
 def audit():
 	rows = []
-	for path in sorted(GAME.glob("SASPilot*.py")):
+	# <!-- custom: Helpers are followed into SASPilotCore too, as a command calls saspilot._helper: 'diplo' reads the diplomacy screen through SASPilotCore's _diploState, which the first version, following one module only, missed (Codex's triage, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	paths = sorted(GAME.glob("SASPilot*.py"))
+	core = functions((GAME / "SASPilotCore.py").read_text(encoding="utf-8", errors="replace"))
+	for path in paths:
 		text = path.read_text(encoding="utf-8", errors="replace")
 		bodies = functions(text)
 		helps = dict(HELP.findall(text))
@@ -77,7 +103,9 @@ def audit():
 			if command in ORDER_COMMANDS or command.startswith("ui"):
 				continue
 			claim = CLAIM.findall(helps.get(command, ""))
-			reads = reached(body, bodies)
+			reads = reached(body, bodies, core)
+			if not reads and command in REVIEWED:
+				reads = ["reviewed: " + REVIEWED[command]]
 			rows.append({"command": command, "file": path.name, "line": line, "claims": sorted(set(c.lower() for c in claim)), "reads": reads, "lead": bool(claim) and not reads})
 	return rows
 

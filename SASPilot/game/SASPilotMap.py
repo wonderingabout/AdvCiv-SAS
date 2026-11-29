@@ -196,13 +196,18 @@ def cmd_signs(args):
 	# <!-- custom: Checking the city-site signs 'mark' placed (islands replay, 2026-11-15) took a 'py' call: 'grid' lists the dot map but not signs, and the user marks the map with signs too.
 	# A player sees their own signs and those placed for everyone (player -1). (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
+	# <!-- custom: Under fog, private signs are the active player's, as the window shows them, even when player= names a teammate (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "signs")
+	iViewer = player.getID()
+	if saspilot._fogTeam(args) >= 0:
+		iViewer = saspilot._activePlayerId()
 	engine = CyEngine()
 	result = []
 	for i in range(engine.getNumSigns()):
 		sign = engine.getSignByIndex(i)
 		# <!-- custom: int(): getPlayerType returns a PlayerTypes value, which the first reply wrote as the string "0". (Claude code Opus 5.5) -->
 		iOwner = int(sign.getPlayerType())
-		if iOwner != -1 and iOwner != player.getID():
+		if iOwner != -1 and iOwner != iViewer:
 			continue
 		plot = sign.getPlot()
 		result.append({"x": plot.getX(), "y": plot.getY(), "caption": sign.getCaption(), "owner": iOwner})
@@ -840,10 +845,19 @@ def cmd_routes(args):
 	saspilot._requireOwnTeamUnderFog(args, player, "the route map")
 	kMap = gc.getMap()
 	iRail = getInfoTypeOrFail("ROUTE_RAILROAD")
+	# <!-- custom: Under fog, a plot's owner and route as the team last saw them (getRevealedOwner, getRevealedRouteType), as the World Advisor draws them: live reads gave a border change or road out of sight (the 2026-11-29 collector audit, KI#1113, Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def plotOwner(plot):
+		if iTeam >= 0:
+			return plot.getRevealedOwner(iTeam, False)
+		return plot.getOwner()
+	def plotRoute(plot):
+		if iTeam >= 0:
+			return plot.getRevealedRouteType(iTeam, False)
+		return plot.getRouteType()
 	owned = []
 	for i in range(kMap.numPlots()):
 		plot = kMap.plotByIndex(i)
-		if plot.getOwner() == player.getID():
+		if plotOwner(plot) == player.getID():
 			owned.append((plot.getX(), plot.getY()))
 	if not owned:
 		raise ValueError("player %d owns no plots" % player.getID())
@@ -859,18 +873,19 @@ def cmd_routes(args):
 			plot = kMap.plot(x, y)
 			if iTeam >= 0 and not plot.isRevealed(iTeam, False):
 				line.append("?")
-			elif plot.getOwner() != player.getID():
-				if plot.getOwner() >= 0:
+			elif plotOwner(plot) != player.getID():
+				if plotOwner(plot) >= 0:
 					line.append("x")
 				else:
 					line.append(" ")
-			elif plot.isCity():
+			# <!-- custom: Under fog a city only once its plot's city is revealed to us: the live isCity drew a city founded out of sight on a plot remembered as ours (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			elif plot.isCity() and (iTeam < 0 or plot.getPlotCity().isRevealed(iTeam, False)):
 				line.append("C")
 			elif plot.isWater():
 				line.append("~")
-			elif plot.getRouteType() == iRail:
+			elif plotRoute(plot) == iRail:
 				line.append("#")
-			elif plot.getRouteType() >= 0:
+			elif plotRoute(plot) >= 0:
 				line.append("=")
 			else:
 				line.append(".")
