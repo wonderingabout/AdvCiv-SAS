@@ -392,6 +392,10 @@ SAS_VICT_UI_SHOW_AI_MAP_HEAVINESS = 1
 # It stays a switch for players who want every source listed, and for modmods whose sources turn on and off during a game. (Claude code Opus 5.5) -->
 SAS_VICT_UI_SHOW_INACTIVE_VOTE_SOURCES = 0
 
+# <!-- custom: 1 shows, on the Victories tab's Space Race rows, the icons of what our team still lacks for a part it cannot build yet, such as the Apollo Program and Space Exploration for the Docking Bay; 0 leaves those cells blank, as BUG's rows did, for players who find the icons distracting (the user, 2026-11-29).
+# There is no Apollo Program row either way; the tab's Legend gives the rule. See KI#327.2. (Claude code Opus 5.5) -->
+SAS_VICT_UI_SHOW_SPACE_REQUIREMENTS = 1
+
 
 # <!-- custom: 1 uses AdvCiv's standard TerrainGenerator adjustments: no guaranteed equatorial Grassland belt, slightly more and differently clustered Plains, Deserts biased toward Plains, and a tiny hills increase.
 # 0 uses the retained BTS paths for those adjustments.

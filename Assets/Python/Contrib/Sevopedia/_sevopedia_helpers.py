@@ -1069,3 +1069,31 @@ def inchart_set_icon_cells(screen, tableName, row, itemIds, colStart, colCount, 
 			screen.setTableText(tableName, colStart + iCol, row, chart_sort_key(itemId + 1, row), buttonPath, widgetType, widgetData1, widgetData2, CvUtil.FONT_LEFT_JUSTIFY)
 		else:
 			screen.setTableText(tableName, colStart + iCol, row, chart_sort_key(0, row), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+
+# <!-- custom: A template for the Sevopedia's icon panels, such as Requires and Required For: the caller lists its entries, each (button, widget type, data1, data2, numTxt or None), and place_icon_panel draws the panel, one multilist button per entry with its numTxt label under it, or "None" when empty.
+# About 35 panels across 14 pages, Requires, Required For, Obsolete With, Upgrades To, Leads To and others, each repeat that by hand; the project page's two panels use this first (the user asked whether the logic could be generalized, 2026-11-29), the other pages can follow. See KI#327.2. (Claude code Opus 5.5) -->
+def place_icon_panel(screen, top, szTitle, panelX, panelY, panelW, panelH, entries):
+	panelName = top.getNextWidgetName()
+	screen.addPanel(panelName, szTitle, "", False, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
+	if not entries:
+		draw_none_text(screen, top, panelX, panelY, panelW, panelH)
+		return
+	rowListName = top.getNextWidgetName()
+	multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(panelX, panelY, panelW, panelH)
+	screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
+	maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+	iButtonIndex = 0
+	for (szButton, eWidget, iData1, iData2, szNumTxt) in entries:
+		screen.appendMultiListButton(rowListName, szButton, SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, eWidget, iData1, iData2, False)
+		if szNumTxt:
+			add_multilist_numTxt_under_button(multiListX, multiListY, get_extra_correction_x(szNumTxt), iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, szNumTxt, screen, top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
+		iButtonIndex += 1
+
+# <!-- custom: How tall an icon panel must be for its entries to fit, each extra row of buttons one button height and the inter-line spacing taller than the standard panel.
+# Codex found that numTxt labels are separate widgets, placed by row, so a second row's labels fell below a fixed 110-pixel panel, onto the next one, as with the Apollo Program's seven Required For parts at a narrow resolution. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def get_icon_panel_height(panelW, iNumEntries):
+	multiListW = get_panel_multilist_rect(0, 0, panelW, NON_MULTILIST_PANEL_STANDARD_HEIGHT)[2]
+	maxButtonsPerRow = max(1, get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE))
+	iRows = max(1, (iNumEntries + maxButtonsPerRow - 1) / maxButtonsPerRow)
+	return NON_MULTILIST_PANEL_STANDARD_HEIGHT + (iRows - 1) * (MULTILIST_BUTTON_SIZE + HYPOTHESIZED_MULTI_LIST_INTER_LINE_VERTICAL_SPACING)

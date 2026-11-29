@@ -29,12 +29,24 @@ def _teamRef(iTeam, value=None):
 	return ref
 
 
+# <!-- custom: The requirements we lack for a project, as the tab shows their icons in our cell: from the collector's ("project" or "tech", ID) pairs to XML types. (Claude code Opus 5.5) -->
+def _missingTypes(missing):
+	types = []
+	for (szKind, iType) in missing:
+		# <!-- custom: sas-ci-string-compare-exemption: the collector's own kind keys. (Claude code Opus 5.5) -->
+		if szKind == "tech":
+			types.append(gc.getTechInfo(iType).getType())
+		else:
+			types.append(gc.getProjectInfo(iType).getType())
+	return types
+
+
 # <!-- custom: Takes the collector's city list, where it took the screen and a team to list them itself. (Claude code Opus 5.5) -->
 def _victoryCultureCities(cities):
 	return [{"city": c[1].getName(), "culture": c[0], "turnsLeft": c[2]} for c in cities]
 
 
-_HELP["victory"] = "The Victory screen's Victories tab, per victory it shows, from the tab's own figures (CvVictoryScreen.collectVictoryRows): Time and Score (turns left, target, our score and the best met team's), Conquest (rivals left, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the met team whose seen cities come closest), Space Race (one best team over all parts, among the met teams with the Apollo Program, as the tab picks it; each part needed, ours, ours in production, the best team's, and whether each side has the part's tech, the best team's only when its techs can be seen; and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched), Diplomatic (who built each vote source's building, or unknown when unmet), and a religion or total-culture victory where a mod-mod has one. The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources' members are in 'world'. args: player."
+_HELP["victory"] = "The Victory screen's Victories tab, per victory it shows, from the tab's own figures (CvVictoryScreen.collectVictoryRows): Time and Score (turns left, target, our score and the best met team's), Conquest (rivals left of those the game had, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the met team whose seen cities come closest), Space Race (one best team over all parts, among the met teams with the Apollo Program, as the tab picks it; each part needed, ours, ours in production, the best team's, and whether each side has the part's tech, the best team's only when its techs can be seen; and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched), Diplomatic (who built each vote source's building, or unknown when unmet), and a religion or total-culture victory where a mod-mod has one. The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources' members are in 'world'. args: player."
 
 
 def cmd_victory(args):
@@ -42,7 +54,7 @@ def cmd_victory(args):
 	# Reads CvVictoryScreen.collectVictoryRows, which the tab draws from: before (2026-11-29) this command had its own copy of the tab's rules, which picked the best met team per spaceship part and per building, so at turn 310 of a space-race save it named Cyrus for Life Support while the tab named Suleiman, the one team it picks over all parts.
 	# The culture rows list only cities the viewed team has seen (advc.001d).
 	# Under fog, player= must be our own team, and Debug Mode's reveal-all applies only with fog off, else the tab's Debug Mode tests named unmet rivals and their unseen cities (Codex's review).
-	# Beyond what the tab draws, it gives our own part counts and production even where BUG's Apollo rows leave them blank, as they are our own; the best team's tech is what we see of its techs (TechUtil.getVisibleKnownTechs), the tab's own test for its orange count. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# Beyond what the tab draws, it gives our own part counts and production even where the tab shows what a part still needs (weLack) instead, as they are our own; the best team's tech is what we see of its techs (TechUtil.getVisibleKnownTechs), the tab's own test for its orange count. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	player = saspilot._player(args)
 	saspilot._requireOwnTeamUnderFog(args, player, "the victory conditions")
 	iTeam = player.getTeam()
@@ -69,6 +81,7 @@ def cmd_victory(args):
 				row["targetScore"] = vData["targetScore"]
 		if victory.isConquest():
 			row["rivalsLeft"] = data["rivals"]
+			row["rivalsEver"] = data["rivalsEver"]
 			row["rivalsMet"] = data["known"]
 			row["ourVassals"] = data["vassaled"]
 		if vData["popPercentNeeded"] > 0:
@@ -101,8 +114,17 @@ def cmd_victory(args):
 			row["bestMetBuildingTeam"] = _teamRef(vData["bestBuildingTeam"])
 			row["buildings"] = [{"buildingClass": gc.getBuildingClassInfo(c[0]).getType(), "needed": c[1], "ours": c[2], "bestMet": c[3]} for c in vData["buildings"]]
 		if vData["projects"]:
-			row["apolloBuiltBySomeoneMet"] = vData["apolloBuilt"]
-			row["ourApollo"] = vData["ourApollo"]
+			# <!-- custom: The gateway every part needs our own team to have, such as the Apollo Program, with ours and the count needed, which the tab shows as an icon on each part still lacking it; absent when the parts need none or different ones. (Claude code Opus 5.5) -->
+			# <!-- custom: The two flags only with a gateway, as without one the collector sets them true (Codex's review); the tab no longer reads them since it dropped its Apollo row. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if vData["gateway"] != -1:
+				row["gateway"] = {"project": gc.getProjectInfo(vData["gateway"]).getType(), "needed": vData["gatewayNeeded"], "ours": vData["ourGatewayCount"], "weCanBuild": vData["gatewayCanCreate"], "weLack": _missingTypes(vData["gatewayMissing"])}
+				# <!-- custom: Its tech and whether we know it, as the tab shows that tech's icon in our cell until we do (Rocketry at turn 100 of a Huge Pangaea save, which the command first left out). (Claude code Opus 5.5) -->
+				iGatewayTech = gc.getProjectInfo(vData["gateway"]).getTechPrereq()
+				if iGatewayTech != TechTypes.NO_TECH:
+					row["gateway"]["tech"] = gc.getTechInfo(iGatewayTech).getType()
+					row["gateway"]["ourTech"] = bool(gc.getTeam(iTeam).isHasTech(iGatewayTech))
+				row["apolloBuiltBySomeoneMet"] = vData["apolloBuilt"]
+				row["ourApollo"] = vData["ourApollo"]
 			row["bestMetSpaceTeam"] = _teamRef(vData["bestProjectTeam"])
 			# <!-- custom: Whether the best team knows a part's tech is given only when its techs can be seen: under fog, canSeeTech (advc.120d), as 'rivaltechs' checks, since getVisibleKnownTechs, the tab's test for its orange count, does not check it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			bShowBestTech = False
@@ -110,7 +132,7 @@ def cmd_victory(args):
 				bShowBestTech = saspilot._fogTeam(args) < 0 or player.canSeeTech(gc.getTeam(vData["bestProjectTeam"]).getLeaderID())
 			parts = []
 			for part in vData["projects"]:
-				entry = {"project": gc.getProjectInfo(part["project"]).getType(), "needed": part["needed"], "minimum": part["minimum"], "ours": part["ours"], "oursInProduction": part["making"], "ourTech": part["hasTech"]}
+				entry = {"project": gc.getProjectInfo(part["project"]).getType(), "needed": part["needed"], "minimum": part["minimum"], "ours": part["ours"], "oursInProduction": part["making"], "ourTech": part["hasTech"], "weCanBuild": part["canCreate"], "weLack": _missingTypes(part["missing"])}
 				if "best" in part:
 					entry["bestMet"] = part["best"]
 					if bShowBestTech:

@@ -729,6 +729,21 @@ As for the grouping, since this is a nice functional change, i wanted to show it
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.750_sevopedia_projects%20(1).JPG" alt="1.750_sevopedia_projects (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.750_sevopedia_projects%20(2).JPG" alt="1.750_sevopedia_projects (2).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.750_sevopedia_projects%20(3).JPG" alt="1.750_sevopedia_projects (3).JPG" width="250"></img>
+
+Update (2026-11-29): project pages now show Requires and Required For side by side below the project, as building pages do, with numTxt labels under needed projects: `1/T` when each team must build its own, such as the Apollo Program for every spaceship part, and `1/All` when one built by anyone is enough, such as the Manhattan Project for SDI; the shared numTxt Legend explains them. See KI#327.2.
+
+- Requires lists the tech, each project the team must have built first, with its count as numTxt, and a project anyone must have built, with the numTxt `1/All`.
+- Required For lists the projects that need this one, and the buildings it allows everyone, such as the Bomb Shelter under the Manhattan Project.
+  - It labels only what differs from one per team (`1/All` for SDI): the Apollo Program's seven `1/T` labels said nothing new.
+- Both panels grow by a row when their icons need one, and drop their numTxt labels past the height cap rather than draw them over the Effects text.
+  - They are drawn by a new template, `place_icon_panel` in [_sevopedia_helpers.py](/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py), sized by `get_icon_panel_height`; about 35 icon panels on other pages could use it too.
+  - The rules come from `getProjectRequirements` in [SASUtils.py](/Assets/Python/SASUtils.py), which the Victories tab's requirement icons read too, so a modmod's prerequisites show in both.
+- Before, Requires sat beside the movie with the tech alone, and the Effects text said `Requires Apollo Program (1)` in red, which told neither whose Apollo Program nor what the 1 counted, and stayed red whatever your team had built.
+  - It now reads `Requires Apollo Program (1 per team)`, and SDI's `Requires Someone to Create Manhattan Project` reads `Requires Manhattan Project, built once by anyone in the world`, both uncolored.
+- The numTxt labels went through `1 per team`, too wide under one button, `1 / team`, which read like the Victories tab's have / target counts, and `Any` and `1/W`, which read like an amount and like one per win, before `1/T` and `1/All`.
+
+The base AdvCiv Thrusters page beside the Apollo Program in the [legacy images](/_0_Legacy/Images/README.md#projects) shows the red "Requires Apollo Program (1)" this replaced.
 
 ### example 15: corporations category
 

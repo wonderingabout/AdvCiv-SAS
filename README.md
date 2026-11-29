@@ -673,7 +673,8 @@ For example moving the espionage screen to now being a tab of the foreign adviso
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(4).JPG" alt="1.518_info_screen (4).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5).JPG" alt="1.518_info_screen (5).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(6).JPG" alt="1.518_info_screen (6).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_built_active.JPG" alt="1.519_victory_screen (1)_built_active.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_space_requirements.JPG" alt="1.519_victory_screen (1)_space_requirements.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_early_no_built_by.JPG" alt="1.519_victory_screen (1)_early_no_built_by.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(2).JPG" alt="1.519_victory_screen (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(3)_active.JPG" alt="1.519_victory_screen (3)_active.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(4)_active.JPG" alt="1.519_victory_screen (4)_active.JPG" width="250"></img>
