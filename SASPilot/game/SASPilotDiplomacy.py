@@ -428,15 +428,16 @@ def cmd_relations(args):
 			if bGraph and third.isMinorCiv():
 				continue
 			# <!-- custom: The Glance tab's cell, not just the category: the user had the agent compare the tab with this reply at turn 127 of the turn-0 game (2026-11-14), and it showed numbers (+11 against +1 for the same Cautious-to-Pleased range), the worst-enemy icon, war and forced peace, and whether the leader would join a war against that player if asked (advc.152), all of which help pick a war target and its likely friends.
-			# Computed as AttitudeUtil.getAttitudeText does. (Claude code Opus 5.5) -->
+			# Read through AttitudeUtil.getAttitudeFacts since 2026-11-29, the rules the tab's getAttitudeText draws from: a copy here had shown forced peace only when our team was the third side, missing a peace with a vassal's master, and had let war trades show during peace (the collector audit).
+			# Its guards stay those of the tab: peace only where our team is one side, war trades only between two other teams, neither human, not one team, as the first version had asked a team to declare war on its own teammate (Codex's review, round 37). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 			otherTeam = gc.getTeam(other.getTeam())
-			bSameTeam = other.getTeam() == third.getTeam()
-			cell = {"attitude": saspilot._enumName(AttitudeTypes, other.AI_getAttitude(iThird))[9:], "value": saspilot._attitudeCount(iOther, iThird), "worstEnemy": bool(not bSameTeam and not otherTeam.isHuman() and other.getWorstEnemyName() and other.getWorstEnemyName() == gc.getTeam(third.getTeam()).getName()), "atWar": bool(otherTeam.isAtWar(third.getTeam()))}
-			# <!-- custom: Only the guards AttitudeUtil.getAttitudeText applies: forced peace only where our team is one side, and the war-trade test only between two other teams, neither human, not the same team.
-			# The first version asked a team to declare war on its own teammate, which trips AI_declareWarTrade's assertions, and showed peace between two third parties, which the tab hides (Codex's review, round 37). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-			if third.getTeam() == player.getTeam() and otherTeam.isForcePeace(third.getTeam()):
+			# <!-- custom: Imported here rather than at the top, as the source tests load this module without the game's Python, where BUG's AttitudeUtil is missing (they failed on it, 2026-11-29). (Claude code Opus 5.5) -->
+			import AttitudeUtil
+			facts = AttitudeUtil.getAttitudeFacts(iOther, iThird, player.getTeam())
+			cell = {"attitude": saspilot._enumName(AttitudeTypes, other.AI_getAttitude(iThird))[9:], "value": facts["count"], "worstEnemy": facts["worstEnemy"], "atWar": facts["atWar"]}
+			if facts["peace"]:
 				cell["peaceTreaty"] = True
-			if not bSameTeam and other.getTeam() != player.getTeam() and third.getTeam() != player.getTeam() and not otherTeam.isHuman() and not cell["atWar"] and otherTeam.AI_declareWarTrade(third.getTeam(), player.getTeam()) == -1:
+			if facts["warTrade"]:
 				cell["wouldJoinWarIfAsked"] = True
 			if bGraph:
 				_addRelationLink(cell, otherTeam, gc.getTeam(third.getTeam()))

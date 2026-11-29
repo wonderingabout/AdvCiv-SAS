@@ -92,9 +92,11 @@ def getAttitudeCount (nPlayer, nTarget):
 	nAtt = 0
 	# TODO: Replace with simple line-by-line handling
 	#	    so it doesn't get tricked by leader names (": " fixes issue)
-	ltPlusAndMinuses = re.findall ("[-+][0-9]+\s?: ", sAttStr)
-	for i in range (len (ltPlusAndMinuses)):
-		nAtt += int (ltPlusAndMinuses[i][:-2])
+	# <!-- custom: Done as the TODO above asks: one modifier per line, read at the line's start once its colour tags are stripped, so a "+3: " inside a leader's or a civilization's name cannot count; SASPilot's 'relations' had done this in its own copy, which now calls this (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
+	for szLine in sAttStr.split(u"\n"):
+		match = re.match(u"^\\s*([-+][0-9]+)\\s?:", re.sub(u"<[^>]*>", u"", szLine))
+		if match:
+			nAtt += int(match.group(1))
 	return nAtt
 
 def getAttitudeText (nPlayer, nTarget, bNumber, bSmily, bWorstEnemy, bWarPeace, bWarTrades): # advc.152: bWarTrades added
@@ -110,41 +112,53 @@ def getAttitudeText (nPlayer, nTarget, bNumber, bSmily, bWorstEnemy, bWarPeace, 
 	if bNumber:
 		szText.append(BugUtil.colorText(u"%+d" % nAttitude, getAttitudeColor(nPlayer, nTarget)))
 
+	# <!-- custom: The icons' rules now come from getAttitudeFacts below, which SASPilot's 'relations' reads too, so its Glance cells cannot drift from these; its copy had already missed the peace with a vassal's master and war trades during that peace (the collector audit, 2026-11-29).
+	# The text is drawn as before. (Claude code Opus 5.5) -->
+	facts = getAttitudeFacts(nPlayer, nTarget, gc.getGame().getActiveTeam())
 	szIcons = u""
-	pPlayer = gc.getPlayer(nPlayer)
-	pTarget = gc.getPlayer(nTarget)
-	if bWorstEnemy and isWorstEnemy(pPlayer, pTarget):
+	if bWorstEnemy and facts["worstEnemy"]:
 		szIcons += SASVisuals.Font.ANGRY_POP_CHAR
 	# <advc.152>
 	bPeace = False
-	# Moved from the bWarPeace branch:
-	nTeam = pPlayer.getTeam()
-	pTeam = gc.getTeam(nTeam)
-	nTargetTeam = pTarget.getTeam()
-	pTargetTeam = gc.getTeam(nTargetTeam)
 	# </advc.152>
 	if bWarPeace:
-		if pTeam.isAtWar(nTargetTeam):
+		if facts["atWar"]:
 			szIcons += SASVisuals.DynamicFont.WAR_CHAR
-		elif gc.getGame().getActiveTeam() in (nTeam, nTargetTeam):
-			bPeace = False
-			if pTeam.isForcePeace(nTargetTeam):
-				bPeace = True
-			elif pTargetTeam.isAVassal():
-				for nOwnerTeam in range(gc.getMAX_TEAMS()):
-					if pTargetTeam.isVassal(nOwnerTeam) and pTeam.isForcePeace(nOwnerTeam):
-						bPeace = True
-						break
-			if bPeace:
-				szIcons += SASVisuals.DynamicFont.PEACE_CHAR
+		elif facts["peace"]:
+			bPeace = True
+			szIcons += SASVisuals.DynamicFont.PEACE_CHAR
 	# <advc.152>
-	if bWarTrades and not bPeace and nTargetTeam != gc.getGame().getActiveTeam()and nTeam != gc.getGame().getActiveTeam() and nTeam != nTargetTeam and not pTeam.isAtWar(nTargetTeam) and not pTeam.isHuman() and pTeam.AI_declareWarTrade(nTargetTeam, gc.getGame().getActiveTeam()) == -1:
+	if bWarTrades and not bPeace and facts["warTrade"]:
 		szIcons += SASVisuals.Font.OCCUPATION_CHAR
 	# </advc.152>
 	if szIcons:
 		szText.append(szIcons)
 
 	return u" ".join(szText)
+
+# <!-- custom: What getAttitudeText shows for nPlayer's attitude toward nTarget, as data, for a viewer team: the modifier count, worst enemy, war, peace (a peace treaty, or one with nTarget's master, shown only when the viewer is one side; advc.152), and warTrade, whether nPlayer would join a war on nTarget if the viewer asked (only between two other teams, neither human; advc.152).
+# Split out on 2026-11-29 so SASPilot's 'relations' reads these rules rather than its own copy, which had missed the peace with a vassal's master and let war trades show during such a peace.
+# warTrade is false during peace even when the war and peace icons are off, where the text's test, inside the icons' option, had let it show. (Claude code Opus 5.5) -->
+def getAttitudeFacts(nPlayer, nTarget, nViewerTeam):
+	pPlayer = gc.getPlayer(nPlayer)
+	pTarget = gc.getPlayer(nTarget)
+	nTeam = pPlayer.getTeam()
+	pTeam = gc.getTeam(nTeam)
+	nTargetTeam = pTarget.getTeam()
+	pTargetTeam = gc.getTeam(nTargetTeam)
+	bAtWar = bool(pTeam.isAtWar(nTargetTeam))
+	bPeace = False
+	if not bAtWar and nViewerTeam in (nTeam, nTargetTeam):
+		if pTeam.isForcePeace(nTargetTeam):
+			bPeace = True
+		elif pTargetTeam.isAVassal():
+			for nOwnerTeam in range(gc.getMAX_TEAMS()):
+				if pTargetTeam.isVassal(nOwnerTeam) and pTeam.isForcePeace(nOwnerTeam):
+					bPeace = True
+					break
+	bWarTrade = bool(not bPeace and nTargetTeam != nViewerTeam and nTeam != nViewerTeam and nTeam != nTargetTeam and not bAtWar and not pTeam.isHuman() and pTeam.AI_declareWarTrade(nTargetTeam, nViewerTeam) == -1)
+	return {"count": getAttitudeCount(nPlayer, nTarget), "worstEnemy": bool(isWorstEnemy(pPlayer, pTarget)), "atWar": bAtWar, "peace": bPeace, "warTrade": bWarTrade}
+
 
 def initModifiers (argsList=None):
 	# Creates the dictionary that maps strings to modifier keys.

@@ -1810,12 +1810,9 @@ def _followOrder(name, args):
 
 def _attitudeCount(iFrom, iTo):
 	# <!-- custom: The number the Glance tab shows: the sum of the hover's modifiers, as AttitudeUtil.getAttitudeCount reads them, since AI_getAttitudeVal is not exposed to Python. (Claude code Opus 5.5) -->
-	iTotal = 0
-	for szLine in _plainText(CyGameTextMgr().getAttitudeString(iFrom, iTo)).split(u"\n"):
-		match = re.match(u"^\\s*([-+][0-9]+)\\s?:", szLine)
-		if match:
-			iTotal += int(match.group(1))
-	return iTotal
+	# <!-- custom: Since 2026-11-29 that function itself, which now reads one modifier per line as its own TODO asked, as this copy did; the two had differed only in that (the collector audit). (Claude code Opus 5.5) -->
+	import AttitudeUtil
+	return AttitudeUtil.getAttitudeCount(iFrom, iTo)
 
 
 _POPUP_FIELDS = ("state", "id", "type", "typeId", "data1", "data2", "data3", "flags", "option1", "option2", "pythonButtons", "pythonModule", "onClicked", "buttons", "text")
