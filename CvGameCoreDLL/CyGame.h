@@ -302,6 +302,8 @@ public:
 	bool isCorporationFounded(int /*CorporationTypes*/ eIndex);
 	bool isVotePassed(int /*VoteTypes*/ eIndex) const;
 	bool isVictoryValid(int /*VictoryTypes*/ eIndex);
+	// <!-- custom: Whether a team meets a victory's conditions now, for SASPilot's 'launch', which checks it as the Launch button does. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool testVictory(int /*VictoryTypes*/ eVictory, int /*TeamTypes*/ eTeam);
 	bool isSpecialUnitValid(int /*SpecialUnitTypes*/ eSpecialUnitType);
 	void makeSpecialUnitValid(int /*SpecialUnitTypes*/ eSpecialUnitType);
 	bool isSpecialBuildingValid(int /*SpecialBuildingTypes*/ eIndex);

@@ -299,6 +299,8 @@ void CyGamePythonInterface()
 		.def("getCorporationGameTurnFounded", &CyGame::getCorporationGameTurnFounded)
 		.def("isCorporationFounded", &CyGame::isCorporationFounded, "bool (CorporationID) - is corporation founded?")
 		.def("isVictoryValid", &CyGame::isVictoryValid)
+		// <!-- custom: SASPilot's 'launch' checks what the Spaceship screen's Launch button checks (CvDLLWidgetData::doLaunch), canLaunch and this, before opening the launch confirmation; Python could not ask it before (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		.def("testVictory", &CyGame::testVictory, "bool (int eVictory, int eTeam) - does eTeam meet eVictory's conditions now?")
 		.def("isVotePassed", &CyGame::isVotePassed)
 		.def("isSpecialUnitValid", &CyGame::isSpecialUnitValid)
 		.def("makeSpecialUnitValid", &CyGame::makeSpecialUnitValid)

@@ -1,7 +1,7 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: SASPilotStandings: how the players stand against each other and the world, as the Victory screen, the Info screen and the World Advisor show it: scores, demographics and statistics, the timeline and top civilizations, the victory conditions and game settings, the world's state and its environment, and the Info screen's history graphs ('graph kind=history').
+# <!-- custom: SASPilotStandings: how the players stand against each other and the world, as the Victory screen, the Info screen and the World Advisor show it: scores, demographics and statistics, the timeline and top civilizations, the game settings, the world's state and its environment, and the Info screen's history graphs ('graph kind=history').
 # Split from SASPilotCore.py on 2026-11-28, as the user and Codex had agreed after the techs; the user liked the name. _launchedSpaceships stays in SASPilotCore.py, as 'todo' reads it too; helpers other files share are reached as saspilot.
 # SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
@@ -468,144 +468,7 @@ def cmd_settings(args):
 	return result
 
 
-def _victoryValue(loopTeam, szKind, iArg):
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "score":
-		return gc.getGame().getTeamScore(loopTeam.getID())
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "population":
-		return loopTeam.getTotalPopulation()
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "land":
-		return loopTeam.getTotalLand()
-	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-	if szKind == "project":
-		return loopTeam.getProjectCount(iArg)
-	return loopTeam.getBuildingClassCount(iArg)
-
-
-def _victoryBestMet(iTeam, szKind, iArg=-1):
-	# <!-- custom: The tab's 'best' column: the met team, not ours, with the highest value; None when no met team has any.
-	# A value kind rather than a lambda, as AGENTS.md avoids closures in Civ4 Python. (Claude code Opus 5.5) -->
-	team = gc.getTeam(iTeam)
-	iBest = -1
-	best = 0
-	for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-		loopTeam = gc.getTeam(iLoopTeam)
-		if iLoopTeam != iTeam and loopTeam.isAlive() and not loopTeam.isMinorCiv() and not loopTeam.isBarbarian() and team.isHasMet(iLoopTeam):
-			value = _victoryValue(loopTeam, szKind, iArg)
-			if value > best:
-				best = value
-				iBest = iLoopTeam
-	if iBest == -1:
-		return None
-	return {"team": gc.getTeam(iBest).getName(), "teamId": iBest, "value": best}
-
-
-def _victoryCultureCities(screenObject, iTeam, victory):
-	return [{"city": c[1].getName(), "culture": c[0], "turnsLeft": c[2]} for c in screenObject.getListCultureCities(iTeam, victory)]
-
-
-_HELP["victory"] = "The Victory screen's Victories tab, per victory still valid: Time (turns left, our score and the best met team's), Conquest (rivals left, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the best met team's seen cities), Space Race (each part needed, ours and the best met team's, and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched). The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources are in 'world'. args: player."
-
-
-def cmd_victory(args):
-	# <!-- custom: The user's follow-up after the Settings tab (2026-11-15).
-	# Follows CvVictoryScreen.showVictoryConditionScreen; the culture rows reuse its getListCultureCities, which lists only cities the active team has seen (advc.001d). (Claude code Opus 5.5) -->
-	player = saspilot._player(args)
-	iTeam = player.getTeam()
-	team = gc.getTeam(iTeam)
-	g = gc.getGame()
-	import GameUtil
-	screenObject = CvScreensInterface.victoryScreen
-	iTotalPop = g.getTotalPopulation()
-	iLandPlots = gc.getMap().getLandPlots()
-	iRivals = 0
-	iMet = 0
-	iVassals = 0
-	for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-		loopTeam = gc.getTeam(iLoopTeam)
-		if iLoopTeam != iTeam and loopTeam.isAlive() and not loopTeam.isMinorCiv() and not loopTeam.isBarbarian():
-			iRivals += 1
-			if team.isHasMet(iLoopTeam):
-				iMet += 1
-			if loopTeam.isVassal(iTeam):
-				iVassals += 1
-	# <!-- custom: Our share of world population and land is our total over the world's, which counts unmet players: so the world totals, and the population everyone but us holds, are public even before contact. (Claude code Opus 5.5) -->
-	world = {"population": iTotalPop, "landPlots": iLandPlots, "ourPopulation": team.getTotalPopulation(), "populationNotOurs": iTotalPop - team.getTotalPopulation(), "ourLand": team.getTotalLand()}
-	victories = []
-	for iVictory in range(gc.getNumVictoryInfos()):
-		if not g.isVictoryValid(iVictory):
-			continue
-		victory = gc.getVictoryInfo(iVictory)
-		row = {"victory": victory.getType()}
-		if victory.isEndScore() or victory.isTargetScore():
-			row["score"] = g.getTeamScore(iTeam)
-			row["bestMetScore"] = _victoryBestMet(iTeam, "score")
-			if victory.isEndScore() and g.getMaxTurns() > g.getElapsedGameTurns():
-				row["turnsLeft"] = g.getMaxTurns() - g.getElapsedGameTurns()
-			if victory.isTargetScore() and g.getTargetScore() != 0:
-				row["targetScore"] = g.getTargetScore()
-		if victory.isConquest():
-			row["rivalsLeft"] = iRivals
-			row["rivalsMet"] = iMet
-			row["ourVassals"] = iVassals
-		if g.getAdjustedPopulationPercent(iVictory) > 0:
-			bestPop = _victoryBestMet(iTeam, "population")
-			if bestPop is not None:
-				bestPop["percent"] = bestPop["value"] * 100.0 / max(1, iTotalPop)
-			row["populationPercentNeeded"] = g.getAdjustedPopulationPercent(iVictory)
-			row["ourPopulationPercent"] = team.getTotalPopulation() * 100.0 / max(1, iTotalPop)
-			row["bestMetPopulation"] = bestPop
-		if g.getAdjustedLandPercent(iVictory) > 0:
-			bestLand = _victoryBestMet(iTeam, "land")
-			if bestLand is not None:
-				bestLand["percent"] = bestLand["value"] * 100.0 / max(1, iLandPlots)
-			row["landPercentNeeded"] = g.getAdjustedLandPercent(iVictory)
-			row["ourLandPercent"] = team.getTotalLand() * 100.0 / max(1, iLandPlots)
-			row["bestMetLand"] = bestLand
-		if victory.getReligionPercent() > 0:
-			row["religionPercentNeeded"] = victory.getReligionPercent()
-			row["religions"] = [{"religion": gc.getReligionInfo(i).getType(), "percent": g.calculateReligionPercent(i), "ourHolyCity": bool(team.hasHolyCity(i))} for i in range(gc.getNumReligionInfos()) if g.getReligionGameTurnFounded(i) >= 0]
-		if victory.getCityCulture() != CultureLevelTypes.NO_CULTURELEVEL and victory.getNumCultureCities() > 0:
-			iThreshold = GameUtil.getCultureThreshold(victory.getCityCulture())
-			row["cultureCitiesNeeded"] = victory.getNumCultureCities()
-			row["cultureLevel"] = gc.getCultureLevelInfo(victory.getCityCulture()).getType()
-			row["cultureThreshold"] = iThreshold
-			row["ourCultureCities"] = _victoryCultureCities(screenObject, iTeam, victory)
-			# <!-- custom: As the tab picks it (K-Mod): the met team whose best seen cities, each capped at the threshold, hold the most culture. (Claude code Opus 5.5) -->
-			iBestTeam = -1
-			iBestTotal = 0
-			for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-				loopTeam = gc.getTeam(iLoopTeam)
-				if iLoopTeam != iTeam and loopTeam.isAlive() and not loopTeam.isMinorCiv() and not loopTeam.isBarbarian() and team.isHasMet(iLoopTeam):
-					iTotal = 0
-					for c in screenObject.getListCultureCities(iLoopTeam, victory):
-						iTotal += min(c[0], iThreshold)
-					if iTotal >= iBestTotal:
-						iBestTotal = iTotal
-						iBestTeam = iLoopTeam
-			row["bestMetCultureCities"] = None
-			if iBestTeam != -1:
-				row["bestMetCultureCities"] = {"team": gc.getTeam(iBestTeam).getName(), "teamId": iBestTeam, "cities": _victoryCultureCities(screenObject, iBestTeam, victory)}
-		parts = []
-		for iProject in range(gc.getNumProjectInfos()):
-			info = gc.getProjectInfo(iProject)
-			if info.getVictoryThreshold(iVictory) > 0:
-				parts.append({"project": info.getType(), "needed": info.getVictoryThreshold(iVictory), "minimum": info.getVictoryMinThreshold(iVictory), "ours": team.getProjectCount(iProject), "bestMet": _victoryBestMet(iTeam, "project", iProject)})
-		if parts:
-			row["spaceParts"] = parts
-			row["launched"] = saspilot._launchedSpaceships(args, iTeam, iVictory)
-		buildings = []
-		for iClass in range(gc.getNumBuildingClassInfos()):
-			if gc.getBuildingClassInfo(iClass).getVictoryThreshold(iVictory) > 0:
-				buildings.append({"buildingClass": gc.getBuildingClassInfo(iClass).getType(), "needed": gc.getBuildingClassInfo(iClass).getVictoryThreshold(iVictory), "ours": team.getBuildingClassCount(iClass), "bestMet": _victoryBestMet(iTeam, "buildingClass", iClass)})
-		if buildings:
-			row["buildings"] = buildings
-		victories.append(row)
-	return {"victories": victories, "world": world, "turn": g.getGameTurn()}
-
-
+# <!-- custom: 'victory' and its helpers stood here, with the GameUtil import its culture rows need; they moved to SASPilotVictories.py on 2026-11-29, beside 'spaceship' and 'launch'. (Claude code Opus 5.5) -->
 _HELP["topcivs"] = "Every Greatest Civilizations screen this player's team saw (it comes now and then, while the player has met half the teams or fewer), from the replay rows the save keeps, as the Timeline lists them: history, each with its turn, title row (category and historian) and one row per rank, met players by leader, civilization, player and team, the others unknown; latest, the newest of them; ourRank in it; and screenUp. The values behind the ranks are not shown, as on screen. args: player."
 
 

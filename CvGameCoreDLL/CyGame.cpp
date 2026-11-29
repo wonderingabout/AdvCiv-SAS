@@ -1296,6 +1296,13 @@ bool CyGame::isVictoryValid(int /*VictoryTypes*/ eIndex)
 	return m_kGame.isVictoryValid((VictoryTypes)eIndex);
 }
 
+// <!-- custom: Whether eTeam meets eVictory's conditions now, as CvGame::testVictory decides; the Launch button checks it beside canLaunch (CvDLLWidgetData::doLaunch), as canLaunch is a flag the team caches when its project counts change, while a mod's victory callback can refuse later.
+// SASPilot's 'launch' needs the same check (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyGame::testVictory(int /*VictoryTypes*/ eVictory, int /*TeamTypes*/ eTeam)
+{
+	return m_kGame.testVictory((VictoryTypes)eVictory, (TeamTypes)eTeam);
+}
+
 bool CyGame::isSpecialUnitValid(int /*SpecialUnitTypes*/ eSpecialUnitType)
 {
 	return m_kGame.isSpecialUnitValid((SpecialUnitTypes)eSpecialUnitType);

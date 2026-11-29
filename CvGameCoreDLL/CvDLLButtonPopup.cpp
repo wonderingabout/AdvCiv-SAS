@@ -931,6 +931,10 @@ void pruneSASPilotHeldPopups()
 		case BUTTONPOPUP_DIPLOVOTE:
 			bStale = (bOver || GC.getGame().getVoteTriggered(kInfo.getData1()) == NULL);
 			break;
+		// <!-- custom: A launch confirmation is moot once the ship is in flight or the game has ended. (Claude code Opus 5.5) -->
+		case BUTTONPOPUP_LAUNCH:
+			bStale = (bOver || (kInfo.getData1() != NO_VICTORY && GET_TEAM(kActive.getTeam()).getVictoryCountdown((VictoryTypes)kInfo.getData1()) > 0));
+			break;
 		default:
 			break;
 		}
@@ -1036,6 +1040,17 @@ std::string getSASPilotPopupButtons(CvPopupInfo const& kInfo)
 		return "0=YES,1=NO";
 	case BUTTONPOPUP_DEAL_CANCELED:
 		return "0=CANCEL_DEAL,1=KEEP_DEAL";
+	// <!-- custom: The spaceship launch confirmation, data1 the victory, which SASPilot's 'launch' opens as the Spaceship screen's Launch button does (CvDLLWidgetData::doLaunch); OnOkClicked sends the launch for button 0.
+	// LAUNCH is offered under launchLaunchPopup's own conditions, so a popup held while the ship stopped being launchable can only be declined.
+	// Plus doLaunch's testVictory, checked again as the popup is answered: canLaunch is a flag cached when the team's project counts change, so a mod's victory callback refusing later would have left LAUNCH offered (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	case BUTTONPOPUP_LAUNCH:
+	{
+		VictoryTypes const eVictory = (VictoryTypes)kInfo.getData1();
+		CvTeam const& kTeam = GET_TEAM(kActive.getTeam());
+		if (eVictory != NO_VICTORY && kTeam.canLaunch(eVictory) && kTeam.getVictoryCountdown(eVictory) <= 0 && GC.getGame().getGameState() == GAMESTATE_ON && GC.getGame().testVictory(eVictory, kActive.getTeam()))
+			return "0=LAUNCH,1=NOT_NOW";
+		return "1=NOT_NOW";
+	}
 	// <!-- custom: A vote of the Apostolic Palace or the United Nations, data1 the triggered vote's ID; the buttons are launchDiploVotePopup's: the eligible teams by ID for an election, else YES and NO, NEVER when the resolution can be defied, and ABSTAIN under its condition; OnOkClicked sends the button as the vote.
 	// The first one, at turn 137 of the fog-on playthrough (2026-11-13), was held with no buttons, so SASPilot could not vote. (Claude code Opus 5.5) -->
 	case BUTTONPOPUP_DIPLOVOTE:
