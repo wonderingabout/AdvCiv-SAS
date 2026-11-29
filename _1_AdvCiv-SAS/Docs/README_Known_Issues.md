@@ -24661,6 +24661,8 @@ Found by Codex's review (GPT-6.2-Sol, 2026-11-29) while each candidate's vote to
 - The fix Codex outlined: find the vote shown, by `isSecretaryGeneral()` for the election or `isVictory()` for the victory vote, and use that one vote ID for `countPossibleVote`, each player's `getVotes` and `getVoteRequired`, guarding the divisions where no vote matches or the total is zero; the poll's own `iVoteIdx` finds only the chair vote and is -1 before a chair exists.
 - Left pending as no SAS game reaches it; the x / y total shares `iMaxVotes` with the percentages, so both would follow such a fix.
 - Same poll as KI#327, whose exact-prediction repair was rejected; this is its vote count, not its prediction.
+- Checked in game the same day on the turn-310 space race save: the poll is hidden (BUG's Members option is off and has no checkbox), so SASPilot's `option name=bug:Advisors__BugMembersTab value=1` showed it, and the Members tab then drew it after the screen was closed and reopened; it draws whenever a vote source is active, with no election needed.
+  - Charlemagne's total read `229 / 930` and Cyrus's `288 / 930`, matching its `Cyrus (31.0%) leads by 6.3%`; the option was set back to 0 after.
 
 Found with the help of GPT-6.2-Sol; documented with the help of Claude Code Opus 5.5, 2026-11-29.
 
