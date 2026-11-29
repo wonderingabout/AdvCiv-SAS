@@ -205,6 +205,44 @@ def collectCultureBreakdown(pCity):
 	return data
 
 
+# <!-- custom: The city screen's Great Person Points breakdown, computed here and drawn by the screen, so SASPilot's 'greatpeople' reads the screen's own figures; before (2026-11-29) the command computed its own rate, modifier and turns beside the screen's, a second copy the collector pattern of AGENTS.md avoids.
+# The raw points from buildings and from specialists (free ones included), the total modifier as the screen shows it (KI#308: read exactly, not inferred from the truncated rate), the rate, progress, the owner's threshold, and the turns to the next Great Person (None when no points come). (Claude code Opus 5.5) -->
+def collectGreatPeopleBreakdown(pCity):
+	# <!-- custom: Points count as the DLL counts them (CvCity::processBuilding and processSpecialist): only when the building's or specialist's Great Person unit class gives a unit for the city's civilization, else the city earns none of them, which a modmod giving points without such a unit would show; the screen counted every positive rate (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	civilization = gc.getCivilizationInfo(pCity.getCivilizationType())
+	data = {"buildings": 0, "specialists": 0}
+	# <!-- custom: Every building present, obsolete ones included, as they keep earning: obsolescence runs processBuilding with bObsolete true (CvTeam::changeObsoleteBuildingCount), which skips the if (!bObsolete) block that changes the Great Person rate, while adding or removing a building runs it.
+	# How it was settled (2026-11-29), step by step:
+	# - The screen had counted every building present.
+	# - Codex's first review read obsolete wonders as no longer earning, so active buildings were tried.
+	# - The user recalled that obsolete wonders keep their points, as SAS shows them twice since KI#101 (the Oracle example): on their own line in the city hover (CvGameTextMgr.cpp), and as each building's +points with the Great Person icon in this screen's building list.
+	# - In game, Aachen's obsolete Great Wall still gave its 2: its base rate of 10 needed 4 from buildings beside 6 from specialists.
+	# - Codex then found the obsolete path in CvTeam and agreed. See KI#101. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for iBuilding in range(gc.getNumBuildingInfos()):
+		if pCity.getNumBuilding(iBuilding) > 0:
+			building = gc.getBuildingInfo(iBuilding)
+			iRate = building.getGreatPeopleRateChange()
+			if iRate > 0 and building.getGreatPeopleUnitClass() >= 0 and civilization.getCivilizationUnits(building.getGreatPeopleUnitClass()) >= 0:
+				data["buildings"] += iRate * pCity.getNumBuilding(iBuilding)
+	for iSpecialist in range(gc.getNumSpecialistInfos()):
+		iCount = pCity.getSpecialistCount(iSpecialist) + pCity.getFreeSpecialistCount(iSpecialist)
+		specialist = gc.getSpecialistInfo(iSpecialist)
+		if iCount > 0 and specialist.getGreatPeopleUnitClass() >= 0 and civilization.getCivilizationUnits(specialist.getGreatPeopleUnitClass()) >= 0:
+			data["specialists"] += iCount * specialist.getGreatPeopleRateChange()
+	# <!-- custom: Before KI#308, this breakdown reverse-engineered its modifier from the already integer-truncated final GPP rate.
+	# It displayed +33% for 3 raw GPP at +50%, and omitted +25% when 3 raw GPP still rounded to 3.
+	# CyCity exposes the exact total modifier, including Traits and Golden Ages; using it directly fixed both cases. See KI#308. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	data["modifierPercent"] = pCity.getTotalGreatPeopleRateModifier() - 100
+	data["rate"] = pCity.getGreatPeopleRate()
+	data["progress"] = pCity.getGreatPeopleProgress()
+	data["threshold"] = gc.getPlayer(pCity.getOwner()).greatPeopleThreshold(False)
+	data["turns"] = None
+	# <!-- custom: At least 0, as the DLL's GPTurnsLeft: the game creates one Great Person a turn at most, so overflow can leave progress above the next threshold, and the screen showed (-2) for 710 of 684 at 10 a turn (Codex's review); first dropped from 'greatpeople''s copy on the belief that progress could not stay above it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if data["rate"] > 0:
+		data["turns"] = max(0, (data["threshold"] - data["progress"] + data["rate"] - 1) / data["rate"])
+	return data
+
+
 def floor(f):
 	return int(math.floor(f))
 def ceil(f):
@@ -5539,8 +5577,10 @@ class CvMainInterface:
 				# </advc.097>
 				# <!-- custom: add the +1 great person icon in buildings list as it is handy to have and tedious to check every time, with the help of gemini 3 pro thanks.
 				# Update: also show GPP from buildings even if obsolete (e.g., Oracle) to fix this information being missing, since it is accounted by total it seems. See KI#101. (GPT-5.2-Codex) -->
+				# <!-- custom: Only when the city's civilization has a unit for the building's Great Person class, as the DLL adds the points only then and collectGreatPeopleBreakdown counts them (2026-11-29); a modmod giving points without such a unit would have shown them here though the city never earns them. See KI#101. (Claude code Opus 5.5) -->
 				iGPRate = gc.getBuildingInfo(iBuilding).getGreatPeopleRateChange()
-				if iGPRate > 0:
+				iGPClass = gc.getBuildingInfo(iBuilding).getGreatPeopleUnitClass()
+				if iGPRate > 0 and iGPClass >= 0 and gc.getCivilizationInfo(pHeadSelectedCity.getCivilizationType()).getCivilizationUnits(iGPClass) >= 0:
 					if not bFirst:
 						szRightBuffer = szRightBuffer + ", "
 					else:
@@ -6063,37 +6103,16 @@ class CvMainInterface:
 		# --- START: Specialist Breakdown Widget (2-Row / Split Labels Fix) ---
 		if pHeadSelectedCity:
 
-			# 1. Calculate Raw Values (Buildings vs Specialists)
-			iBldgRaw = 0
-			for iBuilding in range(gc.getNumBuildingInfos()):
-				if pHeadSelectedCity.getNumBuilding(iBuilding) > 0:
-					iRate = gc.getBuildingInfo(iBuilding).getGreatPeopleRateChange()
-					if iRate > 0:
-						iBldgRaw += (iRate * pHeadSelectedCity.getNumBuilding(iBuilding))
-
-			iSpecRaw = 0
-			for iSpecialist in range(gc.getNumSpecialistInfos()):
-				iCount = pHeadSelectedCity.getSpecialistCount(iSpecialist) + pHeadSelectedCity.getFreeSpecialistCount(iSpecialist)
-				if iCount > 0:
-					iRate = gc.getSpecialistInfo(iSpecialist).getGreatPeopleRateChange()
-					iSpecRaw += (iCount * iRate)
-
-			# 2. Get Totals & Progress
-			iTotalRate = pHeadSelectedCity.getGreatPeopleRate()
-
-			# <!-- custom: Before KI#308, this breakdown reverse-engineered its modifier from the already integer-truncated final GPP rate.
-			# It displayed +33% for 3 raw GPP at +50%, and omitted +25% when 3 raw GPP still rounded to 3.
-			# CyCity exposes the exact total modifier, including Traits and Golden Ages; using it directly fixed both cases. See KI#308. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-			iModPercent = pHeadSelectedCity.getTotalGreatPeopleRateModifier() - 100
-
-			iProgress = pHeadSelectedCity.getGreatPeopleProgress()
-			pPlayer = gc.getPlayer(pHeadSelectedCity.getOwner())
-			iThreshold = pPlayer.greatPeopleThreshold(False)
-
-			# Calculate Turns Remaining
-			if iTotalRate > 0:
-				iTurns = (iThreshold - iProgress + iTotalRate - 1) / iTotalRate
-				szTurns = u"(%d)" % iTurns
+			# <!-- custom: The figures come from collectGreatPeopleBreakdown above, which SASPilot's 'greatpeople' returns too; they were computed here as the rows were built (2026-11-29). (Claude code Opus 5.5) -->
+			greatPeopleData = collectGreatPeopleBreakdown(pHeadSelectedCity)
+			iBldgRaw = greatPeopleData["buildings"]
+			iSpecRaw = greatPeopleData["specialists"]
+			iTotalRate = greatPeopleData["rate"]
+			iModPercent = greatPeopleData["modifierPercent"]
+			iProgress = greatPeopleData["progress"]
+			iThreshold = greatPeopleData["threshold"]
+			if greatPeopleData["turns"] is not None:
+				szTurns = u"(%d)" % greatPeopleData["turns"]
 			else:
 				szTurns = u"(-)"
 

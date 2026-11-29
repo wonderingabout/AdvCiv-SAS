@@ -192,7 +192,7 @@ def cmd_domestic(args):
 	return {"greatPeopleThreshold": player.greatPeopleThreshold(False), "summary": summary, "cities": rows}
 
 
-_HELP["greatpeople"] = "Great People planning: the threshold for the next one; per city with points, its progress, points per turn, rate modifier, turns left at that rate, and the mix of Great Person types its points came from, with each type's chance (as the city screen's Great People bar shows); and the techs whose first discoverer gets a free Great Person that no team has yet, with whether we can research each now and in how many turns. args: player."
+_HELP["greatpeople"] = "Great People planning: the threshold for the next one; per city with points, read through the city screen's own breakdown, its progress, points per turn, rate modifier, turns left at that rate, the raw points from buildings and from specialists (fromBuildings, fromSpecialists, before the modifier), and the mix of Great Person types its points came from, with each type's chance (as the city screen's Great People bar shows); and the techs whose first discoverer gets a free Great Person that no team has yet, with whether we can research each now and in how many turns. args: player."
 
 
 def cmd_greatpeople(args):
@@ -201,12 +201,14 @@ def cmd_greatpeople(args):
 	player = gc.getPlayer(saspilot._playerId(args))
 	saspilot._requireOwnTeamUnderFog(args, player, "Great People progress")
 	iThreshold = player.greatPeopleThreshold(False)
+	# <!-- custom: Each city's figures through the city screen's own collector (collectGreatPeopleBreakdown in CvMainInterface.py) since 2026-11-29, which adds its split of points from buildings and from specialists; the rate, modifier and turns had been computed here a second time.
+	# Obsolete wonders keep their points there. See KI#101. (Claude code Opus 5.5) -->
+	import CvMainInterface
 	cities = []
 	(city, iterator) = player.firstCity(False)
 	while city:
-		iProgress = city.getGreatPeopleProgress()
-		iRate = city.getGreatPeopleRate()
-		if iProgress > 0 or iRate > 0:
+		data = CvMainInterface.collectGreatPeopleBreakdown(city)
+		if data["progress"] > 0 or data["rate"] > 0:
 			mix = []
 			for iUnit in range(gc.getNumUnitInfos()):
 				iPoints = city.getGreatPeopleUnitProgress(iUnit)
@@ -218,10 +220,7 @@ def cmd_greatpeople(args):
 				# <!-- custom: In hundredths of a percent: Python 2.4's round() still printed 37.99 as 37.990001678 in the JSON. (Claude code Opus 5.5) -->
 				m["chancePctX100"] = (iTotal > 0 and [m["points"] * 10000 / iTotal] or [0])[0]
 			mix.sort(lambda a, b: cmp(b["points"], a["points"]))
-			iTurns = None
-			if iRate > 0:
-				iTurns = max(0, (iThreshold - iProgress + iRate - 1) / iRate)
-			cities.append({"id": city.getID(), "name": city.getName(), "progress": iProgress, "rate": iRate, "rateModifierPct": city.getTotalGreatPeopleRateModifier(), "turnsLeft": iTurns, "mix": mix})
+			cities.append({"id": city.getID(), "name": city.getName(), "progress": data["progress"], "rate": data["rate"], "rateModifierPct": data["modifierPercent"] + 100, "turnsLeft": data["turns"], "fromBuildings": data["buildings"], "fromSpecialists": data["specialists"], "mix": mix})
 		(city, iterator) = player.nextCity(iterator, False)
 	cities.sort(lambda a, b: cmp(a["turnsLeft"] is None, b["turnsLeft"] is None) or cmp(a["turnsLeft"], b["turnsLeft"]))
 	# <!-- custom: A free Great Person already claimed is announced to every player in game, so listing only unclaimed techs gives no more than a person at the window learns. (Claude code Opus 5.5) -->
