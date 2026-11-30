@@ -45,8 +45,8 @@ Advisors have been also expanded so they use more of the available screen space 
 
 Advisors have been reorganized so they are easier to follow, more logical, and so they better use the advisor space (some were very small in content/tabs like religion while others were too crowded like Foreign Advisor, and so hard to grow/maintain/browse), and more accessible, e.g.:
 
-- The Foreign Advisor's two code files (BUG's Exotic Foreign Advisor and the base one) became one since a unified advisor was shown anyway
-- This unified Foreign Advisor is now split into the Foreign Diplomacy and Foreign Trade Advisors (was overcrowded, plus no need to tediously click to e.g. go from Glance Tab to Bonuses/Techs tabs: F3/F4 alternating shows both now.
+- The Foreign Advisor's two code files (BUG's `CvExoticForeignAdvisor.py` and the original `CvForeignAdvisor.py`) are now split in two to reflect the real functional separation (no "Exotic Foreign Advisor" exists in game for players): the Foreign Diplomacy Advisor and the Foreign Trade Advisor.
+- The old in-game unified Foreign Advisor was overcrowded and could not grow if needed, and going from e.g. the Glance tab to the Bonuses or Techs tab took tedious clicks: alternating F3 and F4 with the keyboard now shows both.
 - The Espionage Screen became a tab of the Foreign Diplomacy Advisor, no longer buried and hard to reach.
 - The Civics, Religion and Corporation Advisors became tabs of a new Policy Advisor, so policy choices are viewed and managed in one place.
 - The Info Screen now comes before the Victory Screen, as the present before the future.

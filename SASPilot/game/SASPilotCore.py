@@ -1159,9 +1159,13 @@ def _screenRole(szName, args):
 		return "omniscient"
 	if szName in _PLAY_SCREENS and args.get("args") is None:
 		return "play"
-	# <!-- custom: The Foreign Advisor's tab number is a click a player makes, as WIDGET_FOREIGN_ADVISOR does; the user asked at turn 127 of the turn-0 game (2026-11-14) to open the Glance tab, which play refused. (Claude code Opus 5.5) -->
+	# <!-- custom: The Foreign Advisor's tab number is a click a player makes, as WIDGET_FOREIGN_ADVISOR did; the user asked at turn 127 of the turn-0 game (2026-11-14) to open the Glance tab, which play refused.
+	# Since 2026-11-30 the number is a page of F4 alone, and F3's Glance opens with showForeignAdvisorTab below. (Claude code Opus 5.5) -->
 	tabArgs = args.get("args")
 	if szName == "showForeignAdvisorScreen" and isinstance(tabArgs, list) and len(tabArgs) == 1 and isinstance(tabArgs[0], int):
+		return "play"
+	# <!-- custom: showForeignAdvisorTab opens a tab of F3 or F4 by advisor and key, such as ["foreigndiplomacy", "GLANCE"], a click a player makes too; since 2026-11-30 showForeignAdvisorScreen's number is a page of F4 alone, as each advisor counts its own pages (KI#1110). (Claude code Opus 5.5) -->
+	if szName == "showForeignAdvisorTab" and isinstance(tabArgs, list) and len(tabArgs) == 2 and isinstance(tabArgs[0], basestring) and isinstance(tabArgs[1], basestring):
 		return "play"
 	return "create"
 

@@ -380,15 +380,15 @@ def cmd_techs(args):
 	# 'trade' answered one leader at a time; the user asked for a view to get the best deals (2026-11-13). (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
 	team = gc.getTeam(player.getTeam())
-	# <!-- custom: Under fog, as the Foreign Advisor's tech tab shows it (CvForeignAdvisor.py): a met player's techs only when canSeeTech allows, and a tech they hold but cannot trade only when we could research it.
+	# <!-- custom: Under fog, as the Foreign Trade Advisor's tech tab shows it (CvForeignTradeAdvisor.py): a met player's techs only when canSeeTech allows, and a tech they hold but cannot trade only when we could research it.
 	# The first version listed every met player's techs, which Codex's review found reveals more than the window (2026-11-13). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	iFogTeam = saspilot._fogTeam(args)
 	if iFogTeam >= 0 and player.getTeam() != iFogTeam:
 		raise ValueError("with fog on, 'techs' is only for the viewing team")
-	# <!-- custom: Since 2026-11-29 the Techs tab's own rows, from CvForeignAdvisor.collectTechDealRows (the collector audit): this command had copied its gates, which leaders show their techs (canSeeTech), "will trade" as no denial from a leader willing to talk, the gold a leader could pay, and under fog a held tech only when tradeable or one we could research.
+	# <!-- custom: Since 2026-11-29 the Techs tab's own rows, from CvForeignTradeAdvisor.collectTechDealRows (the collector audit): this command had copied its gates, which leaders show their techs (canSeeTech), "will trade" as no denial from a leader willing to talk, the gold a leader could pay, and under fog a held tech only when tradeable or one we could research.
 	# The rows read the DLL's trade table (_tradeTechs), the same canTradeItem and getTradeDenial per tech as the tab's Python, as the Python took 2.05 ms against 0.70 ms at turn 100 of a Huge game (1.18 ms now, the rows' extra tests included); on that save the reply matched the copy's, fog on and off; with fog off they fill hidden leaders too (bRevealAll), as this command did before. (Claude code Opus 5.5) -->
 	import CvScreensInterface
-	rows = CvScreensInterface.foreignAdvisor.collectTechDealRows(player.getID(), saspilot._tradeTechs, iFogTeam < 0)
+	rows = CvScreensInterface.foreignTradeAdvisor.collectTechDealRows(player.getID(), saspilot._tradeTechs, iFogTeam < 0)
 	iMet = len(rows)
 	if iFogTeam >= 0:
 		rows = [row for row in rows if not row["hidden"]]

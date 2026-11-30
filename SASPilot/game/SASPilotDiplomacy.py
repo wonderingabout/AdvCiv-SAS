@@ -34,12 +34,12 @@ _HELP["foreigndetails"] = "The Foreign Diplomacy Advisor's Details tab: per livi
 
 
 def cmd_foreigndetails(args):
-	# <!-- custom: Reads CvForeignAdvisor.collectForeignDetailsRows, which the tab draws from (KI#1113's collector rule), added with the tab (2026-11-29): before, a player's traits came from 'settings', which follows the Victory screen's former Settings list, and its civics from 'players'.
+	# <!-- custom: Reads CvForeignDiplomacyAdvisor.collectForeignDetailsRows, which the tab draws from (KI#1113's collector rule), added with the tab (2026-11-29): before, a player's traits came from 'settings', which follows the Victory screen's former Settings list, and its civics from 'players'.
 	# Under fog only our own team's view and the setup's reveal, as the tab shows; Debug Mode's reveal-all only with fog off, as for 'victory'. (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._playerId(args))
 	saspilot._requireOwnTeamUnderFog(args, player, "the details table")
 	rows = []
-	for row in CvScreensInterface.foreignAdvisor.collectForeignDetailsRows(player.getID(), saspilot._revealDebug(args)):
+	for row in CvScreensInterface.foreignDiplomacyAdvisor.collectForeignDetailsRows(player.getID(), saspilot._revealDebug(args)):
 		other = gc.getPlayer(row["player"])
 		entry = {"player": row["player"], "met": bool(row["met"]), "leaderKnown": bool(row["leaderKnown"]), "civKnown": bool(row["civKnown"]), "name": row["name"], "civName": row["civName"]}
 		entry["leader"] = None
@@ -71,10 +71,10 @@ _HELP["bonustrade"] ="The Foreign Advisor's Bonuses tab: our resources with how 
 def cmd_bonustrade(args):
 	# <!-- custom: The user advised at turn 111 of the turn-0 game (2026-11-14) trading spare resources actively, for gold or what we lack, and pointed to the Foreign Advisor's Bonuses tab and its hover over our resources ("Will import: Augustus (4)" in 1.514_foreign_advisor (2).JPG).
 	# The agent had asked four leaders one by one with 'price' and learned only that nobody wanted a Pig.
-	# Reads CvForeignAdvisor.collectResourceDealRows (advc.036, advc.073), which the tab draws from: before (2026-11-29) this command copied the tab's tests but not its rule for a human partner, who never denies, so it listed as exports what the tab files under "no need" or "won't export". (Claude code Opus 5.5) -->
+	# Reads CvForeignTradeAdvisor.collectResourceDealRows (advc.036, advc.073), which the tab draws from: before (2026-11-29) this command copied the tab's tests but not its rule for a human partner, who never denies, so it listed as exports what the tab files under "no need" or "won't export". (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._playerId(args))
 	saspilot._requireOwnTeamUnderFog(args, player, "the resource trade table")
-	data = CvScreensInterface.foreignAdvisor.collectResourceDealRows(player.getID())
+	data = CvScreensInterface.foreignTradeAdvisor.collectResourceDealRows(player.getID())
 	# <!-- custom: In the tab's order: its surplus row first, which also needs a met partner able to take the resource, then the rest; 'spare' is the count alone, more than one, as the help says (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	ours = []
 	for iBonus in [entry[0] for entry in data["surplus"]] + data["nonSurplus"]:
@@ -126,7 +126,7 @@ _HELP["deals"] = "The Foreign Advisor's active deals: each running deal of ours,
 def cmd_deals(args):
 	# <!-- custom: At turn 125 of the turn-0 game (2026-11-14) the mined and roaded Iron diagonal to London read unconnected, and no city could train a Swordsman.
 	# The trade network itself connected (two roaded plots, CvPlot::isTradeNetworkConnected); CvPlot::updatePlotGroupBonus subtracts the capital's exports, so a resource given away in a deal reads as missing.
-	# SASPilot had no way to list deals, which the Foreign Advisor's Active tab shows a player (CvForeignAdvisor's deal loop). (Claude code Opus 5.5) -->
+	# SASPilot had no way to list deals, which the Foreign Advisor's Active tab shows a player (CvForeignTradeAdvisor's deal loop). (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._playerId(args))
 	iPlayer = player.getID()
 	game = gc.getGame()

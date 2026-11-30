@@ -322,7 +322,7 @@ class CvInfoScreen:
 		self.graphRightButtonID = ""
 		self.szTimelineDbgLogPrettySummaryButton = ""
 
-		# <!-- custom: all screen-dependent geometry (bounds + tab layouts) is computed in updateRuntimeLayout() from the active resolution, following the same runtime pattern as CvForeignAdvisor. (GPT-5.3-Codex) -->
+		# <!-- custom: all screen-dependent geometry (bounds + tab layouts) is computed in updateRuntimeLayout() from the active resolution, following the same runtime pattern as CvForeignAdvisorCommon. (GPT-5.3-Codex + Claude code Opus 5.5) -->
 
 		self.reset()
 
@@ -4599,7 +4599,7 @@ class CvInfoScreen:
 				inputClass.getButtonType() == WidgetTypes.WIDGET_LEADERHEAD_RELATIONS and not (inputClass.getFlags() & MouseFlags.MOUSE_RBUTTONUP)):
 			import CvScreensInterface
 			screen.hideScreen()
-			CvScreensInterface.showForeignAdvisorScreen([CvScreensInterface.foreignDiplomacyAdvisor.SCREEN_DICT["GLANCE"]])
+			CvScreensInterface.showForeignAdvisorTab(["foreigndiplomacy", "GLANCE"])
 			return 1
 
 		BugUtil.debug("A:" + szShortWidgetName)

@@ -56,7 +56,8 @@ def added_line_numbers(repo, commit):
     return added
 
 
-def duplicate_errors(path, lines, numbers):
+# <!-- custom: inherited_doubles added: the repeated lines the commit's changed files already held at its parent, so a double moved to another file with its code is not taken for a new one: splitting CvForeignAdvisor.py (KI#1110) moved BUG's three commented-out addPanel lines into CvForeignDiplomacyAdvisor.py, which failed as added (2026-11-30). (Claude code Opus 5.5) -->
+def duplicate_errors(path, lines, numbers, inherited_doubles=frozenset()):
     errors = []
     for number in sorted(numbers):
         index = number - 1
@@ -67,7 +68,7 @@ def duplicate_errors(path, lines, numbers):
             continue
         # <!-- custom: An added line is checked against both neighbours, and each pair is reported at its second line, so a pair whose two lines were both added appears once. (Claude code Opus 5.5) -->
         for first, second in ((index - 1, index), (index, index + 1)):
-            if 0 <= first and second < len(lines) and lines[first] == lines[second]:
+            if 0 <= first and second < len(lines) and lines[first] == lines[second] and lines[second].strip() not in inherited_doubles:
                 errors.append("%s:%d repeats the line above it; drop one, or say why on it if both are meant: %s" % (path, second + 1, lines[second].strip()[:160]))
     return sorted(set(errors))
 
@@ -133,12 +134,31 @@ def cpp_include_commit_errors(repo, commit):
     return errors
 
 
+def parent_doubles(repo, commit):
+    # <!-- custom: The lines that repeat their neighbour in the parent's copy of each file the commit changes, deleted files included; a root or merge commit has none to compare. (Claude code Opus 5.5) -->
+    parents = git(repo, "rev-list", "--parents", "-n", "1", commit).decode().split()[1:]
+    if len(parents) != 1:
+        return frozenset()
+    doubles = set()
+    for path in git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", commit).decode("utf-8", errors="replace").splitlines():
+        if not path.endswith(CODE_SUFFIXES):
+            continue
+        try:
+            raw = git(repo, "show", "%s:%s" % (parents[0], path)).decode("utf-8", errors="replace")
+        except RuntimeError:
+            continue
+        lines = raw.replace("\r\n", "\n").split("\n")
+        doubles.update(lines[i].strip() for i in range(1, len(lines)) if lines[i] == lines[i - 1])
+    return frozenset(doubles)
+
+
 def commit_errors(repo, commit):
     errors = []
+    inherited_doubles = parent_doubles(repo, commit)
     for path, numbers in added_line_numbers(repo, commit).items():
         raw = git(repo, "show", "%s:%s" % (commit, path)).decode("utf-8", errors="replace")
         lines = raw.replace("\r\n", "\n").split("\n")
-        errors += ["commit %s: %s" % (commit[:12], error) for error in duplicate_errors(path, lines, numbers)]
+        errors += ["commit %s: %s" % (commit[:12], error) for error in duplicate_errors(path, lines, numbers, inherited_doubles)]
     errors.extend(f"commit {commit[:12]}: {error}" for error in cpp_include_commit_errors(repo, commit))
     return errors
 

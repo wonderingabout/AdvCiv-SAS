@@ -151,9 +151,9 @@ def getAdvisorRuntimeLinkWidths(cyInterface, aszLabels, szExitLabel, iXExit):
 
 # <!-- custom: shared footer-tab renderer for advisor screens.
 # Use non-bold title-sized links like Foreign/Info/Sevopedia footer navigation.
-# Each row is (widget, label, width, page_id); page_id can be a simple 0/1/2 tab id, a Victory screen id, or a Foreign SCREEN_DICT id, so oddball advisors still use the same reliable pattern.
+# Each row is (widget, label, width, page_id); page_id can be a simple 0/1/2 tab id or a Victory screen id, so oddball advisors still use the same reliable pattern; the Foreign advisors' ids, one numbering across both until 2026-11-30, are now their own pages, 0/1/2/3.
 # Active tabs are colored yellow and emitted as inert WIDGET_GENERAL, -1/-1 labels.
-# Use this helper only for screens where active-tab clicks can safely do nothing; inactive tabs keep routing through the caller-supplied ids. (GPT-5.5 + GPT-5.5-Thinking review) -->
+# Use this helper only for screens where active-tab clicks can safely do nothing; inactive tabs keep routing through the caller-supplied ids. (GPT-5.5 + GPT-5.5-Thinking review + Claude code Opus 5.5) -->
 def drawAdvisorFooterTabRows(screen, aTabRows, iActivePageID, iYLink, iZ, iColorYellow, eInactiveWidget=WidgetTypes.WIDGET_GENERAL, iInactiveData2=-1, iXStart=0):
 	iX = iXStart
 	for iPage in range(len(aTabRows)):

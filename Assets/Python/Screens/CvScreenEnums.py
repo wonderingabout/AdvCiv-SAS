@@ -146,7 +146,7 @@ ADVISOR_TABS = (
 		("RELIGIONS", "TXT_KEY_POLICY_TAB_RELIGIONS", None),
 		("CORPORATIONS", "TXT_KEY_POLICY_TAB_CORPORATIONS", None),
 	)),
-	# <!-- custom: The Foreign Diplomacy and Foreign Trade advisors share CvForeignAdvisor; their keys are its SCREEN_DICT keys. (Claude code Opus 5.5) -->
+	# <!-- custom: The Foreign Diplomacy and Foreign Trade advisors share CvForeignAdvisorCommon; their keys are each one's DRAW_DICT keys, and each advisor's page numbers are its tabs' positions here, as for every other advisor (until 2026-11-30, one SCREEN_DICT numbering across both). (Claude code Opus 5.5) -->
 	("foreigndiplomacy", FOREIGN_DIPLOMACY_ADVISOR, "CONTROL_FOREIGN_DIPLOMACY_SCREEN", ( # <!-- custom: F3 (Claude code Opus 5.5) -->
 		("RELATIONS", "TXT_KEY_FOREIGN_ADVISOR_RELATIONS", None),
 		("GLANCE", "TXT_KEY_FOREIGN_ADVISOR_GLANCE", None),

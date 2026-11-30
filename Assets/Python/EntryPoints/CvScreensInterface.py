@@ -6,7 +6,8 @@
 #
 import CvMainInterface
 import CvTechChooser
-import CvForeignAdvisor
+# <!-- custom: CvForeignTradeAdvisor (F4) was CvForeignAdvisor, which held both Foreign advisors' pages until 2026-11-30; both now share CvForeignAdvisorCommon. See KI#1110. (Claude code Opus 5.5) -->
+import CvForeignTradeAdvisor
 import CvForeignDiplomacyAdvisor
 import CvPolicyAdvisorScreen
 import CvVictoryScreen
@@ -198,9 +199,10 @@ def showOptionsScreen():
 	optionsScreen.interfaceScreen()
 
 # <!-- custom: split Foreign advisors: canonical Foreign (F4) is the trade cluster, while diplomacy/intel is the derivative F3 slot shell. (GPT-5.3-Codex) -->
-foreignAdvisor = CvForeignAdvisor.CvForeignAdvisor()
+foreignTradeAdvisor = CvForeignTradeAdvisor.CvForeignTradeAdvisor()
 foreignDiplomacyAdvisor = CvForeignDiplomacyAdvisor.CvForeignDiplomacyAdvisor()
-FOREIGN_DIPLOMACY_TABS = (foreignDiplomacyAdvisor.SCREEN_DICT["RELATIONS"], foreignDiplomacyAdvisor.SCREEN_DICT["GLANCE"], foreignDiplomacyAdvisor.SCREEN_DICT["DETAILS"], foreignDiplomacyAdvisor.SCREEN_DICT["ESPIONAGE"])
+# <!-- custom: F4, the Foreign Trade Advisor, as the DLL opens it (CONTROL_FOREIGN_SCREEN through CvPythonCaller::showForeignAdvisorScreen, with -1 for the page last shown); a number is a page of F4 alone.
+# Until 2026-11-30 this also took the tab clicks of both advisors, WIDGET_FOREIGN_ADVISOR through the DLL with a number shared by F3 and F4, and opened F3 for its four numbers; the advisors now handle their own tab clicks, and other screens open a tab by key with showForeignAdvisorTab. See KI#1110. (Claude code Opus 5.5) -->
 def showForeignAdvisorScreen(argsList):
 	if (-1 != CyGame().getActivePlayer()):
 		iScreen = -1
@@ -209,16 +211,21 @@ def showForeignAdvisorScreen(argsList):
 				iScreen = argsList[0]
 		else:
 			iScreen = argsList
-		# <!-- custom: tab clicks from both Foreign shells are routed by the DLL through showForeignAdvisorScreen(iTab) using WIDGET_FOREIGN_ADVISOR.
-		# Keep canonical Foreign defaulting to trade (F4); only diplomacy/intel tab ids route to the F3 shell. (GPT-5.3-Codex) -->
-		if iScreen in FOREIGN_DIPLOMACY_TABS:
-			SASGameRecordActions.logScreenAction(SASGameRecordActions.SCREEN_FOREIGN_DIPLOMACY_ADVISOR, SASGameRecordActions.SHOW_REQUEST, iScreen)
-			redrawScoreboardForAdvisor(foreignDiplomacyAdvisor)
-			foreignDiplomacyAdvisor.interfaceScreen(iScreen)
-		else:
-			SASGameRecordActions.logScreenAction(SASGameRecordActions.SCREEN_FOREIGN_ADVISOR, SASGameRecordActions.SHOW_REQUEST, iScreen)
-			redrawScoreboardForAdvisor(foreignAdvisor)
-			foreignAdvisor.interfaceScreen(iScreen)
+		foreignTradeAdvisor.requirePage(iScreen)
+		SASGameRecordActions.logScreenAction(SASGameRecordActions.SCREEN_FOREIGN_ADVISOR, SASGameRecordActions.SHOW_REQUEST, iScreen)
+		redrawScoreboardForAdvisor(foreignTradeAdvisor)
+		foreignTradeAdvisor.interfaceScreen(iScreen)
+
+# <!-- custom: Opens a tab of F3 or F4 by its advisor and key in CvScreenEnums.ADVISOR_TABS, such as ["foreigndiplomacy", "GLANCE"], for the links of other screens and the Espionage shortcut, which had passed numbers shared by both advisors. (Claude code Opus 5.5) -->
+FOREIGN_ADVISOR_INSTANCES = {"foreigntrade": (foreignTradeAdvisor, SASGameRecordActions.SCREEN_FOREIGN_ADVISOR), "foreigndiplomacy": (foreignDiplomacyAdvisor, SASGameRecordActions.SCREEN_FOREIGN_DIPLOMACY_ADVISOR)}
+def showForeignAdvisorTab(argsList):
+	if (-1 != CyGame().getActivePlayer()):
+		szAdvisor, szTab = argsList
+		advisor, szRecordScreen = FOREIGN_ADVISOR_INSTANCES[szAdvisor]
+		iPage = getAdvisorTabIndex(szAdvisor, szTab)
+		SASGameRecordActions.logScreenAction(szRecordScreen, SASGameRecordActions.SHOW_REQUEST, iPage)
+		redrawScoreboardForAdvisor(advisor)
+		advisor.interfaceScreen(iPage)
 
 def showForeignDiplomacyAdvisor():
 	if (-1 != CyGame().getActivePlayer()):
@@ -309,11 +316,8 @@ def showMilitaryAdvisor():
 
 def showEspionageAdvisor():
 	if (-1 != CyGame().getActivePlayer()):
-		# <!-- custom: Espionage screen is integrated into CvForeignAdvisor; open its Espionage tab instead of a separate advisor instance. (GPT-5.3-Codex) -->
-		iTab = foreignDiplomacyAdvisor.SCREEN_DICT["ESPIONAGE"]
-		SASGameRecordActions.logScreenAction(SASGameRecordActions.SCREEN_FOREIGN_DIPLOMACY_ADVISOR, SASGameRecordActions.SHOW_REQUEST, iTab)
-		redrawScoreboardForAdvisor(foreignDiplomacyAdvisor)
-		foreignDiplomacyAdvisor.interfaceScreen(iTab)
+		# <!-- custom: Espionage screen is integrated into the Foreign Diplomacy Advisor; open its Espionage tab instead of a separate advisor instance. (GPT-5.3-Codex + Claude code Opus 5.5) -->
+		showForeignAdvisorTab(["foreigndiplomacy", "ESPIONAGE"])
 
 dawnOfMan = CvDawnOfMan.CvDawnOfMan(DAWN_OF_MAN)
 def showDawnOfMan(argsList):
@@ -1412,7 +1416,7 @@ def featAccomplishedOnClickedCallback(argsList):
 			showMilitaryAdvisor()
 		elif ((iData1 >= FeatTypes.FEAT_COPPER_CONNECTED) and (iData1 <= FeatTypes.FEAT_FOOD_CONNECTED)):
 			# <!-- custom: resource-connected feat now belongs to the Foreign Trade cluster; open Bonuses tab there. (GPT-5.3-Codex) -->
-			showForeignAdvisorScreen([foreignAdvisor.SCREEN_DICT["BONUS"]])
+			showForeignAdvisorTab(["foreigntrade", "BONUS"])
 		elif ((iData1 == FeatTypes.FEAT_NATIONAL_WONDER)):
 			# <!-- custom: These feats passed 2 for the wonders and 1 for the demographics tab, numbers from before SAS added the Score tab, which the screen ignored anyway, showing the tab last open.
 			# It now opens a positive tab ID, as the scoreboard's power ratio needs, so they name the tabs by the screen's own IDs. (Claude code Opus 5.5) -->
@@ -1461,7 +1465,7 @@ HandleInputMap = { MAIN_INTERFACE : mainInterface,
 					CORPORATION_SCREEN : policyAdvisorScreen,
 					POLICY_ADVISOR_SCREEN : policyAdvisorScreen,
 					TECH_CHOOSER : techChooser,
-					FOREIGN_ADVISOR : foreignAdvisor,
+					FOREIGN_ADVISOR : foreignTradeAdvisor,
 					FOREIGN_DIPLOMACY_ADVISOR : foreignDiplomacyAdvisor,
 #					MILITARY_ADVISOR : militaryAdvisor,
 					DAWN_OF_MAN : dawnOfMan,
@@ -1477,7 +1481,7 @@ HandleInputMap = { MAIN_INTERFACE : mainInterface,
 					TOP_CIVS : topCivs,
 					HALL_OF_FAME : hallOfFameScreen,
 					VICTORY_MOVIE_SCREEN : victoryMovie,
-					# <!-- custom: route Espionage advisor input to diplomacy shell because Espionage is now a native Foreign Diplomacy tab. (GPT-5.3-Codex) -->
+					# <!-- custom: route Espionage advisor input to the Foreign Diplomacy Advisor because Espionage is now a native Foreign Diplomacy tab; it had said "diplomacy shell", F3's file before the 2026-11-30 split (KI#1110). (GPT-5.3-Codex + Claude code Opus 5.5) -->
 					ESPIONAGE_ADVISOR : foreignDiplomacyAdvisor,
 					DAN_QUAYLE_SCREEN : danQuayleScreen,
 					WORLDBUILDER_SCREEN : worldBuilderScreen,

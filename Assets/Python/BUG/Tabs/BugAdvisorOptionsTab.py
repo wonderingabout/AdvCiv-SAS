@@ -5,6 +5,10 @@
 ## Copyright (c) 2007-2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+#
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugOptionsTab
 
@@ -32,7 +36,15 @@ class BugAdvisorOptionsTab(BugOptionsTab.BugOptionsTab):
 		# advc.004: Can afford some space
 		self.addSpacer(screen, left, "Before_Foreign_Advisor")
 
-		self.addLabel(screen, left, "Foreign_Advisor", "Foreign [F4]:")
+		# <!-- custom: The Foreign Diplomacy Advisor (F3) and Foreign Trade Advisor (F4) get a section each, F3 first as in hotkey order: one "Foreign [F4]" section had held Deal Turns Left, which F4's Treaties tab reads, with Glance Attitudes and War Trades, which F3's Glance tab reads, since Glance moved to F3.
+		# The option IDs and INI keys are unchanged, so saved choices carry over (Codex's design review, 2026-11-30). See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		self.addLabel(screen, left, "Foreign_Diplomacy_Advisor", "Foreign Diplomacy [F3]:")
+		leftL, leftR = self.addTwoColumnLayout(screen, left, "Advisors__ForeignDiplomacyAdv")
+		self.addTextDropdown(screen, leftL, leftR, "Advisors__EFAGlanceAttitudes", True)
+		# advc.152:
+		self.addCheckbox(screen, leftL, "Advisors__EFAWarTrades")
+
+		self.addLabel(screen, left, "Foreign_Advisor", "Foreign Trade [F4]:")
 
 		#self.addCheckbox(screen, left, "Advisors__EFADealTurnsLeft")
 		# <advc.072> Replacing the above
@@ -53,14 +65,12 @@ class BugAdvisorOptionsTab(BugOptionsTab.BugOptionsTab):
 		# advc.072: Align through leftL,leftR instead of ComboBox
 		# <!-- custom: Glance is always shown like the other advisor tabs, so keep the old visibility checkbox disabled.
 		# The separate EFAGlanceAttitudes dropdown is still useful because CvForeignAdvisor reads it to choose Numbers/Smilies/Both display inside the Glance tab; AdvCiv-SAS now gives it an explicit row and label. See KI#139. (GPT-5.5) -->
+		# <!-- custom: Glance Attitudes and War Trades are drawn in the Foreign Diplomacy section above, as CvForeignDiplomacyAdvisor reads them. (Claude code Opus 5.5) -->
 		# self.addCheckboxTextDropdown(screen, leftL, leftR, "Advisors__EFAGlanceTab", "Advisors__EFAGlanceAttitudes")
 		# # advc.152:
 		# self.addCheckbox(screen, leftL, "Advisors__EFAWarTrades")
 		# # advc.ctr:
 		# self.addCheckbox(screen, leftL, "Advisors__EFACityTrades")
-		self.addTextDropdown(screen, leftL, leftR, "Advisors__EFAGlanceAttitudes", True)
-		# advc.152:
-		self.addCheckbox(screen, leftL, "Advisors__EFAWarTrades")
 
 		# <advc.004> Moved to center column
 		self.addLabel(screen, center, "Military_Advisor", "Military [F5]:")

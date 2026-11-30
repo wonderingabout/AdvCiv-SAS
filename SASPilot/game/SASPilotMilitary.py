@@ -300,7 +300,7 @@ def cmd_espionage(args):
 			raise ValueError("team %d is not a team the player has met" % iTeam)
 		if args.get("weight") is None:
 			raise ValueError("team needs weight, the new spending weight")
-		# <!-- custom: Through the game's message, as the tab's +/- buttons (CvForeignAdvisor.handleEspionageInput) send it, so it reaches every machine in multiplayer; the local setter changed this one only.
+		# <!-- custom: Through the game's message, as the tab's +/- buttons (CvForeignDiplomacyAdvisor.handleEspionageInput) send it, so it reaches every machine in multiplayer; the local setter changed this one only.
 		# The message is stamped with the active player, so only that player's weights can be set (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		# <!-- custom: The DLL clamps a weight to 0..99, so weight=100 replied pending 100 while 99 applied (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if int(args["weight"]) < 0 or int(args["weight"]) > 99:
