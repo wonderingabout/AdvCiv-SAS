@@ -259,7 +259,8 @@ def logScreenAction(szScreen, szAction, iPrimary=-1, iSecondary=-1):
 # <!-- custom: One call for every advisor in the tab registry, made where it accepts a page: on opening and on a tab change, not on redraws.
 # The Tech Chooser (F6), with no footer tabs, stays out of the registry and writes only its SHOW_REQUEST row, as a registry entry would list a tab SASPilot and the tab CI check could not find; the unsupported BUG Military and Customizable Domestic advisors write none either (Codex's review).
 # iPage is the tab's position in CvScreenEnums.ADVISOR_TABS, which every advisor's page numbers follow, so the key is read from there; szScreen is the advisor's SCREEN_ constant above, as on its SHOW_REQUEST rows.
-# Pre-gated before the registry lookup, so it costs one check while SGR is off; a page outside the registry fails loudly (SGR221). (Claude code Opus 5.5) -->
+# Gated before the registry lookup on the two cached settings, SGR's level and the action-trace switch, so while SGR is off a tab change costs this call and two cached reads; a page outside the registry fails loudly (SGR221).
+# Callers do not pre-gate, unlike the DLL's hot paths, as the AGENTS.md rule prefers: these calls come on a click or an opening, never per frame, and a caller-side gate would itself be a call reading the same cache, so it would save nothing worth 22 guarded call sites, as for every other screen action here (the user's question, 2026-11-30). (Claude code Opus 5.5) -->
 def logTabShown(szScreen, szAdvisor, iPage):
 	game = _getEnabledGame()
 	if game is None:
