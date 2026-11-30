@@ -3416,18 +3416,22 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
 		if (iKindOnly >= 0 && iKind != iKindOnly)
 			continue;
 		TradeableItems const eKind = (TradeableItems)iKind;
-		// <!-- custom: The data values to try, and the label kind: 0 none, 1 XML type, 2 city name, 3 team ID. (Claude code Opus 5.5) -->
+		// <!-- custom: The data values to try, and how the reply's "what" field names each: not at all (gold), by its XML type, by the city's name or by the team's ID.
+		// It was a bare int, iLabel, coded 0 to 3, which the user found confusing while grepping (2026-11-30): vague, as "label" says nothing of what is written and reads like a UI label such as SAS_UI_FONT_LABEL's, and brittle, as 'iLabel == 2' further down was unclear at a glance and only a comment far above gave its meaning.
+		// Named values say at each branch what it writes, and a kind added later cannot reuse a number by mistake.
+		// It is TradeItemNaming rather than a type: eKind is already the item's type, tech, resource or city, which the reply gives as "item". (Claude code Opus 5.5) -->
 		std::vector<int> aiEntries;
-		int iLabel = 0;
+		enum TradeItemNaming { NAMED_BY_NONE, NAMED_BY_XML_TYPE, NAMED_BY_CITY_NAME, NAMED_BY_TEAM_ID };
+		TradeItemNaming eNaming = NAMED_BY_NONE;
 		switch (eKind)
 		{
-		case TRADE_TECHNOLOGIES: iLabel = 1; for (int i = 0; i < GC.getNumTechInfos(); i++) aiEntries.push_back(i); break;
-		case TRADE_RESOURCES: iLabel = 1; for (int i = 0; i < GC.getNumBonusInfos(); i++) aiEntries.push_back(i); break;
-		case TRADE_CIVIC: iLabel = 1; for (int i = 0; i < GC.getNumCivicInfos(); i++) aiEntries.push_back(i); break;
-		case TRADE_RELIGION: iLabel = 1; for (int i = 0; i < GC.getNumReligionInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_TECHNOLOGIES: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumTechInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_RESOURCES: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumBonusInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_CIVIC: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumCivicInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_RELIGION: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumReligionInfos(); i++) aiEntries.push_back(i); break;
 		case TRADE_CITIES:
 		{
-			iLabel = 2;
+			eNaming = NAMED_BY_CITY_NAME;
 			FOR_EACH_CITY(pCity, kGiver)
 				aiEntries.push_back(pCity->getID());
 			break;
@@ -3435,7 +3439,7 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
 		case TRADE_WAR:
 		case TRADE_PEACE:
 		case TRADE_EMBARGO:
-			iLabel = 3;
+			eNaming = NAMED_BY_TEAM_ID;
 			for (int i = 0; i < MAX_CIV_TEAMS; i++)
 			{
 				if (GET_TEAM((TeamTypes)i).isAlive())
@@ -3465,7 +3469,7 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
 			}
 			szOut += ", \"item\": ";
 			appendSASPilotJsonType(szOut, getSASTradeItemType(eKind));
-			if (iLabel == 1)
+			if (eNaming == NAMED_BY_XML_TYPE)
 			{
 				char const* szType = NULL;
 				if (eKind == TRADE_TECHNOLOGIES) szType = GC.getInfo((TechTypes)iData).getType();
@@ -3475,12 +3479,12 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
 				szOut += ", \"what\": ";
 				appendSASPilotJsonType(szOut, szType);
 			}
-			else if (iLabel == 2)
+			else if (eNaming == NAMED_BY_CITY_NAME)
 			{
 				szOut += ", \"what\": ";
 				appendSASPilotJsonWide(szOut, kGiver.getCity(iData)->getName().GetCString());
 			}
-			else if (iLabel == 3)
+			else if (eNaming == NAMED_BY_TEAM_ID)
 			{
 				szOut += ", \"what\": ";
 				appendSASPilotJsonInt(szOut, iData);

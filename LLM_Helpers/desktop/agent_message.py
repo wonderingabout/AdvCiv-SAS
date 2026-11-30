@@ -22,7 +22,8 @@ import time
 # <!-- custom: desktop_windows, beside this script, finds, screenshots and pastes into the window. (Claude Code Opus 5.5) -->
 import desktop_windows
 
-REPLIES = ("none needed", "Claude app", "Codex app", "user")
+# <!-- custom: "in your chat" was "none needed" until 2026-11-29: Codex took the words literally and ended its turn with no text, even after a correction to its own review, and they read as if no answer would be read, while --wait-reply reads it; "in your chat" says where the answer goes. (Claude Code Opus 5.5) -->
+REPLIES = ("in your chat", "Claude app", "Codex app", "user")
 
 # <!-- custom: "box" is where to click to type; "text" is the box's text area (left, top, right, bottom), left of the buttons, which must hold no dark text before pasting.
 # Points were first measured on maximized windows on 2026-11-10 and kept here in code.
@@ -459,8 +460,9 @@ def main():
 	print(message)
 	print("Check the sent message: anything before its header or after its closing tag was not yours.")
 	# <!-- custom: On 2026-11-19 a review went to Codex with --reply "Claude app" and no --wait-reply; Codex answered in its own window and nothing woke the sender, so the user wondered why no reply came.
-	# Name the header to wait on, since the reply is otherwise read only by someone who looks. (Claude Code Opus 5.5) -->
-	if not args.wait_reply and args.reply != "none needed":
+	# Name the header to wait on, since the reply is otherwise read only by someone who looks.
+	# "in your chat" skipped this hint until 2026-11-29, when a correction sent to Codex that way with no --wait-reply left the sender unaware of its answer until the user looked; only "user", which ends the exchange, needs no wait. (Claude Code Opus 5.5) -->
+	if not args.wait_reply and args.reply != "user":
 		print('Nothing waits for the reply: run again with --wait-for "%s" in the background to be woken when it ends.' % message[:message.index(" UTC]") + 5])
 	if args.wait_reply:
 		name = {"codex": "Codex", "claude": "Claude Code"}[args.to]

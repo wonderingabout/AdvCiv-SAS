@@ -54,6 +54,14 @@ UN_RESOLUTION_SCREEN = 2
 UN_MEMBERS_SCREEN = 3
 # advc.703
 RF_SCORE_SCREEN = 4
+# <!-- custom: BUG's Members tab codes, named as BtS names this file's tabs, such as the inherited UN_MEMBERS_SCREEN = 3: the vote shown (VoteType), the voting body (VoteBody), and a member's predicted vote. As bare numbers they were unclear at a glance and brittle, a 1 meaning the election, the Apostolic Palace or the first candidate depending on the line. iVote meant the vote type in getVoteReq and getVotesForWhichCandidate but the chosen candidate where the rows are drawn, so 'iVote == 1' read either way; they are now iVoteType and iChosenCandidate.
+# Candidates stay 1 and 2, the table's two candidate columns, which index iVoteTotal as iChosenCandidate - 1 (the user, 2026-11-30).
+# MEMBERS_VOTE_ELECTION is the Secretary-General or Pope election. (Claude code Opus 5.5) -->
+MEMBERS_VOTE_ELECTION = 1
+MEMBERS_VOTE_DIPLO_VICTORY = 2
+MEMBERS_BODY_AP = 1
+MEMBERS_BODY_UN = 2
+MEMBERS_VOTE_ABSTAIN = -1
 
 class CvVictoryScreen:
 	"Keeps track of victory conditions"
@@ -122,8 +130,8 @@ class CvVictoryScreen:
 		self.Vote_DipVic_ID = "BUGVoteDiplomaticVictory_Widget"
 		self.Vote_X = 20
 		self.Vote_Y = 688
-		self.VoteType = 1  # 1 = Pope or GenSec, 2 = Diplomatic Victory
-		self.VoteBody = 1  # 1 = AP, 2 = UN
+		self.VoteType = MEMBERS_VOTE_ELECTION
+		self.VoteBody = MEMBERS_BODY_AP
 
 		self.Vote_AP_ID = "BUGVoteAP_Widget"
 		self.Vote_UN_ID = "BUGVoteUN_Widget"
@@ -575,11 +583,11 @@ class CvVictoryScreen:
 				self.drawVoteSourceInactiveFallback(self.TEXT_MEMBERS_NO_VOTING_YET, [])
 				return
 			if iRelVote == -1:
-				self.VoteBody = 2 # AP Not active
+				self.VoteBody = MEMBERS_BODY_UN # AP Not active
 			elif iUNVote == -1:
-				self.VoteBody = 1 # UN Not active
+				self.VoteBody = MEMBERS_BODY_AP # UN Not active
 
-			if self.VoteBody == 1:
+			if self.VoteBody == MEMBERS_BODY_AP:
 				iVoteBody = iRelVote
 				iVoteIdx = iRelVoteIdx
 			else:
@@ -700,13 +708,13 @@ class CvVictoryScreen:
 		# set up the vote selection texts
 		iX = self.X_EXIT
 		sText = gc.getVoteSourceInfo(iActiveVote).getSecretaryGeneralText()
-		if self.VoteType == 1:
+		if self.VoteType == MEMBERS_VOTE_ELECTION:
 			sText = BugUtil.colorText(sText, "COLOR_YELLOW")
 		screen.setText(self.Vote_Pope_ID, "", sText, CvUtil.FONT_RIGHT_JUSTIFY, iX, self.Vote_Y, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		iX -= 10 + CyInterface().determineWidth(sText)
 		sText = self.TEXT_DIPLOMATIC
-		if self.VoteType == 2:
+		if self.VoteType == MEMBERS_VOTE_DIPLO_VICTORY:
 			sText = BugUtil.colorText(sText, "COLOR_YELLOW")
 		screen.setText(self.Vote_DipVic_ID, "", sText, CvUtil.FONT_RIGHT_JUSTIFY, iX, self.Vote_Y, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
@@ -796,19 +804,19 @@ class CvVictoryScreen:
 				if (szText is not None and iCand2Known == 1 and bKnown):
 					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, szText, "", WidgetTypes.WIDGET_LEADERHEAD, iMember, iCandPlayer2, CvUtil.FONT_CENTER_JUSTIFY)
 
-			iVote = self.getVotesForWhichCandidate(iMember, iCandTeam1, iCandTeam2, self.VoteType)
+			iChosenCandidate = self.getVotesForWhichCandidate(iMember, iCandTeam1, iCandTeam2, self.VoteType)
 			iVote_Column = -1
 
-			if iVote != -1:
+			if iChosenCandidate != MEMBERS_VOTE_ABSTAIN:
 				sVote = str(lMemberVotes)
-				iVoteTotal[iVote - 1] += lMemberVotes
+				iVoteTotal[iChosenCandidate - 1] += lMemberVotes
 
 				# number of votes for Candidate #1
-				if (iVote == 1 and lMemberVotes > 0 and iCand1Known == 1):
+				if (iChosenCandidate == 1 and lMemberVotes > 0 and iCand1Known == 1):
 					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, sVote, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 				# number of votes for Candidate #2
-				if (iVote == 2 and lMemberVotes > 0 and iCand2Known == 1):
+				if (iChosenCandidate == 2 and lMemberVotes > 0 and iCand2Known == 1):
 					SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, sVote, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			# player status
@@ -844,14 +852,14 @@ class CvVictoryScreen:
 		if iCand1Known == 1:
 			# color code the totals
 			sVoteTotal = str(iVoteTotal[0]) + szOutOf
-			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[0], iVoteCand[0], iVoteTotal[0] > iVoteTotal[1], self.VoteType == 2)
+			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[0], iVoteCand[0], iVoteTotal[0] > iVoteTotal[1], self.VoteType == MEMBERS_VOTE_DIPLO_VICTORY)
 			if iColor != -1:
 				sVoteTotal = localText.changeTextColor(sVoteTotal, iColor)
 			SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, sVoteTotal, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 		if iCand2Known == 1:
 			sVoteTotal = str(iVoteTotal[1]) + szOutOf
-			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[1], iVoteCand[1], iVoteTotal[1] > iVoteTotal[0], self.VoteType == 2)
+			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[1], iVoteCand[1], iVoteTotal[1] > iVoteTotal[0], self.VoteType == MEMBERS_VOTE_DIPLO_VICTORY)
 			if iColor != -1:
 				sVoteTotal = localText.changeTextColor(sVoteTotal, iColor)
 			SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, sVoteTotal, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
@@ -871,7 +879,7 @@ class CvVictoryScreen:
 		fVotePercent = 100.0 * iVoteTotal[iWinner] / iMaxVotes
 		fMargin = 100.0 * (iVoteTotal[iWinner] - iVoteTotal[iLoser]) / iMaxVotes
 
-		if self.VoteType == 1:
+		if self.VoteType == MEMBERS_VOTE_ELECTION:
 			sSecGen = gc.getVoteSourceInfo(iActiveVote).getSecretaryGeneralText()
 		else:
 			sSecGen = self.TEXT_DIPLOMATIC
@@ -1300,7 +1308,8 @@ class CvVictoryScreen:
 	def formatPercent(self, f):
 		return "%.1f%%" % f
 
-	def getVoteReq(self, i, iVote):
+	# <!-- custom: Its second parameter was iVote and is now iVoteType, a MEMBERS_VOTE_* code, as the same name also meant the chosen candidate elsewhere in this file. (Claude code Opus 5.5) -->
+	def getVoteReq(self, i, iVoteType):
 		iMaxVotes = 0
 		iMinVotes = 999999
 		for iLoop in range(gc.getNumVoteInfos()):
@@ -1311,7 +1320,7 @@ class CvVictoryScreen:
 				if iVoteReq < iMinVotes:
 					iMinVotes = iVoteReq
 
-		if iVote == 1:
+		if iVoteType == MEMBERS_VOTE_ELECTION:
 			return iMinVotes
 		else:
 			return iMaxVotes
@@ -2456,7 +2465,8 @@ class CvVictoryScreen:
 # K-Mod end
 
 # BUG Additions Start
-	def getVotesForWhichCandidate(self, iPlayer, iCand1, iCand2, iVote):
+	# <!-- custom: Its last parameter was iVote and is now iVoteType, as the same name also meant the chosen candidate where the rows are drawn; BUG's notes below name it iVote, its 1 and 2 now MEMBERS_VOTE_ELECTION and MEMBERS_VOTE_DIPLO_VICTORY, and its -1 MEMBERS_VOTE_ABSTAIN. (Claude code Opus 5.5) -->
+	def getVotesForWhichCandidate(self, iPlayer, iCand1, iCand2, iVoteType):
 		# returns are 1 = vote for candidate 1
 		#             2 = vote for candidate 2
 		#            -1 = abstain
@@ -2485,7 +2495,7 @@ class CvVictoryScreen:
 
 		# if player is human, votes for self or abstains
 		if iPlayer == self.iActivePlayer:
-			return -1
+			return MEMBERS_VOTE_ABSTAIN
 
 		# * AI votes for its master, if it is a vassal
 		if gc.getTeam(iPTeam).isVassal(iCand1):
@@ -2499,15 +2509,16 @@ class CvVictoryScreen:
 
 		# the cut-off for SecGen votes is pleased (3)
 		# the cut-off for Diplo victory votes is friendly (4)
-		if iVote == 1:  # vote for SecGen or Pope
-			iCutOff = 3
+		# <!-- custom: The game's own attitude names rather than 3 and 4, which assumed their order (the user, 2026-11-30). (Claude code Opus 5.5) -->
+		if iVoteType == MEMBERS_VOTE_ELECTION:  # vote for SecGen or Pope
+			iCutOff = AttitudeTypes.ATTITUDE_PLEASED
 		else:
-			iCutOff = 4
+			iCutOff = AttitudeTypes.ATTITUDE_FRIENDLY
 
 		# * if neither candidate is at 'friendly', abstains
 		# assumes friendly = 4, pleased = 3, etc
 		if (iC1Cat < iCutOff and iC2Cat < iCutOff):
-			return -1
+			return MEMBERS_VOTE_ABSTAIN
 
 		# * if the AI attitude to one of the candidates is 'friendly' and the other is 'pleased' or less, AI votes for 'friend'
 		if (iC1Cat >= iCutOff and iC1Cat > iC2Cat):
@@ -2530,7 +2541,7 @@ class CvVictoryScreen:
 		else:
 			return 2
 
-		return -1
+		return MEMBERS_VOTE_ABSTAIN
 
 	def getPlayerOnTeam(self, iTeam):
 		for i in range(gc.getMAX_PLAYERS()):
@@ -2667,23 +2678,23 @@ class CvVictoryScreen:
 				self.showRiseFall()
 			# </advc.703>
 
-			elif (sWidget == self.Vote_Pope_ID and self.VoteType == 2):
-				self.VoteType = 1
+			elif (sWidget == self.Vote_Pope_ID and self.VoteType == MEMBERS_VOTE_DIPLO_VICTORY):
+				self.VoteType = MEMBERS_VOTE_ELECTION
 				self.iScreen = UN_MEMBERS_SCREEN
 				self.showMembersScreen()
 
-			elif (sWidget == self.Vote_DipVic_ID and self.VoteType == 1):
-				self.VoteType = 2
+			elif (sWidget == self.Vote_DipVic_ID and self.VoteType == MEMBERS_VOTE_ELECTION):
+				self.VoteType = MEMBERS_VOTE_DIPLO_VICTORY
 				self.iScreen = UN_MEMBERS_SCREEN
 				self.showMembersScreen()
 
-			elif (sWidget == self.Vote_AP_ID and self.VoteBody == 2):
-				self.VoteBody = 1
+			elif (sWidget == self.Vote_AP_ID and self.VoteBody == MEMBERS_BODY_UN):
+				self.VoteBody = MEMBERS_BODY_AP
 				self.iScreen = UN_MEMBERS_SCREEN
 				self.showMembersScreen()
 
-			elif (sWidget == self.Vote_UN_ID and self.VoteBody == 1):
-				self.VoteBody = 2
+			elif (sWidget == self.Vote_UN_ID and self.VoteBody == MEMBERS_BODY_AP):
+				self.VoteBody = MEMBERS_BODY_UN
 				self.iScreen = UN_MEMBERS_SCREEN
 				self.showMembersScreen()
 

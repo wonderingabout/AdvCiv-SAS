@@ -1185,7 +1185,7 @@ python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 ```bash
 python LLM_Helpers/desktop/agent_message.py --to codex --start --thread "Review audit and flushing changes"
 python LLM_Helpers/desktop/agent_message.py --to codex --sender "Claude Code Opus 5.5" --reply "Claude app" --text "Please review the unstaged change."
-python LLM_Helpers/desktop/agent_message.py --to codex --sender "Claude Code Opus 5.5" --reply "none needed" --file request.txt --wait-reply
+python LLM_Helpers/desktop/agent_message.py --to codex --sender "Claude Code Opus 5.5" --reply "in your chat" --file request.txt --wait-reply
 python LLM_Helpers/desktop/agent_message.py --to claude --sender "Codex GPT-6.1-Sol" --reply user --file answer.txt
 ```
 

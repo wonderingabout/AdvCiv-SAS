@@ -18,9 +18,17 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+# <!-- custom: The intro's steps, in the order they play: the 2K movie, the NVIDIA movie, the logo, then the game's intro movie.
+# They were bare numbers 0 to 3 in bMovieState, an int despite its b prefix: 'bMovieState == 2' was unclear at a glance, said nothing of the logo, and a step added later could have reused a number; named, each branch says which step ends and which starts (the user, 2026-11-30).
+# They sit at the top of the file, where BtS screens keep such constants (the Victory screen's UN_MEMBERS_SCREEN = 3), so the steps read in order before the code that switches between them. (Claude code Opus 5.5) -->
+MOVIE_STATE_2K_INTRO = 0
+MOVIE_STATE_NVIDIA_INTRO = 1
+MOVIE_STATE_LOGO = 2
+MOVIE_STATE_GAME_INTRO = 3
+
 class CvIntroMovieScreen:
 	"Intro Movie Screen"
-	bMovieState = 0
+	iMovieState = MOVIE_STATE_2K_INTRO
 	def interfaceScreen (self):
 		
 		self.currentMovie = "ART_DEF_MOVIE_2K_INTRO"
@@ -96,19 +104,19 @@ class CvIntroMovieScreen:
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_MOVIE_DONE or inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED or inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):
 			if (inputClass.getNotifyCode() != NotifyCode.NOTIFY_MOVIE_DONE):
 				setNoIntroMovie(true)
-			if self.bMovieState == 3:
+			if self.iMovieState == MOVIE_STATE_GAME_INTRO:
 				return self.hideScreen()
-			elif self.bMovieState == 2:
-				self.bMovieState = 3
+			elif self.iMovieState == MOVIE_STATE_LOGO:
+				self.iMovieState = MOVIE_STATE_GAME_INTRO
 				self.currentMovie = "ART_DEF_MOVIE_INTRO"
 				self.closeScreen()
 				self.createMovieScreen( "ART_DEF_MOVIE_INTRO" )
-			elif self.bMovieState == 1:
-				self.bMovieState = 2
+			elif self.iMovieState == MOVIE_STATE_NVIDIA_INTRO:
+				self.iMovieState = MOVIE_STATE_LOGO
 				self.closeScreen()
 				self.createLogoScreen()
 			else:
-				self.bMovieState = 1
+				self.iMovieState = MOVIE_STATE_NVIDIA_INTRO
 				self.currentMovie = "ART_DEF_MOVIE_NVIDIA_INTRO"
 				self.closeScreen()
 				self.createMovieScreen( "ART_DEF_MOVIE_NVIDIA_INTRO" )
