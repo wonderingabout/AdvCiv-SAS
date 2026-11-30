@@ -1086,7 +1086,11 @@ class CvEventManager:
 
 	def __eventWBStartYearPopupBegin(self, argsList):
 		popup = PyPopup.PyPopup(CvUtil.EventWBStartYearPopup, EventContextTypes.EVENTCONTEXT_ALL)
-		popup.createSpinBox(0, "", gc.getGame().getStartYear(), 1, 5000, -5000)
+		# <!-- custom: BtS's spinner was fixed at -5000 to 5000, written for a 4000 BC start; SAS starts in 50000 BC, so it opened on a year outside its own range, and confirming it could move the start year to -5000 (Codex's review of the KI#915 calendar sweep, not tested in WorldBuilder).
+		# The range now reaches the game's start year and the START_YEAR define, whichever is further out. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		iStartYear = gc.getGame().getStartYear()
+		iDefaultStartYear = SASCurrentDefines.getInt("START_YEAR")
+		popup.createSpinBox(0, "", iStartYear, 1, max(5000, iStartYear, iDefaultStartYear), min(-5000, iStartYear, iDefaultStartYear))
 		popup.launch()
 		return
 
