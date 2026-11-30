@@ -1670,9 +1670,16 @@ class CvVictoryScreen:
 
 		self.drawTabs()
 
-	def showVictoryConditionScreen(self):
-		activePlayer = PyHelpers.PyPlayer(self.iActivePlayer)
-		iActiveTeam = gc.getPlayer(self.iActivePlayer).getTeam()
+	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28).
+	# Before (2026-11-29) 'victory' had its own copy, which picked the best met team per spaceship part and per building, while the tab picks one team over all parts, and for parts only a team with the Apollo Program: at turn 310 of a space-race save the tab showed Suleiman's 1 Life Support, the command Cyrus's.
+	# iPlayer is whose view the tab shows (the active player, or the debug dropdown's); its team decides who is met and which rival cities are seen.
+	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen; it defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def collectVictoryRows(self, iPlayer, bRevealAll=None):
+		activePlayer = PyHelpers.PyPlayer(iPlayer)
+		iActiveTeam = gc.getPlayer(iPlayer).getTeam()
+		if bRevealAll is None:
+			bRevealAll = gc.getGame().isDebugMode()
+		data = {"player": iPlayer, "team": iActiveTeam, "revealAll": bRevealAll}
 
 		# checking if apollo has been built - clear arrays / lists / whatever they are called
 		self.ApolloTeamsChecked = set()
@@ -1707,7 +1714,7 @@ class CvVictoryScreen:
 		bestPop = 0
 		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
 			if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode())):
+				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll)):
 					teamPop = gc.getTeam(iLoopTeam).getTotalPopulation()
 					if (teamPop > bestPop):
 						bestPop = teamPop
@@ -1720,7 +1727,7 @@ class CvVictoryScreen:
 		bestScore = 0
 		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
 			if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode())):
+				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll)):
 					teamScore = gc.getGame().getTeamScore(iLoopTeam)
 					if (teamScore > bestScore):
 						bestScore = teamScore
@@ -1738,7 +1745,7 @@ class CvVictoryScreen:
 		bestLand = 0
 		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
 			if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode())):
+				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll)):
 					teamLand = gc.getTeam(iLoopTeam).getTotalLand()
 					if (teamLand > bestLand):
 						bestLand = teamLand
@@ -1774,11 +1781,163 @@ class CvVictoryScreen:
 						if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
 							if (gc.getTeam(iLoopTeam).getBuildingClassCount(gc.getBuildingInfo(i).getBuildingClassType()) > 0):
 								iUNTeam = iLoopTeam
-								if (iLoopTeam == iActiveTeam or gc.getGame().isDebugMode() or activePlayer.getTeam().isHasMet(iLoopTeam)):
+								if (iLoopTeam == iActiveTeam or bRevealAll or activePlayer.getTeam().isHasMet(iLoopTeam)):
 									bUnknown = False
 								break
 
 					aiVoteBuildingClass.append((gc.getBuildingInfo(i).getBuildingClassType(), iUNTeam, bUnknown))
+
+		data.update({"rivals": nRivals, "known": nknown, "vassaled": nVassaled, "totalPop": totalPop, "ourPop": ourPop, "popPercent": popPercent, "bestPopTeam": iBestPopTeam, "bestPop": bestPop, "ourScore": ourScore, "bestScoreTeam": iBestScoreTeam, "bestScore": bestScore, "totalLand": totalLand, "ourLand": ourLand, "landPercent": landPercent, "bestLandTeam": iBestLandTeam, "bestLand": bestLand, "ourReligion": iOurReligion, "ourReligionPercent": ourReligionPercent, "bestReligion": iBestReligion, "bestReligionPercent": bestReligionPercent, "voteBuildings": aiVoteBuildingClass})
+		# <!-- custom: Each valid victory's own figures, which the drawing loop below computed as it drew them. (Claude code Opus 5.5) -->
+		victories = {}
+		for iLoopVC in range(gc.getNumVictoryInfos()):
+			if gc.getGame().isVictoryValid(iLoopVC):
+				victories[iLoopVC] = self.collectVictoryConditionRow(iLoopVC, iPlayer, data)
+		data["victories"] = victories
+		return data
+
+	# <!-- custom: One victory's figures for collectVictoryRows, moved out of showVictoryConditionScreen's loop unchanged in meaning. (Claude code Opus 5.5) -->
+	def collectVictoryConditionRow(self, iLoopVC, iPlayer, data):
+		activePlayer = PyHelpers.PyPlayer(iPlayer)
+		iActiveTeam = data["team"]
+		bRevealAll = data["revealAll"]
+		victory = gc.getVictoryInfo(iLoopVC)
+		row = {"victory": iLoopVC}
+		if (victory.isEndScore() and (gc.getGame().getMaxTurns() > gc.getGame().getElapsedGameTurns())):
+			row["turnsLeft"] = gc.getGame().getMaxTurns() - gc.getGame().getElapsedGameTurns()
+		row["targetScore"] = gc.getGame().getTargetScore()
+		row["popPercentNeeded"] = gc.getGame().getAdjustedPopulationPercent(iLoopVC)
+		row["landPercentNeeded"] = gc.getGame().getAdjustedLandPercent(iLoopVC)
+
+		if (victory.getTotalCultureRatio() > 0):
+			# <!-- custom: AdvCiv's moved-down total-culture block (its <advc> markers stay at the drawing below, which reads these figures). (Claude code Opus 5.5) -->
+			ourCulture = activePlayer.getTeam().countTotalCulture()
+			iBestCultureTeam = -1
+			bestCulture = 0
+			for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
+				if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
+					if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll)):
+						teamCulture = gc.getTeam(iLoopTeam).countTotalCulture()
+						if (teamCulture > bestCulture):
+							bestCulture = teamCulture
+							iBestCultureTeam = iLoopTeam
+			row["ourCulture"] = ourCulture
+			row["bestCultureTeam"] = iBestCultureTeam
+			row["bestCulture"] = bestCulture
+
+		iBestBuildingTeam = -1
+		bestBuilding = 0
+		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
+			if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
+				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll)):
+					teamBuilding = 0
+					for i in range(gc.getNumBuildingClassInfos()):
+						if (gc.getBuildingClassInfo(i).getVictoryThreshold(iLoopVC) > 0):
+							teamBuilding += gc.getTeam(iLoopTeam).getBuildingClassCount(i)
+					if (teamBuilding > bestBuilding):
+						bestBuilding = teamBuilding
+						iBestBuildingTeam = iLoopTeam
+		row["bestBuildingTeam"] = iBestBuildingTeam
+		# <!-- custom: (building class, needed, ours, the best team's), the best team chosen over all the victory's buildings together. (Claude code Opus 5.5) -->
+		buildings = []
+		for i in range(gc.getNumBuildingClassInfos()):
+			if (gc.getBuildingClassInfo(i).getVictoryThreshold(iLoopVC) > 0):
+				iBestCount = 0
+				if iBestBuildingTeam != -1:
+					iBestCount = gc.getTeam(iBestBuildingTeam).getBuildingClassCount(i)
+				buildings.append((i, gc.getBuildingClassInfo(i).getVictoryThreshold(iLoopVC), activePlayer.getTeam().getBuildingClassCount(i), iBestCount))
+		row["buildings"] = buildings
+
+		iBestProjectTeam = -1
+		bestProject = -1
+		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
+			if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
+				if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll) and self.isApolloBuiltbyTeam(gc.getTeam(iLoopTeam))):
+					teamProject = 0
+					for i in range(gc.getNumProjectInfos()):
+						if (gc.getProjectInfo(i).getVictoryThreshold(iLoopVC) > 0):
+							teamProject += gc.getTeam(iLoopTeam).getProjectCount(i)
+					if (teamProject > bestProject):
+						bestProject = teamProject
+						iBestProjectTeam = iLoopTeam
+		row["bestProjectTeam"] = iBestProjectTeam
+		row["apolloBuilt"] = self.isApolloBuilt(iActiveTeam, bRevealAll)
+		row["ourApollo"] = self.isApolloBuiltbyTeam(activePlayer.getTeam())
+		# <!-- custom: Each part's figures; hasTech is whether we know its tech, bestHasTech whether we see the best team knowing it (TechUtil.getVisibleKnownTechs). (Claude code Opus 5.5) -->
+		bestTechs = []
+		if iBestProjectTeam != -1:
+			bestTechs = TechUtil.getVisibleKnownTechs(gc.getTeam(iBestProjectTeam).getLeaderID(), iPlayer)
+		projects = []
+		for i in range(gc.getNumProjectInfos()):
+			info = gc.getProjectInfo(i)
+			if (info.getVictoryThreshold(iLoopVC) > 0):
+				part = {"project": i, "needed": info.getVictoryThreshold(iLoopVC), "minimum": info.getVictoryMinThreshold(iLoopVC), "ours": activePlayer.getTeam().getProjectCount(i), "making": activePlayer.getTeam().getProjectMaking(i), "hasTech": gc.getTeam(iActiveTeam).isHasTech(info.getTechPrereq()), "spaceship": info.isSpaceship()}
+				if iBestProjectTeam != -1:
+					part["best"] = gc.getTeam(iBestProjectTeam).getProjectCount(i)
+					part["bestHasTech"] = info.getTechPrereq() in bestTechs
+				projects.append(part)
+		row["projects"] = projects
+		row["victoryCountdown"] = gc.getTeam(iActiveTeam).getVictoryCountdown(iLoopVC)
+
+		if (victory.getCityCulture() != CultureLevelTypes.NO_CULTURELEVEL and victory.getNumCultureCities() > 0):
+			ourBestCities = self.getListCultureCities(iActiveTeam, victory, iActiveTeam, bRevealAll)
+
+			# K-Mod - changed to loop through teams rather than players, to match actual victory conditions.
+			iBestCultureTeam = -1
+			bestCityCulture = 0
+			maxCityCulture = GameUtil.getCultureThreshold(victory.getCityCulture()) # BUG
+
+			for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
+				if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
+					if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or bRevealAll)):
+						theirBestCities = self.getListCultureCities(iLoopTeam, victory, iActiveTeam, bRevealAll)
+
+						iTotalCulture = 0
+						for loopCity in theirBestCities:
+							if loopCity[0] >= maxCityCulture:
+								iTotalCulture += maxCityCulture
+							else:
+								iTotalCulture += loopCity[0]
+
+						# Note: we could give more weight to the lower cities if we wanted a more accurate gauge of how close to victory the team is.
+						if (iTotalCulture >= bestCityCulture):
+							bestCityCulture = iTotalCulture
+							iBestCultureTeam = iLoopTeam
+
+			if (iBestCultureTeam != -1):
+				theirBestCities = self.getListCultureCities(iBestCultureTeam, victory, iActiveTeam, bRevealAll)
+			else:
+				theirBestCities = []
+			row["ourBestCities"] = ourBestCities
+			row["bestCityCultureTeam"] = iBestCultureTeam
+			row["theirBestCities"] = theirBestCities
+			# <advc.126>
+			row["cultureThreshold"] = gc.getGame().getCultureThreshold(victory.getCityCulture())
+		return row
+
+	def showVictoryConditionScreen(self):
+		activePlayer = PyHelpers.PyPlayer(self.iActivePlayer)
+		# <!-- custom: The figures come from collectVictoryRows, which SASPilot's 'victory' reads too; the names below are the ones this drawing used when it computed them itself. (Claude code Opus 5.5) -->
+		data = self.collectVictoryRows(self.iActivePlayer)
+		nRivals = data["rivals"]
+		nknown = data["known"]
+		nVassaled = data["vassaled"]
+		totalPop = data["totalPop"]
+		popPercent = data["popPercent"]
+		iBestPopTeam = data["bestPopTeam"]
+		bestPop = data["bestPop"]
+		ourScore = data["ourScore"]
+		iBestScoreTeam = data["bestScoreTeam"]
+		bestScore = data["bestScore"]
+		totalLand = data["totalLand"]
+		landPercent = data["landPercent"]
+		iBestLandTeam = data["bestLandTeam"]
+		bestLand = data["bestLand"]
+		iOurReligion = data["ourReligion"]
+		ourReligionPercent = data["ourReligionPercent"]
+		iBestReligion = data["bestReligion"]
+		bestReligionPercent = data["bestReligionPercent"]
+		aiVoteBuildingClass = data["voteBuildings"]
 
 		#self.bVoteTab = (len(aiVoteBuildingClass) > 0)
 		# K-Mod
@@ -1818,11 +1977,12 @@ class CvVictoryScreen:
 		for iLoopVC in range(gc.getNumVictoryInfos()):
 			victory = gc.getVictoryInfo(iLoopVC)
 			if gc.getGame().isVictoryValid(iLoopVC):
+				vData = data["victories"][iLoopVC]
 
 				iNumRows = screen.getTableNumRows(szTable)
 				szVictoryType = SASTextScale.sasFontTagTitle.bold + victory.getDescription().upper() + SASTextScale.SAS_FONT_TAG_CLOSE
-				if (victory.isEndScore() and (gc.getGame().getMaxTurns() > gc.getGame().getElapsedGameTurns())):
-					szTurnsLeft = localText.getText("TXT_KEY_MISC_TURNS_LEFT", (gc.getGame().getMaxTurns() - gc.getGame().getElapsedGameTurns(), ))
+				if "turnsLeft" in vData:
+					szTurnsLeft = localText.getText("TXT_KEY_MISC_TURNS_LEFT", (vData["turnsLeft"], ))
 					szVictoryType += u"    " + SASTextScale.sasFontTagLabel + u"(" + szTurnsLeft + u")" + SASTextScale.SAS_FONT_TAG_CLOSE
 
 				iVictoryTitleRow = iNumRows - 1
@@ -1832,7 +1992,7 @@ class CvVictoryScreen:
 				bEntriesFound = False
 
 				# <!-- custom: cache target score to avoid duplicate call (claude opus 4.5) -->
-				iTargetScore = gc.getGame().getTargetScore()
+				iTargetScore = vData["targetScore"]
 				if (victory.isTargetScore() and iTargetScore != 0):
 
 					iRow = screen.appendTableRow(szTable)
@@ -1907,7 +2067,7 @@ class CvVictoryScreen:
 # BUG Additions End
 
 				# <!-- custom: cache adjusted population percent to avoid duplicate call (claude opus 4.5) -->
-				iAdjustedPopPercent = gc.getGame().getAdjustedPopulationPercent(iLoopVC)
+				iAdjustedPopPercent = vData["popPercentNeeded"]
 				if (iAdjustedPopPercent > 0):
 					iRow = screen.appendTableRow(szTable)
 
@@ -1934,7 +2094,7 @@ class CvVictoryScreen:
 					bEntriesFound = True
 
 				# <!-- custom: cache adjusted land percent to avoid duplicate call (claude opus 4.5) -->
-				iAdjustedLandPercent = gc.getGame().getAdjustedLandPercent(iLoopVC)
+				iAdjustedLandPercent = vData["landPercentNeeded"]
 				if (iAdjustedLandPercent > 0):
 					iRow = screen.appendTableRow(szTable)
 					# <!-- custom: add map icon (claude opus 4.5) -->
@@ -1978,16 +2138,9 @@ class CvVictoryScreen:
 				if (victory.getTotalCultureRatio() > 0):
 					iRow = screen.appendTableRow(szTable)
 					# <advc> Moved down to have this stuff in one place
-					ourCulture = activePlayer.getTeam().countTotalCulture()
-					iBestCultureTeam = -1
-					bestCulture = 0
-					for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-						if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-							if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode())):
-								teamCulture = gc.getTeam(iLoopTeam).countTotalCulture()
-								if (teamCulture > bestCulture):
-									bestCulture = teamCulture
-									iBestCultureTeam = iLoopTeam
+					ourCulture = vData["ourCulture"]
+					iBestCultureTeam = vData["bestCultureTeam"]
+					bestCulture = vData["bestCulture"]
 					# </advc>
 					#iCulturePercent = int((100.0 * bestCulture) / victory.getTotalCultureRatio())
 					# advc.004: The above is neither helpful nor really a percentage. Let's simply show the target ratio for now. What's really needed is, I think, the ratio of bestCulture to secondBestCulture, where secondBestCulture is computed w/o checking isHasMet. Or possibly that ratio divided by victory.getTotalCultureRatio (meaning that 100% is needed for victory).
@@ -2011,185 +2164,158 @@ class CvVictoryScreen:
 
 					bEntriesFound = True
 
-				iBestBuildingTeam = -1
-				bestBuilding = 0
-				for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-					if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-						if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode())):
-							teamBuilding = 0
-							for i in range(gc.getNumBuildingClassInfos()):
-								if (gc.getBuildingClassInfo(i).getVictoryThreshold(iLoopVC) > 0):
-									teamBuilding += gc.getTeam(iLoopTeam).getBuildingClassCount(i)
-							if (teamBuilding > bestBuilding):
-								bestBuilding = teamBuilding
-								iBestBuildingTeam = iLoopTeam
+				iBestBuildingTeam = vData["bestBuildingTeam"]
+				for (i, iBuildingNeeded, iOurBuildings, iBestBuildings) in vData["buildings"]:
+					iRow = screen.appendTableRow(szTable)
+					szNumber = unicode(iBuildingNeeded)
+					# <!-- custom: The required building's row now hovers and opens its Sevopedia page. (Claude code Opus 5.5) -->
+					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getBuildingClassInfo(i).getTextKey())), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, gc.getBuildingClassInfo(i).getDefaultBuildingIndex(), -1, CvUtil.FONT_LEFT_JUSTIFY)
+					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, iOurBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
-				for i in range(gc.getNumBuildingClassInfos()):
-					if (gc.getBuildingClassInfo(i).getVictoryThreshold(iLoopVC) > 0):
+					if (iBestBuildingTeam != -1):
+						# <!-- custom: add leader icon (claude opus 4.5) -->
+						iBestPlayer = self.getPlayerOnTeam(iBestBuildingTeam)
+						szBestName = gc.getTeam(iBestBuildingTeam).getName() + ":"
+						szBestButton = ""
+						if iBestPlayer >= 0:
+							szBestName = gc.getPlayer(iBestPlayer).getName() + ":"
+							szBestButton = self.getLeaderButton(iBestPlayer)
+						self.setLeaderCell(screen, szTable, 4, iRow, szBestName, szBestButton, iBestPlayer, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, iBestBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+					bEntriesFound = True
+
+				iBestProjectTeam = vData["bestProjectTeam"]
+
+# BUG Additions Start
+				if AdvisorOpt.isVictories():
+					bApolloShown = False
+					for part in vData["projects"]:
+						i = part["project"]
+						# <!-- custom: The Apollo Program rows hover and open its Sevopedia page too; it is the part's anyone-built prerequisite, which the row's text names (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						iApollo = gc.getProjectInfo(i).getAnyoneProjectPrereq()
+						if not vData["apolloBuilt"]:
+							iRow = screen.appendTableRow(szTable)
+							SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szTextProjectApolloProgram, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iApollo, 1, CvUtil.FONT_LEFT_JUSTIFY)
+							SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+							SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, szTextVictoryScreenNotBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+							bEntriesFound = True
+							break
+						else:
+							if not bApolloShown:
+								bApolloShown = True
+								iRow = screen.appendTableRow(szTable)
+								SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szTextProjectApolloProgram, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iApollo, 1, CvUtil.FONT_LEFT_JUSTIFY)
+
+								if vData["ourApollo"]:
+									SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILT", (activePlayer.getTeam().getName(), )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+								else:
+									SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+									SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, szTextVictoryScreenNotBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+								if (iBestProjectTeam != -1):
+									SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILT", (gc.getTeam(iBestProjectTeam).getName(), )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+							iRow = screen.appendTableRow(szTable)
+
+							if (part["minimum"] == part["needed"]):
+								szNumber = unicode(part["needed"])
+							else:
+								szNumber = unicode(part["minimum"]) + u"-" + unicode(part["needed"])
+
+							# <!-- custom: add project icon to space ship part (claude opus 4.5) -->
+							szProjectButton = gc.getProjectInfo(i).getButton()
+							sSSPart = localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getProjectInfo(i).getTextKey()))
+							# <!-- custom: Spaceship part rows now hover and open the part's Sevopedia page. (Claude code Opus 5.5) -->
+							SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, sSSPart, szProjectButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, i, 1, CvUtil.FONT_LEFT_JUSTIFY)
+
+							if vData["ourApollo"]:
+
+								bHasTech = part["hasTech"]
+								sSSPlayer = activePlayer.getTeam().getName() + ":"
+								sSSCount = "%i [+%i]" % (part["ours"], part["making"])
+
+								iHasTechColor = -1
+								iSSColor = 0
+								if part["ours"] == part["needed"]:
+									sSSCount = "%i" % (part["ours"])
+									iSSColor = SASVisuals.Color.GREEN
+								elif part["ours"] >= part["minimum"]:
+									iSSColor = SASVisuals.Color.YELLOW
+
+								if iSSColor > 0:
+									sSSPlayer = localText.changeTextColor(sSSPlayer, iSSColor)
+									sSSCount = localText.changeTextColor(sSSCount, iSSColor)
+
+								SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, sSSPlayer, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+								if bHasTech:
+									SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, sSSCount, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+								#check if spaceship
+								if (part["spaceship"]):
+									bSpaceshipFound = True
+
+							# add AI space ship info
+							if (iBestProjectTeam != -1):
+								sSSPlayer = gc.getTeam(iBestProjectTeam).getName() + ":"
+								sSSCount = "%i" % (part["best"])
+
+								bHasTech = part["bestHasTech"]
+
+								iHasTechColor = -1
+								iSSColor = 0
+								if part["best"] == part["needed"]:
+									iSSColor = SASVisuals.Color.GREEN
+								elif part["best"] >= part["minimum"]:
+									iSSColor = SASVisuals.Color.YELLOW
+								elif bHasTech:
+									iSSColor = SASVisuals.Color.PLAYER_ORANGE
+
+								if iSSColor > 0:
+									sSSPlayer = localText.changeTextColor(sSSPlayer, iSSColor)
+									sSSCount = localText.changeTextColor(sSSCount, iSSColor)
+
+								SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, sSSPlayer, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+								SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, sSSCount, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+							bEntriesFound = True
+
+				else: # vanilla BtS SShip display
+					for part in vData["projects"]:
+						i = part["project"]
 						iRow = screen.appendTableRow(szTable)
-						szNumber = unicode(gc.getBuildingClassInfo(i).getVictoryThreshold(iLoopVC))
-						# <!-- custom: The required building's row now hovers and opens its Sevopedia page. (Claude code Opus 5.5) -->
-						SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getBuildingClassInfo(i).getTextKey())), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, gc.getBuildingClassInfo(i).getDefaultBuildingIndex(), -1, CvUtil.FONT_LEFT_JUSTIFY)
-						SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-						SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, activePlayer.getTeam().getBuildingClassCount(i), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+						if (part["minimum"] == part["needed"]):
+							szNumber = unicode(part["needed"])
+						else:
+							szNumber = unicode(part["minimum"]) + u"-" + unicode(part["needed"])
 
-						if (iBestBuildingTeam != -1):
+						# <!-- custom: add project icon to space ship part (claude opus 4.5) -->
+						szProjectButton = gc.getProjectInfo(i).getButton()
+						szProjectText = localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getProjectInfo(i).getTextKey()))
+						SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szProjectText, szProjectButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, i, 1, CvUtil.FONT_LEFT_JUSTIFY)
+						# <!-- custom: add leader icon to active player (claude opus 4.5) -->
+						szActivePlayerName = activePlayer.getName() + ":"
+
+						self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerName, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, str(part["ours"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+						#check if spaceship
+						if (part["spaceship"]):
+							bSpaceshipFound = True
+
+						if (iBestProjectTeam != -1):
 							# <!-- custom: add leader icon (claude opus 4.5) -->
-							iBestPlayer = self.getPlayerOnTeam(iBestBuildingTeam)
-							szBestName = gc.getTeam(iBestBuildingTeam).getName() + ":"
+							iBestPlayer = self.getPlayerOnTeam(iBestProjectTeam)
+							szBestName = gc.getTeam(iBestProjectTeam).getName() + ":"
 							szBestButton = ""
 							if iBestPlayer >= 0:
 								szBestName = gc.getPlayer(iBestPlayer).getName() + ":"
 								szBestButton = self.getLeaderButton(iBestPlayer)
 							self.setLeaderCell(screen, szTable, 4, iRow, szBestName, szBestButton, iBestPlayer, CvUtil.FONT_LEFT_JUSTIFY)
-							SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, gc.getTeam(iBestBuildingTeam).getBuildingClassCount(i), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+							SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, unicode(part["best"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 						bEntriesFound = True
-
-				iBestProjectTeam = -1
-				bestProject = -1
-				for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-					if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-						if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode()) and self.isApolloBuiltbyTeam(gc.getTeam(iLoopTeam))):
-							teamProject = 0
-							for i in range(gc.getNumProjectInfos()):
-								if (gc.getProjectInfo(i).getVictoryThreshold(iLoopVC) > 0):
-									teamProject += gc.getTeam(iLoopTeam).getProjectCount(i)
-							if (teamProject > bestProject):
-								bestProject = teamProject
-								iBestProjectTeam = iLoopTeam
-
-# BUG Additions Start
-				if AdvisorOpt.isVictories():
-					bApolloShown = False
-					for i in range(gc.getNumProjectInfos()):
-						if (gc.getProjectInfo(i).getVictoryThreshold(iLoopVC) > 0):
-							# <!-- custom: The Apollo Program rows hover and open its Sevopedia page too; it is the part's anyone-built prerequisite, which the row's text names (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-							iApollo = gc.getProjectInfo(i).getAnyoneProjectPrereq()
-							if not self.isApolloBuilt():
-								iRow = screen.appendTableRow(szTable)
-								SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szTextProjectApolloProgram, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iApollo, 1, CvUtil.FONT_LEFT_JUSTIFY)
-								SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-								SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, szTextVictoryScreenNotBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-								bEntriesFound = True
-								break
-							else:
-								if not bApolloShown:
-									bApolloShown = True
-									iRow = screen.appendTableRow(szTable)
-									SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szTextProjectApolloProgram, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iApollo, 1, CvUtil.FONT_LEFT_JUSTIFY)
-
-									if self.isApolloBuiltbyTeam(activePlayer.getTeam()):
-										SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILT", (activePlayer.getTeam().getName(), )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-									else:
-										SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-										SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, szTextVictoryScreenNotBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-									if (iBestProjectTeam != -1):
-										SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILT", (gc.getTeam(iBestProjectTeam).getName(), )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-								iRow = screen.appendTableRow(szTable)
-								iReqTech = gc.getProjectInfo(i).getTechPrereq()
-
-								if (gc.getProjectInfo(i).getVictoryMinThreshold(iLoopVC) == gc.getProjectInfo(i).getVictoryThreshold(iLoopVC)):
-									szNumber = unicode(gc.getProjectInfo(i).getVictoryThreshold(iLoopVC))
-								else:
-									szNumber = unicode(gc.getProjectInfo(i).getVictoryMinThreshold(iLoopVC)) + u"-" + unicode(gc.getProjectInfo(i).getVictoryThreshold(iLoopVC))
-
-								# <!-- custom: add project icon to space ship part (claude opus 4.5) -->
-								szProjectButton = gc.getProjectInfo(i).getButton()
-								sSSPart = localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getProjectInfo(i).getTextKey()))
-								# <!-- custom: Spaceship part rows now hover and open the part's Sevopedia page. (Claude code Opus 5.5) -->
-								SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, sSSPart, szProjectButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, i, 1, CvUtil.FONT_LEFT_JUSTIFY)
-
-								if self.isApolloBuiltbyTeam(activePlayer.getTeam()):
-
-									bHasTech = gc.getTeam(iActiveTeam).isHasTech(iReqTech)
-									sSSPlayer = activePlayer.getTeam().getName() + ":"
-									sSSCount = "%i [+%i]" % (activePlayer.getTeam().getProjectCount(i), activePlayer.getTeam().getProjectMaking(i))
-
-									iHasTechColor = -1
-									iSSColor = 0
-									if activePlayer.getTeam().getProjectCount(i) == gc.getProjectInfo(i).getVictoryThreshold(iLoopVC):
-										sSSCount = "%i" % (activePlayer.getTeam().getProjectCount(i))
-										iSSColor = SASVisuals.Color.GREEN
-									elif activePlayer.getTeam().getProjectCount(i) >= gc.getProjectInfo(i).getVictoryMinThreshold(iLoopVC):
-										iSSColor = SASVisuals.Color.YELLOW
-
-									if iSSColor > 0:
-										sSSPlayer = localText.changeTextColor(sSSPlayer, iSSColor)
-										sSSCount = localText.changeTextColor(sSSCount, iSSColor)
-
-									SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, sSSPlayer, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-									if bHasTech:
-										SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, sSSCount, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-									#check if spaceship
-									if (gc.getProjectInfo(i).isSpaceship()):
-										bSpaceshipFound = True
-
-								# add AI space ship info
-								if (iBestProjectTeam != -1):
-									pTeam = gc.getTeam(iBestProjectTeam)
-									sSSPlayer = gc.getTeam(iBestProjectTeam).getName() + ":"
-									sSSCount = "%i" % (pTeam.getProjectCount(i))
-
-									Techs = TechUtil.getVisibleKnownTechs(pTeam.getLeaderID(), self.iActivePlayer)
-									bHasTech = iReqTech in Techs
-
-									iHasTechColor = -1
-									iSSColor = 0
-									if pTeam.getProjectCount(i) == gc.getProjectInfo(i).getVictoryThreshold(iLoopVC):
-										iSSColor = SASVisuals.Color.GREEN
-									elif pTeam.getProjectCount(i) >= gc.getProjectInfo(i).getVictoryMinThreshold(iLoopVC):
-										iSSColor = SASVisuals.Color.YELLOW
-									elif bHasTech:
-										iSSColor = SASVisuals.Color.PLAYER_ORANGE
-
-									if iSSColor > 0:
-										sSSPlayer = localText.changeTextColor(sSSPlayer, iSSColor)
-										sSSCount = localText.changeTextColor(sSSCount, iSSColor)
-
-									SASTextScale.setTableTextLabel(screen, szTable, 4, iRow, sSSPlayer, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-									SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, sSSCount, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-								bEntriesFound = True
-
-				else: # vanilla BtS SShip display
-					for i in range(gc.getNumProjectInfos()):
-						if (gc.getProjectInfo(i).getVictoryThreshold(iLoopVC) > 0):
-							iRow = screen.appendTableRow(szTable)
-							if (gc.getProjectInfo(i).getVictoryMinThreshold(iLoopVC) == gc.getProjectInfo(i).getVictoryThreshold(iLoopVC)):
-								szNumber = unicode(gc.getProjectInfo(i).getVictoryThreshold(iLoopVC))
-							else:
-								szNumber = unicode(gc.getProjectInfo(i).getVictoryMinThreshold(iLoopVC)) + u"-" + unicode(gc.getProjectInfo(i).getVictoryThreshold(iLoopVC))
-
-							# <!-- custom: add project icon to space ship part (claude opus 4.5) -->
-							szProjectButton = gc.getProjectInfo(i).getButton()
-							szProjectText = localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getProjectInfo(i).getTextKey()))
-							SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, szProjectText, szProjectButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, i, 1, CvUtil.FONT_LEFT_JUSTIFY)
-							# <!-- custom: add leader icon to active player (claude opus 4.5) -->
-							szActivePlayerName = activePlayer.getName() + ":"
-
-							self.setLeaderCell(screen, szTable, 2, iRow, szActivePlayerName, szActivePlayerButton, self.iActivePlayer, CvUtil.FONT_LEFT_JUSTIFY)
-							SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, str(activePlayer.getTeam().getProjectCount(i)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-							#check if spaceship
-							if (gc.getProjectInfo(i).isSpaceship()):
-								bSpaceshipFound = True
-
-							if (iBestProjectTeam != -1):
-								# <!-- custom: add leader icon (claude opus 4.5) -->
-								iBestPlayer = self.getPlayerOnTeam(iBestProjectTeam)
-								szBestName = gc.getTeam(iBestProjectTeam).getName() + ":"
-								szBestButton = ""
-								if iBestPlayer >= 0:
-									szBestName = gc.getPlayer(iBestPlayer).getName() + ":"
-									szBestButton = self.getLeaderButton(iBestPlayer)
-								self.setLeaderCell(screen, szTable, 4, iRow, szBestName, szBestButton, iBestPlayer, CvUtil.FONT_LEFT_JUSTIFY)
-								SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, unicode(gc.getTeam(iBestProjectTeam).getProjectCount(i)), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-							bEntriesFound = True
 # BUG Additions End
 
 				#add spaceship button
@@ -2197,7 +2323,7 @@ class CvVictoryScreen:
 					screen.setButtonGFC("SpaceShipButton" + str(iLoopVC), SASTextScale.labelText(szTextGlobelayerStrategyView), "", 0, 0, 15, 10, WidgetTypes.WIDGET_GENERAL, self.SPACESHIP_SCREEN_BUTTON, -1, ButtonStyles.BUTTON_STYLE_STANDARD )
 					screen.attachControlToTableCell("SpaceShipButton" + str(iLoopVC), szTable, iVictoryTitleRow, 1)
 
-					victoryDelay = gc.getTeam(iActiveTeam).getVictoryCountdown(iLoopVC)
+					victoryDelay = vData["victoryCountdown"]
 					if((victoryDelay > 0) and (gc.getGame().getGameState() != GameStateTypes.GAMESTATE_EXTENDED)):
 						victoryDate = CyGameTextMgr().getTimeStr(gc.getGame().getGameTurn() + victoryDelay, False)
 						SASTextScale.setTableTextLabel(screen, szTable, 2, iVictoryTitleRow, szTextSpaceShipScreenArrival + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
@@ -2242,39 +2368,12 @@ class CvVictoryScreen:
 						bEntriesFound = True
 
 				if (victory.getCityCulture() != CultureLevelTypes.NO_CULTURELEVEL and victory.getNumCultureCities() > 0):
-					ourBestCities = self.getListCultureCities(iActiveTeam, victory)
-
-					# K-Mod - changed to loop through teams rather than players, to match actual victory conditions.
-					iBestCultureTeam = -1
-					bestCityCulture = 0
-					maxCityCulture = GameUtil.getCultureThreshold(victory.getCityCulture()) # BUG
-
-					for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
-						if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
-							if (iLoopTeam != iActiveTeam and (activePlayer.getTeam().isHasMet(iLoopTeam) or gc.getGame().isDebugMode())):
-								theirBestCities = self.getListCultureCities(iLoopTeam, victory)
-
-								iTotalCulture = 0
-								for loopCity in theirBestCities:
-									if loopCity[0] >= maxCityCulture:
-										iTotalCulture += maxCityCulture
-									else:
-										iTotalCulture += loopCity[0]
-
-								# Note: we could give more weight to the lower cities if we wanted a more accurate gauge of how close to victory the team is.
-								if (iTotalCulture >= bestCityCulture):
-									bestCityCulture = iTotalCulture
-									iBestCultureTeam = iLoopTeam
-
-					if (iBestCultureTeam != -1):
-						theirBestCities = self.getListCultureCities(iBestCultureTeam, victory)
-					else:
-						theirBestCities = []
+					ourBestCities = vData["ourBestCities"]
+					theirBestCities = vData["theirBestCities"]
 
 					iRow = screen.appendTableRow(szTable)
 					# <advc.126>
-					eVictoryLevel = victory.getCityCulture()
-					iCultureThresh = gc.getGame().getCultureThreshold(eVictoryLevel)
+					iCultureThresh = vData["cultureThreshold"]
 					# <!-- custom: add culture icon before text and use thousand separator (claude opus 4.5) -->
 					# <!-- custom: The TXT_KEY_VICTORY_SCREEN_CITY_CULTURE's output is hard to handle with numbers sometimes coming or a culture char or whatnot not at the position we want, in the victory screen's Legendary cities header as part of prettifying it.
 					# It seems easier to create one if i didn't do a mistake thinking so (check if accurate as i don't know too much about these).
@@ -2338,7 +2437,8 @@ class CvVictoryScreen:
 
 #	def getListCultureCities(self, iPlayer):
 # rewritten for K-Mod
-	def getListCultureCities(self, iTeam, victory):
+	# <!-- custom: iViewerTeam is the team whose seen cities count, which was always the game's active team (advc.001d's isRevealed); collectVictoryRows passes the viewed player's team, so SASPilot asking for another player does not list the cities our own team has seen; bRevealAll is isRevealed's bDebug, which was True, so Debug Mode revealed them all. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getListCultureCities(self, iTeam, victory, iViewerTeam, bRevealAll):
 		maxCityCulture = GameUtil.getCultureThreshold(victory.getCityCulture())
 
 		if iTeam < 0:
@@ -2354,7 +2454,7 @@ class CvVictoryScreen:
 			# otherwise, loop through their cities
 			(loopCity, iter) = loopPlayer.firstCity(false)
 			while(loopCity): # advc.001d: isRevealed clause added
-				if (not loopCity.isNone() and loopCity.getTeam() == iTeam and loopCity.isRevealed(gc.getGame().getActiveTeam(), True)):
+				if (not loopCity.isNone() and loopCity.getTeam() == iTeam and loopCity.isRevealed(iViewerTeam, bRevealAll)):
 					iRate = loopCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
 					if iRate == 0:
 						iTurns = -1
@@ -2474,9 +2574,8 @@ class CvVictoryScreen:
 					return False
 		return True
 
-	def isApolloBuilt(self):
-		activePlayer = gc.getPlayer(self.iActivePlayer)
-		iActiveTeam = activePlayer.getTeam()
+	# <!-- custom: Takes the viewing team, which was the screen's player's, and bRevealAll in place of its Debug Mode test; collectVictoryRows passes both. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def isApolloBuilt(self, iActiveTeam, bRevealAll):
 
 		# check if anyone has built the apollo project (PROJECT_APOLLO_PROGRAM)
 		for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
@@ -2484,7 +2583,7 @@ class CvVictoryScreen:
 			if (pLoopTeam.isAlive() and not pLoopTeam.isMinorCiv() and not pLoopTeam.isBarbarian()):
 				if iLoopTeam == iActiveTeam:
 					bContact = True
-				elif (gc.getTeam(iActiveTeam).isHasMet(iLoopTeam) or gc.getGame().isDebugMode()):
+				elif (gc.getTeam(iActiveTeam).isHasMet(iLoopTeam) or bRevealAll):
 					bContact = True
 				else:
 					bContact = False

@@ -1951,11 +1951,11 @@ class CvForeignAdvisor:
 		# advc.073: Renamed from SURPLUS_CIRCLE_Y
 		self.SURPLUS_CIRCLE_Y_START = self.SURPLUS_TABLE_Y + 5
 
-	def drawResourceDeals(self, bInitial):
-		screen = self.getScreen()
-
-		activePlayer = gc.getPlayer(self.iActiveLeader)
-		self.initTradeTable()
+	# <!-- custom: The Bonuses tab's figures, computed apart from its drawing so SASPilot's 'bonustrade' returns the tab's own lists rather than a second copy of its tests (the user's collector rule, 2026-11-28).
+	# Before (2026-11-29) 'bonustrade' had its own copy, which left out the tab's rule for a human partner: a human never denies, so the tab files what we already have and do not need for a corporation under "no need" (JOKING), and what the human has only one of or needs for a corporation under "won't export" (NO_GAIN), while the copy listed both as exports.
+	# Returns our resources (surplus with their count, then the ones we have only one of, advc.073) and one row per leader met, in the tab's order. (Claude code Opus 5.5) -->
+	def collectResourceDealRows(self, iActiveLeader):
+		activePlayer = gc.getPlayer(iActiveLeader)
 
 		# Find all the surplus resources
 		tradeData = TradeData()
@@ -1968,7 +1968,7 @@ class CvForeignAdvisor:
 			tradeData.iData = iLoopBonus
 			for iLoopPlayer in range(gc.getMAX_PLAYERS()):
 				currentPlayer = gc.getPlayer(iLoopPlayer)
-				if not currentPlayer.isAlive() or currentPlayer.isBarbarian() or currentPlayer.isMinorCiv() or not gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam()) or iLoopPlayer == self.iActiveLeader or not activePlayer.canTradeItem(iLoopPlayer, tradeData, False):
+				if not currentPlayer.isAlive() or currentPlayer.isBarbarian() or currentPlayer.isMinorCiv() or not gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam()) or iLoopPlayer == iActiveLeader or not activePlayer.canTradeItem(iLoopPlayer, tradeData, False):
 					continue # advc
 				if activePlayer.getNumTradeableBonuses(iLoopBonus) > 1:
 					listSurplus.append(iLoopBonus)
@@ -1978,6 +1978,96 @@ class CvForeignAdvisor:
 			if not bSurplus and activePlayer.getNumTradeableBonuses(iLoopBonus) > 0:
 				listNonSurplus.append(iLoopBonus)
 			# </advc.073>
+
+		rows = []
+		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+			currentPlayer = gc.getPlayer(iLoopPlayer)
+			if ( currentPlayer.isAlive() and not currentPlayer.isBarbarian() and not currentPlayer.isMinorCiv() and gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam()) and iLoopPlayer != iActiveLeader ):
+				# advc.036:
+				bWillTalk = currentPlayer.AI_isWillingToTalk(iActiveLeader)
+				row = {"player": iLoopPlayer, "connected": activePlayer.canTradeNetworkWith(iLoopPlayer), "willTalk": bWillTalk, "maxGoldPerTurn": None, "willExport": [], "wontExport": [], "noNeed": [], "activeImport": [], "activeExport": [], "goldPerTurn": 0}
+				if (gc.getTeam(activePlayer.getTeam()).isGoldTrading() or gc.getTeam(currentPlayer.getTeam()).isGoldTrading()) and bWillTalk:
+					row["maxGoldPerTurn"] = currentPlayer.AI_maxGoldPerTurnTrade(iActiveLeader)
+
+				# bonuses
+				importFromPlayer = [] # advc.036
+				for iLoopBonus in range(gc.getNumBonusInfos()):
+					tradeData.iData = iLoopBonus
+					if (activePlayer.canTradeItem(iLoopPlayer, tradeData, False)):
+						if (activePlayer.canTradeItem(iLoopPlayer, tradeData, (not currentPlayer.isHuman()))): # surplus
+							importFromPlayer.append(iLoopBonus) # advc.036
+					if (currentPlayer.canTradeItem(iActiveLeader, tradeData, False)):
+						# <advc.073> Replacing the above: separate column now for must-be-joking resources
+						iDenial = currentPlayer.getTradeDenial(iActiveLeader, tradeData)
+						# Human isn't going to deny, but I still want to populate the noNeedCol and wontExportCol.
+						if iDenial == DenialTypes.NO_DENIAL and currentPlayer.isHuman():
+							if activePlayer.getNumAvailableBonuses(iLoopBonus) > 0 and activePlayer.AI_corporationBonusVal(iLoopBonus) <= 0:
+								iDenial = DenialTypes.DENIAL_JOKING
+							elif currentPlayer.getNumAvailableBonuses(iLoopBonus) < 2 or currentPlayer.AI_corporationBonusVal(iLoopBonus) > 0:
+								iDenial = DenialTypes.DENIAL_NO_GAIN
+						if iDenial != DenialTypes.DENIAL_JOKING:
+							if iDenial == DenialTypes.NO_DENIAL and bWillTalk:
+								row["willExport"].append(iLoopBonus)
+							else: # won't trade
+								row["wontExport"].append(iLoopBonus)
+						else: # New column for resources that the active player doesn't need
+							row["noNeed"].append(iLoopBonus)
+						# </advc.073>
+				# <advc.036> Sorting both listSurplus and importSurplusFromPlayer by the number of copies owned by the active player would be even better, but would take me too long to write in Python.
+				importSurplusFromPlayer = []
+				rest = []
+				for iBonus in importFromPlayer:
+					if iBonus in listSurplus:
+						importSurplusFromPlayer.append(iBonus)
+					else:
+						rest.append(iBonus)
+				row["willImport"] = importSurplusFromPlayer + rest
+				# </advc.036>
+				# <!-- custom: (resource, deal) for each resource in our running deals with them, and the net gold per turn they pay us. (Claude code Opus 5.5) -->
+				for iLoopDeal in range(gc.getGame().getIndexAfterLastDeal()):
+					deal = gc.getGame().getDeal(iLoopDeal)
+					# BUG - Kill Deal - start
+					if not deal.isNone():
+						if ( deal.getFirstPlayer() == iLoopPlayer and deal.getSecondPlayer() == iActiveLeader):
+							for iLoopTradeItem in range(deal.getLengthFirstTrades()):
+								tradeData2 = deal.getFirstTrade(iLoopTradeItem)
+								if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
+									row["goldPerTurn"] += tradeData2.iData
+								if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
+									row["activeImport"].append((tradeData2.iData, iLoopDeal))
+							for iLoopTradeItem in range(deal.getLengthSecondTrades()):
+								tradeData2 = deal.getSecondTrade(iLoopTradeItem)
+								if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
+									row["goldPerTurn"] -= tradeData2.iData
+								if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
+									row["activeExport"].append((tradeData2.iData, iLoopDeal))
+
+						if ( deal.getSecondPlayer() == iLoopPlayer and deal.getFirstPlayer() == iActiveLeader ):
+							for iLoopTradeItem in range(deal.getLengthFirstTrades()):
+								tradeData2 = deal.getFirstTrade(iLoopTradeItem)
+								if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
+									row["goldPerTurn"] -= tradeData2.iData
+								if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
+									row["activeExport"].append((tradeData2.iData, iLoopDeal))
+							for iLoopTradeItem in range(deal.getLengthSecondTrades()):
+								tradeData2 = deal.getSecondTrade(iLoopTradeItem)
+								if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
+									row["goldPerTurn"] += tradeData2.iData
+								if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
+									row["activeImport"].append((tradeData2.iData, iLoopDeal))
+					# BUG - Kill Deal - end
+				rows.append(row)
+		return {"surplus": [(iBonus, activePlayer.getNumTradeableBonuses(iBonus)) for iBonus in listSurplus], "nonSurplus": listNonSurplus, "rows": rows}
+
+	def drawResourceDeals(self, bInitial):
+		screen = self.getScreen()
+
+		self.initTradeTable()
+
+		# <!-- custom: The figures come from collectResourceDealRows, which SASPilot's 'bonustrade' reads too; the drawing below is unchanged. (Claude code Opus 5.5) -->
+		data = self.collectResourceDealRows(self.iActiveLeader)
+		listSurplus = [entry[0] for entry in data["surplus"]]
+		listNonSurplus = data["nonSurplus"] # advc.073
 		self.calculateSurplusPanelLayout()
 
 		# Assemble the surplus panel
@@ -2013,7 +2103,7 @@ class CvForeignAdvisor:
 			screen.appendMultiListButton( self.availableMultiList, gc.getBonusInfo(listSurplus[iIndex]).getButton(), 0, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, listSurplus[iIndex], self.iActiveLeader, False )
 			screen.setTableColumnHeader( self.availableTable, iIndex, u"", self.RESOURCE_ICON_SIZE )
 
-			amount = activePlayer.getNumTradeableBonuses(listSurplus[iIndex])
+			amount = data["surplus"][iIndex][1]
 			if (self.RES_SHOW_EXTRA_AMOUNT):
 				amount = amount - 1
 
@@ -2048,116 +2138,45 @@ class CvForeignAdvisor:
 
 		# find all players that need to be listed
 		self.resIconGrid.clearData()
-		tradeData = TradeData()
-		tradeData.ItemType = TradeableItems.TRADE_RESOURCES
 		currentRow = 0
 
-		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+		for row in data["rows"]:
+			iLoopPlayer = row["player"]
 			currentPlayer = gc.getPlayer(iLoopPlayer)
-			if ( currentPlayer.isAlive() and not currentPlayer.isBarbarian() and not currentPlayer.isMinorCiv() and gc.getTeam(currentPlayer.getTeam()).isHasMet(activePlayer.getTeam()) and iLoopPlayer != self.iActiveLeader ):
-				message = ""
-				if ( not activePlayer.canTradeNetworkWith(iLoopPlayer) ):
-					# <!-- custom: unlike base AdvCiv, keep showing GPT here even when not connected to trade network (still gated on isGoldTrading / Currency tech), to avoid opening Diplomacy each turn just to see it.
-					# Side effect: the pre-existing "Not Connected" overlay then collides with the GPT number, so prepend tabs to push it past the GPT column. See KI#132. (claude code opus 4.7) -->
-					message = "\t\t" + self.TEXT_NOT_CONNECTED
+			message = ""
+			if ( not row["connected"] ):
+				# <!-- custom: unlike base AdvCiv, keep showing GPT here even when not connected to trade network (still gated on isGoldTrading / Currency tech), to avoid opening Diplomacy each turn just to see it.
+				# Side effect: the pre-existing "Not Connected" overlay then collides with the GPT number, so prepend tabs to push it past the GPT column. See KI#132. (claude code opus 4.7) -->
+				message = "\t\t" + self.TEXT_NOT_CONNECTED
 
-				self.resIconGrid.appendRow(labelText(currentPlayer.getName()), labelText(message))
-				self.resIconGrid.addIcon( currentRow, self.leaderCol, gc.getLeaderHeadInfo(currentPlayer.getLeaderType()).getButton(), 64, WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader )
+			self.resIconGrid.appendRow(labelText(currentPlayer.getName()), labelText(message))
+			self.resIconGrid.addIcon( currentRow, self.leaderCol, gc.getLeaderHeadInfo(currentPlayer.getLeaderType()).getButton(), 64, WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader )
 
-				# gold
-				# advc.036:
-				bWillTalk = currentPlayer.AI_isWillingToTalk(self.iActiveLeader)
-				if (gc.getTeam(activePlayer.getTeam()).isGoldTrading() or gc.getTeam(currentPlayer.getTeam()).isGoldTrading()) and bWillTalk:
-					# <!-- custom: looks like gc.getPlayer(iLoopPlayer) could be optimized with the cached currentPlayer variable so did as such -->
-					sAmount = str(currentPlayer.AI_maxGoldPerTurnTrade(self.iActiveLeader))
-					self.resIconGrid.setText(currentRow, self.canPayCol, labelText(sAmount))
+			# gold
+			if row["maxGoldPerTurn"] is not None:
+				self.resIconGrid.setText(currentRow, self.canPayCol, labelText(str(row["maxGoldPerTurn"])))
 
-				# bonuses
-				importFromPlayer = [] # advc.036
-				for iLoopBonus in range(gc.getNumBonusInfos()):
-					tradeData.iData = iLoopBonus
-					if (activePlayer.canTradeItem(iLoopPlayer, tradeData, False)):
-						if (activePlayer.canTradeItem(iLoopPlayer, tradeData, (not currentPlayer.isHuman()))): # surplus
-							importFromPlayer.append(iLoopBonus) # advc.036
-						else: # used
-							# advc.073: Use the BONUS_TRADE widget from BULL so that the DLL can tell that tile yields shouldn't be shown
-							#self.resIconGrid.addIcon( currentRow, self.usedCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer )
-							pass # Or rather: Disable this column
-					if (currentPlayer.canTradeItem(self.iActiveLeader, tradeData, False)):
-						#if (currentPlayer.canTradeItem(self.iActiveLeader, tradeData, (not currentPlayer.isHuman()))): # will trade
-						# <advc.073> Replacing the above: separate column now for must-be-joking resources
-						iDenial = currentPlayer.getTradeDenial(self.iActiveLeader, tradeData)
-						# Human isn't going to deny, but I still want to populate the noNeedCol and wontExportCol.
-						if iDenial == DenialTypes.NO_DENIAL and currentPlayer.isHuman():
-							if activePlayer.getNumAvailableBonuses(iLoopBonus) > 0 and activePlayer.AI_corporationBonusVal(iLoopBonus) <= 0:
-								iDenial = DenialTypes.DENIAL_JOKING
-							elif currentPlayer.getNumAvailableBonuses(iLoopBonus) < 2 or currentPlayer.AI_corporationBonusVal(iLoopBonus) > 0:
-								iDenial = DenialTypes.DENIAL_NO_GAIN
-						if iDenial != DenialTypes.DENIAL_JOKING:
-							if iDenial == DenialTypes.NO_DENIAL and bWillTalk:
-								# Use the BONUS_TRADE widget from BULL everywhere (also needed for advc.036). Was willTradeCol.
-								self.resIconGrid.addIcon( currentRow, self.willExportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer )
-							else: # won't trade
-								# advc.073: Changed so that WIDGET_PEDIA_JUMP_TO_BONUS_TRADE works w/o BugDll. And was wontTradeCol.
-								self.resIconGrid.addIcon( currentRow, self.wontExportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer )
-						else: # New column for resources that the active player doesn't need
-							self.resIconGrid.addIcon(currentRow, self.noNeedCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer)
-						# </advc.073>
-				# <advc.036> Sorting both listSurplus and importSurplusFromPlayer by the number of copies owned by the active player would be even better, but would take me too long to write in Python.
-				importSurplusFromPlayer = []
-				rest = []
-				for iBonus in importFromPlayer:
-					if iBonus in listSurplus:
-						importSurplusFromPlayer.append(iBonus)
-					else:
-						rest.append(iBonus)
-				importSorted = importSurplusFromPlayer + rest
-				for iLoopBonus in importSorted:
-					# Cut and pasted from the "bonuses" loop above, but using the BONUS_TRADE widget from BULL.
-					# advc.073: Was surplusCol; and add 1000 to iLoopBonus in order to signal that we're in the import column (hack).
-					self.resIconGrid.addIcon( currentRow, self.willImportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus+1000, iLoopPlayer )
-				# </advc.036>
-				if (self.RES_SHOW_ACTIVE_TRADE):
-					amount = 0
-					for iLoopDeal in range(gc.getGame().getIndexAfterLastDeal()):
-						deal = gc.getGame().getDeal(iLoopDeal)
-						# BUG - Kill Deal - start
-						if not deal.isNone():
-							if ( deal.getFirstPlayer() == iLoopPlayer and deal.getSecondPlayer() == self.iActiveLeader):
-								for iLoopTradeItem in range(deal.getLengthFirstTrades()):
-									tradeData2 = deal.getFirstTrade(iLoopTradeItem)
-									if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
-										amount += tradeData2.iData
-									if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
-										# advc.073: DEAL_KILL widget enabled; advc.085: iData2 set to -1
-										self.resIconGrid.addIcon( currentRow, self.activeImportCol, gc.getBonusInfo(tradeData2.iData).getButton(), 64, WidgetTypes.WIDGET_DEAL_KILL, iLoopDeal, -1)
-								for iLoopTradeItem in range(deal.getLengthSecondTrades()):
-									tradeData2 = deal.getSecondTrade(iLoopTradeItem)
-									if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
-										amount -= tradeData2.iData
-									if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
-										# advc.073: DEAL_KILL widget enabled; advc.085: iData2 set to -1
-										self.resIconGrid.addIcon( currentRow, self.activeExportCol, gc.getBonusInfo(tradeData2.iData).getButton(), 64, WidgetTypes.WIDGET_DEAL_KILL, iLoopDeal, -1)
-
-							if ( deal.getSecondPlayer() == iLoopPlayer and deal.getFirstPlayer() == self.iActiveLeader ):
-								for iLoopTradeItem in range(deal.getLengthFirstTrades()):
-									tradeData2 = deal.getFirstTrade(iLoopTradeItem)
-									if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
-										amount -= tradeData2.iData
-									if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
-										# advc.073: DEAL_KILL widget enabled; advc.085: iData2 set to -1
-										self.resIconGrid.addIcon( currentRow, self.activeExportCol, gc.getBonusInfo(tradeData2.iData).getButton(), 64, WidgetTypes.WIDGET_DEAL_KILL, iLoopDeal, -1)
-								for iLoopTradeItem in range(deal.getLengthSecondTrades()):
-									tradeData2 = deal.getSecondTrade(iLoopTradeItem)
-									if (tradeData2.ItemType == TradeableItems.TRADE_GOLD_PER_TURN):
-										amount += tradeData2.iData
-									if (tradeData2.ItemType == TradeableItems.TRADE_RESOURCES):
-										# advc.073: DEAL_KILL widget enabled; advc.085: iData2 set to -1
-										self.resIconGrid.addIcon( currentRow, self.activeImportCol, gc.getBonusInfo(tradeData2.iData).getButton(), 64, WidgetTypes.WIDGET_DEAL_KILL, iLoopDeal, -1)
-						# BUG - Kill Deal - end
-					if (amount != 0):
-						self.resIconGrid.setText(currentRow, self.payingCol, labelText(str(amount)))
-				currentRow += 1
+			# bonuses
+			# <!-- custom: The columns from the collector's lists, each keeping its order.
+			# advc.073: the BONUS_TRADE widget from BULL everywhere (also needed for advc.036); the "used" column stays disabled. (Claude code Opus 5.5) -->
+			for iLoopBonus in row["willExport"]:
+				self.resIconGrid.addIcon( currentRow, self.willExportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer )
+			for iLoopBonus in row["wontExport"]:
+				self.resIconGrid.addIcon( currentRow, self.wontExportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer )
+			for iLoopBonus in row["noNeed"]:
+				self.resIconGrid.addIcon(currentRow, self.noNeedCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus, iLoopPlayer)
+			for iLoopBonus in row["willImport"]:
+				# advc.073: Was surplusCol; and add 1000 to iLoopBonus in order to signal that we're in the import column (hack).
+				self.resIconGrid.addIcon( currentRow, self.willImportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS_TRADE, iLoopBonus+1000, iLoopPlayer )
+			if (self.RES_SHOW_ACTIVE_TRADE):
+				# advc.073: DEAL_KILL widget enabled; advc.085: iData2 set to -1
+				for (iLoopBonus, iLoopDeal) in row["activeImport"]:
+					self.resIconGrid.addIcon( currentRow, self.activeImportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_DEAL_KILL, iLoopDeal, -1)
+				for (iLoopBonus, iLoopDeal) in row["activeExport"]:
+					self.resIconGrid.addIcon( currentRow, self.activeExportCol, gc.getBonusInfo(iLoopBonus).getButton(), 64, WidgetTypes.WIDGET_DEAL_KILL, iLoopDeal, -1)
+				if (row["goldPerTurn"] != 0):
+					self.resIconGrid.setText(currentRow, self.payingCol, labelText(str(row["goldPerTurn"])))
+			currentRow += 1
 		self.resIconGrid.refresh()
 
 	def scrollTradeTableUp(self):
