@@ -1434,7 +1434,11 @@ public:
 /*	YieldChangeMap is too small for yields summed up over multiple plots,
 	but YieldPercentMap is a misleading name in that case. (It's still an
 	absolute yield rate, not a percent modifier.) */
-typedef YieldPercentMap YieldTotalMap;
+// <!-- custom: Was YieldPercentMap, three shorts packed in 64 bits, so a city's base, trade, corporation or extra specialist yield wrapped past 32,767.
+// Now a plain int map, as BtS had these totals: the first limit moves from 32,767 to the 32-bit commerce arithmetic's, about 214,748, which stays (KI#915.2).
+// Plain rather than with a 16-byte inline budget, which would keep the values inside the city: that byte count would be tied to today's 3 yields and 4 commerce types, is used almost nowhere else, and its gain was not measured (the user's review, Codex agreeing).
+// An int should be no slower than a short, being the CPU's natural size, as ChatGPT-5 had noted on the found-value short in 2025 (practical 5014), a point GPT-5.2-Codex's widening of that pipeline repeated (practical 5314, KI#304); not measured here. See KI#915.2. (ChatGPT-5 + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+typedef EagerEnumMap<YieldTypes,int> YieldTotalMap;
 
 #define CommercePercentMapBase \
 	IntegerEncodableMap<CommerceTypes, int, short, unsigned __int64>
@@ -1445,7 +1449,8 @@ public:
 	CommercePercentMap(unsigned __int64 ui) : CommercePercentMapBase(ui) {}
 };
 #undef CommercePercentMapBase
-typedef CommercePercentMap CommerceTotalMap;
+// <!-- custom: Was CommercePercentMap, four packed shorts, so a city's building, specialist, religion or corporation commerce wrapped past 32,767; int now, as YieldTotalMap above. See KI#915.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+typedef EagerEnumMap<CommerceTypes,int> CommerceTotalMap;
 
 /*	Enum map whose public interface works interchangeably with two different
 	enum types, one (E) being a subsequence of the other (SuperE). The enum map

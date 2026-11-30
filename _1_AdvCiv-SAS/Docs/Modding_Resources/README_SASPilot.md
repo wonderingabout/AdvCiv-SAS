@@ -45,6 +45,7 @@ The video demos cover two stages of the playtest.
 &emsp;[SASPilotConsole](#saspilotconsole)\
 &emsp;[Watching a person play](#watching-a-person-play)\
 &emsp;[Running Python in the game](#running-python-in-the-game)\
+&emsp;[Testing a limit live](#testing-a-limit-live)\
 &emsp;[News since the last reply](#news-since-the-last-reply)\
 &emsp;[Using it from a script](#using-it-from-a-script)\
 &emsp;[Replaying commands](#replaying-commands)\
@@ -723,6 +724,34 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 - `pyerrors` gives this client's Python error output since SASPilot started, the one read that is surely this client's, as `PythonErr.log` is shared; see [Python errors and their dialogs](#python-errors-and-their-dialogs).
   - Any reply also carries `pythonErrors`, the writes since the previous reply and their last 12 lines, and the client prints them to stderr, so an agent learns of an error without thinking to look (the user's idea, 2026-11-28). The command log keeps them on the same row, so a session's errors can be read back beside its orders.
   - Why: that day the Options screen's refresh raised after `resolution` ([KI#123.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.7)). The EXE ran that code between requests, so no reply showed the error, and the user saw it while testing went on.
+
+### Testing a limit live
+
+`py` changes the running game, so a limit can be tested without editing XML or restarting Civ4: raise a value past the limit, read what the game computes from it, then put the value back.
+
+- Example (2026-11-30): checking whether a city's commerce math wraps at the scale of Caveman2Cosmos issue #1604, one call raised the capital's base commerce on a turn-308 save by 150,000, then by 250,000 more, reading its research rate, its modifier and the player's research rate each time ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)).
+  - At 150,108 the capital made 126,111 research; at 400,108 it made -93,385 and the player -92,989: the times-100 rate times the 210% modifier had wrapped in 32 bits. The last line put the commerce back, so the game went on unchanged.
+  - A trial DLL with 64-bit math gave 336,111, then 840,111 at 1,000,108 and 8,400,111 at 10,000,108; the fix was not kept, as SAS games stay far below these values (KI#915.2), but the same call checks any future one.
+- XML could not have reached it: one building's XML commerce is stored in a single byte, so even 200 gold read back as -56 ([KI#915.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.3)), while `changeBaseYieldRate`, `changeSpecialistCommerce` and similar setters change a city's live totals directly.
+- The console showed the call as SASPilotConsole prints it (verbatim, before the fix):
+
+```text
+13:52:03.381 T0309-00007 op1  order py code=(9 lines below)
+      | city = gc.getActivePlayer().getCapitalCity()
+      | C = CommerceTypes.COMMERCE_RESEARCH
+      | a = (city.getCommerceRate(C), city.getTotalCommerceRateModifier(C))
+      | city.changeBaseYieldRate(YieldTypes.YIELD_COMMERCE, 150000)
+      | b = (city.getBaseYieldRate(YieldTypes.YIELD_COMMERCE), city.getCommerceRate(C),
+        city.getTotalCommerceRateModifier(C), gc.getActivePlayer().getCommerceRate(C))
+      | city.changeBaseYieldRate(YieldTypes.YIELD_COMMERCE, 250000)
+      | c = (city.getBaseYieldRate(YieldTypes.YIELD_COMMERCE), city.getCommerceRate(C),
+        gc.getActivePlayer().getCommerceRate(C))
+      | city.changeBaseYieldRate(YieldTypes.YIELD_COMMERCE, -400000)
+      | result = (a, b, c, city.getCommerceRate(C))
+    -> {"output":"","result":[[111,210],[150108,126111,210,126507],[400108,-93385,-92989],111]}
+```
+
+<img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console_commerce_overflow_400k.PNG" alt="llm_saspilot_console_commerce_overflow_400k.PNG" width="250">
 
 ### News since the last reply
 

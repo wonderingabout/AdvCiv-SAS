@@ -1383,7 +1383,8 @@ protected:  // <advc.210>
 	CommercePercentMap m_aiCommercePercent;
 	EagerEnumMap<CommerceTypes,int> m_aiCommerceRateTimes100;
 	// advc.157: Cache actual rate (not times 100) separately
-	EagerEnumMap<CommerceTypes,int,short> m_aiCommerceRate;
+	// <!-- custom: Was EagerEnumMap<CommerceTypes,int,short>, which wrapped a player's whole commerce past 32,767 per type; a CommerceTotalMap now, a plain int map. See KI#915.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	CommerceTotalMap m_aiCommerceRate;
 	CommercePercentMap m_aiCommerceRateModifier;
 	CommercePercentMap m_aiCapitalCommerceRateModifier;
 	CommerceChangeMap m_aiStateReligionBuildingCommerce;

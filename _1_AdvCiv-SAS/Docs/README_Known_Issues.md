@@ -1130,6 +1130,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#913 - (Provisional Pending inherited BUG/K-Mod yield-preview defect) Global sea-plot yield is omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-913)\
 [KI#914 - (Provisional Pending inherited BUG/K-Mod city-preview defect) Global happiness and health are omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-914)\
 [KI#915 - (Fixed AdvC storage-width defect amplified by SAS chronology) Early building years wrap: a Monument built in 50000 BC stored 15536 AD, so its 1000-year culture doubling never came](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)\
+[KI#915.2 - (Fixed AdvC storage-width regression from BtS; inherited 32-bit commerce math documented as pending) A city's yield and commerce totals and a player's commerce wrapped past 32,767, and the commerce math still wraps past about 214,000: base commerce 400,108 gave the capital -93,385 research](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)\
+[KI#915.3 - (Provisional Pending AdvC compact XML storage) A building's XML yield or commerce above 127 wraps silently: Palace gold 200 read back as -56](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.3)\
 [KI#916 - (Provisional Pending inherited unit-conversion defect) Gifting clears event immobility](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-916)\
 [KI#917 - (Provisional Pending inherited unit-conversion defect) Gifting clears the anti-double-move timestamp](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-917)\
 [KI#918 - (Provisional Pending inherited gift-legality defect) Loaded cargo can remain on a foreign transport](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-918)\
@@ -23860,6 +23862,8 @@ This is a narrow AdvCiv-SAS found-value migration regression rather than a broad
 
 Found and investigated through the systematic archaeology with the help of ChatGPT-5.6-Sol; fixed and documented with the help of GPT-5.6-Sol and compile/runtime-tested with the help of wonderingabout, thanks.
 
+Update (2026-11-30): other `short` storage did survive elsewhere: building years, widened to `int` as this pipeline was ([KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)), and a player's commerce and a city's yield and commerce totals, widened to plain `int` as this pipeline's maps were, their 32-bit commerce arithmetic left as documented ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)).
+
 <a id="ki-305"></a>
 
 ## KI#305 - (Fixed AdvCiv-SAS bug) World Size Chart called WorldInfo grid cells playable tiles
@@ -36716,6 +36720,76 @@ Update (2026-11-30): fixed, as the user asked once the advisor tab work was done
   - Both now ask the DLL through a new `CyCity.hasBuildingOriginalTime`, so Python holds no copy of the marker; the Wonders lists show no date in their detail pane too, where a missing year had raised a `TypeError`.
   - A first version copied `MIN_INT` into `SASMagicNumbers.py`, which the user questioned; a second treated any year before `getStartYear()` as unknown, which Codex showed hides a real 50000 BC date once WorldBuilder moves the start year to 4000 BC.
 - Fixed with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, thanks.
+
+<a id="ki-915.2"></a>
+
+## KI#915.2 - (Fixed AdvC storage-width regression from BtS; inherited 32-bit commerce math documented as pending) A city's yield and commerce totals and a player's commerce wrapped past 32,767, and the commerce math still wraps past about 214,000: base commerce 400,108 gave the capital -93,385 research
+
+Limits that SAS games stay far below, reproduced and left unfixed on 2026-11-30 so the code stays simple; a ruleset or modmod that approaches them starts from here.
+
+- Storage: `CvPlayer::m_aiCommerceRate`, a player's whole commerce per type, is `EagerEnumMap<CommerceTypes,int,short>`, and `CvCity`'s yield totals (`m_aiBaseYieldRate`, `m_aiTradeYield`, `m_aiCorporationYield`, `m_aiExtraSpecialistYield`) and commerce totals (`m_aiBuildingCommerce`, `m_aiSpecialistCommerce`, `m_aiReligionCommerce`, `m_aiCorporationCommerce`) are `YieldTotalMap` and `CommerceTotalMap`, AdvCiv's percent maps packing three or four `short`s into 64 bits. Past 32,767 a value wraps negative.
+- Arithmetic: `CvCity::updateCommerce` multiplies the times-100 base commerce by the percent modifier in 32 bits, wrapping once a city's commerce passes about 214,748, the scale of Caveman2Cosmos issue #1604's failure around 210,000; `getCommerceFromPercent` (yield times 100 times the slider percent), `getYieldRate` (base yield times its modifier), the BUG previews, the commerce tooltip, the Culture Breakdown and the player's times-100 running sum of its cities share the pattern at higher values.
+- Why it is out of reach: real SAS games peak around 300 commerce per city and 2,000 per player (the audit's captures: city gold 282, research 289, player research 1,948), so a city's totals have about a hundredfold margin and the player's about sixteenfold before 32,767.
+
+How it was investigated (2026-11-29 to 2026-11-30):
+
+- A read-only audit by ChatGPT-5.6-Sol (2026-10-27), prompted by the C2C report, found both families; it is now in the repository as [`numeric_range_review.md`](/_1_AdvCiv-SAS/Docs/Source_Analysis/numeric_range_review.md), with a dated comparison at its end. The user asked to widen its storage items together with KI#915, so saves would break once.
+- The storage widening was done first, from a short summary of the audit in the agent's working notes. Tested with SASPilot on a new game, a city's base commerce of 40,011, specialist gold of 50,000 and the player's 50,000 gold and 40,012 research read back unchanged and survived a save and reload.
+- The user then asked whether the audit itself had been read, recalling that the C2C failures were at much higher numbers.
+  - Read in full, it put the arithmetic first: widening the storage alone only moved the first failure from 32,767 to about 214,000.
+  - SASPilot reproduced it on a regenerated turn-308 save with one live `py` call, no XML edit or restart ([SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)): base commerce 150,108 at a 210% research modifier gave 126,111 research; 400,108 gave -93,385, and the player -92,989.
+- 64-bit intermediates were then tried, step by step, each step exposing the next 32-bit product: `updateCommerce` (300,108 then gave 252,111, but 1,000,108 still -61,831), `getCommerceFromPercent`, `getYieldRate` (10,000,108 had given 282,623), and the player's sum. With all of them, 1,000,108 gave 840,111 and 10,000,108 gave 8,400,111.
+- Codex (GPT-6.2-Sol)'s review then found the chain still incomplete: the player's new 64-bit sum read the cities' rates after their No Espionage fold of espionage into culture, while the cache it was checked against holds them raw, so a debug assertion could fail and a city's own 32-bit fold could wrap before the sum, re-summing every city on each change could cost up to 160,000 reads with 100 cities, the tooltip and the Culture Breakdown kept the old math (840,000 against -18,993 in its check), and the previews and rounding saturated at the wrong steps.
+- The user, preferring simple code without complication for no gain, asked whether `short` had been fine all along but for SASPilot's injected values; Codex agreed, recommending to keep only KI#915's building years, a real bug in ordinary SAS games, and to record these limits here.
+  - A partial fix would also be awkward: the screens and previews that compute the same figures would disagree with the city's rate, as in Codex's check, so the fix has to cover every such place or none, and with no game needing it, none was chosen.
+  - The whole attempt was reverted; its diff is kept outside the repository, in `Downloads/AdvCiv-SAS_diff_backups/unstaged_ki915_optionC_20261130T150713.diff`.
+
+A fix, when needed, has to be coherent across rates, rounding, previews and tooltips, unlike KI#850's single widened product:
+
+- Widen the storage to `int`; three or four `int`s pass `EagerEnumMap`'s 8-byte inline limit, so give the two typedefs a 16-byte budget, or accept one heap allocation per map (Codex's review).
+- Use 64-bit intermediates through `getYieldRate`, `getCommerceFromPercent`, `getBaseCommerceRateTimes100` and `updateCommerce`, and route the tooltip, the Culture Breakdown and the BUG previews through the same results, clamping each previewed endpoint before subtracting.
+- Keep the player's total as a wide running sum of raw city rates, folding espionage into culture once at the output, rather than re-summing the cities on each change.
+- Caveman2Cosmos, compared: its rates are BtS's plain `int*` arrays, so it never had the 16-bit cap, but it multiplies in 32 bits, caps at `CITY_MAX_YIELD_RATE` (99,000,000) and treats a negative product as an overflow afterwards, relying on signed wrapping, which C++ does not guarantee; its issue #1604 is still open.
+- Production and research multiply whole units, not hundredths, so they reach `INT_MAX` only around 10 to 21 million.
+- With the final DLL, the same SASPilot test shows the limit as recorded: a city's base commerce raised by 40,000 reads -25,526, its specialist gold of 50,000 reads -15,536, and the player's research -25,525.
+- Guarding it: a CI check cannot see it, as CI runs no game and the risk is in values rather than code (the user asked). If a ruleset ever pushes economies up, a scan of autoplay SASGameRecord logs for city or player rates nearing 32,767 is the cheap first step; AdvCiv's `ENUM_MAP_EXTRA_ASSERTS` would also assert on any value that does not fit its compact storage.
+
+Investigated with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, from ChatGPT-5.6-Sol's audit, thanks.
+
+Update (2026-11-30, later the same day): the storage half was reconsidered, apart from the arithmetic, as the user worked through the trade-offs.
+
+- The user asked whether a partial raise is not better than none, 214,748 being better than 32,767. Codex had first preferred keeping only KI#915 because the storage fix leaves the arithmetic limit in place; on this point it changed to widening the storage, as the storage fix stands on its own.
+  - A first argument for doing it now, that saves break in this change anyway, was set aside by the user: this is a draft branch whose saves nobody else depends on, so the decision rests on what is best for the code.
+- Codex recommended `int` with a 16-byte inline budget (`EagerEnumMap<...,int,void*,0,16>`) to keep the values inside the city.
+  - The user questioned it: a hand-picked byte count tied to today's 3 yields and 4 commerce types, which a fifth commerce type would silently void, used almost nowhere else in the code, and with no measured gain.
+  - Practical 5314's widening of the found-value pipeline (GPT-5.2-Codex, KI#304) had used plain `int` maps, `ArrayEnumMap<PlayerTypes,int>` on every plot, though those maps were already on the heap, so it does not show the cost of moving these totals off the city (Codex's review); its message noted that `int` is at least as fast as `short`, a point ChatGPT-5 had made in practical 5014 (2025-09-26).
+- The user asked whether the yields, the commerce and anything else qualify. Most other `short` maps in `CvCity`, `CvPlayer`, `CvTeam`, `CvUnit`, `CvPlot` and `CvArea`, beyond ranks and percent modifiers, count things with natural ceilings (units or buildings per class, improvements, specialists, bonuses, turns at peace); a few are rates or grow with an empire, such as the gold per turn from each trading partner, a city's Great Person rate per unit type and a player's population in one area (Codex's review). The audit found no other field with comparable evidence for widening.
+- Highest values in a sample of 2,839 SASGameRecord logs of past autoplays, for the outputs they log: player research 5,696 per turn (turn 403), city gold 1,250, city culture 838, city research 661, city commerce yield 285; a sample's maxima, not bounds on every stored component (Codex's review).
+  - The player's commerce has about sixfold headroom, and SAS48 maps, long game speeds or conquest empires raise it with the number of cities; a city's totals grow with its own plots, specialists and buildings, not with the map, so they stay 26 times or more below the limit.
+- The user asked why one set of values is `int` and the other not. BtS stored all of these as plain `int`, as Caveman2Cosmos still does; AdvCiv's compact maps (advc.enum, measured elsewhere as a speed gain for AI turns) packed the running totals into `short`s but left the outputs they feed as `int`, the city's commerce rate and the player's times-100 sum, so the inputs wrap before the outputs. That is an inconsistency, not a game rule.
+- Cost of plain `int`: saves store 56 more bytes per city before compression (28 values, 2 bytes each).
+  - In memory, the wider values plus one small heap block per map come to an estimated 150 to 250 bytes per city, depending on the allocator, about 100 KB in a Huge game of 540 cities and 300 KB in a 1,500-city SAS48 game, against several hundred MB to 1 or 2 GB of game memory.
+  - A read through the heap block adds one pointer step; not measured.
+- The user judged AdvCiv's narrowing here too aggressive an optimization for a base meant for mods: a negligible gain bought with silent wrapping, in a game whose mods change start years and economies.
+  - A 50,000 BC start or thousands of commerce per turn are not far-fetched, as SAS itself shows, and the building years were a regression from BtS's `int`, as AdvCiv's own comment ("Was MIN_INT") records.
+  - SAS's other calendar issues share the pattern of limits written for a 4000 BC start: KI#166.3 (AdvCiv), KI#594 (BtS, carried through K-Mod and AdvCiv) and KI#1017.2 (vanilla Civ4); a sweep for the remaining year bounds and sentinels is a possible follow-up.
+- Proposed from this: the city yield totals, the city commerce totals and the player's commerce as plain `int`, as BtS had them, with KI#915's building years; no inline budget and no 64-bit arithmetic, the arithmetic limit staying as recorded above.
+- Codex agreed: the inline budget avoids eight allocations per city and keeps the values beside other city data, but no measurement showed that to matter, so plain maps are a reasonable default, and with a fifth commerce type the 16-byte version would fall back to the heap anyway, with no correctness change.
+- Done: `YieldTotalMap` and `CommerceTotalMap` in [`EnumMap.h`](/CvGameCoreDLL/EnumMap.h) are `EagerEnumMap<YieldTypes,int>` and `EagerEnumMap<CommerceTypes,int>`, and `CvPlayer::m_aiCommerceRate` is a `CommerceTotalMap`.
+  - The storage limit of 32,767 is gone from these fields; the 32-bit arithmetic limits above remain, about 214,748 for the city's modifier product and others at their own thresholds, so this is not a guaranteed safe range up to 200,000.
+- Checked in game on a new Pangaea game with SASPilot, past 32,767 each: a city's base commerce raised by 40,000 read 40,010, its specialist gold 50,000, and the player's gold and research 50,000 and 40,011, all unchanged after a save and reload, where the 16-bit storage had given -25,526, -15,536 and -25,525.
+- Implemented with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, thanks.
+
+<a id="ki-915.3"></a>
+
+## KI#915.3 - (Provisional Pending AdvC compact XML storage) A building's XML yield or commerce above 127 wraps silently: Palace gold 200 read back as -56
+
+Found on 2026-11-30 while checking KI#915.2: the user asked whether a fake XML building with giant values had been tried. AdvCiv stores a building's XML yield and commerce changes compactly, such as `CommerceChange` and `YieldChange` in `CvInfo_Building.h` as `CommerceChangeMap` and `YieldChangeMap`, one signed `char` each, so -128 to 127 per building.
+
+- Test: the Palace's gold `iCommerce` set to 200 in `CIV4BuildingInfos.xml` read back through `gc.getBuildingInfo(...).getCommerceChange(COMMERCE_GOLD)` as -56 in a Debug-opt build, with nothing in `xml.log`; the XML was put back afterwards.
+- The XML loader reads an `int` and puts it into the map, which narrows it to `char`, checked only by an assertion under `ENUM_MAP_EXTRA_ASSERTS` (Codex's review), so a modmod writing 200 gold on a building would get -56 gold without a word, where AGENTS.md prefers a loud failure.
+- A building's value is capped here before the totals' own 16-bit limit ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)) is reached; many buildings, plots or specialists still add up in those totals.
+- Possible fixes: report an out-of-range XML value in `xml.log` or fail the load, which keeps the storage and the save layout as they are (the info maps are not saved), or widen the info maps where a larger value is wanted.
 
 <a id="ki-916"></a>
 
