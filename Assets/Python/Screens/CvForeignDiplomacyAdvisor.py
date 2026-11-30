@@ -36,6 +36,8 @@ from SASTextScale import labelText, appendListBoxStringLabel, setTableTextLabel
 import SASSessionTunables
 # <!-- custom: CvForeignAdvisorCommon for the shared screen code; the imports above are CvForeignAdvisor.py's, which the moved pages read. (Claude code Opus 5.5) -->
 import CvForeignAdvisorCommon
+# <!-- custom: SASGameRecordActions for this advisor's screen name on SASGameRecord's rows (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
 # globals
 gc = CyGlobalContext()
@@ -52,10 +54,12 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 	"Foreign Diplomacy Advisor Screen"
 
 	def __init__(self):
-		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "foreigndiplomacy", "ForeignDiplomacyAdvisor", CvScreenEnums.FOREIGN_DIPLOMACY_ADVISOR)
+		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "ForeignDiplomacyAdvisor", CvScreenEnums.FOREIGN_DIPLOMACY_ADVISOR)
 
 	def initPages(self):
 		self.TITLE_TEXT_KEY = "TXT_KEY_FOREIGN_ADVISOR_TITLE"
+		# <!-- custom: This advisor's name on SASGameRecord's screen rows, as on its SHOW_REQUEST rows (SGR221). (Claude code Opus 5.5) -->
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_FOREIGN_DIPLOMACY_ADVISOR
 		self.DRAW_DICT = {
 			"RELATIONS": self.drawRelations,
 			"DETAILS": self.drawDetails,

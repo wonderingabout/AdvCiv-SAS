@@ -19,6 +19,8 @@ from SASUtils import *
 import SASSessionTunables
 # <!-- custom: CvScreenEnums holds ADVISOR_TABS, the shared tab registry this screen's tab text and page numbers come from. See KI#1110. (Claude code Opus 5.5) -->
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
 PyPlayer = PyHelpers.PyPlayer
 PyInfo = PyHelpers.PyInfo
@@ -40,6 +42,9 @@ class CvMilitaryAdvisor:
 	RESULT_RETREAT = 2
 
 	def __init__(self, screenId):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "military", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(screenId)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_MILITARY_ADVISOR
 
 		self.screenId = screenId
 		self.MILITARY_SCREEN_NAME = "MilitaryAdvisor"
@@ -69,10 +74,10 @@ class CvMilitaryAdvisor:
 		# Each numeric label still binds the matching WIDGET_HELP_FINANCE_* widget where applicable so the engine's per-line breakdown hover stays available.
 		# Named "Summary" rather than "Overview" to avoid confusion with the Domestic Advisor's OVERVIEW 1-4 tabs. (Claude code Opus 4.7) -->
 		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
-		self.PAGE_SUMMARY = CvScreenEnums.getAdvisorTabIndex("military", "SUMMARY")
-		self.PAGE_MAP = CvScreenEnums.getAdvisorTabIndex("military", "MAP")
-		self.PAGE_BATTLES = CvScreenEnums.getAdvisorTabIndex("military", "BATTLES")
-		self.PAGE_COMPOSITION = CvScreenEnums.getAdvisorTabIndex("military", "COMPOSITION")
+		self.PAGE_SUMMARY = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "SUMMARY")
+		self.PAGE_MAP = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "MAP")
+		self.PAGE_BATTLES = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "BATTLES")
+		self.PAGE_COMPOSITION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "COMPOSITION")
 		# <!-- custom: Apply the XML default on this advisor object's first opening, then retain the selected tab across close/reopen within the Civ4 session. See KI#129 (Update). (GPT-5.6-Sol) -->
 		self.iActivePage = None
 		self.PAGE_TAB_IDS = ["MilitaryAdvisorTabButton0", "MilitaryAdvisorTabButton1", "MilitaryAdvisorTabButton2", "MilitaryAdvisorTabButton3"]
@@ -242,7 +247,7 @@ class CvMilitaryAdvisor:
 		self.TEXT_UNIT_TOGGLE_ON = localText.getText("TXT_KEY_MILITARY_ADVISOR_UNIT_TOGGLE_ON", ())
 		self.TEXT_UNIT_TOGGLE_OFF = localText.getText("TXT_KEY_MILITARY_ADVISOR_UNIT_TOGGLE_OFF", ())
 		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry. See KI#1110. (Claude code Opus 5.5) -->
-		self.PAGE_NAME_LIST = getAdvisorTabLabels("military")
+		self.PAGE_NAME_LIST = getAdvisorTabLabels(self.ADVISOR_KEY)
 		self.TEXT_SUMMARY_SUPPORT = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_SUPPORT", ())
 		self.TEXT_SUMMARY_ARMY = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_ARMY", ())
 		self.TEXT_SUMMARY_DEPLOYMENT = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_DEPLOYMENT", ())
@@ -428,6 +433,12 @@ class CvMilitaryAdvisor:
 			screen.deleteWidget(self.getLeaderButton(iPlayer))
 
 	# Screen construction function
+	# <!-- custom: A tab change of the open advisor, shared by its footer and the Great General bar's shortcut (showMilitaryAdvisorTab), which had set the page and redrawn on its own, so it wrote no TAB_SHOWN row (Codex's review, SGR221). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def showPage(self, iPage):
+		self.iActivePage = iPage
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActivePage)
+		self.redrawContents()
+
 	def interfaceScreen(self):
 
 		# Create a new screen
@@ -448,6 +459,8 @@ class CvMilitaryAdvisor:
 		# Use it only on the first opening; this advisor object then retains later tab selections across close/reopen. See KI#129 (Update). (GPT-5.6-Sol) -->
 		if self.iActivePage is None:
 			self.iActivePage = self.iSAS_MILIT_UI_DEFAULT_TAB
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActivePage)
 		self.initText()
 		self.updateRuntimeLayout(screen)
 		self.bMapMinimapInitDone = False
@@ -2240,8 +2253,7 @@ class CvMilitaryAdvisor:
 		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL:
 			iPage = inputClass.getData1()
 			if iPage in self.PAGE_IDS and iPage != self.iActivePage:
-				self.iActivePage = iPage
-				self.redrawContents()
+				self.showPage(iPage)
 				return 1
 		if ( inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getFunctionName() in (self.UNIT_BUTTON_ID, self.UNIT_BUTTON_LABEL_ID)) :
 			self.bUnitDetails = not self.bUnitDetails

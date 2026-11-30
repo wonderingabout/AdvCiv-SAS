@@ -26,6 +26,8 @@ AUTOCENTER_TOGGLE = "AUTOCENTER_TOGGLE"
 BACKGROUND_STYLE_CYCLE = "BACKGROUND_STYLE_CYCLE"
 EXPAND_LOCK_TOGGLE = "EXPAND_LOCK_TOGGLE"
 VISIBILITY_TOGGLE = "VISIBILITY_TOGGLE"
+# <!-- custom: A tabbed advisor showed a tab, on opening or on a tab change; its row names the tab by its registry key (SGR221). (Claude code Opus 5.5) -->
+TAB_SHOWN = "TAB_SHOWN"
 
 # <!-- custom: Screen/component tokens are diagnostic labels, not new Civ4 screen IDs; retain engine screen IDs separately in the numeric destination fields. (GPT-6.1-Sol) -->
 SCREEN_BUG_OPTIONS = "BUG_OPTIONS"
@@ -250,7 +252,24 @@ def logScreenAction(szScreen, szAction, iPrimary=-1, iSecondary=-1):
 	game = _getEnabledGame()
 	if game is None:
 		return
-	game.logSASGameRecordScreenAction(szScreen, szAction, iPrimary, iSecondary)
+	# <!-- custom: "-" for the binding's tab argument, which only TAB_SHOWN rows fill (SGR221). (Claude code Opus 5.5) -->
+	game.logSASGameRecordScreenAction(szScreen, szAction, iPrimary, iSecondary, "-")
+
+
+# <!-- custom: One call for every advisor in the tab registry, made where it accepts a page: on opening and on a tab change, not on redraws.
+# The Tech Chooser (F6), with no footer tabs, stays out of the registry and writes only its SHOW_REQUEST row, as a registry entry would list a tab SASPilot and the tab CI check could not find; the unsupported BUG Military and Customizable Domestic advisors write none either (Codex's review).
+# iPage is the tab's position in CvScreenEnums.ADVISOR_TABS, which every advisor's page numbers follow, so the key is read from there; szScreen is the advisor's SCREEN_ constant above, as on its SHOW_REQUEST rows.
+# Pre-gated before the registry lookup, so it costs one check while SGR is off; a page outside the registry fails loudly (SGR221). (Claude code Opus 5.5) -->
+def logTabShown(szScreen, szAdvisor, iPage):
+	game = _getEnabledGame()
+	if game is None:
+		return
+	# <!-- custom: A negative page, such as -1 for the page last shown, would have indexed from the end and named the last tab (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iPage < 0:
+		raise ValueError("logTabShown(%s, %s): page %d is not a tab; pass the page shown" % (szScreen, szAdvisor, iPage))
+	# <!-- custom: Imported here, past the gate, rather than at the top: the diagnostics tests load this module alone with stubbed engine modules, and a top-level import of the tab registry failed them all with ModuleNotFoundError (SGR221). (Claude code Opus 5.5) -->
+	import CvScreenEnums
+	game.logSASGameRecordScreenAction(szScreen, TAB_SHOWN, iPage, -1, CvScreenEnums.getAdvisorTabKeys(szAdvisor)[iPage])
 
 
 def _scoreboardState(iScrollOffset, iBgStyle, bAlwaysExpand, bAutocenter):

@@ -2858,14 +2858,16 @@ void updateSASGameRecordSoundtrackOverride(bool bActive, char const* szAudioScri
 
 // <!-- custom: Python owns several advisor/Sevopedia entry points that have no equally authoritative DLL callback.
 // Record only SAS-controlled screen/action labels and numeric navigation IDs; never route search strings, names, paths, or other user-entered text through this bridge. (ChatGPT-5.6-Sol) -->
-void logSASGameRecordScreenAction(char const* szScreen, char const* szAction, int iPrimary, int iSecondary)
+// <!-- custom: tab= names a tab by its registry key, such as GLANCE, for the TAB_SHOWN rows every tabbed advisor writes when it shows a tab: SHOW_REQUEST rows said only which advisor a request opened, and primary's number alone meant another tab whenever tabs were reordered (SGR221).
+// A tab key is a fixed token from CvScreenEnums.ADVISOR_TABS, never user text; "-" on every other row. (Claude code Opus 5.5) -->
+void logSASGameRecordScreenAction(char const* szScreen, char const* szAction, int iPrimary, int iSecondary, char const* szTab)
 {
 	CvGame const& kGame = GC.getGame();
-	if (!kGame.isFinalInitialized() || szScreen == NULL || szScreen[0] == '\0' || szAction == NULL || szAction[0] == '\0')
+	if (!kGame.isFinalInitialized() || szScreen == NULL || szScreen[0] == '\0' || szAction == NULL || szAction[0] == '\0' || szTab == NULL || szTab[0] == '\0')
 		return;
-	logSASGameRecord("GAME_RECORD_SCREEN_ACTION turn=%d elapsed=%d player=%d sessionWallMilliseconds=%u screen=%s action=%s primary=%d secondary=%d",
+	logSASGameRecord("GAME_RECORD_SCREEN_ACTION turn=%d elapsed=%d player=%d sessionWallMilliseconds=%u screen=%s action=%s primary=%d secondary=%d tab=%s",
 		kGame.getGameTurn(), kGame.getElapsedGameTurns(), kGame.getActivePlayer(), getSASGameRecordSessionWallMilliseconds(),
-		szScreen, szAction, iPrimary, iSecondary);
+		szScreen, szAction, iPrimary, iSecondary, szTab);
 }
 
 // <!-- custom: Local interface widgets such as the SAS scoreboard keep state only in Python and bypass persistent BUG-option callbacks.

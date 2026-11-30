@@ -40609,6 +40609,7 @@ Raised by wonderingabout; designed with Codex (GPT-6.2-Sol), whose review propos
 
 Questioned and weighed by wonderingabout; reviewed by Codex (GPT-6.2-Sol), and implemented with the help of Claude Code Opus 5.5, 2026-11-30.
 
+- Update 3 (2026-11-30): with each tab named in the registry, SASGameRecord now records the tab every tabbed advisor shows, by its key, on opening and on a tab change ([revision 221](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#revision-221---sas-practical-7022-saspilot-branch)); it had only which advisor a request opened.
 
 <a id="ki-1110.2"></a>
 

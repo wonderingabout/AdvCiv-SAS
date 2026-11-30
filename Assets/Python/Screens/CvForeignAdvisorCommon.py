@@ -17,6 +17,8 @@ from CvPythonExtensions import *
 # <!-- custom: CvUtil for the text justification constants, CvScreenEnums for the tab registry, SASUtils for the shared advisor layout, tab label and footer helpers, SASVisuals for the footer's yellow and SASTextScale for the title and exit fonts. (Claude code Opus 5.5) -->
 import CvUtil
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 from SASUtils import *
 import SASVisualUtils as SASVisuals
 import SASTextScale
@@ -34,9 +36,9 @@ class CvForeignAdvisorCommon:
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
-	# <!-- custom: szAdvisor is the advisor's key in CvScreenEnums.ADVISOR_TABS, foreigntrade or foreigndiplomacy; szNamePrefix names its screens, such as ForeignTradeAdvisorBONUS, and widgets; eScreenEnum is its screen ID.
+	# <!-- custom: szNamePrefix names its screens, such as ForeignTradeAdvisorBONUS, and widgets; eScreenEnum is its screen ID.
 	# They had been set in this __init__ for F4 and overridden in F3's subclass afterwards; the subclass fills initPages, called last, with its pages' state. (Claude code Opus 5.5) -->
-	def __init__(self, szAdvisor, szNamePrefix, eScreenEnum):
+	def __init__(self, szNamePrefix, eScreenEnum):
 		# <!-- custom: iScreen is the page shown, its position among this advisor's own tabs in CvScreenEnums.ADVISOR_TABS, 0 to 3 for both F3 and F4 as every other advisor counts its pages; -1 before the first opening.
 		# It had been one number across both advisors, so a footer click could carry it through the DLL to showForeignAdvisorScreen, which told F3 from F4 by the number alone (the user and Codex's design, 2026-11-30). See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		self.iScreen = -1
@@ -62,8 +64,9 @@ class CvForeignAdvisorCommon:
 		# X_LEADER, Y_LEADER, X_LINK, DX_LINK, RADIUS_LEADER_ARC and BUTTON_SIZE went, as nothing read them; X_LINK had been duplicated by the 2026-03-20 merge with the Exotic Foreign Advisor (KI#1098.3). See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 		# <!-- custom: This advisor's registry key and tabs, and its footer widgets' prefix, which handleInput recognizes. (Claude code Opus 5.5) -->
-		self.ADVISOR_KEY = szAdvisor
-		self.FOREIGN_TAB_KEYS = CvScreenEnums.getAdvisorTabKeys(szAdvisor)
+		# <!-- custom: The registry name from the screen ID, as the other advisors take theirs, rather than passed in beside it. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(eScreenEnum)
+		self.FOREIGN_TAB_KEYS = CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)
 		self.TAB_WIDGET_PREFIX = szNamePrefix + "Tab"
 		# <!-- custom: The page count from the registry, 4 for F3 and F4, which spaces the widget and line names below; it had been BUG's NUM_FOREIGN_SCREENS = 8, the count of both advisors' shared numbering, typed in and left at 8 after each advisor got its own 4 pages. See KI#1110. (Claude code Opus 5.5) -->
 		self.NUM_PAGES = len(self.FOREIGN_TAB_KEYS)
@@ -170,6 +173,8 @@ class CvForeignAdvisorCommon:
 			return
 		screen.setRenderInterfaceOnly(True)
 		screen.showScreen( PopupStates.POPUPSTATE_IMMEDIATE, False)
+		# <!-- custom: The tab shown, for SASGameRecord's TAB_SHOWN row (SGR221): each page is its own screen, so opening and a tab change both pass here, while a redraw does not. (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iScreen)
 
 		# <!-- custom: preserve the selected debug perspective when reopening Foreign Advisor; base code reset to the active player every open. (GPT-5.5) -->
 		self.iActiveLeader = getAdvisorValidPerspectivePlayer(self.iActiveLeader)

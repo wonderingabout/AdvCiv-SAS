@@ -42,6 +42,8 @@ import DiplomacyUtil
 from SASTextScale import labelText
 # <!-- custom: CvForeignAdvisorCommon for the shared screen code. (Claude code Opus 5.5) -->
 import CvForeignAdvisorCommon
+# <!-- custom: SASGameRecordActions for this advisor's screen name on SASGameRecord's rows (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
 # globals
 gc = CyGlobalContext()
@@ -63,10 +65,12 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 	"Foreign Trade Advisor Screen"
 
 	def __init__(self):
-		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "foreigntrade", "ForeignTradeAdvisor", CvScreenEnums.FOREIGN_ADVISOR)
+		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "ForeignTradeAdvisor", CvScreenEnums.FOREIGN_ADVISOR)
 
 	def initPages(self):
 		self.TITLE_TEXT_KEY = "TXT_KEY_FOREIGN_TRADE_ADVISOR_TITLE"
+		# <!-- custom: This advisor's name on SASGameRecord's screen rows, as on its SHOW_REQUEST rows (SGR221). (Claude code Opus 5.5) -->
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_FOREIGN_ADVISOR
 		self.DRAW_DICT = {
 			"BONUS": self.drawResourceDeals,
 			"TECH": self.drawTechDeals,

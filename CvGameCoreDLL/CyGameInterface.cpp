@@ -108,6 +108,7 @@ void CyGamePythonInterface()
 		.def("getSASGameRecordLogLevel", &CyGame::getSASGameRecordLogLevel, "int () - SASGameRecord's effective level, 0 when off")
 		.def("logSASGameRecordRuntimeViewStateSnapshot", &CyGame::logSASGameRecordRuntimeViewStateSnapshot)
 		// <!-- custom: Narrow revision-151 UI bridges accept only controlled screen/action labels or pre-serialized scalar interface state; no arbitrary user text crosses into the recorder. (ChatGPT-5.6-Sol) -->
+		// <!-- custom: Takes a fifth argument since SGR221, the tab's registry key, so SASGameRecordActions passes it on every call, "-" when it names no tab. (Claude code Opus 5.5) -->
 		.def("logSASGameRecordScreenAction", &CyGame::logSASGameRecordScreenAction)
 		.def("logSASGameRecordInterfaceState", &CyGame::logSASGameRecordInterfaceState)
 		// <!-- custom: Map-caption text is a separate reviewed bridge because arbitrary user-authored text is withheld by default and must not become a generic Python-to-SGR logging API. (ChatGPT-5.6-Sol) -->

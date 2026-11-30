@@ -442,9 +442,10 @@ void CyGame::logSASGameRecordRuntimeViewStateSnapshot(std::string szReason)
 }
 
 // <!-- custom: Python action helpers pre-gate before constructing this bridge, but enforce the revision-151 subject switch here too so direct Python calls cannot bypass the configured suppression policy. (ChatGPT-5.6-Sol) -->
-void CyGame::logSASGameRecordScreenAction(std::string szScreen, std::string szAction, int iPrimary, int iSecondary)
+// <!-- custom: szTab added for the row's tab= field, the tab's registry key or "-" (SGR221). (Claude code Opus 5.5) -->
+void CyGame::logSASGameRecordScreenAction(std::string szScreen, std::string szAction, int iPrimary, int iSecondary, std::string szTab)
 {
-	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordScreenAction(szScreen.c_str(), szAction.c_str(), iPrimary, iSecondary);
+	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordScreenAction(szScreen.c_str(), szAction.c_str(), iPrimary, iSecondary, szTab.c_str());
 }
 
 void CyGame::logSASGameRecordInterfaceState(std::string szComponent, std::string szEvent, std::string szReason, int iCount, std::string szValues)

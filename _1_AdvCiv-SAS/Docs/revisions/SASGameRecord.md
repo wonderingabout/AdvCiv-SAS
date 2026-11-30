@@ -114,10 +114,22 @@ Only the listed collections use this convention; other compact fields retain the
 
 ## History (latest first)
 
-### Revision 220 - SAS practical 7021 (SASPilot branch)
+### Revision 221 - SAS practical 7022 (SASPilot branch)
 
 - **Date:** 2026-11-30
 - **Git commit:** pending
+- **Functional:** Yes
+- **Change:** each of the eight advisors in the tab registry writes a `GAME_RECORD_SCREEN_ACTION` row with `action=TAB_SHOWN` when it shows a tab, on opening and on a tab change but not on a redraw, and every screen action row gains `tab=`, the tab's key in [`CvScreenEnums.ADVISOR_TABS`](/Assets/Python/Screens/CvScreenEnums.py), such as `tab=GLANCE`, and `-` on every other row ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
+  - The record had only `SHOW_REQUEST` rows, which say which advisor a request opened, not the tab it then showed, such as the tab last shown on reopening, and no row at all for a tab change; `primary=`'s number alone also meant another tab once tabs were reordered, as revision 220 did for the Foreign advisors.
+  - The advisors are Domestic, Policy, Foreign Diplomacy, Foreign Trade, Military, World, Info and Victory, each through `SASGameRecordActions.logTabShown`, pre-gated like the other screen actions; `primary=` holds the page and `screen=` the advisor's usual token.
+  - The BUG Military and Customizable Domestic advisors, which SAS does not support (root README's [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas)), keep their `SHOW_REQUEST` rows and write no `TAB_SHOWN`; so does the Tech Chooser (F6), which has no footer tabs and so no registry entry.
+  - The Military Advisor's tab change by the Great General bar goes through the same page change as its footer, so it writes its row too; the Victory screen's page numbers now come from the registry, as the row reads the key at that position.
+  - `CyGame.logSASGameRecordScreenAction` takes the tab as a fifth argument, so the Python needs the matching DLL.
+
+### Revision 220 - SAS practical 7021 (SASPilot branch)
+
+- **Date:** 2026-11-30
+- **Git commit:** `ebf655db4647c447463baed313fa875e2512cc67`
 - **Functional:** Yes
 - **Change:** `GAME_RECORD_SCREEN_ACTION`'s `primary=` for the Foreign Trade (F4) and Foreign Diplomacy (F3) advisors is now the page among that advisor's own tabs in [`CvScreenEnums.ADVISOR_TABS`](/Assets/Python/Screens/CvScreenEnums.py), 0 to 3 for each, as each advisor now counts its own pages ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
   - It had been one numbering across both, BUG's order with SAS's tabs added: Bonuses 0, Techs 1, Relations 2, Treaties 3, Details 4, Glance 5, Cities 6, Espionage 7; now F4 is Treaties 0, Bonuses 1, Techs 2, Cities 3, and F3 Relations 0, Glance 1, Details 2, Espionage 3, with -1 still the page last shown, so a revision 219 row and a 220 row with the same number can name different tabs.
