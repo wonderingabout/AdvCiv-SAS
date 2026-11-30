@@ -810,12 +810,7 @@ class CvInfoScreen:
 		if not addAdvisorDebugDropdown(screen, self.szDropdownName, self.iActivePlayer, bAllowVassalPerspective=True): # advc.007: was MAX_PLAYERS
 			self.DEBUG_DROPDOWN_ID = ""
 
-		self.iActivePlayer = getAdvisorValidPerspectivePlayer(self.iActivePlayer, bAllowVassalPerspective=True)
-		self.pActivePlayer = gc.getPlayer(self.iActivePlayer)
-		self.iActiveTeam = self.pActivePlayer.getTeam()
-		self.pActiveTeam = gc.getTeam(self.iActiveTeam)
-		# advc.007: Don't reveal all when perspective switched (I guess this is possible when the game ends while in Debug mode)	
-		self.bRevealAll = (self.iActiveTeam == gc.getGame().getActiveTeam() and (CyGame().isDebugMode() or CyGame().getGameState() == GameStateTypes.GAMESTATE_OVER)) # advc.077
+		self.setPerspective(getAdvisorValidPerspectivePlayer(self.iActivePlayer, bAllowVassalPerspective=True))
 
 		self.iInvestigateCityMission = -1
 		# See if Espionage allows graph to be shown for each player
@@ -1175,14 +1170,15 @@ class CvInfoScreen:
 		return (self.iActivePlayer, self.bRevealAll, CyGame().getGameTurn(), CyGame().getCurrentLanguage(), self.X_TIMELINE_TABLE, self.Y_TIMELINE_TABLE, self.W_TIMELINE_TABLE, self.H_TIMELINE_TABLE, len(aEntries), szFirstEntry, szLastEntry)
 
 	# <!-- custom: Score Tab renderer (scoreboard-style sortable matrix for all visible players). (GPT-5.3-Codex) -->
-	def drawScoreTab(self):
-		screen = self.getScreen()
+	def collectScoreRows(self, bRevealDebug=None):
+		# <!-- custom: Split from drawScoreTab on 2026-11-28, so SASPilot's 'scores' reads what this tab shows from the same code, on a copy of this screen set to the player, as collectStatsData and the Domestic Advisor's row collectors do: 'scores' had copied the tab's tests, which can drift apart, as plain 'domestic' had from the Domestic Advisor's maintenance.
+		# One row per player the tab lists, in the tab's order, with the values its cells show before they are formatted; a cell the tab leaves blank is None, -1 or False here.
+		# bRevealDebug is None on the screen, which follows Debug Mode as before; SASPilot passes False under its fog, as Debug Mode showed unmet players, exact power and research through 'scores' (Codex's review, 2026-11-28), as collectBFC1Data takes it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		game = gc.getGame()
-		# <!-- custom: in Debug mode, this tab must follow the selected perspective player (dropdown), not always the human active player. (GPT-5.3-Codex) -->
 		eActivePlayer = self.iActivePlayer
-		pActivePlayer = self.pActivePlayer
-		eActiveTeam = self.iActiveTeam
-		pActiveTeam = self.pActiveTeam
+		pActivePlayer = gc.getPlayer(eActivePlayer)
+		eActiveTeam = pActivePlayer.getTeam()
+		pActiveTeam = gc.getTeam(eActiveTeam)
 
 		visiblePlayers = []
 		for j in range(gc.getMAX_CIV_PLAYERS()):
@@ -1198,6 +1194,195 @@ class CvInfoScreen:
 			if not ((ScoreOpt.isShowDeadCivs() and pPlayer.isEverAlive()) or pPlayer.isAlive()):
 				continue
 			visiblePlayers.append(ePlayer)
+
+		# <!-- custom: perf pass - hoist stable lookups/options used in the per-player loop. (GPT-5.3-Codex) -->
+		bDebugMode = bRevealDebug
+		if bDebugMode is None:
+			bDebugMode = game.isDebugMode()
+		bUseEspionage = GameUtil.isEspionage()
+		bIncludeCurrentTurnDelta = ScoreOpt.isScoreDeltaIncludeCurrentTurn()
+		bPowerThemVersusYou = ScoreOpt.isPowerThemVersusYou()
+		iPowerColor = ScoreOpt.getPowerColor()
+		iHighPowerColor = ScoreOpt.getHighPowerColor()
+		iLowPowerColor = ScoreOpt.getLowPowerColor()
+		fHighPowerRatio = ScoreOpt.getHighPowerRatio()
+		fLowPowerRatio = ScoreOpt.getLowPowerRatio()
+		iActivePower = pActivePlayer.getPower()
+		iActiveGameTurn = game.getGameTurn()
+		bActiveTeamHasMultipleMembers = (pActiveTeam.getNumMembers() > 1)
+		iLandPlots = CyMap().getLandPlots()
+		iMaxTeams = gc.getMAX_TEAMS()
+		teamCache = []
+		for iTeam in range(iMaxTeams):
+			teamCache.append(gc.getTeam(iTeam))
+		teamHasVassals = [False] * iMaxTeams
+		teamMasterTeams = []
+		teamVassalTeams = []
+		teamTechCounts = [0] * iMaxTeams
+		iNumTechInfos = gc.getNumTechInfos()
+		for iTeam in range(iMaxTeams):
+			teamMasterTeams.append([])
+			teamVassalTeams.append([])
+		for iTeam in range(iMaxTeams):
+			kTeam = teamCache[iTeam]
+			if not kTeam.isAlive():
+				continue
+			iTechCount = 0
+			for iTech in range(iNumTechInfos):
+				if kTeam.isHasTech(iTech):
+					iTechCount += 1
+			teamTechCounts[iTeam] = iTechCount
+			if kTeam.isAVassal():
+				for iOwnerTeam in range(iMaxTeams):
+					if kTeam.isVassal(iOwnerTeam):
+						teamHasVassals[iOwnerTeam] = True
+						teamMasterTeams[iTeam].append(iOwnerTeam)
+						teamVassalTeams[iOwnerTeam].append(iTeam)
+						break
+
+		visiblePlayersByTeam = {}
+		for eLoopPlayer in visiblePlayers:
+			eLoopTeam = gc.getPlayer(eLoopPlayer).getTeam()
+			if eLoopTeam not in visiblePlayersByTeam:
+				visiblePlayersByTeam[eLoopTeam] = []
+			visiblePlayersByTeam[eLoopTeam].append(eLoopPlayer)
+
+		aRows = []
+		for ePlayer in visiblePlayers:
+			pPlayer = gc.getPlayer(ePlayer)
+			eTeam = pPlayer.getTeam()
+			pTeam = teamCache[eTeam]
+			bMet = (pActiveTeam.isHasMet(eTeam) or bDebugMode or ePlayer == eActivePlayer)
+			row = {"player": ePlayer, "team": eTeam, "met": bMet}
+
+			# <!-- custom: Score Tab trait columns (T1/T2): trait icon chars for compact readability next to leader identity data. (GPT-5.3-Codex) -->
+			iTrait1 = -1
+			iTrait2 = -1
+			kLeaderInfo = gc.getLeaderHeadInfo(pPlayer.getLeaderType())
+			for iTraitLoop in range(gc.getNumTraitInfos()):
+				if kLeaderInfo.hasTrait(iTraitLoop):
+					if iTrait1 < 0:
+						iTrait1 = iTraitLoop
+					elif iTrait2 < 0:
+						iTrait2 = iTraitLoop
+						break
+			row["traits"] = (iTrait1, iTrait2)
+
+			iScore = game.getPlayerScore(ePlayer)
+			row["score"] = iScore
+			iGameTurn = iActiveGameTurn
+			if ePlayer >= eActivePlayer:
+				iGameTurn -= 1
+			if bIncludeCurrentTurnDelta:
+				iScoreDelta = iScore
+			elif iGameTurn >= 0:
+				iScoreDelta = pPlayer.getScoreHistory(iGameTurn)
+			else:
+				iScoreDelta = 0
+			iPrevGameTurn = iGameTurn - 1
+			if iPrevGameTurn >= 0:
+				iScoreDelta -= pPlayer.getScoreHistory(iPrevGameTurn)
+			row["scoreDelta"] = iScoreDelta
+
+			row["atWar"] = bool(pTeam.isAtWar(eActiveTeam))
+			row["forcedPeace"] = not row["atWar"] and bool(pActiveTeam.isForcePeace(eTeam))
+
+			fShownPowerRatio = None
+			iPowerColorForWidget = 0
+			iTheirPower = -1
+			if ePlayer == eActivePlayer:
+				# <!-- custom: always show self-known absolute power metrics (PowT/PowT/C) for the active row.
+				# We intentionally keep PowR blank for self because a self-vs-self ratio is not meaningful in this table. (GPT-5.3-Codex) -->
+				iTheirPower = iActivePower
+			elif bDebugMode or pActivePlayer.canSeeDemographics(ePlayer):
+				iTheirPower = pPlayer.getPower()
+			if ePlayer != eActivePlayer and iTheirPower > 0:
+				fRatio = float(iActivePower) / float(iTheirPower)
+				if bPowerThemVersusYou:
+					if fRatio > 0:
+						fRatio = 1.0 / fRatio
+					else:
+						fRatio = 999.0
+				fShownPowerRatio = fRatio
+				# <!-- custom: apply the same threshold-based power coloring as scoreboard (high/low ratio bands + optional default color). (GPT-5.3-Codex) -->
+				bAlly = (eTeam == eActiveTeam)
+				if (iHighPowerColor >= 0 and not bAlly and fRatio >= fHighPowerRatio):
+					iPowerColorForWidget = iHighPowerColor
+				elif (iLowPowerColor >= 0 and not bAlly and fRatio <= fLowPowerRatio):
+					iPowerColorForWidget = iLowPowerColor
+				elif iPowerColor >= 0:
+					iPowerColorForWidget = iPowerColor
+			row["power"] = iTheirPower
+			row["powerRatio"] = fShownPowerRatio
+			row["powerColor"] = iPowerColorForWidget
+
+			if bDebugMode:
+				iCities = pPlayer.getNumCities()
+			else:
+				# <!-- custom: The cities the perspective team has revealed: PlayerUtil.getNumRevealedCities counts for the game's active team, so with another perspective (the debug dropdown, or 'scores player=') the column mixed two teams' views (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				iCities = len([1 for pCity in PlayerUtil.playerCities(pPlayer) if pCity.isRevealed(eActiveTeam, False)])
+			row["cities"] = iCities
+			iPowerPerCity = -1
+			if iTheirPower > -1 and iCities > 0:
+				# <!-- custom: PowT/C must be comparable across rows, so compute it from absolute power (PowT / Cit) for everyone. (GPT-5.3-Codex) -->
+				iPowerPerCity = iTheirPower / iCities
+			row["powerPerCity"] = iPowerPerCity
+
+			row["landTimes100"] = None
+			if bMet and iLandPlots > 0:
+				row["landTimes100"] = (10000 * pPlayer.getTotalLand()) / iLandPlots
+
+			aiMasters = []
+			aiVassals = []
+			if bMet:
+				if pTeam.isAVassal():
+					for eMasterTeam in teamMasterTeams[eTeam]:
+						aiMasters.extend(visiblePlayersByTeam.get(eMasterTeam, []))
+				if teamHasVassals[eTeam]:
+					for eVassalTeam in teamVassalTeams[eTeam]:
+						aiVassals.extend(visiblePlayersByTeam.get(eVassalTeam, []))
+			row["masters"] = aiMasters
+			row["vassals"] = aiVassals
+
+			row["techs"] = teamTechCounts[eTeam]
+			row["research"] = -1
+			row["researchPct"] = -1
+			eCurrentResearch = pPlayer.getCurrentResearch()
+			# <!-- custom: researchVisible tells a player whose research is seen but empty from one whose research is hidden, both a blank cell here, which 'scores' has told apart since 2026-11-15. (Claude code Opus 5.5) -->
+			row["researchVisible"] = bool(bMet and (bDebugMode or (pActivePlayer.canSeeResearch(ePlayer) and (eTeam != eActiveTeam or bActiveTeamHasMultipleMembers))))
+			if row["researchVisible"]:
+				if eCurrentResearch != -1:
+					row["research"] = eCurrentResearch
+					iResearchCost = pTeam.getResearchCost(eCurrentResearch)
+					if iResearchCost > 0:
+						iProgressPct = pTeam.getResearchProgress(eCurrentResearch) * 100 / iResearchCost
+						row["researchPct"] = max(0, min(99, iProgressPct))
+
+			row["espionage"] = bool(bMet and bUseEspionage and pActivePlayer.getEspionageSpendingWeightAgainstTeam(eTeam) > 0)
+			row["tradeNetwork"] = bool(bMet and ePlayer != eActivePlayer and pPlayer.canTradeNetworkWith(eActivePlayer))
+			row["openBorders"] = bool(bMet and pTeam.isOpenBorders(eActiveTeam))
+			row["defensivePact"] = bool(bMet and pTeam.isDefensivePact(eActiveTeam))
+			row["stateReligion"] = -1
+			row["holyCity"] = False
+			eStateReligion = pPlayer.getStateReligion()
+			if bMet and eStateReligion != -1:
+				row["stateReligion"] = eStateReligion
+				row["holyCity"] = bool(pPlayer.hasHolyCity(eStateReligion))
+
+			row["attitudeCount"] = None
+			if bMet and not pPlayer.isHuman() and ePlayer != eActivePlayer:
+				row["attitudeIcon"] = AttitudeUtil.getAttitudeIcon(ePlayer, eActivePlayer)
+				row["attitudeCount"] = AttitudeUtil.getAttitudeCount(ePlayer, eActivePlayer)
+				row["attitudeColor"] = AttitudeUtil.getAttitudeColor(ePlayer, eActivePlayer)
+			row["wontTalk"] = bool(bMet and not DiplomacyUtil.isWillingToTalk(ePlayer, eActivePlayer))
+			row["worstEnemy"] = bool(bMet and AttitudeUtil.isWorstEnemy(ePlayer, eActivePlayer))
+			row["anarchy"] = bool(ePlayer != eActivePlayer and pPlayer.isAnarchy())
+			row["goldenAge"] = bool(ePlayer != eActivePlayer and not row["anarchy"] and pPlayer.isGoldenAge())
+			aRows.append(row)
+		return aRows
+
+	def drawScoreTab(self):
+		screen = self.getScreen()
 
 		# <!-- custom: wrap the dense Score Table in a high-contrast panel so the slideshow background no longer bleeds through empty rows; this keeps the score matrix readable while still using the shared maximized advisor layout helper.
 		# Panel widget name MUST come from getNextWidgetName so it joins the per-tab deletion pool (deleteAllWidgets at the iNumPermanentWidgets snapshot in redrawContents); a hardcoded name persists across tab switches and bleeds the panel into other tabs. (Claude code Opus 4.7 + GPT-5.5) -->
@@ -1313,64 +1498,15 @@ class CvInfoScreen:
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearch, u"Res", iResearchW)
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearchPct, u"%", iResearchPctW)
 
-		# <!-- custom: perf pass - hoist stable lookups/options used in the per-player loop. (GPT-5.3-Codex) -->
-		bDebugMode = game.isDebugMode()
-		bUseEspionage = GameUtil.isEspionage()
-		bIncludeCurrentTurnDelta = ScoreOpt.isScoreDeltaIncludeCurrentTurn()
-		bPowerThemVersusYou = ScoreOpt.isPowerThemVersusYou()
+		# <!-- custom: The rows' values come from collectScoreRows, which SASPilot's 'scores' reads too; this loop only formats and draws them. (Claude code Opus 5.5) -->
 		iPowerDecimals = max(3, ScoreOpt.getPowerDecimals())
-		iPowerColor = ScoreOpt.getPowerColor()
-		iHighPowerColor = ScoreOpt.getHighPowerColor()
-		iLowPowerColor = ScoreOpt.getLowPowerColor()
-		fHighPowerRatio = ScoreOpt.getHighPowerRatio()
-		fLowPowerRatio = ScoreOpt.getLowPowerRatio()
-		iActivePower = pActivePlayer.getPower()
-		iActiveGameTurn = game.getGameTurn()
-		bActiveTeamHasMultipleMembers = (pActiveTeam.getNumMembers() > 1)
-		iLandPlots = CyMap().getLandPlots()
-		iMaxTeams = gc.getMAX_TEAMS()
-		teamCache = []
-		for iTeam in range(iMaxTeams):
-			teamCache.append(gc.getTeam(iTeam))
-		teamHasVassals = [False] * iMaxTeams
-		teamMasterTeams = []
-		teamVassalTeams = []
-		teamTechCounts = [0] * iMaxTeams
-		iNumTechInfos = gc.getNumTechInfos()
-		for iTeam in range(iMaxTeams):
-			teamMasterTeams.append([])
-			teamVassalTeams.append([])
-		for iTeam in range(iMaxTeams):
-			kTeam = teamCache[iTeam]
-			if not kTeam.isAlive():
-				continue
-			iTechCount = 0
-			for iTech in range(iNumTechInfos):
-				if kTeam.isHasTech(iTech):
-					iTechCount += 1
-			teamTechCounts[iTeam] = iTechCount
-			if kTeam.isAVassal():
-				for iOwnerTeam in range(iMaxTeams):
-					if kTeam.isVassal(iOwnerTeam):
-						teamHasVassals[iOwnerTeam] = True
-						teamMasterTeams[iTeam].append(iOwnerTeam)
-						teamVassalTeams[iOwnerTeam].append(iTeam)
-						break
-
-		visiblePlayersByTeam = {}
-		for eLoopPlayer in visiblePlayers:
-			eLoopTeam = gc.getPlayer(eLoopPlayer).getTeam()
-			if eLoopTeam not in visiblePlayersByTeam:
-				visiblePlayersByTeam[eLoopTeam] = []
-			visiblePlayersByTeam[eLoopTeam].append(eLoopPlayer)
-
+		eActivePlayer = self.iActivePlayer
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextTopcivsUnknown = localText.getText("TXT_KEY_TOPCIVS_UNKNOWN", ())
-		for ePlayer in visiblePlayers:
+		for row in self.collectScoreRows():
+			ePlayer = row["player"]
 			pPlayer = gc.getPlayer(ePlayer)
-			eTeam = pPlayer.getTeam()
-			pTeam = teamCache[eTeam]
-			bMet = (pActiveTeam.isHasMet(eTeam) or bDebugMode or ePlayer == eActivePlayer)
+			bMet = row["met"]
 
 			screen.appendTableRow(szTable)
 			iRow = screen.getTableNumRows(szTable) - 1
@@ -1392,25 +1528,14 @@ class CvInfoScreen:
 			if not bMet:
 				szName = szTextTopcivsUnknown
 			SASTextScale.setTableTextLabel(screen, szTable, iColName, iRow, szName, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, pPlayer.getLeaderType(), pPlayer.getCivilizationType(), CvUtil.FONT_LEFT_JUSTIFY)
-			# <!-- custom: Score Tab trait columns (T1/T2): trait icon chars for compact readability next to leader identity data. (GPT-5.3-Codex) -->
-			iTrait1 = -1
-			iTrait2 = -1
-			kLeaderInfo = gc.getLeaderHeadInfo(pPlayer.getLeaderType())
-			for iTraitLoop in range(gc.getNumTraitInfos()):
-				if kLeaderInfo.hasTrait(iTraitLoop):
-					if iTrait1 < 0:
-						iTrait1 = iTraitLoop
-					elif iTrait2 < 0:
-						iTrait2 = iTraitLoop
-						break
 			# <!-- custom: The trait, research and state religion icons had no hover; they now hover and open their Sevopedia page, as the Sevopedia charts' icons do. (Claude code Opus 5.5) -->
-			for (iColTrait, iTrait) in ((iColTrait1, iTrait1), (iColTrait2, iTrait2)):
+			for (iColTrait, iTrait) in ((iColTrait1, row["traits"][0]), (iColTrait2, row["traits"][1])):
 				if iTrait > -1:
 					SASTextScale.setTableTextLabel(screen, szTable, iColTrait, iRow, SASVisuals.Trait.getIcon(iTrait), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, iTrait, -1, CvUtil.FONT_CENTER_JUSTIFY)
 				else:
 					SASTextScale.setTableTextLabel(screen, szTable, iColTrait, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
-			iScore = game.getPlayerScore(ePlayer)
+			iScore = row["score"]
 			if ePlayer == eActivePlayer:
 				eScoreWidget = WidgetTypes.WIDGET_SCORE_BREAKDOWN
 			else:
@@ -1420,18 +1545,7 @@ class CvInfoScreen:
 			# Use setTableInt for numeric fields so ordering is truly numeric, while still keeping setTableText fallbacks where values are unknown/hidden so blanks remain blank instead of fake defaults. (GPT-5.3-Codex) -->
 			SASTextScale.setTableIntLabel(screen, szTable, iColScore, iRow, str(iScore), "", eScoreWidget, ePlayer, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
-			iGameTurn = iActiveGameTurn
-			if ePlayer >= eActivePlayer:
-				iGameTurn -= 1
-			if bIncludeCurrentTurnDelta:
-				iScoreDelta = iScore
-			elif iGameTurn >= 0:
-				iScoreDelta = pPlayer.getScoreHistory(iGameTurn)
-			else:
-				iScoreDelta = 0
-			iPrevGameTurn = iGameTurn - 1
-			if iPrevGameTurn >= 0:
-				iScoreDelta -= pPlayer.getScoreHistory(iPrevGameTurn)
+			iScoreDelta = row["scoreDelta"]
 			# <!-- custom: keep dSc color cues (green/red) while preserving numeric sort.
 			# Civ4 sorting uses cell type, so this must stay setTableInt; we pass a colorized string value to keep visual feedback without falling back to lexicographic setTableText sorting. (GPT-5.3-Codex) -->
 			szScoreDelta = str(iScoreDelta)
@@ -1443,139 +1557,82 @@ class CvInfoScreen:
 			SASTextScale.setTableIntLabel(screen, szTable, iColDelta, iRow, szScoreDelta, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szWarPeace = u""
-			if pTeam.isAtWar(eActiveTeam):
+			if row["atWar"]:
 				szWarPeace = SASVisuals.DynamicFont.WAR_CHAR
-			elif pActiveTeam.isForcePeace(eTeam):
+			elif row["forcedPeace"]:
 				szWarPeace = SASVisuals.DynamicFont.PEACE_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColWarPeace, iRow, szWarPeace, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szPower = u""
-			szPowerAbs = u""
-			szPowerPerCity = u""
-			fShownPowerRatio = None
-			iPowerColorForWidget = 0
-			iTheirPower = -1
-			if ePlayer == eActivePlayer:
-				# <!-- custom: always show self-known absolute power metrics (PowT/PowT/C) for the active row.
-				# We intentionally keep PowR blank for self because a self-vs-self ratio is not meaningful in this table. (GPT-5.3-Codex) -->
-				iTheirPower = iActivePower
-			elif bDebugMode or pActivePlayer.canSeeDemographics(ePlayer):
-				iTheirPower = pPlayer.getPower()
-			if ePlayer != eActivePlayer and iTheirPower > 0:
-					fRatio = float(iActivePower) / float(iTheirPower)
-					if bPowerThemVersusYou:
-						if fRatio > 0:
-							fRatio = 1.0 / fRatio
-						else:
-							fRatio = 999.0
-					fShownPowerRatio = fRatio
-					szPower = BugUtil.formatFloat(fRatio, iPowerDecimals)
-					# <!-- custom: apply the same threshold-based power coloring as scoreboard (high/low ratio bands + optional default color). (GPT-5.3-Codex) -->
-					bAlly = (eTeam == eActiveTeam)
-					if (iHighPowerColor >= 0 and not bAlly and fRatio >= fHighPowerRatio):
-						iPowerColorForWidget = iHighPowerColor
-					elif (iLowPowerColor >= 0 and not bAlly and fRatio <= fLowPowerRatio):
-						iPowerColorForWidget = iLowPowerColor
-					elif iPowerColor >= 0:
-						iPowerColorForWidget = iPowerColor
-					if iPowerColorForWidget > 0:
-						szPower = localText.changeTextColor(szPower, iPowerColorForWidget)
+			if row["powerRatio"] is not None:
+				szPower = BugUtil.formatFloat(row["powerRatio"], iPowerDecimals)
+				if row["powerColor"] > 0:
+					szPower = localText.changeTextColor(szPower, row["powerColor"])
 			# <!-- custom: Use an Info Screen-specific widget with no scoreboard expansion side effect, and carry the selected advisor perspective explicitly for accurate ratio and espionage help. See KI#388 and KI#1059. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 			SASTextScale.setTableTextLabel(screen, szTable, iColPower, iRow, szPower, "", WidgetTypes.WIDGET_POWER_RATIO_INFO_SCREEN, ePlayer, eActivePlayer, CvUtil.FONT_RIGHT_JUSTIFY)
-			if iTheirPower > -1:
-				SASTextScale.setTableIntLabel(screen, szTable, iColPowerAbs, iRow, str(iTheirPower), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if row["power"] > -1:
+				SASTextScale.setTableIntLabel(screen, szTable, iColPowerAbs, iRow, str(row["power"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, szTable, iColPowerAbs, iRow, szPowerAbs, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColPowerAbs, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
-			if bDebugMode:
-				iCities = pPlayer.getNumCities()
+			SASTextScale.setTableIntLabel(screen, szTable, iColCities, iRow, str(row["cities"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if row["powerPerCity"] > -1:
+				SASTextScale.setTableIntLabel(screen, szTable, iColPowerPerCity, iRow, str(row["powerPerCity"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
-				# <!-- custom: The cities the perspective team has revealed: PlayerUtil.getNumRevealedCities counts for the game's active team, so with another perspective (the debug dropdown, or 'scores player=') the column mixed two teams' views (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-				iCities = len([1 for pCity in PlayerUtil.playerCities(pPlayer) if pCity.isRevealed(eActiveTeam, False)])
-			SASTextScale.setTableIntLabel(screen, szTable, iColCities, iRow, str(iCities), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
-			iPowerPerCity = -1
-			if iTheirPower > -1 and iCities > 0:
-				# <!-- custom: PowT/C must be comparable across rows, so compute it from absolute power (PowT / Cit) for everyone. (GPT-5.3-Codex) -->
-				iPowerPerCity = iTheirPower / iCities
-			if iPowerPerCity > -1:
-				SASTextScale.setTableIntLabel(screen, szTable, iColPowerPerCity, iRow, str(iPowerPerCity), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
-			else:
-				SASTextScale.setTableTextLabel(screen, szTable, iColPowerPerCity, iRow, szPowerPerCity, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColPowerPerCity, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szLandPct = u""
-			if bMet:
-				if iLandPlots > 0:
-					iLandPctTimes100 = (10000 * pPlayer.getTotalLand()) / iLandPlots
-					szLandPct = u"%d.%02d" % (iLandPctTimes100 / 100, iLandPctTimes100 % 100)
+			if row["landTimes100"] is not None:
+				szLandPct = u"%d.%02d" % (row["landTimes100"] / 100, row["landTimes100"] % 100)
 			SASTextScale.setTableTextLabel(screen, szTable, iColLandPct, iRow, szLandPct, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
-			szVM = u""
-			if bMet:
-				asVM = []
-				if pTeam.isAVassal():
-					for eMasterTeam in teamMasterTeams[eTeam]:
-						for eMasterPlayer in visiblePlayersByTeam.get(eMasterTeam, []):
-							asVM.append(u"|" + str(eMasterPlayer))
-				if teamHasVassals[eTeam]:
-					# <!-- custom: V/M uses role prefixes, not separators: '|ID' marks a master and ',ID' marks a vassal.
-					# The comma is a per-ID vassal prefix (not a CSV/comma-separated list delimiter).
-					# We still prepend it to every vassal ID so multi-digit IDs remain readable and unambiguous. (GPT-5.3-Codex) -->
-					for eVassalTeam in teamVassalTeams[eTeam]:
-						for eVassalPlayer in visiblePlayersByTeam.get(eVassalTeam, []):
-							asVM.append(u"," + str(eVassalPlayer))
-				szVM = u"".join(asVM)
+			# <!-- custom: V/M uses role prefixes, not separators: '|ID' marks a master and ',ID' marks a vassal.
+			# The comma is a per-ID vassal prefix (not a CSV/comma-separated list delimiter).
+			# We still prepend it to every vassal ID so multi-digit IDs remain readable and unambiguous. (GPT-5.3-Codex) -->
+			szVM = u"".join([u"|" + str(eMaster) for eMaster in row["masters"]] + [u"," + str(eVassal) for eVassal in row["vassals"]])
 			SASTextScale.setTableTextLabel(screen, szTable, iColVM, iRow, szVM, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
-			eCurrentResearch = pPlayer.getCurrentResearch()
+			eCurrentResearch = row["research"]
 			szResearchButton = ""
-			szResearchPct = u""
-			iProgressPct = -1
 			iResearchSortGroup = 0
-			if bMet and (bDebugMode or (pActivePlayer.canSeeResearch(ePlayer) and (eTeam != eActiveTeam or bActiveTeamHasMultipleMembers))):
-				if eCurrentResearch != -1:
-					kTech = gc.getTechInfo(eCurrentResearch)
-					szResearchButton = kTech.getButton()
-					iResearchSortGroup = eCurrentResearch + 1
-					iResearchCost = pTeam.getResearchCost(eCurrentResearch)
-					if iResearchCost > 0:
-						iProgressPct = pTeam.getResearchProgress(eCurrentResearch) * 100 / iResearchCost
-						iProgressPct = max(0, min(99, iProgressPct))
-						szResearchPct = str(iProgressPct)
-			SASTextScale.setTableIntLabel(screen, szTable, iColTechs, iRow, str(teamTechCounts[eTeam]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if eCurrentResearch != -1:
+				szResearchButton = gc.getTechInfo(eCurrentResearch).getButton()
+				iResearchSortGroup = eCurrentResearch + 1
+			SASTextScale.setTableIntLabel(screen, szTable, iColTechs, iRow, str(row["techs"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			# <!-- custom: data2 is 1, not 0: the DLL's advc.085 hook expands the scoreboard for a tech widget with data2 0. (Claude code Opus 5.5) -->
 			if szResearchButton:
 				eResearchWidget = WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH
 			else:
 				eResearchWidget = WidgetTypes.WIDGET_GENERAL
 			SASTextScale.setTableTextLabel(screen, szTable, iColResearch, iRow, getAdvisorIconSortKey(iResearchSortGroup, iRow), szResearchButton, eResearchWidget, eCurrentResearch, 1, CvUtil.FONT_CENTER_JUSTIFY)
-			if iProgressPct > -1:
-				SASTextScale.setTableIntLabel(screen, szTable, iColResearchPct, iRow, str(iProgressPct), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if row["researchPct"] > -1:
+				SASTextScale.setTableIntLabel(screen, szTable, iColResearchPct, iRow, str(row["researchPct"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, szTable, iColResearchPct, iRow, szResearchPct, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColResearchPct, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szEsp = u""
-			if bMet and bUseEspionage and pActivePlayer.getEspionageSpendingWeightAgainstTeam(eTeam) > 0:
+			if row["espionage"]:
 				szEsp = SASVisuals.Commerce.char(CommerceTypes.COMMERCE_ESPIONAGE)
 			SASTextScale.setTableTextLabel(screen, szTable, iColEspionage, iRow, szEsp, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 			szTrade = u""
-			if bMet and ePlayer != eActivePlayer and pPlayer.canTradeNetworkWith(eActivePlayer):
+			if row["tradeNetwork"]:
 				szTrade = SASVisuals.Font.TRADE_CHAR
 			# <!-- custom: The ordinary trade-routes widget provides the same hover without the scoreboard-only expansion side effect. See KI#388. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 			SASTextScale.setTableTextLabel(screen, szTable, iColTrade, iRow, szTrade, "", WidgetTypes.WIDGET_TRADE_ROUTES, eActivePlayer, ePlayer, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szBorders = u""
-			if bMet and pTeam.isOpenBorders(eActiveTeam):
+			if row["openBorders"]:
 				szBorders = SASVisuals.Font.OPEN_BORDERS_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColBorders, iRow, szBorders, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szPact = u""
-			if bMet and pTeam.isDefensivePact(eActiveTeam):
+			if row["defensivePact"]:
 				szPact = SASVisuals.Font.DEFENSIVE_PACT_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColPact, iRow, szPact, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
-			eStateReligion = pPlayer.getStateReligion()
-			if bMet and eStateReligion != -1:
-				if pPlayer.hasHolyCity(eStateReligion):
+			eStateReligion = row["stateReligion"]
+			if eStateReligion != -1:
+				if row["holyCity"]:
 					szReligion = SASVisuals.Religion.holyCityChar(eStateReligion)
 				else:
 					szReligion = SASVisuals.Religion.char(eStateReligion)
@@ -1584,45 +1641,33 @@ class CvInfoScreen:
 				SASTextScale.setTableTextLabel(screen, szTable, iColReligion, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			# <!-- custom: note: textual attitude icon chars used to disappear when text was upscaled (label 3/4) while displaying fine at label 2 or lower; fixed by adding attitude glyph coverage in GameFont.tga (they had only existed in GameFont_75.tga). See KI#117. (Claude code Opus 4.6 + GPT-5.3-Codex) -->
-			szAttitude = u""
-			szAttitudeNum = u""
-			iAttCount = 0
-			bHasAttitudeNum = False
-			if bMet and not pPlayer.isHuman() and ePlayer != eActivePlayer:
-				szAttitude = AttitudeUtil.getAttitudeIcon(ePlayer, eActivePlayer)
-				iAttCount = AttitudeUtil.getAttitudeCount(ePlayer, eActivePlayer)
-				# <!-- custom: same pattern as dSc: keep Att# as setTableInt for numeric ordering, then apply color to the displayed value string. (GPT-5.3-Codex) -->
-				szAttitudeNum = u"%+d" % iAttCount
-				iAttColor = AttitudeUtil.getAttitudeColor(ePlayer, eActivePlayer)
-				if iAttColor >= 0:
-					szAttitudeNum = localText.changeTextColor(szAttitudeNum, iAttColor)
-				bHasAttitudeNum = True
 			# <!-- custom: The attitude cells had no hover or click; they now show the Glance tab's attitude breakdown (WIDGET_LEADERHEAD_RELATIONS: this player's attitude toward the perspective player), and handleInput opens that Glance tab on a click (the user, 2026-11-21). (Claude code Opus 5.5) -->
-			if bHasAttitudeNum:
-				SASTextScale.setTableTextLabel(screen, szTable, iColAttitude, iRow, szAttitude, "", WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, ePlayer, eActivePlayer, CvUtil.FONT_CENTER_JUSTIFY)
+			if row["attitudeCount"] is not None:
+				# <!-- custom: same pattern as dSc: keep Att# as setTableInt for numeric ordering, then apply color to the displayed value string. (GPT-5.3-Codex) -->
+				szAttitudeNum = u"%+d" % row["attitudeCount"]
+				if row["attitudeColor"] >= 0:
+					szAttitudeNum = localText.changeTextColor(szAttitudeNum, row["attitudeColor"])
+				SASTextScale.setTableTextLabel(screen, szTable, iColAttitude, iRow, row["attitudeIcon"], "", WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, ePlayer, eActivePlayer, CvUtil.FONT_CENTER_JUSTIFY)
 				SASTextScale.setTableIntLabel(screen, szTable, iColAttitudeNum, iRow, szAttitudeNum, "", WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, ePlayer, eActivePlayer, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
 				SASTextScale.setTableTextLabel(screen, szTable, iColAttitude, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
-				SASTextScale.setTableTextLabel(screen, szTable, iColAttitudeNum, iRow, szAttitudeNum, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColAttitudeNum, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szWontTalk = u""
-			if bMet and not DiplomacyUtil.isWillingToTalk(ePlayer, eActivePlayer):
+			if row["wontTalk"]:
 				szWontTalk = u"!"
 			SASTextScale.setTableTextLabel(screen, szTable, iColWontTalk, iRow, szWontTalk, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szWorstEnemy = u""
-			if bMet and AttitudeUtil.isWorstEnemy(ePlayer, eActivePlayer):
+			if row["worstEnemy"]:
 				szWorstEnemy = SASVisuals.Font.ANGRY_POP_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColWorstEnemy, iRow, szWorstEnemy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szGoldenAge = u""
-			bGoldenAge = pPlayer.isGoldenAge()
-			bAnarchy = pPlayer.isAnarchy()
-			if ePlayer != eActivePlayer and (bGoldenAge or bAnarchy):
-				if bAnarchy:
-					szGoldenAge = SASVisuals.Font.BAD_GOLD_CHAR
-				else:
-					szGoldenAge = SASVisuals.Font.GOLDEN_AGE_CHAR
+			if row["anarchy"]:
+				szGoldenAge = SASVisuals.Font.BAD_GOLD_CHAR
+			elif row["goldenAge"]:
+				szGoldenAge = SASVisuals.Font.GOLDEN_AGE_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColGoldenAge, iRow, szGoldenAge, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 		# <!-- custom: refactored to the shared placeAdvisorLegendLink helper in SASUtils so AdvCiv-SAS advisors share one canonical legend-link path.
@@ -2388,6 +2433,15 @@ class CvInfoScreen:
 	def showTotalScoreGraph(self, iPlayer):
 		return ((gc.getGame().getGameTurn() - self.pActiveTeam.getHasMetTurn(gc.getPlayer(iPlayer).getTeam()) >= 5 and AdvisorOpt.isPartialScoreGraphs()) or self.pActivePlayer.hasEverSeenDemographics(iPlayer))
 
+	def setPerspective(self, iPlayer):
+		# <!-- custom: The player the screen is seen as, set here since 2026-11-28 rather than inline in interfaceScreen, so SASPilot's copies of this screen set the same fields, bRevealAll included, which the demographics read. (Claude code Opus 5.5) -->
+		self.iActivePlayer = iPlayer
+		self.pActivePlayer = gc.getPlayer(self.iActivePlayer)
+		self.iActiveTeam = self.pActivePlayer.getTeam()
+		self.pActiveTeam = gc.getTeam(self.iActiveTeam)
+		# advc.007: Don't reveal all when perspective switched (I guess this is possible when the game ends while in Debug mode)
+		self.bRevealAll = (self.iActiveTeam == gc.getGame().getActiveTeam() and (CyGame().isDebugMode() or CyGame().getGameState() == GameStateTypes.GAMESTATE_OVER)) # advc.077
+
 	# DEMOGRAPHICS
 
 	def drawDemographicsTab(self):
@@ -2529,9 +2583,9 @@ class CvInfoScreen:
 		return r - (r % iMultiple)
 	# </advc.077>
 
-	def drawTextChart(self):
-
-		######## DATA ########
+	def collectDemographicsData(self):
+		# <!-- custom: Split from drawTextChart on 2026-11-28 (its DATA part, unchanged), so SASPilot's 'demographics' reads the values, ranks, bests, worsts and averages this tab shows from the same code, on a copy of this screen set to the player (setPerspective): the command had copied the tab's rules, including advc.077's fog rules, and showed six of its nine rows.
+		# Returns the names the drawing reads, plus iActiveRivals and iKnownRivalDemogr; a best or worst pair the tab does not show (bShowBest or bShowWorst false) is None. (Claude code Opus 5.5) -->
 		# <advc.077>
 		iActiveRivals = 0 # Was iNumActivePlayers. Count only rivals.
 		iKnownRivalDemogr = 0
@@ -2742,6 +2796,72 @@ class CvInfoScreen:
 		if self.bRankInValueColumn:
 			iColumns -= 1
 		# </advc.077>
+		aLocals = locals()
+		return dict([(szName, aLocals.get(szName)) for szName in ("agricultureGameBest", "agricultureGameWorst", "aiGroupAgriculture", "aiGroupEconomy", "aiGroupHappiness", "aiGroupHealth", "aiGroupIndustry", "aiGroupLandArea", "aiGroupMilitary", "aiGroupNetTrade", "aiGroupPopulation", "bShowAvg", "bShowBest", "bShowWorst", "economyGameBest", "economyGameWorst", "happinessGameBest", "happinessGameWorst", "healthGameBest", "healthGameWorst", "iAgriculture", "iAgricultureGameAverage", "iAgricultureRank", "iColumns", "iEconomy", "iEconomyGameAverage", "iEconomyRank", "iHappiness", "iHappinessGameAverage", "iHappinessRank", "iHealth", "iHealthGameAverage", "iHealthRank", "iIndustry", "iIndustryGameAverage", "iIndustryRank", "iLandArea", "iLandAreaGameAverage", "iLandAreaRank", "iMilitary", "iMilitaryGameAverage", "iMilitaryRank", "iNetTrade", "iNetTradeGameAverage", "iNetTradeRank", "iPopulation", "iPopulationGameAverage", "iPopulationRank", "industryGameBest", "industryGameWorst", "landAreaGameBest", "landAreaGameWorst", "militaryGameBest", "militaryGameWorst", "netTradeGameBest", "netTradeGameWorst", "populationGameBest", "populationGameWorst", "iActiveRivals", "iKnownRivalDemogr")])
+
+	def drawTextChart(self):
+
+		######## DATA ########
+		# <!-- custom: The values come from collectDemographicsData, which SASPilot's 'demographics' reads too; each is named here as the TEXT part below reads it. (Claude code Opus 5.5) -->
+		data = self.collectDemographicsData()
+		agricultureGameBest = data["agricultureGameBest"]
+		agricultureGameWorst = data["agricultureGameWorst"]
+		aiGroupAgriculture = data["aiGroupAgriculture"]
+		aiGroupEconomy = data["aiGroupEconomy"]
+		aiGroupHappiness = data["aiGroupHappiness"]
+		aiGroupHealth = data["aiGroupHealth"]
+		aiGroupIndustry = data["aiGroupIndustry"]
+		aiGroupLandArea = data["aiGroupLandArea"]
+		aiGroupMilitary = data["aiGroupMilitary"]
+		aiGroupNetTrade = data["aiGroupNetTrade"]
+		aiGroupPopulation = data["aiGroupPopulation"]
+		bShowAvg = data["bShowAvg"]
+		bShowBest = data["bShowBest"]
+		bShowWorst = data["bShowWorst"]
+		economyGameBest = data["economyGameBest"]
+		economyGameWorst = data["economyGameWorst"]
+		happinessGameBest = data["happinessGameBest"]
+		happinessGameWorst = data["happinessGameWorst"]
+		healthGameBest = data["healthGameBest"]
+		healthGameWorst = data["healthGameWorst"]
+		iAgriculture = data["iAgriculture"]
+		iAgricultureGameAverage = data["iAgricultureGameAverage"]
+		iAgricultureRank = data["iAgricultureRank"]
+		iColumns = data["iColumns"]
+		iEconomy = data["iEconomy"]
+		iEconomyGameAverage = data["iEconomyGameAverage"]
+		iEconomyRank = data["iEconomyRank"]
+		iHappiness = data["iHappiness"]
+		iHappinessGameAverage = data["iHappinessGameAverage"]
+		iHappinessRank = data["iHappinessRank"]
+		iHealth = data["iHealth"]
+		iHealthGameAverage = data["iHealthGameAverage"]
+		iHealthRank = data["iHealthRank"]
+		iIndustry = data["iIndustry"]
+		iIndustryGameAverage = data["iIndustryGameAverage"]
+		iIndustryRank = data["iIndustryRank"]
+		iLandArea = data["iLandArea"]
+		iLandAreaGameAverage = data["iLandAreaGameAverage"]
+		iLandAreaRank = data["iLandAreaRank"]
+		iMilitary = data["iMilitary"]
+		iMilitaryGameAverage = data["iMilitaryGameAverage"]
+		iMilitaryRank = data["iMilitaryRank"]
+		iNetTrade = data["iNetTrade"]
+		iNetTradeGameAverage = data["iNetTradeGameAverage"]
+		iNetTradeRank = data["iNetTradeRank"]
+		iPopulation = data["iPopulation"]
+		iPopulationGameAverage = data["iPopulationGameAverage"]
+		iPopulationRank = data["iPopulationRank"]
+		industryGameBest = data["industryGameBest"]
+		industryGameWorst = data["industryGameWorst"]
+		landAreaGameBest = data["landAreaGameBest"]
+		landAreaGameWorst = data["landAreaGameWorst"]
+		militaryGameBest = data["militaryGameBest"]
+		militaryGameWorst = data["militaryGameWorst"]
+		netTradeGameBest = data["netTradeGameBest"]
+		netTradeGameWorst = data["netTradeGameWorst"]
+		populationGameBest = data["populationGameBest"]
+		populationGameWorst = data["populationGameWorst"]
 
 		######## TEXT ########
 
@@ -3949,33 +4069,10 @@ class CvInfoScreen:
 
 	# STATISTICS
 
-	def drawStatsTab(self):
-		screen = self.getScreen()
-
+	def collectStatsData(self):
+		# <!-- custom: Split from drawStatsTab on 2026-11-28, so SASPilot's 'statistics' reads the counts this tab draws from the same code, on a copy of this screen set to the player. (Claude code Opus 5.5) -->
 		iNumUnits = gc.getNumUnitInfos()
 		iNumBuildings = gc.getNumBuildingInfos()
-
-		self.iNumUnitStatsChartCols = 5
-		self.iNumBuildingStatsChartCols = 2
-
-		self.iNumUnitStatsChartRows = iNumUnits
-		self.iNumBuildingStatsChartRows = iNumBuildings
-
-# CALCULATE STATS
-
-		iMinutesPlayed = CyGame().getMinutesPlayed()
-		iHoursPlayed = iMinutesPlayed / 60
-		iMinutesPlayed = iMinutesPlayed - (iHoursPlayed * 60)
-
-		szMinutesString = str(iMinutesPlayed)
-		if (iMinutesPlayed < 10):
-			szMinutesString = "0" + szMinutesString
-		szHoursString = str(iHoursPlayed)
-		if (iHoursPlayed < 10):
-			szHoursString = "0" + szHoursString
-
-		szTimeString = szHoursString + ":" + szMinutesString
-
 		iNumCitiesBuilt = CyStatistics().getPlayerNumCitiesBuilt(self.iActivePlayer)
 
 		iNumCitiesRazed = CyStatistics().getPlayerNumCitiesRazed(self.iActivePlayer)
@@ -4009,6 +4106,36 @@ class CvInfoScreen:
 		for pUnit in apUnitList:
 			iType = pUnit.getUnitType()
 			aiUnitsCurrent[iType] += 1
+		return (iNumCitiesBuilt, iNumCitiesRazed, iNumReligionsFounded, aiUnitsBuilt, aiUnitsKilled, aiUnitsLost, aiBuildingsBuilt, aiUnitsCurrent)
+
+	def drawStatsTab(self):
+		screen = self.getScreen()
+
+		iNumUnits = gc.getNumUnitInfos()
+		iNumBuildings = gc.getNumBuildingInfos()
+
+		self.iNumUnitStatsChartCols = 5
+		self.iNumBuildingStatsChartCols = 2
+
+		self.iNumUnitStatsChartRows = iNumUnits
+		self.iNumBuildingStatsChartRows = iNumBuildings
+
+# CALCULATE STATS
+
+		iMinutesPlayed = CyGame().getMinutesPlayed()
+		iHoursPlayed = iMinutesPlayed / 60
+		iMinutesPlayed = iMinutesPlayed - (iHoursPlayed * 60)
+
+		szMinutesString = str(iMinutesPlayed)
+		if (iMinutesPlayed < 10):
+			szMinutesString = "0" + szMinutesString
+		szHoursString = str(iHoursPlayed)
+		if (iHoursPlayed < 10):
+			szHoursString = "0" + szHoursString
+
+		szTimeString = szHoursString + ":" + szMinutesString
+
+		(iNumCitiesBuilt, iNumCitiesRazed, iNumReligionsFounded, aiUnitsBuilt, aiUnitsKilled, aiUnitsLost, aiBuildingsBuilt, aiUnitsCurrent) = self.collectStatsData()
 
 		# <!-- custom: Improvements column removed from the Stats tab. Rationale: this tab tracks save-persistent history counters (Units Built/Killed/Lost, Buildings Built — all from CyStatistics). The Improvements column was a snapshot ("Current", live plot iteration) — inconsistent with the rest of the table and not from CyStatistics (BTS has no getPlayerNumImprovementsBuilt). Concrete example of the inconsistency: build a Farm on a plot, replace it with a Cottage, then replace it back with a Farm — Units/Buildings tables would show Built=2 for an analogous build/destroy/rebuild, but the Improvements column showed Current=1 (one Farm on the map right now), giving "total Farms 1" instead of "total Farms built 2". Current-state info is now covered by World Advisor's Territory tab — a better home: more exhaustive and thematically grouped with other current-geography views. (Claude code Opus 4.7) -->
 
