@@ -11163,6 +11163,14 @@ Also added in the main interface's building list as part of adding it in AdvCiv-
 
 Change in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp) and [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py).
 
+2026-11-29 follow-up (with the help of Claude code Opus 5.5 and GPT-6.2-Sol thanks): the city screen's Great Person breakdown became a collector, `collectGreatPeopleBreakdown` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py), which SASPilot's `greatpeople` reads too.
+
+- A review first read obsolete wonders as no longer earning their points, against this entry's finding; in game Aachen's obsolete Great Wall still gave its 2, and the user recalled this entry's Oracle.
+- The DLL's obsolete path settles it: `CvTeam::changeObsoleteBuildingCount` runs `CvCity::processBuilding` with `bObsolete` true, which skips the block that changes the Great Person rate, while adding or removing a building runs it.
+- The collector and the building list now also count points only when the city's civilization has a unit for the Great Person class, as the DLL adds them only then; in all 17 cities of the test save, buildings plus specialists then equal the DLL's base rate.
+- The same day the breakdown's turns stopped going negative: one Great Person is born a turn at most, so overflow can leave progress above the next threshold, and it showed (-2) for 710 of 684 at 10 a turn; they now stop at 0, as the DLL's `GPTurnsLeft` does.
+- See also [KI#308](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-308), which fixed the same breakdown's modifier, then inferred from the rounded rate.
+
 <a id="ki-102"></a>
 
 ## KI#102 - (Retired tentative fix) Base AdvCiv crash related to CvCity::getProductionBarPercentages
@@ -23953,6 +23961,10 @@ Runtime testing in screenshot 0180 showed 49 raw Great Person Points, +275% and 
 
 This is an AdvCiv-SAS City Screen display regression introduced with the Specialist Breakdown. Found and investigated through the systematic archaeology with the help of ChatGPT-5.6-Sol; fixed and documented with the help of GPT-5.6-Sol and runtime-tested with the help of wonderingabout, thanks.
 
+2026-11-29 follow-up (with the help of Claude code Opus 5.5 thanks): the Specialist Breakdown, the city screen's Great Person breakdown, became a collector, `collectGreatPeopleBreakdown` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py), which SASPilot's `greatpeople` reads too; it keeps this fix's exact modifier.
+
+See also [KI#101](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-101), where that breakdown's other changes of the day are recorded.
+
 <a id="ki-308.2"></a>
 
 ## KI#308.2 - (Fixed AdvCiv-SAS bug) City Screen Culture Breakdown inferred its modifier from a truncated base rate
@@ -23970,6 +23982,8 @@ Runtime follow-up across multiple cities showed only the expected 25-point modif
 Update: KI#1063 subsequently completed the same Culture Breakdown's source accounting. Exact slider commerce now appears among the pre-modifier sources, while Build Culture and No-Espionage's transferred Espionage rate appear separately after the modifier so the displayed terms reconcile with the native final rate.
 
 This is a sibling AdvCiv-SAS City Screen display regression discovered while validating KI#308. Found and runtime-tested with the help of wonderingabout; fixed and documented with the help of GPT-5.6-Sol, thanks.
+
+2026-11-29 follow-up (with the help of Claude code Opus 5.5 thanks): the Culture Breakdown became a collector, `collectCultureBreakdown` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py), which SASPilot's `culture` reads too; it keeps this fix's exact modifier.
 
 <a id="ki-309"></a>
 

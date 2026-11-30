@@ -138,6 +138,111 @@ WidgetUtil.setWidgetHelpFunction(WIDGET_ANNOTATIONS_TOGGLE, _annotationsToggleHe
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_BREAKDOWNS, _cityBreakdownsHelp)
 # <advc.090>
 import math
+# <!-- custom: The city screen's Culture Breakdown, computed here and drawn by the screen, so SASPilot's 'culture' reads the screen's own figures rather than a second copy of them (the collector pattern, AGENTS.md; 2026-11-29).
+# The figures and their order are KI#1063's: base sources (slider in hundredths, religions, corporations, buildings, traits, specialists), the modifier applied to that base, then Build Culture and No Espionage's transfer added after it; rate, progress and threshold, and the turns to the next level (None when it does not grow or is there). (Claude code Opus 5.5) -->
+def collectCultureBreakdown(pCity):
+	pPlayer = gc.getPlayer(pCity.getOwner())
+	data = {}
+	if hasattr(pCity, "getReligionCommerce"):
+		data["religions"] = pCity.getReligionCommerce(CommerceTypes.COMMERCE_CULTURE)
+	else:
+		data["religions"] = 0
+		for iReligion in range(gc.getNumReligionInfos()):
+			data["religions"] += pCity.getReligionCommerceByReligion(CommerceTypes.COMMERCE_CULTURE, iReligion)
+	if hasattr(pCity, "getCorporationCommerce"):
+		data["corporations"] = pCity.getCorporationCommerce(CommerceTypes.COMMERCE_CULTURE)
+	else:
+		data["corporations"] = 0
+		for iCorp in range(gc.getNumCorporationInfos()):
+			data["corporations"] += pCity.getCorporationCommerceByCorporation(CommerceTypes.COMMERCE_CULTURE, iCorp)
+	data["buildings"] = 0
+	for iBuilding in range(gc.getNumBuildingInfos()):
+		if pCity.getNumBuilding(iBuilding) > 0:
+			data["buildings"] += pCity.getBuildingCommerceByBuilding(CommerceTypes.COMMERCE_CULTURE, iBuilding)
+	data["traits"] = 0
+	for iTrait in range(gc.getNumTraitInfos()):
+		if pPlayer.hasTrait(iTrait):
+			data["traits"] += gc.getTraitInfo(iTrait).getCommerceChange(CommerceTypes.COMMERCE_CULTURE)
+	iSpecCulture = 0
+	for iSpecialist in range(gc.getNumSpecialistInfos()):
+		iCount = (pCity.getSpecialistCount(iSpecialist) + pCity.getFreeSpecialistCount(iSpecialist))
+		if iCount > 0:
+			iSpecCulture += (gc.getSpecialistInfo(iSpecialist).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) * iCount)
+	# <!-- custom: Add civic/tech per-specialist extras (e.g. civics/techs) if exposed in Python. (GPT-5.2-Codex) -->
+	iSpecExtraPer = 0
+	if hasattr(pPlayer, "getSpecialistExtraCommerce"):
+		iSpecExtraPer = pPlayer.getSpecialistExtraCommerce(CommerceTypes.COMMERCE_CULTURE)
+	if iSpecExtraPer != 0:
+		iSpecCulture += iSpecExtraPer * (pCity.getSpecialistPopulation() + pCity.getNumGreatPeople())
+	data["specialists"] = iSpecCulture
+	# <!-- custom: Complete the SAS Culture Breakdown from the same exact native partition as CvCity::updateCommerce: slider commerce joins the base sources, the modifier applies only to that base, Build Culture is added afterward, and No Espionage contributes the remaining transferred Espionage rate. See KI#1063. (GPT-5.6-Sol) -->
+	data["sliderTimes100"] = pCity.getCommerceFromPercent(CommerceTypes.COMMERCE_CULTURE, pCity.getYieldRate(YieldTypes.YIELD_COMMERCE) * 100)
+	iBaseCultureTimes100 = pCity.getBaseCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+	iTotalCultureRateTimes100 = pCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+	# <!-- custom: Before KI#308.2, the Culture Breakdown inferred its modifier by dividing the precise final rate by getBaseCommerceRate(), which had already truncated fractional slider commerce.
+	# CyCity exposes the exact combined commerce modifier; using it directly prevents the displayed percentage from depending on that rounding. See KI#308.2. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	iModPercent = pCity.getTotalCommerceRateModifier(CommerceTypes.COMMERCE_CULTURE) - 100
+	if pCity.isDisorder():
+		iModifiedBaseCultureTimes100 = 0
+		iProcessCultureTimes100 = 0
+	else:
+		iModifiedBaseCultureTimes100 = iBaseCultureTimes100 * (iModPercent + 100) / 100
+		iProcessCultureTimes100 = pCity.getYieldRate(YieldTypes.YIELD_PRODUCTION) * pCity.getProductionToCommerceModifier(CommerceTypes.COMMERCE_CULTURE)
+	iEspionageTransferTimes100 = 0
+	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE):
+		iEspionageTransferTimes100 = iTotalCultureRateTimes100 - iModifiedBaseCultureTimes100 - iProcessCultureTimes100
+	data["modifierPercent"] = iModPercent
+	data["buildCultureTimes100"] = iProcessCultureTimes100
+	data["espionageTransferTimes100"] = iEspionageTransferTimes100
+	data["rateTimes100"] = iTotalCultureRateTimes100
+	iCultureProgressTimes100 = pCity.getCultureTimes100(pCity.getOwner())
+	iCultureThreshold = pCity.getCultureThreshold()
+	data["progressTimes100"] = iCultureProgressTimes100
+	data["threshold"] = iCultureThreshold
+	data["turns"] = None
+	if iTotalCultureRateTimes100 > 0 and iCultureProgressTimes100 < 100 * iCultureThreshold:
+		data["turns"] = ((100 * iCultureThreshold - iCultureProgressTimes100 + iTotalCultureRateTimes100 - 1) / iTotalCultureRateTimes100)
+	return data
+
+
+# <!-- custom: The city screen's Great Person Points breakdown, computed here and drawn by the screen, so SASPilot's 'greatpeople' reads the screen's own figures; before (2026-11-29) the command computed its own rate, modifier and turns beside the screen's, a second copy the collector pattern of AGENTS.md avoids.
+# The raw points from buildings and from specialists (free ones included), the total modifier as the screen shows it (KI#308: read exactly, not inferred from the truncated rate), the rate, progress, the owner's threshold, and the turns to the next Great Person (None when no points come). (Claude code Opus 5.5) -->
+def collectGreatPeopleBreakdown(pCity):
+	# <!-- custom: Points count as the DLL counts them (CvCity::processBuilding and processSpecialist): only when the building's or specialist's Great Person unit class gives a unit for the city's civilization, else the city earns none of them, which a modmod giving points without such a unit would show; the screen counted every positive rate (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	civilization = gc.getCivilizationInfo(pCity.getCivilizationType())
+	data = {"buildings": 0, "specialists": 0}
+	# <!-- custom: Every building present, obsolete ones included, as they keep earning: obsolescence runs processBuilding with bObsolete true (CvTeam::changeObsoleteBuildingCount), which skips the if (!bObsolete) block that changes the Great Person rate, while adding or removing a building runs it.
+	# How it was settled (2026-11-29), step by step:
+	# - The screen had counted every building present.
+	# - Codex's first review read obsolete wonders as no longer earning, so active buildings were tried.
+	# - The user recalled that obsolete wonders keep their points, as SAS shows them twice since KI#101 (the Oracle example): on their own line in the city hover (CvGameTextMgr.cpp), and as each building's +points with the Great Person icon in this screen's building list.
+	# - In game, Aachen's obsolete Great Wall still gave its 2: its base rate of 10 needed 4 from buildings beside 6 from specialists.
+	# - Codex then found the obsolete path in CvTeam and agreed. See KI#101. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for iBuilding in range(gc.getNumBuildingInfos()):
+		if pCity.getNumBuilding(iBuilding) > 0:
+			building = gc.getBuildingInfo(iBuilding)
+			iRate = building.getGreatPeopleRateChange()
+			if iRate > 0 and building.getGreatPeopleUnitClass() >= 0 and civilization.getCivilizationUnits(building.getGreatPeopleUnitClass()) >= 0:
+				data["buildings"] += iRate * pCity.getNumBuilding(iBuilding)
+	for iSpecialist in range(gc.getNumSpecialistInfos()):
+		iCount = pCity.getSpecialistCount(iSpecialist) + pCity.getFreeSpecialistCount(iSpecialist)
+		specialist = gc.getSpecialistInfo(iSpecialist)
+		if iCount > 0 and specialist.getGreatPeopleUnitClass() >= 0 and civilization.getCivilizationUnits(specialist.getGreatPeopleUnitClass()) >= 0:
+			data["specialists"] += iCount * specialist.getGreatPeopleRateChange()
+	# <!-- custom: Before KI#308, this breakdown reverse-engineered its modifier from the already integer-truncated final GPP rate.
+	# It displayed +33% for 3 raw GPP at +50%, and omitted +25% when 3 raw GPP still rounded to 3.
+	# CyCity exposes the exact total modifier, including Traits and Golden Ages; using it directly fixed both cases. See KI#308. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	data["modifierPercent"] = pCity.getTotalGreatPeopleRateModifier() - 100
+	data["rate"] = pCity.getGreatPeopleRate()
+	data["progress"] = pCity.getGreatPeopleProgress()
+	data["threshold"] = gc.getPlayer(pCity.getOwner()).greatPeopleThreshold(False)
+	data["turns"] = None
+	# <!-- custom: At least 0, as the DLL's GPTurnsLeft: the game creates one Great Person a turn at most, so overflow can leave progress above the next threshold, and the screen showed (-2) for 710 of 684 at 10 a turn (Codex's review); first dropped from 'greatpeople''s copy on the belief that progress could not stay above it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if data["rate"] > 0:
+		data["turns"] = max(0, (data["threshold"] - data["progress"] + data["rate"] - 1) / data["rate"])
+	return data
+
+
 def floor(f):
 	return int(math.floor(f))
 def ceil(f):
@@ -5472,8 +5577,10 @@ class CvMainInterface:
 				# </advc.097>
 				# <!-- custom: add the +1 great person icon in buildings list as it is handy to have and tedious to check every time, with the help of gemini 3 pro thanks.
 				# Update: also show GPP from buildings even if obsolete (e.g., Oracle) to fix this information being missing, since it is accounted by total it seems. See KI#101. (GPT-5.2-Codex) -->
+				# <!-- custom: Only when the city's civilization has a unit for the building's Great Person class, as the DLL adds the points only then and collectGreatPeopleBreakdown counts them (2026-11-29); a modmod giving points without such a unit would have shown them here though the city never earns them. See KI#101. (Claude code Opus 5.5) -->
 				iGPRate = gc.getBuildingInfo(iBuilding).getGreatPeopleRateChange()
-				if iGPRate > 0:
+				iGPClass = gc.getBuildingInfo(iBuilding).getGreatPeopleUnitClass()
+				if iGPRate > 0 and iGPClass >= 0 and gc.getCivilizationInfo(pHeadSelectedCity.getCivilizationType()).getCivilizationUnits(iGPClass) >= 0:
 					if not bFirst:
 						szRightBuffer = szRightBuffer + ", "
 					else:
@@ -5996,37 +6103,16 @@ class CvMainInterface:
 		# --- START: Specialist Breakdown Widget (2-Row / Split Labels Fix) ---
 		if pHeadSelectedCity:
 
-			# 1. Calculate Raw Values (Buildings vs Specialists)
-			iBldgRaw = 0
-			for iBuilding in range(gc.getNumBuildingInfos()):
-				if pHeadSelectedCity.getNumBuilding(iBuilding) > 0:
-					iRate = gc.getBuildingInfo(iBuilding).getGreatPeopleRateChange()
-					if iRate > 0:
-						iBldgRaw += (iRate * pHeadSelectedCity.getNumBuilding(iBuilding))
-
-			iSpecRaw = 0
-			for iSpecialist in range(gc.getNumSpecialistInfos()):
-				iCount = pHeadSelectedCity.getSpecialistCount(iSpecialist) + pHeadSelectedCity.getFreeSpecialistCount(iSpecialist)
-				if iCount > 0:
-					iRate = gc.getSpecialistInfo(iSpecialist).getGreatPeopleRateChange()
-					iSpecRaw += (iCount * iRate)
-
-			# 2. Get Totals & Progress
-			iTotalRate = pHeadSelectedCity.getGreatPeopleRate()
-
-			# <!-- custom: Before KI#308, this breakdown reverse-engineered its modifier from the already integer-truncated final GPP rate.
-			# It displayed +33% for 3 raw GPP at +50%, and omitted +25% when 3 raw GPP still rounded to 3.
-			# CyCity exposes the exact total modifier, including Traits and Golden Ages; using it directly fixed both cases. See KI#308. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-			iModPercent = pHeadSelectedCity.getTotalGreatPeopleRateModifier() - 100
-
-			iProgress = pHeadSelectedCity.getGreatPeopleProgress()
-			pPlayer = gc.getPlayer(pHeadSelectedCity.getOwner())
-			iThreshold = pPlayer.greatPeopleThreshold(False)
-
-			# Calculate Turns Remaining
-			if iTotalRate > 0:
-				iTurns = (iThreshold - iProgress + iTotalRate - 1) / iTotalRate
-				szTurns = u"(%d)" % iTurns
+			# <!-- custom: The figures come from collectGreatPeopleBreakdown above, which SASPilot's 'greatpeople' returns too; they were computed here as the rows were built (2026-11-29). (Claude code Opus 5.5) -->
+			greatPeopleData = collectGreatPeopleBreakdown(pHeadSelectedCity)
+			iBldgRaw = greatPeopleData["buildings"]
+			iSpecRaw = greatPeopleData["specialists"]
+			iTotalRate = greatPeopleData["rate"]
+			iModPercent = greatPeopleData["modifierPercent"]
+			iProgress = greatPeopleData["progress"]
+			iThreshold = greatPeopleData["threshold"]
+			if greatPeopleData["turns"] is not None:
+				szTurns = u"(%d)" % greatPeopleData["turns"]
 			else:
 				szTurns = u"(-)"
 
@@ -6067,55 +6153,18 @@ class CvMainInterface:
 
 			# <!-- custom: Culture breakdown summary (per-source base culture and total/turns), placed in the right half below specialists to mirror the specialist breakdown while keeping all other panels unchanged. (GPT-5.2-Codex) -->
 			if pHeadSelectedCity:
-				if hasattr(pHeadSelectedCity, "getReligionCommerce"):
-					iRelCulture = pHeadSelectedCity.getReligionCommerce(CommerceTypes.COMMERCE_CULTURE)
-				else:
-					iRelCulture = 0
-					for iReligion in range(gc.getNumReligionInfos()):
-						iRelCulture += pHeadSelectedCity.getReligionCommerceByReligion(CommerceTypes.COMMERCE_CULTURE, iReligion)
-				if hasattr(pHeadSelectedCity, "getCorporationCommerce"):
-					iCorpCulture = pHeadSelectedCity.getCorporationCommerce(CommerceTypes.COMMERCE_CULTURE)
-				else:
-					iCorpCulture = 0
-					for iCorp in range(gc.getNumCorporationInfos()):
-						iCorpCulture += pHeadSelectedCity.getCorporationCommerceByCorporation(CommerceTypes.COMMERCE_CULTURE, iCorp)
-				iBldgCulture = 0
-				for iBuilding in range(gc.getNumBuildingInfos()):
-					if pHeadSelectedCity.getNumBuilding(iBuilding) > 0:
-						iBldgCulture += pHeadSelectedCity.getBuildingCommerceByBuilding(CommerceTypes.COMMERCE_CULTURE, iBuilding)
-				iTraitCulture = 0
-				for iTrait in range(gc.getNumTraitInfos()):
-					if pPlayer.hasTrait(iTrait):
-						iTraitCulture += gc.getTraitInfo(iTrait).getCommerceChange(CommerceTypes.COMMERCE_CULTURE)
-				iSpecCulture = 0
-				for iSpecialist in range(gc.getNumSpecialistInfos()):
-					iCount = (pHeadSelectedCity.getSpecialistCount(iSpecialist) + pHeadSelectedCity.getFreeSpecialistCount(iSpecialist))
-					if iCount > 0:
-						iSpecCulture += (gc.getSpecialistInfo(iSpecialist).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) * iCount)
-				# <!-- custom: Add civic/tech per-specialist extras (e.g. civics/techs) if exposed in Python. (GPT-5.2-Codex) -->
-				iSpecExtraPer = 0
-				if hasattr(pPlayer, "getSpecialistExtraCommerce"):
-					iSpecExtraPer = pPlayer.getSpecialistExtraCommerce(CommerceTypes.COMMERCE_CULTURE)
-				if iSpecExtraPer != 0:
-					iSpecPop = pHeadSelectedCity.getSpecialistPopulation()
-					iSpecGreat = pHeadSelectedCity.getNumGreatPeople()
-					iSpecCulture += iSpecExtraPer * (iSpecPop + iSpecGreat)
-				# <!-- custom: Complete the SAS Culture Breakdown from the same exact native partition as CvCity::updateCommerce: slider commerce joins the base sources, the modifier applies only to that base, Build Culture is added afterward, and No Espionage contributes the remaining transferred Espionage rate. See KI#1063. (GPT-5.6-Sol) -->
-				iSliderCultureTimes100 = pHeadSelectedCity.getCommerceFromPercent(CommerceTypes.COMMERCE_CULTURE, pHeadSelectedCity.getYieldRate(YieldTypes.YIELD_COMMERCE) * 100)
-				iBaseCultureTimes100 = pHeadSelectedCity.getBaseCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
-				iTotalCultureRateTimes100 = pHeadSelectedCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
-				# <!-- custom: Before KI#308.2, the Culture Breakdown inferred its modifier by dividing the precise final rate by getBaseCommerceRate(), which had already truncated fractional slider commerce.
-				# CyCity exposes the exact combined commerce modifier; using it directly prevents the displayed percentage from depending on that rounding. See KI#308.2. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-				iModPercent = pHeadSelectedCity.getTotalCommerceRateModifier(CommerceTypes.COMMERCE_CULTURE) - 100
-				if pHeadSelectedCity.isDisorder():
-					iModifiedBaseCultureTimes100 = 0
-					iProcessCultureTimes100 = 0
-				else:
-					iModifiedBaseCultureTimes100 = iBaseCultureTimes100 * (iModPercent + 100) / 100
-					iProcessCultureTimes100 = pHeadSelectedCity.getYieldRate(YieldTypes.YIELD_PRODUCTION) * pHeadSelectedCity.getProductionToCommerceModifier(CommerceTypes.COMMERCE_CULTURE)
-				iEspionageTransferTimes100 = 0
-				if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE):
-					iEspionageTransferTimes100 = iTotalCultureRateTimes100 - iModifiedBaseCultureTimes100 - iProcessCultureTimes100
+				# <!-- custom: The figures come from collectCultureBreakdown above, which SASPilot's 'culture' returns too; they were computed here as the rows were built (2026-11-29). (Claude code Opus 5.5) -->
+				cultureData = collectCultureBreakdown(pHeadSelectedCity)
+				iRelCulture = cultureData["religions"]
+				iCorpCulture = cultureData["corporations"]
+				iBldgCulture = cultureData["buildings"]
+				iTraitCulture = cultureData["traits"]
+				iSpecCulture = cultureData["specialists"]
+				iSliderCultureTimes100 = cultureData["sliderTimes100"]
+				iModPercent = cultureData["modifierPercent"]
+				iProcessCultureTimes100 = cultureData["buildCultureTimes100"]
+				iEspionageTransferTimes100 = cultureData["espionageTransferTimes100"]
+				iTotalCultureRateTimes100 = cultureData["rateTimes100"]
 
 				# <!-- custom: Match the adjacent Great Person legend by using MAP_CHAR for building-derived points, leaving the Production glyph to identify Build Culture unambiguously. See KI#1063. (GPT-5.6-Sol) -->
 				szRow1 = SASTextScale.sasFontTagLabel + u"(%s%s %d%s %d%s %d%s %d%s %d%s)" % (formatExactHundredths(iSliderCultureTimes100), SASVisuals.Commerce.char(CommerceTypes.COMMERCE_CULTURE), iRelCulture, SASVisuals.Font.RELIGION_CHAR, iCorpCulture, SASVisuals.Font.TRADE_CHAR, iBldgCulture, SASVisuals.Font.MAP_CHAR, iTraitCulture, SASVisuals.Font.STAR_CHAR, iSpecCulture, SASVisuals.Font.CITIZEN_CHAR)
@@ -6123,12 +6172,10 @@ class CvMainInterface:
 					szRow1 += u" %+d%%" % (iModPercent)
 				szRow1 += SASTextScale.SAS_FONT_TAG_CLOSE
 
-				iCultureProgressTimes100 = pHeadSelectedCity.getCultureTimes100(pHeadSelectedCity.getOwner())
-				iCultureThreshold = pHeadSelectedCity.getCultureThreshold()
-				iCultureThresholdTimes100 = 100 * iCultureThreshold
-				if iTotalCultureRateTimes100 > 0 and iCultureProgressTimes100 < iCultureThresholdTimes100:
-					iTurns = ((iCultureThresholdTimes100 - iCultureProgressTimes100 + iTotalCultureRateTimes100 - 1) / iTotalCultureRateTimes100)
-					szTurns = u"(%d)" % iTurns
+				iCultureProgressTimes100 = cultureData["progressTimes100"]
+				iCultureThreshold = cultureData["threshold"]
+				if cultureData["turns"] is not None:
+					szTurns = u"(%d)" % cultureData["turns"]
 				else:
 					szTurns = u"(-)"
 				szRate = formatExactHundredths(iTotalCultureRateTimes100)
