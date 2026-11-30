@@ -1,14 +1,14 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: SASPilotDiplomacy: talking and trading with the other players as a player does: the diplomacy screen ('diplo', 'contact', 'reply'), deals and trades ('deals', 'canceldeal', 'bonustrade', 'trade', 'propose'; 'techs' and 'rivaltechs' moved on to SASPilotTechs.py on 2026-11-28) and the relations between players ('relations').
+# <!-- custom: SASPilotDiplomacy: talking and trading with the other players as a player does: the diplomacy screen ('diplo', 'contact', 'reply'), deals and trades ('deals', 'canceldeal', 'bonustrade', 'trade', 'propose'; 'techs' and 'rivaltechs' moved on to SASPilotTechs.py on 2026-11-28) and the relations between players ('relations', and 'foreigndetails' for the Details tab since 2026-11-29).
 # Split from SASPilotCore.py on 2026-11-28, the second part moved out by topic, as Codex (GPT-6.2-Sol) proposed; the helpers other commands share, such as the diplomacy screen's state and _who, stay there and are reached as saspilot.
 # SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help, so commands there that call one of these, such as 'endturn' calling 'diplo', still find it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
 # <!-- custom: time stamps a pending contact; SASCurrentDefines, which read PEACE_TREATY_LENGTH for a deal's turns to cancellation, went when CyDeal.turnsToCancel was exposed (2026-11-29). (Claude code Opus 5.5) -->
 import time
-# <!-- custom: CvScreensInterface reaches the Foreign Advisor, whose collectResourceDealRows 'bonustrade' reads. (Claude code Opus 5.5) -->
+# <!-- custom: CvScreensInterface reaches the Foreign Advisor, whose collectResourceDealRows 'bonustrade' reads and collectForeignDetailsRows 'foreigndetails'. (Claude code Opus 5.5) -->
 import CvScreensInterface
 
 gc = CyGlobalContext()
@@ -30,7 +30,42 @@ def _otherAiId(player, value):
 	return iOther
 
 
-_HELP["bonustrade"] = "The Foreign Advisor's Bonuses tab: our resources with how many we have (spare when more than one) and who would import each; and per leader met, whether our trade networks connect, the most gold per turn they would pay (when gold trading is open and they will talk), and which resources they would import from us, will export, won't export, and which we do not need (a human leader, who never refuses, is sorted as the tab sorts one); and the running deals' resources they are importing from us and exporting to us, and the net gold per turn they pay us. A resource sale or swap starts here; 'price' then asks the deal's price. args: player."
+_HELP["foreigndetails"] = "The Foreign Diplomacy Advisor's Details tab: per living player, ours first, then those met, then the others, whether we have met it; its leader, civilization and traits, and its name and civilization's name, the player's own once met and the setup's otherwise; for one not met, only what the setup reveals (leaderKnown, civKnown: picked not at random, advc.190c); for one met, its state religion with whether it holds the holy city, its civics, and its favorite civic and religion, or the candidates BUG's detector still weighs, or favoriteCivicUnknown past 5; and the two attitude modifiers the tab's R# and C# columns show, religionAttitude (its state religion shared or not with ours, 0 without one) and favoriteCivicAttitude (its favorite civic while both it and we run it); both are null when the active team has not met both players, as BUG's attitude breakdown is then unavailable. The whole attitude and trade are in 'relations' and 'deals'. args: player."
+
+
+def cmd_foreigndetails(args):
+	# <!-- custom: Reads CvForeignAdvisor.collectForeignDetailsRows, which the tab draws from (KI#1113's collector rule), added with the tab (2026-11-29): before, a player's traits came from 'settings', which follows the Victory screen's former Settings list, and its civics from 'players'.
+	# Under fog only our own team's view and the setup's reveal, as the tab shows; Debug Mode's reveal-all only with fog off, as for 'victory'. (Claude code Opus 5.5) -->
+	player = gc.getPlayer(saspilot._playerId(args))
+	saspilot._requireOwnTeamUnderFog(args, player, "the details table")
+	rows = []
+	for row in CvScreensInterface.foreignAdvisor.collectForeignDetailsRows(player.getID(), saspilot._revealDebug(args)):
+		other = gc.getPlayer(row["player"])
+		entry = {"player": row["player"], "met": bool(row["met"]), "leaderKnown": bool(row["leaderKnown"]), "civKnown": bool(row["civKnown"]), "name": row["name"], "civName": row["civName"]}
+		entry["leader"] = None
+		if row["leaderKnown"]:
+			entry["leader"] = gc.getLeaderHeadInfo(other.getLeaderType()).getType()
+		entry["civilization"] = None
+		if row["civKnown"]:
+			entry["civilization"] = gc.getCivilizationInfo(other.getCivilizationType()).getType()
+		entry["traits"] = [gc.getTraitInfo(iTrait).getType() for iTrait in row["traits"]]
+		if row["met"]:
+			entry["stateReligion"] = saspilot._typeOrNone(gc.getReligionInfo, row["stateReligion"])
+			entry["holyCity"] = bool(row["holyCity"])
+			entry["civics"] = [saspilot._typeOrNone(gc.getCivicInfo, iCivic) for iCivic in row["civics"]]
+			if row["player"] != player.getID():
+				entry["favoriteCivic"] = saspilot._typeOrNone(gc.getCivicInfo, row["favoriteCivic"])
+				entry["favoriteCivicCandidates"] = [gc.getCivicInfo(iCivic).getType() for iCivic in row["favoriteCivicCandidates"]]
+				entry["favoriteCivicUnknown"] = bool(row["favoriteCivicUnknown"])
+				entry["favoriteReligion"] = saspilot._typeOrNone(gc.getReligionInfo, row["favoriteReligion"])
+				# <!-- custom: The R# and C# columns' values, which the collector reads since 2026-11-30, as the tab drew them from its own computation before. (Claude code Opus 5.5) -->
+				entry["religionAttitude"] = row["religionAttitude"]
+				entry["favoriteCivicAttitude"] = row["favoriteCivicAttitude"]
+		rows.append(entry)
+	return {"rows": rows}
+
+
+_HELP["bonustrade"] ="The Foreign Advisor's Bonuses tab: our resources with how many we have (spare when more than one) and who would import each; and per leader met, whether our trade networks connect, the most gold per turn they would pay (when gold trading is open and they will talk), and which resources they would import from us, will export, won't export, and which we do not need (a human leader, who never refuses, is sorted as the tab sorts one); and the running deals' resources they are importing from us and exporting to us, and the net gold per turn they pay us. A resource sale or swap starts here; 'price' then asks the deal's price. args: player."
 
 
 def cmd_bonustrade(args):

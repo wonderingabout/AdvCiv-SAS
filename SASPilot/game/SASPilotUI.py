@@ -691,7 +691,7 @@ _TAB_COMMANDS = {
 	"policy/CORPORATIONS": ("corporations", None),
 	"foreigndiplomacy/RELATIONS": ("relations", None),
 	"foreigndiplomacy/GLANCE": ("relations", "viewsOf"),
-	"foreigndiplomacy/INFO": ("players", "civics of each met, living leader"),
+	"foreigndiplomacy/DETAILS": ("foreigndetails", None),
 	"foreigndiplomacy/ESPIONAGE": ("espionage", None),
 	"foreigntrade/ACTIVE_TRADE": ("deals", None),
 	"foreigntrade/BONUS": ("bonustrade", None),

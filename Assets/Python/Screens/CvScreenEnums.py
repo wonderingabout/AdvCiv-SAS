@@ -150,7 +150,9 @@ ADVISOR_TABS = (
 	("foreigndiplomacy", FOREIGN_DIPLOMACY_ADVISOR, "CONTROL_FOREIGN_DIPLOMACY_SCREEN", ( # <!-- custom: F3 (Claude code Opus 5.5) -->
 		("RELATIONS", "TXT_KEY_FOREIGN_ADVISOR_RELATIONS", None),
 		("GLANCE", "TXT_KEY_FOREIGN_ADVISOR_GLANCE", None),
-		("INFO", "TXT_KEY_FOREIGN_ADVISOR_INFO", None),
+		# <!-- custom: Each row holds a player: who it is (leader, civilization, traits, name), how it rules (civics, state religion) and how it leans (attitude, favorites).
+		# Named Details to echo Glance beside it: one full row per player, where Glance gives one cell per pair (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		("DETAILS", "TXT_KEY_SAS_FOREIGN_ADVISOR_DETAILS", None),
 		("ESPIONAGE", "TXT_KEY_SAS_ESPIONAGE_SHORT", None),
 	)),
 	("foreigntrade", FOREIGN_ADVISOR, "CONTROL_FOREIGN_SCREEN", ( # <!-- custom: F4 (Claude code Opus 5.5) -->

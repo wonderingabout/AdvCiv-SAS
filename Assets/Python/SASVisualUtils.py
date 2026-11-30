@@ -748,7 +748,7 @@ Attitude = _AttitudeResources()
 
 # <!-- custom: TraitUtil.py has been absorbed here because its remaining job was entirely visual-resource mapping/formatting.
 # The BUG notice below credits that inherited code; keep historical disabled/changed mappings so their provenance is not lost.
-# SAS_TRAIT_VISUAL_SPECS is local to initialization; retain the resolved glyph/button caches rather than their construction map. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
+# SAS_TRAIT_VISUAL_SPECS is local to initialization; retain the resolved glyph cache rather than its construction map. (ChatGPT-5.6-Sol + GPT-6.1-Sol + Claude code Opus 5.5) -->
 # Copyright (c) 2008 The BUG Mod. Author: EmperorFool.
 
 # <!-- custom: Preserve the historical disabled BUG/SAS mappings below without making them live; the XML trait no longer exists or the glyph was intentionally changed. (ChatGPT-5.6-Sol) -->
@@ -757,64 +757,49 @@ Attitude = _AttitudeResources()
 # <!-- custom: TraitUtil.py changed TRAIT_ORGANIZED from FontSymbols.TRADE_CHAR to FontSymbols.OCCUPATION_CHAR; SAS_TRAIT_VISUAL_SPECS preserves that choice. (GPT-5.2-Codex (summarized) + ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 
 
+# <!-- custom: Traits have characters only, no buttons: BUG's TraitUtil.py also gave each a button borrowed from other art, such as Promotions/Combat1.dds for Aggressive, TechTree/MassMedia.dds for Charismatic and Buildings/Courthouse.dds for Organized, which read as a promotion, a tech or a building.
+# Base AdvCiv had already commented out their one use, the Sevopedia trait page's icon, and the Foreign Advisor's Details tab, reusing them on 2026-11-29, showed the user why; it shows the characters instead, so the buttons, GENERIC_BUTTON, getButton and buttons() went, and a new caller fails loudly rather than showing a promotion. See KI#1116. (Claude code Opus 5.5) -->
 class _TraitResources:
-	GENERIC_BUTTON = StaticArt.TECH_TREE_BUTTONS
 
 	def __init__(self):
 		self._iconCache = {}
-		self._buttonCache = {}
 		self._icons = None
-		self._buttons = None
 
 	def init(self):
-		if self._icons is not None and self._buttons is not None:
+		if self._icons is not None:
 			return
 		SAS_TRAIT_VISUAL_SPECS = {
-			"TRAIT_AGGRESSIVE": (Font, FontSymbols.STRENGTH_CHAR, "Art/Interface/Buttons/Promotions/Combat1.dds"),
-			"TRAIT_CHARISMATIC": (Font, FontSymbols.HAPPY_CHAR, "Art/Interface/Buttons/TechTree/MassMedia.dds"),
-			"TRAIT_CREATIVE": (Commerce, CommerceTypes.COMMERCE_CULTURE, "Art/Interface/Buttons/TechTree/Music.dds"),
-			"TRAIT_FINANCIAL": (Commerce, CommerceTypes.COMMERCE_GOLD, "Art/Interface/Buttons/TechTree/Banking.dds"),
-			"TRAIT_IMPERIALIST": (Font, FontSymbols.TRADE_CHAR, StaticArt.FOUND_CITY_BUTTON),
-			"TRAIT_INDUSTRIOUS": (Yield, YieldTypes.YIELD_PRODUCTION, "Art/Interface/Buttons/TechTree/Industrialism.dds"),
-			"TRAIT_ORGANIZED": (Font, FontSymbols.OCCUPATION_CHAR, "Art/Interface/Buttons/Buildings/Courthouse.dds"),
-			"TRAIT_PHILOSOPHICAL": (Font, FontSymbols.GREAT_PEOPLE_CHAR, "Art/Interface/Buttons/TechTree/Philosophy.dds"),
-			"TRAIT_PROTECTIVE": (Font, FontSymbols.DEFENSE_CHAR, "Art/Interface/Buttons/Promotions/CityGarrison1.dds"),
-			"TRAIT_SPIRITUAL": (Font, FontSymbols.RELIGION_CHAR, "Art/Interface/Buttons/TechTree/Meditation.dds"),
+			"TRAIT_AGGRESSIVE": (Font, FontSymbols.STRENGTH_CHAR),
+			"TRAIT_CHARISMATIC": (Font, FontSymbols.HAPPY_CHAR),
+			"TRAIT_CREATIVE": (Commerce, CommerceTypes.COMMERCE_CULTURE),
+			"TRAIT_FINANCIAL": (Commerce, CommerceTypes.COMMERCE_GOLD),
+			"TRAIT_IMPERIALIST": (Font, FontSymbols.TRADE_CHAR),
+			"TRAIT_INDUSTRIOUS": (Yield, YieldTypes.YIELD_PRODUCTION),
+			"TRAIT_ORGANIZED": (Font, FontSymbols.OCCUPATION_CHAR),
+			"TRAIT_PHILOSOPHICAL": (Font, FontSymbols.GREAT_PEOPLE_CHAR),
+			"TRAIT_PROTECTIVE": (Font, FontSymbols.DEFENSE_CHAR),
+			"TRAIT_SPIRITUAL": (Font, FontSymbols.RELIGION_CHAR),
 		}
 		icons = []
-		buttons = []
 		for eTrait in range(gc.getNumTraitInfos()):
 			szType = gc.getTraitInfo(eTrait).getType()
 			if szType not in SAS_TRAIT_VISUAL_SPECS:
 				raise ValueError("Missing SAS trait visual mapping: '%s'" % szType)
-			resource, eValue, szButton = SAS_TRAIT_VISUAL_SPECS[szType]
+			resource, eValue = SAS_TRAIT_VISUAL_SPECS[szType]
 			szIcon = resource.char(eValue)
 			self._iconCache[eTrait] = szIcon
-			self._buttonCache[eTrait] = szButton
 			icons.append(szIcon)
-			buttons.append(szButton)
 		self._icons = tuple(icons)
-		self._buttons = tuple(buttons)
 
 	def getIcon(self, eTrait):
 		if eTrait not in self._iconCache:
 			self.init()
 		return self._iconCache[eTrait]
 
-	def getButton(self, eTrait):
-		if eTrait not in self._buttonCache:
-			self.init()
-		return self._buttonCache[eTrait]
-
 	def icons(self):
 		if self._icons is None:
 			self.init()
 		return self._icons
-
-	def buttons(self):
-		if self._buttons is None:
-			self.init()
-		return self._buttons
 
 	# <!-- custom: Moved from TraitUtil.py: format CyGameTextMgr leader-trait text with each trait name preceded by its shared Trait icon.
 	# Dawn of Man and Victory Screen both use this compact "icon Trait" display, while CyGameTextMgr keeps the normal trait wording/order. (GPT-5.5 + GPT-6.1-Sol) -->

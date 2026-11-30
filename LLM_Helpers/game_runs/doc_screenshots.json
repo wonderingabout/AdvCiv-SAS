@@ -18,7 +18,7 @@
 		{"image": "advisors/1.513_foreign_advisor (1)_hover.JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["relations"], "hover": [1410, 432], "hoverNote": "Suryavarman II's attitude, whose breakdown is part of the feature", "shows": "the Relations tab's attitudes with icon and score, and one attitude's hover breakdown"},
 		{"image": "advisors/1.513_foreign_advisor (2).JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["glance"], "shows": "the Glance tab's attitude grid and vassal icons"},
 		{"image": "advisors/1.513_foreign_advisor (2)_sas48.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["glance"], "shows": "the Glance tab with 48 civilizations, paged, which base AdvCiv does not do"},
-		{"image": "advisors/1.513_foreign_advisor (3).JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["info"], "shows": "the Info tab's table of leaders, civics and religions"},
+		{"image": "advisors/1.513_foreign_advisor (3)_details.JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["details"], "shows": "the Details tab's table of leaders with their civilization, traits, civics and religions"},
 		{"image": "advisors/1.513_foreign_advisor (4).JPG", "save": "t201", "open": "espionage", "press": [], "shows": "the Espionage tab's standard rows, the cities, passive effects and missions with their icons"},
 		{"image": "advisors/1.513_foreign_advisor (4)_sas48.JPG", "save": "sas48", "open": "espionage", "press": [], "shows": "the Espionage tab's compact rows with 48 civilizations, beside (4) for comparison"},
 		{"image": "advisors/1.514_foreign_advisor (1).JPG", "save": "t201", "open": "foreigntrade", "press": ["treaties"], "shows": "the Treaties tab's deals"},
@@ -41,7 +41,7 @@
 		{"image": "advisors/1.518_info_screen (5).JPG", "save": "t201", "open": "info", "press": ["top 5 cities"], "shows": "the top 5 cities and the wonders list"},
 		{"image": "advisors/1.518_info_screen (6).JPG", "save": "t201", "open": "info", "press": ["statistics"], "shows": "the Statistics tab's leader, units and buildings"},
 		{"image": "advisors/1.519_victory_screen (1)_built_active.JPG", "save": "t201", "open": "victory", "press": ["victories"], "shows": "the Victories tab's progress toward each victory"},
-		{"image": "advisors/1.519_victory_screen (2).JPG", "save": "t201", "open": "victory", "press": ["settings"], "shows": "the Settings tab's game settings, options and other players"}
+		{"image": "advisors/1.519_victory_screen (2).JPG", "save": "t201", "open": "victory", "press": ["settings"], "shows": "the Settings tab's game settings and options"}
 	],
 	"notCovered": [
 		"advisors/1.516_technology_advisor (1)_blue.JPG and (2)_blue.JPG: the Tech Advisor scrolled to a chosen part of the tree, with the blue background, a setting rather than the default.",

@@ -241,7 +241,7 @@ class CvForeignAdvisor:
 			"TECH": 1,
 			"RELATIONS": 2,
 			"ACTIVE_TRADE": 3,
-			"INFO": 4,
+			"DETAILS": 4,
 			"GLANCE": 5,
 			"CITIES": 6, # advc.ctr
 			"ESPIONAGE": 7,
@@ -257,7 +257,7 @@ class CvForeignAdvisor:
 			"TECH": self.drawTechDeals,
 			"RELATIONS": self.drawRelations,
 			"ACTIVE_TRADE": self.drawActive,
-			"INFO": self.drawInfo,
+			"DETAILS": self.drawDetails,
 			"GLANCE": self.drawGlance,
 			"CITIES": self.drawCityDeals, # advc.ctr
 			"ESPIONAGE": self.drawEspionage,
@@ -368,6 +368,9 @@ class CvForeignAdvisor:
 		self.ESP_iSelectedMission = -1
 		# <!-- custom: cached vanilla engine defines. (Claude code Sonnet 4.6) -->
 		self.szLEADERHEAD_RANDOM = None
+		# <!-- custom: Read at the first Players draw: the blank button that pads a leader with fewer traits than the most any leader has, so every row's attitude column lines up. (Claude code Opus 5.5) -->
+		self.szEMPTY_BUTTON = None
+		self.iMaxLeaderTraits = None
 
 	# <!-- custom: initialize text and icon caches once for performance, based on Info Screen and Victory Screen pattern (claude code sonnet 4.5) -->
 	def initText(self):
@@ -444,7 +447,33 @@ class CvForeignAdvisor:
 
 		# <!-- custom: perf opt: looks like this can be moved to init entirely if i'm not mistaken. -->
 		# <!-- custom: szReligionIconStr/szTradeIconStr/szTradeCommerceIconStr are cached icon values for performance (claude code sonnet 4.5) -->
-		self.headerTexts = (BugUtil.getPlainText("TXT_KEY_FOREIGN_ADVISOR_ABBR_LEADER"), BugUtil.getPlainText("TXT_KEY_FOREIGN_ADVISOR_ABBR_ATTITUDE"), SASVisuals.Font.RELIGION_CHAR, SASVisuals.Font.TRADE_CHAR, SASVisuals.Font.TRADE_CHAR + SASVisuals.Yield.COMMERCE_CHAR, BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_GOVERNMENT"), BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_LEGAL"), BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_LABOR"), BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_ECONOMY"), BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_RELIGION"), "", BugUtil.getPlainText("TXT_KEY_PEDIA_FAVORITES"))
+		# <!-- custom: Civ and Traits name the icons each row now shows after the leader; St.R, Holy, R# and C# name the state religion, its holy city and the two attitude modifiers, whose columns had no header (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		# <!-- custom: The headers in two parts, up to Traits and after it, so drawForeignDetailsTable puts the extra traits' blank labels between them by position.
+		# It had one list and found Traits by comparing each label's text with it, which would put the blanks after any other header that read the same.
+		# (the user, 2026-11-30) (Claude code Opus 5.5) -->
+		self.headerTextsToTraits = (
+			BugUtil.getPlainText("TXT_KEY_FOREIGN_ADVISOR_ABBR_LEADER"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_CIV"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_TRAITS"),
+		)
+		self.headerTextsAfterTraits = (
+			BugUtil.getPlainText("TXT_KEY_FOREIGN_ADVISOR_ABBR_ATTITUDE"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_STATE_RELIGION"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_HOLY_CITY"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_RELIGION_ATTITUDE"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_RELIGION"),
+			SASVisuals.Font.TRADE_CHAR,
+			SASVisuals.Font.TRADE_CHAR + SASVisuals.Yield.COMMERCE_CHAR,
+			BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_GOVERNMENT"),
+			BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_LEGAL"),
+			BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_LABOR"),
+			BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_ECONOMY"),
+			BugUtil.getPlainText("TXT_KEY_CIVICOPTION_ABBR_RELIGION"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_CIVIC_ATTITUDE"),
+			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_CIVIC"),
+		)
+		# <!-- custom: The name column's header, apart from the lists as it is drawn only while SAS_FOREIGN_UI_DETAILS_NAMES_ON shows the names. (Claude code Opus 5.5) -->
+		self.TEXT_HEADER_NAME = BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_NAME")
 
 		# <!-- custom: cache treaty icon paths once. (GPT-5.3-Codex) -->
 		self.TEXT_CANT_TRADE = localText.getText("TXT_KEY_FOREIGN_ADVISOR_CANT_TRADE", ())
@@ -1213,9 +1242,10 @@ class CvForeignAdvisor:
 			self.refreshEspionageScreen()
 		return
 
-	def drawInfo (self, bInitial):
-		# <!-- custom: always use the unified table-style info layout (drawInfoImproved) for stable column behavior with UI scaling and scrolling. (GPT-5.3-Codex) -->
-		self.drawInfoImproved(bInitial)
+	# <!-- custom: The Details tab's own functions are named ForeignDetails, such as collectForeignDetailsRows and drawForeignDetailsRow, as Details alone would grep among other screens' details; SASPilot's command is 'foreigndetails' for the same reason (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	def drawDetails (self, bInitial):
+		# <!-- custom: always use the unified table-style layout (drawForeignDetailsTable) for stable column behavior with UI scaling and scrolling. (GPT-5.3-Codex) -->
+		self.drawForeignDetailsTable(bInitial)
 
 	def drawInfoOriginal (self, bInitial):
 		# ForeignAdvisorPrint ("Entered drawInfo")
@@ -1330,8 +1360,10 @@ class CvForeignAdvisor:
 						if objReligionInfo:
 							screen.attachImageButton(infoPanelName, "", objReligionInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nFavoriteReligion, 1, False)
 
-	def drawInfoImproved (self, bInitial):
+	def drawForeignDetailsTable (self, bInitial):
 		screen = self.getScreen()
+		# <!-- custom: A legend as the Glance and Espionage tabs have, so the glyph columns and short headers need no longer labels (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
 
 		# Some spacing variables to help with the layout
 		iOutsideGap = 6
@@ -1356,7 +1388,12 @@ class CvForeignAdvisor:
 
 		iOffset = 0
 
-		for headerText in self.headerTexts:
+		# <!-- custom: One header label per item a row attaches, as each attached item takes a slot of its own width: blank labels stand over a row's second and later traits. (Claude code Opus 5.5) -->
+		self.initForeignDetailsArt()
+		lHeaderTexts = list(self.headerTextsToTraits) + [""] * (self.iMaxLeaderTraits - 1) + list(self.headerTextsAfterTraits)
+		if SASSessionTunables.SAS_FOREIGN_UI_DETAILS_NAMES_ON > 0:
+			lHeaderTexts.append(self.TEXT_HEADER_NAME)
+		for headerText in lHeaderTexts:
 			itemName = self.getNextWidgetName()
 			screen.attachTextGFC(headerPanelName, itemName, labelText(headerText), FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			screen.setHitTest(itemName, HitTestTypes.HITTEST_NOHIT)
@@ -1377,29 +1414,195 @@ class CvForeignAdvisor:
 		iHeight = iHeight - (2 * iInsideGap)
 		screen.addPanel(mainPanelName, "", "", True, True, iLeft, iTop, iWidth, iHeight, PanelStyles.PANEL_STYLE_EMPTY)
 
+		# <!-- custom: The rows come from collectForeignDetailsRows, our own first, then those met, then the others, which also decides what each shows; SASPilot's 'foreigndetails' reads the same rows. (Claude code Opus 5.5) -->
+		for row in self.collectForeignDetailsRows(self.iActiveLeader):
+			if row["player"] == self.iActiveLeader:
+				self.drawForeignDetailsRow(screen, mainPanelName, row, PanelStyles.PANEL_STYLE_MAIN_BLACK25)
+			else:
+				self.drawForeignDetailsRow(screen, mainPanelName, row, PanelStyles.PANEL_STYLE_OUT)
+
+	# <!-- custom: The Details tab's rows, apart from their drawing, so SASPilot's 'foreigndetails' returns the tab's own facts rather than a copy of its rules (KI#1113's collector rule): per living, non-barbarian, non-minor player, whether iViewer's team has met it, what the setup reveals of one not met (advc.190c), its traits, its names, and its favorites as BUG's detector knows them.
+	# A name is the player's own once met, such as "PC", and the XML's from the setup otherwise, as the Settings tab gave it; a favorite civic still guessed gives its candidates, at most 5, or favoriteCivicUnknown past that, as the tab shows a question mark.
+	# bRevealAll stands for the tab's Debug Mode test, which counts every player as met; it defaults to Debug Mode, while SASPilot passes False under its fog. (Claude code Opus 5.5) -->
+	def collectForeignDetailsRows(self, iViewer, bRevealAll=None):
+		if bRevealAll is None:
+			bRevealAll = gc.getGame().isDebugMode()
 		FavoriteCivicDetector.doUpdate()
-
-		# display the active player's row at the top
-		self.drawInfoRow(screen, mainPanelName, self.iActiveLeader, PanelStyles.PANEL_STYLE_MAIN_BLACK25)
-
-		# loop through all other players and add their rows; show known first
-		lKnownPlayers = []
-		lUnknownPlayers = []
-		# <!-- custom: hoist for performance optimization. -->
-		bDebugMode = gc.getGame().isDebugMode()
+		viewerTeam = gc.getTeam(gc.getPlayer(iViewer).getTeam())
+		bSetupKnown = gc.getGame().isCivLeaderSetupKnown()
+		lOurs = []
+		lMet = []
+		lOthers = []
 		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
-			if (iLoopPlayer != self.iActiveLeader):
-				objLoopPlayer = gc.getPlayer(iLoopPlayer)
-				if (self.objActiveTeam.isHasMet(objLoopPlayer.getTeam()) or bDebugMode):
-					lKnownPlayers.append(iLoopPlayer)
+			objLoopPlayer = gc.getPlayer(iLoopPlayer)
+			if not objLoopPlayer.isAlive() or objLoopPlayer.isBarbarian() or objLoopPlayer.isMinorCiv():
+				continue
+			bMet = (iLoopPlayer == iViewer or bRevealAll or viewerTeam.isHasMet(objLoopPlayer.getTeam()))
+			row = {"player": iLoopPlayer, "met": bMet}
+			row["leaderKnown"] = bMet or (bSetupKnown and not objLoopPlayer.wasLeaderRandomlyChosen())
+			row["civKnown"] = bMet or (bSetupKnown and not objLoopPlayer.wasCivRandomlyChosen())
+			objLeaderHead = gc.getLeaderHeadInfo(objLoopPlayer.getLeaderType())
+			row["traits"] = []
+			if row["leaderKnown"]:
+				row["traits"] = [iTrait for iTrait in range(gc.getNumTraitInfos()) if objLeaderHead.hasTrait(iTrait)]
+			row["name"] = None
+			row["civName"] = None
+			if bMet:
+				row["name"] = objLoopPlayer.getName()
+				row["civName"] = objLoopPlayer.getCivilizationShortDescription(0)
+			else:
+				if row["leaderKnown"]:
+					row["name"] = objLeaderHead.getDescription()
+				if row["civKnown"]:
+					# <!-- custom: getShortDescription(0): its Python binding's help string reads "wstring ()", but the function takes the form, pyGetShortDescription(uint uiForm) in CvInfo_Civilization.h, as getAdjective does.
+					# A review read the help string as the signature, and the call without the 0 raised "did not match C++ signature: getShortDescription(class CvCivilizationInfo {lvalue}, unsigned int)" in game (2026-11-29). (Claude code Opus 5.5) -->
+					row["civName"] = gc.getCivilizationInfo(objLoopPlayer.getCivilizationType()).getShortDescription(0)
+			# <!-- custom: The state religion, with whether the player holds its holy city, and the civics, as the row draws them for a player met. (Claude code Opus 5.5) -->
+			row["stateReligion"] = -1
+			row["holyCity"] = False
+			row["civics"] = []
+			if bMet:
+				row["stateReligion"] = objLoopPlayer.getStateReligion()
+				row["holyCity"] = row["stateReligion"] != -1 and bool(objLoopPlayer.hasHolyCity(row["stateReligion"]))
+				row["civics"] = [objLoopPlayer.getCivics(iOption) for iOption in range(gc.getNumCivicOptionInfos())]
+			row["favoriteCivic"] = -1
+			row["favoriteCivicCandidates"] = []
+			row["favoriteCivicUnknown"] = False
+			row["favoriteReligion"] = -1
+			if bMet and iLoopPlayer != iViewer:
+				row["favoriteReligion"] = objLeaderHead.getFavoriteReligion()
+				row["favoriteCivic"] = objLeaderHead.getFavoriteCivic()
+				# <!-- custom: BUG's detector keeps one cache, built from the active player's contacts and diplomacy, so for another viewer, as SASPilot's 'player=' can ask, its guesses would be someone else's knowledge: such a viewer gets favoriteCivicUnknown (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if FavoriteCivicDetector.isDetectionNecessary() and iViewer != gc.getGame().getActivePlayer():
+					row["favoriteCivic"] = -1
+					row["favoriteCivicUnknown"] = True
+				elif FavoriteCivicDetector.isDetectionNecessary():
+					objFavorite = FavoriteCivicDetector.getFavoriteCivicInfo(iLoopPlayer)
+					if objFavorite.isKnown():
+						row["favoriteCivic"] = objFavorite.getFavorite()
+					else:
+						row["favoriteCivic"] = -1
+						BugUtil.debug("CvForeignAdvisor::collectForeignDetailsRows() Number of Guesses: %d" %(objFavorite.getNumPossibles()))
+						if objFavorite.getNumPossibles() <= 5:
+							row["favoriteCivicCandidates"] = list(objFavorite.getPossibles())
+						else:
+							row["favoriteCivicUnknown"] = True
+			# <!-- custom: The two attitude modifiers the R# and C# columns show, for a rival met, None otherwise: R# what its state religion earns or costs, shared or not with iViewer's, and C# what its favorite civic earns while both it and iViewer run it.
+			# They had been computed while drawing, so SASPilot did not get them; a player with no state religion has 0 here, as no religion modifier applies.
+			# BUG's Attitude gives a breakdown only when the active team has met both players, so for another viewer, as SASPilot's 'player=' can ask, a rival the active team has not met keeps None rather than a 0 that would read as a real value (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			row["religionAttitude"] = None
+			row["favoriteCivicAttitude"] = None
+			objAttitude = None
+			if bMet and iLoopPlayer != iViewer:
+				objAttitude = AttitudeUtil.Attitude(iLoopPlayer, iViewer)
+				if not objAttitude.hasAttitude():
+					objAttitude = None
+			if objAttitude is not None:
+				if row["stateReligion"] == -1:
+					row["religionAttitude"] = 0
+				elif row["stateReligion"] == gc.getPlayer(iViewer).getStateReligion():
+					row["religionAttitude"] = objAttitude.getModifier("TXT_KEY_MISC_ATTITUDE_SAME_RELIGION")
 				else:
-					lUnknownPlayers.append(iLoopPlayer)
-		for iLoopPlayer in lKnownPlayers:
-			self.drawInfoRow(screen, mainPanelName, iLoopPlayer, PanelStyles.PANEL_STYLE_OUT)
-		for iLoopPlayer in lUnknownPlayers:
-			self.drawInfoRow(screen, mainPanelName, iLoopPlayer, PanelStyles.PANEL_STYLE_OUT)
+					row["religionAttitude"] = objAttitude.getModifier("TXT_KEY_MISC_ATTITUDE_DIFFERENT_RELIGION")
+				row["favoriteCivicAttitude"] = objAttitude.getModifier("TXT_KEY_MISC_ATTITUDE_FAVORITE_CIVIC")
+			if iLoopPlayer == iViewer:
+				lOurs.append(row)
+			elif bMet:
+				lMet.append(row)
+			else:
+				lOthers.append(row)
+		return lOurs + lMet + lOthers
 
-	def drawInfoRow (self, screen, mainPanelName, iLoopPlayer, ePanelStyle):
+	# <!-- custom: The player's name and civilization as text at the row's end, such as "Frederick of the Holy Roman Empire": the buttons before it give the leader and civilization by picture only, which a player who does not know every portrait and flag has to hover one by one (the user, 2026-11-29).
+	# The rows' right side was empty, so it costs no room; SASSessionTunables' SAS_FOREIGN_UI_DETAILS_NAMES_ON = 0 leaves it out for the icons alone. (Claude code Opus 5.5) -->
+	def attachLeaderName(self, screen, szPanel, szText, eWidget, iData1, iData2):
+		if SASSessionTunables.SAS_FOREIGN_UI_DETAILS_NAMES_ON <= 0:
+			return
+		screen.attachTextGFC(szPanel, self.getNextWidgetName(), labelText(u"   " + szText), FontTypes.GAME_FONT, eWidget, iData1, iData2)
+
+	# <!-- custom: The civilization and traits each row shows after its leader, which the Victory screen's Settings tab had listed: there they were list-box lines, each carrying one widget, so a line naming two traits had no hover, and the list scrolled.
+	# Here each is its own button with its Sevopedia hover and link, and a leader with fewer traits than the most any leader has is padded with blank buttons, so the attitude column stays aligned.
+	# For a player not met, bCivKnown and bLeaderKnown say what the game's setup reveals, as the Settings tab did: a pick not made at random. (Claude code Opus 5.5) -->
+	def initForeignDetailsArt(self):
+		if self.szEMPTY_BUTTON is None:
+			self.szEMPTY_BUTTON = SASVisuals.InterfaceArt.INTERFACE_BUTTONS_EMPTY
+			iMax = 0
+			for iLeader in range(gc.getNumLeaderHeadInfos()):
+				leaderInfo = gc.getLeaderHeadInfo(iLeader)
+				iMax = max(iMax, len([iTrait for iTrait in range(gc.getNumTraitInfos()) if leaderInfo.hasTrait(iTrait)]))
+			self.iMaxLeaderTraits = iMax
+
+	# <!-- custom: Each met rival's two attitude modifiers, the state religion's and the favorite civic's, in their R# and C# columns; when nothing counts, SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON chooses between [0] in plain text and an empty cell, as a column of zeros read at a glance but distracted the user (2026-11-29). (Claude code Opus 5.5) -->
+	def attitudeModifierText(self, iDiploModifier):
+		if (iDiploModifier > 0):
+			szModifier = localText.changeTextColor(" [%+d]" % (iDiploModifier), SASVisuals.Color.GREEN)
+		elif (iDiploModifier < 0):
+			szModifier = localText.changeTextColor(" [%+d]" % (iDiploModifier), SASVisuals.Color.RED)
+		elif SASSessionTunables.SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON > 0:
+			szModifier = u" [0]"
+		else:
+			return ""
+		return SASTextScale.sasFontTagLabel + szModifier + SASTextScale.SAS_FONT_TAG_CLOSE
+
+	# <!-- custom: One attitude modifier slot, R# or C#, attached even when empty so the columns after it stay aligned; it hovers the leader's relations (advc.004's BULL widget help) when it shows a value.
+	# iModifier is None on our own row. (Claude code Opus 5.5) -->
+	def attachAttitudeModifier(self, screen, szPanel, iModifier, iLoopPlayer):
+		szModifier = ""
+		if iModifier is not None:
+			szModifier = self.attitudeModifierText(iModifier)
+		szName = self.getNextWidgetName()
+		screen.attachTextGFC(szPanel, szName, szModifier, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, iLoopPlayer, self.iActiveLeader)
+		if not szModifier:
+			screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
+
+	def attachForeignDetailsIcons(self, screen, szPanel, row):
+		self.initForeignDetailsArt()
+		eCiv = gc.getPlayer(row["player"]).getCivilizationType()
+		if row["civKnown"]:
+			screen.attachImageButton(szPanel, self.getNextWidgetName(), gc.getCivilizationInfo(eCiv).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, eCiv, -1, False)
+		else:
+			self.attachEmptyButton(screen, szPanel)
+		lTraits = row["traits"]
+		# <!-- custom: Traits as their game-font characters, the ones the Score tab shows, at the largest font size, each its own item for its hover and link.
+		# The first version used the traits' buttons, which SAS borrows from a combat promotion, Mass Media, the Courthouse and such, so they read as other things; C2C's own trait buttons were too unlike the characters and the civic buttons beside them, and no other installed mod has trait buttons (the user, 2026-11-29).
+		# Here they also sit with other glyphs, the attitude smiley and the religion just after them, and beside the leader they describe. (Claude code Opus 5.5) -->
+		for iTrait in lTraits:
+			screen.attachTextGFC(szPanel, self.getNextWidgetName(), SASTextScale.sasFontTagTitle + SASVisuals.Trait.getIcon(iTrait) + SASTextScale.SAS_FONT_TAG_CLOSE, FontTypes.GAME_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, iTrait, -1)
+		for i in range(self.iMaxLeaderTraits - len(lTraits)):
+			szName = self.getNextWidgetName()
+			screen.attachTextGFC(szPanel, szName, "", FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
+
+	# <!-- custom: The blank items of a row from its attitude to its favorite religion, one per column as drawForeignDetailsRow attaches them for a player met: attitude, state religion, its holy city, its modifier and the favorite religion, the two trade columns, the civics, and the favorite civic's modifier and the favorite civic.
+	# Returns the panel they sit in, where the name follows. (Claude code Opus 5.5) -->
+	def attachEmptyForeignDetailsColumns(self, screen, szPlayerPanel):
+		szPanel = self.getNextWidgetName()
+		screen.attachPanel(szPlayerPanel, szPanel, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
+		# <!-- custom: Named by column, as seven bare calls in a row hid which is which and tripped the repeated-line check. (Claude code Opus 5.5) -->
+		for szColumn, bButton in (("attitude", False), ("stateReligion", True), ("holyCity", False), ("religionAttitude", False), ("favoriteReligion", True), ("trade", False), ("tradeCommerce", False)):
+			if bButton:
+				self.attachEmptyButton(screen, szPanel)
+			else:
+				self.attachEmptyText(screen, szPanel)
+		for i in range(gc.getNumCivicOptionInfos()):
+			self.attachEmptyButton(screen, szPanel)
+		self.attachEmptyText(screen, szPanel)
+		self.attachEmptyButton(screen, szPanel)
+		return szPanel
+
+	def attachEmptyText(self, screen, szPanel):
+		szName = self.getNextWidgetName()
+		screen.attachTextGFC(szPanel, szName, "", FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
+
+	def attachEmptyButton(self, screen, szPanel):
+		szName = self.getNextWidgetName()
+		screen.attachImageButton(szPanel, szName, self.szEMPTY_BUTTON, GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+		screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
+
+	# <!-- custom: Takes a row of collectForeignDetailsRows instead of a player number, as the row already says what the player shows. (Claude code Opus 5.5) -->
+	def drawForeignDetailsRow (self, screen, mainPanelName, row, ePanelStyle):
+		iLoopPlayer = row["player"]
 		objLoopPlayer = gc.getPlayer(iLoopPlayer)
 		iLoopTeam = objLoopPlayer.getTeam()
 		objLoopTeam = gc.getTeam(iLoopTeam)
@@ -1419,13 +1622,37 @@ class CvForeignAdvisor:
 
 			# Panels always created but essentially blank if unmet
 			itemName = self.getNextWidgetName()
-			if (not self.objActiveTeam.isHasMet(iLoopTeam) and not gc.getGame().isDebugMode()):
-				if self.szLEADERHEAD_RANDOM is None:
-					self.szLEADERHEAD_RANDOM = gc.getDefineSTRING("LEADERHEAD_RANDOM")
-				screen.attachImageButton(playerPanelName, itemName, self.szLEADERHEAD_RANDOM, GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+			if not row["met"]:
+				# <!-- custom: A player not met still shows what the game's setup reveals, as the Victory screen's Settings tab listed it (advc.190c): its leader and traits when the leader was not picked at random, its civilization when that was not.
+				# The leader's button then opens its Sevopedia page rather than diplomacy, as we have not met it. (Claude code Opus 5.5) -->
+				bLeaderKnown = row["leaderKnown"]
+				bCivKnown = row["civKnown"]
+				if bLeaderKnown:
+					# <!-- custom: data2 is the civilization when that is known too, as the Settings tab's leader line passed it: -1 makes the DLL skip the leader's help, which would name the civilization (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					iLeaderHelpCiv = -1
+					if bCivKnown:
+						iLeaderHelpCiv = objLoopPlayer.getCivilizationType()
+					screen.attachImageButton(playerPanelName, itemName, objLeaderHead.getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), iLeaderHelpCiv, False)
+				else:
+					if self.szLEADERHEAD_RANDOM is None:
+						self.szLEADERHEAD_RANDOM = gc.getDefineSTRING("LEADERHEAD_RANDOM")
+					screen.attachImageButton(playerPanelName, itemName, self.szLEADERHEAD_RANDOM, GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+				self.attachForeignDetailsIcons(screen, playerPanelName, row)
+				if not (bLeaderKnown or bCivKnown) or SASSessionTunables.SAS_FOREIGN_UI_DETAILS_NAMES_ON <= 0:
+					return
+				# <!-- custom: Empty slots for the columns a player not met leaves blank, so its name lands in the Name column as a met player's does; the first version attached the name right after the traits (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				playerPanelName = self.attachEmptyForeignDetailsColumns(screen, playerPanelName)
+				# <!-- custom: The setup's names, from the XML as the Settings tab gave them, since the player's own may differ once met. (Claude code Opus 5.5) -->
+				if bLeaderKnown and bCivKnown:
+					self.attachLeaderName(screen, playerPanelName, localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (row["name"], row["civName"])), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), objLoopPlayer.getCivilizationType())
+				elif bLeaderKnown:
+					self.attachLeaderName(screen, playerPanelName, row["name"], WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), -1)
+				elif bCivKnown:
+					self.attachLeaderName(screen, playerPanelName, row["civName"], WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, objLoopPlayer.getCivilizationType(), -1)
 				return
 			else:
 				screen.attachImageButton(playerPanelName, itemName, objLeaderHead.getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader, False)
+				self.attachForeignDetailsIcons(screen, playerPanelName, row)
 			#screen.setHitTest(itemName, HitTestTypes.HITTEST_NOHIT)
 
 			infoPanelName = self.getNextWidgetName()
@@ -1444,36 +1671,30 @@ class CvForeignAdvisor:
 				screen.setHitTest(itemName, HitTestTypes.HITTEST_NOHIT)
 
 			# Religion
-			itemName = self.getNextWidgetName()
-			nReligion = objLoopPlayer.getStateReligion()
+			# <!-- custom: The state religion is its button, as the civics and the favorite religion beside it are, and hovers and opens its Sevopedia page; whether the player holds its holy city is a small column of its own, and its [+n] or [-n] attitude a third, hovering the leader's relations, as the favorite civic's does.
+			# The religion had been one text item, a glyph marked for the holy city, with its modifier on the relations widget, so hovering it showed the leader's attitude list and a click opened nothing; once split, the glyph still sat among buttons, which the user found inconsistent (2026-11-29). (Claude code Opus 5.5) -->
+			nReligion = row["stateReligion"]
 			if (nReligion != -1):
-				objReligion = gc.getReligionInfo (nReligion)
-
-				if (objLoopPlayer.hasHolyCity (nReligion)):
-					szPlayerReligion = SASVisuals.Religion.holyCityChar(nReligion)
-				elif objReligion:
-					szPlayerReligion = SASVisuals.Religion.char(nReligion)
-
-				if (not bIsActivePlayer):
-					iDiploModifier = 0
-					if (nReligion == self.objActiveLeader.getStateReligion()):
-						iDiploModifier = objAttitude.getModifier("TXT_KEY_MISC_ATTITUDE_SAME_RELIGION")
-					else:
-						iDiploModifier = objAttitude.getModifier("TXT_KEY_MISC_ATTITUDE_DIFFERENT_RELIGION")
-					if (iDiploModifier):
-						if (iDiploModifier > 0):
-							szColor = "COLOR_GREEN"
-						else:
-							szColor = "COLOR_RED"
-						szPlayerReligion = localText.changeTextColor(szPlayerReligion + " [%+d]" % (iDiploModifier), getInfoTypeOrFail(szColor))
-				szPlayerReligion = SASTextScale.sasFontTagLabel + szPlayerReligion + SASTextScale.SAS_FONT_TAG_CLOSE
+				screen.attachImageButton(infoPanelName, self.getNextWidgetName(), gc.getReligionInfo(nReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nReligion, 1, False)
 			else:
-				szPlayerReligion = ""
+				self.attachEmptyButton(screen, infoPanelName)
+			if row["holyCity"]:
+				# <!-- custom: The plain golden star rather than the religion's holy-city glyph, a small symbol with a star that repeated the button beside it; the star reads at a glance as "holds the holy city" (the user, 2026-11-29). (Claude code Opus 5.5) -->
+				screen.attachTextGFC(infoPanelName, self.getNextWidgetName(), SASTextScale.sasFontTagTitle + SASVisuals.Font.STAR_CHAR + SASTextScale.SAS_FONT_TAG_CLOSE, FontTypes.GAME_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nReligion, 1)
+			else:
+				self.attachEmptyText(screen, infoPanelName)
+			# <!-- custom: Attached even when empty, as each item takes a slot and a row without a modifier had pushed its trade columns one slot left of the others; the values come from the row, where collectForeignDetailsRows reads them.
+			# attachAttitudeModifier keeps advc.004's BULL widget help, the relations hover. (Claude code Opus 5.5) -->
 			# advc.004: BULL widget help enabled
-			screen.attachTextGFC(infoPanelName, itemName, szPlayerReligion, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, iLoopPlayer, self.iActiveLeader)
-			# Disable the widget if this is active player since we don't have diplo info.
-			if bIsActivePlayer:
-				screen.setHitTest(itemName, HitTestTypes.HITTEST_NOHIT)
+			self.attachAttitudeModifier(screen, infoPanelName, row["religionAttitude"], iLoopPlayer)
+
+			# <!-- custom: The favorite religion right after R#, as R# is where religion earns attitude, and the R# column then separates the state religion from the favorite one; it sat at the row's end, after the favorite civic, far from the religion it compares with (the user, 2026-11-30).
+			# Base Civ4 has each leader's favorite religion in its XML, read by the AI's religion choice, but no advisor showed it. (Claude code Opus 5.5) -->
+			nFavoriteReligion = row["favoriteReligion"]
+			if nFavoriteReligion != -1:
+				screen.attachImageButton(infoPanelName, "", gc.getReligionInfo(nFavoriteReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nFavoriteReligion, 1, False)
+			else:
+				self.attachEmptyButton(screen, infoPanelName)
 
 			# Trade
 			if (bIsActivePlayer or objLoopPlayer.canHaveTradeRoutesWith(self.iActiveLeader)):
@@ -1498,56 +1719,27 @@ class CvForeignAdvisor:
 				buttonName = self.getNextWidgetName()
 				screen.attachImageButton (infoPanelName, buttonName, gc.getCivicInfo (nCivic).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, nCivic, 1, False)
 
-			# Spacer so Favorite Civics aren't right next to current civics
-			screen.attachTextGFC(infoPanelName, "", " ", FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			# <!-- custom: C# before the favorite civic, so the number column separates the current civics from the favorite one; BUG had put a blank spacer item there "so Favorite Civics aren't right next to current civics", which left an unnamed empty column, so it is gone (the user, 2026-11-29 and 2026-11-30).
+			# attachAttitudeModifier keeps advc.004's BULL widget help, the relations hover. (Claude code Opus 5.5) -->
+			# advc.004: BULL widget help enabled
+			self.attachAttitudeModifier(screen, infoPanelName, row["favoriteCivicAttitude"], iLoopPlayer)
 
-			# Favorite Civic
-			if (not bIsActivePlayer):
-				nFavoriteReligion = objLeaderHead.getFavoriteReligion()
-				bHasFavoriteReligion = (nFavoriteReligion != -1)
-				nFavoriteCivic = objLeaderHead.getFavoriteCivic()
-				if FavoriteCivicDetector.isDetectionNecessary():
-					objFavorite = FavoriteCivicDetector.getFavoriteCivicInfo(iLoopPlayer)
-					if objFavorite.isKnown():
-						# We know it. Fall through to standard procedure after setting it.
-						nFavoriteCivic = objFavorite.getFavorite()
-					else:
-						iNumPossibles = objFavorite.getNumPossibles()
-						BugUtil.debug("CvForeignAdvisor::drawInfoRows() Number of Guesses: %d" %(iNumPossibles))
-						if iNumPossibles > 5:
-							# Too many possibilities; display question mark
-							screen.attachImageButton (infoPanelName, "", "Art/BUG/QuestionMark.dds", GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
-							if bHasFavoriteReligion:
-								screen.attachImageButton(infoPanelName, "", gc.getReligionInfo(nFavoriteReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nFavoriteReligion, 1, False)
-							return
-						else:
-							# Loop over possibles and display all
-							for nFavoriteCivic in objFavorite.getPossibles():
-								objCivicInfo = gc.getCivicInfo (nFavoriteCivic)
-								screen.attachImageButton (infoPanelName, "", objCivicInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, nFavoriteCivic, 1, False)
-							if bHasFavoriteReligion:
-								screen.attachImageButton(infoPanelName, "", gc.getReligionInfo(nFavoriteReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nFavoriteReligion, 1, False)
-							return
-
-				if nFavoriteCivic != -1:
-					objCivicInfo = gc.getCivicInfo (nFavoriteCivic)
-					screen.attachImageButton (infoPanelName, "", objCivicInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, nFavoriteCivic, 1, False)
-					if (self.objActiveLeader.isCivic (nFavoriteCivic)):
-						iDiploModifier = objAttitude.getModifier("TXT_KEY_MISC_ATTITUDE_FAVORITE_CIVIC")
-						if (iDiploModifier):
-							if (iDiploModifier > 0):
-								szColor = "COLOR_GREEN"
-							else:
-								szColor = "COLOR_RED"
-							szDiplo = SASTextScale.sasFontTagLabel + localText.changeTextColor(" [%+d]" % (iDiploModifier), getInfoTypeOrFail(szColor)) + SASTextScale.SAS_FONT_TAG_CLOSE
-						else:
-							szDiplo = ""
-						itemName = self.getNextWidgetName()
-						# advc.004: BULL widget help enabled
-						screen.attachTextGFC(infoPanelName, itemName, szDiplo, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, iLoopPlayer, self.iActiveLeader)
-						#screen.setHitTest(itemName, HitTestTypes.HITTEST_NOHIT)
-				if bHasFavoriteReligion:
-					screen.attachImageButton(infoPanelName, "", gc.getReligionInfo(nFavoriteReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nFavoriteReligion, 1, False)
+			# <!-- custom: The favorite civic takes one fixed slot, attached empty when absent, as on our own row: the favorites had attached only what each leader had, so the leader names after them started at a different place on every row (the user, 2026-11-29).
+			# The one exception stays BUG's: while the favorite civic is still being guessed, its 2 to 5 candidates are all shown, which widens that row; the favorites come from the row, where collectForeignDetailsRows asks BUG's detector. (Claude code Opus 5.5) -->
+			nFavoriteCivic = row["favoriteCivic"]
+			lPossibleCivics = row["favoriteCivicCandidates"]
+			if nFavoriteCivic != -1:
+				screen.attachImageButton (infoPanelName, "", gc.getCivicInfo (nFavoriteCivic).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, nFavoriteCivic, 1, False)
+			elif lPossibleCivics:
+				for nPossibleCivic in lPossibleCivics:
+					screen.attachImageButton (infoPanelName, "", gc.getCivicInfo (nPossibleCivic).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, nPossibleCivic, 1, False)
+			elif row["favoriteCivicUnknown"]:
+				# Too many possibilities; display question mark
+				screen.attachImageButton (infoPanelName, "", "Art/BUG/QuestionMark.dds", GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+			else:
+				self.attachEmptyButton(screen, infoPanelName)
+			# <!-- custom: The name closes the row, after the favorite civic's fixed column: the player's own names as they stand in game, such as "PC" for a human who kept the default. (Claude code Opus 5.5) -->
+			self.attachLeaderName(screen, infoPanelName, localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (row["name"], row["civName"])), WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader)
 
 	def calculateTrade (self, nPlayer, nTradePartner):
 		# Trade status...

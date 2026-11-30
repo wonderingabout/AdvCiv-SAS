@@ -46,7 +46,7 @@ READ_COMMANDS = frozenset((
 	"cities", "citizens", "city", "civics", "composition", "corporations", "culture",
 	"deals", "demographics", "diplo", "directions", "domestic",
 	"environment", "espionage",
-	"finance", "fog", "freetech",
+	"finance", "fog", "foreigndetails", "freetech",
 	"geography", "graph", "greatpeople", "grid", "group",
 	"help", "heuristics", "hover", "hurry",
 	"info",

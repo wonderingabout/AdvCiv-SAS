@@ -1061,7 +1061,7 @@ def cmd_players(args):
 			entry["alive"] = bool(player.isAlive())
 			# <!-- custom: The scoreboard shows a met rival's state religion, which a conversion popup at turn 52 of the 2026-11-19 validation run needed: converting pleases rivals of the same faith. (Claude code Opus 5.5) -->
 			entry["stateReligion"] = _typeOrNone(gc.getReligionInfo, player.getStateReligion())
-			# <!-- custom: Match the Foreign Diplomacy Advisor Info tab, which shows civics for living, met major civilizations.
+			# <!-- custom: Match the Foreign Diplomacy Advisor's Details tab, which shows civics for living, met major civilizations.
 			# The 2026-11-22 tab audit found no command giving them under fog. See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			if player.isAlive() and not player.isBarbarian() and not player.isMinorCiv():
 				entry["civics"] = [_typeOrNone(gc.getCivicInfo, player.getCivics(iOption)) for iOption in range(gc.getNumCivicOptionInfos())]

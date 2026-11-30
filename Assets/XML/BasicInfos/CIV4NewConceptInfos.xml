@@ -76,6 +76,12 @@
 			<Description>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_GLANCE_LEGEND</Description>
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_GLANCE_LEGEND_PEDIA</Civilopedia>
 		</NewConceptInfo>
+		<!-- custom: The Details tab's legend, so its glyph columns and abbreviated headers can stay short. (Claude code Opus 5.5) -->
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
 		<NewConceptInfo>
 			<Type>CONCEPT_SAS_FOREIGN_ADVISOR_ESPIONAGE_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_ESPIONAGE_LEGEND</Description>

@@ -277,18 +277,26 @@ def config_image_path_errors(config_path: Path, text: str) -> list[str]:
     return errors
 
 
+# <!-- custom: Documents kept free of images: the Main Changes Guide is a text overview, and its screenshots live in the root README and the topic guides it links to, so an image there duplicates one kept elsewhere (the user, 2026-11-30). (Claude code Opus 5.5) -->
+IMAGE_FREE_DOCS = ("_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md",)
+
+
 def image_errors(md_path: Path, text: str):
     errors = []
     scan_text = without_inline_code(strip_html_comments(without_fenced_code(text)))
     references = [(offset, destination, None) for offset, destination in markdown_images(scan_text)]
     references.extend((offset, attrs.get("src", ""), attrs) for offset, attrs in ImageTagParser(scan_text).images)
     checked = 0
+    bImageFree = md_path.relative_to(ROOT).as_posix() in IMAGE_FREE_DOCS
     for offset, destination, attrs in sorted(references, key=lambda item: item[0]):
+        prefix = f"{md_path.relative_to(ROOT)}:{line_number(scan_text, offset)}: "
+        # <!-- custom: Checked before the local-only filter below, so a remote image is refused here too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        if bImageFree:
+            errors.append(prefix + "this document keeps no images; show the screenshot in the root README or the topic guide it links to")
         target = resolve_local_image(md_path, destination)
         if target is None:
             continue
         checked += 1
-        prefix = f"{md_path.relative_to(ROOT)}:{line_number(scan_text, offset)}: "
         # <!-- custom: Match the Markdown link policy so moving a guide cannot retarget its screenshots. (GPT-6.1-Sol) -->
         path_error = root_image_path_error(destination)
         if path_error:

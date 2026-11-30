@@ -1353,7 +1353,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1112.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)\
 [KI#1113 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
 [KI#1114 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)\
-[KI#1115 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)
+[KI#1115 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)\
+[KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)
 
 <a id="ki-1"></a>
 
@@ -13118,7 +13119,7 @@ The Glance tab's three pages (KI#134) and the Info tab in SAS48, for completenes
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page1.JPG" alt="1.513_foreign_advisor (2)_sas48_page1.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page2.JPG" alt="1.513_foreign_advisor (2)_sas48_page2.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page3.JPG" alt="1.513_foreign_advisor (2)_sas48_page3.JPG" width="250">
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_sas48.JPG" alt="1.513_foreign_advisor (3)_sas48.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_details_sas48.JPG" alt="1.513_foreign_advisor (3)_details_sas48.JPG" width="250">
 
 <a id="ki-134.3"></a>
 
@@ -24649,6 +24650,8 @@ Update (2026-11-29): the user found the `:` after each name ugly, as in `Charlem
 
 - BtS and base AdvCiv already drew the value in the next column, as Codex checked in both installed copies, so the colon was inherited punctuation, which beside the leader icons SAS added read only as noise.
 - Names of leaders, teams, religions and cities now drop it, while labels such as `Rivals left:` and `U.N. Secretary General:` keep theirs.
+
+Update (2026-11-29): the Settings tab's Other Players panel, with its `3 / 15 Unknown Players` line, moved to the Foreign Diplomacy Advisor's Details tab, where each player whose leader the setup does not reveal gets a row of its own with the game's unknown-leader portrait (`LEADERHEAD_RANDOM`, a white question mark on blue) in the Leader column, so the unknown players can be counted there.
 
 <a id="ki-327.3"></a>
 
@@ -40718,3 +40721,17 @@ Codex's review of the Info screen's Wonders collector (KI#1113, 2026-11-29) foun
 - The fix stops new drift only: a save made before it, in a modmod with the cap at 2, keeps its stale class count, which a later removal can lower again (Codex's review). Saves are not kept across commits, and shipped games never reach the case.
 
 Raised by Codex's review; fixed with the help of Claude Code Opus 5.5 and GPT-6.2-Sol, 2026-11-29.
+
+<a id="ki-1116"></a>
+
+## KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building
+
+When the Foreign Diplomacy Advisor's Details tab first showed each leader's traits as buttons (2026-11-29), the user read them as a promotion, a tech, a building and a city, and asked for the traits' characters instead, the ones the Info screen's Score tab shows.
+
+- The buttons came from BUG's `TraitUtil.py` (EmperorFool), which SAS had merged into [SASVisualUtils.py](/Assets/Python/SASVisualUtils.py): `Promotions/Combat1.dds` for Aggressive, `TechTree/MassMedia.dds` for Charismatic, `TechTree/Music.dds` for Creative, `TechTree/Banking.dds` for Financial, `Actions/FoundCity.dds` for Imperialistic, `TechTree/Industrialism.dds` for Industrious, `Buildings/Courthouse.dds` for Organized, `TechTree/Philosophy.dds` for Philosophical, `Promotions/CityGarrison1.dds` for Protective and `TechTree/Meditation.dds` for Spiritual.
+  - The traits' XML has no button of its own in BtS, base AdvCiv or SAS.
+  - Base AdvCiv had already commented out their one use, the Sevopedia trait page's icon (`SevoPediaTrait.py`), so the Details tab was the first to show them in SAS.
+- Other mods were looked at for trait buttons that look like the characters: Caveman2Cosmos has its own for all 11 BtS traits, in the BtS button style, but too unlike the characters and the civic buttons beside them; Realism Invictus has some, as photos; no other installed mod defines any.
+- The Details tab shows the characters, and the buttons, with `getButton`, `buttons()` and the unused `GENERIC_BUTTON`, were removed, so a new caller fails loudly rather than showing a promotion.
+
+Suggested by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-29.
