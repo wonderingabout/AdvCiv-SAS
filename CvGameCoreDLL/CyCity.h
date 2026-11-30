@@ -411,6 +411,8 @@ public:
 	void changeBuildingProductionTime(int /*BuildingTypes*/ eIndex, int iChange);
 	int getBuildingOriginalOwner(int /*BuildingTypes*/ iIndex);
 	int getBuildingOriginalTime(int /*BuildingTypes*/ iIndex);
+	// <!-- custom: Python's test for a recorded building year. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool hasBuildingOriginalTime(int /*BuildingTypes*/ iIndex);
 	int getUnitProduction(int iIndex);
 	void setUnitProduction(int iIndex, int iNewValue);
 	void changeUnitProduction(int /*UnitTypes*/ iIndex, int iChange);

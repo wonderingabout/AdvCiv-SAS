@@ -1129,7 +1129,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#912 - (Provisional Pending AdvC city-count side-effect defect) Major-city additions suppress Barbarian founding](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-912)\
 [KI#913 - (Provisional Pending inherited BUG/K-Mod yield-preview defect) Global sea-plot yield is omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-913)\
 [KI#914 - (Provisional Pending inherited BUG/K-Mod city-preview defect) Global happiness and health are omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-914)\
-[KI#915 - (Provisional Pending AdvC storage-width defect amplified by SAS chronology) Early building years wrap](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)\
+[KI#915 - (Fixed AdvC storage-width defect amplified by SAS chronology) Early building years wrap: a Monument built in 50000 BC stored 15536 AD, so its 1000-year culture doubling never came](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)\
 [KI#916 - (Provisional Pending inherited unit-conversion defect) Gifting clears event immobility](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-916)\
 [KI#917 - (Provisional Pending inherited unit-conversion defect) Gifting clears the anti-double-move timestamp](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-917)\
 [KI#918 - (Provisional Pending inherited gift-legality defect) Loaded cargo can remain on a foreign transport](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-918)\
@@ -36697,7 +36697,7 @@ Found as F591 during ChatGPT-5.6-Sol's C031-WIP396 audit; reconciled into Known 
 
 <a id="ki-915"></a>
 
-## KI#915 - (Provisional Pending AdvC storage-width defect amplified by SAS chronology) Early building years wrap
+## KI#915 - (Fixed AdvC storage-width defect amplified by SAS chronology) Early building years wrap: a Monument built in 50000 BC stored 15536 AD, so its 1000-year culture doubling never came
 
 AdvC stores original building calendar years in signed 16-bit `short`. SAS begins at -50,000, so early dates wrap and can suppress the 1000-year commerce doubling for the whole normal game; use a wide year representation and update the current save schema.
 
@@ -36706,6 +36706,16 @@ Found as F592 during ChatGPT-5.6-Sol's C031-WIP398 audit; reconciled into Known 
 Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
 
 - The fix is planned with the numeric-range storage audit, as both widen `short` fields that saves store, so saves break once; a check in game on the turn-310 save found its earliest wonder in 2850 BC, but an Advanced Start building placed on turn 0 stores 50000 BC, past the `short`'s 32768 BC.
+
+Update (2026-11-30): fixed, as the user asked once the advisor tab work was done: `CvCity::m_aiBuildingOriginalTime` is `int` again, with `MIN_INT` for unknown, as BtS had it before AdvCiv's narrowing, so this was a regression from BtS's `int` rather than a limit of the base game.
+
+- Checked in game on a new Pangaea game: a Monument given to the capital on turn 0 stores -50000 (it had wrapped to 15536 AD), a building not held reads `MIN_INT`, and at turn 3 (35000 BC) the Monument's culture doubled from 1 to 2, which the wrapped year never allowed; the values survived a save and reload.
+- Every save made before it stops loading; the user's were moved to `Saves/single/old_before_ki915_int_widening/`, as the KI#304 era's went to `old_before_short_to_int/`, and the test saves were regenerated.
+- An `int` should be no slower than a `short`, being the CPU's natural size, as ChatGPT-5 noted on the found-value `short` in 2025 (practical 5014) and GPT-5.2-Codex's widening of that pipeline repeated (practical 5314, KI#304); not measured here. The map was already on the heap, its keys being the loaded buildings, so the wider entries add no allocation (Codex's review).
+- Codex (GPT-6.2-Sol)'s review found two Python readers of the old -32768: the Victory screen compared the year with it, which would have hidden a real 32768 BC date, and the Info screen's Wonders lists passed the year to their formatter, which would have shown an unknown one as 2147483648 BC.
+  - Both now ask the DLL through a new `CyCity.hasBuildingOriginalTime`, so Python holds no copy of the marker; the Wonders lists show no date in their detail pane too, where a missing year had raised a `TypeError`.
+  - A first version copied `MIN_INT` into `SASMagicNumbers.py`, which the user questioned; a second treated any year before `getStartYear()` as unknown, which Codex showed hides a real 50000 BC date once WorldBuilder moves the start year to 4000 BC.
+- Fixed with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, thanks.
 
 <a id="ki-916"></a>
 

@@ -328,7 +328,9 @@ class CvVictoryScreen:
 					if pCity.getNumRealBuilding(iBuilding) <= 0:
 						continue
 					iYear = pCity.getBuildingOriginalTime(iBuilding)
-					if iYear == -32768:
+					# <!-- custom: Was iYear == -32768, AdvCiv's MIN_SHORT for no recorded year; KI#915 made it MIN_INT, so -32768 would now hide a real 32768 BC date and let MIN_INT show as 2147483648 BC (Codex's review).
+					# The DLL answers whether a year was recorded, so Python copies no marker; a start-year comparison hid real dates once WorldBuilder moved the start year. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if not pCity.hasBuildingOriginalTime(iBuilding):
 						continue
 					if iYear < 0:
 						szYear = localText.getText("TXT_KEY_TIME_BC", (-iYear,))

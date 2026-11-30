@@ -41,6 +41,9 @@ void CyCityPythonInterface2(python::class_<CyCity>& x)
 		.def("getBuildingHealthChange", &CyCity::getBuildingHealthChange, "int (int /*BuildingClassTypes*/ eBuildingClass)")
 		.def("setBuildingHealthChange", &CyCity::setBuildingHealthChange, "void (int /*BuildingClassTypes*/ eBuildingClass, int iChange)")
 
+		// <!-- custom: The Victory screen and the Info screen's Wonders lists need to know whether a held building has a recorded year without copying the DLL's unknown marker. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		.def("hasBuildingOriginalTime", &CyCity::hasBuildingOriginalTime, "bool (BuildingType) - whether the building has a recorded completion year")
+
 		.def("getLiberationPlayer", &CyCity::getLiberationPlayer, "int ()")
 		.def("liberate", &CyCity::liberate, "void ()")
 		;
