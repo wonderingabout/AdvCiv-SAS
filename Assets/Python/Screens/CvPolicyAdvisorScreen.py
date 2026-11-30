@@ -57,7 +57,11 @@ class CvPolicyAdvisorScreen:
 		self.PAGE_RELIGION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "RELIGIONS")
 		self.PAGE_CORPORATION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "CORPORATIONS")
 		self.iPage = self.PAGE_POLICY
-		self.PAGE_TAB_IDS = ["PolicyTabButton0", "PolicyTabButton1", "PolicyTabButton2"]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been three typed names, PolicyTabButton0 to 2, with the valid pages typed out as [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION] at each check. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)))
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
 		self.PAGE_LINK_WIDTH = []
 
 		# <!-- custom: keep screen-independent advisor edge constants in init; compute runtime resolution-dependent bounds in interfaceScreen via shared SASUtils helpers. (GPT-5.3-Codex) -->
@@ -322,9 +326,9 @@ class CvPolicyAdvisorScreen:
 		iOldPage = self.iPage
 		if argsList is not None:
 			if type(argsList) in [list, tuple]:
-				if len(argsList) > 0 and argsList[0] in [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION]:
+				if len(argsList) > 0 and argsList[0] in self.PAGE_IDS:
 					self.iPage = argsList[0]
-			elif argsList in [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION]:
+			elif argsList in self.PAGE_IDS:
 				self.iPage = argsList
 
 		screen = self.getScreen()
@@ -1370,9 +1374,9 @@ class CvPolicyAdvisorScreen:
 	# Will handle the input for this screen...
 	def handleInput(self, inputClass):
 		szWidgetName = inputClass.getFunctionName()
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and szWidgetName.startswith("PolicyTabButton"):
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and szWidgetName.startswith(self.TAB_WIDGET_PREFIX):
 			iData1 = inputClass.getData1()
-			if iData1 in [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION] and iData1 != self.iPage:
+			if iData1 in self.PAGE_IDS and iData1 != self.iPage:
 				self.iPage = iData1
 				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
 				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)

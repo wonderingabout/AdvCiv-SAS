@@ -67,7 +67,7 @@ class CvForeignAdvisorCommon:
 		# <!-- custom: The registry name from the screen ID, as the other advisors take theirs, rather than passed in beside it. (Claude code Opus 5.5) -->
 		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(eScreenEnum)
 		self.FOREIGN_TAB_KEYS = CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)
-		self.TAB_WIDGET_PREFIX = szNamePrefix + "Tab"
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
 		# <!-- custom: The page count from the registry, 4 for F3 and F4, which spaces the widget and line names below; it had been BUG's NUM_FOREIGN_SCREENS = 8, the count of both advisors' shared numbering, typed in and left at 8 after each advisor got its own 4 pages. See KI#1110. (Claude code Opus 5.5) -->
 		self.NUM_PAGES = len(self.FOREIGN_TAB_KEYS)
 

@@ -239,6 +239,18 @@ def getAdvisorTabTextKeys(szAdvisor):
 	return [tab[1] for tab in getAdvisorTabs(szAdvisor)]
 
 
+# <!-- custom: The footer tab widgets' names come from the registry too, the advisor's short name, "Tab" and the tab key, such as militaryTabBATTLES; each screen had typed its own prefix, such as "MilitaryAdvisorTab", beside the registry's name for it (the user, 2026-11-30).
+# Click handlers match the prefix and read the page from data1, so a trailing digit Civ4 may split off a key such as OVERVIEW1 does not matter. See KI#1110. (Claude code Opus 5.5) -->
+def getAdvisorTabWidgetPrefix(szAdvisor):
+	getAdvisorTabs(szAdvisor)
+	return szAdvisor + "Tab"
+
+
+def getAdvisorTabWidgetIDs(szAdvisor):
+	szPrefix = getAdvisorTabWidgetPrefix(szAdvisor)
+	return [szPrefix + szKey for szKey in getAdvisorTabKeys(szAdvisor)]
+
+
 # <!-- custom: Enrich Python screen diagnostics by deriving names once from this catalog, instead of repeating ID-to-name tables at log callers.
 # Like the derive-once category wiring in SevoPediaMain.py (SAS_CATEGORY_DEFS), reuse canonical definitions; here the inputs are integer constants, not page builders or navigation rules.
 # Both contain general screens; each contains only its own encyclopedia pages, so one selection handles the overlapping IDs.

@@ -37,6 +37,9 @@ class CvWorldAdvisorScreen:
 		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "world", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
 		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(screenId)
 		self.SGR_SCREEN = SASGameRecordActions.SCREEN_WORLD_ADVISOR
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been WorldAdvisorTabButton plus the page number. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
 		self.screenId = screenId
 		self.SCREEN_NAME = "WorldAdvisorScreen"
 		self.WIDGET_ID = "WorldAdvisorWidget"
@@ -328,7 +331,7 @@ class CvWorldAdvisorScreen:
 		aszTabWidgetIDs = []
 		for iPage in range(len(self.PAGE_NAME_LIST)):
 			aszTabLabels.append(localText.getText(self.PAGE_NAME_LIST[iPage], ()).upper())
-			aszTabWidgetIDs.append("WorldAdvisorTabButton" + str(iPage))
+			aszTabWidgetIDs.append(CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)[iPage])
 		drawAdvisorFooterTabs(screen, aszTabWidgetIDs, aszTabLabels, self.PAGE_LINK_WIDTH, self.iActiveTab, self.Y_LINK, 0, SASVisuals.Color.YELLOW, iXStart=self.X_MARGIN)
 
 		if self.iActiveTab == self.iBFC1ID:
@@ -1665,7 +1668,7 @@ class CvWorldAdvisorScreen:
 
 		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:
 			iSelected = inputClass.getData1()
-			if iSelected >= 0 and iSelected < len(self.PAGE_NAME_LIST) and iSelected != self.iActiveTab and szWidgetName == "WorldAdvisorTabButton" + str(iSelected):
+			if iSelected >= 0 and iSelected < len(self.PAGE_NAME_LIST) and iSelected != self.iActiveTab and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 				self.iActiveTab = iSelected
 				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
 				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)

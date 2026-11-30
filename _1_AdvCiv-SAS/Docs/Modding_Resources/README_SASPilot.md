@@ -849,7 +849,7 @@ The user's idea (2026-11-20): click what a player clicks, by name, without memor
 | `uitabs` | The open advisor's footer tabs: widget name, label and the active one, as the screen last drew them. `all=1` reads the shared advisor tab registry without opening screens. It gives each tab's key, label, API command and whether the current game and advisor options show it ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)). |
 | `uiscroll dir=down` | Scrolls a list with its arrow buttons: up, down, pageup, pagedown, top, bottom, such as the Foreign Advisor's Bonuses grid; an arrow at its end is hidden, so it is refused. Without `dir`, the arrows shown. |
 | `uiwidgets [match=Tab]` | The open screen's widgets in creation order: name, text, widget type and data. Hidden ones only with `hidden=1`. |
-| `uipress widget=MilitaryAdvisorTabButton2` | Clicks a widget; `text=Augustus` names it by what it shows instead; `choice=` picks a drop-down's entry; `row=` and `column=` click a table cell, `right=1` clicks with the right button. |
+| `uipress widget=militaryTabBATTLES` | Clicks a widget; `text=Augustus` names it by what it shows instead; `choice=` picks a drop-down's entry; `row=` and `column=` click a table cell, `right=1` clicks with the right button. |
 | `uiread widget=MilitaryAdvisorBattleTable` | A table's rows as cell text, or a widget's text. |
 | `uirecord` | The recorder's state; `on=1` keeps it installed for good, `on=0` goes back to the default. |
 | `uibench [name=tech]` | Times a screen's full draw and a full main interface redraw with the recorder off and on. |
@@ -869,7 +869,7 @@ Example: switching the Military Advisor to its Battles tab and reading the table
 ```text
 SASPilotClient.py uiopen name=military
 SASPilotClient.py uiwidgets match=Tab
-SASPilotClient.py uipress widget=MilitaryAdvisorTabButton2
+SASPilotClient.py uipress widget=militaryTabBATTLES
 SASPilotClient.py uiread widget=MilitaryAdvisorBattleTable
 ```
 

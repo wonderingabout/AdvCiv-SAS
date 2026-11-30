@@ -80,9 +80,12 @@ class CvMilitaryAdvisor:
 		self.PAGE_COMPOSITION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "COMPOSITION")
 		# <!-- custom: Apply the XML default on this advisor object's first opening, then retain the selected tab across close/reopen within the Civ4 session. See KI#129 (Update). (GPT-5.6-Sol) -->
 		self.iActivePage = None
-		self.PAGE_TAB_IDS = ["MilitaryAdvisorTabButton0", "MilitaryAdvisorTabButton1", "MilitaryAdvisorTabButton2", "MilitaryAdvisorTabButton3"]
-		self.PAGE_IDS = [self.PAGE_SUMMARY, self.PAGE_MAP, self.PAGE_BATTLES, self.PAGE_COMPOSITION]
-		self.PAGE_LINK_WIDTH = [0, 0, 0, 0]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been four typed names, MilitaryAdvisorTabButton0 to 3, with the valid pages a typed list of the four page constants and four typed link widths. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(self.PAGE_TAB_IDS))
+		self.PAGE_LINK_WIDTH = [0] * len(self.PAGE_TAB_IDS)
 		self.SUMMARY_PANEL_ID = "MilitaryAdvisorSummaryPanel"
 		self.COMPOSITION_UNITS_TABLE_ID = "MilitaryAdvisorCompositionUnitsTable"
 		self.COMPOSITION_PROMOTIONS_TABLE_ID = "MilitaryAdvisorCompositionPromotionsTable"
@@ -2250,7 +2253,8 @@ class CvMilitaryAdvisor:
 				self.hideScreen()
 				CyCamera().JustLookAtPlot(CyMap().plot(iX, iY))
 			return 1
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL:
+		# <!-- custom: Only a footer tab, by its prefix: any WIDGET_GENERAL click whose data1 happened to be a page number had switched tabs. (Claude code Opus 5.5) -->
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 			iPage = inputClass.getData1()
 			if iPage in self.PAGE_IDS and iPage != self.iActivePage:
 				self.showPage(iPage)

@@ -117,7 +117,7 @@ Only the listed collections use this convention; other compact fields retain the
 ### Revision 221 - SAS practical 7022 (SASPilot branch)
 
 - **Date:** 2026-11-30
-- **Git commit:** pending
+- **Git commit:** `7e2545b54335034123fe46875cbfe10e45422295`
 - **Functional:** Yes
 - **Change:** each of the eight advisors in the tab registry writes a `GAME_RECORD_SCREEN_ACTION` row with `action=TAB_SHOWN` when it shows a tab, on opening and on a tab change but not on a redraw, and every screen action row gains `tab=`, the tab's key in [`CvScreenEnums.ADVISOR_TABS`](/Assets/Python/Screens/CvScreenEnums.py), such as `tab=GLANCE`, and `-` on every other row ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
   - The record had only `SHOW_REQUEST` rows, which say which advisor a request opened, not the tab it then showed, such as the tab last shown on reopening, and no row at all for a tab change; `primary=`'s number alone also meant another tab once tabs were reordered, as revision 220 did for the Foreign advisors.

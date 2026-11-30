@@ -81,12 +81,13 @@ class CvDomesticAdvisor:
 		self.PAGE_OVERVIEW4 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW4")
 		self.PAGE_FINANCE = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "FINANCE")
 		# <!-- custom: add Overview 2/3/4 tabs for BUG-style per-city status, culture/GP progress, and people/organization data in the AdvCiv-SAS non-BUG Domestic Advisor. (Claude code Opus 4.7; cleaned/extended by GPT-5.5) -->
-		self.PAGE_IDS = [self.PAGE_OVERVIEW1, self.PAGE_OVERVIEW2, self.PAGE_OVERVIEW3, self.PAGE_OVERVIEW4, self.PAGE_FINANCE]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been DomesticTabButton0 to 4 by page number, with the valid pages a typed list of the five page constants. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)))
 		self.OVERVIEW_PAGE_IDS = [self.PAGE_OVERVIEW1, self.PAGE_OVERVIEW2, self.PAGE_OVERVIEW3, self.PAGE_OVERVIEW4]
 		self.iPage = self.PAGE_OVERVIEW1
-		self.PAGE_TAB_IDS = []
-		for iPage in self.PAGE_IDS:
-			self.PAGE_TAB_IDS.append("DomesticTabButton" + str(iPage))
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
 		self.PAGE_LINK_WIDTH = []
 		self.TABLE_OVERVIEW1 = "CityListBackground1"
 		self.TABLE_OVERVIEW2 = "CityListBackground2"
@@ -1701,7 +1702,8 @@ class CvDomesticAdvisor:
 		# Calls function mapped in DomesticAdvisorInputMap
 		#
 		# only get from the map if it has the key
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL:
+		# <!-- custom: Only a footer tab, by its prefix: any WIDGET_GENERAL click whose data1 happened to be a page number had switched tabs. (Claude code Opus 5.5) -->
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 			iData1 = inputClass.getData1()
 			if iData1 in self.PAGE_IDS and iData1 != self.iPage:
 				self.iPage = iData1

@@ -86,7 +86,7 @@ class CvVictoryScreen:
 		self.WIDGET_ID = "VictoryScreenWidget"
 		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' do: each tab's widget is this prefix and its registry key, and its page is its position there.
 		# They had been four widget names typed one by one (VictoryTabWidget, SettingsTabWidget...), plus advc.703's RiseFallTabWidget, paired with their pages through two dictionaries by key and a filtered key list, a second and third copy of the registry's order (the user's review, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
-		self.TAB_WIDGET_PREFIX = "VictoryTab"
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(VICTORY_ADVISOR_KEY)
 		self.TAB_KEYS = CvScreenEnums.getAdvisorTabKeys(VICTORY_ADVISOR_KEY)
 		self.PAGE_DRAW = {"VICTORIES": self.showVictoryConditionScreen, "SETTINGS": self.showGameSettingsScreen, "RESOLUTIONS": self.showVotingScreen, "MEMBERS": self.showMembersScreen, "RISE_FALL_SCORE": self.showRiseFall}
 		for szKey in self.TAB_KEYS:
