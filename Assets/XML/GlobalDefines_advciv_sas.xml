@@ -328,6 +328,13 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_PLOT_HELP_COORDINATES_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
 	</Define>
+	<!-- custom: name in a Global Warming message the cities in whose radius the struck plot lies, where it can change what they work, among our own cities and those in sight, or say it lies in no known city's radius (nothing when a known city out of sight could hold it), e.g. "Global Warming strikes near Ulundi (Grassland to Plains, in the radius of Ulundi, Akkad)".
+	Without it the message names only the nearest city, as in base AdvCiv.
+	1=enabled, 0=disabled. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_GW_MSG_CITY_RADIUS_ON</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
 
 
 
