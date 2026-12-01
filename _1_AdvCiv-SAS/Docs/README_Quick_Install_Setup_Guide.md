@@ -122,6 +122,7 @@ Change your config as you prefer. As for me i find these to work well for exampl
 - i play at 1920x1080 (seems to display best ingame, even though i have a larger screen actually (4K) i also optimized Sevopedia features like the AI personality panel for 1920x1080 (but may work as well for higher resolutions although i didn't test it))
 - in full screen, but when i need to debug or test the windowed mode is so much more practical.
 - skip the intro movie at civ4 launch (`nointromovie = 1` in `Documents\My Games\beyond the sword\CivilizationIV.ini`).
+- let Civ4 offer a crash dump when it crashes (`generatecrashdumps = 1` in the same file): its "Program Execution Problem" prompt then saves a dump, which shows where the game failed, so a crash can be reported and fixed rather than guessed at; see the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#crash-dumps).
 
 There are some ingame options i use personally in ingame settings that like (not exhaustive as i don't remember or rechecked them all), as you prefer:
 

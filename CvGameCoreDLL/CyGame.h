@@ -404,6 +404,14 @@ public:
 	bool answerSASPilotPopup(int iHeldId, int iButton, std::wstring szEditBox);
 	void setSASPilotPopupsHeld(bool bHeld);
 	bool isSASPilotPopupsHeld();
+	// <!-- custom: SASPilot's 'setup' reads a player slot's status and writes the setup the Custom Game screen holds, through CvInitCore's setters, which Python had no access to; every write is refused once a game is set up, so none can change a game in play. (Claude code Opus 5.5) -->
+	int getSASPilotSlotStatus(int iPlayer);
+	bool setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed);
+	bool setSASPilotSetupVictory(int iVictory, bool bValid);
+	bool setSASPilotSetupMapOption(int iOption, int iValue);
+	bool setSASPilotSetupSlot(int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap);
+	// <!-- custom: Opens a slot to a computer player or closes it, for SASPilot's 'setup', as the Custom Game screen's player rows do; the human's slot is refused. (Claude code Opus 5.5) -->
+	bool setSASPilotSetupSlotStatus(int iPlayer, int iStatus);
 	// <!-- custom: SASPilot reads plots as JSON written in C++, about 25 times faster than its Python writer. (Claude code Opus 5.5) -->
 	// <!-- custom: iFogTeam added to both (-1: full view), and the path and message readers, so SASPilot can play with what a player sees. (Claude code Fable 5.2) -->
 	std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam);

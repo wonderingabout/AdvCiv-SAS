@@ -221,7 +221,7 @@ Each client's files carry its process ID, so they cannot collide:
 
 Inside a game, prefer SASPilot's `ui*` commands to these points: since 2026-11-20 they open screens and press buttons, tabs, table cells and Sevopedia entries by name, with no coordinates or screenshots, and keep working at any resolution; see [Screens and buttons by name](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui).
 
-The points and maps below stay useful outside a game, such as the main menu and the setup screens, where SASPilot does not run, and for checking what a player sees.
+The points and maps below stay useful outside a game, such as the main menu and the setup screens, where SASPilot's `menugo` clicks them by name (see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)), and for checking what a player sees.
 
 ```bash
 python LLM_Helpers/desktop/desktop_windows.py list
@@ -256,6 +256,8 @@ Tested on 2026-11-10 during an autoplay:
     - The map's plot help works the same way (2026-11-22, checking KI#11.3): after a save loaded with `start_game.py --load`, hovered plots kept showing an earlier plot's help, even after a key press, until the user clicked in the game; the user's own hovers then gave the expected plot.
 - Keystrokes did not: simulated Ctrl+Shift+X and Enter never reached the game, so the tool offers none, and the autoplay request avoids the keyboard. Anyone typing at the PC also cannot disturb a run.
   - Since 2026-11-11 key events carry the scan code a real key press has, and Civ4 accepted them: in the Sevopedia, Down moved to the next entry, Left and Right acted as BACK and NEXT, and `type` filled the search box. Later testing also opened the Ctrl+Shift+X chooser and started and stopped autoplay.
+- Clicks and keys can also be posted to the game window as messages, which needs neither the focus nor the user's pointer: at the main menu a posted click opened Advanced and its Options screen, and a posted Down moved the menu's highlight, while the user kept using the mouse (`desktop_windows.py click --post`, used by `SASPilotClient.py menugo`; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)).
+  - As nothing comes forward, a posted key might choose a dropdown item without closing the list first, as `key` did below; not tried yet.
 - Civ4's own screenshot key, which the Runtime screenshot observer records, works from the tools: `desktop_windows.py key printscreen --pid PID --hold 1` saves `Civ4ScreenShotNNNN.JPG` in My Games' `ScreenShots` (2026-11-23).
   - It is the small JPG the repository's screenshots use, about 285 KB for a mostly empty table and 600 KB for a full one at 1920 x 1080, without the window's title bar, so it suits a shot for the repository better than `screenshot`'s PNG.
   - Check with `screenshot` before each press: two shots of the Debug Info screen came out as the bare map, as an earlier Enter had closed the screen.

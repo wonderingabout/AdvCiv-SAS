@@ -30,6 +30,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 format_json = import_module("formatting.json_format").format_json
 
 USER32 = ctypes.windll.user32
+# <!-- custom: The mouse messages post_click sends, and the button flag a button-down carries. (Claude code Opus 5.5) -->
+WM_MOUSEMOVE = 0x0200
+WM_LBUTTONDOWN = 0x0201
+WM_LBUTTONUP = 0x0202
+WM_CHAR = 0x0102
+MK_LBUTTON = 0x0001
 WM_CLOSE = 0x0010
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
@@ -265,6 +271,36 @@ def bring_to_front(hwnd, pid, allow_click=True):
 	USER32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
 	time.sleep(0.4)
 	return USER32.GetForegroundWindow()
+
+
+def post_click(pid, x, y):
+	# <!-- custom: A left click sent to the game window as window messages, so neither the user's pointer nor the foreground moves: the Civ4 main menu took such a click on 2026-12-01, opening Advanced while the user kept using the mouse, whose moves had made click refuse twice.
+	# x and y are window-relative like click's, turned into the client coordinates the messages carry.
+	# Only the main menu was tried; a game's own map and screens may read the mouse otherwise. (Claude code Opus 5.5) -->
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	left, top, _right, _bottom = window_rect(hwnd)
+	point = wt.POINT(left + x, top + y)
+	USER32.ScreenToClient(hwnd, ctypes.byref(point))
+	position = (point.y << 16) | (point.x & 0xFFFF)
+	for message, keys in ((WM_MOUSEMOVE, 0), (WM_LBUTTONDOWN, MK_LBUTTON), (WM_LBUTTONUP, 0)):
+		if not USER32.PostMessageW(hwnd, message, keys, position):
+			raise ctypes.WinError()
+		time.sleep(0.05)
+	return point.x, point.y
+
+
+def post_type(pid, text):
+	# <!-- custom: Text posted to the game window as WM_CHAR messages, into whatever field has Civ4's focus, moving neither the focus nor the user's keyboard: at the main menu it filled the Load Game dialog's file name box, whose OK then loaded that save (2026-12-01), where typing with real keys had failed on 2026-11-11. (Claude code Opus 5.5) -->
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	for character in text:
+		if not USER32.PostMessageW(hwnd, WM_CHAR, ord(character), 1):
+			raise ctypes.WinError()
+		time.sleep(0.02)
+	return len(text)
 
 
 def click(pid, x, y, modifiers=(), double=False, give_back=False, button="left"):
@@ -1480,6 +1516,7 @@ def main():
 	press.add_argument("--with", dest="modifiers", action="append", choices=("ctrl", "shift", "alt"), default=[], help="hold this key during the click; repeat for several")
 	press.add_argument("--double", action="store_true", help="double-click")
 	press.add_argument("--button", choices=sorted(DRAG_BUTTONS), default="left", help="the mouse button, such as right for a Sevopedia link's right click")
+	press.add_argument("--post", action="store_true", help="send a left click to the window as messages, moving neither the pointer nor the foreground; tried on the Civ4 main menu")
 	point = sub.add_parser("hover", help="move the pointer to a window-relative point without clicking or focusing, e.g. to show a tooltip")
 	point.add_argument("--pid", type=int, required=True)
 	point.add_argument("--front", action="store_true", help="bring the window forward first, through its title bar; Civ4's plot help needs it")
@@ -1566,7 +1603,7 @@ def main():
 	if args.command == "type" and args.us_keys and any(character not in US_KEYS for character in args.text):
 		parser.error("--us-keys accepts only printable ASCII")
 	# <!-- custom: Mapped desktop hovers and scrolls move the user's pointer too, so wait for idle just as for clicks. (GPT-6.1-Sol) -->
-	waits_for_idle = args.command in ("click", "drag", "paste", "key", "type") or (args.command in ("hover", "scroll") and args.layout)
+	waits_for_idle = (args.command == "click" and not args.post) or args.command in ("drag", "paste", "key", "type") or (args.command in ("hover", "scroll") and args.layout)
 	if waits_for_idle and args.idle_seconds > 0 and not wait_for_idle_user(args.idle_seconds, args.idle_timeout):
 		sys.exit("the user kept typing or moving the mouse for %d s; nothing was sent" % args.idle_timeout)
 
@@ -1591,7 +1628,9 @@ def main():
 			args.x, args.y = named_point(args.pid, args.point)
 		elif args.x is None or args.y is None:
 			sys.exit("%s needs x and y, or --point NAME" % args.command)
-		if args.command == "click":
+		if args.command == "click" and args.post:
+			print("posted a click at client point %d,%d" % post_click(args.pid, args.x, args.y))
+		elif args.command == "click":
 			print("clicked screen point %d,%d" % click(args.pid, args.x, args.y, tuple(MODIFIER_VKS[m] for m in args.modifiers), args.double, give_back=True, button=args.button))
 		else:
 			print("pointer at screen point %d,%d" % hover(args.pid, args.x, args.y, args.front))

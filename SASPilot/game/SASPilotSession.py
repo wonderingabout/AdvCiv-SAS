@@ -20,54 +20,220 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["setup"] = "At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options, size, climate, sea level, era, speed, game options, victories and the player slots (civilization and leader, null for Random; team; human; difficulty). option= with on=1 or 0 sets a game option, which Launch uses; the screen shows it only once built again (leave Custom Game and come back). args: option, on."
+_HELP["setup"] = "At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options (each named, with its value and its choices by index, which mapoption= and value= take), size, climate, sea level, era, speed, game options, victories and the player slots (status, civilization and leader, null for Random; team; human; difficulty). part= gives one part: world, options, victories, players or civilizations. Writes, with Custom Game open and Launch next, as opening Custom Game reloads the setup from Civ4's INI and drops them; the screen does not show them: worldsize=, climate=, sealevel=, era=, speed= by XML type; option= or victory= with on=1 or 0; mapoption= (its index) with value=; player= with civ=, leader= (RANDOM for Random), team=, handicap= and status= (computer or closed, not the human's slot). args: part, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status."
+
+# <!-- custom: SlotStatus's values in CvEnums.h's order, for the slots' status; the enum has no Python binding. (Claude code Opus 5.5) -->
+_SLOT_STATUS = ("open", "computer", "closed", "taken")
+# <!-- custom: Their indices by name, so code compares numbers rather than the labels. (Claude code Opus 5.5) -->
+SLOT_COMPUTER = 1
+SLOT_CLOSED = 2
+SLOT_TAKEN = 3
+_SETUP_PARTS = ("world", "options", "victories", "players", "civilizations")
+
+
+def _setupTyped(args, szKey, szPrefix, iNum, getter):
+	if args.get(szKey) is None:
+		return -1
+	return saspilot._typedIndex(str(args[szKey]), szPrefix, iNum, getter)
+
+
+def _setupChoice(args, szKey, szPrefix, iNum, getter):
+	# <!-- custom: -2 keeps a value and -1 is Random for the civilization and leader, as the DLL's slot setter takes them. (Claude code Opus 5.5) -->
+	if args.get(szKey) is None:
+		return -2
+	if str(args[szKey]).upper() == "RANDOM":
+		return -1
+	return saspilot._typedIndex(str(args[szKey]), szPrefix, iNum, getter)
+
+
+def _setupCheckCivLeader(game, slot, iSlotStatus):
+	# <!-- custom: The slot's civilization and leader as they would be after the write, a value not written carried over, are checked as the screen offers them: a civilization the slot's player may take (playable for the human, AI-playable for a computer) and, without Unrestricted Leaders, one of its own leaders.
+	# Codex's review found the setter checking ranges only, so CIVILIZATION_BARBARIAN or another civilization's leader went into an ordinary slot.
+	# Random (-1) is the screen's own choice and passes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	player = gc.getPlayer(slot[0])
+	iCiv = slot[1]
+	if iCiv == -2:
+		iCiv = player.getCivilizationType()
+	iLeader = slot[2]
+	if iLeader == -2:
+		iLeader = player.getLeaderType()
+	iStatus = iSlotStatus
+	if iStatus < 0:
+		iStatus = game.getSASPilotSlotStatus(slot[0])
+	if iCiv < 0 or iStatus == SLOT_CLOSED:
+		return
+	civ = gc.getCivilizationInfo(iCiv)
+	if iStatus == SLOT_TAKEN and not civ.isPlayable():
+		raise ValueError("%s is not playable by a human; 'setup part=civilizations' lists those that are" % civ.getType())
+	if iStatus != SLOT_TAKEN and not civ.isAIPlayable():
+		raise ValueError("%s is not playable by a computer player" % civ.getType())
+	if iLeader >= 0 and not game.isOption(GameOptionTypes.GAMEOPTION_LEAD_ANY_CIV) and not civ.isLeaders(iLeader):
+		raise ValueError("%s does not lead %s without Unrestricted Leaders; 'setup part=civilizations' lists its leaders" % (gc.getLeaderHeadInfo(iLeader).getType(), civ.getType()))
+
+
+def _setupWrites(args, game):
+	# <!-- custom: Every write is checked before any is made, so a bad argument leaves the setup as it was; the DLL's setters refuse once a game is set up, as the command does. (Claude code Opus 5.5) -->
+	if args.get("on") is not None and str(args["on"]) not in ("0", "1", "True", "False"):
+		raise ValueError("on takes 1 or 0, not %r" % args["on"])
+	bOn = str(args.get("on", 1)) in ("1", "True")
+	iOption = _setupTyped(args, "option", "GAMEOPTION_", gc.getNumGameOptionInfos(), gc.getGameOptionInfo)
+	iVictory = _setupTyped(args, "victory", "VICTORY_", gc.getNumVictoryInfos(), gc.getVictoryInfo)
+	world = (_setupTyped(args, "worldsize", "WORLDSIZE_", gc.getNumWorldInfos(), gc.getWorldInfo), _setupTyped(args, "climate", "CLIMATE_", gc.getNumClimateInfos(), gc.getClimateInfo), _setupTyped(args, "sealevel", "SEALEVEL_", gc.getNumSeaLevelInfos(), gc.getSeaLevelInfo), _setupTyped(args, "era", "ERA_", gc.getNumEraInfos(), gc.getEraInfo), _setupTyped(args, "speed", "GAMESPEED_", gc.getNumGameSpeedInfos(), gc.getGameSpeedInfo))
+	iMapOption = -1
+	iMapValue = -1
+	if args.get("value") is not None and args.get("mapoption") is None:
+		raise ValueError("value= goes with mapoption=")
+	if args.get("mapoption") is not None:
+		iMapOption = int(args["mapoption"])
+		if iMapOption < 0 or iMapOption >= CyMap().getNumCustomMapOptions() or args.get("value") is None:
+			raise ValueError("mapoption takes an index below %d, with value=" % CyMap().getNumCustomMapOptions())
+		# <!-- custom: The value is parsed and checked against the script's own choices before any write: Codex's review found it unchecked, and parsed only after the earlier writes, so 'option=... mapoption=0 value=bogus' changed the option and then failed, and a value past the choices reached a script such as Global Highlands, which indexes a list with it.
+		# Refused where the script cannot be imported, as its choices are then unknown. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		iMapValue = int(args["value"])
+		try:
+			iMapValues = __import__(CyMap().getMapScriptName()).getNumCustomMapOptionValues([iMapOption])
+		except Exception, error:
+			raise ValueError("the map script's choices are unknown (%s: %s), so its options are not written" % (error.__class__.__name__, error))
+		if iMapValue < 0 or iMapValue >= iMapValues:
+			raise ValueError("map option %d takes a value below %d; 'setup part=world' lists its choices" % (iMapOption, iMapValues))
+	slot = None
+	iSlotStatus = -1
+	if args.get("player") is not None:
+		iPlayer = int(args["player"])
+		if iPlayer < 0 or iPlayer >= gc.getMAX_CIV_PLAYERS():
+			raise ValueError("player takes 0 to %d" % (gc.getMAX_CIV_PLAYERS() - 1))
+		iTeam = -2
+		if args.get("team") is not None:
+			iTeam = int(args["team"])
+			if iTeam < 0 or iTeam >= gc.getMAX_CIV_TEAMS():
+				raise ValueError("team takes 0 to %d" % (gc.getMAX_CIV_TEAMS() - 1))
+		iHandicap = -2
+		if args.get("handicap") is not None:
+			iHandicap = saspilot._typedIndex(str(args["handicap"]), "HANDICAP_", gc.getNumHandicapInfos(), gc.getHandicapInfo)
+		slot = (iPlayer, _setupChoice(args, "civ", "CIVILIZATION_", gc.getNumCivilizationInfos(), gc.getCivilizationInfo), _setupChoice(args, "leader", "LEADER_", gc.getNumLeaderHeadInfos(), gc.getLeaderHeadInfo), iTeam, iHandicap)
+		# <!-- custom: status= opens a slot to a computer player or closes it, as the screen's player rows do, so the number of rivals is set without the size dropdown; the human's slot is refused, as in the DLL. (Claude code Opus 5.5) -->
+		if args.get("status") is not None:
+			if str(args["status"]) not in ("computer", "closed"):
+				raise ValueError("status takes computer or closed")
+			if game.getSASPilotSlotStatus(iPlayer) == SLOT_TAKEN:
+				raise ValueError("slot %d is the human's; its status is not written" % iPlayer)
+			# <!-- custom: Back at the menu from a game, no slot is the human's until Custom Game is opened and reloads the setup, and closing slot 0 then went through (2026-12-01); so with no human slot, Custom Game is not open and a status write is refused. (Claude code Opus 5.5) -->
+			if not [iSlot for iSlot in range(gc.getMAX_CIV_PLAYERS()) if game.getSASPilotSlotStatus(iSlot) == SLOT_TAKEN]:
+				raise ValueError("no slot is the human's, so Custom Game is not open; 'menugo to=custom_game' opens it")
+			iSlotStatus = list(_SLOT_STATUS).index(str(args["status"]))
+		_setupCheckCivLeader(game, slot, iSlotStatus)
+	elif [szKey for szKey in ("civ", "leader", "team", "handicap", "status") if args.get(szKey) is not None]:
+		raise ValueError("civ, leader, team, handicap and status need player=")
+	written = []
+	if iOption >= 0:
+		game.setOption(iOption, bOn)
+		written.append("option")
+	if iVictory >= 0:
+		if not game.setSASPilotSetupVictory(iVictory, bOn):
+			raise ValueError("the DLL refused the victory: a game is set up")
+		written.append("victory")
+	if [iValue for iValue in world if iValue >= 0]:
+		if not game.setSASPilotSetupWorld(world[0], world[1], world[2], world[3], world[4]):
+			raise ValueError("the DLL refused the setup: a game is set up")
+		written.append("world")
+	if iMapOption >= 0:
+		if not game.setSASPilotSetupMapOption(iMapOption, iMapValue):
+			raise ValueError("the DLL refused the map option: a game is set up")
+		written.append("mapoption")
+	if slot is not None and iSlotStatus >= 0:
+		if not game.setSASPilotSetupSlotStatus(slot[0], iSlotStatus):
+			raise ValueError("the DLL refused the slot's status")
+		written.append("status")
+	if slot is not None and slot[1:] != (-2, -2, -2, -2):
+		if not game.setSASPilotSetupSlot(slot[0], slot[1], slot[2], slot[3], slot[4]):
+			raise ValueError("the DLL refused the slot: a game is set up")
+		written.append("player")
+	return written
+
+
+def _setupTypes(getter, iCount):
+	return [getter(i).getType() for i in range(iCount)]
+
+
+def _setupMapOptions(cyMap):
+	# <!-- custom: The map script's own options, each with its name, its value's index and text, and every choice by index, read from the map script as 'settings' does in a game (_mapOptionsAll); before, they came as bare value indices, so an agent could not tell Pangaea's "Natural" from "Pressed" without the screen.
+	# The game keeps only the indices, so where the script cannot be imported they stay bare, with the reason. (Claude code Opus 5.5) -->
+	options = []
+	module = None
+	szError = None
+	try:
+		module = __import__(cyMap.getMapScriptName())
+	except Exception, error:
+		szError = "%s: %s" % (error.__class__.__name__, error)
+	for i in range(cyMap.getNumCustomMapOptions()):
+		iValue = int(cyMap.getCustomMapOption(i))
+		option = {"index": i, "value": iValue}
+		# <!-- custom: Each option read on its own, and a value past its choices not described, so a script whose callback raises leaves that option bare rather than failing a reply whose writes were already made (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if module is not None:
+			try:
+				choices = [module.getCustomMapOptionDescAt([i, iChoice]) for iChoice in range(module.getNumCustomMapOptionValues([i]))]
+				option["name"] = module.getCustomMapOptionName([i])
+				option["choices"] = choices
+				if iValue >= 0 and iValue < len(choices):
+					option["valueText"] = choices[iValue]
+			except Exception, error:
+				option["namesError"] = "%s: %s" % (error.__class__.__name__, error)
+		else:
+			option["nonDefault"] = cyMap.getNonDefaultCustomMapOptionDesc(i) or None
+			option["namesError"] = szError
+		options.append(option)
+	return options
 
 
 def cmd_setup(args):
 	# <!-- custom: Added so an agent at the main menu reads the whole setup in one call rather than a 'py' probe per value (the user, 2026-12-01).
-	# It is the DLL's setup data, which the screen's clicks write at once and Launch uses; a value written through Python holds too, though the screen draws it only when built again (probed that day, see README_SASPilot.md's At the main menu). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	# <!-- custom: The main menu only: in a game, option= would change the rules of the game in play, where 'settings' reads the setup instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# It is the DLL's setup data, which the screen's clicks write at once and Launch uses; a value written through Python holds too, until Custom Game is opened again and reloads the setup from Civ4's INI (probed that day, see README_SASPilot.md's At the main menu). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The main menu only: in a game, a write would change the rules of the game in play, where 'settings' reads the setup instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if not saspilot._state.get("atMenu"):
 		raise ValueError("'setup' is the main menu's; in a game, 'settings' gives the game's setup")
-	if args.get("on") is not None and str(args["on"]) not in ("0", "1", "True", "False"):
-		raise ValueError("on takes 1 or 0, not %r" % args["on"])
+	szPart = args.get("part")
+	if szPart is not None and szPart not in _SETUP_PARTS:
+		raise ValueError("part takes %s" % ", ".join(_SETUP_PARTS))
 	game = CyGame()
-	if args.get("option") is not None:
-		iOption = saspilot._typedIndex(str(args["option"]), "GAMEOPTION_", gc.getNumGameOptionInfos(), gc.getGameOptionInfo)
-		game.setOption(iOption, str(args.get("on", 1)) in ("1", "True"))
+	written = _setupWrites(args, game)
 	cyMap = CyMap()
-	def typesOf(getter, iCount):
-		return [getter(i).getType() for i in range(iCount)]
 	result = {"pending": True}
-	result["mapScript"] = cyMap.getMapScriptName()
-	# <!-- custom: The map script's own options as their value indices, with the text the game gives for a value other than the default; their names and choices live in the map script itself. (Claude code Opus 5.5) -->
-	result["mapScriptOptions"] = [{"value": cyMap.getCustomMapOption(i), "nonDefault": cyMap.getNonDefaultCustomMapOptionDesc(i) or None} for i in range(cyMap.getNumCustomMapOptions())]
-	result["worldSize"] = saspilot._typeOrNone(gc.getWorldInfo, cyMap.getWorldSize())
-	result["worldSizes"] = typesOf(gc.getWorldInfo, gc.getNumWorldInfos())
-	result["climate"] = saspilot._typeOrNone(gc.getClimateInfo, cyMap.getClimate())
-	result["climates"] = typesOf(gc.getClimateInfo, gc.getNumClimateInfos())
-	result["seaLevel"] = saspilot._typeOrNone(gc.getSeaLevelInfo, cyMap.getSeaLevel())
-	result["seaLevels"] = typesOf(gc.getSeaLevelInfo, gc.getNumSeaLevelInfos())
-	result["era"] = saspilot._typeOrNone(gc.getEraInfo, game.getStartEra())
-	result["eras"] = typesOf(gc.getEraInfo, gc.getNumEraInfos())
-	result["speed"] = saspilot._typeOrNone(gc.getGameSpeedInfo, game.getGameSpeedType())
-	result["speeds"] = typesOf(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos())
-	result["handicaps"] = typesOf(gc.getHandicapInfo, gc.getNumHandicapInfos())
-	result["options"] = [gc.getGameOptionInfo(i).getType() for i in range(gc.getNumGameOptionInfos()) if game.isOption(i)]
-	result["optionsVisible"] = [gc.getGameOptionInfo(i).getType() for i in range(gc.getNumGameOptionInfos()) if gc.getGameOptionInfo(i).getVisible()]
-	result["victories"] = [gc.getVictoryInfo(i).getType() for i in range(gc.getNumVictoryInfos()) if game.isVictoryValid(i)]
-	# <!-- custom: The world size's default number of players, as the screen shows them; which further slots are open is not readable here.
-	# A slot's getName raised a C++ exception at the menu, so names are left out. (Claude code Opus 5.5) -->
-	iSlots = 0
-	if cyMap.getWorldSize() >= 0:
-		iSlots = gc.getWorldInfo(cyMap.getWorldSize()).getDefaultPlayers()
-	slots = []
-	for iPlayer in range(iSlots):
-		player = gc.getPlayer(iPlayer)
-		slots.append({"player": iPlayer, "civilization": saspilot._typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": saspilot._typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType()), "team": player.getTeam(), "human": bool(player.isHuman()), "handicap": saspilot._typeOrNone(gc.getHandicapInfo, player.getHandicapType())})
-	result["slots"] = slots
-	# <!-- custom: The civilizations a slot may take, each with its leaders, as the screen offers them without Unrestricted Leaders. (Claude code Opus 5.5) -->
-	result["civilizations"] = [{"civilization": gc.getCivilizationInfo(iCiv).getType(), "leaders": [gc.getLeaderHeadInfo(iLeader).getType() for iLeader in range(gc.getNumLeaderHeadInfos()) if gc.getCivilizationInfo(iCiv).isLeaders(iLeader)]} for iCiv in range(gc.getNumCivilizationInfos()) if gc.getCivilizationInfo(iCiv).isPlayable()]
+	if written:
+		result["written"] = written
+	if szPart in (None, "world"):
+		result["mapScript"] = cyMap.getMapScriptName()
+		result["mapScriptOptions"] = _setupMapOptions(cyMap)
+		result["worldSize"] = saspilot._typeOrNone(gc.getWorldInfo, cyMap.getWorldSize())
+		result["worldSizes"] = _setupTypes(gc.getWorldInfo, gc.getNumWorldInfos())
+		result["climate"] = saspilot._typeOrNone(gc.getClimateInfo, cyMap.getClimate())
+		result["climates"] = _setupTypes(gc.getClimateInfo, gc.getNumClimateInfos())
+		result["seaLevel"] = saspilot._typeOrNone(gc.getSeaLevelInfo, cyMap.getSeaLevel())
+		result["seaLevels"] = _setupTypes(gc.getSeaLevelInfo, gc.getNumSeaLevelInfos())
+		result["era"] = saspilot._typeOrNone(gc.getEraInfo, game.getStartEra())
+		result["eras"] = _setupTypes(gc.getEraInfo, gc.getNumEraInfos())
+		result["speed"] = saspilot._typeOrNone(gc.getGameSpeedInfo, game.getGameSpeedType())
+		result["speeds"] = _setupTypes(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos())
+	if szPart in (None, "options"):
+		result["options"] = [gc.getGameOptionInfo(i).getType() for i in range(gc.getNumGameOptionInfos()) if game.isOption(i)]
+		result["optionsVisible"] = [gc.getGameOptionInfo(i).getType() for i in range(gc.getNumGameOptionInfos()) if gc.getGameOptionInfo(i).getVisible()]
+	if szPart in (None, "victories"):
+		result["victories"] = [gc.getVictoryInfo(i).getType() for i in range(gc.getNumVictoryInfos()) if game.isVictoryValid(i)]
+		result["victoriesAll"] = _setupTypes(gc.getVictoryInfo, gc.getNumVictoryInfos())
+	if szPart in (None, "players"):
+		# <!-- custom: Every civilization slot with its status, open, computer, closed or taken (a human), which the DLL gives since 2026-12-01; the first version stopped at the world size's default count, as the status was not readable.
+		# A slot's getName raised a C++ exception at the menu, so names are left out. (Claude code Opus 5.5) -->
+		slots = []
+		for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
+			iStatus = game.getSASPilotSlotStatus(iPlayer)
+			if iStatus < 0 or iStatus >= len(_SLOT_STATUS):
+				raise ValueError("slot %d has status %d, which SASPilot does not know" % (iPlayer, iStatus))
+			player = gc.getPlayer(iPlayer)
+			slots.append({"player": iPlayer, "status": _SLOT_STATUS[iStatus], "civilization": saspilot._typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": saspilot._typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType()), "team": player.getTeam(), "human": bool(player.isHuman()), "handicap": saspilot._typeOrNone(gc.getHandicapInfo, player.getHandicapType())})
+		result["slots"] = slots
+		result["handicaps"] = _setupTypes(gc.getHandicapInfo, gc.getNumHandicapInfos())
+	if szPart in (None, "civilizations"):
+		# <!-- custom: The civilizations a slot may take, each with its leaders, as the screen offers them without Unrestricted Leaders. (Claude code Opus 5.5) -->
+		result["civilizations"] = [{"civilization": gc.getCivilizationInfo(iCiv).getType(), "leaders": [gc.getLeaderHeadInfo(iLeader).getType() for iLeader in range(gc.getNumLeaderHeadInfos()) if gc.getCivilizationInfo(iCiv).isLeaders(iLeader)]} for iCiv in range(gc.getNumCivilizationInfos()) if gc.getCivilizationInfo(iCiv).isPlayable()]
 	return result
 
 
@@ -171,9 +337,9 @@ def cmd_menu(args):
 	# <!-- custom: The EXE's binding takes (path, bool) although its help string shows the path alone; False loaded the save in the same process.
 	# What the bool changes is not known. (Claude code Fable 5.2) -->
 	# <!-- custom: Refused while a diplomacy screen is open, as the window does, its screen being modal: loaded from under an open screen, the screen stayed open over the new game with the old partner and offers, and 1 of 4 such loads crashed Civ4 with the diplomacy screen on the stack, while 8 of 8 loads with it closed worked (2026-11-13). See KI#1088. (Claude code Opus 5.5) -->
-	# <!-- custom: Refused at the main menu: exitingToMainMenu(path) loads only when leaving a game, and at the menu did nothing with either flag (2026-12-01); SASPilotClient.py start --save closes a client at the menu and launches the save. (Claude code Opus 5.5) -->
+	# <!-- custom: Refused at the main menu: exitingToMainMenu(path) loads only when leaving a game, and at the menu did nothing with either flag (2026-12-01); SASPilotClient.py menuload loads a save there through the menu's Load Game dialog instead. (Claude code Opus 5.5) -->
 	if saspilot._state.get("atMenu"):
-		raise ValueError("no save can be loaded from the main menu; 'SASPilotClient.py start --save PATH' closes this client and launches the save")
+		raise ValueError("'menu path=' loads only when leaving a game; at the main menu, 'SASPilotClient.py menuload SAVE' loads a save from Saves/single through the Load Game dialog")
 	if saspilot._diploState()["open"]:
 		raise ValueError("a diplomacy screen is open; close it first ('diplo', then 'reply' with its Farewell), as the window allows no load while it is open")
 	# <!-- custom: Also while a contact is queued but its screen not yet open, which would then open over the loaded game (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->

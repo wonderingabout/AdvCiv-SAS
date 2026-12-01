@@ -58,6 +58,7 @@ A patch is written for one exact EXE build. Two builds of BtS 3.19 matter, and R
 - Debuggers: on the Steam EXE, the game's main thread is hidden from debuggers, so a breakpoint there ends the game instead of stopping it ([DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#why-breakpoints-end-the-game), 2026-11-18).
   - Which part of the EXE sets that flag was not traced. The DRM wrapper, which decrypts the code at startup, is a likely candidate, not established.
   - The V1 EXE has no wrapper and would then likely allow breakpoints; untested, as no GOG or CD/DVD copy was on hand. The DLL Debugging Guide gives the two checks to run on one.
+    - Since 2026-12-01 the user's GOG copy (its path is in AGENTS.md) can be checked this way.
   - SAS was not run on V1 either: our patches use RI's V1 addresses, untested by us, and check each site's bytes first, which is a safeguard rather than a tested result for that pair.
 
 ## Reading the EXE with Ghidra
@@ -232,7 +233,7 @@ These replace functions of the graphics interface (Direct3D 9) while the game ru
 
 ### Can we trust RI's GOG addresses
 
-We have only the Steam EXE, so we cannot check GOG (V1) addresses ourselves. Three things make porting them reasonable anyway:
+When these patches were ported (2026-11-12) we had only the Steam EXE, so we could not check GOG (V1) addresses ourselves; since 2026-12-01 the user's GOG copy (its path is in AGENTS.md) makes that possible, though its addresses have not been checked. Three things made porting them reasonable anyway:
 
 - RI's comments mark many sites "Ghidra-verified in both", and V1 is RI's main variant: most comments name the V1 address first.
 - Every RI patch compares the bytes at its site with what it expects before writing, and skips the patch if they differ. A wrong address therefore costs a missing feature, not a crash.

@@ -1905,6 +1905,85 @@ bool CyGame::isSASPilotPopupsHeld()
 	return ::isSASPilotPopupsHeld();
 }
 
+// <!-- custom: Added for SASPilot's 'setup' at the main menu, where the Custom Game screen's choices live in CvInitCore: a click there writes them at once and Launch uses them, and CyGame.setOption, which writes them too, held in the launched game (2026-12-01).
+// Each setter refuses once a game is set up, so a call can never change the rules of a game in play; the Python command refuses there too. (Claude code Opus 5.5) -->
+// <!-- custom: Each also refuses an index out of range before writing anything, as Python is not the only caller a binding has: Codex's review found the slot setter passing any civilization ID on to GC.getInfo. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+int CyGame::getSASPilotSlotStatus(int iPlayer)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return -1;
+	return GC.getInitCore().getSlotStatus((PlayerTypes)iPlayer);
+}
+
+bool CyGame::setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed)
+{
+	if (GC.getGame().isFinalInitialized() || iWorldSize >= GC.getNumWorldInfos() || iClimate >= GC.getNumClimateInfos() || iSeaLevel >= GC.getNumSeaLevelInfos() || iEra >= GC.getNumEraInfos() || iGameSpeed >= GC.getNumGameSpeedInfos())
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	if (iWorldSize >= 0)
+		kInitCore.setWorldSize((WorldSizeTypes)iWorldSize);
+	if (iClimate >= 0)
+		kInitCore.setClimate((ClimateTypes)iClimate);
+	if (iSeaLevel >= 0)
+		kInitCore.setSeaLevel((SeaLevelTypes)iSeaLevel);
+	if (iEra >= 0)
+		kInitCore.setEra((EraTypes)iEra);
+	if (iGameSpeed >= 0)
+		kInitCore.setGameSpeed((GameSpeedTypes)iGameSpeed);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupVictory(int iVictory, bool bValid)
+{
+	if (GC.getGame().isFinalInitialized() || iVictory < 0 || iVictory >= GC.getNumVictoryInfos())
+		return false;
+	GC.getInitCore().setVictory((VictoryTypes)iVictory, bValid);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupMapOption(int iOption, int iValue)
+{
+	// <!-- custom: The value's upper bound, the script's number of choices, lives in the map script, so SASPilot's command checks it there; the DLL refuses only what it can know. (Claude code Opus 5.5) -->
+	if (GC.getGame().isFinalInitialized() || iOption < 0 || iOption >= GC.getInitCore().getNumCustomMapOptions() || iValue < 0)
+		return false;
+	GC.getInitCore().setCustomMapOption(iOption, (CustomMapOptionTypes)iValue);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupSlot(int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap)
+{
+	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return false;
+	if (iCiv < -2 || iCiv >= GC.getNumCivilizationInfos() || iLeader < -2 || iLeader >= GC.getNumLeaderHeadInfos() || (iTeam != -2 && (iTeam < 0 || iTeam >= MAX_CIV_TEAMS)) || (iHandicap != -2 && (iHandicap < 0 || iHandicap >= GC.getNumHandicapInfos())))
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	// <!-- custom: -2 keeps a value, as -1 is a real choice for the civilization and leader: Random, which the screen offers. (Claude code Opus 5.5) -->
+	if (iCiv != -2)
+		kInitCore.setCiv(ePlayer, (CivilizationTypes)iCiv);
+	// <!-- custom: Through the plain setLeader, which writes this slot only: setLeaderExternal, used first, re-randomizes every slot's civilization and leader (advc.191) once it takes the last random leader while the random-choice flags of an earlier game still say so (Codex's review).
+	// Those flags are left alone, as the EXE's random draws at Launch set them again (advc.190c). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (iLeader != -2)
+		kInitCore.setLeader(ePlayer, (LeaderHeadTypes)iLeader);
+	if (iTeam != -2)
+		kInitCore.setTeam(ePlayer, (TeamTypes)iTeam);
+	if (iHandicap != -2)
+		kInitCore.setHandicap(ePlayer, (HandicapTypes)iHandicap);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupSlotStatus(int iPlayer, int iStatus)
+{
+	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || (iStatus != SS_COMPUTER && iStatus != SS_CLOSED))
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	if (kInitCore.getSlotStatus(ePlayer) == SS_TAKEN)
+		return false;
+	kInitCore.setSlotStatus(ePlayer, (SlotStatus)iStatus);
+	return true;
+}
+
 std::string CyGame::getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)
 {
 	return ::getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam);

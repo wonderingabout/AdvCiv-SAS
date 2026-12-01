@@ -215,3 +215,36 @@ def cmd_launch(args):
 	# <!-- custom: The popup's body, travel time, arrival date and odds, is built only when the window draws it, so 'popups' cannot read it from the held popup; this reply gives them instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	iArrival = gc.getGame().getGameTurn() + data["travelTime"]
 	return {"popup": "BUTTONPOPUP_LAUNCH", "successPercent": data["successRate"], "travelTurns": data["travelTime"], "arrivalTurn": iArrival, "arrivalDate": CyGameTextMgr().getTimeStr(iArrival, False), "next": "'popups' lists it; 'answer button=LAUNCH' launches, NOT_NOW declines"}
+
+
+_HELP["halloffame"] = "The Hall of Fame's finished games, read through the screen's own collector (collectReplayRow in CvHallOfFameScreen.py), best normalized score first: per game the leader and civilization (XML types; civ is null for a renamed civilization, as the screen shows no icon then), names, normalized and final score, final turn and date, won with the win type the replay's victory message names, victory (the replay's own victory type, null where it holds none), handicap, world size, start era, game speed and multiplayer. Answers at the main menu too. args: multiplayer (1 for the multiplayer games, as the screen's filter; all games without it)."
+
+
+def _halloffameType(getter, iCount, iIndex):
+	# <!-- custom: An id the replay stores as an XML type, or None where it is out of range, as a replay from another mod can be; the screen shows Unknown there (advc.106i). (Claude code Opus 5.5) -->
+	if iIndex < 0 or iIndex >= iCount:
+		return None
+	return getter(iIndex).getType()
+
+
+def cmd_halloffame(args):
+	# <!-- custom: The main menu's Hall of Fame as data (the user, 2026-12-01: everything the menu offers should be reachable); before, an agent saw it only in a screenshot. (Claude code Opus 5.5) -->
+	screen = CvScreensInterface.hallOfFameScreen
+	hallOfFame = CyHallOfFameInfo()
+	hallOfFame.loadReplays()
+	games = []
+	for iGame in range(hallOfFame.getNumGames()):
+		replayInfo = hallOfFame.getReplayInfo(iGame)
+		if "multiplayer" in args and bool(int(args["multiplayer"])) != replayInfo.isMultiplayer():
+			continue
+		row = screen.collectReplayRow(replayInfo)
+		row["leader"] = _halloffameType(gc.getLeaderHeadInfo, gc.getNumLeaderHeadInfos(), row["leader"])
+		row["civ"] = _halloffameType(gc.getCivilizationInfo, gc.getNumCivilizationInfos(), row["civ"])
+		row["victory"] = _halloffameType(gc.getVictoryInfo, gc.getNumVictoryInfos(), row["victory"])
+		row["handicap"] = _halloffameType(gc.getHandicapInfo, gc.getNumHandicapInfos(), row["handicap"])
+		row["worldSize"] = _halloffameType(gc.getWorldInfo, gc.getNumWorldInfos(), row["worldSize"])
+		row["era"] = _halloffameType(gc.getEraInfo, gc.getNumEraInfos(), row["era"])
+		row["gameSpeed"] = _halloffameType(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos(), row["gameSpeed"])
+		games.append(row)
+	games.sort(lambda first, second: cmp(second["normalizedScore"], first["normalizedScore"]))
+	return {"count": len(games), "games": games}

@@ -294,7 +294,7 @@
       "controls": {
         "handicap_rows": {"xy": [179, 178], "note": "SAS: 11 rows 24 px apart, Rookie to Deity+; base AdvCiv: 9 rows from Settler at (598, 406), 31 px apart, under DIFFICULTY"},
         "speed_rows": {"xy": [179, 876], "note": "SAS: 8 rows 24 px apart, Nitro to Very Slow; base AdvCiv: Marathon, Epic, Normal, Quick at x 598 from y 723, 31 px apart"},
-        "ok": {"xy": [1855, 1095], "note": "not clicked: starts the game; the SASSaveTransplanter clicks it"},
+        "ok": {"xy": [1855, 1095], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the scenario; the SASSaveTransplanter clicks it too", "starts": "game"},
         "go_back": {"xy": [100, 1095], "to": "scenario_details"}
       }
     },
@@ -316,7 +316,7 @@
         "options": {"xy": [777, 594], "note": "27 checkboxes, their boxes at x 777, 35 px apart from y 595, in a panel that scrolls by about 478 px, but only 26 names were read into items, so one is missing; Advanced Start Base Points field at (1332, 560)", "items": ["Advanced Start", "Start Points as Handicap", "No City Flipping From Culture", "No City Flipping after Conquest", "No Barbarians", "Raging Barbarians", "Aggressive AI (Legacy)", "Unrestricted Leaders", "Random Personalities", "Choose Religions", "No Technology Trading", "No Technology Brokering", "Permanent Alliances", "Always War", "Always Peace", "One-City Challenge", "New Random Seed on Reload", "Lock Modified Assets", "Rise and Fall", "True Starts", "No Tribal Villages", "No Random Events", "No Vassal States", "No City Razing", "No Animals", "No Slavery"]},
         "victories": {"xy": [1398, 560], "note": "checkboxes at x 1400, 35 px apart from y 560: Time, Conquest, Domination, Cultural, Space Race, Diplomatic"},
         "go_back": {"xy": [104, 1096], "to": "single_player"},
-        "launch": {"xy": [1830, 1096], "note": "not clicked: starts the game"}
+        "launch": {"xy": [1830, 1096], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the setup 'setup' reads", "starts": "game"}
       },
       "map_script_options": {
         "about": "A map script adds its own dropdowns below Speed, 35 px apart from y 770, and can grey out Climate or Sea Level when it ignores them. Defaults seen on 2026-11-11, the user's other settings unchanged:",
@@ -583,7 +583,7 @@
         "speed_marathon": {"xy": [180, 996], "note": "Marathon (1000 / 200%)"},
         "speed_slow": {"xy": [180, 1020], "note": "Slow (1500 / 300%)"},
         "speed_very_slow": {"xy": [180, 1044], "note": "Very Slow (2000 / 400%)"},
-        "ok": {"xy": [1857, 1094], "note": "not clicked: starts the game"},
+        "ok": {"xy": [1857, 1094], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the six steps' choices", "starts": "game"},
         "go_back": {"xy": [100, 1094], "to": "simple_game_5_names"}
       }
     },

@@ -22,6 +22,8 @@ _SGS_SPEC.loader.exec_module(simple_game_scripts)
 OUT = sys.argv[1] if len(sys.argv) > 1 else str(Path(__file__).resolve().parent / "civ4_ui_map.json")
 T = "2026-11-11"
 NC = "not clicked: "
+# <!-- custom: The controls that start a new game carry starts, so SASPilot's 'menugo' knows to wait for its first turn; they were left alone while mapping, and SASPilot clicked them from 2026-12-01. (Claude code Opus 5.5) -->
+START = "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: "
 copyright = "AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy). (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md). JSON allows no comments, so this notice and the descriptions are fields."
 about = ("Civ4's screens, from the main menu to the screens and popups of a game, how to reach each one and where its controls are, explored on %s at 1920x1080 windowed (a 1926x1120 window). "
 	"Each control has its window-relative xy, the screen it leads to (to) when clicked, and a short note; a screen's tests list keys or clicks tried and what they did, while the story behind them, quirks and failed tries are in README_Game_Runs.md; controls marked 'not clicked' have real effects, such as starting a game, switching mod, going online or closing Civ4, and were left alone. "
@@ -32,12 +34,15 @@ about = ("Civ4's screens, from the main menu to the screens and popups of a game
 
 # <!-- custom: Helpers: c builds one control, menu places the nth item of a main menu column, dd one Custom Game dropdown, read_shortcuts the Sevopedia's key lists. (Claude Code Opus 5.5) -->
 # <!-- custom: Controls are dicts of mixed values (a list xy, string to and note), typed as such so a type checker accepts both. (Claude code Opus 5.5) -->
-def c(xy, to=None, note=""):
+# <!-- custom: starts added: True marks a control that starts a new game, written as "starts": "game", which SASPilot's menugo waits on. (Claude code Opus 5.5) -->
+def c(xy, to=None, note="", starts=False):
 	d: dict[str, object] = {"xy": list(xy)}
 	if to:
 		d["to"] = to
 	if note:
 		d["note"] = note
+	if starts:
+		d["starts"] = "game"
 	return d
 
 
@@ -131,7 +136,7 @@ S["scenario_details"] = {"reach": "scenario_civilization.ok", "shows": "YOUR DET
 S["scenario_snapshot"] = {"reach": "scenario_details.ok", "shows": "GAME SNAPSHOT: difficulty and game speed radios on the left, the map with its settings and the human's details on the right; SAS fills the patched box with an enlarged globe", "controls": {
 	"handicap_rows": c((179, 178), None, "SAS: 11 rows 24 px apart, Rookie to Deity+; base AdvCiv: 9 rows from Settler at (598, 406), 31 px apart, under DIFFICULTY"),
 	"speed_rows": c((179, 876), None, "SAS: 8 rows 24 px apart, Nitro to Very Slow; base AdvCiv: Marathon, Epic, Normal, Quick at x 598 from y 723, 31 px apart"),
-	"ok": c((1855, 1095), None, NC + "starts the game; the SASSaveTransplanter clicks it"), "go_back": c((100, 1095), "scenario_details")}}
+	"ok": c((1855, 1095), None, START + "the scenario; the SASSaveTransplanter clicks it too", True), "go_back": c((100, 1095), "scenario_details")}}
 S["bts_content"] = {"reach": "single_player.bts_content", "controls": {
 	"list": c((460, 600), None, "scenarios of other installed mods, each with map size, description and its Mod Folder; x 152-790 since the 2026-11-12 enlarged setup screen. Its title shows raw markup, <COLOR=165,165,165,255>BTS CONTENT</COLOR>, once the header is visible"),
 	"ok": c((1857, 1094), None, NC + "loads the other mod's scenario"), "go_back": c((100, 1094), "single_player")}}
@@ -141,7 +146,7 @@ S["custom_game"] = {"reach": "single_player.custom_game", "note": "Civ4 remember
 	"options": c((777, 594), None, "checkboxes at x 777 from y 594, about 35 px apart, in a scrolling column"),
 	"victories": c((1398, 560), None, "six checkboxes at x 1398 from y 560, about 35 px apart"),
 	"go_back": c((104, 1096), "single_player"),
-	"launch": c((1830, 1096), None, NC + "starts the game")}}
+	"launch": c((1830, 1096), None, START + "the setup 'setup' reads", True)}}
 S["custom_game"]["list_layout"] = "A dropdown's list opens below its header: 10 items visible, about 26 px apart, the first 35 px below the header; 3 wheel clicks over the list scroll it by 9 items. A second click on the header closes it unchanged."
 S["custom_game"]["dropdowns"] = {
 	"map": dd((429, 560), (144, 714), "map scripts; the choice adds the script's own options below Speed") | {"items": MAPS},
@@ -248,7 +253,7 @@ steps = [("map", "SELECT A MAP: the map script list, 24 px apart from y 148, wit
 	("handicap_speed", "GAME SNAPSHOT: Handicap list, 24 px apart from y 178, Game Speed list from y 876, and a summary of map, size, climate, sea level, era and the player's details")]
 keys = ["simple_game_%d_%s" % (n, t) for n, (t, _d) in enumerate(steps, 1)]
 for n, (title, desc) in enumerate(steps, 1):
-	ok = c((1857, 1094), None, NC + "starts the game") if n == 6 else c((1857, 1094), keys[n])
+	ok = c((1857, 1094), None, START + "the six steps' choices", True) if n == 6 else c((1857, 1094), keys[n])
 	back = c((100, 1094), "single_player" if n == 1 else keys[n - 2])
 	S[keys[n - 1]] = {"reach": "single_player.simple_game, then OK %d time(s)" % (n - 1), "shows": desc, "controls": dict(list(step_controls[n - 1].items()) + [("ok", ok), ("go_back", back)])}
 S["simple_game_3_map_option"]["about"] = "Mapped on 2026-11-12 for popular scripts; controls are named SCRIPT__OPTION. Continents, Earth2, Fractal and Inland_Sea have no option step: their OK leads straight to simple_game_4_civilization. A script can also have several option steps, each its own screen at this position: Tectonics asks for its landmass type, then an aridity level, so count its OKs accordingly. Each script remembers its last choice, so the selected row is not always the default."

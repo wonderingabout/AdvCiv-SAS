@@ -267,6 +267,13 @@ class CvHallOfFameScreen:
 
 		self.drawContents()
 
+	def collectReplayRow(self, replayInfo):
+		# <!-- custom: One finished game's facts as the table draws them, which drawContents formats and SASPilot's 'halloffame' returns, so the two cannot drift (the user's rule for screens' own figures, 2026-11-28).
+		# Ids, not display text, apart from the win type, which only the replay's victory message names. (Claude code Opus 5.5) -->
+		win, szWinType = self.isReplayWinner(replayInfo)
+		iLeader = replayInfo.getLeader(replayInfo.getActivePlayer())
+		return {"leader": iLeader, "civ": self.getReplayCivType(replayInfo), "leaderName": replayInfo.getLeaderName(), "civShortDescription": replayInfo.getShortCivDescription(), "normalizedScore": replayInfo.getNormalizedScore(), "finalScore": replayInfo.getFinalScore(), "finalTurn": replayInfo.getFinalTurn(), "finalDate": CyGameTextMgr().getDateStr(replayInfo.getFinalTurn(), false, replayInfo.getCalendar(), replayInfo.getStartYear(), replayInfo.getGameSpeed()), "victory": replayInfo.getVictoryType(), "won": win, "winType": szWinType, "handicap": replayInfo.getDifficulty(), "worldSize": replayInfo.getWorldSize(), "era": replayInfo.getEra(), "gameSpeed": replayInfo.getGameSpeed(), "multiplayer": replayInfo.isMultiplayer()}
+
 	def isDisplayed(self, replayInfo):
 		return ((self.iLeaderFilter == -1 or self.iLeaderFilter == replayInfo.getLeader(replayInfo.getActivePlayer())) and (self.iHandicapFilter == -1 or self.iHandicapFilter == replayInfo.getDifficulty()) and (self.iWorldFilter == -1 or self.iWorldFilter == replayInfo.getWorldSize()) and (self.iClimateFilter == -1 or self.iClimateFilter == replayInfo.getClimate()) and (self.iSeaLevelFilter == -1 or self.iSeaLevelFilter == replayInfo.getSeaLevel()) and (self.iEraFilter == -1 or self.iEraFilter == replayInfo.getEra()) and (self.iSpeedFilter == -1 or self.iSpeedFilter == replayInfo.getGameSpeed()) and (self.iVictoryFilter == -1 or self.iVictoryFilter == replayInfo.getVictoryType()) and ((self.iMultiplayerFilter == 1) == replayInfo.isMultiplayer()))
 
@@ -393,6 +400,7 @@ class CvHallOfFameScreen:
 		for i in range(self.hallOfFame.getNumGames()):
 			replayInfo = self.hallOfFame.getReplayInfo(i)
 			if self.isDisplayed(replayInfo):
+				row = self.collectReplayRow(replayInfo)
 				szUnknown = szTextUnknown # advc.106i
 				szVictory = u""
 				if replayInfo.getVictoryType() <= 0:
@@ -407,48 +415,49 @@ class CvHallOfFameScreen:
 					True: szTextHofWinlossWin,
 					False: szTextHofWinlossLoss
 				}
-				win, szType = self.isReplayWinner(replayInfo)
-				szVictory = results[win] + szType
+				# <!-- custom: The win and its type come from collectReplayRow, which scans the replay once. (Claude code Opus 5.5) -->
+				szVictory = results[row["won"]] + row["winType"]
 # BUG - Win/Loss Info - end
 
+				# <!-- custom: The row's figures below are read from collectReplayRow rather than replayInfo, so the table and SASPilot's 'halloffame' share them. (Claude code Opus 5.5) -->
 				if self.iSortBy == SORT_BY_NORMALIZED_SCORE:
-					iValue = -replayInfo.getNormalizedScore()
+					iValue = -row["normalizedScore"]
 				elif self.iSortBy == SORT_BY_FINISH_DATE:
-					iValue = replayInfo.getFinalTurn()
+					iValue = row["finalTurn"]
 				elif self.iSortBy == SORT_BY_GAME_SCORE:
-					iValue = -replayInfo.getFinalScore()
+					iValue = -row["finalScore"]
 				# <advc.106i>  (also legacy support for advc.250a)
-				iHandicap = replayInfo.getDifficulty()
+				iHandicap = row["handicap"]
 				if iHandicap >= 0 and iHandicap < gc.getNumHandicapInfos():
 					szHandicap = gc.getHandicapInfo(iHandicap).getDescription()
 				else:
 					szHandicap = szUnknown
-				iWorldSize = replayInfo.getWorldSize()
+				iWorldSize = row["worldSize"]
 				if iWorldSize >= 0 and iWorldSize < gc.getNumWorldInfos():
 					szWorldSize = gc.getWorldInfo(iWorldSize).getDescription()
 				else:
 					szWorldSize = szUnknown
-				iStartEra = replayInfo.getEra()
+				iStartEra = row["era"]
 				if iStartEra >= 0 and iStartEra < gc.getNumEraInfos():
 					szStartEra = gc.getEraInfo(iStartEra).getDescription()
 				else:
 					szStartEra = szUnknown
-				iSpeed = replayInfo.getGameSpeed()
+				iSpeed = row["gameSpeed"]
 				if iSpeed >= 0 and iSpeed < gc.getNumGameSpeedInfos():
 					szSpeed = gc.getGameSpeedInfo(iSpeed).getDescription()
 				else:
 					szSpeed = szUnknown
 				# </advc.106i>
-				szFinalDate = CyGameTextMgr().getDateStr(replayInfo.getFinalTurn(), false, replayInfo.getCalendar(), replayInfo.getStartYear(), replayInfo.getGameSpeed())
-				iReplayLeader = replayInfo.getLeader(replayInfo.getActivePlayer())
-				iReplayCiv = self.getReplayCivType(replayInfo)
+				szFinalDate = row["finalDate"]
+				iReplayLeader = row["leader"]
+				iReplayCiv = row["civ"]
 				szReplayColor = self.getReplayColorMarker(replayInfo)
 				szTrait1, szTrait2 = self.getLeaderTraitIcons(iReplayLeader)
 				self.infoList[iItem] = (iValue,
-						localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (replayInfo.getLeaderName(), replayInfo.getShortCivDescription())),
-						replayInfo.getNormalizedScore(),
+						localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (row["leaderName"], row["civShortDescription"])),
+						row["normalizedScore"],
 						szFinalDate,
-						replayInfo.getFinalScore(), 
+						row["finalScore"],
 						szVictory,
 						# <advc.106i>
 						szHandicap,
