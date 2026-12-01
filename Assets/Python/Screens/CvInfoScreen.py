@@ -247,7 +247,9 @@ class CvInfoScreen:
 		self.iTopCitiesRightPartWAdjust = -16
 		self.W_CITY_ANIMATION = 150
 		self.W_WONDERS_CHART_COL_BUTTON = 30
-		self.WONDERS_COL_MOVE_TO_CITY_ID = 4
+		# <!-- custom: Was 4; the Turn column, added beside Date, moved the city one column on (the user, 2026-12-01). (Claude code Opus 5.5) -->
+		self.WONDERS_COL_MOVE_TO_CITY_ID = 5
+		self.W_WONDERS_CHART_COL_TURN = 60
 		self.W_WONDERS_CHART_COL_DATE = 110
 		self.W_WONDERS_CHART_COL_OWNER = 155
 		self.W_WONDERS_CHART_COL_CITY = 155
@@ -505,6 +507,8 @@ class CvInfoScreen:
 		# <!-- custom: moved here from drawWondersList_BUG: performance optimimization: avoid redundant recomputation if i'm not mistaken. -->
 		self.sNameWonders = BugUtil.getPlainText("TXT_KEY_WONDER_NAME")
 		self.sDateWonders = BugUtil.getPlainText("TXT_KEY_WONDER_DATE")
+		# <!-- custom: The Wonders table's Turn column. (Claude code Opus 5.5) -->
+		self.sTurnWonders = localText.getText("TXT_KEY_SAS_INFO_WONDERS_TURN", ())
 		self.sOwnerWonders = BugUtil.getPlainText("TXT_KEY_WONDER_OWNER")
 		self.sCityWonders = BugUtil.getPlainText("TXT_KEY_WONDER_CITY")
 
@@ -712,7 +716,7 @@ class CvInfoScreen:
 		self.W_WONDERS_CHART = self.W_WONDERS_RIGHT_PANE - (2 * self.SMALL_MARGIN)
 		self.H_WONDERS_CHART = self.H_WONDERS_RIGHT_PANE - self.Y_WONDERS_RIGHT_PANE
 
-		totalWondersCharMostColsW = self.W_WONDERS_CHART_COL_BUTTON + self.W_WONDERS_CHART_COL_DATE + self.W_WONDERS_CHART_COL_OWNER + self.W_WONDERS_CHART_COL_CITY
+		totalWondersCharMostColsW = self.W_WONDERS_CHART_COL_BUTTON + self.W_WONDERS_CHART_COL_TURN + self.W_WONDERS_CHART_COL_DATE + self.W_WONDERS_CHART_COL_OWNER + self.W_WONDERS_CHART_COL_CITY
 		self.W_WONDERS_CHART_COL_NAME = self.W_WONDERS_CHART - totalWondersCharMostColsW
 
 		self.X_WONDERS_STATS_PANE = self.X_WONDERS_RIGHT_PANE + 20
@@ -3417,10 +3421,8 @@ class CvInfoScreen:
 
 				iTurnYear = CyGame().getTurnYear(pCity.getGameTurnFounded())
 
-				if (iTurnYear < 0):
-					szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))#"%d %s" %(-iTurnYear, self.TEXT_BC)
-				else:
-					szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))#"%d %s" %(iTurnYear, self.TEXT_AD)
+				# <!-- custom: "Founded in T0 (50000 BC)": the city keeps its founding turn, so it shows beside the year, as the Wonders tab gives each wonder's (the user, 2026-12-01). (Claude code Opus 5.5) -->
+				szTurnFounded = getTurnYearText(pCity.getGameTurnFounded(), iTurnYear)
 				# advc.007: bDebug=True unless perspective switched
 				bRevealed = topRows[iRankLoop][2]
 				# advc.001d: hasMet clause commented out, replaced gc.getGame().getActiveTeam() with self.iActiveTeam. Check bRevealAll.
@@ -3527,6 +3529,9 @@ class CvInfoScreen:
 		szWonderName = ""
 		self.aiWonderListBoxIDs = []
 		self.aiTurnYearBuilt = []
+		# <!-- custom: The turn of each row beside its year, -1 when unknown, for the detail pane: a project's saved turn, a wonder's from its year. (Claude code Opus 5.5) -->
+		self.aiTurnBuilt = []
+		turnByYear = getTurnByYear()
 		self.aiWonderBuiltBy = []
 		self.aszWonderCity = []
 
@@ -3543,6 +3548,7 @@ class CvInfoScreen:
 				self.aiWonderListBoxIDs.append(iProjectType)
 				# <!-- custom: Was -6666. See KI#1017.2. (Claude code Opus 5.5) -->
 				self.aiTurnYearBuilt.append(self.WONDER_YEAR_IN_PROGRESS)
+				self.aiTurnBuilt.append(-1)
 				szWonderBuiltBy = self.aaWondersBeingBuilt[iWonderLoop][1]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = ""
@@ -3561,6 +3567,7 @@ class CvInfoScreen:
 				self.aiWonderListBoxIDs.append(iProjectType)
 				# <!-- custom: The saved completion's year, WONDER_YEAR_NONE when there is none; was always WONDER_YEAR_NONE, -9999 before KI#1017.2, so the list sorted by it but never showed it (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				self.aiTurnYearBuilt.append(self.aaWondersBuilt[iWonderLoop][0])
+				self.aiTurnBuilt.append(self.aaWondersBuilt[iWonderLoop][5])
 				szWonderBuiltBy = self.aaWondersBuilt[iWonderLoop][2]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = self.aaWondersBuilt[iWonderLoop][3]
@@ -3581,6 +3588,7 @@ class CvInfoScreen:
 				self.aiWonderListBoxIDs.append(iWonderType)
 				# <!-- custom: Was -9999, which the stats panel read as in progress. See KI#1017.2. (Claude code Opus 5.5) -->
 				self.aiTurnYearBuilt.append(self.WONDER_YEAR_IN_PROGRESS)
+				self.aiTurnBuilt.append(-1)
 				szWonderBuiltBy = self.aaWondersBeingBuilt[iWonderLoop][1]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = ""
@@ -3596,6 +3604,7 @@ class CvInfoScreen:
 
 				self.aiWonderListBoxIDs.append(iWonderType)
 				self.aiTurnYearBuilt.append(self.aaWondersBuilt[iWonderLoop][0])
+				self.aiTurnBuilt.append(turnByYear.get(self.aaWondersBuilt[iWonderLoop][0], -1))
 				szWonderBuiltBy = self.aaWondersBuilt[iWonderLoop][2]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = self.aaWondersBuilt[iWonderLoop][3]
@@ -3652,12 +3661,9 @@ class CvInfoScreen:
 
 				else:
 					szTempText = localText.getText("TXT_KEY_INFO_SCREEN_BUILT", ())
-					# <!-- custom: Add the completion's year, as the wonder pane does. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					# <!-- custom: Add the completion's turn and year, as the wonder pane does. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 					if iTurnYear != self.WONDER_YEAR_NONE:
-						if (iTurnYear < 0):
-							szTempText += u", " + localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
-						else:
-							szTempText += u", " + localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))
+						szTempText += u", " + getTurnYearText(self.aiTurnBuilt[self.iActiveWonderCounter], iTurnYear)
 
 				szWonderDesc = "%s, %s" %(self.aiWonderBuiltBy[self.iActiveWonderCounter], szTempText)
 				szStatsText += szWonderDesc + "\n"
@@ -3732,12 +3738,8 @@ class CvInfoScreen:
 				if (iTurnYear != self.WONDER_YEAR_IN_PROGRESS):	# -9999 used for wonders in progress
 					# <!-- custom: A held wonder with no recorded year, such as a free copy, now arrives as WONDER_YEAR_NONE and shows no date; None passed the < 0 test in Python 2, and -None raised a TypeError (Codex's review). See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 					if iTurnYear != self.WONDER_YEAR_NONE:
-						if (iTurnYear < 0):
-							szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
-						else:
-							szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))
-
-						szDateBuilt = (", %s" %(szTurnFounded))
+						# <!-- custom: The turn beside the year, from the year, as the game keeps no turn for a building. (Claude code Opus 5.5) -->
+						szDateBuilt = (", %s" %(getTurnYearText(self.aiTurnBuilt[self.iActiveWonderCounter], iTurnYear)))
 
 				else:
 					szDateBuilt = (", %s" %(localText.getText("TXT_KEY_BEING_BUILT", ())))
@@ -3948,7 +3950,9 @@ class CvInfoScreen:
 								# The name shows only while the city stands and is revealed, as in the BUG table: meeting a team does not reveal its cities (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 								iProjectYear, projectCompletion = self.getProjectCompletion(projectCompletions, iTeamLoop, iProjectLoop, iI)
 								szProjectCityName = u""
+								iProjectTurn = -1
 								if projectCompletion is not None:
+									iProjectTurn = projectCompletion[6]
 									pProjectCity = PyCity(projectCompletion[2], projectCompletion[3])
 									if not pProjectCity.isNone() and self.isWonderCityShown(pProjectCity):
 										szProjectCityName = self.getProjectCityLabel(pProjectCity.getName())
@@ -3957,9 +3961,9 @@ class CvInfoScreen:
 										szProjectCityName = self.getProjectCityLabel(self.getProjectLostCityName(projectCompletion))
 								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):								
 									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
-									self.aaWondersBuilt.append([iProjectYear,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szProjectCityName,iI + 1])
+									self.aaWondersBuilt.append([iProjectYear,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szProjectCityName,iI + 1,iProjectTurn])
 								else:
-									self.aaWondersBuilt.append([iProjectYear,iProjectLoop, szTextUnknown, szTextUnknown,iI + 1])
+									self.aaWondersBuilt.append([iProjectYear,iProjectLoop, szTextUnknown, szTextUnknown,iI + 1,iProjectTurn])
 								self.iNumWonders += 1
 
 		# Sort wonders in order of date built
@@ -3980,7 +3984,7 @@ class CvInfoScreen:
 		self.iNumWonders = len(self.aaWondersBuilt_BUG)
 
 	# <!-- custom: BUG's Wonders list for one mode (szWDM_WorldWonder, szWDM_NatnlWonder or szWDM_Project), split from calculateWondersList_BUG so SASPilot's 'world' reads the list's own visibility rules rather than a copy of them, which had left out the wonders under construction.
-	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player], built ones newest first. See KI#1113. (Claude code Opus 5.5) -->
+	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player, turn], built ones newest first, a project's with its copy number and a lost city's name after them. See KI#1113. (Claude code Opus 5.5) -->
 	def collectWonderRows(self, szMode):
 
 		aaWondersBeingBuilt = []
@@ -4142,23 +4146,31 @@ class CvInfoScreen:
 								iProjectYear, projectCompletion = self.getProjectCompletion(projectCompletions, iTeamLoop, iProjectLoop, iI)
 								pProjectCity = None
 								szLostCityName = u""
+								iProjectTurn = -1
 								if projectCompletion is not None:
+									iProjectTurn = projectCompletion[6]
 									pProjectCity = PyCity(projectCompletion[2], projectCompletion[3])
 									if pProjectCity.isNone():
 										pProjectCity = None
 										szLostCityName = self.getProjectLostCityName(projectCompletion)
-								# <!-- custom: The last fields, the team's copy number and a city since lost by its name at completion, added for the Projects table. See KI#1017.3. (Claude code Opus 5.5) -->
+								# <!-- custom: The last fields, the turn, the team's copy number and a city since lost by its name at completion, added for the Projects table. See KI#1017.3. (Claude code Opus 5.5) -->
 								if iTeamLoop == self.iActiveTeam or self.pActiveTeam.isHasMet(iTeamLoop) or bDebug:
 									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
-									aaWondersBuilt.append([iProjectYear,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),pProjectCity, iPlayerLoop, iI + 1, szLostCityName])
+									aaWondersBuilt.append([iProjectYear,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),pProjectCity, iPlayerLoop, iProjectTurn, iI + 1, szLostCityName])
 								else:
 									# advc.001: Last param was 9999
-									aaWondersBuilt.append([iProjectYear,iProjectLoop,False, szTextUnknown, pProjectCity, gc.getBARBARIAN_PLAYER(), iI + 1, u""])
+									aaWondersBuilt.append([iProjectYear,iProjectLoop,False, szTextUnknown, pProjectCity, gc.getBARBARIAN_PLAYER(), iProjectTurn, iI + 1, u""])
+
+		# <!-- custom: A wonder's turn, from its year, as the game keeps no turn for a building, at index 6 as a project's saved turn; -1 when several turns share the year or it has none. (Claude code Opus 5.5) -->
+		if szMode != self.szWDM_Project:
+			turnByYear = getTurnByYear()
+			for row in aaWondersBuilt:
+				row.append(turnByYear.get(row[0], -1))
 
 		# Sort wonders in order of date built
 		# <!-- custom: Projects by year, project and copy number, so a team's copies of one year read (2/5) above (1/5) once reversed; a plain sort fell through to the owner's name or the city object after the project, which left them in no clear order (seen on SS Casings completed in 1990). See KI#1017.3. (Claude code Opus 5.5) -->
 		if szMode == self.szWDM_Project:
-			aaWondersBuilt.sort(key=lambda row: (row[0], row[1], row[6]))
+			aaWondersBuilt.sort(key=lambda row: (row[0], row[1], row[7]))
 		else:
 			aaWondersBuilt.sort()
 		aaWondersBuilt.reverse()
@@ -4167,7 +4179,7 @@ class CvInfoScreen:
 #		print("List of wonders/projects Built:")
 #		print(self.aaWondersBuilt)
 
-	# <!-- custom: Each team's counting completions as (year, city name, player, city ID, plot x, plot y), by the copy slot each made, from the DLL's saved record; BtS kept only a count, so a project showed no date.
+	# <!-- custom: Each team's counting completions as (year, city name, player, city ID, plot x, plot y, turn), by the copy slot each made, from the DLL's saved record; BtS kept only a count, so a project showed no date.
 	# Matching by order dated the wrong copy when a WorldBuilder or team-merge copy came before a built one (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def getProjectCompletions(self):
 		game = gc.getGame()
@@ -4177,7 +4189,7 @@ class CvInfoScreen:
 			if game.getSASProjectCompletionRemovedTurn(iIndex) >= 0:
 				continue
 			key = (game.getSASProjectCompletionTeam(iIndex), game.getSASProjectCompletionProject(iIndex))
-			completions.setdefault(key, {})[game.getSASProjectCompletionSlot(iIndex)] = (game.getSASProjectCompletionYear(iIndex), game.getSASProjectCompletionCityName(iIndex), game.getSASProjectCompletionPlayer(iIndex), game.getSASProjectCompletionCityId(iIndex), game.getSASProjectCompletionX(iIndex), game.getSASProjectCompletionY(iIndex))
+			completions.setdefault(key, {})[game.getSASProjectCompletionSlot(iIndex)] = (game.getSASProjectCompletionYear(iIndex), game.getSASProjectCompletionCityName(iIndex), game.getSASProjectCompletionPlayer(iIndex), game.getSASProjectCompletionCityId(iIndex), game.getSASProjectCompletionX(iIndex), game.getSASProjectCompletionY(iIndex), game.getSASProjectCompletionTurn(iIndex))
 		return completions
 
 	# <!-- custom: The year and record of the team's copy iCompletion, from 0, or WONDER_YEAR_NONE and None for a copy given without one, such as by WorldBuilder or a team merge. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -4220,15 +4232,17 @@ class CvInfoScreen:
 		self.szWondersTable = self.getNextWidgetName()
 
 		screen = self.getScreen()
-		screen.addTableControlGFC(self.szWondersTable, 5, self.X_WONDERS_CHART, self.Y_WONDERS_CHART, self.W_WONDERS_CHART, self.H_WONDERS_CHART, True, True, 24,24, TableStyles.TABLE_STYLE_STANDARD)
+		screen.addTableControlGFC(self.szWondersTable, 6, self.X_WONDERS_CHART, self.Y_WONDERS_CHART, self.W_WONDERS_CHART, self.H_WONDERS_CHART, True, True, 24,24, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(self.szWondersTable)
 
 		# <!-- custom: old zoomArt = ArtFileMgr.getInterfaceArtInfo("INTERFACE_BUTTONS_CITYSELECTION").getPath() declaration no longer needed after our change to the columns as per claude opus 4.5's review (see comments at self.WONDERS_COL_MOVE_TO_CITY_ID). -->
 
 		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 0, "", self.W_WONDERS_CHART_COL_BUTTON)
 		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 1, self.sNameWonders, self.W_WONDERS_CHART_COL_NAME)
-		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 2, self.sDateWonders, self.W_WONDERS_CHART_COL_DATE)
-		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 3, self.sOwnerWonders, self.W_WONDERS_CHART_COL_OWNER)
+		# <!-- custom: Turn, beside Date, as a number the table sorts: a project's saved turn, or a wonder's from its year, blank when several turns share that year. (Claude code Opus 5.5) -->
+		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 2, self.sTurnWonders, self.W_WONDERS_CHART_COL_TURN)
+		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 3, self.sDateWonders, self.W_WONDERS_CHART_COL_DATE)
+		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 4, self.sOwnerWonders, self.W_WONDERS_CHART_COL_OWNER)
 		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, self.WONDERS_COL_MOVE_TO_CITY_ID, self.sCityWonders, self.W_WONDERS_CHART_COL_CITY)
 
 		iWBB = len(self.aaWondersBeingBuilt_BUG)
@@ -4278,14 +4292,16 @@ class CvInfoScreen:
 			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 1, iWonderLoop, szWonderName, "", iWidget, iWonderType, -1, CvUtil.FONT_LEFT_JUSTIFY)
 			# <!-- custom: Wonders keeps formatted date/status text (e.g. BC/AD or production icon) rather than raw signed years.
 			# World Advisor already has compact signed numeric years for sortable year display. (GPT-5.5) -->
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 2, iWonderLoop, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			SASTextScale.setTableIntLabel(screen, self.szWondersTable, 2, iWonderLoop, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: Disabled row kept, its column moved one on for the Turn column; untested while disabled. (Claude code Opus 5.5) -->
 			# <!-- custom: Add the shared coordinate/camera hover only to revealed city links; blank unknown-city cells must carry neither a live identity nor a location payload. (GPT-6.1-Sol) -->
 			if bRevealed:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 		for iWonderLoop in range(self.iNumWonders):
 #			self.aaWondersBuilt_BUG contains the following:
@@ -4329,11 +4345,11 @@ class CvInfoScreen:
 				szCityName = u""
 			# <!-- custom: A project row gives the team's copy number and marks the city that completed it with *, as the replay message does. See KI#1017.3. (Claude code Opus 5.5) -->
 			if self.szWonderDisplayMode == self.szWDM_Project:
-				szWonderName = self.getProjectCopyLabel(iWonderType, self.aaWondersBuilt_BUG[iWonderLoop][6])
+				szWonderName = self.getProjectCopyLabel(iWonderType, self.aaWondersBuilt_BUG[iWonderLoop][7])
 				if szCityName:
 					szCityName = self.getProjectCityLabel(szCityName)
-				elif bKnown and self.aaWondersBuilt_BUG[iWonderLoop][7]:
-					szCityName = self.getProjectCityLabel(self.aaWondersBuilt_BUG[iWonderLoop][7])
+				elif bKnown and self.aaWondersBuilt_BUG[iWonderLoop][8]:
+					szCityName = self.getProjectCityLabel(self.aaWondersBuilt_BUG[iWonderLoop][8])
 
 			if AdvisorOpt.isWonderListUsePlayerColor():
 				szWonderBuiltBy = localText.changeTextColor(szWonderBuiltBy, color)
@@ -4344,13 +4360,18 @@ class CvInfoScreen:
 			# 	SASTextScale.setTableTextLabel(screen, self.szWondersTable, 0, iWonderLoop+iWBB, "", zoomArt, WidgetTypes.WIDGET_ZOOM_CITY, pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
 			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 0, iWonderLoop+iWBB, "" , pWonderInfo.getButton(), iWidget, iWonderType, -1, CvUtil.FONT_LEFT_JUSTIFY)
 			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 1, iWonderLoop+iWBB, szWonderName, "", iWidget, iWonderType, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 2, iWonderLoop+iWBB, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop+iWBB, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			szTurnBuilt = u""
+			if self.aaWondersBuilt_BUG[iWonderLoop][6] >= 0:
+				szTurnBuilt = u"%d" % self.aaWondersBuilt_BUG[iWonderLoop][6]
+			SASTextScale.setTableIntLabel(screen, self.szWondersTable, 2, iWonderLoop+iWBB, szTurnBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop+iWBB, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: Disabled row kept, its column moved one on for the Turn column; untested while disabled. (Claude code Opus 5.5) -->
 			if bKnown and bRevealed:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop+iWBB, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	# STATISTICS
 

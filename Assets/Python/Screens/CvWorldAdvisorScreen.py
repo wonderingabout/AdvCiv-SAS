@@ -400,8 +400,10 @@ class CvWorldAdvisorScreen:
 					if iFeature >= 0:
 						aiFeatureCounts[iFeature] += 1
 
-			iFoundYear = CyGame().getTurnYear(pCity.getGameTurnFounded())
-			aszRows.append([pCity.getName(), pCity.getOwner(), pCity.getID(), pCity.getPopulation(), iFoundYear, aiPlotCounts, aiTerrainCounts, aiFeatureCounts])
+			# <!-- custom: The founding turn joins the row last, so SASPilot's 'bfc', which reads the first six, keeps its order. (Claude code Opus 5.5) -->
+			iFoundTurn = pCity.getGameTurnFounded()
+			iFoundYear = CyGame().getTurnYear(iFoundTurn)
+			aszRows.append([pCity.getName(), pCity.getOwner(), pCity.getID(), pCity.getPopulation(), iFoundYear, aiPlotCounts, aiTerrainCounts, aiFeatureCounts, iFoundTurn])
 			for i in range(len(aiPlotTotals)):
 				aiPlotTotals[i] += aiPlotCounts[i]
 			aaiTerrainTotals.append(aiTerrainCounts)
@@ -413,7 +415,8 @@ class CvWorldAdvisorScreen:
 	def drawBFC1PlotTable(self, aszRows, aiPlotTotals):
 		screen = self.getScreen()
 		szTable = self.getNextWidgetName()
-		iNumCols = 12
+		# <!-- custom: A Turn column before Year, which now reads "1946 AD" in a date cell instead of the signed year (the user, 2026-12-01). (Claude code Opus 5.5) -->
+		iNumCols = 13
 		screen.addTableControlGFC(szTable, iNumCols, self.BFC_X_TABLE, self.BFC_Y_PLOT_TABLE, self.BFC_W_TABLE, self.BFC_H_PLOT_TABLE, True, True, self.BFC_ICON_SIZE, self.BFC_ICON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(szTable)
 		iCityW = self.BFC_CITY_COL_WIDTH
@@ -421,29 +424,31 @@ class CvWorldAdvisorScreen:
 		screen.setTableColumnHeader(szTable, 0, "", self.BFC_ZOOM_COL_WIDTH)
 		screen.setTableColumnHeader(szTable, 1, SASTextScale.sasFontTagLabel + self.TEXT_CITY + SASTextScale.SAS_FONT_TAG_CLOSE, iCityW)
 		screen.setTableColumnHeader(szTable, 2, SASTextScale.sasFontTagLabel + self.TEXT_POP + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 3, SASTextScale.sasFontTagLabel + self.TEXT_YEAR + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 4, SASTextScale.sasFontTagLabel + self.TEXT_BFC + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 5, SASTextScale.sasFontTagLabel + self.TEXT_WATER + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 3, SASTextScale.sasFontTagLabel + self.TEXT_TURN + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 4, SASTextScale.sasFontTagLabel + self.TEXT_YEAR + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 5, SASTextScale.sasFontTagLabel + self.TEXT_BFC + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 6, SASTextScale.sasFontTagLabel + self.TEXT_WATER + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
 		# <!-- custom: Plot-type columns have room for icon + text; Peak and Hill buttons are visually similar, so labels avoid ambiguity. (GPT-5.5) -->
 		# <!-- custom: Their inline header icons had no hover or link (the user, 2026-11-20), so the header keeps its text and the icon becomes a linked button after it, like addHeaderIconLink's.
 		# Headers are left-aligned, so the button sits at the text's measured end; at the column's right edge it read as the next column's icon. (Claude code Opus 5.5) -->
 		iDataX = self.BFC_X_TABLE + self.BFC_ZOOM_COL_WIDTH + iCityW
-		self.setHeaderTextWithIconLink(screen, szTable, 6, self.TEXT_PEAK, iDataX, iDataW, self.BUTTON_TERRAIN_PEAK, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainPeak, -1)
-		self.setHeaderTextWithIconLink(screen, szTable, 7, self.TEXT_HILL, iDataX, iDataW, self.BUTTON_TERRAIN_HILL, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainHill, -1)
-		screen.setTableColumnHeader(szTable, 8, SASTextScale.sasFontTagLabel + self.TEXT_FLAT + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		self.setHeaderTextWithIconLink(screen, szTable, 9, self.TEXT_RIVER, iDataX, iDataW, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, self.iConceptRivers)
-		screen.setTableColumnHeader(szTable, 10, SASTextScale.sasFontTagLabel + self.TEXT_LAKE + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 11, SASTextScale.sasFontTagLabel + self.TEXT_COASTAL + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		self.setHeaderTextWithIconLink(screen, szTable, 7, self.TEXT_PEAK, iDataX, iDataW, self.BUTTON_TERRAIN_PEAK, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainPeak, -1)
+		self.setHeaderTextWithIconLink(screen, szTable, 8, self.TEXT_HILL, iDataX, iDataW, self.BUTTON_TERRAIN_HILL, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainHill, -1)
+		screen.setTableColumnHeader(szTable, 9, SASTextScale.sasFontTagLabel + self.TEXT_FLAT + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		self.setHeaderTextWithIconLink(screen, szTable, 10, self.TEXT_RIVER, iDataX, iDataW, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, self.iConceptRivers)
+		screen.setTableColumnHeader(szTable, 11, SASTextScale.sasFontTagLabel + self.TEXT_LAKE + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 12, SASTextScale.sasFontTagLabel + self.TEXT_COASTAL + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
 
 		for iRow in range(len(aszRows)):
-			self.appendBFC1PlotRow(screen, szTable, iRow, aszRows[iRow][0], aszRows[iRow][1], aszRows[iRow][2], aszRows[iRow][3], aszRows[iRow][4], aszRows[iRow][5])
+			self.appendBFC1PlotRow(screen, szTable, iRow, aszRows[iRow][0], aszRows[iRow][1], aszRows[iRow][2], aszRows[iRow][3], aszRows[iRow][8], aszRows[iRow][4], aszRows[iRow][5])
 		if len(aszRows) > 0:
 			iTotalPopulation = 0
 			for rowData in aszRows:
 				iTotalPopulation += rowData[3]
-			self.appendBFC1PlotRow(screen, szTable, len(aszRows), self.TEXT_TOTAL, -1, -1, iTotalPopulation, 0, aiPlotTotals)
+			self.appendBFC1PlotRow(screen, szTable, len(aszRows), self.TEXT_TOTAL, -1, -1, iTotalPopulation, -1, 0, aiPlotTotals)
 
-	def appendBFC1PlotRow(self, screen, szTable, iRow, szCityName, iOwner, iCityID, iPopulation, iFoundYear, aiPlotCounts):
+	# <!-- custom: Takes iFoundTurn since 2026-12-01, for the Turn column before Year; -1 leaves it blank, as on the Total row. (Claude code Opus 5.5) -->
+	def appendBFC1PlotRow(self, screen, szTable, iRow, szCityName, iOwner, iCityID, iPopulation, iFoundTurn, iFoundYear, aiPlotCounts):
 		screen.appendTableRow(szTable)
 		if iOwner >= 0:
 			screen.setTableText(szTable, 0, iRow, "", SASVisuals.InterfaceArt.INTERFACE_BUTTONS_CITYSELECTION, WidgetTypes.WIDGET_ZOOM_CITY, iOwner, iCityID, CvUtil.FONT_LEFT_JUSTIFY)
@@ -453,11 +458,13 @@ class CvWorldAdvisorScreen:
 			screen.setTableText(szTable, 1, iRow, SASTextScale.sasFontTagLabel + szCityName + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 		screen.setTableInt(szTable, 2, iRow, SASTextScale.sasFontTagLabel + str(iPopulation) + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 		if iOwner >= 0:
-			SASTextScale.setTableIntLabel(screen, szTable, 3, iRow, iFoundYear, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			SASTextScale.setTableIntLabel(screen, szTable, 3, iRow, iFoundTurn, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			SASTextScale.setTableDateLabel(screen, szTable, 4, iRow, getYearText(iFoundYear), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 		else:
 			screen.setTableText(szTable, 3, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			screen.setTableText(szTable, 4, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 		for iCol in range(len(aiPlotCounts)):
-			screen.setTableInt(szTable, iCol + 4, iRow, SASTextScale.sasFontTagLabel + str(aiPlotCounts[iCol]) + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			screen.setTableInt(szTable, iCol + 5, iRow, SASTextScale.sasFontTagLabel + str(aiPlotCounts[iCol]) + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 	def drawBFC1TerrainFeatureTable(self, aszRows, aaiTerrainTotals, aaiFeatureTotals, aiTerrainColumns, aiFeatureColumns):
 		screen = self.getScreen()

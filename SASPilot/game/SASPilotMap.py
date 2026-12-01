@@ -923,7 +923,7 @@ def _countsByType(counts, getInfo):
 _BFC_PLOT_NAMES = ("total", "water", "peak", "hill", "flat", "river", "lake", "coastal")
 
 
-_HELP["bfc"] = "The World Advisor's BFC 1 and BFC 2 tabs: per city of the player, the plots of its fat cross we have revealed, as plot shapes (total, water, peak, hill, flat, river, lake, coastal land), terrains and features, then the resources, improvements and routes on them as we know them; zeros left out. A Grassland hill counts as hill and as Grassland. args: player."
+_HELP["bfc"] = "The World Advisor's BFC 1 and BFC 2 tabs: per city of the player, its founding turn and year (foundedTurn, foundedYear), the plots of its fat cross we have revealed, as plot shapes (total, water, peak, hill, flat, river, lake, coastal land), terrains and features, then the resources, improvements and routes on them as we know them; zeros left out. A Grassland hill counts as hill and as Grassland. args: player."
 
 
 def cmd_bfc(args):
@@ -939,7 +939,7 @@ def cmd_bfc(args):
 		(szName, iOwner, iCity, iPopulation, iYear, plotCounts) = rows1[i][:6]
 		if rows2[i][2] != iCity:
 			raise ValueError("the BFC 1 and BFC 2 lists differ in city order at %d" % i)
-		cities.append({"city": szName, "cityId": iCity, "population": iPopulation, "foundedYear": iYear, "plots": dict(zip(_BFC_PLOT_NAMES, plotCounts)), "terrains": _countsByType(terrainCounts[i], gc.getTerrainInfo), "features": _countsByType(featureCounts[i], gc.getFeatureInfo), "bonuses": _countsByType(bonusCounts[i], gc.getBonusInfo), "improvements": _countsByType(improvementCounts[i], gc.getImprovementInfo), "routes": _countsByType(routeCounts[i], gc.getRouteInfo)})
+		cities.append({"city": szName, "cityId": iCity, "population": iPopulation, "foundedTurn": rows1[i][8], "foundedYear": iYear, "plots": dict(zip(_BFC_PLOT_NAMES, plotCounts)), "terrains": _countsByType(terrainCounts[i], gc.getTerrainInfo), "features": _countsByType(featureCounts[i], gc.getFeatureInfo), "bonuses": _countsByType(bonusCounts[i], gc.getBonusInfo), "improvements": _countsByType(improvementCounts[i], gc.getImprovementInfo), "routes": _countsByType(routeCounts[i], gc.getRouteInfo)})
 	return {"player": player.getID(), "totals": dict(zip(_BFC_PLOT_NAMES, plotTotals)), "cities": cities}
 
 

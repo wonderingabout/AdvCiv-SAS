@@ -63,8 +63,12 @@ def take_shot(pid: int, shot: dict) -> bool:
 	if len(screen) != 1:
 		raise RuntimeError("%s: expected one open screen after uiopen %s, found %s" % (shot["image"], shot["open"], screen))
 	try:
+		# <!-- custom: "widget:NAME" presses a widget by name, for a button with no text, such as the Info screen Wonders tab's Projects icon (ProjectsWidget). (Claude code Opus 5.5) -->
 		for text in shot.get("press", []):
-			pilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
+			if text.startswith("widget:"):
+				pilot("uipress", "widget=%s" % text[len("widget:"):], "screen=%s" % screen[0])
+			else:
+				pilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(1.0)
 		# <!-- custom: Bring the window forward before placing the pointer: shot's Print Screen otherwise did it by clicking the title bar at 640, 12, which moved the pointer and failed the check below on every attempt. (Claude code Opus 5.5) -->
 		desktop_windows.bring_to_front(desktop_windows.find_window(pid), pid)

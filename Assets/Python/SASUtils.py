@@ -344,6 +344,35 @@ def placeAdvisorLegendLink(top, szConceptType, iX, iY, eJustify=None):
 # <!-- custom: What the game asks before a team can create a project (CvPlayer::canCreate), read from the XML once for every screen that shows it, so they cannot disagree: the Victories tab's icons of what our team still lacks and the Sevopedia project page's Requires panel both read it (the user asked for one shared rule, 2026-11-29).
 # Each entry is (kind, ID, count): ("tech", tech, 0) for its tech, ("teamProject", project, n) for each project the team must have built n of itself, such as the Apollo Program for every spaceship part, and ("anyoneProject", project, 1) for a project anyone in the world must have built, such as the Manhattan Project for SDI.
 # Not listed: its victory being enabled, the instance limits and a modmod's Python veto, which a screen cannot show as an icon. See KI#327.2. (Claude code Opus 5.5) -->
+# <!-- custom: Each year of the game's turns so far, to the one turn that had it, or -1 when several turns share it, as under a calendar of months: the game stores the year a building was first built but not the turn, so that turn is the one with that year.
+# Built once per screen draw, as a search of every turn for each wonder repeated the same work; moved from the Victory screen, which searched per building, so the Info screen's Wonders tab reads the same rule (the user, 2026-12-01).
+# The turn is inferred under the current calendar: if WorldBuilder moved the start year after a wonder was built, its saved year can match one different turn (Codex's review); cities and project copies keep their own turn and need none of this. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def getTurnByYear():
+	game = gc.getGame()
+	turnByYear = {}
+	for iTurn in xrange(game.getStartTurn(), game.getGameTurn() + 1):
+		iYear = game.getTurnYear(iTurn)
+		if turnByYear.has_key(iYear):
+			turnByYear[iYear] = -1
+		else:
+			turnByYear[iYear] = iTurn
+	return turnByYear
+
+
+# <!-- custom: "1030 AD" or "3875 BC"; the World and Domestic Advisors put it in a date cell (setTableDate), which sorts it chronologically, where it had shown the signed year, such as -3875, for sorting. See KI#223. (Claude code Opus 5.5) -->
+def getYearText(iYear):
+	if iYear < 0:
+		return localText.getText("TXT_KEY_TIME_BC", (-iYear,))
+	return localText.getText("TXT_KEY_TIME_AD", (iYear,))
+
+# <!-- custom: "T152 (AD 1030)", or the year alone when the turn is unknown (-1), as the Victory screen and the Info screen show when something was built or founded. (Claude code Opus 5.5) -->
+def getTurnYearText(iTurn, iYear):
+	szYear = getYearText(iYear)
+	if iTurn < 0:
+		return szYear
+	return u"T%d (%s)" % (iTurn, szYear)
+
+
 def getProjectRequirements(iProject):
 	info = gc.getProjectInfo(iProject)
 	requirements = []

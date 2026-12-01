@@ -21749,6 +21749,8 @@ The regression was introduced by AdvCiv-SAS practical 5722 (`7de906fcdd`) when s
 
 Found and investigated through the systematic AdvCiv-SAS archaeology with the help of ChatGPT-5.6-Sol; fixed and documented with the help of GPT-5.6-Sol thanks.
 
+Update (2026-12-01): Civ4 tables do have a date-sorted cell, `setTableDate`, which KI#229 restored for the Hall of Fame; so the Founded column reads "3125 BC" again, in a date cell, beside a new Turn column, and sorts chronologically either way; the World Advisor's BFC 1 tab got the same.
+
 <a id="ki-224"></a>
 
 ## KI#224 - (Fixed AdvCiv-SAS bug) World Advisor vassal perspective could expose the vassal team's hidden map and resource knowledge

@@ -12,6 +12,8 @@ It also helps debugging: its `py` command runs Python live inside the running ga
 
 It can test limits live too, with no XML edit or restart: raising a city's commerce past 400,000 in one call showed its research turning negative, an inherited 32-bit limit far above what SAS games reach ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2), [example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)).
 
+It can try a layout live as well, much like a Python patch applied to the running game: one call drew a throwaway table on the Domestic Advisor's Overview 4 tab without changing any file, which showed where Civ4 draws a table's scrollbar, so a column's width could be settled before editing the screen ([example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live)).
+
 It also tests what play rarely reaches: its commands ask the game about every unit and mission, in combinations a player's clicks never send. On 2026-11-20 its `unit` command found an inherited vanilla bug, an airlift check that read past the map for a unit in a city ([KI#1091.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)).
 
 Its in-game side is [`SASPilot.py`](/Assets/Python/SASPilot.py), which answers the agents' requests; the commands it runs and the agents' client live in [`SASPilot/`](/SASPilot/README.md).
@@ -557,7 +559,7 @@ The domestic advisor now follows the usual advisor with tabs and debug mode layo
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(1).JPG" alt="1.511_domestic_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(2).JPG" alt="1.511_domestic_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(3).JPG" alt="1.511_domestic_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(4)_late.JPG" alt="1.511_domestic_advisor (4)_late.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(4)_corporations.JPG" alt="1.511_domestic_advisor (4)_corporations.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(5).JPG" alt="1.511_domestic_advisor (5).JPG" width="250"></img>
 
 ##### Summary tab (Military Advisor)
@@ -601,10 +603,10 @@ The World Advisor brings geography, environmental information and recorded setup
 
 See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md) for details.
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(1)_blue.JPG" alt="1.517_world_advisor (1)_blue.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(2)_blue.JPG" alt="1.517_world_advisor (2)_blue.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(3).JPG" alt="1.517_world_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(4).JPG" alt="1.517_world_advisor (4).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(1)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (1)_blue_commerce_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(2)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (2)_blue_commerce_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(3)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (3)_blue_commerce_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(4)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (4)_blue_commerce_sliders.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(5)_bottom_AS.JPG" alt="1.517_world_advisor (5)_bottom_AS.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(5)_top_WB.JPG" alt="1.517_world_advisor (5)_top_WB.JPG" width="250"></img>
 
@@ -675,6 +677,7 @@ AdvCiv-SAS now **saves each project completion** with the game: the project, the
   - The Replay screen after the game shows every city.
 - The record is **saved with the game**, whether or not SASGameRecord logging is on, as the Battles and Changes tabs' histories are; saves from before it no longer load.
 - Each tab's **Legend** link opens its own legend, which links the shared Info Screen Projects Legend; SASPilot's `world` gives each copy's year, city, copy number and whether the city was lost.
+- Each copy also gives its **turn**, in BUG's table's Turn column and as "T376 (2016 AD)" in the plain list, as the tab's wonders and the Top 5 Cities' "Founded in T43 (3875 BC)" do.
 
 The record lives in [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) (`addSASProjectCompletion`), the message in [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp) (`changeProjectCount`), and the tab and the Timeline in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py); see [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3) for the design and its reviews.
 
@@ -731,7 +734,9 @@ What the Details tab shows now, column by column, is in the Main Changes Guide's
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.515_military_advisor%20(2)_selected_dots.JPG" alt="1.515_military_advisor (2)_selected_dots.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(1).JPG" alt="1.518_info_screen (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(4).JPG" alt="1.518_info_screen (4).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5).JPG" alt="1.518_info_screen (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_world_wonders.JPG" alt="1.518_info_screen (5)_world_wonders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_national_wonders.JPG" alt="1.518_info_screen (5)_national_wonders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_projects.JPG" alt="1.518_info_screen (5)_projects.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(6).JPG" alt="1.518_info_screen (6).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_built_by_space_parts.JPG" alt="1.519_victory_screen (1)_built_by_space_parts.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_early_no_built_by.JPG" alt="1.519_victory_screen (1)_early_no_built_by.JPG" width="250"></img>

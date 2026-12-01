@@ -46,6 +46,7 @@ The video demos cover two stages of the playtest.
 &emsp;[Watching a person play](#watching-a-person-play)\
 &emsp;[Running Python in the game](#running-python-in-the-game)\
 &emsp;[Testing a limit live](#testing-a-limit-live)\
+&emsp;[Testing a layout live](#testing-a-layout-live)\
 &emsp;[News since the last reply](#news-since-the-last-reply)\
 &emsp;[Using it from a script](#using-it-from-a-script)\
 &emsp;[Replaying commands](#replaying-commands)\
@@ -752,6 +753,41 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 ```
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console_commerce_overflow_400k.PNG" alt="llm_saspilot_console_commerce_overflow_400k.PNG" width="250">
+
+### Testing a layout live
+
+`py` can also draw on an open screen, so a layout question can be answered with a throwaway widget instead of a guess, an edit and a restart.
+
+- Example (2026-12-01): sizing the Domestic Advisor's Overview 4 after a Turn column was added, the first version kept 24 px free for the vertical scrollbar, which the user found left an empty strip, while Overviews 1 and 2 keep none.
+  - One `py` call drew a throwaway table live on the open Overview 4 tab without changing any file: SASPilot runs the call's Python inside the game, much like a patch applied to the running game; the table had its columns filling the table's width and 20 rows overflowing its 200 px height, with a left-justified `123` in a 58 px last column, like the Y coordinates.
+  - The screenshot showed Civ4 draws the scrollbar, about 16 px, over the last column's right edge, beside the `123`, so the reserve was dropped and the name column got the space.
+  - The table vanished with the screen; no file changed, so the game went on as it was.
+- Font sizes can be tried the same way: `uifont label=4` previews a size for this client, which the advisors take when opened again; this test instead changed `SASLiveDefineOverrides.txt` and called `SASLiveDefineOverridesBridge.refresh` twice, as a change applies one poll later.
+- The console below also shows two `uiclose` errors: there is no such command, and `closescreens` closes open screens; `uiopen` redraws an open advisor anyway.
+- Saving an `Assets` Python file while Civ4 runs still breaks the game, so a layout change itself needs Civ4 closed; the probe only settles what to change.
+
+- The console showed the call as SASPilotConsole prints it (verbatim, from `SASPilotConsole_20261201T104628_14104.log`):
+
+```text
+10:46:41.271 T0377-00007 op1  order py code=(14 lines below)
+      | import CvScreensInterface as c
+      | from CvPythonExtensions import *
+      | import SASTextScale
+      | s = c.domesticAdvisor
+      | screen = s.getScreen()
+      | w = s.nTableWidth
+      | screen.addTableControlGFC('SASScrollTest', 2, s.nTableX, s.nTableY + 300, w, 200, True, False, 24, 24, TableStyles.TABLE_STYLE_STANDARD)
+      | screen.setStyle('SASScrollTest', 'Table_StandardCiv_Style')
+      | screen.setTableColumnHeader('SASScrollTest', 0, u'A', w - 58)
+      | screen.setTableColumnHeader('SASScrollTest', 1, SASTextScale.sasFontTagLabel + u'Y</font>', 58)
+      | for i in range(20):
+      | 	screen.appendTableRow('SASScrollTest')
+      | 	screen.setTableText('SASScrollTest', 1, i, SASTextScale.sasFontTagLabel + u'123</font>', '', WidgetTypes.WIDGET_GENERAL, -1, -1, 1<<0)
+      | result = 1
+    -> {"output":"","result":1}
+```
+
+<img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console_ui_scrollbar_probe.PNG" alt="llm_saspilot_console_ui_scrollbar_probe.PNG" width="250">
 
 ### News since the last reply
 
