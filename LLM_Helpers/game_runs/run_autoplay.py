@@ -108,10 +108,17 @@ def write_request_ini(base_ini, out_ini, turns, debug_mode, run_id, alias, game_
 	overrides.update((key.lower(), value) for key, value in game_settings.items())
 	lines = []
 	in_request = False
+	# <!-- custom: A section the extra lines bring, such as [SASPilot], replaces the base INI's own, as ConfigObj rejects a file with the same section twice and an On = 0 would never apply (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	replaced = set(["sasautoplay"])
+	# <!-- custom: Top-level headers only: a nested [[Name]] has a second bracket, which the pattern's [^\[\]] refuses, so it stays with its section and goes with it; the first pattern took [[Options]] for a new section and kept it after its parent was dropped (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for extra in extra_lines or []:
+		extra_header = re.match(r"\s*\[([^\[\]]+)\]", extra)
+		if extra_header:
+			replaced.add(extra_header.group(1).strip().lower())
 	for line in text.splitlines():
-		header = re.match(r"\s*\[([^\]]+)\]", line)
+		header = re.match(r"\s*\[([^\[\]]+)\]", line)
 		if header:
-			in_request = header.group(1).strip().lower() == "sasautoplay"
+			in_request = header.group(1).strip().lower() in replaced
 		if in_request:
 			continue
 		key = re.match(r"\s*([A-Za-z]+)\s*=", line)
@@ -165,7 +172,9 @@ def find_history(pid, since):
 	return None
 
 
-def read_records(path):
+# <!-- custom: since, a UTC stamp, skips rows recorded before it: a reused client's history also holds its earlier games, whose AUTOPLAY_ENDED would have ended this run at once.
+# A launched client's rows all come after its launch, so the filter changes nothing there. (Claude code Opus 5.5) -->
+def read_records(path, since=None):
 	records = []
 	with open(path, encoding="utf-8", errors="replace") as handle:
 		for line in handle:
@@ -173,9 +182,12 @@ def read_records(path):
 			if not line:
 				continue
 			try:
-				records.append(json.loads(line))
+				record = json.loads(line)
 			except ValueError:
-				pass  # <!-- custom: an append in progress; the next poll reads it whole (Claude Code Opus 5.5) -->
+				continue  # <!-- custom: an append in progress; the next poll reads it whole (Claude Code Opus 5.5) -->
+			if since is not None and record.get("recordedUtc", "~")[:15] < since[:15]:
+				continue
+			records.append(record)
 	return records
 
 
@@ -194,13 +206,29 @@ def newer_files(folder, pattern, since):
 	return sorted(str(p) for p in folder.rglob(pattern) if p.stat().st_mtime >= cutoff)
 
 
-def own_game_record(candidates, run_id, pid):
+# <!-- custom: before, the paths that existed when the run began: a reused client writes a new SGR file for each load under the same PID, and its earlier one, still inside the mtime window, had matched first (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: Each save's (mtime_ns, size), read once per file; one that disappears between the listing and its read, such as an autosave another client rotates, is skipped, as a second stat could raise and lose the report (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def save_stamps():
+	stamps = {}
+	for path in (USER_DIR / "Saves").rglob("*.CivBeyondSwordSave"):
+		try:
+			info = path.stat()
+		except OSError:
+			continue
+		stamps[str(path)] = (info.st_mtime_ns, info.st_size)
+	return stamps
+
+
+# <!-- custom: before, added for a reused client, lists the SGR logs that existed before the run, so an older log of the same client is not taken for this run's (Claude code Opus 5.5) -->
+def own_game_record(candidates, run_id, pid, before=()):
 	# <!-- custom: SGR199+ names the writing client's processId in its session header and the request's RunId in its INI settings snapshot.
 	# Either identifies this run's file; other clients' files name their own.
 	# A DLL built before SGR199 has the RunId only. (Claude Code Opus 5.5) -->
 	run_marker = "SASAutoplay.RunId=%s" % run_id
 	pid_marker = " processId=%d " % pid
 	for path in candidates:
+		if path in before:
+			continue
 		with open(path, encoding="latin-1") as handle:
 			for line in handle:
 				if line.startswith("GAME_RECORD_SESSION_SETTINGS") and run_marker in line:
@@ -227,6 +255,8 @@ def summarize_transitions(records):
 		if record.get("record") != "transition":
 			continue
 		if record.get("state") == "PLAYING" and record.get("reason") == "LOAD_GAME_NATIVE_READY":
+			# <!-- custom: A load starts the game this run plays, so what a reused client's earlier game recorded no longer counts: the time filter alone kept an AUTOPLAY_ENDED or turn summary from the same second (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			state.update({"started": None, "ended": None, "completedTurn": -1, "lastPopup": None})
 			state["loaded"] = True
 		if record.get("reason") == "AUTOPLAY_STARTED":
 			state["started"] = record
@@ -260,7 +290,7 @@ def wait_for_outcome(pid, launched, args, run_id):
 			if size != last_size:
 				last_size = size
 				last_progress = time.monotonic()
-				state = summarize_transitions(read_records(history))
+				state = summarize_transitions(read_records(history, stamp(launched)))
 				if args.verbose:
 					print("  turn=%d loaded=%d autoplay=%s" % (state["turn"], state["loaded"], "ENDED" if state["ended"] else ("ON" if state["started"] else "-")), flush=True)
 		if state["ended"] is not None:
@@ -288,6 +318,47 @@ def wait_for_outcome(pid, launched, args, run_id):
 			return STALLED, state, history
 		if time.monotonic() > deadline:
 			return TIMED_OUT, state, history
+
+
+# <!-- custom: run_autoplay.py closed or refused any open client and launched its own, about a minute of start-up each run, although SASPilot's start --save had loaded a save inside the open client since 2026-11-28.
+# The user asked on 2026-12-01 why an agent had closed its test client just to start the next run ("isn't it wasteful?"), and for the same here: a run from a save now loads it in the one open AdvCiv-SAS client whose SASPilot answers, then starts autoplay there, and --relaunch keeps the old way.
+# A new game, Debug Mode or --multiple still launch, as do clients without SASPilot, such as this script's own --keep-open ones, which run without it. (Claude code Opus 5.5) -->
+def saspilot_client():
+	if str(REPO_ROOT / "SASPilot") not in sys.path:
+		sys.path.insert(0, str(REPO_ROOT / "SASPilot"))
+	import SASPilotClient
+	return SASPilotClient
+
+
+# <!-- custom: "yes", "no" when the client runs no SASPilot (no hello.json in its mailbox), or "busy" when it has one but did not answer, such as during a long AI turn: the first version read busy as no and closed the client for a fresh launch (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def pilot_answers(pid):
+	pilot = saspilot_client()
+	if not (pilot.MAILBOX_ROOT / str(pid) / "hello.json").exists():
+		return "no"
+	try:
+		pilot.call(pid, "ping", {}, 30.0)
+		return "yes"
+	except Exception:  # <!-- custom: a timeout or a tick error; the client's state is unknown, so it is left alone (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		return "busy"
+
+
+# <!-- custom: Leaving a Huge late game in place has crashed the EXE (KI#1084), so a failed load or request closes what is left of the client and the caller launches a fresh one, as SASPilot's start does. See KI#1084. (Claude code Opus 5.5) -->
+# <!-- custom: Only a client that died falls back to a launch: a refusal, such as 'menu' refusing an open diplomacy screen, or an autoplay already running, stops the run with the client left as it was, as the first version closed it for any failure, the user's game included (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def autoplay_in_running(pid, save, args):
+	pilot = saspilot_client()
+	status = pilot.call(pid, "ping", {}, 30.0)
+	if status.get("autoPlayTurns"):
+		sys.exit("Civ4 %d is already autoplaying (%d turns left); wait for it or pass --relaunch" % (pid, status["autoPlayTurns"]))
+	# <!-- custom: A client SASPilotClient.py started holds popups, which would change the autoplay, so menu switches holding off as it starts the load, and SASPilot keeps it off through the load: switched off after it, popups the load raised had been held already; switched off before menu, a refused load left the current game's choices handed back (Codex's reviews). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	try:
+		pilot.load_game(pid, save, args.start_minutes * 60, held=False)
+	except Exception as error:
+		if desktop_windows.process_state(pid) != "gone":
+			sys.exit("could not load %s in Civ4 %d, client left open (a refused load leaves its game as it was; a load that started may have changed it): %s" % (save.name, pid, error))
+		print("Civ4 %d ended while loading in place (%s); launching a fresh client. See KI#1084." % (pid, error), flush=True)
+		return False
+	pilot.call(pid, "autoplay", {"turns": args.turns}, 60.0)
+	return True
 
 
 def close_civ4(pid, wait_seconds=90):
@@ -339,6 +410,8 @@ def main():
 	parser.add_argument("--debug-mode", action="store_true", help="turn on Debug Mode (whole map visible) before autoplay starts; it seems to change the game, so leave it off for comparisons (KI#1080)")
 	parser.add_argument("--keep-open", action="store_true", help="leave Civ4 running after the outcome instead of closing it")
 	parser.add_argument("--multiple", action="store_true", help="allow other Civ4 clients to be running and pass Civ4's 'multiple' argument")
+	parser.add_argument("--relaunch", action="store_true", help="close an open AdvCiv-SAS client and launch a fresh one, rather than loading the save in it")
+	parser.add_argument("--no-saspilot", action="store_true", help="launch without SASPilot, as for before/after comparisons; such a client cannot be reused by a later run")
 	parser.add_argument("--timeout-minutes", type=float, default=240)
 	parser.add_argument("--stall-minutes", type=float, default=15, help="no turn progress for this long while autoplaying counts as STALLED")
 	parser.add_argument("--start-minutes", type=float, default=5, help="autoplay must start within this long after launch")
@@ -387,8 +460,27 @@ def main():
 	if args.turns <= 0:
 		sys.exit("--turns must be positive")
 	running = desktop_windows.civ4_processes()
+	reuse_pid = None
 	if running and not args.multiple:
-		sys.exit("Civ4 is already running (%s); close it or pass --multiple" % ", ".join(str(pid) for pid, _ in running))
+		# <!-- custom: A client of another mod, or one whose mod its command line does not name, such as a Civ4 started from Steam, is the user's and stops the run as before; a SASPilot answer proves an AdvCiv-SAS client. (Claude code Opus 5.5) -->
+		answer = None
+		if save is not None and not args.relaunch and not args.debug_mode and not args.no_saspilot and len(running) == 1:
+			answer = pilot_answers(running[0][0])
+		if answer == "busy":
+			sys.exit("Civ4 %d has SASPilot but did not answer, perhaps mid-turn; wait, or pass --relaunch to close it" % running[0][0])
+		if answer == "yes":
+			reuse_pid = running[0][0]
+		else:
+			others = [str(pid) for pid, cmd in running if desktop_windows.client_mod(cmd).lower() != MOD_FOLDER.lower()]
+			if others:
+				sys.exit("Civ4 is running with another or an unnamed mod (%s); close it or pass --multiple" % ", ".join(others))
+			# <!-- custom: Agents may close an AdvCiv-SAS client to start their own (the user's rule, 2026-11-12), so this closes it rather than stopping. (Claude code Opus 5.5) -->
+			for pid, _ in running:
+				result = close_civ4(pid)
+				print("closing Civ4 %d for a fresh client: %s" % (pid, result), flush=True)
+				# <!-- custom: A client that would not close keeps Civ4's single-instance lock, so launching beside it fails (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if result not in ("CLOSED", "CLOSED_HUNG_ENDED", "KILLED"):
+					sys.exit("Civ4 %d did not close (%s); close it by hand" % (pid, result))
 	# <!-- custom: Removes earlier runs' INIs left behind by clients kept open; see remove_run_inis. (Claude code Opus 5.5) -->
 	removed = remove_run_inis(args.civ4_dir, keep=(args.base_ini,))
 	if removed:
@@ -397,12 +489,24 @@ def main():
 	if odd:
 		print("warning: development defines are mostly %s, but not %s; run LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on or off to make them consistent" % (majority, ", ".join(odd)), flush=True)
 
+	# <!-- custom: The SGR logs and saves that exist already, so the report names only this run's; see own_game_record. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	records_before = set(str(p) for p in LOGS_DIR.glob("SASGameRecord_*.log"))
+	# <!-- custom: With each save's time and size, so one written again under its old name, such as an autosave, still counts as this run's (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saves_before = save_stamps()
 	launched = utc_now()
 	run_id = "%s_%d" % (stamp(launched), os.getpid())
 	args.output_root.mkdir(parents=True, exist_ok=True)
 	ini_name = "SASAutoplay_%s.ini" % run_id
 	ini_path = args.civ4_dir / ini_name
-	write_request_ini(args.base_ini, ini_path, args.turns, args.debug_mode, run_id, "Autoplay", game_settings, args.leaders, None if args.advanced_start_points is None else ["AdvancedStartPoints = %d" % args.advanced_start_points])
+	extra_lines = [] if args.advanced_start_points is None else ["AdvancedStartPoints = %d" % args.advanced_start_points]
+	# <!-- custom: SASPilot on in the clients this launches, so the next run from a save can load it in this one rather than relaunch; it only polls its mailbox each frame and the game does not depend on it.
+	# The session ID is this run's, as SASPilotClient.py start writes its own. (Claude code Opus 5.5) -->
+	# <!-- custom: HoldPopups = 0, as holding popups would change what the autoplay does; --no-saspilot leaves SASPilot off for comparisons, where even its polling is a difference between legs (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.no_saspilot:
+		extra_lines += ["", "[SASPilot]", "On = 0"]
+	else:
+		extra_lines += ["", "[SASPilot]", "On = 1", "Session = %s" % run_id, "HoldPopups = 0"]
+	write_request_ini(args.base_ini, ini_path, args.turns, args.debug_mode, run_id, "Autoplay", game_settings, args.leaders, extra_lines)
 	if save is None:
 		arguments = "ini=%s" % ini_name
 	else:
@@ -411,10 +515,16 @@ def main():
 	if args.multiple:
 		arguments += " multiple"
 	pid = None
+	reused = False
 	closed = "LEFT_OPEN"
 	try:
-		pid = desktop_windows.launch_detached(arguments, args.civ4_dir)
-		print("launched pid %d: %s" % (pid, arguments), flush=True)
+		if reuse_pid is not None and autoplay_in_running(reuse_pid, save, args):
+			pid = reuse_pid
+			reused = True
+			print("loaded %s in running Civ4 %d" % (save.name, pid), flush=True)
+		else:
+			pid = desktop_windows.launch_detached(arguments, args.civ4_dir)
+			print("launched pid %d: %s" % (pid, arguments), flush=True)
 
 		outcome, state, history = wait_for_outcome(pid, launched, args, run_id)
 		finished = utc_now()
@@ -431,9 +541,12 @@ def main():
 		# <!-- custom: A failed log read or Ctrl+C used to skip shutdown and leave the request INI behind.
 		# Close only the client this runner launched.
 		# Keep its INI if the user asked to leave that client open. (GPT-6.1-Sol) -->
-		if pid is None or not args.keep_open:
+		# <!-- custom: A reused client is left open, as the next run can use it again; its INI was never read, so it goes. (Claude code Opus 5.5) -->
+		if reused:
+			closed = "REUSED_LEFT_OPEN"
+		if reused or pid is None or not args.keep_open:
 			try:
-				if pid is not None:
+				if pid is not None and not reused:
 					# <!-- custom: Any state but gone goes to close_civ4, as a client already exiting may hang there (KI#1102); process_alive counts it as ended, so it skipped the cleanup, as Codex's review (GPT-6.2-Sol) found. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 					closed = close_civ4(pid) if desktop_windows.process_state(pid) != "gone" else "ALREADY_EXITED"
 			finally:
@@ -449,10 +562,11 @@ def main():
 	if outcome == COMPLETED and request_error(launched, run_id):
 		outcome = REQUEST_FAILED
 	ended = state["ended"] or {}
-	game_records = newer_files(LOGS_DIR, "SASGameRecord_*.log", launched)
+	game_records = [p for p in newer_files(LOGS_DIR, "SASGameRecord_*.log", launched) if p not in records_before]
 	summary = {
 		"outcome": outcome,
 		"pid": pid,
+		"reusedClient": reused,
 		"save": str(save) if save else None,
 		"newGameSettings": game_settings if args.new_game else None,
 		"requestedTurns": args.turns,
@@ -469,9 +583,9 @@ def main():
 		"exitObservation": {k: (read_exit_observation(pid, launched) or {}).get(k) for k in ("outcome", "exitCode", "failureDialog")},
 		"lastAwaitedPopup": state["lastPopup"],
 		"runtimeHistory": str(history) if history else None,
-		"gameRecord": own_game_record(game_records, run_id, pid),
+		"gameRecord": own_game_record(game_records, run_id, pid, records_before),
 		"gameRecordsSinceLaunch": game_records,
-		"newSaves": newer_files(USER_DIR / "Saves", "*.CivBeyondSwordSave", launched),
+		"newSaves": sorted(p for p, stamp_now in save_stamps().items() if saves_before.get(p) != stamp_now),
 		"pythonErrors": errors,
 		"screenshot": screenshot,
 	}

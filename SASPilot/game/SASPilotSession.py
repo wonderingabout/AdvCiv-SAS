@@ -112,7 +112,7 @@ def cmd_save(args):
 	return {"path": args["path"], "exists": os.path.isfile(args["path"])}
 
 
-_HELP["menu"] = "Leave the game for the main menu; with path, load that save instead. The reply is written first; SASPilot answers again once a game runs. args: path."
+_HELP["menu"] = "Leave the game for the main menu; with path, load that save instead. The reply is written first; SASPilot answers again once a game runs. args: path, held (optional, 1 or 0: hold popups or not from this load on, as 'popups held=' does)."
 
 
 def cmd_menu(args):
@@ -125,6 +125,10 @@ def cmd_menu(args):
 	# <!-- custom: Also while a contact is queued but its screen not yet open, which would then open over the loaded game (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if saspilot._pendingContact() is not None:
 		raise ValueError("a diplomacy screen is about to open; read 'diplo' and close it first")
+	# <!-- custom: The popup policy for the load, set only once the refusals above have passed: run_autoplay.py first switched holding off before calling menu, so a refused load left the current game's held choices handed back to the window (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.get("held") is not None:
+		saspilot._popupGame().setSASPilotPopupsHeld(bool(args["held"]))
+		saspilot._state["holdPopups"] = bool(args["held"])
 	CyInterface().exitingToMainMenu(str(args.get("path", "")), False)
 	return None
 

@@ -211,7 +211,8 @@ def poll(state, szReloadError):
 		_writeAtomic(os.path.join(mailbox, "hello.json"), toJson({"pid": os.getpid(), "pilotRevision": PILOT_REVISION, "session": state.get("session")}))
 		state["helloWritten"] = True
 		# <!-- custom: Hold popups back from the first request on; a DLL without the binding leaves them in the window. (Claude code Fable 5.2) -->
-		if hasattr(gc.getGame(), "setSASPilotPopupsHeld"):
+		# <!-- custom: Not when the launch file says HoldPopups = 0, as run_autoplay.py's clients do; this start had held them anyway, after onLoad had left them alone (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if hasattr(gc.getGame(), "setSASPilotPopupsHeld") and state.get("holdPopups", True):
 			gc.getGame().setSASPilotPopupsHeld(True)
 	names = [name for name in os.listdir(mailbox) if name.startswith("req_") and name.endswith(".json")]
 	if not names:

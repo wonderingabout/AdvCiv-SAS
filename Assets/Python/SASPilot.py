@@ -57,11 +57,21 @@ def _pilotSection():
 
 
 def _resolveEnabled():
+	# <!-- custom: An explicit On = 0 in the launch file wins over SAS_PILOT_ON, as run_autoplay.py --no-saspilot writes for before/after comparisons, which must not carry SASPilot whatever the XML says (Codex's review, 2026-12-01).
+	# HoldPopups = 0 is kept in state for onLoad and SASPilotCore's mailbox start, the two places that hold popups. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	try:
+		early = _pilotSection()
+	except:
+		early = None
+	if early is not None and early.get("on") == "0":
+		state["session"] = None
+		return False
+	state["holdPopups"] = early is None or early.get("holdpopups", "1") != "0"
 	# <!-- custom: The XML switch is read first, as before the session ID came, so a malformed per-run INI cannot stop a SASPilot that SAS_PILOT_ON turns on (Codex's review); it then runs without a session. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if SASCurrentDefines.getInt("SAS_PILOT_ON") > 0:
-		try:
-			state["session"] = _pilotSection().get("session")
-		except:
+		if early is not None:
+			state["session"] = early.get("session")
+		else:
 			state["session"] = None
 		return True
 	section = _pilotSection()
@@ -227,7 +237,8 @@ def onLoad(argsList):
 		bOn = _bEnabled
 		if bOn is None:
 			bOn = _resolveEnabled()
-		if bOn and hasattr(gc.getGame(), "setSASPilotPopupsHeld"):
+		# <!-- custom: HoldPopups = 0 in the [SASPilot] section leaves popups to the game: run_autoplay.py turns SASPilot on in the clients it launches so a later run can load in them, and holding would have intercepted nearly every popup, changing what an autoplay does (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if bOn and hasattr(gc.getGame(), "setSASPilotPopupsHeld") and state.get("holdPopups", True):
 			gc.getGame().setSASPilotPopupsHeld(True)
 	except:
 		_keepTickError("OnLoad")

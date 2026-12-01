@@ -55,7 +55,9 @@ Before them, every autoplay needed the user to start Civ4, load the save, press 
 
 Everything here was tested in November 2026 on Windows 10 Pro 22H2 (build 19045.6466) with the Steam edition of Beyond the Sword 3.19. Other Windows versions and other editions, such as GOG's, were not tried.
 
-- **Civ4 closed:** the runner refuses to start while another Civ4 runs, unless `--multiple` says that is intended. Check first that the user is not playing.
+- **Civ4 closed, or one client to reuse:** a run from a save loads it in the one open AdvCiv-SAS client whose SASPilot answers, as SASPilot's `start --save` does; otherwise the runner closes an open AdvCiv-SAS client, and stops for another mod's, unless `--multiple` says other clients are intended.
+  - `--relaunch` always launches a fresh client.
+  - Check first that the user is not playing; see [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) for why.
 - **Runtime diagnostics on:** `SAS_RUNTIME_STATUS_ON=1` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), the usual development setting. The runner reads the run's Runtime history to know how it ended.
 - **Python 3 with Pillow** for screenshots. Nothing else needs installing.
 - **A save made with this mod:** a save names its mod in its header (`Mods\AdvCiv-SAS\`), and the runner refuses one made with another mod.

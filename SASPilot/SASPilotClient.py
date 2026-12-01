@@ -722,14 +722,18 @@ def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
 	raise PilotError("no active turn within %g s; last ping: %s" % (timeout, json.dumps(last)))
 
 
-def load_game(pid, path, timeout=600.0):
+# <!-- custom: held, when given, is the popup policy SASPilot's menu sets once it accepts the load; run_autoplay.py passes False. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def load_game(pid, path, timeout=600.0, held=None):
 	# <!-- custom: Loads a save in a running client and returns once that game waits for orders.
 	# Waiting for an active turn alone returned at once on the game being left, which still answered as in game, so the first commands after a load ran on the old game (2026-11-13); SASPilot counts finished loads, and this waits for the count to rise. (Claude code Opus 5.5) -->
 	check_save_mod(Path(path))
 	before = call(pid, "ping").get("loads")
 	if before is None:
 		raise PilotError("this client's SASPilot does not count loads; restart Civ4 so its Python includes SASPilot.onLoad")
-	call(pid, "menu", {"path": str(path)})
+	menu_args = {"path": str(path)}
+	if held is not None:
+		menu_args["held"] = held
+	call(pid, "menu", menu_args)
 	state = wait_for_turn(pid, timeout, after_loads=before)
 	log_game_marker(pid, "load", str(path), state)
 	return state

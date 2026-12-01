@@ -1380,12 +1380,14 @@ def _takeNotices():
 	return notices
 
 
-_HELP["popups"] = "The active player's popups. HELD ones were kept from the window while SASPilot drives and can be answered by their id; DISPLAYED and QUEUED ones are in the window. Each has state, id (-1 unless held), type (BUTTONPOPUP_ name), data1-3, flags, options, buttons (the ones 'answer' takes now, by number and name) and text. args: held (optional, 1 or 0, to switch holding on or off first; switching it off hands the held popups back to the window)."
+_HELP["popups"] = "The active player's popups. HELD ones were kept from the window while SASPilot drives and can be answered by their id; DISPLAYED and QUEUED ones are in the window. Each has state, id (-1 unless held), type (BUTTONPOPUP_ name), data1-3, flags, options, buttons (the ones 'answer' takes now, by number and name) and text. args: held (optional, 1 or 0, to switch holding on or off first; switching it off hands the held popups back to the window, and the choice holds through later loads)."
 
 
 def cmd_popups(args):
 	if args.get("held") is not None:
 		saspilot._popupGame().setSASPilotPopupsHeld(bool(args["held"]))
+		# <!-- custom: Kept as the policy SASPilot.onLoad follows, so a load does not switch holding back on: run_autoplay.py turns it off before loading a save in a reused client, as popups held during that load would change the autoplay (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		saspilot._state["holdPopups"] = bool(args["held"])
 	return {"held": saspilot._popupGame().isSASPilotPopupsHeld(), "popups": saspilot._popups()}
 
 

@@ -2357,6 +2357,14 @@ These helpers let an agent run Civ4 itself: load a save or start a new game, aut
 #### `run_autoplay.py`
 
 - Launches Civ4 into a save (`/FXSLOAD=`) or a new game (`--new-game`, through `QuickStart`), runs AI Auto Play for `--turns`, reports how the run ended, closes Civ4 and writes a run summary.
+- A run from a save loads it in the one open AdvCiv-SAS client whose SASPilot answers, through SASPilot's `menu` and `autoplay`, rather than close it and launch a new one; that client stays open after the run, and the summary says `"reusedClient": true`.
+  - Why: each run used to close or refuse an open client and launch its own, about a minute of start-up each time; the user asked on 2026-12-01 why an agent had closed its test client just to start the next run ("isn't it wasteful?"). SASPilot's `start --save` had loaded in place since 2026-11-28.
+  - A new game, `--debug-mode` or `--relaunch` still launch, closing an open AdvCiv-SAS client first; `--multiple` launches beside other clients and leaves them alone; a client of another mod, or one whose mod its command line does not name, still stops the run.
+  - The clients it launches turn SASPilot on through the per-run INI, without holding popups (`HoldPopups = 0`), so the next run can reuse them; a reused client's held popups go back to the game for the run. `--no-saspilot` writes `On = 0`, which wins over `SAS_PILOT_ON`, and never reuses, as [`run_before_after.py`](#run_before_afterpy) needs for both legs.
+  - A client with SASPilot that does not answer, such as mid-turn, stops the run rather than be closed; `--relaunch` closes it.
+  - The `[SASAutoplay]` request in that INI acts on a fresh launch only; a reused client gets the request through SASPilot's `autoplay` command.
+  - A client already autoplaying, or one that refuses the load, such as on an open diplomacy screen, stops the run and is left as it was; only one that dies while loading in place (KI#1084) is replaced by a fresh launch.
+  - The report's `gameRecord` and `newSaves` name only files that did not exist when the run began, as a reused client writes a new SGR log for each load under the same process ID.
 - The request reaches the game through an `[SASAutoplay]` section in a per-run `ini=` file, read by [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py).
 - Needs `SAS_RUNTIME_STATUS_ON=1`: completion comes from the process's own `SASRuntimeHistory_<processStartUtc>_<pid>.jsonl`.
 - Outcomes: `COMPLETED`, `REQUEST_FAILED`, `ENDED_EARLY`, `NOT_STARTED`, `STALLED`, `FAILURE_DIALOG`, `EXITED`, `TIMED_OUT`. The exit code is 0 only for `COMPLETED`.
