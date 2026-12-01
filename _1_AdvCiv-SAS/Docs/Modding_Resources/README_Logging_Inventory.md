@@ -4,7 +4,7 @@
 
 Use this inventory to locate diagnostic output, identify its writer or enabling conditions, distinguish current SAS evidence from older or other-mod files, and compare meaningful inherited/base behavior with current SAS behavior.
 
-**Editorial scope:** this is a broad reference to diagnostic files, their purpose, controls and representative real output, not a changelog of each implementation iteration.
+**Editorial scope:** this is a broad reference to diagnostic files, their purpose, controls and representative real output, a synthetic view; not a changelog of each implementation iteration.
 
 - Keep Before/After comparisons when they show a meaningful inherited/base/legacy -> current SAS difference or make a SAS enhancement easier to understand.
 - Treat the **After/current SAS** side as canonical; replace superseded intermediate SAS stages instead of stacking them as implementation chronology.

@@ -41,6 +41,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/diagnostics/runtime_status.py`](#builddiagnosticsruntime_statuspy)
     - [`build/diagnostics/sas_game_record_log.py`](#builddiagnosticssas_game_record_logpy)
     - [`build/diagnostics/sas_revision_history.py`](#builddiagnosticssas_revision_historypy)
+    - [`build/diagnostics/sgr_packed_fields.py`](#builddiagnosticssgr_packed_fieldspy)
   - [Documentation](#documentation)
     - [`build/documentation/agents_low_value_repeated_links.py`](#builddocumentationagents_low_value_repeated_linkspy)
     - [`build/documentation/art_samples.py`](#builddocumentationart_samplespy)
@@ -444,6 +445,7 @@ Quotes written into the literal (`city=\"%S\"`) fail because they do not escape 
 - SASGameRecord shares the check: it already followed the format except four city names (`city=Emain Macha`, `slowCity=Philadelphia`, `targetCity=Rome`), fixed in revision 189. A display field fails only when its argument reads raw text such as `getName()` without a quoting helper, because SGR often passes a name quoted earlier.
 - Pre-keyed `%s` fragments such as `techRows=%d %s` stay legal. Comments are skipped, so disabled rows and the `TrueStarts.cpp` debug surface stay outside the check.
 - It does not check field values: identities should use narrow `%s` XML types (`getType()`), but a `getDescription()` passed where `getType()` belongs still needs review.
+- Since SASGameRecord revision 222 it also reads `addSASItemRow`, whose item rows are written later, and `logSASGameRecordItemRow`, whose format is its second argument, and joins a format split into adjacent literals, with a space allowed before the parenthesis: Codex showed both shapes escaping the first version, which read only a first literal right after it.
 
 #### `build/diagnostics/revision_commit_references.py`
 
@@ -544,6 +546,17 @@ Commit selection follows the event and explicit merge intent:
   - A merge that only brings in one side's bump equals that parent and needs none.
 
 This history check complements the minimal revision/default synchronization check and runs automatically in `checks-diagnostics.yml`. It needs canonical default-branch history, so that workflow performs a full-history metadata checkout with blob filtering.
+
+#### `build/diagnostics/sgr_packed_fields.py`
+
+Keeps SASGameRecord's [structured collection contract](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#structured-collection-contract): a value that packs several facts behind its own grammar, such as `Pplayer:Ccity@x,y` or `TECH:value;TECH:value`, is written as one row per item instead, with one `key=value` field per fact.
+
+- It reads every `.Format(` literal and every `logSASGameRecord`, `logSASGameRecordItemRow` or `addSASItemRow` row format in `CvGameCoreDLL/SASGameRecordLog.cpp`, a space before the parenthesis and adjacent literals included, and calls an item packed when it uses two or more of `:=@>/|;`, any `@`, or a point `(x,y)` joined to other data; a single separator, a single `before>after` and a point alone stay plain values.
+- A packed item fails unless `REGISTRY` lists it as a legend, an internal string or already separate fields, with the reason; a listed literal that no longer exists fails too. `--list` prints every packed item with its line and classification.
+- It sees only literal formats in that file: a value built elsewhere and passed through `%s`, such as a trade list from `CvGameCoreUtils.cpp` or session settings from Python, needs review or a scan of a log; Codex's review found the trade lists' `TRADE_CITIES:cityId=N` that way, since fixed.
+- Since SASGameRecord revision 222 no data field is packed: the 35 formats the first scan found became item rows, first beside the packed fields and then, once a dual-format check matched them in three logs, in their place.
+
+Why a check, not only the written rule: on 2026-12-01, with the contract in the history doc since revision 170, Claude Code Opus 5.5 still weighed dropping packed rows by how many kilobytes they cost, until the user recalled that the point was parseable data. The first scan then found 45 of 289 formats packing facts without typed rows.
 
 ### Documentation
 
