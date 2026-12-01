@@ -19,7 +19,7 @@ SCAN = tuple(Path(folder) for folder in RUNTIME_PYTHON_DIRS)
 # An identifier-like literal of any case counts here, as C++ labels are usually uppercase; "-" and "" placeholders are not labels and are left out. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 CPP_SCAN = Path("CvGameCoreDLL")
 CPP_LABEL = re.compile(r'L?"[A-Za-z_][A-Za-z0-9_]*"')
-CPP_CALL = re.compile(r"\b(?:std::)?(?:strcmp|_stricmp|stricmp|strncmp|_strnicmp|wcscmp|_wcsicmp|wcsncmp)\s*\(|(?:\.|->)\s*compare\s*\(")
+CPP_CALL = re.compile(r"\b(?:std::)?(?:strcmp|_stricmp|stricmp|strncmp|_strnicmp|wcscmp|_wcsicmp|wcsncmp)\s*\(|(?:\.|->)\s*(?:compare|Compare|CompareNoCase)\s*\(")
 CPP_EQUALITY = re.compile(r"==|!=")
 CPP_CONTROL = re.compile(r"(?:if|while|switch|for)\b")
 CPP_NOT_SUBJECTS = set(["if", "while", "switch", "for", "std", "compare", "strcmp", "_stricmp", "stricmp", "strncmp", "_strnicmp", "wcscmp", "_wcsicmp", "wcsncmp", "L"])

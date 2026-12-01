@@ -78,6 +78,7 @@ class StringLabelComparesTests(unittest.TestCase):
         self.assertEqual(len(self.cpp_errors("#define CHECK(x) \\\n\tif (x == \\\n\t\t\"INTERNAL\") \\\n\t\treturn;\n")), 1)
         self.assertEqual(self.cpp_errors("\tif (ch == \"LABEL\"[0])\n\t\treturn;\n"), [])
         self.assertEqual(len(self.cpp_errors("\tif (name->compare(\"INTERNAL\") == 0)\n\t\treturn;\n")), 1)
+        self.assertEqual(len(self.cpp_errors("\tif (szText.CompareNoCase(\"AXIS_X\") == 0)\n\t\treturn;\n")), 1)
 
     # <!-- custom: Added after Codex's third review: a call opened in both branches of an #if raised IndexError and stopped the scan. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
     def test_cpp_unclosed_call_does_not_stop_the_scan(self):
