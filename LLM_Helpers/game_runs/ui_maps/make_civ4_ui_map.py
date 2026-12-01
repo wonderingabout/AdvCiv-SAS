@@ -138,7 +138,7 @@ S["bts_content"] = {"reach": "single_player.bts_content", "controls": {
 S["custom_game"] = {"reach": "single_player.custom_game", "note": "Civ4 remembers these settings for the next custom game, so none was changed.", "controls": {
 	"player_rows": c((280, 144), None, "one row per player, 47 px apart from y 144, scrollbar at x 1866; columns: type or name x 280, team x 590, civilization x 1030, leader x 1474, difficulty x 1720"),
 	"settings": c((430, 560), None, "dropdowns at x 430: map y 560, size 594, climate 630, sea level 664, era 700, speed 736"),
-	"options": c((756, 594), None, "checkboxes at x 756 from y 594, about 35 px apart, in a scrolling column"),
+	"options": c((777, 594), None, "checkboxes at x 777 from y 594, about 35 px apart, in a scrolling column"),
 	"victories": c((1398, 560), None, "six checkboxes at x 1398 from y 560, about 35 px apart"),
 	"go_back": c((104, 1096), "single_player"),
 	"launch": c((1830, 1096), None, NC + "starts the game")}}
@@ -156,7 +156,8 @@ S["custom_game"]["dropdowns"] = {
 	"row1_difficulty": dd((1722, 145), (1602, 1842)) | {"items": ["Rookie", "Settler", "Chieftain", "Warlord", "Noble", "Prince", "Monarch", "Emperor", "Immortal", "Deity", "Deity+"]},
 	"row2_type": dd((283, 192), (102, 465), "an AI row's player type") | {"items": ["Open", "AI", "Closed"]}}
 S["custom_game"]["controls"]["player_rows"]["note"] = "one row per player, 47 px apart from y 145, scrollbar at x 1866; columns: type or name x 280, team x 592, leader x 1033, civilization x 1474, difficulty x 1722 (the AI rows show it greyed)"
-S["custom_game"]["controls"]["options"]["note"] = "27 checkboxes counted at x 757, 35 px apart from y 595, in a panel that scrolls by about 478 px, but only 26 names were read into items, so one is missing; Advanced Start Base Points field at (1332, 560)"
+# <!-- custom: The boxes are at x 777: a click at x 757, where they were first counted, did not toggle No Barbarians and one at 777 did (2026-12-01). (Claude code Opus 5.5) -->
+S["custom_game"]["controls"]["options"]["note"] = "27 checkboxes, their boxes at x 777, 35 px apart from y 595, in a panel that scrolls by about 478 px, but only 26 names were read into items, so one is missing; Advanced Start Base Points field at (1332, 560)"
 S["custom_game"]["controls"]["options"]["items"] = ['Advanced Start', 'Start Points as Handicap', 'No City Flipping From Culture', 'No City Flipping after Conquest', 'No Barbarians', 'Raging Barbarians', 'Aggressive AI (Legacy)', 'Unrestricted Leaders', 'Random Personalities', 'Choose Religions', 'No Technology Trading', 'No Technology Brokering', 'Permanent Alliances', 'Always War', 'Always Peace', 'One-City Challenge', 'New Random Seed on Reload', 'Lock Modified Assets', 'Rise and Fall', 'True Starts', 'No Tribal Villages', 'No Random Events', 'No Vassal States', 'No City Razing', 'No Animals', 'No Slavery']
 S["custom_game"]["map_script_options"] = {
 	"about": "A map script adds its own dropdowns below Speed, 35 px apart from y 770, and can grey out Climate or Sea Level when it ignores them. Defaults seen on 2026-11-11, the user's other settings unchanged:",

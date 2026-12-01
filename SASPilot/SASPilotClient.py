@@ -55,7 +55,7 @@ READ_COMMANDS = frozenset((
 	"odds", "options",
 	"path", "pedia", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
 	"relations", "religion", "reminders", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
-	"scores", "scout", "seareach", "settings", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
+	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
 	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
 	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "unit", "units",
 	"victory",
@@ -81,7 +81,7 @@ ORDER_COMMANDS = frozenset((
 ))
 # <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 # <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
-ORDER_ARGS = {"group": ("with", "leave"), "reminders": ("mute", "unmute"), "fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
+ORDER_ARGS = {"setup": ("option",), "group": ("with", "leave"), "reminders": ("mute", "unmute"), "fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
@@ -825,6 +825,95 @@ def print_settings_check():
 		print("  'python LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on' sets the GlobalDefines ones; edit with Civ4 closed.", file=sys.stderr)
 
 
+# <!-- custom: The map of Civ4's screens outside a game, which desktop_windows.py's named points read too: each screen, its controls, where each leads. (Claude code Opus 5.5) -->
+UI_MAP = Path(__file__).resolve().parents[1] / "LLM_Helpers" / "game_runs" / "ui_maps" / "civ4_ui_map.json"
+
+
+def _menu_state_path(pid):
+	# <!-- custom: The screen 'menugo' last moved to, beside the client's mailbox, as the EXE tells no one which of its menu screens shows. (Claude code Opus 5.5) -->
+	return MAILBOX_ROOT / str(pid) / "menu_screen.json"
+
+
+def _menu_screens(ui):
+	# <!-- custom: The screens the map's "to" links reach from main_menu, the menu's own; the others in the map are in-game screens. (Claude code Opus 5.5) -->
+	seen = set()
+	todo = ["main_menu"]
+	while todo:
+		name = todo.pop()
+		if name in seen or name not in ui["screens"]:
+			continue
+		seen.add(name)
+		todo.extend(control["to"] for control in ui["screens"][name].get("controls", {}).values() if control.get("to"))
+	return seen
+
+
+def menu_tree(pid, screen=None, at=None):
+	# <!-- custom: The menu as a tree an agent can browse like a command line (the user, 2026-12-01): without screen=, every screen with its controls; with it, that screen's controls with where each leads and its note.
+	# current is the screen 'menugo' last moved to, which is inferred from the map's links, not read from the game. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
+	# <!-- custom: at= records the screen after a person moved through the menu by hand, which 'menugo' cannot see; the record is otherwise only what menugo inferred (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if at is not None:
+		if at not in _menu_screens(ui):
+			raise PilotError("no main-menu screen %r in civ4_ui_map.json" % at)
+		_menu_state_path(pid).write_text(json.dumps({"screen": at}), encoding="utf-8")
+	current = None
+	if pid is not None and _menu_state_path(pid).is_file():
+		current = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
+	if screen is None:
+		return {"current": current, "currentIs": "inferred", "screens": dict((name, sorted(ui["screens"][name].get("controls", {}))) for name in sorted(_menu_screens(ui)))}
+	entry = ui["screens"].get(screen)
+	if entry is None or screen not in _menu_screens(ui):
+		raise PilotError("no main-menu screen %r in civ4_ui_map.json; screens: %s" % (screen, ", ".join(sorted(_menu_screens(ui)))))
+	controls = dict((name, dict((key, control[key]) for key in ("to", "note") if key in control)) for name, control in entry.get("controls", {}).items())
+	return {"current": current, "currentIs": "inferred", "screen": screen, "reach": entry.get("reach"), "controls": controls}
+
+
+def menu_go(pid, name, timeout):
+	# <!-- custom: Clicks a menu control by its SCREEN.CONTROL name, then checks through SASPilot what it can, so the agent needs no separate ping (the user's idea, 2026-12-01): still at the menu or a game started, and for Custom Game its whole setup.
+	# A click proves only that input was sent, and the EXE does not say which menu screen shows, so the screen reached is reported as inferred from the map's link (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	import desktop_windows
+	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
+	if "." not in name:
+		raise PilotError("menugo takes SCREEN.CONTROL, such as main_menu.single_player; 'menutree' lists them")
+	screen_name, control_name = name.split(".", 1)
+	# <!-- custom: Only the menu's own screens, those the map's links reach from main_menu, and only while SASPilot says the menu shows: the map also holds in-game screens, whose clicks would act in a game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if screen_name not in _menu_screens(ui):
+		raise PilotError("%s is not a main-menu screen; menugo clicks only those 'menutree' lists" % screen_name)
+	if not call(pid, "ping", {}, timeout).get("inMainMenu"):
+		if _menu_state_path(pid).is_file():
+			_menu_state_path(pid).unlink()
+		raise PilotError("Civ4 %d is not at the main menu" % pid)
+	control = ui["screens"].get(screen_name, {}).get("controls", {}).get(control_name)
+	if control is None:
+		raise PilotError("no control %r in civ4_ui_map.json; 'menutree screen=%s' lists that screen's" % (name, screen_name))
+	# <!-- custom: A control of another screen than the one last reached is refused, as its point would land on whatever this screen has there; after a manual step, or with no record, menutree's current is null and any screen goes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	current = None
+	if _menu_state_path(pid).is_file():
+		current = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
+	if current is not None and current != screen_name:
+		raise PilotError("the menu was last left on %s, not %s; 'menutree screen=%s' lists its controls" % (current, screen_name, current))
+	try:
+		x, y = desktop_windows.named_point(pid, name)
+	except SystemExit as error:
+		raise PilotError(str(error))
+	# <!-- custom: Forgotten before the click and written again only once the check after it passes, so a client that stops answering leaves no stale screen behind (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	_menu_state_path(pid).unlink(missing_ok=True)
+	desktop_windows.click(pid, x, y)
+	time.sleep(1.5)
+	state = call(pid, "ping", {}, timeout)
+	result = {"clicked": name, "inMainMenu": state.get("inMainMenu"), "inGame": state.get("inGame")}
+	destination = control.get("to")
+	if state.get("inMainMenu") and destination:
+		result["screen"] = destination
+		result["screenIs"] = "inferred"
+		_menu_state_path(pid).write_text(json.dumps({"screen": destination}), encoding="utf-8")
+	if state.get("inMainMenu") and destination == "custom_game":
+		result["setup"] = call(pid, "setup", {}, timeout)
+	if not state.get("inMainMenu") and _menu_state_path(pid).is_file():
+		_menu_state_path(pid).unlink()
+	return result
+
+
 def _at_main_menu(pid):
 	# <!-- custom: Whether a running client sits at the main menu, where SASPilot answers since 2026-12-01; a client that does not answer counts as not, so start's usual refusal names it. (Claude code Opus 5.5) -->
 	try:
@@ -971,6 +1060,8 @@ def start(args):
 		# <!-- custom: Only a ping from the menu counts, as any answer was accepted before (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not reply["result"].get("inMainMenu"):
 			raise PilotError("Civ4 %d answered but is not at the main menu: %s" % (pid, reply["result"]))
+		# <!-- custom: Where 'menugo' starts from; a recycled PID's old record is replaced. (Claude code Opus 5.5) -->
+		_menu_state_path(pid).write_text(json.dumps({"screen": "main_menu"}), encoding="utf-8")
 		state = reply["result"]
 	else:
 		state = wait_for_turn(pid, max(5.0, deadline - time.monotonic()))
@@ -1622,7 +1713,7 @@ def main():
 	parser.add_argument("--era", help="start: the starting era, e.g. ERA_MODERN or Modern")
 	parser.add_argument("--fixed-seeds", action="store_true", help="start: SyncRandSeed and MapRandSeed 1, for a repeatable new game")
 	parser.add_argument("--save", help="start: load this save instead of starting a new game")
-	parser.add_argument("--menu", action="store_true", help="start: stop at the main menu, where SASPilot serves ping, help, role, fog, pyerrors, py, types, pedia and info; 'start --save' then closes it and launches the save")
+	parser.add_argument("--menu", action="store_true", help="start: stop at the main menu, where SASPilot serves ping, help, role, fog, pyerrors, py, setup, types, pedia and info; 'start --save' then closes it and launches the save")
 	parser.add_argument("--fog", action="store_true", help="start: switch fog on once the game runs, so replies show only what the player knows, as for a playthrough; a new client starts with fog off")
 	parser.add_argument("--role", choices=("play", "assist", "all"), help="start: the session's role, locked until Civ4 closes; play allows only what a player sees and does, facts only (fog on; py, the WorldBuilder, fog=0, other teams' player= and 'advise' refused); assist adds advice; default all")
 	# <!-- custom: --no-watch was removed on 2026-11-14 so every client has its console (see start()); an old command line with it now fails loudly rather than hiding the console. (Claude code Opus 5.5) -->
@@ -1637,7 +1728,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu's screens and controls from civ4_ui_map.json, where each leads, and the screen menugo last reached; at= records the screen after moving by hand), menugo SCREEN.CONTROL (click a menu control by name, then report the menu or game state, and the whole setup on reaching Custom Game), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -1690,6 +1781,13 @@ def main():
 					key, value = item.split("=", 1)
 					shot_args[key] = value
 				result = take_screenshot(pid, shot_args.get("out"), args.timeout or 20.0)
+			elif args.command == "menutree":
+				tree_args = dict(item.split("=", 1) for item in args.arguments)
+				result = menu_tree(pid, tree_args.get("screen"), tree_args.get("at"))
+			elif args.command == "menugo":
+				if len(args.arguments) != 1:
+					raise PilotError("menugo takes one SCREEN.CONTROL, such as main_menu.single_player")
+				result = menu_go(pid, args.arguments[0], args.timeout or 60.0)
 			elif args.command == "health":
 				result = health(pid, args.timeout or 60.0)
 			elif args.command == "review":

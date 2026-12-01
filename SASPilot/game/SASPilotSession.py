@@ -20,7 +20,58 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["meet"] = "Make our team meet other teams, as the WorldBuilder's diplomacy screen can: every living team, or the ones in team (a number or a list). For setting up tests, such as an SAS48 scoreboard that must overflow; changes the game, so the create role. Returns the teams met now. args: team."
+_HELP["setup"] = "At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options, size, climate, sea level, era, speed, game options, victories and the player slots (civilization and leader, null for Random; team; human; difficulty). option= with on=1 or 0 sets a game option, which Launch uses; the screen shows it only once built again (leave Custom Game and come back). args: option, on."
+
+
+def cmd_setup(args):
+	# <!-- custom: Added so an agent at the main menu reads the whole setup in one call rather than a 'py' probe per value (the user, 2026-12-01).
+	# It is the DLL's setup data, which the screen's clicks write at once and Launch uses; a value written through Python holds too, though the screen draws it only when built again (probed that day, see README_SASPilot.md's At the main menu). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The main menu only: in a game, option= would change the rules of the game in play, where 'settings' reads the setup instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not saspilot._state.get("atMenu"):
+		raise ValueError("'setup' is the main menu's; in a game, 'settings' gives the game's setup")
+	if args.get("on") is not None and str(args["on"]) not in ("0", "1", "True", "False"):
+		raise ValueError("on takes 1 or 0, not %r" % args["on"])
+	game = CyGame()
+	if args.get("option") is not None:
+		iOption = saspilot._typedIndex(str(args["option"]), "GAMEOPTION_", gc.getNumGameOptionInfos(), gc.getGameOptionInfo)
+		game.setOption(iOption, str(args.get("on", 1)) in ("1", "True"))
+	cyMap = CyMap()
+	def typesOf(getter, iCount):
+		return [getter(i).getType() for i in range(iCount)]
+	result = {"pending": True}
+	result["mapScript"] = cyMap.getMapScriptName()
+	# <!-- custom: The map script's own options as their value indices, with the text the game gives for a value other than the default; their names and choices live in the map script itself. (Claude code Opus 5.5) -->
+	result["mapScriptOptions"] = [{"value": cyMap.getCustomMapOption(i), "nonDefault": cyMap.getNonDefaultCustomMapOptionDesc(i) or None} for i in range(cyMap.getNumCustomMapOptions())]
+	result["worldSize"] = saspilot._typeOrNone(gc.getWorldInfo, cyMap.getWorldSize())
+	result["worldSizes"] = typesOf(gc.getWorldInfo, gc.getNumWorldInfos())
+	result["climate"] = saspilot._typeOrNone(gc.getClimateInfo, cyMap.getClimate())
+	result["climates"] = typesOf(gc.getClimateInfo, gc.getNumClimateInfos())
+	result["seaLevel"] = saspilot._typeOrNone(gc.getSeaLevelInfo, cyMap.getSeaLevel())
+	result["seaLevels"] = typesOf(gc.getSeaLevelInfo, gc.getNumSeaLevelInfos())
+	result["era"] = saspilot._typeOrNone(gc.getEraInfo, game.getStartEra())
+	result["eras"] = typesOf(gc.getEraInfo, gc.getNumEraInfos())
+	result["speed"] = saspilot._typeOrNone(gc.getGameSpeedInfo, game.getGameSpeedType())
+	result["speeds"] = typesOf(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos())
+	result["handicaps"] = typesOf(gc.getHandicapInfo, gc.getNumHandicapInfos())
+	result["options"] = [gc.getGameOptionInfo(i).getType() for i in range(gc.getNumGameOptionInfos()) if game.isOption(i)]
+	result["optionsVisible"] = [gc.getGameOptionInfo(i).getType() for i in range(gc.getNumGameOptionInfos()) if gc.getGameOptionInfo(i).getVisible()]
+	result["victories"] = [gc.getVictoryInfo(i).getType() for i in range(gc.getNumVictoryInfos()) if game.isVictoryValid(i)]
+	# <!-- custom: The world size's default number of players, as the screen shows them; which further slots are open is not readable here.
+	# A slot's getName raised a C++ exception at the menu, so names are left out. (Claude code Opus 5.5) -->
+	iSlots = 0
+	if cyMap.getWorldSize() >= 0:
+		iSlots = gc.getWorldInfo(cyMap.getWorldSize()).getDefaultPlayers()
+	slots = []
+	for iPlayer in range(iSlots):
+		player = gc.getPlayer(iPlayer)
+		slots.append({"player": iPlayer, "civilization": saspilot._typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": saspilot._typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType()), "team": player.getTeam(), "human": bool(player.isHuman()), "handicap": saspilot._typeOrNone(gc.getHandicapInfo, player.getHandicapType())})
+	result["slots"] = slots
+	# <!-- custom: The civilizations a slot may take, each with its leaders, as the screen offers them without Unrestricted Leaders. (Claude code Opus 5.5) -->
+	result["civilizations"] = [{"civilization": gc.getCivilizationInfo(iCiv).getType(), "leaders": [gc.getLeaderHeadInfo(iLeader).getType() for iLeader in range(gc.getNumLeaderHeadInfos()) if gc.getCivilizationInfo(iCiv).isLeaders(iLeader)]} for iCiv in range(gc.getNumCivilizationInfos()) if gc.getCivilizationInfo(iCiv).isPlayable()]
+	return result
+
+
+_HELP["meet"] ="Make our team meet other teams, as the WorldBuilder's diplomacy screen can: every living team, or the ones in team (a number or a list). For setting up tests, such as an SAS48 scoreboard that must overflow; changes the game, so the create role. Returns the teams met now. args: team."
 
 
 def cmd_meet(args):
