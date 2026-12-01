@@ -298,6 +298,8 @@ public:
 			pair.first != -1; pair = it.next())
 		{
 			kMap.insert(pair.first, pair.second);
+			// <!-- custom: Report a tag pair's value its compact map cannot hold, loudly rather than stored cut. See KI#915.3. (Claude code Opus 5.5) -->
+			checkStoredXmlValue(kMap, pair.first, pair.second, szRootTagName);
 		}
 	}
 	/*	Wrappers for the SetYieldArray (int only) and
@@ -317,6 +319,8 @@ public:
 					break;
 				int iVal = piTmp[eLoopYield];
 				kMap.insert(eLoopYield, safeIntCast<typename kMap::ValueType>(iVal));
+				// <!-- custom: Report a yield its compact map cannot hold, loudly rather than stored cut. See KI#915.3. (Claude code Opus 5.5) -->
+				checkStoredXmlValue(kMap, eLoopYield, iVal, szRootTagName);
 			}
 			// <!-- custom: AdvCiv commit 0e04fd7f79 (2021-06-04, advc.003t) introduced this temporary enum-map conversion with scalar delete; InitList allocates the SetYieldArray storage with new[], so use delete[] to preserve the array allocation/deallocation contract. See KI#979. (ChatGPT-5.6-Sol) -->
 			delete[] piTmp;
@@ -373,6 +377,8 @@ public:
 			for (int i = 0; i < iValuesSet; i++)
 			{
 				kMap.insert(i, piArray[i]);
+				// <!-- custom: Report a yield or commerce rate its compact map cannot hold, loudly rather than stored cut. See KI#915.3. (Claude code Opus 5.5) -->
+				checkStoredXmlValue(kMap, i, piArray[i], szTagName);
 			}
 			delete[] piArray;
 		}
@@ -380,6 +386,17 @@ public:
 	template<typename MapType> void SetYieldList(MapType& kMap, TCHAR const* szTagName) { SetRateTagList<true>(kMap, szTagName); }
 	template<typename MapType> void SetCommerceList(MapType& kMap, TCHAR const* szTagName) { SetRateTagList<false>(kMap, szTagName); }
 	// </advc.003t>
+	// <!-- custom: AdvCiv's compact info maps store an XML value in a char or short, so a value that does not fit was cut silently: the Palace's gold 200 read back as -56, with nothing in xml.log.
+	// Read each stored value back and report a mismatch with an XML_VALUE_DOES_NOT_FIT row and an error message, rather than widening every map.
+	// iOuterKey names the entry of a two-level list, such as the building of a BuildingCommerceChanges row, -1 elsewhere (Codex's review: the inner index alone did not say which entry). See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	template<class InfoMap, typename V>
+	void checkStoredXmlValue(InfoMap const& kMap, int iKey, V vValue, TCHAR const* szTagName, int iOuterKey = -1)
+	{
+		V const vStored = kMap.get(static_cast<typename InfoMap::EnumType>(iKey));
+		if (vStored != vValue)
+			reportXmlValueDoesNotFit(szTagName, iKey, static_cast<int>(vValue), static_cast<int>(vStored), iOuterKey);
+	}
+	void reportXmlValueDoesNotFit(TCHAR const* szTagName, int iKey, int iValue, int iStored, int iOuterKey = -1);
 
 private:
 	FXml* m_pFXml;
