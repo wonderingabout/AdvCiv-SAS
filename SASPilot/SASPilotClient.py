@@ -168,7 +168,8 @@ def _set_operator(operator=None):
 _set_operator()
 
 
-def _log_request(pid, command, args, reply, error, kind=None):
+# <!-- custom: Added path for log_runner_step to pass on: run_autoplay.py's outcome row for an EXITED client has no process left to find the log by (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _log_request(pid, command, args, reply, error, kind=None, path=None):
 	# <!-- custom: A failed log write never fails the command: the log is for watching and review, the command is the work. (Claude code Opus 5.5) -->
 	# <!-- custom: The gate comes first: with SAS_PILOT_LOG=0 in the environment nothing is opened or formatted. The game never pays for this log, which the client writes. (Claude code Opus 5.5) -->
 	# <!-- custom: Returns whether the line was written, which the explicit operator markers report (Codex's review); other callers ignore it. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
@@ -179,7 +180,8 @@ def _log_request(pid, command, args, reply, error, kind=None):
 	if command == "ping" and _log_context["command"] != "ping" and not bNews:
 		return False
 	try:
-		path = log_path(pid)
+		# <!-- custom: Added path so a caller can pass a log found while the client ran, so a row can still go to it after the client has exited, as run_autoplay.py's outcome row for an EXITED run (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		path = path or log_path(pid)
 		if path is None:
 			return False
 		# <!-- custom: To the millisecond, as agent messages are timestamped: several commands land in one second, as when a city's queue gets two items (the user's request, 2026-11-14). (Claude code Opus 5.5) -->
@@ -460,6 +462,11 @@ def log_game_marker(pid, event, save, state):
 	except Exception as error:
 		args["settingsError"] = str(error)
 	_log_request(pid, "game", args, {"ok": True, "gameTurn": state.get("gameTurn"), "result": None}, None, kind="game")
+
+
+def log_runner_step(pid, command, args, turn=None, path=None):
+	# <!-- custom: Added for run_autoplay.py to log its start and outcome as order rows, so the console shows them; the runner sends no SASPilot command of its own, so its console had nothing to show (the user, 2026-12-01). (Claude code Opus 5.5) -->
+	return _log_request(pid, command, args, {"ok": True, "gameTurn": turn, "result": None}, None, kind="order", path=path)
 
 
 def live_mailboxes():
@@ -945,21 +952,36 @@ def start(args):
 	# <!-- custom: --watch opens the command console laid out beside the new Civ4 at once, rather than a second command after it (the user, 2026-11-14); see SASPilotConsole.py --window. (Claude code Opus 5.5) -->
 	# <!-- custom: On by default since the user asked that SASPilot start with its console (2026-11-14).
 	# --no-watch was removed the same day: Codex started a scouting trial with it, so the user, watching, saw one console for two clients and could not follow that one. Every client now has its console, as the user asked; SAS_PILOT_CONSOLE_ON in SASSessionTunables.py replaced the SAS_PILOT_WATCH=0 environment variable on 2026-11-27 (see ensure_watcher). (Claude code Opus 5.5) -->
-	# <!-- custom: Before the console opens, so its layout sees the window as it stays: a game started at its monitor's size goes borderless (fit_screen_sized). See KI#7. (Claude code Opus 5.5) -->
-	# <!-- custom: desktop_windows for the game picture's size, found under LLM_Helpers/desktop as at the top of this file. (Claude code Opus 5.5) -->
-	import desktop_windows
-	# <!-- custom: A failure here is reported in the reply rather than raised: Civ4 is already running, and raising would lose the PID the caller needs to drive or close it (Codex's review, 2026-11-28). See KI#7. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	try:
-		(_x, _y, picture_width, picture_height) = desktop_windows.client_rect(desktop_windows.find_window(pid))
-		state["borderless"] = fit_screen_sized(pid, picture_width, picture_height)
-	except (OSError, RuntimeError) as error:
-		state["borderless"] = None
-		state["borderlessError"] = str(error)
-	state["watch"] = ensure_watcher(pid, args.watch_slots, args.watch_slot)
+	# <!-- custom: Moved into settle_client_windows on 2026-12-01, shared with run_autoplay.py, whose launched clients had neither the fit nor the console beside them. (Claude code Opus 5.5) -->
+	state.update(settle_client_windows(pid, args.watch_slots, args.watch_slot))
 	# <!-- custom: A second client's console opened full height in band 1 of 1 over the first one's (2026-11-15), so with --multiple and no --watch-slots every running client is laid out again, one band each. (Claude code Opus 5.5) -->
 	if args.multiple and args.watch_slots == 1 and state["watch"]:
 		state["layout"] = layout_clients(wait=15.0)
 	return state
+
+
+# <!-- custom: Added on 2026-12-01 to give every launcher the same window layout: 'start' fitted the game and then opened its console beside it, while run_autoplay.py opened a console before its fresh client had a window, so neither was placed (the user noticed the unusual positions).
+# Waits up to wait seconds for the game's window, as a just-launched client has none yet; then fits it, as below, and opens the console, which lays itself out beside it.
+# Fitting first matters: a game started at its monitor's size goes borderless (fit_screen_sized), and the console's layout must see the window as it stays. See KI#7.
+# A failure is returned in the result rather than raised, as Civ4 is already running and raising would lose the PID a caller needs to drive or close it (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def settle_client_windows(pid, slots=None, slot=None, wait=60.0):
+	import desktop_windows
+	result = {}
+	deadline = time.monotonic() + wait
+	hwnd = desktop_windows.find_window(pid)
+	while hwnd is None and time.monotonic() < deadline and desktop_windows.process_alive(pid):
+		time.sleep(0.5)
+		hwnd = desktop_windows.find_window(pid)
+	try:
+		if hwnd is None:
+			raise RuntimeError("no window for Civ4 %d after %d s" % (pid, wait))
+		(_x, _y, picture_width, picture_height) = desktop_windows.client_rect(hwnd)
+		result["borderless"] = fit_screen_sized(pid, picture_width, picture_height)
+	except (OSError, RuntimeError) as error:
+		result["borderless"] = None
+		result["borderlessError"] = str(error)
+	result["watch"] = ensure_watcher(pid, slots, slot)
+	return result
 
 
 def open_watcher(pid, slots=1, slot=1):

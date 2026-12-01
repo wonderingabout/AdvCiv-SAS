@@ -57,6 +57,7 @@ Everything here was tested in November 2026 on Windows 10 Pro 22H2 (build 19045.
 
 - **Civ4 closed, or one client to reuse:** a run from a save loads it in the one open AdvCiv-SAS client whose SASPilot answers, as SASPilot's `start --save` does; otherwise the runner closes an open AdvCiv-SAS client, and stops for another mod's, unless `--multiple` says other clients are intended.
   - `--relaunch` always launches a fresh client.
+  - The client's SASPilotConsole opens beside it and shows each run's start and outcome; `--no-console` leaves it closed.
   - Check first that the user is not playing; see [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) for why.
 - **Runtime diagnostics on:** `SAS_RUNTIME_STATUS_ON=1` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), the usual development setting. The runner reads the run's Runtime history to know how it ended.
 - **Python 3 with Pillow** for screenshots. Nothing else needs installing.

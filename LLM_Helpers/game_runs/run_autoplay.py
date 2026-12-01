@@ -323,6 +323,35 @@ def wait_for_outcome(pid, launched, args, run_id):
 # <!-- custom: run_autoplay.py closed or refused any open client and launched its own, about a minute of start-up each run, although SASPilot's start --save had loaded a save inside the open client since 2026-11-28.
 # The user asked on 2026-12-01 why an agent had closed its test client just to start the next run ("isn't it wasteful?"), and for the same here: a run from a save now loads it in the one open AdvCiv-SAS client whose SASPilot answers, then starts autoplay there, and --relaunch keeps the old way.
 # A new game, Debug Mode or --multiple still launch, as do clients without SASPilot, such as this script's own --keep-open ones, which run without it. (Claude code Opus 5.5) -->
+# <!-- custom: Added to open the client's SASPilotConsole, as SASPilotClient.py does for its commands: the runner sent none, so no console showed beside the game it autoplayed (the user, 2026-12-01).
+# It shows the run's start and outcome; the client loads each later run's save, so the console stays up across runs. --no-console or SAS_PILOT_CONSOLE_ON=0 leave it closed, and a --no-saspilot comparison run opens none.
+# A console opens only on an existing log, which a freshly launched client, sent no command yet, does not have, so the empty log is created first: the first launch test opened no console.
+# A new console prints only the lines written after it skips the old ones, which it marks with "following" in <log>.watch, so the start row waits for it, up to 10 s: written first, the console showed the outcome alone, and written on its PID alone, it could still be skipped (Codex's review).
+# Returns the log, for the run's end row. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def open_run_console(pid, save, args, run_id):
+	pilot = saspilot_client()
+	log = pilot.log_path(pid)
+	if log is None:
+		return None
+	if not log.exists():
+		log.touch()
+	# <!-- custom: Changed to settle_client_windows, shared with SASPilot's 'start': the first version opened the console before a fresh client had a window, so neither the game nor the console was placed. (Claude code Opus 5.5) -->
+	pilot.settle_client_windows(pid)
+	# <!-- custom: Changed to wait for the console whoever opened it: the first version waited only when ensure_watcher opened one, but a console another caller opened may still be skipping old lines, so the start row could be lost (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	marker = log.with_suffix(".watch")
+	ready = time.monotonic() + 10
+	while time.monotonic() < ready:
+		try:
+			state = json.loads(marker.read_text(encoding="ascii"))
+		except (OSError, ValueError):
+			state = {}
+		if state.get("following") or not (state.get("opening") or state.get("pid")):
+			break
+		time.sleep(0.2)
+	pilot.log_runner_step(pid, "autoplay", {"event": "start", "turns": args.turns, "save": save is not None and save.name or "new game", "run": run_id}, None, log)
+	return log
+
+
 def saspilot_client():
 	if str(REPO_ROOT / "SASPilot") not in sys.path:
 		sys.path.insert(0, str(REPO_ROOT / "SASPilot"))
@@ -412,6 +441,7 @@ def main():
 	parser.add_argument("--multiple", action="store_true", help="allow other Civ4 clients to be running and pass Civ4's 'multiple' argument")
 	parser.add_argument("--relaunch", action="store_true", help="close an open AdvCiv-SAS client and launch a fresh one, rather than loading the save in it")
 	parser.add_argument("--no-saspilot", action="store_true", help="launch without SASPilot, as for before/after comparisons; such a client cannot be reused by a later run")
+	parser.add_argument("--no-console", action="store_true", help="do not open SASPilotConsole beside the client, which shows the run's start and outcome; SAS_PILOT_CONSOLE_ON=0 in SASSessionTunables.py turns it off too")
 	parser.add_argument("--timeout-minutes", type=float, default=240)
 	parser.add_argument("--stall-minutes", type=float, default=15, help="no turn progress for this long while autoplaying counts as STALLED")
 	parser.add_argument("--start-minutes", type=float, default=5, help="autoplay must start within this long after launch")
@@ -526,7 +556,21 @@ def main():
 			pid = desktop_windows.launch_detached(arguments, args.civ4_dir)
 			print("launched pid %d: %s" % (pid, arguments), flush=True)
 
+		bConsole = not args.no_saspilot and not args.no_console
+		log = None
+		if bConsole:
+			# <!-- custom: Made a warning, as the console is only for watching: raised here, a console failure skipped the outcome and the cleanup closed a fresh client (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			try:
+				log = open_run_console(pid, save, args, run_id)
+			except Exception as error:
+				print("warning: SASPilotConsole not opened: %s" % error, flush=True)
 		outcome, state, history = wait_for_outcome(pid, launched, args, run_id)
+		if log is not None:
+			# <!-- custom: Changed to the log found at the start: a client that exited has no process left to find its log by, so the EXITED outcome, the one most worth seeing, was lost (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			try:
+				saspilot_client().log_runner_step(pid, "autoplay", {"event": "end", "outcome": outcome, "run": run_id}, state and state.get("turn"), log)
+			except Exception as error:
+				print("warning: could not write the run's end to the SASPilot log: %s" % error, flush=True)
 		finished = utc_now()
 		screenshot = None
 		if not args.no_screenshot and desktop_windows.process_alive(pid):

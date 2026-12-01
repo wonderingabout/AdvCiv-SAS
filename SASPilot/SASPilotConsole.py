@@ -669,6 +669,12 @@ def main():
 						_learn_operator(json.loads(line))
 					except ValueError:
 						pass
+		# <!-- custom: Added "following" to <log>.watch for run_autoplay.py to wait on: the PID written above comes before the console skips old lines, so a start row written in between was skipped (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if args.arrange_self and args.pid:
+			try:
+				path.with_suffix(".watch").write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots, "following": True}), encoding="ascii")
+			except OSError as error:
+				print("could not write %s: %s" % (path.with_suffix(".watch"), error), file=sys.stderr)
 		pending = ""
 		last_date = None
 		idle_polls = 0

@@ -2365,6 +2365,11 @@ These helpers let an agent run Civ4 itself: load a save or start a new game, aut
   - The `[SASAutoplay]` request in that INI acts on a fresh launch only; a reused client gets the request through SASPilot's `autoplay` command.
   - A client already autoplaying, or one that refuses the load, such as on an open diplomacy screen, stops the run and is left as it was; only one that dies while loading in place (KI#1084) is replaced by a fresh launch.
   - The report's `gameRecord` and `newSaves` name only files that did not exist when the run began, as a reused client writes a new SGR log for each load under the same process ID.
+- The client's [SASPilotConsole](/SASPilot/README.md) opens beside it and shows the run's start (save, turns, run ID) and outcome, which the runner writes to the client's SASPilot command log; a reused client keeps its console from one run to the next.
+  - Why: the runner sent no SASPilot command of its own, so no console showed beside the game it autoplayed, and the user, watching, asked for one (2026-12-01).
+  - `--no-console` leaves it closed, as does `SAS_PILOT_CONSOLE_ON = 0` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py); a `--no-saspilot` run opens none.
+  - The game window and its console are laid out by `SASPilotClient.settle_client_windows`, which SASPilot's `start` uses too: it waits for the game's window, fits it (borderless at its monitor's size, KI#7), then opens the console beside it. The first version opened the console before a fresh client had a window, so neither was placed as usual.
+  - A new console prints only lines written after it starts, so the runner waits up to 10 s for it before writing the start row: the first version wrote it first, and the console showed the outcome alone.
 - The request reaches the game through an `[SASAutoplay]` section in a per-run `ini=` file, read by [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py).
 - Needs `SAS_RUNTIME_STATUS_ON=1`: completion comes from the process's own `SASRuntimeHistory_<processStartUtc>_<pid>.jsonl`.
 - Outcomes: `COMPLETED`, `REQUEST_FAILED`, `ENDED_EARLY`, `NOT_STARTED`, `STALLED`, `FAILURE_DIALOG`, `EXITED`, `TIMED_OUT`. The exit code is 0 only for `COMPLETED`.

@@ -125,7 +125,7 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 ### Revision 223 - SAS practical 7033 (SASPilot branch)
 
 - **Date:** 2026-12-01
-- **Git commit:** pending
+- **Git commit:** `9348fe59697315c6b3f9ba36c96308be7d878e50`
 - **Functional:** Yes
 - **Change:** the last packed changes became item rows, and three new rows record what the AI and the game did that the record could not tell apart: which unit finished which build, which unit role the AI asked for and queued, and each change of a team's project count with its cause.
   - `GAME_RECORD_SESSION_SETTINGS` and `GAME_RECORD_INTERFACE_STATE` with `event=CHANGE` write `values=-` and one `GAME_RECORD_SESSION_SETTING_CHANGE` or `GAME_RECORD_INTERFACE_STATE_CHANGE` row per key, `key= before= after=`; the CHANGE row's `values=KEY=old>new;...` was removed.
