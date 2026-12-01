@@ -839,7 +839,8 @@ bool CyTeam::isProjectAndArtMaxedOut(int /*ProjectTypes*/ eIndex)
 void CyTeam::changeProjectCount(int /*ProjectTypes*/ eIndex, int iChange)
 {
 	if (m_pTeam)
-		m_pTeam->changeProjectCount((ProjectTypes)eIndex, iChange);
+		// <!-- custom: Passes PYTHON since SGR223, so the PROJECT_COUNT_CHANGED row tells a script's change, such as a scenario's, from the game's rules. (Claude code Opus 5.5) -->
+		m_pTeam->changeProjectCount((ProjectTypes)eIndex, iChange, true, NULL, PROJECT_COUNT_PYTHON);
 }
 
 int CyTeam::getProjectMaking(int /*ProjectTypes*/ eIndex)

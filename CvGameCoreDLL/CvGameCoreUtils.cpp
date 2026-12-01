@@ -2239,6 +2239,18 @@ char const* getSASWarDeclarationCause(WarDeclarationCause eCause)
 	}
 }
 
+// <!-- custom: Added for the PROJECT_COUNT_CHANGED row's cause= field; generated from SAS_PROJECT_COUNT_CAUSE_ROWS, so a new cause gets its label without a second list to update. (Claude code Opus 5.5) -->
+char const* getSASProjectCountCause(ProjectCountCause eCause)
+{
+	switch (eCause)
+	{
+#define SAS_DIAGNOSTIC_LABEL(NAME, LABEL) case NAME: return #LABEL;
+	SAS_PROJECT_COUNT_CAUSE_ROWS(SAS_DIAGNOSTIC_LABEL)
+#undef SAS_DIAGNOSTIC_LABEL
+	default: return "UNKNOWN";
+	}
+}
+
 // <!-- custom: Generate the previous cause-to-text mapping from SAS_TECH_ACQUISITION_CAUSE_ROWS; legitimate UNKNOWN causes and invalid-value fallback still emit UNKNOWN. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 char const* getSASTechAcquisitionCause(TechAcquisitionCause eCause)
 {

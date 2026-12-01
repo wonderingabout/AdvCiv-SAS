@@ -2772,13 +2772,26 @@ static char const* getSASGameRecordGraphicsQualityName(int iLevel)
 
 // <!-- custom: Session-setting values are already percent-encoded in Python; keep the native bridge deliberately dumb and stable so a configuration string cannot alter row tokenization.
 // Snapshot/change rows carry turn + elapsed-turn context because settings may change between normal game checkpoints. (ChatGPT-5.6-Sol) -->
+// <!-- custom: Now writes the SNAPSHOT rows and the CHANGE parent only, the changes moving to logSASGameRecordSessionSettingChanges' item rows in SGR223; schema=2 since, so a schema-1 reader does not look for them in values= (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 void logSASGameRecordSessionSettings(char const* szEvent, char const* szReason, char const* szSource, char const* szGroup, int iCount, char const* szValues)
 {
 	CvGame const& kGame = GC.getGame();
-	logSASGameRecord("GAME_RECORD_SESSION_SETTINGS schema=1 turn=%d elapsed=%d event=%s reason=%s source=%s group=%s count=%d values=%s",
-		kGame.getGameTurn(), kGame.getElapsedGameTurns(), (szEvent == NULL ? "-" : szEvent), (szReason == NULL ? "-" : szReason),
-		(szSource == NULL ? "-" : szSource), (szGroup == NULL ? "-" : szGroup), std::max(0, iCount),
-		getSASDiagnosticOrDash(szValues));
+	logSASGameRecord("GAME_RECORD_SESSION_SETTINGS schema=2 turn=%d elapsed=%d event=%s reason=%s source=%s group=%s count=%d values=%s",
+		kGame.getGameTurn(), kGame.getElapsedGameTurns(), getSASDiagnosticOrDash(szEvent), getSASDiagnosticOrDash(szReason),
+		getSASDiagnosticOrDash(szSource), getSASDiagnosticOrDash(szGroup), std::max(0, iCount), getSASDiagnosticOrDash(szValues));
+}
+
+// <!-- custom: Added in SGR223 to write a CHANGE row's changes as one row each, from fields the callers pass as they are.
+// The first draft still took KEY=old>new;... text and split it here in a loop; the user asked why parse what the caller could pass directly, so the text and the loop went. (Claude code Opus 5.5) -->
+void logSASGameRecordSessionSettingChanges(char const* szReason, char const* szSource, char const* szGroup, std::vector<SASGameRecordSettingChange> const& aChanges)
+{
+	if (aChanges.empty())
+		return;
+	SASGameRecordItemRows kChangeRows;
+	for (size_t iI = 0; iI < aChanges.size(); iI++)
+		kChangeRows.addSASItemRow("GAME_RECORD_SESSION_SETTING_CHANGE key=%s before=%s after=%s", aChanges[iI].szKey.c_str(), aChanges[iI].szBefore.c_str(), aChanges[iI].szAfter.c_str());
+	logSASGameRecordSessionSettings("CHANGE", szReason, szSource, szGroup, (int)aChanges.size(), NULL);
+	kChangeRows.flush();
 }
 
 // <!-- custom: GlobeLayerTypes is already defined by native CvEnums.h; this single formatter maps it to short log labels, including NONE/UNKNOWN.
@@ -2810,35 +2823,54 @@ void logSASGameRecordRuntimeViewStateSnapshot(char const* szReason)
 		return;
 	CvDLLEngineIFaceBase& kEngine = *gDLL->getEngineIFace();
 	CvDLLInterfaceIFaceBase& kUI = gDLL->UI();
+	// <!-- custom: Keys taken from getSASGameRecordRuntimeViewKeyName since SGR223, as the change rows' are, so the two cannot drift; same spelling and order as before. (Claude code Opus 5.5) -->
 	CvString const szValues = CvString::format(
-		"bareMap=%d;globeLayer=%s;globeView=%d;grid=%d;scores=%d;yields=%d",
-		kUI.isBareMapMode(), getSASGameRecordGlobeLayerName(kGame.getCurrentLayer()),
-		kEngine.isGlobeviewUp(), kEngine.GetGridMode(), kUI.isScoresVisible(), kUI.isShowYields());
+		"%s=%d;%s=%s;%s=%d;%s=%d;%s=%d;%s=%d",
+		getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_BARE_MAP), kUI.isBareMapMode(), getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_GLOBE_LAYER), getSASGameRecordGlobeLayerName(kGame.getCurrentLayer()),
+		getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_GLOBE_VIEW), kEngine.isGlobeviewUp(), getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_GRID), kEngine.GetGridMode(),
+		getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_SCORES), kUI.isScoresVisible(), getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_YIELDS), kUI.isShowYields());
 	logSASGameRecordSessionSettings("SNAPSHOT", szReason, "NATIVE_RUNTIME_STATE", "CIV4_RUNTIME_VIEW_STATE", 6, szValues.GetCString());
 }
 
-void logSASGameRecordRuntimeViewBoolChange(char const* szReason, char const* szKey, bool bOldValue, bool bNewValue)
+// <!-- custom: Added in SGR223 with SASGameRecordRuntimeViewKey; see its declaration. (Claude code Opus 5.5) -->
+char const* getSASGameRecordRuntimeViewKeyName(SASGameRecordRuntimeViewKey eKey)
 {
-	if (!GC.getGame().isFinalInitialized() || bOldValue == bNewValue || szKey == NULL || szKey[0] == '\0')
+	switch (eKey)
+	{
+	case SGR_RUNTIME_VIEW_BARE_MAP: return "bareMap";
+	case SGR_RUNTIME_VIEW_GLOBE_LAYER: return "globeLayer";
+	case SGR_RUNTIME_VIEW_GLOBE_VIEW: return "globeView";
+	case SGR_RUNTIME_VIEW_GRID: return "grid";
+	case SGR_RUNTIME_VIEW_SCORES: return "scores";
+	case SGR_RUNTIME_VIEW_YIELDS: return "yields";
+	}
+	FAssertMsg(false, "unknown SASGameRecordRuntimeViewKey");
+	return "UNKNOWN";
+}
+
+// <!-- custom: Takes SASGameRecordRuntimeViewKey instead of a key string since SGR223, which made the empty-key check unneeded. (Claude code Opus 5.5) -->
+void logSASGameRecordRuntimeViewBoolChange(char const* szReason, SASGameRecordRuntimeViewKey eKey, bool bOldValue, bool bNewValue)
+{
+	if (!GC.getGame().isFinalInitialized() || bOldValue == bNewValue)
 		return;
-	CvString const szValues = CvString::format("%s=%d>%d", szKey, bOldValue, bNewValue);
-	logSASGameRecordSessionSettings("CHANGE", szReason, "NATIVE_RUNTIME_STATE", "CIV4_RUNTIME_VIEW_STATE", 1, szValues.GetCString());
+	std::vector<SASGameRecordSettingChange> aChanges(1, SASGameRecordSettingChange(getSASGameRecordRuntimeViewKeyName(eKey), bOldValue, bNewValue));
+	logSASGameRecordSessionSettingChanges(szReason, "NATIVE_RUNTIME_STATE", "CIV4_RUNTIME_VIEW_STATE", aChanges);
 }
 
 void logSASGameRecordRuntimeViewLayerChange(char const* szReason, GlobeLayerTypes eOldLayer, GlobeLayerTypes eNewLayer)
 {
 	if (!GC.getGame().isFinalInitialized() || eOldLayer == eNewLayer)
 		return;
-	CvString const szValues = CvString::format("globeLayer=%s>%s", getSASGameRecordGlobeLayerName(eOldLayer), getSASGameRecordGlobeLayerName(eNewLayer));
-	logSASGameRecordSessionSettings("CHANGE", szReason, "NATIVE_RUNTIME_STATE", "CIV4_RUNTIME_VIEW_STATE", 1, szValues.GetCString());
+	std::vector<SASGameRecordSettingChange> aChanges(1, SASGameRecordSettingChange(getSASGameRecordRuntimeViewKeyName(SGR_RUNTIME_VIEW_GLOBE_LAYER), getSASGameRecordGlobeLayerName(eOldLayer), getSASGameRecordGlobeLayerName(eNewLayer)));
+	logSASGameRecordSessionSettingChanges(szReason, "NATIVE_RUNTIME_STATE", "CIV4_RUNTIME_VIEW_STATE", aChanges);
 }
 
 void logSASGameRecordPlayerOptionChange(PlayerTypes ePlayer, PlayerOptionTypes eOption, bool bOldValue, bool bNewValue)
 {
 	if (!GC.getGame().isFinalInitialized() || bOldValue == bNewValue || ePlayer != GC.getGame().getActivePlayer() || !checkEnumBounds(eOption))
 		return;
-	CvString const szValues = CvString::format("%s=%d>%d", GC.getPlayerOptionInfo(eOption).getType(), bOldValue, bNewValue);
-	logSASGameRecordSessionSettings("CHANGE", "PLAYER_OPTION_APPLIED", "ACTIVE_PLAYER_EFFECTIVE", "CIV4_PLAYER_OPTIONS_EFFECTIVE", 1, szValues.GetCString());
+	std::vector<SASGameRecordSettingChange> aChanges(1, SASGameRecordSettingChange(GC.getPlayerOptionInfo(eOption).getType(), bOldValue, bNewValue));
+	logSASGameRecordSessionSettingChanges("PLAYER_OPTION_APPLIED", "ACTIVE_PLAYER_EFFECTIVE", "CIV4_PLAYER_OPTIONS_EFFECTIVE", aChanges);
 }
 
 // <!-- custom: Reuse Civ4's existing ControlTypes instead of inventing recorder control IDs.
@@ -2990,6 +3022,18 @@ void logSASGameRecordInterfaceState(char const* szComponent, char const* szEvent
 		getSASDiagnosticOrDash(szValues));
 }
 
+// <!-- custom: Added in SGR223, as logSASGameRecordSessionSettingChanges, so a scoreboard or camera change gets a row per field instead of a packed values=KEY=old>new; snapshots and responses keep their KEY=value lists. (Claude code Opus 5.5) -->
+void logSASGameRecordInterfaceStateChanges(char const* szComponent, char const* szReason, std::vector<SASGameRecordSettingChange> const& aChanges)
+{
+	if (aChanges.empty())
+		return;
+	SASGameRecordItemRows kChangeRows;
+	for (size_t iI = 0; iI < aChanges.size(); iI++)
+		kChangeRows.addSASItemRow("GAME_RECORD_INTERFACE_STATE_CHANGE key=%s before=%s after=%s", aChanges[iI].szKey.c_str(), aChanges[iI].szBefore.c_str(), aChanges[iI].szAfter.c_str());
+	logSASGameRecordInterfaceState(szComponent, "CHANGE", szReason, (int)aChanges.size(), NULL);
+	kChangeRows.flush();
+}
+
 // <!-- custom: Alt+S captions/landmarks are EXE-managed, save-backed UI annotations rather than units/cities; Python reconstructs the logical visible+hidden set only at low-frequency observation boundaries.
 // Keep free-form caption text withheld by default and quote/escape the UTF-8 diagnostic bytes when the dedicated opt-in is enabled. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordMapAnnotationSummary(char const* szEvent, char const* szReason, int iTotal, int iVisible, int iHidden, int iAdded, int iEdited, int iRemoved, bool bContentWithheld)
@@ -3099,8 +3143,8 @@ void logSASGameRecordCameraBoolChange(ControlTypes eControl, bool bOldValue, boo
 	SASGameRecordControlLabels kLabels;
 	if (!getSASGameRecordControlLabels(eControl, kLabels) || kLabels.szCameraKey[0] == '\0')
 		return;
-	CvString const szValues = CvString::format("%s=%d>%d", kLabels.szCameraKey, bOldValue, bNewValue);
-	logSASGameRecordInterfaceState("CAMERA", "CHANGE", kLabels.szSource, 1, szValues.GetCString());
+	std::vector<SASGameRecordSettingChange> aChanges(1, SASGameRecordSettingChange(kLabels.szCameraKey, bOldValue, bNewValue));
+	logSASGameRecordInterfaceStateChanges("CAMERA", kLabels.szSource, aChanges);
 }
 
 // <!-- custom: setCommercePercent can rebalance other flexible commerce types after changing the requested one.
@@ -3110,7 +3154,8 @@ void logSASGameRecordCommercePercentChange(CvPlayer const& kPlayer, CommerceType
 	CvGame const& kGame = GC.getGame();
 	if (!kGame.isFinalInitialized() || aiOldPercent == NULL || kPlayer.getID() != kGame.getActivePlayer() || !kPlayer.isHuman() || !checkEnumBounds(eRequestedCommerce))
 		return;
-	CvString szChanges;
+	// <!-- custom: Replaced the packed changes=COMMERCE:old>new,... field with a GAME_RECORD_COMMERCE_PERCENT_CHANGE row per commerce in SGR223, so readers need no parser; held until the parent row is written (see SASGameRecordItemRows). (Claude code Opus 5.5) -->
+	SASGameRecordItemRows kChangeRows;
 	int iChanged = 0;
 	FOR_EACH_ENUM2(Commerce, eCommerce)
 	{
@@ -3118,16 +3163,15 @@ void logSASGameRecordCommercePercentChange(CvPlayer const& kPlayer, CommerceType
 		int const iNew = kPlayer.getCommercePercent(eCommerce);
 		if (iOld == iNew)
 			continue;
-		if (!szChanges.empty())
-			szChanges += ",";
-		szChanges += CvString::format("%s:%d>%d", GC.getInfo(eCommerce).getType(), iOld, iNew);
+		kChangeRows.addSASItemRow("GAME_RECORD_COMMERCE_PERCENT_CHANGE commerce=%s before=%d after=%d", GC.getInfo(eCommerce).getType(), iOld, iNew);
 		iChanged++;
 	}
 	if (iChanged <= 0)
 		return;
-	logSASGameRecord("GAME_RECORD_COMMERCE_PERCENT_CHANGED turn=%d elapsed=%d player=%d sessionWallMilliseconds=%u requestedCommerce=%s forced=%d changed=%d changes=%s",
+	logSASGameRecord("GAME_RECORD_COMMERCE_PERCENT_CHANGED turn=%d elapsed=%d player=%d sessionWallMilliseconds=%u requestedCommerce=%s forced=%d changed=%d",
 		kGame.getGameTurn(), kGame.getElapsedGameTurns(), kPlayer.getID(), getSASGameRecordSessionWallMilliseconds(),
-		GC.getInfo(eRequestedCommerce).getType(), bForced, iChanged, szChanges.GetCString());
+		GC.getInfo(eRequestedCommerce).getType(), bForced, iChanged);
+	kChangeRows.flush();
 }
 
 // <!-- custom: Civ4 documents command arguments such as ini=AdvCivDebug.ini and also accepts quoted paths. Parse only top-level whitespace/quotes and only the ini= token; this is intentionally not a general Windows command-line parser because the returned path is used internally for configured-file discovery and is never logged. (ChatGPT-5.6-Sol) -->
@@ -9094,7 +9138,7 @@ void logSASGameRecordRunStatus(char const* szReason)
 	// Victory already has its own action row; this row also works for ordinary stopped autoplays where no victory event fires.
 	// The assertion-enabled run also caught the initialization-only ever-alive recount here; read the maintained getter instead (`Should use getCivPlayersEverAlive instead`). (GPT-5.5 + GPT-6.1-Sol + ChatGPT-5.6-Sol) -->
 	logSASGameRecord("GAME_RECORD_RUN_STATUS turn=%d reason=%s elapsed=%d year=%d winnerTeam=%d victory=%s playersAlive=%d teamsAlive=%d playersEverAlive=%d humans=%d eliminatedPlayers=%s topScorePlayer=%d topScore=%d topPowerPlayer=%d topPower=%d totalCities=%d totalPopulation=%d",
-		kGame.getGameTurn(), szReason == NULL ? "-" : szReason, kGame.getElapsedGameTurns(), kGame.getGameTurnYear(), kGame.getWinner(),
+		kGame.getGameTurn(), getSASDiagnosticOrDash(szReason), kGame.getElapsedGameTurns(), kGame.getGameTurnYear(), kGame.getWinner(),
 		getSASInfoTypeOrNone(kGame.getVictory()), kGame.countCivPlayersAlive(),
 		kGame.countCivTeamsAlive(), kGame.getCivPlayersEverAlive(), kGame.getNumHumanPlayers(),
 		getSASGameRecordEliminatedPlayers().GetCString(), eTopScorePlayer,
@@ -15274,7 +15318,7 @@ void logSASGameRecordAIExecutiveProduction(CvCity const* pCity, UnitTypes eUnit,
 	logSASGameRecord("GAME_RECORD_AI_CORPORATION_DECISION turn=%d player=%d team=%d kind=EXECUTIVE_PRODUCTION cityId=%d city=%S x=%d y=%d corporation=%s unit=%s stage=%s executiveValue=%d threshold=%d valueMargin=%d productionNeeded=%d teamHasHQ=%d cityHasCorporation=%d ownerCorporationCities=%d",
 		GC.getGame().getGameTurn(), pCity->getOwner(), pCity->getTeam(), pCity->getID(), getSASGameRecordQuotedCityName(pCity).GetCString(),
 		pCity->getX(), pCity->getY(), getSASInfoTypeOrNone(eCorporation), getSASInfoTypeOrNone(eUnit),
-		szStage == NULL ? "-" : szStage, iExecutiveValue, iThreshold, iExecutiveValue - iThreshold, iProductionNeeded,
+		getSASDiagnosticOrDash(szStage), iExecutiveValue, iThreshold, iExecutiveValue - iThreshold, iProductionNeeded,
 		GET_TEAM(kPlayer.getTeam()).hasHeadquarters(eCorporation) ? 1 : 0, pCity->isHasCorporation(eCorporation) ? 1 : 0,
 		kPlayer.getHasCorporationCount(eCorporation));
 }
@@ -15296,7 +15340,7 @@ void logSASGameRecordAICorporationTarget(CvUnit const* pUnit, CorporationTypes e
 		pTargetCity->getID(), getSASGameRecordQuotedCityName(pTargetCity).GetCString(), pTargetCity->getX(), pTargetCity->getY(),
 		iHqBaseValue, iLocalCorporationValue, iCompetingCorporationAdjustment, iPopulationBonus, iPreferredPlayerMultiplier, iPathTurns,
 		iTargetScore, iGold, iSpreadCost, iGold >= iSpreadCost ? 1 : 0, pUnit->at(pTargetCity->getPlot()) ? 1 : 0,
-		szAction == NULL ? "-" : szAction);
+		getSASDiagnosticOrDash(szAction));
 }
 
 // <!-- custom: Preserve the compact selected Missionary destination boundary without duplicating AI_spreadReligion's city/player scoring internals.
@@ -15315,7 +15359,7 @@ void logSASGameRecordAIReligionSpreadTarget(CvUnit const* pUnit, ReligionTypes e
 		getSASInfoTypeOrNone(eReligion), GET_TEAM(pUnit->getTeam()).hasHolyCity(eReligion) ? 1 : 0, szTargetScope,
 		pTargetCity->getOwner(), pTargetCity->getTeam(), pTargetCity->getID(), getSASGameRecordQuotedCityName(pTargetCity).GetCString(),
 		pTargetCity->getX(), pTargetCity->getY(), iPlayerMultiplierPercent, iPathTurns, iTargetScore,
-		pUnit->at(pTargetCity->getPlot()) ? 1 : 0, szAction == NULL ? "-" : szAction);
+		pUnit->at(pTargetCity->getPlot()) ? 1 : 0, getSASDiagnosticOrDash(szAction));
 }
 
 
@@ -15328,7 +15372,7 @@ void logSASGameRecordAICorporationTransit(CvUnit const* pExecutive, CvUnit const
 	CvPlot const* pFromPlot = pExecutive->plot();
 	CvPlayerAI const& kPlayer = GET_PLAYER(pExecutive->getOwner()).AI();
 	logSASGameRecord("GAME_RECORD_AI_CORPORATION_DECISION turn=%d player=%d team=%d kind=TRANSIT_TARGET route=%s executiveId=%d executive=%s unitAI=%s transportId=%d transport=%s corporation=%s eligibleCorporations=%d teamHasHQ=%d fromX=%d fromY=%d moveX=%d moveY=%d targetPlayer=%d targetTeam=%d cityId=%d city=%S x=%d y=%d pathTurns=%d targetScore=%d",
-		GC.getGame().getGameTurn(), pExecutive->getOwner(), pExecutive->getTeam(), szRoute == NULL ? "-" : szRoute, pExecutive->getID(),
+		GC.getGame().getGameTurn(), pExecutive->getOwner(), pExecutive->getTeam(), getSASDiagnosticOrDash(szRoute), pExecutive->getID(),
 		getSASInfoTypeOrNone(pExecutive->getUnitType()), getSASInfoTypeOrNone(pExecutive->AI_getUnitAIType()),
 		pTransport == NULL ? -1 : pTransport->getID(), pTransport == NULL ? "-" : getSASInfoTypeOrNone(pTransport->getUnitType()),
 		getSASInfoTypeOrNone(eCorporation), iEligibleCorporations,
@@ -15642,7 +15686,7 @@ static void queueSASGameRecordCivicChanges(std::vector<std::pair<CivicTypes, Civ
 		CivicTypes const eOldCivic = aeChanges[i].first;
 		CivicTypes const eNewCivic = aeChanges[i].second;
 		CivicTypes const eOptionCivic = (eNewCivic != NO_CIVIC ? eNewCivic : eOldCivic);
-		kRows.addSASItemRow("GAME_RECORD_AI_CIVIC_CHANGE civicOption=%s fromCivic=%s toCivic=%s", eOptionCivic == NO_CIVIC ? "-" : GC.getInfo(GC.getInfo(eOptionCivic).getCivicOptionType()).getType(), getSASInfoTypeOrNone(eOldCivic), getSASInfoTypeOrNone(eNewCivic));
+		kRows.addSASItemRow("GAME_RECORD_AI_CIVIC_CHANGE civicOption=%s fromCivic=%s toCivic=%s", getSASInfoTypeOrNone(eOptionCivic == NO_CIVIC ? NO_CIVICOPTION : GC.getInfo(eOptionCivic).getCivicOptionType()), getSASInfoTypeOrNone(eOldCivic), getSASInfoTypeOrNone(eNewCivic));
 	}
 }
 
@@ -17404,8 +17448,8 @@ void logSASGameRecordWorldBuilderEdit(char const* szCategory, char const* szActi
 	TeamTypes const eActorTeam = (eActor >= 0 && eActor < MAX_PLAYERS ? GET_PLAYER(eActor).getTeam() : NO_TEAM);
 	logSASGameRecord("GAME_RECORD_WORLD_BUILDER_EDIT turn=%d elapsed=%d actorPlayer=%d actorTeam=%d sessionWallMilliseconds=%u category=%s action=%s x=%d y=%d targetPlayer=%d targetTeam=%d objectId=%d targetKind=%s target=%s oldValueValid=%d oldValue=%d newValueValid=%d newValue=%d content=%s",
 		kGame.getGameTurn(), kGame.getElapsedGameTurns(), eActor, eActorTeam, getSASGameRecordSessionWallMilliseconds(),
-		szCategory == NULL ? "-" : szCategory, szAction == NULL ? "-" : szAction, iX, iY, eTargetPlayer, eTargetTeam, iObjectId,
-		szTargetKind == NULL ? "-" : szTargetKind, getSASDiagnosticQuoted(bContentWithheld || szTarget == NULL ? "-" : szTarget).GetCString(), bOldValueValid ? 1 : 0, iOldValue, bNewValueValid ? 1 : 0, iNewValue, bContentWithheld ? "WITHHELD" : "RECORDED");
+		getSASDiagnosticOrDash(szCategory), getSASDiagnosticOrDash(szAction), iX, iY, eTargetPlayer, eTargetTeam, iObjectId,
+		getSASDiagnosticOrDash(szTargetKind), getSASDiagnosticQuoted(bContentWithheld || szTarget == NULL ? "-" : szTarget).GetCString(), bOldValueValid ? 1 : 0, iOldValue, bNewValueValid ? 1 : 0, iNewValue, bContentWithheld ? "WITHHELD" : "RECORDED");
 }
 
 static CvString getSASGameRecordVoteEffects(VoteTypes eVote)
@@ -18345,6 +18389,33 @@ void logSASGameRecordProjectBuilt(CvCity const* pCity, ProjectTypes eProject, in
 	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=PROJECT_BUILT player=%d cityId=%d city=%S project=%s productionNeeded=%d rawModifiedOverflow=%d unmodifiedOverflow=%d keptOverflow=%d lostProduction=%d unusedOverflowCapacity=%d overflowGold=%d",
 		GC.getGame().getGameTurn(), ePlayer, pCity->getID(), getSASGameRecordQuotedCityName(pCity).GetCString(), getSASInfoTypeOrNone(eProject), iProductionNeeded,
 		iRawModifiedOverflow, iUnmodifiedOverflow, iKeptOverflow, iLostProduction, iUnusedOverflowCapacity, iOverflowGold);
+}
+
+// <!-- custom: Added in SGR223: the record showed the unit a city queued but not the role the AI wanted, so a substitution, such as a city attacker asked for and a counter unit queued, was invisible. (Claude code Opus 5.5) -->
+void logSASGameRecordAIUnitOrder(CvCity const& kCity, UnitTypes eRequestedUnit, UnitAITypes eRequestedUnitAI, UnitTypes eUnit, UnitAITypes eUnitAI)
+{
+	logSASGameRecord("GAME_RECORD_AI_UNIT_ORDER turn=%d player=%d cityId=%d human=%d requestedUnit=%s requestedUnitAI=%s unit=%s unitAI=%s unitChanged=%d unitAIChanged=%d",
+		GC.getGame().getGameTurn(), kCity.getOwner(), kCity.getID(), GET_PLAYER(kCity.getOwner()).isHuman(), getSASInfoTypeOrNone(eRequestedUnit), getSASInfoTypeOrNone(eRequestedUnitAI),
+		getSASInfoTypeOrNone(eUnit), getSASInfoTypeOrNone(eUnitAI), eUnit != eRequestedUnit, eUnitAI != eRequestedUnitAI);
+}
+
+// <!-- custom: Added in SGR223: WORKER_BUILDS_COMPLETED counts each player's finished builds per turn, but no row said which unit finished which, so an AI_WORKER_TASK could not be followed to its outcome; the unit and group IDs here join the two. (Claude code Opus 5.5) -->
+void logSASGameRecordWorkerBuildFinished(CvUnit const& kUnit, BuildTypes eBuild)
+{
+	CvSelectionGroup const* pGroup = kUnit.getGroup();
+	logSASGameRecord("GAME_RECORD_WORKER_BUILD_FINISHED turn=%d player=%d unitId=%d unit=%s unitAI=%s groupId=%d human=%d automated=%d build=%s x=%d y=%d",
+		GC.getGame().getGameTurn(), kUnit.getOwner(), kUnit.getID(), getSASInfoTypeOrNone(kUnit.getUnitType()), getSASInfoTypeOrNone(kUnit.AI_getUnitAIType()),
+		(pGroup == NULL ? -1 : pGroup->getID()), GET_PLAYER(kUnit.getOwner()).isHuman(), kUnit.isAutomated(), getSASInfoTypeOrNone(eBuild), kUnit.getX(), kUnit.getY());
+}
+
+// <!-- custom: Added in SGR223 to log every change of a team's project count with its cause: PRODUCTION with the city, or an espionage mission destroying a copy, a team merge, a victory reset, the debug cheat or Python, which the record had no row for.
+// after= is the team's copy count once the change applied, so a production row gives the copy it completed, as the Wonders tab's (2/5).
+// A first version wrote it on PROJECT_BUILT as the count plus one, but PROJECT_BUILT comes before the Python projectBuilt event, which can change the count (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordProjectCountChanged(TeamTypes eTeam, ProjectTypes eProject, int iBefore, int iAfter, ProjectCountCause eCause, CvCity const* pCity)
+{
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=PROJECT_COUNT_CHANGED team=%d project=%s before=%d after=%d cause=%s player=%d cityId=%d",
+		GC.getGame().getGameTurn(), eTeam, getSASInfoTypeOrNone(eProject), iBefore, iAfter, getSASProjectCountCause(eCause),
+		(pCity == NULL ? -1 : pCity->getOwner()), (pCity == NULL ? -1 : pCity->getID()));
 }
 
 void logSASGameRecordProductionOverflow(CvCity const* pCity, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedCapacity, int iGold)

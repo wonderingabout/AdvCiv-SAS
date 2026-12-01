@@ -317,11 +317,12 @@ def logScoreboardChange(szReason, before, iScrollOffset, iBgStyle, bAlwaysExpand
 	if before == after:
 		return
 	names = ("scrollOffset", "bgStyle", "alwaysExpand", "autocenter")
+	# <!-- custom: Switched to logSASGameRecordInterfaceStateChanges in SGR223: the changes were joined into one KEY=old>new;... value that every log reader had to split, and now get a row each. (Claude code Opus 5.5) -->
 	changes = []
 	for i in range(len(names)):
 		if before[i] != after[i]:
-			changes.append("%s=%d>%d" % (names[i], before[i], after[i]))
-	game.logSASGameRecordInterfaceState(SCREEN_SCOREBOARD, "CHANGE", szReason, len(changes), ";".join(changes))
+			changes.extend([names[i], str(before[i]), str(after[i])])
+	game.logSASGameRecordInterfaceStateChanges(SCREEN_SCOREBOARD, szReason, changes)
 
 
 def logBooleanInterfaceChange(szComponent, szReason, szKey, bOldValue, bNewValue):
@@ -332,8 +333,8 @@ def logBooleanInterfaceChange(szComponent, szReason, szKey, bOldValue, bNewValue
 	bNew = bool(bNewValue)
 	if bOld == bNew:
 		return
-	szValues = "%s=%d>%d" % (szKey, int(bOld), int(bNew))
-	game.logSASGameRecordInterfaceState(szComponent, "CHANGE", szReason, 1, szValues)
+	# <!-- custom: Switched to logSASGameRecordInterfaceStateChanges, as logScoreboardChange above in SGR223, so this change gets its own key, before and after fields instead of a packed KEY=old>new value. (Claude code Opus 5.5) -->
+	game.logSASGameRecordInterfaceStateChanges(szComponent, szReason, [szKey, str(int(bOld)), str(int(bNew))])
 
 
 # <!-- custom: Diplomacy conversations use a separate Python response callback rather than native ButtonPopup focus.

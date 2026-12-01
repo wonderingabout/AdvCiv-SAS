@@ -350,7 +350,8 @@ public:
 	DllExport bool isProjectAndArtMaxedOut(ProjectTypes eProject) const;
 	// <!-- custom: Allow Permanent-Alliance inheritance to apply project mechanics without announcing an already-completed project as new. See KI#422. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 	// <!-- custom: Added pCity, the completing city, so the replay message carries its plot as a wonder's does; NULL where no city completed it, such as WorldBuilder. See KI#1017.3. (Claude code Opus 5.5) -->
-	void changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion = true, CvCity const* pCity = NULL);			// Exposed to Python
+	// <!-- custom: Added eSASCause in SGR223 so the new PROJECT_COUNT_CHANGED row can say why a count changed: the record had only production's PROJECT_BUILT, so a copy lost to a spy or inherited in a merge left no trace. (Claude code Opus 5.5) -->
+	void changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion = true, CvCity const* pCity = NULL, ProjectCountCause eSASCause = PROJECT_COUNT_UNKNOWN);			// Exposed to Python
 	DllExport void finalizeProjectArtTypes();
 	int getProjectMaking(ProjectTypes eProject) const { return m_aiProjectMaking.get(eProject); } // Exposed to Python
 	void changeProjectMaking(ProjectTypes eProject, int iChange);

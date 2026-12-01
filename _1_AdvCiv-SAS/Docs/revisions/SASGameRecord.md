@@ -77,6 +77,10 @@ After this, each qualifying SASGameRecord commit increments `SAS_SGR_REVISION` i
   - Every new/load log session and every tenth observation returns to a full row.
   - `GAME_RECORD_CITY_TRADE_PARTNERS` remains full.
   - The reference `LLM_Helpers/diagnostics/expand_sasgamerecord_city_deltas.py` can restore these five families to ordinary full rows while validating the chain.
+- **What goes in SGR and what in BBAI is a question of purpose, not of overlap.**
+  - SGR holds, compact yet thorough, what helps understand a game's overall data and behaviour, worth having in any game: states, outcomes and each decision's result, such as which job a Worker took and which build it finished.
+  - BBAI holds forensic detail for chasing a bug or tuning one decision: each candidate's score, each rejection, intermediate values.
+  - A fact BBAI already logs still belongs in SGR when it helps read the game overall (the user, 2026-12-01).
 - **Detailed AI-intent coverage follows AdvCiv-SAS-supported gameplay rather than every inherited compatibility mode.**
   - War-plan causal provenance targets foreground UWAI.
   - `GAME_RECORD_WAR_AI_SETTINGS` still identifies inherited K-Mod/Legacy configurations and factual `WAR_PLAN_CHANGED` history remains available, but SASGameRecord does not promise equivalent deep causal provenance for intentionally unsupported Legacy war/peace planning.
@@ -98,7 +102,8 @@ A field that packs several facts into a grammar of its own makes every reader wr
 
 - Each fact is one `key=value` field. A list item may use one separator, read with one split: `TYPE:count`, `TYPE=value`, `built/needed`, `before>after`, or a point `(x,y)` alone.
 - A collection whose items hold several facts is written as one row per item, such as `GAME_RECORD_CITY_SITE` or `GAME_RECORD_PRODUCTION_PARKED_ITEM`. [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) fails CI on a packed literal format in `SASGameRecordLog.cpp`.
-  - It cannot see a value built elsewhere and passed through `%s`, such as a shared helper's list or a setting built in Python, so review those or scan a log item by item. One remains: `GAME_RECORD_SESSION_SETTINGS` rows with `event=CHANGE`, built in [`SASGameRecordSettings.py`](/Assets/Python/SASGameRecordSettings.py), write `values=KEY=old>new`.
+  - It cannot see a value built elsewhere and passed through `%s`, such as a shared helper's list or a setting built in Python, so review those or scan a log item by item.
+  - A change list passed in as `KEY=old>new;...`, as [`SASGameRecordSettings.py`](/Assets/Python/SASGameRecordSettings.py) builds it, is transport only: the recorder writes one `GAME_RECORD_SESSION_SETTING_CHANGE` or `GAME_RECORD_INTERFACE_STATE_CHANGE` row per key.
 - Item rows of an event carry `parentSeq=`, the `seq` of the row they belong to; periodic item rows carry the parent's own keys (turn, player or team, and the IDs) too.
 - An empty collection is **zero item rows**, with a count on the parent where that tells an empty set from a missing one, such as `targetCount=` or `ballotCount=`, rather than a magic list token.
   - Legacy compact `-` and scalar `-1` values remain field-specific and must not be assigned one universal meaning; item rows use explicit fields such as `spendingValid` and `inactiveTurnsValid` when the distinction matters.
@@ -117,10 +122,32 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
-### Revision 222 - SAS practical 7032 (SASPilot branch)
+### Revision 223 - SAS practical 7033 (SASPilot branch)
 
 - **Date:** 2026-12-01
 - **Git commit:** pending
+- **Functional:** Yes
+- **Change:** the last packed changes became item rows, and three new rows record what the AI and the game did that the record could not tell apart: which unit finished which build, which unit role the AI asked for and queued, and each change of a team's project count with its cause.
+  - `GAME_RECORD_SESSION_SETTINGS` and `GAME_RECORD_INTERFACE_STATE` with `event=CHANGE` write `values=-` and one `GAME_RECORD_SESSION_SETTING_CHANGE` or `GAME_RECORD_INTERFACE_STATE_CHANGE` row per key, `key= before= after=`; the CHANGE row's `values=KEY=old>new;...` was removed.
+    - Callers pass each change's key, before and after as they are, Python as a flat list through `CyGame.logSASGameRecordSessionSettingChanges` and `logSASGameRecordInterfaceStateChanges`, so no text is built or parsed.
+    - The six runtime-view keys, `bareMap`, `globeLayer`, `globeView`, `grid`, `scores` and `yields`, are a `SASGameRecordRuntimeViewKey` enum named once by `getSASGameRecordRuntimeViewKeyName`, which the snapshot and the change callers share, so a misspelt key does not compile; output unchanged. The native bool changes write `1` and `0` through one `SASGameRecordSettingChange` constructor.
+    - The bindings raise `ValueError` and write nothing for a list not in threes or an item that is not a `str` of letters, digits and `. _ % -`, the characters the callers' percent-encoding writes, with a key not empty and a value that may be, as for a cleared text setting, and the SNAPSHOT entry points `logSASGameRecordSessionSettings` and `logSASGameRecordInterfaceState` refuse `CHANGE`, so the packed form cannot come back under `schema=2`.
+  - `GAME_RECORD_COMMERCE_PERCENT_CHANGED` writes one `GAME_RECORD_COMMERCE_PERCENT_CHANGE` row per commerce, `commerce= before= after=`; its `changes=COMMERCE:old>new,...` was removed.
+  - [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) now reads `CvString::format` literals too, which built these three, and reads a `;` list item by item.
+  - New `GAME_RECORD_WORKER_BUILD_FINISHED`, one row per finished build: unit and group ID, unit, role, human, automated, build and plot, so a build joins to the `GAME_RECORD_AI_WORKER_TASK` that sent its Worker; `WORKER_BUILDS_COMPLETED` had only each player's totals.
+  - New `GAME_RECORD_AI_UNIT_ORDER`, one row per unit queued through `AI_chooseUnit`: the unit and role asked for, the unit and role queued after substitution, and whether each changed.
+  - New `GAME_RECORD_ACTION type=PROJECT_COUNT_CHANGED` for every change of a team's project count, `team= project= before= after= cause= player= cityId=`, the cause `PRODUCTION` with the city, or `ESPIONAGE`, `TEAM_MERGE`, `VICTORY_RESET`, `DEBUG` or `PYTHON` with `-1`; a production row's `after=` is the copy it completed, as the Wonders tab's (2/5).
+    - The cause is a `ProjectCountCause` passed to `CvTeam::changeProjectCount`, with labels from one list in `CvEnums.h`.
+  - `GAME_RECORD_SESSION_SETTINGS` says `schema=2`, as a `CHANGE` row's `values=` no longer holds the changes.
+  - `AI_UNIT_ORDER` is written once the queue has grown, as `pushOrder` tests `canTrain` again and a Python callback can veto it.
+  - Fourteen missing-value fallbacks written as `szX == NULL ? "-" : szX`, most in this recorder, became `getSASDiagnosticOrDash(szX)`, which also writes `-` for an empty string; [`diagnostic_dash_fallbacks.py`](/.github/workflows/README.md#builddiagnosticsdiagnostic_dash_fallbackspy) now fails CI on that shape and on `eX == NO_X ? "-" : GC.getInfo(eX).getType()`.
+  - Size, on the same saves as revision 222's: +2.37% over T377 to T386 of the Huge game and +2.01% over T0 to T88 of the Large game; every RNG and state checkpoint kept its values, only the call fingerprint moved, as it hashes each call's source line.
+  - Not added: why an attack stack waits and how a starving city swaps citizens, from Codex's (GPT-6.2-Sol) survey; their outcomes are in `UNIT_POSTURE` and the city rows, and the reasoning behind them is BBAI's, as the [notes above](#consumerparser-notes) sort it.
+
+### Revision 222 - SAS practical 7032 (SASPilot branch)
+
+- **Date:** 2026-12-01
+- **Git commit:** `10baf5b88ec485e64e6fe517ba585afe3cbbed31`
 - **Functional:** Yes
 - **Change:** the 35 fields that packed several facts into a grammar of their own, such as `missingProjects=PROJECT:built/needed` or `targets=Aarea=Pp:Cc@x:y`, became one row per item, 30 new row types, following the [structured collection contract](#structured-collection-contract); an event's item rows carry `parentSeq=`, its `seq`.
   - Why: each reader had to write its own parser for such a field; revision 170 set the rule but typed only the most parsed fields, and on 2026-12-01 a scan of a 72 MB level-3 log found 45 packed fields among 289. [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) now fails CI on a new one.

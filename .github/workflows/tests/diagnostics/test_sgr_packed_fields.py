@@ -41,6 +41,11 @@ class SGRPackedFieldsTests(unittest.TestCase):
         code = 'void f() { logSASGameRecordItemRow(uiParent, "GAME_RECORD_X cities=P%d:C%d@%d", 1, 2, 3); }'
         self.assertEqual([literal for _, literal, _ in checker.find_composites(code)], ["P%d:C%d@%d"])
 
+    def test_cvstring_format_and_semicolon_lists(self):
+        # <!-- custom: Added in SGR223, when the check began reading CvString::format, which built the setting changes it had missed: guards that a ;-list is judged item by item, so bareMap=%d;globeLayer=%s stays plain while %s=%d>%d is packed. (Claude code Opus 5.5) -->
+        code = 'void f() { CvString a = CvString::format("bareMap=%d;globeLayer=%s", 1, s); CvString b = CvString::format("%s:%d>%d", s, 1, 2); }'
+        self.assertEqual([literal for _, literal, _ in checker.find_composites(code)], ["%s:%d>%d"])
+
     def test_ternary_literals_stay_apart(self):
         self.assertEqual(checker.format_literals('b ? "" : ",%s:%d"'), ["", ",%s:%d"])
 

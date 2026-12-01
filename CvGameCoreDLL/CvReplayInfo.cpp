@@ -1252,7 +1252,7 @@ bool CvReplayInfo::checkBounds(int iValue, int iLower, int iUpper, char const* s
 		if(!m->bDisplayOtherMods && m->iReplayModIDRead == getSASReplayModID() && m->iVersionRead >= REPLAY_VERSION)
 		{
 			FAssertMsg(false, CvString::format("Current SAS replay bound failed: reason=%s field=%s value=%d allowed=[%d,%d] replayModID=%d replayVersion=%d currentReplayModID=%d currentReplayVersion=%d | See KI#166.2.",
-				getSASReplayRejectionName(SAS_REPLAY_REJECT_BOUNDS), (szField == NULL ? "-" : szField), iValue, iLower, iUpper, m->iReplayModIDRead, m->iVersionRead, getSASReplayModID(), REPLAY_VERSION).c_str());
+				getSASReplayRejectionName(SAS_REPLAY_REJECT_BOUNDS), getSASDiagnosticOrDash(szField), iValue, iLower, iUpper, m->iReplayModIDRead, m->iVersionRead, getSASReplayModID(), REPLAY_VERSION).c_str());
 		}
 		return false;
 	}
