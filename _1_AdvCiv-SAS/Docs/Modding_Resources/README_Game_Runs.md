@@ -32,6 +32,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 - Run AI Auto Play for a requested number of turns, optionally in Debug Mode so a watching user sees the whole map.
 - Tell how the run ended: completed, ended early, never started, stalled, crashed or timed out.
 - Read and drive a running game as JSON, without the window: SASPilot, added on 2026-11-13, has its own [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md).
+  - It answers at the main menu too, so a test need not load a save with `/FXSLOAD` just to have it: `SASPilotClient.py start --menu` stops there, where it notably reads the XML and opens the Sevopedia; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu). The menu's own buttons are clicked through the map below.
 - Take screenshots of the game window, even while other windows cover it, and click in it.
 - Close Civ4 and collect the run's logs and saves.
 - Run two or more clients at once, each with its own logs.
@@ -382,6 +383,8 @@ Tested on 2026-11-11 with the game windowed at 1920x1080, in a 1926x1120 window 
 - The Sevopedia screenshots in [`_1_AdvCiv-SAS/Images/sevopedia`](/_1_AdvCiv-SAS/Images/sevopedia/) still matched the page layout, so they remain a good reference for where things are, although some are dated.
 
 ### The screens outside a game
+
+Note: SASPilot answers at the main menu too, giving its state and the XML as JSON, while the clicks below reach the menu's own buttons, which it cannot press; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu).
 
 [`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json) maps the main menu and every branch below it, explored on 2026-11-11 at 1920x1080 windowed: each screen, how to reach it, and its controls with positions, where they lead and what they do. `desktop_windows.py click --point SCREEN.CONTROL` clicks one by name.
 

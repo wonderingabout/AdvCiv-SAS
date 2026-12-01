@@ -46,6 +46,11 @@ SOURCE_DIGEST = getattr(sys.modules.get("SASPilot"), "_commandsDigest", None)
 
 _state = None
 
+# <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
+_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "info")
+# <!-- custom: Those served while a game loads: the menu's, without 'menu', which would leave a game not yet set up. (Claude code Opus 5.5) -->
+_LOADING_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "types", "pedia", "info")
+
 
 # <!-- custom: JSON (Claude code Opus 5.5) -->
 
@@ -197,22 +202,40 @@ def _installErrorTee(state):
 	sys.stderr = _ErrorTee(sys.stderr, state.setdefault("pyErrors", []), state.setdefault("pyErrorWrites", [0]))
 
 
+def _gameReady():
+	# <!-- custom: A game set up with an active player, as 'ping' reports inGame; one test for the UI hooks, the popup hold and the commands a load refuses, as the command gate first checked the final initialisation alone (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	game = gc.getGame()
+	return game.isFinalInitialized() and game.getActivePlayer() >= 0
+
+
 def poll(state, szReloadError):
 	# <!-- custom: Called on every tick; one directory listing when no request waits. (Claude code Fable 5.2) -->
 	global _state
 	_state = state
 	state["reloadError"] = szReloadError
 	_installErrorTee(state)
-	_loadUI()
-	if state.get("uiInstalled") and sys.modules.has_key(_UI_NAME):
-		sys.modules[_UI_NAME]._tick()
+	# <!-- custom: Served at the main menu too since the DLL's menu timer calls SASPilot.onMenuTick; there only the _MENU_COMMANDS run, and the UI hooks, which read the game's interface, wait for a game.
+	# Asked of the EXE on every tick rather than told by the caller, as a Python screen opened at the menu, such as the Sevopedia, ticks through screen updates too. (Claude code Opus 5.5) -->
+	bAtMenu = CyInterface().isInMainMenu()
+	state["atMenu"] = bAtMenu
+	# <!-- custom: The UI hooks and the deferred popup hold wait for a ready game, not merely for the menu to be gone, as a load in progress is neither (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bGameReady = not bAtMenu and _gameReady()
+	state["gameReady"] = bGameReady
+	if bGameReady:
+		_loadUI()
+		if state.get("uiInstalled") and sys.modules.has_key(_UI_NAME):
+			sys.modules[_UI_NAME]._tick()
 	mailbox = state["mailbox"]
 	if not state.get("helloWritten"):
 		_writeAtomic(os.path.join(mailbox, "hello.json"), toJson({"pid": os.getpid(), "pilotRevision": PILOT_REVISION, "session": state.get("session")}))
 		state["helloWritten"] = True
 		# <!-- custom: Hold popups back from the first request on; a DLL without the binding leaves them in the window. (Claude code Fable 5.2) -->
 		# <!-- custom: Not when the launch file says HoldPopups = 0, as run_autoplay.py's clients do; this start had held them anyway, after onLoad had left them alone (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		if hasattr(gc.getGame(), "setSASPilotPopupsHeld") and state.get("holdPopups", True):
+		state["popupHoldPending"] = state.get("holdPopups", True)
+	# <!-- custom: Deferred to the first tick in a game when the mailbox opened at the main menu, as there is no game to hold popups for yet (Codex's design review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if state.get("popupHoldPending") and bGameReady:
+		state["popupHoldPending"] = False
+		if hasattr(gc.getGame(), "setSASPilotPopupsHeld"):
 			gc.getGame().setSASPilotPopupsHeld(True)
 	names = [name for name in os.listdir(mailbox) if name.startswith("req_") and name.endswith(".json")]
 	if not names:
@@ -581,7 +604,11 @@ def _applyLaunchRole():
 	if _state.get("launchRoleRead"):
 		return
 	import SASPilot
-	szRole = SASPilot._pilotSection().get("role")
+	section = SASPilot._pilotSection()
+	szRole = section.get("role")
+	# <!-- custom: [SASPilot] Fog = 1 from 'start --fog', applied before the first request like the role: sent as a 'fog' request once the client answered, an all-role client relaunched from the main menu answered with full sight until it came (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if section.get("fog") == "1":
+		_state["fog"] = True
 	if szRole:
 		if szRole not in _ROLE_ALLOWED:
 			raise ValueError("the per-run INI's [SASPilot] Role is %s, which is not play, assist or all" % szRole)
@@ -606,6 +633,11 @@ def _serve(text):
 			raise ValueError("request %s is for session %s, not this game's %s; it was not run" % (request.get("id"), request.get("session"), _state.get("session")))
 		name = request["cmd"]
 		args = request.get("args") or {}
+		if _state.get("atMenu") and name not in _MENU_COMMANDS:
+			raise ValueError("'%s' needs a game; at the main menu SASPilot serves %s" % (name, ", ".join(_MENU_COMMANDS)))
+		# <!-- custom: Likewise while a game loads, where game commands such as 'units' or 'move' had run on a game not yet set up; the menu's commands, 'ping' among them for the load waits, still answer (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not _state.get("atMenu") and not _state.get("gameReady") and name not in _LOADING_COMMANDS:
+			raise ValueError("'%s' needs a game, and one is loading; until it is ready SASPilot serves %s" % (name, ", ".join(_LOADING_COMMANDS)))
 		_refreshHeuristics()
 		_applyLaunchRole()
 		bAccepted = True
@@ -615,7 +647,7 @@ def _serve(text):
 		# <!-- custom: The request's fog counts for the news only once the role allows the request: taken before _checkRole, a play session's refused fog=0 gave a full-view rank in the refusal's news (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		requestArgs = args
 		# <!-- custom: On unless 'look follow=0' turns it off: the user watching the Orleans attack (turn 129 of the turn-0 game, 2026-11-14) asked for the camera to follow without anyone having to switch it on each session. (Claude code Opus 5.5) -->
-		if _state.get("follow", True):
+		if _state.get("follow", True) and not _state.get("atMenu"):
 			_followOrder(name, args)
 		reply["result"] = handler(args)
 		reply["ok"] = True
@@ -1004,7 +1036,10 @@ def cmd_ping(args):
 	game = gc.getGame()
 	iActive = game.getActivePlayer()
 	result = {"pilotRevision": PILOT_REVISION, "sourceDigest": SOURCE_DIGEST, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError"), "heuristicsLoadError": _state.get("heuristicsLoadError")}
-	result["inGame"] = (iActive >= 0 and game.isFinalInitialized())
+	# <!-- custom: The readiness the command gate uses, set by poll this tick, which excludes the main menu: _gameReady() alone could say true there too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	result["inGame"] = bool(_state.get("gameReady"))
+	# <!-- custom: Since SASPilot answers at the main menu too, through the DLL's menu timer. (Claude code Opus 5.5) -->
+	result["inMainMenu"] = CyInterface().isInMainMenu()
 	result["activePlayer"] = iActive
 	if result["inGame"]:
 		player = gc.getPlayer(iActive)

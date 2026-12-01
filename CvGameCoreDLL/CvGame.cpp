@@ -139,6 +139,8 @@ CvGame::~CvGame()
 	// <!-- custom: Mark only orderly CvGame destruction as a clean process exit; a crash leaves the previous RUNNING status plus PID/process-start identity for stale-state detection.
 	// Intentional exception to caller pre-gating: this no-argument function checks only Runtime's existing cached switch internally; calling the normal lazy predicate here could trigger a first XML lookup during global teardown. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	updateSASRuntimeStatusCleanExit();
+	// <!-- custom: Stops SASPilot's main-menu timer before teardown, so no queued tick calls Python into a game being destroyed. (Claude code Opus 5.5) -->
+	releaseSASPilotMenuTimer(true);
 	uninit();
 	SAFE_DELETE(m_pRiseFall); // advc.700
 	SAFE_DELETE(m_pSpah); // advc.250b

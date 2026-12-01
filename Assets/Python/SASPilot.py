@@ -33,8 +33,9 @@ _commandsPath = None
 _commandsStamp = None
 _commandsDigest = None
 _szReloadError = None
+_bTicking = False
 # <!-- custom: Survives hot reloads of the core module: mailbox folder, tick counters and the "py" command's namespace. (Claude code Fable 5.2) -->
-state = {"mailbox": None, "ticks": {"gameUpdate": 0, "Update": 0, "screenUpdate": 0}, "py": {}, "served": 0, "loads": 0, "tickErrorCount": 0}
+state = {"mailbox": None, "ticks": {"gameUpdate": 0, "Update": 0, "screenUpdate": 0, "menuUpdate": 0}, "py": {}, "served": 0, "loads": 0, "tickErrorCount": 0}
 
 # <!-- custom: Ticks between checks of the command file's size and mtime.
 # The embedded Python clock moves in coarse steps (SASPythonLogging records a 15-second trial where it stayed fixed), so intervals count ticks, not seconds. (Claude code Fable 5.2) -->
@@ -148,7 +149,8 @@ def _setCommandsPath():
 	global _commandsPath
 	# <!-- custom: The command file first sat in Assets/Python: saving an edit there made the running Civ4 reinitialize its Python, after which PythonErr.log filled with "Can't find module CvScreensInterface" and the mailbox went unanswered (2026-11-13).
 	# Moving it to Assets/SASPilot did the same, so the EXE watches all of Assets; SASPilot/game at the mod's root, beside its client SASPilotClient.py in SASPilot/, is outside it (LLM_Helpers/game_runs until 2026-11-15, then LLM_Helpers/saspilot until 2026-11-20). (Claude code Fable 5.2 + Claude code Opus 5.5) -->
-	_commandsPath = os.path.join(BugPath.getModDir(), "SASPilot", "game", _COMMANDS_NAME + ".py")
+	# <!-- custom: From the DLL's ModName, as SASLiveDefineOverridesBridge finds its file: BugPath.getModDir() was None at the main menu, as BUG finds the mod folder only once a game is final-initialised, so the menu tick failed in os.path.join (2026-12-01). (Claude code Opus 5.5) -->
+	_commandsPath = os.path.join(os.path.dirname(sys.executable), gc.getModPathInRoot(), "SASPilot", "game", _COMMANDS_NAME + ".py")
 
 
 def _start():
@@ -182,7 +184,7 @@ def _tick(szEvent):
 	ticks[szEvent] = ticks[szEvent] + 1
 	# <!-- custom: Which event served the last request, so timings show whether game updates or per-frame updates set the pace. (Claude code Opus 5.5) -->
 	state["lastTick"] = szEvent
-	iTicks = ticks["gameUpdate"] + ticks["Update"] + ticks["screenUpdate"]
+	iTicks = ticks["gameUpdate"] + ticks["Update"] + ticks["screenUpdate"] + ticks["menuUpdate"]
 	if iTicks % _RELOAD_CHECK_TICKS == 0:
 		try:
 			_loadCommands(iTicks % (_RELOAD_CHECK_TICKS * _DIGEST_EVERY_CHECKS) == 0)
@@ -200,11 +202,19 @@ def isEnabled():
 def _safeTick(szEvent):
 	# <!-- custom: Codex's review found that a SASPilot error in the screen update would skip the screen's own update; a forced error (2026-11-13) was contained there but reached PythonErr.log from the game update, where it could also stop handlers registered after it.
 	# So every hook keeps its error here, logged once and shown by 'ping' as tickError; saving the command file reloads it and recovers. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	try:
-		_tick(szEvent)
-	except:
-		_keepTickError(szEvent)
+	# <!-- custom: One tick at a time across every hook: since the main menu's timer came, a request opening a screen could yield to a screen update, or one served by a screen update to the timer, and either would serve the next request before the first had replied (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	global _bTicking
+	if _bTicking:
 		return
+	_bTicking = True
+	try:
+		try:
+			_tick(szEvent)
+		except:
+			_keepTickError(szEvent)
+			return
+	finally:
+		_bTicking = False
 	# <!-- custom: ChatGPT's review (2026-11-14): tickError was kept only while it was None and never cleared, so after a recovery 'ping' showed the old error for good and a later, different error was never logged.
 	# A tick that runs through now clears it; tickErrorCount and lastTickError keep the history. (Claude code Opus 5.5 + ChatGPT-5.6-Sol) -->
 	if state.get("tickError") is not None:
@@ -261,6 +271,26 @@ def aroundMainInterfaceBuild(bBefore):
 			_commands.aroundMainInterfaceBuild(state, bBefore)
 	except:
 		_keepTickError("MainInterfaceBuild")
+
+
+def onMenuTick():
+	# <!-- custom: Added for the main menu, where nothing called SASPilot before: the DLL's menu timer (armSASPilotMenuTimer in CvGameCoreDLL/CvGameCoreUtils.cpp) calls this while no game is set up or loading.
+	# Returns 0 to stop the timer for the process when SASPilot is off, so a player pays one call; serves the mailbox only while the main menu positively shows, where SASPilotCore serves its menu commands only. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	global _bEnabled
+	try:
+		if _bEnabled is None:
+			_bEnabled = _resolveEnabled()
+			if _bEnabled:
+				_start()
+		if not _bEnabled:
+			return 0
+		if not CyInterface().isInMainMenu():
+			return 1
+	except:
+		_keepTickError("menuUpdate")
+		return 1
+	_safeTick("menuUpdate")
+	return 1
 
 
 def onUpdate(argsList):

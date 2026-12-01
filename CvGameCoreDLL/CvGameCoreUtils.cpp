@@ -1,5 +1,7 @@
 #include "CvGameCoreDLL.h"
 #include "CvGameCoreUtils.h"
+#include "CvDLLPythonIFaceBase.h" // <!-- custom: The menu timer calls SASPilot.onMenuTick through the EXE's Python interface. (Claude code Opus 5.5) -->
+#include "CvGame.h" // <!-- custom: The menu timer skips its tick once a game is final-initialised. (Claude code Opus 5.5) -->
 #include "SASBuildProvenance.generated.h" // <!-- custom: Generated in the active target's temp directory before precompilation; embeds pre-build evidence so copying the DLL alone preserves it, with no sidecar dependency. (GPT-6.1-Sol) -->
 #include <winver.h> // <!-- custom: VS_FIXEDFILEINFO describes the binary resource version; version.dll APIs are resolved dynamically for optional diagnostics without a linker dependency. (GPT-6.1-Sol) -->
 #include <map> // <!-- custom: Index diagnostic buffers by filename so repeated loads do not add a linear history scan to every logged row; map nodes also avoid copying existing pending batches. (GPT-6.1-Sol) -->
@@ -3564,4 +3566,59 @@ void getUnitAIString(CvWString& szString, UnitAITypes eUnitAI)
 
 	default: szString = CvWString::format(L"unknown(%d)", eUnitAI); break;
 	}
+}
+
+// <!-- custom: SASPilot's main-menu pump.
+// Nothing called SASPilot at the main menu, as its mailbox was served only from game updates and Python screen updates, so an agent could neither tell it was there nor act on it.
+// A thread timer on the menu's thread now calls SASPilot.onMenuTick, through CvScreensInterface.onSASPilotMenuTick, while no game is set up or loading; Python decides whether SASPilot is on and whether the main menu shows, and a 0 reply or a failed call stops the timer for the process.
+// Codex's design review: arm it from the menu scene getter without calling Python there, guard against WM_TIMER dispatched inside a modal loop while a tick runs, and ignore a queued WM_TIMER of a timer already killed; the runtime status recorder's message hooks stay observation-only. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+namespace
+{
+	UINT_PTR g_uiSASPilotMenuTimer = 0;
+	// <!-- custom: Ticks the timer waits for Python before it stops for good, from SAS_PILOT_MENU_PY_WAIT_MS and SAS_PILOT_MENU_TICK_MS when armed. (Claude code Opus 5.5) -->
+	int g_iSASPilotMenuTimerMaxWaits = 0;
+	bool g_bSASPilotMenuTimerOff = false;
+	bool g_bSASPilotMenuTickRunning = false;
+	int g_iSASPilotMenuTimerWaits = 0;
+}
+
+void releaseSASPilotMenuTimer(bool bForGood)
+{
+	if (g_uiSASPilotMenuTimer != 0)
+		KillTimer(NULL, g_uiSASPilotMenuTimer);
+	g_uiSASPilotMenuTimer = 0;
+	if (bForGood)
+		g_bSASPilotMenuTimerOff = true;
+}
+
+static void CALLBACK onSASPilotMenuTimer(HWND hWnd, UINT uiMessage, UINT_PTR uiTimer, DWORD uiTime)
+{
+	if (uiTimer != g_uiSASPilotMenuTimer || g_bSASPilotMenuTickRunning)
+		return;
+	if (!gDLL->getPythonIFace()->isInitialized())
+	{
+		g_iSASPilotMenuTimerWaits++;
+		if (g_iSASPilotMenuTimerWaits > g_iSASPilotMenuTimerMaxWaits)
+			releaseSASPilotMenuTimer(true);
+		return;
+	}
+	if (gDLL->isGameInitializing() || GC.getGame().isFinalInitialized())
+		return;
+	g_bSASPilotMenuTickRunning = true;
+	long lResult = 0;
+	bool const bCalled = gDLL->getPythonIFace()->callFunction(PYScreensModule, "onSASPilotMenuTick", NULL, &lResult);
+	g_bSASPilotMenuTickRunning = false;
+	if (!bCalled || lResult == 0)
+		releaseSASPilotMenuTimer(true);
+}
+
+void armSASPilotMenuTimer()
+{
+	if (g_uiSASPilotMenuTimer != 0 || g_bSASPilotMenuTimerOff)
+		return;
+	// <!-- custom: XML defines, so the interval and the wait are tuned without a compile (the user, 2026-12-01); the XML is loaded by the time the EXE asks for the menu scene. (Claude code Opus 5.5) -->
+	static int const iSAS_PILOT_MENU_TICK_MS = GC.getDefineINT("SAS_PILOT_MENU_TICK_MS");
+	static int const iSAS_PILOT_MENU_PY_WAIT_MS = GC.getDefineINT("SAS_PILOT_MENU_PY_WAIT_MS");
+	g_iSASPilotMenuTimerMaxWaits = iSAS_PILOT_MENU_PY_WAIT_MS / iSAS_PILOT_MENU_TICK_MS;
+	g_uiSASPilotMenuTimer = SetTimer(NULL, 0, iSAS_PILOT_MENU_TICK_MS, onSASPilotMenuTimer);
 }

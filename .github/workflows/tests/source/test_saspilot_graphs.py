@@ -112,7 +112,9 @@ class PilotGraphTests(unittest.TestCase):
 
             self.scope.update({"_installErrorTee": lambda state: None, "_loadUI": lambda: None,
                                "_serve": serve, "_writeAtomic": lambda path, text: Path(path).write_text(text),
-                               "time": SimpleNamespace(clock=lambda: 0), "toJson": json.dumps})
+                               "time": SimpleNamespace(clock=lambda: 0), "toJson": json.dumps,
+                               # <!-- custom: poll asks whether the main menu shows and a game is ready since SASPilot answers at the menu (2026-12-01); a game in play here. (Claude code Opus 5.5) -->
+                               "CyInterface": lambda: SimpleNamespace(isInMainMenu=lambda: False), "_gameReady": lambda: True})
             poll = self.scope["poll"]
             with patch.dict(self.scope, {"open": unittest.mock.Mock(side_effect=OSError("temporarily locked"))}):
                 poll(state, None)

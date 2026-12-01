@@ -2079,6 +2079,8 @@ AdvCiv stores the inputs in a list without a size limit, so the game itself uses
 
 Verifies `GlobalDefines_advciv_sas.xml` integer values stay within `[-100000, 100000]`, except specific intentional outliers such as the launch-guard sentinel checked by [`build/xml/launch_guard.py`](#buildxmllaunch_guardpy) and the high bonus-Fallout scrub worker value.
 
+- Some defines have a tighter floor, each with its reason in `MIN_VALUE_BY_DEFINE`, as SAS defines fail loudly rather than clamp: `SAS_PILOT_MENU_TICK_MS` must be at least 1, as the DLL divides by it when the main menu first shows, whether SASPilot is on or off (added on 2026-12-01 after Codex's review). A floor naming a define the XML no longer has fails too.
+
 #### `build/xml/define_tag_refs.py`
 
 Verifies any SAS `DefineTextVal` token that looks like a known Civ4 XML tag (e.g. bonuses, techs, building classes, units, promotions) references a real XML `<Type>` value; successful matches are printed by default, and `--quiet` suppresses them.

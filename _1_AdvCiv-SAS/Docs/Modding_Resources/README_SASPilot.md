@@ -28,6 +28,7 @@ The video demos cover two stages of the playtest.
 [Quick start](#quick-start)\
 [How it works](#how-it-works)\
 &emsp;[Switching it on](#switching-it-on)\
+&emsp;[At the main menu](#at-the-main-menu)\
 &emsp;[Changing commands while Civ4 runs](#changing-commands-while-civ4-runs)\
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
 &emsp;[Screens' own figures](#screens-own-figures)\
@@ -79,6 +80,12 @@ The video demos cover two stages of the playtest.
 ## Quick start
 
 Run these from `SASPilot/`. `start` launches Civ4 with SASPilot on and returns once the first turn waits for orders; every other command talks to that client.
+
+First name yourself, an agent with its exact model and a person by name, as every command is refused without it (see [SASPilotConsole](#saspilotconsole)):
+
+```bash
+export SAS_PILOT_OPERATOR="Claude Code Opus 5.5"
+```
 
 ```bash
 python SASPilotClient.py start --map Pangaea --world-size WORLDSIZE_SMALL --fixed-seeds
@@ -143,7 +150,7 @@ python SASPilotClient.py look follow=1
 
 ## How it works
 
-- [`SASPilot.py`](/Assets/Python/SASPilot.py), in the game, is a small loader hooked to the `gameUpdate` event beside the autoplay request in `AIAutoPlay.py`, and to screen updates in `CvScreensInterface.update`, which come every frame (see [Speed](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#speed)).
+- [`SASPilot.py`](/Assets/Python/SASPilot.py), in the game, is a small loader hooked to the `gameUpdate` event beside the autoplay request in `AIAutoPlay.py`, to screen updates in `CvScreensInterface.update`, which come every frame (see [Speed](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#speed)), and at the main menu to a DLL timer (see [At the main menu](#at-the-main-menu)).
 - Each client has a mailbox folder, `SASPilot/<process ID>` beside `CivilizationIV.ini` in `Documents/My Games/beyond the sword`, so several clients can be piloted at once; see [KI#1081](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081) for why our files are named by process.
 - [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes a request as `req_<id>.json`, whole and then renamed into place. On its next frame the game claims it by renaming it `run_<id>.json`, runs it and writes `rep_<id>.json` the same way: `{"id", "ok", "result" or "error" and "traceback", "gameTurn", "gameMs", "tick"}`, where `tick` names the event that served it.
   - On a timeout the client deletes its `req_` if it is still there, so the command never runs; a `run_` means the game took it, so the error says to check the game's state before retrying.
@@ -160,6 +167,22 @@ python SASPilotClient.py look follow=1
 - `SAS_PILOT_ON` in `GlobalDefines_advciv_sas.xml` switches it on for every launch, for example to pilot a game the user started by hand. Keep it at `0` in commits.
 - When off, the cost is one comparison per game update and per frame.
 - When on, anyone who can write to the mailbox folder can run Python inside the game, which is the point of the tool; it is a local folder of the user's own account.
+
+### At the main menu
+
+Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it before: no game update runs there, and agents skipped the menu, starting games from a per-run INI or a save.
+
+- `SASPilotClient.py start --menu` launches Civ4 to the main menu and returns its `ping`, which says `"inMainMenu": true`. There SASPilot serves `ping`, `help`, `role`, `fog`, `pyerrors`, `py` and the catalog's `types`, `pedia` and `info`, which need only the XML; any other command is refused with that list. `--role` and `--fog` apply there as in a game.
+- How: a timer the DLL sets on the menu's thread (`armSASPilotMenuTimer` in [CvGameCoreUtils.cpp](/CvGameCoreDLL/CvGameCoreUtils.cpp)), armed when the EXE asks for the menu scene, calls `SASPilot.onMenuTick` through `CvScreensInterface.onSASPilotMenuTick` while no game is set up or loading.
+  - The EXE finds only `EntryPoints` modules by name, so the first call, to `SASPilot` itself, failed with "Can't find module SASPilot".
+  - BUG finds the mod folder only once a game is final-initialised, so the loader takes it from the DLL's `ModName`, as the live define bridge does.
+  - When SASPilot is off, its first tick stops the timer for the process, so a player pays one Python call. `SAS_PILOT_MENU_TICK_MS` (100) and `SAS_PILOT_MENU_PY_WAIT_MS` set its pace and how long it waits for the game's Python.
+  - Codex's design review shaped it: no Python is called from the scene getter, a tick never runs inside another, and SASRuntimeStatus's message hooks stay observation-only.
+  - Its first review found that a request opening a screen could yield to that screen's update, which then served the next request before the first had replied; one guard now covers every hook. The UI hooks and the popup hold wait for a ready game, not just for the menu to be gone.
+- A Python screen opened at the menu works: `py "import CvScreensInterface; CvScreensInterface.pediaShow()"` opened the Sevopedia, and SASPilot kept answering through its screen updates. The `ui*` commands wait for a game, as they read the main interface.
+- No save loads from the menu in place: `CyInterface().exitingToMainMenu(path)`, which loads a save when leaving a game, did nothing there with either flag, so `menu path=` is refused. `start --save` closes a client sitting at the menu and launches the save instead, carrying its role and fog to the new client, as a load in place keeps them.
+- Leaving a game with `menu` returns to the menu, where the menu ticks resume.
+- Starting a new game from the menu's own buttons has no API either; the EXE draws those menus itself. `start` with a map keeps using the per-run INI, and the buttons can be clicked by name through the Game Runs Guide's [map of the screens outside a game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#the-screens-outside-a-game), with SASPilot reading the state between clicks.
 
 ### Changing commands while Civ4 runs
 
@@ -186,7 +209,7 @@ The user asked on 2026-11-13 whether the bridge would be faster or more reliable
   - Measured later the same day (2026-11-13): a ping spent 0.27 ms in the game against 250 ms round trip. Serving on every frame instead brought it to 2 ms, and a faster JSON writer brought 441 plots from 250 ms to 12 ms, both in Python; see [What was measured](#what-was-measured).
   - Reading the game data itself took 3 ms for 441 plots, so a C++ version of the reads looked likely to save only a few ms.
   - Correction after a C++ prototype the same day: C++ did both reading and writing the JSON in 0.32 ms against Python's 8 ms, but a bridge served from the DLL alone still waited about 200 ms, as the EXE calls the DLL only about four times a second. See [Would the DLL be faster?](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#would-the-dll-be-faster).
-- The DLL is needed for reach: what Python cannot see or do at all. Popups were the first case, so `CyGame` gained `getSASPilotPopups`, `closeSASPilotPopups` and `answerSASPilotPopup`; deals and a hook at the main menu would be next.
+- The DLL is needed for reach: what Python cannot see or do at all. Popups were the first case, so `CyGame` gained `getSASPilotPopups`, `closeSASPilotPopups` and `answerSASPilotPopup`; the main menu's timer was the second (see [At the main menu](#at-the-main-menu)); deals would be next.
 - So the split is: small DLL bindings for what Python lacks, and the commands themselves in Python on top of them.
 
 ### Screens' own figures
@@ -664,6 +687,7 @@ python SASPilot/SASPilotConsole.py
   - `operatorSession` is the agent's session: `SAS_PILOT_OPERATOR_SESSION`, else Claude Code's `CLAUDE_CODE_SESSION_ID` (also its session log's file name) or Codex's `CODEX_THREAD_ID`.
   - Two sessions of one agent and model are different operators, so an operator is identified by its session when there is one, and by its name otherwise.
   - Without a name, a Claude Code or Codex shell is named by the agent's kind ("Claude Code", "Codex"), as its shell gives the session but not the model; on 2026-11-14 two `py` commands sent without `SAS_PILOT_OPERATOR` were logged without an operator before this.
+    - That kind alone was all the log showed whenever an agent forgot, as Claude Code Opus 5.5 did through a whole session, so `SASPilotClient.py` now refuses any command without a name, from an agent or a person alike, who names themselves the same way (the user's idea, 2026-12-01). Scripts importing the client, such as `run_autoplay.py`, still fall back on the kind.
   - The session ID is a random identifier of a chat on this computer, not a secret; the account ID and email that Claude Code's shell also exposes are not logged.
 - Operators join and leave in rows of kind `operator`.
   - An operator's first row in a log is preceded by one, numbered in order of arrival, which the watcher shows as `=== operator 2 joined: <name> ===`.

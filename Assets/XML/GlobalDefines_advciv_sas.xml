@@ -1963,10 +1963,22 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	</Define>
 	<!-- custom: 1 lets an external agent read and drive this game from the command line: SASPilot.py then serves JSON requests from the folder SASPilot/<process ID> beside CivilizationIV.ini, including arbitrary Python run inside the game.
 	0 (default) leaves it off for players; a launch whose ini= file has an [SASPilot] section with On = 1 switches it on for that process only, which is how SASPilot/SASPilotClient.py starts its games.
-	Read once, on the first game update. (Claude code Fable 5.2) -->
+	Read once, on the first game update, or the first main-menu tick since SASPilot answers there (2026-12-01). (Claude code Fable 5.2 + Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_PILOT_ON</DefineName>
 		<iDefineIntVal>0</iDefineIntVal>
+	</Define>
+	<!-- custom: Milliseconds between SASPilot's main-menu ticks, the DLL timer that lets it answer at the main menu, where no game update calls it; a request waits about this long.
+	When SASPilot is off, the first tick stops the timer.
+	Read once when the menu first shows. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_PILOT_MENU_TICK_MS</DefineName>
+		<iDefineIntVal>100</iDefineIntVal>
+	</Define>
+	<!-- custom: Milliseconds the main-menu timer waits for the game's Python to be ready before it stops for the process, as the menu scene can be requested earlier. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_PILOT_MENU_PY_WAIT_MS</DefineName>
+		<iDefineIntVal>10000</iDefineIntVal>
 	</Define>
 
 

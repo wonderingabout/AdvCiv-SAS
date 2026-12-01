@@ -825,6 +825,14 @@ def print_settings_check():
 		print("  'python LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on' sets the GlobalDefines ones; edit with Civ4 closed.", file=sys.stderr)
 
 
+def _at_main_menu(pid):
+	# <!-- custom: Whether a running client sits at the main menu, where SASPilot answers since 2026-12-01; a client that does not answer counts as not, so start's usual refusal names it. (Claude code Opus 5.5) -->
+	try:
+		return bool(call(pid, "ping", {}, 30.0).get("inMainMenu"))
+	except PilotError:
+		return False
+
+
 def start_in_running(pid, save, args):
 	# <!-- custom: The client's role stays as it was locked at its launch, so a different --role, or one asked of a client locked to another, needs a new client: refused here rather than loading a save under a role the caller did not ask for. (Claude code Opus 5.5) -->
 	try:
@@ -864,7 +872,13 @@ def start(args):
 	# <!-- custom: Testing a smaller screen by shrinking a running game's window only stretched its picture (2026-11-20), so a test resolution is set at launch, in this run's INI copy; the user's INI is not changed. (Claude code Opus 5.5) -->
 	if args.resolution:
 		settings["ScreenWidth"], settings["ScreenHeight"] = (str(n) for n in args.resolution)
-	if args.save:
+	if args.menu and args.save:
+		raise PilotError("--menu starts at the main menu, so it takes no --save; 'start --save PATH' then closes the menu client and launches the save, as no save loads from the menu")
+	if args.menu:
+		save = None
+		# <!-- custom: QuickStart 0 without a save stops at the main menu, where the DLL's menu timer lets SASPilot answer (added on 2026-12-01). (Claude code Opus 5.5) -->
+		settings["QuickStart"] = "0"
+	elif args.save:
 		save = resolve_save(args.save)
 		if not save.is_file():
 			raise PilotError("save not found: %s" % save)
@@ -887,6 +901,20 @@ def start(args):
 	running = desktop_windows.civ4_processes()
 	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). A new resolution or --multiple still launches. (Claude code Opus 5.5) -->
 	# <!-- custom: Leaving a Huge late game in place has crashed Civ4 inside the EXE (KI#1084), the reason agents closed and relaunched instead; so if the client dies during the load, a fresh Civ4 loads the save as before, and the reply says what happened. See KI#1084. (Claude code Opus 5.5) -->
+	# <!-- custom: A client at the main menu is closed and the save launched, as nothing loads a save from the menu: CyInterface().exitingToMainMenu(path) loads only when leaving a game, and did nothing at the menu with either flag (2026-12-01). (Claude code Opus 5.5) -->
+	if save is not None and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]):
+		menu_pid = running[0][0]
+		# <!-- custom: Its role and fog carried to the new client, as a load in place keeps them: closed first, a 'start --menu --role play' client came back as a full-view one unless --role was repeated (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		role = call(menu_pid, "role", {}, 60.0)
+		szRole = role.get("role") or "all"
+		if args.role and role.get("locked") and args.role != szRole:
+			raise PilotError("Civ4 %d is locked to the %s role; close it to start with --role %s" % (menu_pid, szRole, args.role))
+		if not args.role and szRole != "all":
+			args.role = szRole
+		args.fog = args.fog or bool(call(menu_pid, "fog", {}, 60.0).get("fog"))
+		print("SASPilot: Civ4 %d is at the main menu, where no save can be loaded in place; closing it to launch the save" % menu_pid, file=sys.stderr, flush=True)
+		close(menu_pid)
+		running = desktop_windows.civ4_processes()
 	if save is not None and len(running) == 1 and not args.multiple and not args.resolution:
 		reused_pid = running[0][0]
 		try:
@@ -912,6 +940,9 @@ def start(args):
 	pilot_lines = ["[SASPilot]", "On = 1", "Session = %s" % session]
 	if args.role:
 		pilot_lines.append("Role = %s" % args.role)
+	# <!-- custom: Fog too, so it holds from the first request; the 'fog' request below stays for an older core module (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.fog:
+		pilot_lines.append("Fog = 1")
 	# <!-- custom: The player's name is "SASPilot" rather than "Pilot", the tool's own name, in hovers, the scoreboard and logs alike (the user, 2026-11-21). (Claude code Opus 5.5) -->
 	run_autoplay.write_request_ini(run_autoplay.USER_DIR / "CivilizationIV.ini", ini_path, None, False, "-", "SASPilot", settings, extra_lines=pilot_lines)
 	arguments = "ini=%s" % ini_name
@@ -923,6 +954,8 @@ def start(args):
 	# A first fix accepted a hello written after the launch, with two seconds of slack, which Codex's review noted could still take a recent stale file; only a hello carrying this launch's session ID counts now. (Claude code Opus 5.5 + ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	pid = desktop_windows.launch_detached(arguments)
 	print("launched pid %d: %s" % (pid, arguments), file=sys.stderr, flush=True)
+	# <!-- custom: The window is fitted and the console opened as soon as the game has a window, before the wait for its mailbox: opened after it, a start that failed there left no console, so the user, watching a --menu launch fail, saw none (2026-12-01). (Claude code Opus 5.5) -->
+	windows = settle_client_windows(pid, args.watch_slots, args.watch_slot)
 	deadline = time.monotonic() + args.timeout
 	hello = MAILBOX_ROOT / str(pid) / "hello.json"
 	while not _hello_session(hello) == session:
@@ -931,7 +964,16 @@ def start(args):
 		if time.monotonic() > deadline:
 			raise PilotError("no mailbox for pid %d within %g s; per-run INI left at %s" % (pid, args.timeout, ini_path))
 		time.sleep(0.5)
-	state = wait_for_turn(pid, max(5.0, deadline - time.monotonic()))
+	if args.menu:
+		reply = request(pid, "ping", {}, max(5.0, deadline - time.monotonic()))
+		if not reply.get("ok"):
+			raise PilotError("no ping at the main menu: %s" % reply.get("error"))
+		# <!-- custom: Only a ping from the menu counts, as any answer was accepted before (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not reply["result"].get("inMainMenu"):
+			raise PilotError("Civ4 %d answered but is not at the main menu: %s" % (pid, reply["result"]))
+		state = reply["result"]
+	else:
+		state = wait_for_turn(pid, max(5.0, deadline - time.monotonic()))
 	state["iniFile"] = str(ini_path)
 	# <!-- custom: Fog is the game-side session's switch and starts off, so relaunching the fog-on playthrough at turn 156 silently gave full sight until a reply showed "fog": false three turns later (2026-11-13).
 	# --fog switches it on before the first command. (Claude code Opus 5.5) -->
@@ -948,12 +990,12 @@ def start(args):
 			raise PilotError("could not set the role: %s" % reply.get("error"))
 		state["role"] = args.role
 		state["fog"] = True
-	log_game_marker(pid, args.save and "load" or "new", args.save and str(resolve_save(args.save)) or None, state)
+	log_game_marker(pid, args.menu and "menu" or args.save and "load" or "new", args.save and str(resolve_save(args.save)) or None, state)
 	# <!-- custom: --watch opens the command console laid out beside the new Civ4 at once, rather than a second command after it (the user, 2026-11-14); see SASPilotConsole.py --window. (Claude code Opus 5.5) -->
 	# <!-- custom: On by default since the user asked that SASPilot start with its console (2026-11-14).
 	# --no-watch was removed the same day: Codex started a scouting trial with it, so the user, watching, saw one console for two clients and could not follow that one. Every client now has its console, as the user asked; SAS_PILOT_CONSOLE_ON in SASSessionTunables.py replaced the SAS_PILOT_WATCH=0 environment variable on 2026-11-27 (see ensure_watcher). (Claude code Opus 5.5) -->
 	# <!-- custom: Moved into settle_client_windows on 2026-12-01, shared with run_autoplay.py, whose launched clients had neither the fit nor the console beside them. (Claude code Opus 5.5) -->
-	state.update(settle_client_windows(pid, args.watch_slots, args.watch_slot))
+	state.update(windows)
 	# <!-- custom: A second client's console opened full height in band 1 of 1 over the first one's (2026-11-15), so with --multiple and no --watch-slots every running client is laid out again, one band each. (Claude code Opus 5.5) -->
 	if args.multiple and args.watch_slots == 1 and state["watch"]:
 		state["layout"] = layout_clients(wait=15.0)
@@ -980,6 +1022,11 @@ def settle_client_windows(pid, slots=None, slot=None, wait=60.0):
 	except (OSError, RuntimeError) as error:
 		result["borderless"] = None
 		result["borderlessError"] = str(error)
+	# <!-- custom: The console tails the client's command log and opens only once it exists, which no request has made yet just after a launch: 'start --menu', settling the windows before its first request, got no console (2026-12-01).
+	# Created empty here for every launcher. (Claude code Opus 5.5) -->
+	log = log_path(pid)
+	if log is not None:
+		log.touch(exist_ok=True)
 	result["watch"] = ensure_watcher(pid, slots, slot)
 	return result
 
@@ -1575,6 +1622,7 @@ def main():
 	parser.add_argument("--era", help="start: the starting era, e.g. ERA_MODERN or Modern")
 	parser.add_argument("--fixed-seeds", action="store_true", help="start: SyncRandSeed and MapRandSeed 1, for a repeatable new game")
 	parser.add_argument("--save", help="start: load this save instead of starting a new game")
+	parser.add_argument("--menu", action="store_true", help="start: stop at the main menu, where SASPilot serves ping, help, role, fog, pyerrors, py, types, pedia and info; 'start --save' then closes it and launches the save")
 	parser.add_argument("--fog", action="store_true", help="start: switch fog on once the game runs, so replies show only what the player knows, as for a playthrough; a new client starts with fog off")
 	parser.add_argument("--role", choices=("play", "assist", "all"), help="start: the session's role, locked until Civ4 closes; play allows only what a player sees and does, facts only (fog on; py, the WorldBuilder, fog=0, other teams' player= and 'advise' refused); assist adds advice; default all")
 	# <!-- custom: --no-watch was removed on 2026-11-14 so every client has its console (see start()); an old command line with it now fails loudly rather than hiding the console. (Claude code Opus 5.5) -->
@@ -1603,6 +1651,11 @@ def main():
 	if args.note:
 		_log_context["note"] = args.note
 	_set_operator(args.operator)
+	# <!-- custom: Whoever sends a command names themselves, an agent with its exact model and a person likewise, so the command log and console show who sent each one alike.
+	# Before, an unnamed agent was logged by its kind alone, as Claude Code Opus 5.5 was through a whole session, and a person not at all (the user, 2026-12-01). (Claude code Opus 5.5) -->
+	if not (args.operator or os.environ.get("SAS_PILOT_OPERATOR")):
+		print("SASPilot: name yourself with SAS_PILOT_OPERATOR or --operator, an agent with its exact model (such as \"Claude Code Opus 5.5\"), a person by name; commands are refused without it, so the command log and console show who sent each one", file=sys.stderr)
+		return 2
 	_log_context["command"] = args.command
 	# <!-- custom: City and leader names can hold characters the Windows console code page lacks. (Claude code Fable 5.2) -->
 	sys.stdout.reconfigure(encoding="utf-8", errors="replace")

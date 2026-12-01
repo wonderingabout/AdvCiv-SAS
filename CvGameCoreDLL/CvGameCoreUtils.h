@@ -567,5 +567,9 @@ void getActivityTypeString(CvWString& szString, ActivityTypes eActivityType);
 void getMissionTypeString(CvWString& szString, MissionTypes eMissionType);
 void getMissionAIString(CvWString& szString, MissionAITypes eMissionAI);
 void getUnitAIString(CvWString& szString, UnitAITypes eUnitAI);
+// <!-- custom: SASPilot's main-menu pump, armed from the menu scene getter; see CvGameCoreUtils.cpp.
+// bForGood keeps it from being armed again in this process. (Claude code Opus 5.5) -->
+void armSASPilotMenuTimer();
+void releaseSASPilotMenuTimer(bool bForGood);
 
 #endif

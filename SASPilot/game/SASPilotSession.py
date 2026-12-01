@@ -112,7 +112,7 @@ def cmd_save(args):
 	return {"path": args["path"], "exists": os.path.isfile(args["path"])}
 
 
-_HELP["menu"] = "Leave the game for the main menu; with path, load that save instead. The reply is written first; SASPilot answers again once a game runs. args: path, held (optional, 1 or 0: hold popups or not from this load on, as 'popups held=' does)."
+_HELP["menu"] = "Leave the game for the main menu, where SASPilot answers its menu commands; with path, load that save instead. The reply is written first. At the main menu itself no save loads in place: 'SASPilotClient.py start --save' closes the client and launches it. args: path, held (optional, 1 or 0: hold popups or not from this load on, as 'popups held=' does)."
 
 
 def cmd_menu(args):
@@ -120,6 +120,9 @@ def cmd_menu(args):
 	# <!-- custom: The EXE's binding takes (path, bool) although its help string shows the path alone; False loaded the save in the same process.
 	# What the bool changes is not known. (Claude code Fable 5.2) -->
 	# <!-- custom: Refused while a diplomacy screen is open, as the window does, its screen being modal: loaded from under an open screen, the screen stayed open over the new game with the old partner and offers, and 1 of 4 such loads crashed Civ4 with the diplomacy screen on the stack, while 8 of 8 loads with it closed worked (2026-11-13). See KI#1088. (Claude code Opus 5.5) -->
+	# <!-- custom: Refused at the main menu: exitingToMainMenu(path) loads only when leaving a game, and at the menu did nothing with either flag (2026-12-01); SASPilotClient.py start --save closes a client at the menu and launches the save. (Claude code Opus 5.5) -->
+	if saspilot._state.get("atMenu"):
+		raise ValueError("no save can be loaded from the main menu; 'SASPilotClient.py start --save PATH' closes this client and launches the save")
 	if saspilot._diploState()["open"]:
 		raise ValueError("a diplomacy screen is open; close it first ('diplo', then 'reply' with its Farewell), as the window allows no load while it is open")
 	# <!-- custom: Also while a contact is queued but its screen not yet open, which would then open over the loaded game (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
