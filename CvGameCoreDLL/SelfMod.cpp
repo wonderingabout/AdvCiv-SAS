@@ -491,6 +491,7 @@ int g_iSetupScreenGlobeHeight = 0;
 bool sasIsGameWindow(HWND hWnd)
 {
 	char szClass[32];
+	// <!-- custom: sas-ci-string-compare-exemption: the Windows class name of a window. (Claude code Opus 5.5) -->
 	return GetClassNameA(hWnd, szClass, ARRAYSIZE(szClass)) > 0 && strcmp(szClass, "GFC_StdWindowClass") == 0;
 }
 

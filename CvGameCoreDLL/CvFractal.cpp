@@ -397,6 +397,7 @@ int CvFractal::polarHeight()
 {
 	/*  No easy way to let map scripts set this because the code that exposes
 		CvFractal (and CvFractal::FracVals) is in the EXE. */
+	// <!-- custom: sas-ci-string-compare-exemption: the map script's name. (Claude code Opus 5.5) -->
 	if(GC.getInitCore().getMapScriptName().compare(L"Fractal") == 0)
 	{
 		/*  A power of 2 probably has no advantage here, but 64 also happens to work

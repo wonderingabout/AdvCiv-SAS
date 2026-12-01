@@ -13322,7 +13322,7 @@ namespace
 
 // <!-- custom: Adds one tooltip line to SASPilot's list while it asks for one; the window's tooltips leave the list NULL.
 // See setSASHelpRecord. (Claude code Opus 5.5) -->
-void CvGameTextMgr::recordSASHelp(char const* szSource, int iAmount, int iTurns, int iType, char const* szTypeKind, int iCount)
+void CvGameTextMgr::recordSASHelp(char const* szSource, int iAmount, int iTurns, int iType, SASHelpTypeKind eTypeKind, int iCount)
 {
 	if (m_pSASHelpRecord == NULL)
 		return;
@@ -13331,7 +13331,7 @@ void CvGameTextMgr::recordSASHelp(char const* szSource, int iAmount, int iTurns,
 	kLine.iAmount = iAmount;
 	kLine.iTurns = iTurns;
 	kLine.iType = iType;
-	kLine.szTypeKind = szTypeKind;
+	kLine.eTypeKind = eTypeKind;
 	kLine.iCount = iCount;
 	m_pSASHelpRecord->push_back(kLine);
 }
@@ -13938,7 +13938,7 @@ void CvGameTextMgr::setAngerHelp(CvWStringBuffer &szBuffer, CvCity const& kCity)
 		int iAnger = iNewAnger - iOldAnger + std::min(0, iOldAnger);
 		if (iAnger > 0)
 		{
-			recordSASHelp("CIVIC", iAnger, -1, eLoopCivic, "civic");
+			recordSASHelp("CIVIC", iAnger, -1, eLoopCivic, SAS_HELP_TYPE_CIVIC);
 			szBuffer.append(gDLL->getText("TXT_KEY_ANGER_DEMAND_CIVIC", iAnger,
 					GC.getInfo(eLoopCivic).getTextKeyWide()));
 			szBuffer.append(NEWLINE);
@@ -17504,11 +17504,11 @@ void CvGameTextMgr::buildFinanceUnitCostString(CvWStringBuffer& szBuffer, Player
 		iHandicap = round(iHandicap * iInflFactor, 100);
 	}	// K-Mod end
 	// <!-- custom: The unit cost tooltip's figures for SASPilot's 'finance detail=sources', paid and free units apart; see recordSASHelp. (Claude code Opus 5.5) -->
-	recordSASHelp("UNIT_COST", iUnitCost, -1, -1, NULL, iUnits);
+	recordSASHelp("UNIT_COST", iUnitCost, -1, -1, SAS_HELP_TYPE_NONE, iUnits);
 	recordSASHelp("FREE_UNITS", iFreeUnits);
 	if (iMilitaryCost != 0)
 	{
-		recordSASHelp("MILITARY_UNIT_COST", iMilitaryCost, -1, -1, NULL, iMilitaryUnits);
+		recordSASHelp("MILITARY_UNIT_COST", iMilitaryCost, -1, -1, SAS_HELP_TYPE_NONE, iMilitaryUnits);
 		recordSASHelp("FREE_MILITARY_UNITS", iFreeMilitaryUnits);
 	}
 	if (iExtraCost != 0)
@@ -17561,7 +17561,7 @@ void CvGameTextMgr::buildFinanceAwaySupplyString(CvWStringBuffer& szBuffer, Play
 	// K-Mod end
 
 	// <!-- custom: The supply tooltip's figures for SASPilot's 'finance detail=sources'; see recordSASHelp. (Claude code Opus 5.5) -->
-	recordSASHelp("SUPPLY_BASE_COST", iBaseCost, -1, -1, NULL, kPlayer.getNumOutsideUnits());
+	recordSASHelp("SUPPLY_BASE_COST", iBaseCost, -1, -1, SAS_HELP_TYPE_NONE, kPlayer.getNumOutsideUnits());
 	recordSASHelp("FREE_OUTSIDE_UNITS", kPlayer.getNumOutsideUnits() - iPaidUnits);
 	if (iHandicap != 0)
 		recordSASHelp("SUPPLY_HANDICAP_COST", iHandicap);
@@ -17660,7 +17660,7 @@ void CvGameTextMgr::buildFinanceCivicUpkeepString(CvWStringBuffer& szBuffer, Pla
 		if (NO_CIVIC != eCivic)
 		{
 			// <!-- custom: Each civic's upkeep for SASPilot's 'finance detail=sources'; see recordSASHelp. (Claude code Opus 5.5) -->
-			recordSASHelp("CIVIC_UPKEEP", intdiv::round(kPlayer.getSingleCivicUpkeep(eCivic) * iInflFactor, 100), -1, eCivic, "civic");
+			recordSASHelp("CIVIC_UPKEEP", intdiv::round(kPlayer.getSingleCivicUpkeep(eCivic) * iInflFactor, 100), -1, eCivic, SAS_HELP_TYPE_CIVIC);
 			CvWString szTemp;
 			szTemp.Format(L"%d%c: %s",
 					// K-Mod:
@@ -17695,7 +17695,7 @@ void CvGameTextMgr::buildFinanceForeignIncomeString(CvWStringBuffer& szBuffer, P
 		if (kPlayer.getGoldPerTurnByPlayer(kOtherPlayer.getID()) != 0)
 		{
 			// <!-- custom: Gold per turn from or to each player for SASPilot's 'finance detail=sources'; see recordSASHelp. (Claude code Opus 5.5) -->
-			recordSASHelp("DEAL_GOLD", kPlayer.getGoldPerTurnByPlayer(kOtherPlayer.getID()), -1, kOtherPlayer.getID(), "player");
+			recordSASHelp("DEAL_GOLD", kPlayer.getGoldPerTurnByPlayer(kOtherPlayer.getID()), -1, kOtherPlayer.getID(), SAS_HELP_TYPE_PLAYER);
 			CvWString szTemp;
 			szTemp.Format(L"%d%c: %s", kPlayer.getGoldPerTurnByPlayer(
 					kOtherPlayer.getID()), GC.getInfo(COMMERCE_GOLD).getChar(),
@@ -21017,7 +21017,7 @@ void CvGameTextMgr::buildFinanceSpecialistGoldString(CvWStringBuffer& szBuffer, 
 		if (iGold != 0)
 		{
 			// <!-- custom: Gold from each specialist type for SASPilot's 'finance detail=sources'; see recordSASHelp. (Claude code Opus 5.5) -->
-			recordSASHelp("SPECIALIST_GOLD", iGold, -1, eLoopSpecialist, "specialist", aiSpecialistCounts.get(eLoopSpecialist));
+			recordSASHelp("SPECIALIST_GOLD", iGold, -1, eLoopSpecialist, SAS_HELP_TYPE_SPECIALIST, aiSpecialistCounts.get(eLoopSpecialist));
 			/*if(bFirst) {
 				szBuffer.append(NEWLINE);
 				bFirst = false;
@@ -21184,7 +21184,7 @@ void CvGameTextMgr::buildTradeString(CvWStringBuffer& szBuffer, PlayerTypes ePla
 	}*/
 	// <advc.086> Shorter:
 	// <!-- custom: The routes' commerce and count for SASPilot's 'finance detail=sources', and the blockers above when there are none; see recordSASHelp. (Claude code Opus 5.5) -->
-	recordSASHelp("TRADE_ROUTES", iTotalYield, -1, -1, NULL, iTotalRoutes);
+	recordSASHelp("TRADE_ROUTES", iTotalYield, -1, -1, SAS_HELP_TYPE_NONE, iTotalRoutes);
 	szBuffer.append(NEWLINE);
 	szBuffer.append(gDLL->getText("TXT_KEY_BUG_COMMERCE_FROM_ROUTES", iTotalYield, iTotalRoutes));
 	// </advc.086>

@@ -5563,6 +5563,7 @@ bool CvGame::isDebugToolsAllowed(bool bWB) const
 // advc.135c:
 bool CvGame::isGameNameEnableDebugTools(CvWString const& kGameName) const
 {
+	// <!-- custom: sas-ci-string-compare-exemption: the game name the player typed, BtS's chipotle debug code. (Claude code Opus 5.5) -->
 	return (kGameName.compare(L"chipotle") == 0);
 }
 

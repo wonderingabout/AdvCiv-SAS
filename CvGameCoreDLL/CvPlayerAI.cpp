@@ -8346,11 +8346,11 @@ void CvPlayerAI::AI_chooseFreeTech(/* advc.121: */ bool bEndOfTurn)
 		{
 			SASTechChoiceContext kSASChoice(gGameRecordLogLevel >= 3);
 			eBestTech = AI_bestTech(1, true, false, NO_TECH, NO_ADVISOR, NO_PLAYER, &kSASChoice);
-			logSASGameRecordAIResearchDecision(*this, "FREE_TECH", "AI_BEST_TECH", eBestTech, 1, NO_PLAYER, &kSASChoice);
+			logSASGameRecordAIResearchDecision(*this, true, "AI_BEST_TECH", eBestTech, 1, NO_PLAYER, &kSASChoice);
 		}
 		else eBestTech = AI_bestTech(1, true);
 	}
-	else if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, "FREE_TECH", "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
+	else if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, true, "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
 
 	if (eBestTech != NO_TECH)
 	{
@@ -8392,7 +8392,7 @@ void CvPlayerAI::AI_chooseResearch()
 
 	if (getCurrentResearch() != NO_TECH)
 	{
-		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, "RESEARCH", "TEAM_COORDINATION", getCurrentResearch(), 0, eSASCoordinatingPlayer, NULL);
+		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, false, "TEAM_COORDINATION", getCurrentResearch(), 0, eSASCoordinatingPlayer, NULL);
 		return;
 	}
 
@@ -8417,7 +8417,7 @@ void CvPlayerAI::AI_chooseResearch()
 					(instead prod the human each turn to pick a tech him/herself) */
 				pushResearch(eBestTech, false, false);
 			}
-			logSASGameRecordAIResearchDecision(*this, "RESEARCH", "AI_BEST_TECH", eBestTech, iResearchDepth, NO_PLAYER, &kSASChoice);
+			logSASGameRecordAIResearchDecision(*this, false, "AI_BEST_TECH", eBestTech, iResearchDepth, NO_PLAYER, &kSASChoice);
 		}
 		else
 		{
@@ -8432,7 +8432,7 @@ void CvPlayerAI::AI_chooseResearch()
 	else
 	{
 		pushResearch(eBestTech, false, false);
-		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, "RESEARCH", "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
+		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, false, "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
 	}
 	// <!-- custom: Pair research selection with RESEARCH_NO_TARGET_OVERFLOW_STORED and the queue-invalidation diagnostics in CvTeam.
 	// This reveals whether currentResearch=- in an end-of-round summary was harmless timing, exhaustion of all technologies, or an actual failure to find a researchable target. (GPT-5.6-Sol) -->

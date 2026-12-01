@@ -61,8 +61,21 @@ namespace
 	}
 
 	// <!-- custom: Added in SGR223 (Codex's review): with CHANGE moved to the change bindings, the SNAPSHOT and RESPONSE entry points still accepted one and could write the packed values= under schema=2, so they now raise. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: Added in SGR225: SASGameRecordActions.py passes the operation as text, which the recorder took as a string and compared; it is read once here, and an unknown one raises ValueError instead of writing a row with neither caption nor color. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordAnnotationOp getSASGameRecordAnnotationOpFromPython(std::string const& szEvent)
+	{
+		SASGameRecordAnnotationOp eOp = SGR_ANNOTATION_SNAPSHOT;
+		if (!getSASGameRecordAnnotationOp(szEvent.c_str(), eOp))
+		{
+			PyErr_SetString(PyExc_ValueError, "a map annotation or DotMap event must be SNAPSHOT, ADD, EDIT or REMOVE");
+			boost::python::throw_error_already_set();
+		}
+		return eOp;
+	}
+
 	void refuseSASGameRecordChangeEvent(std::string const& szEvent)
 	{
+		// <!-- custom: sas-ci-string-compare-exemption: the event text Python passes, refused at the binding. (Claude code Opus 5.5) -->
 		if (szEvent == "CHANGE")
 		{
 			PyErr_SetString(PyExc_ValueError, "a CHANGE goes through logSASGameRecordSessionSettingChanges or logSASGameRecordInterfaceStateChanges");
@@ -534,7 +547,7 @@ void CyGame::logSASGameRecordMapAnnotationSummary(std::string szEvent, std::stri
 
 void CyGame::logSASGameRecordMapAnnotation(std::string szEvent, std::string szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, std::string szOldCaption, std::string szNewCaption, bool bContentWithheld)
 {
-	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordMapAnnotation(szEvent.c_str(), szReason.c_str(), iOwnerPlayer, iX, iY, bHidden, szOldCaption.c_str(), szNewCaption.c_str(), bContentWithheld);
+	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordMapAnnotation(getSASGameRecordAnnotationOpFromPython(szEvent), szReason.c_str(), iOwnerPlayer, iX, iY, bHidden, szOldCaption.c_str(), szNewCaption.c_str(), bContentWithheld);
 }
 
 // <!-- custom: DotMap callers pre-gate dictionary traversal; enforce the same native level-2/action switch before serialization so direct bridge use cannot bypass recorder policy. (ChatGPT-5.6-Sol) -->
@@ -545,7 +558,7 @@ void CyGame::logSASGameRecordDotMapSummary(std::string szEvent, std::string szRe
 
 void CyGame::logSASGameRecordDotMapMarker(std::string szEvent, std::string szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer)
 {
-	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordDotMapMarker(szEvent.c_str(), szReason.c_str(), iOwnerPlayer, iX, iY, iOldColor, iOldLayer, iNewColor, iNewLayer);
+	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordDotMapMarker(getSASGameRecordAnnotationOpFromPython(szEvent), szReason.c_str(), iOwnerPlayer, iX, iY, iOldColor, iOldLayer, iNewColor, iNewLayer);
 }
 
 // <!-- custom: A rare game-history fact, so level 1, the compact factual history, rather than the level-2 action trace.

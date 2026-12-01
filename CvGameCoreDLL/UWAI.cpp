@@ -138,6 +138,7 @@ void UWAI::applyPersonalityWeight()
 	FOR_EACH_ENUM(LeaderHead)
 	{
 		CvLeaderHeadInfo& kLeader = GC.getInfo(eLoopLeaderHead);
+		// <!-- custom: sas-ci-string-compare-exemption: a leader's XML type. (Claude code Opus 5.5) -->
 		if (std::strcmp(kLeader.getType(), "LEADER_BARBARIAN") == 0)
 			continue;
 		/*  Basically serialize CvLeaderHeadInfo to avoid writing any more code

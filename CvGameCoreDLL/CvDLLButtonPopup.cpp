@@ -988,6 +988,7 @@ std::string getSASPilotPopupButtons(CvPopupInfo const& kInfo)
 	// Accept is offered only while the city can still build the item, as a tip held a few turns can go stale (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	case BUTTONPOPUP_PYTHON:
 	{
+		// <!-- custom: sas-ci-string-compare-exemption: the Python callback name the popup was registered with. (Claude code Opus 5.5) -->
 		if (kInfo.getOnClickedPythonCallback() != "cityWarningOnClickedCallback" || !kInfo.getPythonModule().empty())
 			return "";
 		CvCity const* pCity = kActive.getCity(kInfo.getData1());

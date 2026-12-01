@@ -416,6 +416,7 @@ char const* getSASGameType(GameType eType); // <!-- custom: Shared raw enum-toke
 char const* getSASGameMode(GameMode eMode); // <!-- custom: Shared raw enum-token text for game/session diagnostics because GameMode has no CvInfo type strings. (GPT-5.6-Sol) -->
 char const* getSASCalendarType(CalendarTypes eCalendar); // <!-- custom: Shared raw enum-token text for calendar context because CalendarTypes has no CvInfo type strings. (GPT-5.6-Sol) -->
 char const* getSASWarDeclarationCause(WarDeclarationCause eCause); // <!-- custom: Shared stable labels for war-declaration origins so SASGameRecord and any later BBAI diagnostics do not duplicate the switch. (GPT-5.6-Sol) -->
+char const* getSASEventExpiryReason(SASEventExpiryReason eReason); // <!-- custom: Added in SGR225; see SAS_EVENT_EXPIRY_REASON_ROWS. (Claude code Opus 5.5) -->
 char const* getSASProjectCountCause(ProjectCountCause eCause); // <!-- custom: Added for SGR223's PROJECT_COUNT_CHANGED row; see the definition. (Claude code Opus 5.5) -->
 char const* getSASTechAcquisitionCause(TechAcquisitionCause eCause); // <!-- custom: Shared stable labels for technology-acquisition origins so callers pass semantic context instead of GameRecord guessing from ambiguous flags. (GPT-5.6-Sol + GPT-5.6 Thinking) -->
 char const* getSASResearchTargetChangeCause(ResearchTargetChangeCause eCause); // <!-- custom: Shared stable labels for factual research-target redirection causes so SASGameRecord and later diagnostics can reuse one vocabulary. (ChatGPT-5.6-Sol) -->

@@ -3817,20 +3817,27 @@ namespace
 				appendSASPilotJsonInt(szOut, kLines[i].iTurns);
 			}
 			// <!-- custom: The id a line names, by its kind: a civic or specialist by its XML type, a player by ID. (Claude code Opus 5.5) -->
-			if (kLines[i].iType >= 0 && kLines[i].szTypeKind != NULL)
+			// <!-- custom: Switched on SASHelpTypeKind since 2026-12-01, where it compared a kind string and took any other text for a specialist; the JSON keys are unchanged. (Claude code Opus 5.5) -->
+			if (kLines[i].iType >= 0)
 			{
-				szOut += ",\"";
-				szOut += kLines[i].szTypeKind;
-				szOut += "\":";
-				if (strcmp(kLines[i].szTypeKind, "player") == 0)
-					appendSASPilotJsonInt(szOut, kLines[i].iType);
-				else
+				switch (kLines[i].eTypeKind)
 				{
+				case CvGameTextMgr::SAS_HELP_TYPE_PLAYER:
+					szOut += ",\"player\":";
+					appendSASPilotJsonInt(szOut, kLines[i].iType);
+					break;
+				case CvGameTextMgr::SAS_HELP_TYPE_CIVIC:
+					szOut += ",\"civic\":\"";
+					szOut += GC.getInfo((CivicTypes)kLines[i].iType).getType();
 					szOut += '"';
-					if (strcmp(kLines[i].szTypeKind, "civic") == 0)
-						szOut += GC.getInfo((CivicTypes)kLines[i].iType).getType();
-					else szOut += GC.getInfo((SpecialistTypes)kLines[i].iType).getType();
+					break;
+				case CvGameTextMgr::SAS_HELP_TYPE_SPECIALIST:
+					szOut += ",\"specialist\":\"";
+					szOut += GC.getInfo((SpecialistTypes)kLines[i].iType).getType();
 					szOut += '"';
+					break;
+				default:
+					break;
 				}
 			}
 			if (kLines[i].iCount >= 0)

@@ -21,14 +21,22 @@
 
 // <!-- custom: Centralize second-precision UTC formatting for diagnostic identities and filenames.
 // The explicit-time overload lets a caller reuse one sampled clock reading; the no-argument overload samples it here. See KI#629. (GPT-5.6-Sol) -->
+// <!-- custom: Added in SGR225: getSASPETimestampUtc compared the result with "unknown_time" to tell a failed conversion; it asks this one instead, which says so. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static bool formatSASUtcTimestamp(const time_t kTime, CvString& szTimestamp)
+{
+	char szBuffer[32];
+	struct tm* pUtcTime = gmtime(&kTime);
+	if (pUtcTime == NULL || strftime(szBuffer, sizeof(szBuffer), "%Y%m%dT%H%M%SZ", pUtcTime) <= 0)
+		return false;
+	szTimestamp = szBuffer;
+	return true;
+}
+
 CvString createSASUtcTimestamp(const time_t kTime)
 {
 	CvString szTimestamp;
-	char szBuffer[32];
-	struct tm* pUtcTime = gmtime(&kTime);
-	if (pUtcTime != NULL && strftime(szBuffer, sizeof(szBuffer), "%Y%m%dT%H%M%SZ", pUtcTime) > 0)
-		szTimestamp = szBuffer;
-	else szTimestamp = "unknown_time";
+	if (!formatSASUtcTimestamp(kTime, szTimestamp))
+		szTimestamp = "unknown_time";
 	return szTimestamp;
 }
 
@@ -863,8 +871,8 @@ static CvString getSASPETimestampUtc(DWORD uiTimestamp)
 {
 	if (uiTimestamp == 0)
 		return CvString("-");
-	CvString const szTimestamp = createSASUtcTimestamp((time_t)uiTimestamp);
-	return (szTimestamp == "unknown_time" ? CvString("-") : szTimestamp);
+	CvString szTimestamp;
+	return (formatSASUtcTimestamp((time_t)uiTimestamp, szTimestamp) ? szTimestamp : CvString("-"));
 }
 
 static CvString getSASBinaryFingerprint(SASBinaryDiagnosticContext const& kContext)
@@ -991,6 +999,7 @@ static CvString getSASBuildProjectRoot()
 	if (iAssetsSlash == CvString::npos)
 		return CvString("-");
 	CvString const szAssetsName = szDllDirectory.substr(iAssetsSlash + 1);
+	// <!-- custom: sas-ci-string-compare-exemption: a folder name on disk. (Claude code Opus 5.5) -->
 	if (stricmp(szAssetsName.GetCString(), "Assets") != 0)
 		return CvString("-");
 	return CvString(szDllDirectory.substr(0, iAssetsSlash) + "\\CvGameCoreDLL\\Project");
@@ -2240,6 +2249,17 @@ char const* getSASWarDeclarationCause(WarDeclarationCause eCause)
 }
 
 // <!-- custom: Added for the PROJECT_COUNT_CHANGED row's cause= field; generated from SAS_PROJECT_COUNT_CAUSE_ROWS, so a new cause gets its label without a second list to update. (Claude code Opus 5.5) -->
+char const* getSASEventExpiryReason(SASEventExpiryReason eReason)
+{
+	switch (eReason)
+	{
+#define SAS_DIAGNOSTIC_LABEL(NAME, LABEL) case NAME: return #LABEL;
+	SAS_EVENT_EXPIRY_REASON_ROWS(SAS_DIAGNOSTIC_LABEL)
+#undef SAS_DIAGNOSTIC_LABEL
+	default: return "UNKNOWN";
+	}
+}
+
 char const* getSASProjectCountCause(ProjectCountCause eCause)
 {
 	switch (eCause)

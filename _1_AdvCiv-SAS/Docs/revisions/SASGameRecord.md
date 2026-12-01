@@ -122,10 +122,20 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
-### Revision 224 - SAS practical 7035 (SASPilot branch)
+### Revision 225 - SAS practical 7036 (SASPilot branch)
 
 - **Date:** 2026-12-01
 - **Git commit:** pending
+- **Functional:** No (the same rows, from enums instead of compared strings)
+- **Change:** the recorder's labels that code compared as strings became enums, with the same text in every row.
+  - Map annotation and DotMap operations (`SNAPSHOT`, `ADD`, `EDIT`, `REMOVE`) are `SASGameRecordAnnotationOp`, read once where `SASGameRecordActions.py` passes them; any other text now raises `ValueError` instead of writing a row with neither caption nor color.
+  - The war summary's status and trigger come from a `SASGameRecordWarSummaryMode`, the free-promotion scope from overloads on `UnitCombatTypes` and `UnitClassTypes`, the research row's `kind=` from a `bFreeTech` flag, and the random event expiry reason from `SASEventExpiryReason`.
+  - [`string_label_compares.py`](/.github/workflows/README.md#buildsourcestring_label_comparespy) now checks the DLL too.
+
+### Revision 224 - SAS practical 7035 (SASPilot branch)
+
+- **Date:** 2026-12-01
+- **Git commit:** `d2fa7ba0aff546947f7324074143a7709a999e98`
 - **Functional:** Yes
 - **Change:** three AI decisions the record showed only by their outcome now say how they were made, in compact form: how a Worker's job scored against the best other, what an attack stack did instead of attacking its target city, and which citizen a starving city moved where.
   - `GAME_RECORD_AI_WORKER_TASK` gains `scoreKind= score= otherScore= otherBuild= otherX= otherY= compared=`, the other being the best job not taken; `scoreKind` names the scale, as each source scores its own way:

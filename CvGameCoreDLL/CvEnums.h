@@ -1213,6 +1213,26 @@ enum ProjectCountCause
 #undef SAS_DIAGNOSTIC_ENUM
 };
 
+// <!-- custom: Added in SGR225 for CvPlayer::checkExpireEvent, whose reason was a string its caller compared with "NON_QUEST_TIMEOUT"; from one list as the causes above, the labels the record wrote before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+#define SAS_EVENT_EXPIRY_REASON_ROWS(DO) \
+	DO(SAS_EVENT_EXPIRY_UNKNOWN, UNKNOWN) \
+	DO(SAS_EVENT_EXPIRY_NOT_EXPIRED, NOT_EXPIRED) \
+	DO(SAS_EVENT_EXPIRY_PYTHON_EXPIRE_CHECK, PYTHON_EXPIRE_CHECK) \
+	DO(SAS_EVENT_EXPIRY_NON_QUEST_TIMEOUT, NON_QUEST_TIMEOUT) \
+	DO(SAS_EVENT_EXPIRY_STATE_RELIGION_CHANGED, STATE_RELIGION_CHANGED) \
+	DO(SAS_EVENT_EXPIRY_CIVIC_CHANGED, CIVIC_CHANGED) \
+	DO(SAS_EVENT_EXPIRY_CITY_MISSING, CITY_MISSING) \
+	DO(SAS_EVENT_EXPIRY_UNIT_MISSING, UNIT_MISSING) \
+	DO(SAS_EVENT_EXPIRY_OTHER_PLAYER_DEAD, OTHER_PLAYER_DEAD) \
+	DO(SAS_EVENT_EXPIRY_OTHER_CITY_MISSING, OTHER_CITY_MISSING) \
+	DO(SAS_EVENT_EXPIRY_OBSOLETE_TECH, OBSOLETE_TECH)
+enum SASEventExpiryReason
+{
+#define SAS_DIAGNOSTIC_ENUM(NAME, LABEL) NAME,
+	SAS_EVENT_EXPIRY_REASON_ROWS(SAS_DIAGNOSTIC_ENUM)
+#undef SAS_DIAGNOSTIC_ENUM
+};
+
 // <!-- custom: DLL-only shared metadata for why an already selected research target is intentionally reconsidered or replaced.
 // This is not XML-indexed, Python-exposed, savegame-serialized, or itself an AI decision; SASGameRecord uses it now and other diagnostics can reuse the same factual cause vocabulary. (ChatGPT-5.6-Sol) -->
 // <!-- custom: Generate this SAS-owned cause enum and its existing schema labels from one list instead of maintaining both separately; preserve numeric order and any valid UNKNOWN state. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->

@@ -974,6 +974,7 @@ void CvInitCore::refreshCustomMapOptions()
 void CvInitCore::updatePangaea()
 {
 	// That's the name of the .py file; not language-dependent.
+	// <!-- custom: sas-ci-string-compare-exemption: the map script's name. (Claude code Opus 5.5) -->
 	m_bPangaea = (getMapScriptName().compare(L"Pangaea") == 0);
 }
 

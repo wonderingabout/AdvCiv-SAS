@@ -2003,6 +2003,7 @@ static bool isSASGameRecordCityDeltaFamily(std::string const& szType)
 {
 	// <!-- custom: Trade-partner rows deliberately stay full: measured late-game records have only one payload field, so previous/full-base/change metadata can make a delta row larger than the original.
 	// The five families below materially shrink in real level-3 records while retaining periodic full checkpoints. (ChatGPT-5.6-Sol) -->
+	// <!-- custom: sas-ci-string-compare-exemption: the type of a row already written, which the delta writer parses. (Claude code Opus 5.5) -->
 	return (szType == "GAME_RECORD_CITY" || szType == "GAME_RECORD_CITY_DEVELOPMENT" ||
 		szType == "GAME_RECORD_CITY_HAPPINESS" || szType == "GAME_RECORD_CITY_HEALTH" ||
 		szType == "GAME_RECORD_CITY_BUILDINGS");
@@ -2040,6 +2041,7 @@ static void compactSASGameRecordCityDetailRow(std::string& szLine)
 
 	// <!-- custom: (player, cityId) is the runtime key, but a slot can eventually be reused after city destruction.
 	// The core CITY row arrives before its same-snapshot detail companions; track stable lifecycle identity there and advance a session-local generation whenever founding/acquisition/location identity changes, preventing a newly created/reacquired city from inheriting an older city's delta base. (ChatGPT-5.6-Sol) -->
+	// <!-- custom: sas-ci-string-compare-exemption: the type of a row already written, which the delta writer parses. (Claude code Opus 5.5) -->
 	if (szType == "GAME_RECORD_CITY")
 	{
 		std::string const szSignature =
@@ -2087,6 +2089,7 @@ static void compactSASGameRecordCityDetailRow(std::string& szLine)
 	for (size_t iI = 0; iI < aFields.size(); iI++)
 	{
 		std::string const& szName = aFields[iI].szName;
+		// <!-- custom: sas-ci-string-compare-exemption: a field name parsed from a row already written. (Claude code Opus 5.5) -->
 		if (szName == "turn" || szName == "player" || szName == "cityId")
 			continue;
 		if (aFields[iI].szToken != kState.aFields[iI].szToken)
@@ -3062,18 +3065,47 @@ void logSASGameRecordMapAnnotationSummary(char const* szEvent, char const* szRea
 		bContentWithheld ? "WITHHELD" : "RECORDED");
 }
 
-void logSASGameRecordMapAnnotation(char const* szEvent, char const* szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, char const* szOldCaption, char const* szNewCaption, bool bContentWithheld)
+static char const* getSASGameRecordAnnotationOpName(SASGameRecordAnnotationOp eOp)
+{
+	switch (eOp)
+	{
+	case SGR_ANNOTATION_SNAPSHOT: return "SNAPSHOT";
+	case SGR_ANNOTATION_ADD: return "ADD";
+	case SGR_ANNOTATION_EDIT: return "EDIT";
+	case SGR_ANNOTATION_REMOVE: return "REMOVE";
+	}
+	FAssertMsg(false, "unknown SASGameRecordAnnotationOp");
+	return "UNKNOWN";
+}
+
+// <!-- custom: Added in SGR225 for CyGame's annotation and DotMap bindings, which get the operation from SASGameRecordActions.py as text; false for any other text. (Claude code Opus 5.5) -->
+bool getSASGameRecordAnnotationOp(char const* szName, SASGameRecordAnnotationOp& eOp)
+{
+	if (szName == NULL)
+		return false;
+	for (int iOp = SGR_ANNOTATION_SNAPSHOT; iOp <= SGR_ANNOTATION_REMOVE; iOp++)
+	{
+		if (strcmp(szName, getSASGameRecordAnnotationOpName((SASGameRecordAnnotationOp)iOp)) == 0)
+		{
+			eOp = (SASGameRecordAnnotationOp)iOp;
+			return true;
+		}
+	}
+	return false;
+}
+
+void logSASGameRecordMapAnnotation(SASGameRecordAnnotationOp eOp, char const* szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, char const* szOldCaption, char const* szNewCaption, bool bContentWithheld)
 {
 	CvGame const& kGame = GC.getGame();
-	if (!kGame.isFinalInitialized() || szEvent == NULL || szEvent[0] == '\0')
+	if (!kGame.isFinalInitialized())
 		return;
-	bool const bHasOld = (strcmp(szEvent, "EDIT") == 0 || strcmp(szEvent, "REMOVE") == 0);
-	bool const bHasNew = (strcmp(szEvent, "SNAPSHOT") == 0 || strcmp(szEvent, "ADD") == 0 || strcmp(szEvent, "EDIT") == 0);
+	bool const bHasOld = (eOp == SGR_ANNOTATION_EDIT || eOp == SGR_ANNOTATION_REMOVE);
+	bool const bHasNew = (eOp != SGR_ANNOTATION_REMOVE);
 	CvString const szOldField = (!bHasOld ? CvString("-") : (bContentWithheld ? CvString("WITHHELD") : getSASDiagnosticQuoted(szOldCaption == NULL ? "" : szOldCaption)));
 	CvString const szNewField = (!bHasNew ? CvString("-") : (bContentWithheld ? CvString("WITHHELD") : getSASDiagnosticQuoted(szNewCaption == NULL ? "" : szNewCaption)));
 	logSASGameRecord("GAME_RECORD_MAP_ANNOTATION turn=%d elapsed=%d viewerPlayer=%d sessionWallMilliseconds=%u event=%s reason=%s kind=%s ownerPlayer=%d x=%d y=%d hiddenAtObservation=%d content=%s oldCaption=%s newCaption=%s",
 		kGame.getGameTurn(), kGame.getElapsedGameTurns(), kGame.getActivePlayer(), getSASGameRecordSessionWallMilliseconds(),
-		szEvent, getSASDiagnosticOrDash(szReason), iOwnerPlayer < 0 ? "LANDMARK" : "PLAYER_SIGN",
+		getSASGameRecordAnnotationOpName(eOp), getSASDiagnosticOrDash(szReason), iOwnerPlayer < 0 ? "LANDMARK" : "PLAYER_SIGN",
 		iOwnerPlayer, iX, iY, bHidden, bContentWithheld ? "WITHHELD" : "RECORDED", szOldField.GetCString(), szNewField.GetCString());
 }
 
@@ -3091,13 +3123,13 @@ void logSASGameRecordDotMapSummary(char const* szEvent, char const* szReason, in
 }
 
 // <!-- custom: Color type names are borrowed from the loaded XML registry; avoid copying them into temporary strings for each diagnostic row. (GPT-6.1-Sol) -->
-void logSASGameRecordDotMapMarker(char const* szEvent, char const* szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer)
+void logSASGameRecordDotMapMarker(SASGameRecordAnnotationOp eOp, char const* szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer)
 {
 	CvGame const& kGame = GC.getGame();
-	if (!kGame.isFinalInitialized() || szEvent == NULL || szEvent[0] == '\0')
+	if (!kGame.isFinalInitialized())
 		return;
-	bool const bHasOld = (strcmp(szEvent, "EDIT") == 0 || strcmp(szEvent, "REMOVE") == 0);
-	bool const bHasNew = (strcmp(szEvent, "SNAPSHOT") == 0 || strcmp(szEvent, "ADD") == 0 || strcmp(szEvent, "EDIT") == 0);
+	bool const bHasOld = (eOp == SGR_ANNOTATION_EDIT || eOp == SGR_ANNOTATION_REMOVE);
+	bool const bHasNew = (eOp != SGR_ANNOTATION_REMOVE);
 	bool const bOldColorValid = (bHasOld && checkEnumBounds((ColorTypes)iOldColor));
 	bool const bNewColorValid = (bHasNew && checkEnumBounds((ColorTypes)iNewColor));
 	char const* szOldType = "-";
@@ -3118,7 +3150,7 @@ void logSASGameRecordDotMapMarker(char const* szEvent, char const* szReason, int
 	}
 	logSASGameRecord("GAME_RECORD_DOTMAP_MARKER turn=%d elapsed=%d viewerPlayer=%d sessionWallMilliseconds=%u event=%s reason=%s ownerPlayer=%d x=%d y=%d oldColorValid=%d oldColorId=%d oldColorType=%s oldRed=%f oldGreen=%f oldBlue=%f oldAlpha=%f oldLayer=%d newColorValid=%d newColorId=%d newColorType=%s newRed=%f newGreen=%f newBlue=%f newAlpha=%f newLayer=%d",
 		kGame.getGameTurn(), kGame.getElapsedGameTurns(), kGame.getActivePlayer(), getSASGameRecordSessionWallMilliseconds(),
-		szEvent, getSASDiagnosticOrDash(szReason), iOwnerPlayer, iX, iY,
+		getSASGameRecordAnnotationOpName(eOp), getSASDiagnosticOrDash(szReason), iOwnerPlayer, iX, iY,
 		bOldColorValid, bOldColorValid ? iOldColor : -1, szOldType, kOldColor.r, kOldColor.g, kOldColor.b, kOldColor.a, bHasOld ? iOldLayer : -1,
 		bNewColorValid, bNewColorValid ? iNewColor : -1, szNewType, kNewColor.r, kNewColor.g, kNewColor.b, kNewColor.a, bHasNew ? iNewLayer : -1);
 }
@@ -4774,12 +4806,22 @@ static void initializeSASGameRecordWarsFromLoadedSave()
 	}
 }
 
-static void logSASGameRecordWarSummary(SASGameRecordWarSummary& kWar, char const* szStatus, char const* szTrigger, int iSummaryTurn, int iWarSuccessA, int iWarSuccessB, bool bCapitulate, TeamTypes eBroker, bool bRandomEvent, bool bReparations)
+// <!-- custom: Was a status and a trigger string, compared with "ENDED" and "STATE_RECONCILIATION" to pick the end cause; a mode since SGR225, with the same status= and trigger= text. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordWarSummaryMode
+{
+	SGR_WAR_SUMMARY_ONGOING,
+	SGR_WAR_SUMMARY_PEACE,
+	SGR_WAR_SUMMARY_STATE_RECONCILIATION,
+};
+
+static void logSASGameRecordWarSummary(SASGameRecordWarSummary& kWar, SASGameRecordWarSummaryMode eMode, char const* szOngoingReason, int iSummaryTurn, int iWarSuccessA, int iWarSuccessB, bool bCapitulate, TeamTypes eBroker, bool bRandomEvent, bool bReparations)
 {
 	kWar.iWarSuccessA = iWarSuccessA;
 	kWar.iWarSuccessB = iWarSuccessB;
-	bool const bEnded = (strcmp(szStatus, "ENDED") == 0);
-	bool const bStateReconciliation = (strcmp(szTrigger, "STATE_RECONCILIATION") == 0);
+	bool const bEnded = (eMode != SGR_WAR_SUMMARY_ONGOING);
+	bool const bStateReconciliation = (eMode == SGR_WAR_SUMMARY_STATE_RECONCILIATION);
+	char const* szStatus = (bEnded ? "ENDED" : "ONGOING");
+	char const* szTrigger = (!bEnded ? szOngoingReason : (bStateReconciliation ? "STATE_RECONCILIATION" : "MAKE_PEACE"));
 	char const* szEndCause = (!bEnded ? "-" : (bStateReconciliation ? "STATE_CHANGE" : (bCapitulate ? "CAPITULATION" : (bRandomEvent ? "RANDOM_EVENT" : (eBroker != NO_TEAM ? "BROKERED_PEACE" : "PEACE")))));
 	int const iElapsedTurns = (kWar.bStartKnown ? iSummaryTurn - kWar.iStartTurn : -1);
 	int const iObservedTurns = iSummaryTurn - kWar.iObservedStartTurn;
@@ -4802,7 +4844,7 @@ static void logSASGameRecordOngoingWarSummaries(char const* szReason)
 		if (kWar.iLastOngoingSummaryTurn == iGameTurn)
 			continue;
 		refreshSASGameRecordWarSuccess(kWar);
-		logSASGameRecordWarSummary(kWar, "ONGOING", szReason, iGameTurn, kWar.iWarSuccessA, kWar.iWarSuccessB, false, NO_TEAM, false, false);
+		logSASGameRecordWarSummary(kWar, SGR_WAR_SUMMARY_ONGOING, szReason, iGameTurn, kWar.iWarSuccessA, kWar.iWarSuccessB, false, NO_TEAM, false, false);
 		kWar.iLastOngoingSummaryTurn = iGameTurn;
 	}
 }
@@ -4818,7 +4860,7 @@ static void reconcileSASGameRecordWars()
 			continue;
 		}
 		refreshSASGameRecordWarSuccess(kWar);
-		logSASGameRecordWarSummary(kWar, "ENDED", "STATE_RECONCILIATION", GC.getGame().getGameTurn(), kWar.iWarSuccessA, kWar.iWarSuccessB, false, NO_TEAM, false, false);
+		logSASGameRecordWarSummary(kWar, SGR_WAR_SUMMARY_STATE_RECONCILIATION, NULL, GC.getGame().getGameTurn(), kWar.iWarSuccessA, kWar.iWarSuccessB, false, NO_TEAM, false, false);
 		g_aSASGameRecordWars.erase(g_aSASGameRecordWars.begin() + iI);
 	}
 }
@@ -7172,6 +7214,7 @@ struct SASGameRecordMapAsciiPalette
 
 static bool parseSASGameRecordMapAsciiSymbol(CvString const& szToken, char& cSymbol)
 {
+	// <!-- custom: sas-ci-string-compare-exemption: a palette token read from a define's text. (Claude code Opus 5.5) -->
 	if (szToken == "SPACE") cSymbol = ' ';
 	else if (szToken == "COMMA") cSymbol = ',';
 	else if (szToken == "COLON") cSymbol = ':';
@@ -13735,16 +13778,21 @@ void logSASGameRecordRandomEventPlayerResult(CvPlayer const& kPlayer, EventTypes
 
 // <!-- custom: EventInfos can grant a persistent free promotion to a whole UnitCombat or UnitClass while also updating existing matching units immediately.
 // Record one realized scope row with the newly promoted existing-unit count instead of one row per unit. (ChatGPT-5.6-Sol) -->
-void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, char const* szScope, int iScopeId, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter)
+static void logSASGameRecordRandomEventFreePromotionScope(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, char const* szScope, char const* szScopeType, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter)
 {
-	char const* szScopeType = "-";
-	if (strcmp(szScope, "UNIT_COMBAT") == 0)
-		szScopeType = getSASInfoTypeInBounds<UnitCombatTypes>(iScopeId);
-	else if (strcmp(szScope, "UNIT_CLASS") == 0)
-		szScopeType = getSASInfoTypeInBounds<UnitClassTypes>(iScopeId);
 	logSASGameRecord("GAME_RECORD_RANDOM_EVENT_FREE_PROMOTION_RESULT turn=%d player=%d team=%d triggeredId=%d event=%s scope=%s scopeType=%s promotion=%s existingUnitsNewlyPromoted=%d freePromotionBefore=%d freePromotionAfter=%d",
 			GC.getGame().getGameTurn(), kPlayer.getID(), kPlayer.getTeam(), iTriggeredId, getSASInfoTypeOrNone(eEvent), szScope, szScopeType,
 			getSASInfoTypeOrNone(ePromotion), iExistingUnitsNewlyPromoted, iFreePromotionBefore, iFreePromotionAfter);
+}
+
+void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, UnitCombatTypes eScope, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter)
+{
+	logSASGameRecordRandomEventFreePromotionScope(kPlayer, eEvent, iTriggeredId, "UNIT_COMBAT", getSASInfoTypeOrNone(eScope), ePromotion, iExistingUnitsNewlyPromoted, iFreePromotionBefore, iFreePromotionAfter);
+}
+
+void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, UnitClassTypes eScope, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter)
+{
+	logSASGameRecordRandomEventFreePromotionScope(kPlayer, eEvent, iTriggeredId, "UNIT_CLASS", getSASInfoTypeOrNone(eScope), ePromotion, iExistingUnitsNewlyPromoted, iFreePromotionBefore, iFreePromotionAfter);
 }
 
 // <!-- custom: EventInfos can create civilization-specific free units directly rather than through city production.
@@ -14505,7 +14553,7 @@ void logSASGameRecordWarEnded(TeamTypes eTeam, TeamTypes eOtherTeam, int iTeamAW
 		return;
 	int const iWarSuccessA = (eTeam == pWar->eTeamA ? iTeamAWarSuccess : iTeamBWarSuccess);
 	int const iWarSuccessB = (eTeam == pWar->eTeamA ? iTeamBWarSuccess : iTeamAWarSuccess);
-	logSASGameRecordWarSummary(*pWar, "ENDED", "MAKE_PEACE", GC.getGame().getGameTurn(), iWarSuccessA, iWarSuccessB, bCapitulate, eBroker, bRandomEvent, bReparations);
+	logSASGameRecordWarSummary(*pWar, SGR_WAR_SUMMARY_PEACE, NULL, GC.getGame().getGameTurn(), iWarSuccessA, iWarSuccessB, bCapitulate, eBroker, bRandomEvent, bReparations);
 	for (size_t iI = 0; iI < g_aSASGameRecordWars.size(); iI++)
 	{
 		if (&g_aSASGameRecordWars[iI] == pWar)
@@ -15674,9 +15722,9 @@ void logSASGameRecordAICommerceDecision(CvPlayerAI const& kPlayer, SASGameRecord
 
 // <!-- custom: Record one actual AI research/free-tech commitment.
 // Team coordination and Python overrides are identified honestly without fabricated scores; AI_bestTech contributes only the path data its real chooser already computed. (ChatGPT-5.6-Sol) -->
-void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, char const* szKind, char const* szSource, TechTypes eRequestedTech, int iResearchDepth, PlayerTypes eCoordinatingPlayer, SASTechChoiceContext const* pChoice)
+void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, bool bFreeTech, char const* szSource, TechTypes eRequestedTech, int iResearchDepth, PlayerTypes eCoordinatingPlayer, SASTechChoiceContext const* pChoice)
 {
-	TechTypes const eCurrentResearch = (strcmp(szKind, "RESEARCH") == 0 ? kPlayer.getCurrentResearch() : NO_TECH);
+	TechTypes const eCurrentResearch = (!bFreeTech ? kPlayer.getCurrentResearch() : NO_TECH);
 	TechTypes const eAimTech = (pChoice == NULL ? NO_TECH : pChoice->eAimTech);
 	TechTypes const eRunnerUpTech = (pChoice == NULL ? NO_TECH : pChoice->eRunnerUpTech);
 	TechTypes const eRunnerUpAimTech = (pChoice == NULL ? NO_TECH : pChoice->eRunnerUpAimTech);
@@ -15687,7 +15735,7 @@ void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, char const* s
 	SASGameRecordItemRows kCandidateRows;
 	int const iCandidates = queueSASGameRecordTechCandidatePaths(pChoice, kCandidateRows);
 	logSASGameRecord("GAME_RECORD_AI_RESEARCH_DECISION turn=%d player=%d team=%d kind=%s source=%s requestedTech=%s currentResearchAfter=%s researchDepth=%d coordinatingPlayer=%d aimTech=%s immediateValue=%d pathValue=%d runnerUpTech=%s runnerUpAimTech=%s runnerUpImmediateValue=%d runnerUpPathValue=%d pathValueMargin=%d selectedPathIndex=%d depth0Evaluated=%d evaluatedTechs=%d evaluatedPaths=%d queueLength=%d candidatePathCount=%d",
-		GC.getGame().getGameTurn(), kPlayer.getID(), kPlayer.getTeam(), szKind, szSource, getSASInfoTypeOrNone(eRequestedTech),
+		GC.getGame().getGameTurn(), kPlayer.getID(), kPlayer.getTeam(), (bFreeTech ? "FREE_TECH" : "RESEARCH"), szSource, getSASInfoTypeOrNone(eRequestedTech),
 		getSASInfoTypeOrNone(eCurrentResearch), iResearchDepth, eCoordinatingPlayer, getSASInfoTypeOrNone(eAimTech),
 		iBestImmediateValue, iBestPathValue, getSASInfoTypeOrNone(eRunnerUpTech), getSASInfoTypeOrNone(eRunnerUpAimTech),
 		iRunnerUpImmediateValue, iRunnerUpPathValue, (eRunnerUpTech == NO_TECH ? -1 : iBestPathValue - iRunnerUpPathValue),

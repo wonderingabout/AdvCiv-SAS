@@ -1500,7 +1500,8 @@ protected:  // <advc.210>
 	void announceEspionageToThirdParties(EspionageMissionTypes eMission, PlayerTypes eTarget);
 	// <!-- custom: Optional diagnostics-only reason preserves the existing Boolean expiry semantics/order while letting SASGameRecord narrate the actual lifecycle cause.
 	// Keep this one-producer/one-recorder-consumer vocabulary as const strings; a shared enum would couple this general gameplay header to recorder-specific labels without the reuse that justifies our cross-subsystem cause enums. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-	bool checkExpireEvent(EventTypes eEvent, const EventTriggeredData& kTriggeredData, char const** ppszReason = NULL) const;
+	// <!-- custom: Changed ppszReason to peReason in SGR225: the caller compared the reason string with "NON_QUEST_TIMEOUT" to skip routine timeouts, so it is an enum now, its labels unchanged. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool checkExpireEvent(EventTypes eEvent, const EventTriggeredData& kTriggeredData, SASEventExpiryReason* peReason = NULL) const;
 	void expireEvent(EventTypes eEvent, const EventTriggeredData& kTriggeredData, bool bFail);
 	bool isValidTriggerReligion(const CvEventTriggerInfo& kTrigger, CvCity const* pCity, ReligionTypes eReligion) const;
 	bool isValidTriggerCorporation(const CvEventTriggerInfo& kTrigger, CvCity const* pCity, CorporationTypes eCorporation) const;
