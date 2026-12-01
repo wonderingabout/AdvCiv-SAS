@@ -10241,7 +10241,10 @@ void CvCity::popOrder(int iNum, bool bFinish, ChooseProductionPlayers eChoose, b
 		// This keeps the exact overflow calculated above on the same PROJECT_BUILT row. (ChatGPT-5.6-Sol) -->
 		if (gGameRecordLogLevel >= 2) logSASGameRecordProjectBuilt(this, eCreateProject, iRawModifiedOverflow, iUnmodifiedOverflow, iKeptOverflow, iLostOverflowProduction, iUnusedOverflowCapacity, iOverflowGold);
 		CvEventReporter::getInstance().projectBuilt(this, eCreateProject);
-		GET_TEAM(getTeam()).changeProjectCount(eCreateProject, 1);
+		// <!-- custom: Pass this city, for the replay message's plot. See KI#1017.3. (Claude code Opus 5.5) -->
+		GET_TEAM(getTeam()).changeProjectCount(eCreateProject, 1, true, this);
+		// <!-- custom: Save when and where the project was completed, which the team's count alone does not keep. See KI#1017.3. (Claude code Opus 5.5) -->
+		GC.getGame().addSASProjectCompletion(*this, eCreateProject);
 		if (GC.getInfo(eCreateProject).isSpaceship())
 		{
 			bool bNeedsArtType = true;

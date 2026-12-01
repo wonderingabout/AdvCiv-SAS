@@ -134,13 +134,24 @@ def cmd_world(args):
 		if view.isWonderCityShown(pCity):
 			szCity = pCity.getName()
 		nationalWonders.append({"wonder": gc.getBuildingInfo(iType).getType(), "year": iYear, "owner": gc.getPlayer(iOwner).getName(), "city": szCity})
-	# <!-- custom: The tab's Projects mode: every project any team has built is listed, its team named only for ours or a met one, and without a date, as the tab shows them; so a mod-mod's early project shows up even from players not met. (Claude code Opus 5.5) -->
+	# <!-- custom: The tab's Projects mode: every project any team has built is listed, its team named only for ours or a met one, with the year and city the DLL saved since KI#1017.3; so a mod-mod's early project shows up even from players not met. (Claude code Opus 5.5) -->
 	projects = []
-	for (iYear, iType, bKnown, szCiv, pCity, iOwner) in lists["project"]:
+	# <!-- custom: copy is the team's copy number, as the replay message and the tab give it. See KI#1017.3. (Claude code Opus 5.5) -->
+	for (iYear, iType, bKnown, szCiv, pCity, iOwner, iCopy, szLostCity) in lists["project"]:
 		builder = None
 		if bKnown:
 			builder = gc.getTeam(gc.getPlayer(iOwner).getTeam()).getName()
-		projects.append({"project": gc.getProjectInfo(iType).getType(), "builder": builder})
+		# <!-- custom: The year and city since the DLL saves each completion; the year is None for a project given without one, such as by WorldBuilder, and the city only once seen and while it stands. See KI#1017.3. (Claude code Opus 5.5) -->
+		szCity = None
+		# <!-- custom: Not for a team not met, as the tab shows it (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if bKnown and view.isWonderCityShown(pCity):
+			szCity = pCity.getName()
+		# <!-- custom: A city since lost, by its name at completion, as the tab shows it; cityLost says so. See KI#1017.3. (Claude code Opus 5.5) -->
+		bCityLost = False
+		if szCity is None and bKnown and szLostCity:
+			szCity = szLostCity
+			bCityLost = True
+		projects.append({"project": gc.getProjectInfo(iType).getType(), "builder": builder, "year": iYear, "city": szCity, "cityLost": bCityLost, "copy": iCopy})
 	topCities = []
 	for (pCity, iValue, bNamed) in view.collectTopCityRows():
 		row = {"population": pCity.getPopulation(), "founded": pCity.getGameTurnFounded(), "wonders": [gc.getBuildingInfo(i).getType() for i in view.collectTopCityWonders(pCity)], "name": None, "owner": None}

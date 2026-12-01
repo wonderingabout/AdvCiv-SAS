@@ -143,6 +143,19 @@ public:
 	// <!-- custom: Expose the ordered save-owned Advanced Start / WorldBuilder history read-only to World Advisor.
 	// Controlled tokens/numeric context survive reload independently of SGR; free-form editor content is never stored. (ChatGPT-5.6-Sol) -->
 	int getNumSASWorldChangesHistoryEntries() const;
+	// <!-- custom: Each completed project's team, player, city and date, for the Info Screen and SASPilot. See KI#1017.3. (Claude code Opus 5.5) -->
+	int getNumSASProjectCompletions() const;
+	int getSASProjectCompletionProject(int iIndex) const;
+	int getSASProjectCompletionTeam(int iIndex) const;
+	int getSASProjectCompletionPlayer(int iIndex) const;
+	int getSASProjectCompletionCityId(int iIndex) const;
+	int getSASProjectCompletionTurn(int iIndex) const;
+	int getSASProjectCompletionYear(int iIndex) const;
+	int getSASProjectCompletionSlot(int iIndex) const;
+	int getSASProjectCompletionRemovedTurn(int iIndex) const;
+	int getSASProjectCompletionX(int iIndex) const;
+	int getSASProjectCompletionY(int iIndex) const;
+	std::wstring getSASProjectCompletionCityName(int iIndex) const;
 	int getSASWorldChangesHistorySource(int iIndex) const;
 	std::string getSASWorldChangesHistorySourceName(int iIndex) const;
 	int getSASWorldChangesHistoryCategory(int iIndex) const;

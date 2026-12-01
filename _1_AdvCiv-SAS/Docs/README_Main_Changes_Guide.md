@@ -3166,6 +3166,12 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
 
 ### UI (In-game)
 
+- (Requires AdvCiv-SAS 6892+) **Project completions saved:** the Info Screen's **Wonders tab** now gives each project copy its **year**, the **city** that completed it, as `Cologne*`, and the team's **copy out of the configured per-team limit**, as `SS Casing (2/5)`, where Civ4 kept only each team's count, so projects had no year or city.
+  - Each completion is **saved with the game**, as the Battles and Changes tabs' histories are, independently of SASGameRecord: project, team, player, year, turn, the copy it made, and the city's name and plot as they were then.
+  - The **replay message**, on the Timeline and the Replay screen, reads "Bismarck (Cologne*) completes the SS Casing (2/5)!", where two copies in one year were two identical lines.
+  - **Why `*`:** under Civ4's current rules a project belongs to the team, not to the city that completed it, so taking or razing the city does not take the project, unlike a wonder; "in Cologne" would suggest otherwise, so the city is marked rather than placed.
+  - A city is named once you have met its team and seen it, or seen its tile once it is lost, as the announcement to every civilization names the team only; each tab's Legend links the shared Info Screen Projects Legend.
+  - See [Project completions](/README.md#project-completions-eg-wonders-tab-and-timeline-in-the-info-screen-advisor) in the root README, [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py), [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) and [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp), and [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3).
 - **Beautified** and **expanded**, and add **support for text upscaling** for miscellaneous **screens**:
   - [CvDawnOfMan.py](/Assets/Python/Screens/CvDawnOfMan.py) ("The sun rises on the Year" greeting new game screen) is **expanded laterally and vertically** to **avoid scrolling**, add **icons** for buildings and units, add icon **chars for traits**
   - [CvTechSplashScreen.py](/Assets/Python/Screens/CvTechSplashScreen.py) (when a new tech is discovered) is moderately **expanded** to **avoid scrolling**, vertically center screen (was slightly excentered)
@@ -3393,6 +3399,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - The Religion tab's **cities** with each religion read out of our cities, such as `12 / 17`, and its **temples** and **monasteries** likewise, such as `4 / 17`. Change in [CvPolicyAdvisorScreen.py](/Assets/Python/Screens/CvPolicyAdvisorScreen.py).
     - The Info screen's **Religions Founded** statistic reads out of the religions the game has, such as `1 / 7`, and the Members tab's **election poll** gives each candidate's votes out of the votes possible.
     - The Military Advisor Summary's **Deployment** rows give each place's units with their share of all our units, such as `103 (72%)` in our cities, in the tab's own count (share) form, totalling 100%. Change in [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py).
+    - The Info screen's **projects** read the team's copy out of the configured per-team limit, such as `SS Casing (2/5)`, on the Timeline and in the Top 5 Cities / Wonders tab's Projects list ([KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3)).
     - The Victories tab's **required building** rows, for a victory that needs buildings in a modmod, read out of the number needed. Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
   - (Requires AdvCiv-SAS 6892+) The Victories tab's **Space Race** rows read **have / full target**, such as `0 / 5` for the Casing, with **leader icons** and **colors**. Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
     - Green once complete, yellow once at the launch minimum; below it, orange for us where we can build it now (the game's own test), and for the rival where we have seen it know the part's tech, only if its techs are visible to us (`canSeeTech`).

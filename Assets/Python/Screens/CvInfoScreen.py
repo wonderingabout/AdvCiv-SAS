@@ -22,7 +22,8 @@ import math
 import copy # advc.091
 import re
 
-from PyHelpers import PyPlayer
+# <!-- custom: PyCity finds the city that completed a project, for the Wonders table. See KI#1017.3. (Claude code Opus 5.5) -->
+from PyHelpers import PyPlayer, PyCity
 from SASUtils import *
 # <!-- custom: Route shared visual resources through the centralized SASVisualUtils namespace after retiring overlapping helper/cache imports; keep one canonical visual-resource boundary. (ChatGPT-5.6-Sol) -->
 import SASVisualUtils as SASVisuals
@@ -81,6 +82,7 @@ class CvInfoScreen:
 	szWDM_Project = "Projects"
 	# <!-- custom: What the Wonders lists store instead of a year: vanilla Civ4 used -9999 for "no date" or a wonder in progress, a real year under SAS's START_YEAR of -50000, so a wonder built in 9999 BC would have shown no date; -6666 marked a project in progress.
 	# Only project rows, which carry no year, hold None in a sorted list, so the order is unchanged; None sorts below every year in Python 2. See KI#1017.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Since KI#1017.3 a project row carries its saved year too; only one given without a record, such as by WorldBuilder or a team merge, keeps None. (Claude code Opus 5.5) -->
 	WONDER_YEAR_NONE = None
 	WONDER_YEAR_IN_PROGRESS = "IN_PROGRESS"
 
@@ -936,6 +938,64 @@ class CvInfoScreen:
 					aFoundingTexts.append((szKnown[:iSentinel], szKnown[iSentinel + len(szPlayerSentinel):], localText.getText(szUnknownKey, (szWonder,)), True))
 		return aFoundingTexts
 
+	# <!-- custom: The replay texts of a project's completion, by the project's name, as [(compiled pattern, bNamesCity, city-free key, bNumbered, project name)], for matchProjectTimelineText.
+	# A completion is announced to every major civ with its team's name (CvTeam::changeProjectCount), so it is public, but its replay text, "Bismarck (Cologne*) completes the SS Casing (2)!", also names the city, which the announcement does not; each localized form is rendered with sentinels and turned into a pattern, so the player, city and copy number are read back whatever their order in the language. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The sentinels are stand-in words given to getText for the team, city and copy: the rendered text shows where the language puts each, and each is then replaced by a pattern group that matches the real one; they never reach the screen.
+	# The keys are written out whole, by city-bearing key, city-free key and numbered, so a grep for one finds this use, rather than built from parts at each rebuild, as a first draft did (the user's review). (Claude code Opus 5.5) -->
+	PROJECT_COMPLETION_KEYS = (
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY", "TXT_KEY_MISC_COMPLETES_PROJECT", False),
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY_THE", "TXT_KEY_MISC_COMPLETES_PROJECT_THE", False),
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED", "TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED", True),
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED_THE", "TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED_THE", True),
+	)
+
+	def getProjectTimelinePatterns(self):
+		szPlayerSentinel = u"__SAS_TIMELINE_PROJECT_TEAM__"
+		szCitySentinel = u"__SAS_TIMELINE_PROJECT_CITY__"
+		szCopySentinel = u"__SAS_TIMELINE_PROJECT_COPY__"
+		dPatterns = {}
+		for iProject in range(gc.getNumProjectInfos()):
+			szProject = gc.getProjectInfo(iProject).getDescription()
+			aPatterns = []
+			for szCityKey, szCityFreeKey, bNumbered in self.PROJECT_COMPLETION_KEYS:
+				for bNamesCity in (True, False):
+					if bNamesCity:
+						szRendered = localText.getText(szCityKey, (szPlayerSentinel, szCitySentinel, szProject, szCopySentinel))
+					else:
+						szRendered = localText.getText(szCityFreeKey, (szPlayerSentinel, szProject, szCopySentinel))
+					# <!-- custom: A translation that repeats or drops a placeholder would give a named group twice, which re.compile refuses, or none; such a form is skipped rather than break the tab, and its lines are then handled as any other (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if szRendered.count(szPlayerSentinel) != 1 or (bNamesCity and szRendered.count(szCitySentinel) != 1) or (bNumbered and szRendered.count(szCopySentinel) != 1):
+						continue
+					szPattern = re.escape(szRendered).replace(re.escape(szPlayerSentinel), u"(?P<team>.+?)").replace(re.escape(szCitySentinel), u"(?P<city>.+?)").replace(re.escape(szCopySentinel), u"(?P<copy>.+?)")
+					try:
+						pattern = re.compile(u"^" + szPattern + u"$")
+					except re.error:
+						continue
+					aPatterns.append((pattern, bNamesCity, szCityFreeKey, bNumbered, szProject))
+			dPatterns[szProject] = aPatterns
+		return dPatterns
+
+	# <!-- custom: For a project's replay text, the same text without its city, None when it names none, and True; or (None, False) for any other text.
+	# Only the patterns of a project whose name the text contains are tried, as each message would otherwise be tried against every project's eight forms.
+	# The patterns are in the current language, as for the religion, corporation and wonder texts above, so a line saved in another language is not recognized after a language switch, and is then hidden or shown as an ordinary line; a known limit, as SAS adds English text only (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: bHasPlot: the DLL gives a plot only to a message that names the completing city, so a city-free form is not tried on one; when a translation's city form was skipped, the city-free form had taken "Bismarck (Cologne*)" for the team and the line was kept with its city whatever the viewer knew (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def matchProjectTimelineText(self, szText, dProjectPatterns, bHasPlot):
+		for szProject, aPatterns in dProjectPatterns.items():
+			if szText.find(szProject) == -1:
+				continue
+			for pattern, bNamesCity, szCityFreeKey, bNumbered, szProjectName in aPatterns:
+				if bNamesCity != bHasPlot:
+					continue
+				match = pattern.match(szText)
+				if match is None:
+					continue
+				if not bNamesCity:
+					return (None, True)
+				if bNumbered:
+					return (localText.getText(szCityFreeKey, (match.group("team"), szProjectName, match.group("copy"))), True)
+				return (localText.getText(szCityFreeKey, (match.group("team"), szProjectName)), True)
+		return (None, False)
+
 	def getHiddenReligionFoundedText(self, szReplayText, aFoundingTexts):
 		# <!-- custom: Match the localized founding template through its sentinel-derived parts rather than an English substring or the current city object's current name. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 		# <!-- custom: Returns the faraway-land text and bNamesBuilder, or (None, None).
@@ -983,12 +1043,22 @@ class CvInfoScreen:
 
 	def getTimelineRecords(self, replayInfo):
 		# <!-- custom: The Timeline entries from the perspective of self.iActivePlayer / iActiveTeam / bRevealAll, newest first, as (turn, date, uncoloured text, colour, replay player, message type, player met, public announcement) tuples.
-		# A public announcement is a religion or corporation founding or a world wonder, reworded to its faraway-land text where the tab does so; the player is the replay's own, so a caller must not name an unmet one. (Claude code Opus 5.5) -->
+		# The player is the game's player ID, since KI#300.3 the replay's own number mapped back.
+		# A public announcement is a religion or corporation founding, a world wonder or, since KI#1017.3, a project, reworded to its faraway-land text where the tab does so; a caller must not name an unmet player. (Claude code Opus 5.5) -->
 		records = []
 		# <!-- custom: Read here: the 2026-11-20 merge of main brought main's Greatest Civilizations filter, written inside buildTimelineCache where iNumMessages is defined, into this method, twice, and pressing the Timeline tab raised "global name 'iNumMessages' is not defined" (found by SASPilotUISweep.py). See KI#1101. (Claude code Opus 5.5) -->
 		iNumMessages = replayInfo.getNumReplayMessages()
 		if iNumMessages <= 0:
 			return records
+
+		# <!-- custom: CvReplayInfo::createInfo numbers its players anew, skipping slots never alive, as vanilla Civ4's already did, while this method, SAS's since the History tab became the Timeline, had read that number as a game player ID: in a Tiny game of three players the Barbarians' messages came as player 3, an empty slot, so SASPilot's 'timeline' failed with "unidentifiable C++ exception" naming it, the Barbarian test below never matched, and an empty slot in the middle would have tested the met status of the wrong player.
+		# Map each replay number to its game player, in createInfo's own order, which holds for a replay made of the live game. See KI#300.3. (Claude code Opus 5.5) -->
+		aiReplayIndexPlayers = []
+		dReplayIndexOfPlayer = {}
+		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+			if gc.getPlayer(iLoopPlayer).isEverAlive():
+				dReplayIndexOfPlayer[iLoopPlayer] = len(aiReplayIndexPlayers)
+				aiReplayIndexPlayers.append(iLoopPlayer)
 
 		# <!-- custom: SAS_INFO_UI_TIMELINE_TOP_CIVS_ON 0 hides the Greatest Civilizations rankings (CvTopCivs.py): each title row and the rank rows written just before it in the same turn by the same player, as SASPilot's 'topcivs' groups them.
 		# The title is matched in the current language, so rows saved in another language stay listed; a known limit kept for simplicity, as SAS adds English text only (Codex's review, 2026-11-19). (Claude code Opus 5.5) -->
@@ -1011,7 +1081,8 @@ class CvInfoScreen:
 				pLoopPlayer = gc.getPlayer(iPlayer)
 				if pLoopPlayer.isEverAlive():
 					if not self.pActiveTeam.isHasMet(pLoopPlayer.getTeam()):
-						eColor = replayInfo.getColor(iPlayer)
+						# <!-- custom: The replay's own number for this player. See KI#300.3. (Claude code Opus 5.5) -->
+						eColor = replayInfo.getColor(dReplayIndexOfPlayer[iPlayer])
 						if eColor != -1:
 							dUnknownColors[eColor] = True
 
@@ -1023,10 +1094,14 @@ class CvInfoScreen:
 		iGameSpeed = replayInfo.getGameSpeed()
 		iBarbarianPlayer = gc.getBARBARIAN_PLAYER()
 		iCityFoundedMessage = getattr(ReplayMessageTypes, "REPLAY_MESSAGE_CITY_FOUNDED", -1)
+		# <!-- custom: Projects' completions are major events; their patterns are built once per rebuild, like the founding texts. See KI#1017.3. (Claude code Opus 5.5) -->
+		iMajorEventMessage = getattr(ReplayMessageTypes, "REPLAY_MESSAGE_MAJOR_EVENT", -1)
 		if self.bRevealAll:
 			aReligionFoundingTexts = []
+			dProjectPatterns = {}
 		else:
 			aReligionFoundingTexts = self.getReligionFoundingTimelineTexts()
+			dProjectPatterns = self.getProjectTimelinePatterns()
 
 		# Iterate backwards (newest first) so no reverse needed later
 		for iMessage in range(iNumMessages - 1, -1, -1):
@@ -1034,6 +1109,9 @@ class CvInfoScreen:
 			if dHiddenMessages.has_key(iMessage):
 				continue
 			iPlayer = replayInfo.getReplayMessagePlayer(iMessage)
+			# <!-- custom: The game player behind the replay's number. See KI#300.3. (Claude code Opus 5.5) -->
+			if iPlayer != -1:
+				iPlayer = aiReplayIndexPlayers[iPlayer]
 			iX = replayInfo.getReplayMessagePlotX(iMessage)
 			iY = replayInfo.getReplayMessagePlotY(iMessage)
 			eColor = replayInfo.getReplayMessageColor(iMessage)
@@ -1041,6 +1119,8 @@ class CvInfoScreen:
 			bAllowHiddenPlotMessage = False
 			szHiddenReligionText = None
 			bNamesBuilder = False
+			bKeepStoredText = False
+			szProjectCityFreeText = None
 			szText = None
 			szTextNoColor = None
 			bMetPlayer = True
@@ -1071,6 +1151,11 @@ class CvInfoScreen:
 					szHiddenReligionText, bNamesBuilder = self.getHiddenReligionFoundedText(szTextNoColor, aReligionFoundingTexts)
 					if szHiddenReligionText is not None:
 						bAllowHiddenPlotMessage = True
+					# <!-- custom: A project's completion is public, kept even for an unrevealed plot or an unmet team, as the hidden-plot and met tests below would hide it now that it carries the completing city's plot. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					elif eMessageType == iMajorEventMessage:
+						szProjectCityFreeText, bKeepStoredText = self.matchProjectTimelineText(szTextNoColor, dProjectPatterns, iX > -1 and iY > -1)
+						if bKeepStoredText:
+							bAllowHiddenPlotMessage = True
 
 			bHide = False
 			if not self.bRevealAll:
@@ -1120,7 +1205,19 @@ class CvInfoScreen:
 			if not self.bRevealAll and pPlot is not None:
 				pCity = pPlot.getPlotCity()
 			bCityMissing = pCity is None or pCity.isNone()
-			if not self.bRevealAll and szHiddenReligionText is not None and (bPlotHidden or bCityMissing or not bMetPlayer) and (not bNamesBuilder or not bMetPlayer):
+			# <!-- custom: A project's text names its city as it was at completion; a player who has not seen the city or met the team gets the text without it, as the announcement to every civ names the team only (Codex's review).
+			# Not the city-name replacement below, which reads the plot's city now: it would miss a city renamed since, and rewrite a project or team name that contains the city's. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if bKeepStoredText:
+				# <!-- custom: A city still standing is named once the city itself was seen, not only its plot, as a plot explored before the city was founded is revealed though the city was never seen (Codex's review); a city founded on the plot at or after the completion's turn is another one, as no city is founded and completes a project in one turn.
+				# A city since razed, or replaced, is named once its plot was seen: hiding it, as a first draft did, lost a name the player may well have known, and the user preferred to leave that to the player (2026-12-01), at the cost of naming a city whose plot was seen only before it was founded. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if szProjectCityFreeText is not None:
+					if not bCityMissing and pCity.getGameTurnFounded() < iTurnMsg:
+						bProjectCityKnown = pCity.isRevealed(self.iActiveTeam, False)
+					else:
+						bProjectCityKnown = not bPlotHidden
+					if not bMetPlayer or not bProjectCityKnown:
+						szText = szProjectCityFreeText
+			elif not self.bRevealAll and szHiddenReligionText is not None and (bPlotHidden or bCityMissing or not bMetPlayer) and (not bNamesBuilder or not bMetPlayer):
 				# <!-- custom: A hidden religion founding remains globally visible, but its replay text must not reveal a historical holy-city name merely because the city was razed before the observer learned it; use the localized unknown-location line identified above. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 				szText = szHiddenReligionText
 			elif not self.bRevealAll and not bCityMissing:
@@ -1136,7 +1233,7 @@ class CvInfoScreen:
 					if szCityName:
 						szText = szText.replace(szCityName, self.TEXT_TIMELINE_UNKNOWN_CITY)
 
-			records.append((iTurnMsg, szEventDate, szText, eColor, iPlayer, eMessageType, bMetPlayer, szHiddenReligionText is not None))
+			records.append((iTurnMsg, szEventDate, szText, eColor, iPlayer, eMessageType, bMetPlayer, szHiddenReligionText is not None or bKeepStoredText))
 		return records
 
 	def drawTimelineTab(self):
@@ -1148,6 +1245,8 @@ class CvInfoScreen:
 			self.szTimelineDbgLogPrettySummaryButton = self.getNextWidgetName()
 			szLabel = SASTextScale.sasFontTagLabel + self.TEXT_TIMELINE_DBG_LOG_PRETTY_SUMMARY_BUTTON.upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 			screen.setButtonGFC(self.szTimelineDbgLogPrettySummaryButton, szLabel, "", self.X_TIMELINE_TABLE_LOG_BUTTON, self.Y_TIMELINE_TABLE_LOG_BUTTON, self.W_TIMELINE_TABLE_LOG_BUTTON, self.H_TIMELINE_TABLE_LOG_BUTTON, WidgetTypes.WIDGET_GENERAL, 1, -1, ButtonStyles.BUTTON_STYLE_STANDARD)
+		# <!-- custom: The tab's own legend, which links the projects' entry it shares with the Top 5 Cities / Wonders tab, on the copy number and city *; each tab has its own, as the other advisors' tabs do, so a later note about the tab has its place (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND", self.X_TIMELINE_TABLE_LOG_BUTTON - 16, self.Y_TITLE)
 
 		# <!-- custom: Timeline entry caching avoids replay parsing, but rebuilding hundreds of rows was still slow.
 		# Preserving the old ListBox helped tab switches, but not Info Screen close/reopen; convert it to a one-column table so we can verify/reuse it with getTableNumRows like Military Advisor's Battles table.
@@ -3353,6 +3452,8 @@ class CvInfoScreen:
 		screen.addPanel( self.szRightPaneWidget, "", "", true, true, self.X_WONDERS_RIGHT_PANE, self.Y_WONDERS_RIGHT_PANE, self.W_WONDERS_RIGHT_PANE, self.H_WONDERS_RIGHT_PANE, PanelStyles.PANEL_STYLE_MAIN )#PanelStyles.PANEL_STYLE_DAWNTOP )
 
 		self.drawWondersDropdownBox()
+		# <!-- custom: The tab's own legend, which links the projects' entry it shares with the Timeline, on the copy number and city *. See KI#1017.3. (Claude code Opus 5.5) -->
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND", self.X_WONDERS_RIGHT_PANE + self.W_WONDERS_RIGHT_PANE, self.Y_TITLE)
 
 		if AdvisorOpt.isShowInfoWonders():
 			self.calculateWondersList_BUG()
@@ -3455,9 +3556,11 @@ class CvInfoScreen:
 				pProjectInfo = gc.getProjectInfo(iProjectType)
 				szProjectName = pProjectInfo.getDescription()
 
+				# <!-- custom: The team's copy number, as the replay message gives it. See KI#1017.3. (Claude code Opus 5.5) -->
+				szProjectName = self.getProjectCopyLabel(iProjectType, self.aaWondersBuilt[iWonderLoop][4])
 				self.aiWonderListBoxIDs.append(iProjectType)
-				# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
-				self.aiTurnYearBuilt.append(self.WONDER_YEAR_NONE)
+				# <!-- custom: The saved completion's year, WONDER_YEAR_NONE when there is none; was always WONDER_YEAR_NONE, -9999 before KI#1017.2, so the list sorted by it but never showed it (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				self.aiTurnYearBuilt.append(self.aaWondersBuilt[iWonderLoop][0])
 				szWonderBuiltBy = self.aaWondersBuilt[iWonderLoop][2]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = self.aaWondersBuilt[iWonderLoop][3]
@@ -3549,6 +3652,12 @@ class CvInfoScreen:
 
 				else:
 					szTempText = localText.getText("TXT_KEY_INFO_SCREEN_BUILT", ())
+					# <!-- custom: Add the completion's year, as the wonder pane does. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if iTurnYear != self.WONDER_YEAR_NONE:
+						if (iTurnYear < 0):
+							szTempText += u", " + localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
+						else:
+							szTempText += u", " + localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))
 
 				szWonderDesc = "%s, %s" %(self.aiWonderBuiltBy[self.iActiveWonderCounter], szTempText)
 				szStatsText += szWonderDesc + "\n"
@@ -3816,6 +3925,7 @@ class CvInfoScreen:
 			# Loop through players to determine Projects
 			# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 			szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
+			projectCompletions = self.getProjectCompletions()
 			for iPlayerLoop in range(gc.getMAX_PLAYERS()):
 
 				pPlayer = gc.getPlayer(iPlayerLoop)
@@ -3834,15 +3944,30 @@ class CvInfoScreen:
 
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
+								# <!-- custom: The year and city come from the saved completion; the city name was the last one the wonder loop above had read, another city's.
+								# The name shows only while the city stands and is revealed, as in the BUG table: meeting a team does not reveal its cities (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+								iProjectYear, projectCompletion = self.getProjectCompletion(projectCompletions, iTeamLoop, iProjectLoop, iI)
+								szProjectCityName = u""
+								if projectCompletion is not None:
+									pProjectCity = PyCity(projectCompletion[2], projectCompletion[3])
+									if not pProjectCity.isNone() and self.isWonderCityShown(pProjectCity):
+										szProjectCityName = self.getProjectCityLabel(pProjectCity.getName())
+									# <!-- custom: A city since lost, by its name at completion. See KI#1017.3. (Claude code Opus 5.5) -->
+									elif pProjectCity.isNone():
+										szProjectCityName = self.getProjectCityLabel(self.getProjectLostCityName(projectCompletion))
 								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):								
 									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
-									self.aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szCityName])
+									self.aaWondersBuilt.append([iProjectYear,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szProjectCityName,iI + 1])
 								else:
-									self.aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop, szTextUnknown, szTextUnknown])
+									self.aaWondersBuilt.append([iProjectYear,iProjectLoop, szTextUnknown, szTextUnknown,iI + 1])
 								self.iNumWonders += 1
 
 		# Sort wonders in order of date built
-		self.aaWondersBuilt.sort()
+		# <!-- custom: Projects by year, project and copy number, so a team's copies of one year read (2/5) above (1/5) once reversed; a plain sort fell through to the owner's name or the city object after the project, which left them in no clear order (seen on SS Casings completed in 1990). See KI#1017.3. (Claude code Opus 5.5) -->
+		if self.szWonderDisplayMode == self.szWDM_Project:
+			self.aaWondersBuilt.sort(key=lambda row: (row[0], row[1], row[4]))
+		else:
+			self.aaWondersBuilt.sort()
 		self.aaWondersBuilt.reverse()
 
 #		print("List of wonders/projects Built:")
@@ -3994,6 +4119,7 @@ class CvInfoScreen:
 			# Loop through players to determine Projects
 			# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 			szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
+			projectCompletions = self.getProjectCompletions()
 			for iPlayerLoop in range(gc.getMAX_PLAYERS()):
 
 				pPlayer = gc.getPlayer(iPlayerLoop)
@@ -4012,24 +4138,81 @@ class CvInfoScreen:
 
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
+								# <!-- custom: The year comes from the saved completion, and the city when it still stands under the player who completed the project. See KI#1017.3. (Claude code Opus 5.5) -->
+								iProjectYear, projectCompletion = self.getProjectCompletion(projectCompletions, iTeamLoop, iProjectLoop, iI)
+								pProjectCity = None
+								szLostCityName = u""
+								if projectCompletion is not None:
+									pProjectCity = PyCity(projectCompletion[2], projectCompletion[3])
+									if pProjectCity.isNone():
+										pProjectCity = None
+										szLostCityName = self.getProjectLostCityName(projectCompletion)
+								# <!-- custom: The last fields, the team's copy number and a city since lost by its name at completion, added for the Projects table. See KI#1017.3. (Claude code Opus 5.5) -->
 								if iTeamLoop == self.iActiveTeam or self.pActiveTeam.isHasMet(iTeamLoop) or bDebug:
 									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
-									aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),None, iPlayerLoop])
+									aaWondersBuilt.append([iProjectYear,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),pProjectCity, iPlayerLoop, iI + 1, szLostCityName])
 								else:
 									# advc.001: Last param was 9999
-									aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop,False, szTextUnknown, None, gc.getBARBARIAN_PLAYER()])
+									aaWondersBuilt.append([iProjectYear,iProjectLoop,False, szTextUnknown, pProjectCity, gc.getBARBARIAN_PLAYER(), iI + 1, u""])
 
 		# Sort wonders in order of date built
-		aaWondersBuilt.sort()
+		# <!-- custom: Projects by year, project and copy number, so a team's copies of one year read (2/5) above (1/5) once reversed; a plain sort fell through to the owner's name or the city object after the project, which left them in no clear order (seen on SS Casings completed in 1990). See KI#1017.3. (Claude code Opus 5.5) -->
+		if szMode == self.szWDM_Project:
+			aaWondersBuilt.sort(key=lambda row: (row[0], row[1], row[6]))
+		else:
+			aaWondersBuilt.sort()
 		aaWondersBuilt.reverse()
 		return (aaWondersBeingBuilt, aaWondersBuilt)
 
 #		print("List of wonders/projects Built:")
 #		print(self.aaWondersBuilt)
 
-	# <!-- custom: Whether the Wonders list names a row's city: a project row has none. See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: Each team's counting completions as (year, city name, player, city ID, plot x, plot y), by the copy slot each made, from the DLL's saved record; BtS kept only a count, so a project showed no date.
+	# Matching by order dated the wrong copy when a WorldBuilder or team-merge copy came before a built one (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getProjectCompletions(self):
+		game = gc.getGame()
+		completions = {}
+		for iIndex in range(game.getNumSASProjectCompletions()):
+			# <!-- custom: A completion whose copy was lost, such as a failed space launch's parts, no longer dates the team's current copies (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if game.getSASProjectCompletionRemovedTurn(iIndex) >= 0:
+				continue
+			key = (game.getSASProjectCompletionTeam(iIndex), game.getSASProjectCompletionProject(iIndex))
+			completions.setdefault(key, {})[game.getSASProjectCompletionSlot(iIndex)] = (game.getSASProjectCompletionYear(iIndex), game.getSASProjectCompletionCityName(iIndex), game.getSASProjectCompletionPlayer(iIndex), game.getSASProjectCompletionCityId(iIndex), game.getSASProjectCompletionX(iIndex), game.getSASProjectCompletionY(iIndex))
+		return completions
+
+	# <!-- custom: The year and record of the team's copy iCompletion, from 0, or WONDER_YEAR_NONE and None for a copy given without one, such as by WorldBuilder or a team merge. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getProjectCompletion(self, completions, iTeam, iProject, iCompletion):
+		teamCompletions = completions.get((iTeam, iProject), {})
+		if teamCompletions.has_key(iCompletion + 1):
+			return (teamCompletions[iCompletion + 1][0], teamCompletions[iCompletion + 1])
+		return (self.WONDER_YEAR_NONE, None)
+
+	# <!-- custom: Whether the Wonders list names a row's city: a project row had none before KI#1017.3, and still has none when given without a record. See KI#1113. (Claude code Opus 5.5) -->
 	def isWonderCityShown(self, pCity):
 		return bool(pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.bRevealDebug) or self.bRevealAll))
+
+	# <!-- custom: "SS Casing (2/5)" for a project a team can hold several of, its plain name otherwise, as the replay message words it (CvTeam::changeProjectCount): the team's count once this copy was completed, and the configured per-team limit, from CvProjectInfo::getSASCopyLabel. See KI#1017.3. (Claude code Opus 5.5) -->
+	def getProjectCopyLabel(self, iProject, iCopy):
+		info = gc.getProjectInfo(iProject)
+		if info.isSeveralCopiesPerTeam():
+			return u"%s (%s)" % (info.getDescription(), info.getSASCopyLabel(iCopy))
+		return info.getDescription()
+
+	# <!-- custom: The name at completion of a completing city since captured or razed, once the player has seen its plot, as the Timeline does; empty otherwise.
+	# Its saved ID no longer finds it, as a captured city gets a new ID under its new owner, so it was left blank, which hid a name the player may well have known (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+	def getProjectLostCityName(self, projectCompletion):
+		pPlot = gc.getMap().plot(projectCompletion[4], projectCompletion[5])
+		if pPlot is not None and not pPlot.isNone() and (self.bRevealAll or pPlot.isRevealed(self.iActiveTeam, self.bRevealDebug)):
+			return projectCompletion[1]
+		return u""
+
+	# <!-- custom: "Cologne*": the * marks the city that completed a project, which under Civ4's rules belongs to the team, not the city, so taking the city does not take it; the Info screen's legend says so.
+	# Never "in Cologne", which would suggest the city holds it (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+	def getProjectCityLabel(self, szCityName):
+		# <!-- custom: Empty for no name: a lone * had told that a lost city's record exists for a player who never saw its tile (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not szCityName:
+			return u""
+		return szCityName + u"*"
 
 	def drawWondersList_BUG(self):
 
@@ -4140,10 +4323,17 @@ class CvInfoScreen:
 			# advc.007: bDebug=True unless perspective switched. 
 			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
 			bRevealed = self.isWonderCityShown(pCity)
-			if bRevealed:
+			if bRevealed and (bKnown or self.szWonderDisplayMode != self.szWDM_Project):
 				szCityName = pCity.getName()
 			else:
 				szCityName = u""
+			# <!-- custom: A project row gives the team's copy number and marks the city that completed it with *, as the replay message does. See KI#1017.3. (Claude code Opus 5.5) -->
+			if self.szWonderDisplayMode == self.szWDM_Project:
+				szWonderName = self.getProjectCopyLabel(iWonderType, self.aaWondersBuilt_BUG[iWonderLoop][6])
+				if szCityName:
+					szCityName = self.getProjectCityLabel(szCityName)
+				elif bKnown and self.aaWondersBuilt_BUG[iWonderLoop][7]:
+					szCityName = self.getProjectCityLabel(self.aaWondersBuilt_BUG[iWonderLoop][7])
 
 			if AdvisorOpt.isWonderListUsePlayerColor():
 				szWonderBuiltBy = localText.changeTextColor(szWonderBuiltBy, color)

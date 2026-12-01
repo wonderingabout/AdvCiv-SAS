@@ -135,6 +135,21 @@ void CyGamePythonInterface()
 		// <!-- custom: The Changes tab reads shared Advanced Start/editor history through these SASWorldChangesHistory APIs; their data-model name is independent of the tab label.
 		// Expose saved fields through this read-only bridge so the advisor does not require the original SGR file. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 		.def("getNumSASWorldChangesHistoryEntries", &CyGame::getNumSASWorldChangesHistoryEntries)
+		// <!-- custom: Python had only each team's project count, so the Info Screen could not date a completed project. See KI#1017.3. (Claude code Opus 5.5) -->
+		.def("getNumSASProjectCompletions", &CyGame::getNumSASProjectCompletions, "int ()")
+		.def("getSASProjectCompletionProject", &CyGame::getSASProjectCompletionProject, "int (int iIndex)")
+		.def("getSASProjectCompletionTeam", &CyGame::getSASProjectCompletionTeam, "int (int iIndex)")
+		.def("getSASProjectCompletionPlayer", &CyGame::getSASProjectCompletionPlayer, "int (int iIndex)")
+		.def("getSASProjectCompletionCityId", &CyGame::getSASProjectCompletionCityId, "int (int iIndex)")
+		// <!-- custom: When each copy was completed and which of the team's copies it made, for the Wonders tab's year and copy number and for leaving out lost copies. See KI#1017.3. (Claude code Opus 5.5) -->
+		.def("getSASProjectCompletionTurn", &CyGame::getSASProjectCompletionTurn, "int (int iIndex)")
+		.def("getSASProjectCompletionYear", &CyGame::getSASProjectCompletionYear, "int (int iIndex)")
+		.def("getSASProjectCompletionSlot", &CyGame::getSASProjectCompletionSlot, "int (int iIndex)")
+		.def("getSASProjectCompletionRemovedTurn", &CyGame::getSASProjectCompletionRemovedTurn, "int (int iIndex)")
+		// <!-- custom: The completing city's plot and name at completion, so a city since captured or razed can still be named for a player who has seen its tile. See KI#1017.3. (Claude code Opus 5.5) -->
+		.def("getSASProjectCompletionX", &CyGame::getSASProjectCompletionX, "int (int iIndex)")
+		.def("getSASProjectCompletionY", &CyGame::getSASProjectCompletionY, "int (int iIndex)")
+		.def("getSASProjectCompletionCityName", &CyGame::getSASProjectCompletionCityName, "wstring (int iIndex)")
 		.def("getSASWorldChangesHistorySource", &CyGame::getSASWorldChangesHistorySource)
 		.def("getSASWorldChangesHistorySourceName", &CyGame::getSASWorldChangesHistorySourceName)
 		.def("getSASWorldChangesHistoryCategory", &CyGame::getSASWorldChangesHistoryCategory)

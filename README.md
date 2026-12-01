@@ -41,7 +41,7 @@ Among other UI changes, notably, the city screen rework, main Menu rework (notab
 
 - new Military Advisor Summary Tab, new Composition Tab, new Battles Tab (history of all battles of all players, now stored persitently in save files even at load again as well)
 - new World Advisor with Geography tabs (BFC 1, BFC 2 and Territory), an Environment tab for pollution/global warming, and a Changes tab for saved World Changes history (WorldBuilder edits and Advanced Start actions), preserved after reloading
-- new Info Screen Score Tab and Timeline tabs (hides spoilers)
+- new Info Screen Score Tab and Timeline tabs (hides spoilers), and saved project completions, so the Wonders tab gives each project's year, the city that completed it and the team's copy (e.g. `SS Casing (2/5)`).
 
 Advisors have been also expanded so they use more of the available screen space (notably now optimized for a 16:9 display), reducing the need for players to scroll, and with new information displayed as well. Advisors now also dynamically adjust to game resolution or generally much better so than before.
 
@@ -246,6 +246,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;&emsp;&emsp;&emsp;[Geography (BFC 1, BFC 2, Territory) and Environment](/README.md#geography-bfc-1-bfc-2-territory-and-environment)\
 &emsp;&emsp;&emsp;&emsp;[Changes tab](/README.md#changes-tab)\
 &emsp;&emsp;&emsp;[Timeline Tab (in the Info Screen Advisor)](/README.md#timeline-tab-in-the-info-screen-advisor)\
+&emsp;&emsp;&emsp;[Project completions (e.g., Wonders tab and Timeline in the Info Screen Advisor)](/README.md#project-completions-eg-wonders-tab-and-timeline-in-the-info-screen-advisor)\
 &emsp;&emsp;&emsp;[Score Tab (in the Info Screen Advisor)](/README.md#score-tab-in-the-info-screen-advisor)\
 &emsp;&emsp;[Advisors adjustments](/README.md#advisors-adjustments)\
 &emsp;["Willing to become a vassal" and vassal icons in foreign advisor's glance tab](/README.md#willing-to-become-a-vassal-and-vassal-icons-in-foreign-advisors-glance-tab)\
@@ -636,6 +637,7 @@ We added in AdvCiv-SAS a new Timeline Tab in the Info Screen:
 - unlike the Event Log (which was cumbersome to open and maximize as well btw), information is preserved on save reload.
 - has an optional "LOG" button you can click on ingame to optionally export to `PythonDbg.log` text file the output
 - keeps each Greatest Civilizations ranking, which otherwise was gone once its screen closed: a title row such as "The Greatest Civilizations, Wealthiest, by Herodotus", then one row per rank such as "1) Cyrus of Persia, player 4, team 4" or "3) An Unknown Civilization", seen only by the team that saw the screen, and kept even when that screen is turned off; whether the tab lists them is tunable, see the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md).
+- names the city that completed a project and the team's copy, such as "Bismarck (Cologne*) completes the SS Casing (2/5)!", where Civ4 wrote two identical "completes the SS Casing!" lines; see [Project completions](/README.md#project-completions-eg-wonders-tab-and-timeline-in-the-info-screen-advisor) for the `*` and what a player sees.
 - added optional caching (default as of now enabled, recommended) so it is more efficient and less computationally costly. Performance cost of this new tab measured to be none (2.33 seconds for 110 late game turns vs 2.35 seconds: within margin of error)
 - Done with the help of GPT-5.2-Codex, Claude code Sonnet 4.5, and Claude code Opus 4.5, thanks a lot!
 
@@ -650,6 +652,34 @@ Both were visual impressions, not measured. The [SASPilot Guide](/_1_AdvCiv-SAS/
 One complete captured row from the larger LOG export is `2026-10-26T04:38:33.780Z - 50000 BC: AI Auto Play started`; see the [captured Timeline export](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#info-screen-timeline) for more examples.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5180_info_screen_timeline_dbg_log.PNG" alt="1.5180_info_screen_timeline_dbg_log.PNG" width="250"></img>
+
+##### Project completions (e.g., Wonders tab and Timeline in the Info Screen Advisor)
+
+Civ4 kept only each team's count of a project, so the Info Screen's Wonders tab listed the Manhattan Project or each SS Casing with no year and no city, and the Timeline's two SS Casings of one year read as two identical lines, "Ramesses II completes the SS Casing!", like a doubled message.
+
+AdvCiv-SAS now **saves each project completion** with the game: the project, the team and player, the year and turn, the copy it made, and the city that completed it, with its name and plot as they were then.
+
+- The Top 5 Cities / Wonders tab's **Projects** list gives each copy its year, the city that completed it and the team's copy out of the configured per-team limit, such as the row `SS Casing (2/5) | 1990 AD | Egypt | Byblos*`, Egypt's second SS Casing of the five one team may build.
+  - A project a team can hold once, such as the Apollo Program, shows no number.
+  - The limit is read from the game's data, so a modmod's rule shows as it is. A world-wide limit can restrict it further, and it is not what a spaceship launch needs, which the Victory screen lists.
+  - A project with several copies but no per-team limit shows the copy number alone, such as `(2)`. It reads as SAS's other x / y counts do.
+- The project's **replay message**, which the Timeline and the Replay screen show, reads "Bismarck (Cologne*) completes the SS Casing (2/5)!".
+- **Why the city has a `*`:** under Civ4's current rules a project belongs to the **team**, not to a city.
+  - It does not sit in the city that completed it, and taking or razing that city does not take the project, unlike a wonder, which goes with its city.
+  - So the city is named "Cologne*", never "completes the SS Casing in Cologne": "in" would suggest the city holds the project and that conquering it would take it. The `*` marks the difference, and the legends explain it.
+  - The city is still worth showing: where and when a project was completed is history the game had lost.
+- **What a player sees:** the announcement to every civilization names the team only, so the city is named once you have met its team and seen the city.
+  - A city since captured or razed keeps its name at completion once you have seen its tile, so a name you may well have known is not hidden; the accepted cost is that a tile explored only before the city was founded counts as seen.
+  - A copy lost later, such as spaceship parts when a capital falls, keeps its line on the Timeline but leaves the Projects list, which shows the copies each team holds now.
+  - A copy given without a completion, such as by WorldBuilder or a team merge, shows no city or year in the Projects list; one announced without a city, such as a copy given through Python, has a message without one.
+  - The Replay screen after the game shows every city.
+- The record is **saved with the game**, whether or not SASGameRecord logging is on, as the Battles and Changes tabs' histories are; saves from before it no longer load.
+- Each tab's **Legend** link opens its own legend, which links the shared Info Screen Projects Legend; SASPilot's `world` gives each copy's year, city, copy number and whether the city was lost.
+
+The record lives in [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) (`addSASProjectCompletion`), the message in [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp) (`changeProjectCount`), and the tab and the Timeline in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py); see [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3) for the design and its reviews.
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_multi_projects_date_city.JPG" alt="1.518_info_screen (5)_multi_projects_date_city.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(3)_multi_projects_date_city.JPG" alt="1.518_info_screen (3)_multi_projects_date_city.JPG" width="250"></img>
 
 ##### Score Tab (in the Info Screen Advisor)
 

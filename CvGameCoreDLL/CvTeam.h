@@ -349,7 +349,8 @@ public:
 	bool isProjectMaxedOut(ProjectTypes eProject, int iExtra = 0) const;								// Exposed to Python
 	DllExport bool isProjectAndArtMaxedOut(ProjectTypes eProject) const;
 	// <!-- custom: Allow Permanent-Alliance inheritance to apply project mechanics without announcing an already-completed project as new. See KI#422. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-	void changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion = true);			// Exposed to Python
+	// <!-- custom: Added pCity, the completing city, so the replay message carries its plot as a wonder's does; NULL where no city completed it, such as WorldBuilder. See KI#1017.3. (Claude code Opus 5.5) -->
+	void changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion = true, CvCity const* pCity = NULL);			// Exposed to Python
 	DllExport void finalizeProjectArtTypes();
 	int getProjectMaking(ProjectTypes eProject) const { return m_aiProjectMaking.get(eProject); } // Exposed to Python
 	void changeProjectMaking(ProjectTypes eProject, int iChange);

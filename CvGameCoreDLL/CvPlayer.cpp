@@ -233,6 +233,10 @@ void CvPlayer::initInGame(PlayerTypes eID)
 	{
 		bTeamInit = true;
 		GET_TEAM(getTeam()).init(getTeam());
+		// <!-- custom: A defeated player's slot reused for a colony reinitializes its team, which clears its project counts without changeProjectCount, so the old team's completion records stop counting here; they would otherwise date the new team's copies (Codex's review).
+		// Only this in-game path, not the reset on loading a save. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for (int iProject = 0; iProject < GC.getNumProjectInfos(); iProject++)
+			GC.getGame().removeSASProjectCompletions(getTeam(), (ProjectTypes)iProject, 0);
 		GET_TEAM(getTeam()).resetPlotAndCityData();
 		// advc.158:
 		GET_TEAM(getTeam()).AI_strengthMemory().init(GC.getMap().numPlots(), getTeam());
