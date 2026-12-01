@@ -78,7 +78,7 @@ After this, each qualifying SASGameRecord commit increments `SAS_SGR_REVISION` i
   - `GAME_RECORD_CITY_TRADE_PARTNERS` remains full.
   - The reference `LLM_Helpers/diagnostics/expand_sasgamerecord_city_deltas.py` can restore these five families to ordinary full rows while validating the chain.
 - **What goes in SGR and what in BBAI is a question of purpose, not of overlap.**
-  - SGR holds, compact yet thorough, what helps understand a game's overall data and behaviour, worth having in any game: states, outcomes and each decision's result, such as which job a Worker took and which build it finished.
+  - SGR holds, compact yet thorough and ideally gameplay-inert (no pathfinding, scoring or RNG added for the record), what helps understand a game's overall data and behaviour, worth having in any game: states, outcomes and each decision's result, such as which job a Worker took and which build it finished.
   - BBAI holds forensic detail for chasing a bug or tuning one decision: each candidate's score, each rejection, intermediate values.
   - A fact BBAI already logs still belongs in SGR when it helps read the game overall (the user, 2026-12-01).
 - **Detailed AI-intent coverage follows AdvCiv-SAS-supported gameplay rather than every inherited compatibility mode.**
@@ -121,6 +121,25 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 | `GAME_RECORD_BONUSES_*` type/count lists | `GAME_RECORD_BONUS_DETAIL` |
 
 ## History (latest first)
+
+### Revision 224 - SAS practical 7035 (SASPilot branch)
+
+- **Date:** 2026-12-01
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** three AI decisions the record showed only by their outcome now say how they were made, in compact form: how a Worker's job scored against the best other, what an attack stack did instead of attacking its target city, and which citizen a starving city moved where.
+  - `GAME_RECORD_AI_WORKER_TASK` gains `scoreKind= score= otherScore= otherBuild= otherX= otherY= compared=`, the other being the best job not taken; `scoreKind` names the scale, as each source scores its own way:
+    - `NEXT_CITY_SCORE`: the best city's job against the runner-up city's, among `compared` cities.
+    - `CITY_BUILD_VALUE`: the accepted plot against the highest-scored other, among `compared` scored plots; the other was not checked for a path or a reservation, as the search stops at the winner.
+    - `LOCAL_PLOT_VALUE`, `LOCAL_CHOP_VALUE` or `BONUS_VALUE`: the chosen value only, as those loops skip a plot once it cannot beat the best.
+    - `-` for the route and connection sources, which score nothing.
+  - New `GAME_RECORD_AI_ATTACK_CITY_HOLD`, from `CvUnitAI::AI_attackCityMove`: `hold=` `BOMBARD`, `RETREAT`, `PILLAGE`, `CHOKE`, `HEAL`, `WAIT_JOINERS`, `WAIT_UPGRADE`, `FINAL_SKIP` or `SPACE_CAPITAL_WAIT` (a rush on a launched capital waiting within a turn of it, for recovery or joiners), with the stack as it was before acting, the target city, its step distance and K-Mod's `compareNow`, `comparePostBombard`, `attackRatio`, `bombardTurns` and `targetTooStrong`.
+    - Written on the first turn of each hold: a stack holding the same way at the same place for ten turns gives one row, and a change of hold, target, position, stack size, `bombardTurns` or `targetTooStrong`, or a turn without a hold, starts a new one.
+    - `BOMBARD` is written only when a bombard mission was issued, naming the city actually bombarded, which can be another adjacent city than the target; its ratios and `targetTooStrong` are then `-1`, as they were computed for the target only.
+  - New `GAME_RECORD_AI_STARVING_CITIZEN_SWAP`, from `CvCityAI::AI_juggleCitizens` for each swap that changes the food of a city whose balance is negative (a swap leaving the food as it was, such as a Merchant for an Engineer, tunes other yields): the job given up and the job taken, each a plot (`fromX`/`fromY`) or a specialist type as `fromKind`/`toKind` say, and `foodBefore`/`foodAfter`.
+  - BBAI keeps the forensic detail: each candidate's score and rejection in `WORKER_CITY_BUILD_*`, the attack reasoning in `ATTACK_CITY_*`, and hypothetical swaps in `CITIZEN_CONTEXT_SWAP_MISSED`.
+  - All three read values the decision already computed, behind the level-2 gate; none paths, scores or uses RNG for the record.
+  - Size, on the same saves as revisions 222 and 223: +1.72% over T377 to T386 of the Huge game and +0.66% over T0 to T88 of the Large game, most of it the citizen swaps before food-neutral ones were left out; every state checkpoint kept its values, only the call fingerprint moved, as it hashes source lines.
 
 ### Revision 223 - SAS practical 7033 (SASPilot branch)
 

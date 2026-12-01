@@ -319,7 +319,7 @@ static std::map<std::pair<int,int>, SASGameRecordEvacuationDecisionLink> g_mapSA
 // It never survives a recorder roll, enters save state, or claims later Build completion; aggregate realized Build evidence remains GAME_RECORD_WORKER_BUILDS_COMPLETED. (ChatGPT-5.6-Sol) -->
 struct SASGameRecordAIWorkerTaskContext
 {
-	SASGameRecordAIWorkerTaskContext() : iTurn(-1), eOwner(NO_PLAYER), eTeam(NO_TEAM), iUnitId(-1), eUnit(NO_UNIT), eUnitAI(NO_UNITAI), eDomain(NO_DOMAIN), iGroupId(-1), iGroupUnits(0), iSourceX(-1), iSourceY(-1), iTargetX(-1), iTargetY(-1), iServingCityId(-1), iServingCityX(-1), iServingCityY(-1), iRelatedCityId(-1), eSelectedBuild(NO_BUILD), eSelectedFollowupBuild(NO_BUILD), eTargetBonus(NO_BONUS), eTargetFeature(NO_FEATURE), eTargetImprovement(NO_IMPROVEMENT), eTargetRoute(NO_ROUTE), iAttemptedMissions(0), iInsertedMissions(0), iInsertedMoveMissions(0), iInsertedRouteMissions(0), iInsertedBuildMissions(0), iInsertedAirliftMissions(0), iInsertedOtherMissions(0), eFirstInsertedMission(NO_MISSION), eLastInsertedMission(NO_MISSION), iFirstInsertedData1(-1), iFirstInsertedData2(-1), iLastInsertedData1(-1), iLastInsertedData2(-1), eFirstInsertedBuild(NO_BUILD), eSecondInsertedBuild(NO_BUILD), bHuman(false), bAutomated(false), bBarbarian(false) {}
+	SASGameRecordAIWorkerTaskContext() : iTurn(-1), eOwner(NO_PLAYER), eTeam(NO_TEAM), iUnitId(-1), eUnit(NO_UNIT), eUnitAI(NO_UNITAI), eDomain(NO_DOMAIN), iGroupId(-1), iGroupUnits(0), iSourceX(-1), iSourceY(-1), iTargetX(-1), iTargetY(-1), iServingCityId(-1), iServingCityX(-1), iServingCityY(-1), iRelatedCityId(-1), eSelectedBuild(NO_BUILD), eSelectedFollowupBuild(NO_BUILD), eTargetBonus(NO_BONUS), eTargetFeature(NO_FEATURE), eTargetImprovement(NO_IMPROVEMENT), eTargetRoute(NO_ROUTE), iAttemptedMissions(0), iInsertedMissions(0), iInsertedMoveMissions(0), iInsertedRouteMissions(0), iInsertedBuildMissions(0), iInsertedAirliftMissions(0), iInsertedOtherMissions(0), eFirstInsertedMission(NO_MISSION), eLastInsertedMission(NO_MISSION), iFirstInsertedData1(-1), iFirstInsertedData2(-1), iLastInsertedData1(-1), iLastInsertedData2(-1), eFirstInsertedBuild(NO_BUILD), eSecondInsertedBuild(NO_BUILD), bHuman(false), bAutomated(false), bBarbarian(false), szScoreKind(NULL) {}
 	int iTurn;
 	PlayerTypes eOwner;
 	TeamTypes eTeam;
@@ -341,8 +341,21 @@ struct SASGameRecordAIWorkerTaskContext
 	int iFirstInsertedData1, iFirstInsertedData2, iLastInsertedData1, iLastInsertedData2;
 	BuildTypes eFirstInsertedBuild, eSecondInsertedBuild;
 	bool bHuman, bAutomated, bBarbarian;
+	// <!-- custom: Added in SGR224; see noteSASGameRecordAIWorkerTaskChoice. (Claude code Opus 5.5) -->
+	char const* szScoreKind;
+	SASGameRecordWorkerChoice kChoice;
 };
 static std::map<std::pair<int,int>, SASGameRecordAIWorkerTaskContext> g_mapSASGameRecordAIWorkerTask;
+// <!-- custom: Added in SGR224: each attack stack's last hold, so a hold repeated on the next turn writes no row. (Claude code Opus 5.5) -->
+struct SASGameRecordAttackCityHoldState
+{
+	SASGameRecordAttackCityHoldState() : iLastTurn(-1), iTargetCityId(-1), eTargetOwner(NO_PLAYER), eHold(SGR_ATTACK_HOLD_FINAL_SKIP), iX(-1), iY(-1), iUnits(0), iBombardTurns(-1), iTargetTooStrong(-1) {}
+	int iLastTurn, iTargetCityId;
+	PlayerTypes eTargetOwner;
+	SASGameRecordAttackCityHold eHold;
+	int iX, iY, iUnits, iBombardTurns, iTargetTooStrong;
+};
+static std::map<std::pair<int,int>, SASGameRecordAttackCityHoldState> g_mapSASGameRecordAttackCityHold;
 // <!-- custom: Repeated preservation vetoes can otherwise dominate level-2 logs when financial trouble screens the same protected unit every turn.
 // Keep only recorder/session-local sampling state; changed policy reason, candidate value, or cost ceiling emits immediately, while unchanged circumstances are observed on the normal SGR interval. (ChatGPT-5.6-Sol) -->
 struct SASGameRecordScrapVetoState
@@ -1880,6 +1893,7 @@ static void rollSASGameRecordLog(const char* szContext)
 	g_mapSASGameRecordEvacuationUnitDecision.clear();
 	g_mapSASGameRecordEvacuationRetreatMission.clear();
 	g_mapSASGameRecordAIWorkerTask.clear();
+	g_mapSASGameRecordAttackCityHold.clear();
 	g_mapSASGameRecordScrapVetoStates.clear();
 	g_eSASGameRecordPlotOwnerChangeCause = SAS_PLOT_OWNER_CAUSE_NONE;
 	time_t kSessionStartTime;
@@ -4888,6 +4902,7 @@ static void resetSASGameRecordState()
 	g_mapSASGameRecordEvacuationUnitDecision.clear();
 	g_mapSASGameRecordEvacuationRetreatMission.clear();
 	g_mapSASGameRecordAIWorkerTask.clear();
+	g_mapSASGameRecordAttackCityHold.clear();
 	g_mapSASGameRecordScrapVetoStates.clear();
 	for (int iI = 0; iI < MAX_TEAMS; iI++)
 	{
@@ -5630,11 +5645,34 @@ void finishSASGameRecordAIWorkerTask(PlayerTypes eOwner, int iGroupId)
 	else if (kTask.iInsertedMissions > kTask.iAttemptedMissions)
 		szInsertionStatus = "MORE_INSERTIONS";
 	char const* szControl = (!kTask.bHuman ? "AI_CONTROLLED" : (kTask.bAutomated ? "HUMAN_AUTOMATED" : "HUMAN_NON_AUTOMATED_HELPER"));
-	logSASGameRecord("GAME_RECORD_AI_WORKER_TASK turn=%d player=%d team=%d unitId=%d unit=%s unitAI=%s domain=%s control=%s barbarian=%d groupId=%d groupUnits=%d source=%s purpose=%s sourceX=%d sourceY=%d targetX=%d targetY=%d servingCityId=%d servingCityX=%d servingCityY=%d relatedCityId=%d selectedBuild=%s selectedFollowupBuild=%s targetBonus=%s targetFeatureBefore=%s targetImprovementBefore=%s targetRouteBefore=%s attemptedMissionPushes=%d insertedMissions=%d missionCountStatus=%s insertedMove=%d insertedRoute=%d insertedBuild=%d insertedAirlift=%d insertedOther=%d firstInsertedMission=%s firstInsertedData1=%d firstInsertedData2=%d lastInsertedMission=%s lastInsertedData1=%d lastInsertedData2=%d firstInsertedBuild=%s secondInsertedBuild=%s",
+	CvString szScore("-"), szOtherScore("-"), szOtherX("-"), szOtherY("-"), szCompared("-");
+	if (kTask.szScoreKind != NULL)
+	{
+		szScore.Format("%d", kTask.kChoice.iValue);
+		if (kTask.kChoice.bHasOther)
+		{
+			szOtherScore.Format("%d", kTask.kChoice.iOtherValue);
+			szOtherX.Format("%d", kTask.kChoice.iOtherX);
+			szOtherY.Format("%d", kTask.kChoice.iOtherY);
+		}
+		if (kTask.kChoice.iCompared >= 0)
+			szCompared.Format("%d", kTask.kChoice.iCompared);
+	}
+	logSASGameRecord("GAME_RECORD_AI_WORKER_TASK turn=%d player=%d team=%d unitId=%d unit=%s unitAI=%s domain=%s control=%s barbarian=%d groupId=%d groupUnits=%d source=%s purpose=%s sourceX=%d sourceY=%d targetX=%d targetY=%d servingCityId=%d servingCityX=%d servingCityY=%d relatedCityId=%d selectedBuild=%s selectedFollowupBuild=%s targetBonus=%s targetFeatureBefore=%s targetImprovementBefore=%s targetRouteBefore=%s attemptedMissionPushes=%d insertedMissions=%d missionCountStatus=%s insertedMove=%d insertedRoute=%d insertedBuild=%d insertedAirlift=%d insertedOther=%d firstInsertedMission=%s firstInsertedData1=%d firstInsertedData2=%d lastInsertedMission=%s lastInsertedData1=%d lastInsertedData2=%d firstInsertedBuild=%s secondInsertedBuild=%s scoreKind=%s score=%s otherScore=%s otherBuild=%s otherX=%s otherY=%s compared=%s",
 		kTask.iTurn, kTask.eOwner, kTask.eTeam, kTask.iUnitId, getSASInfoTypeOrNone(kTask.eUnit), getSASInfoTypeOrNone(kTask.eUnitAI), getSASInfoTypeOrNone(kTask.eDomain), szControl, kTask.bBarbarian ? 1 : 0,
 		kTask.iGroupId, kTask.iGroupUnits, kTask.szSource.c_str(), kTask.szPurpose.c_str(), kTask.iSourceX, kTask.iSourceY, kTask.iTargetX, kTask.iTargetY, kTask.iServingCityId, kTask.iServingCityX, kTask.iServingCityY, kTask.iRelatedCityId,
 		getSASInfoTypeOrNone(kTask.eSelectedBuild), getSASInfoTypeOrNone(kTask.eSelectedFollowupBuild), getSASInfoTypeOrNone(kTask.eTargetBonus), getSASInfoTypeOrNone(kTask.eTargetFeature), getSASInfoTypeOrNone(kTask.eTargetImprovement), getSASInfoTypeOrNone(kTask.eTargetRoute),
-		kTask.iAttemptedMissions, kTask.iInsertedMissions, szInsertionStatus, kTask.iInsertedMoveMissions, kTask.iInsertedRouteMissions, kTask.iInsertedBuildMissions, kTask.iInsertedAirliftMissions, kTask.iInsertedOtherMissions, getSASMissionTypeName(kTask.eFirstInsertedMission), kTask.iFirstInsertedData1, kTask.iFirstInsertedData2, getSASMissionTypeName(kTask.eLastInsertedMission), kTask.iLastInsertedData1, kTask.iLastInsertedData2, getSASInfoTypeOrNone(kTask.eFirstInsertedBuild), getSASInfoTypeOrNone(kTask.eSecondInsertedBuild));
+		kTask.iAttemptedMissions, kTask.iInsertedMissions, szInsertionStatus, kTask.iInsertedMoveMissions, kTask.iInsertedRouteMissions, kTask.iInsertedBuildMissions, kTask.iInsertedAirliftMissions, kTask.iInsertedOtherMissions, getSASMissionTypeName(kTask.eFirstInsertedMission), kTask.iFirstInsertedData1, kTask.iFirstInsertedData2, getSASMissionTypeName(kTask.eLastInsertedMission), kTask.iLastInsertedData1, kTask.iLastInsertedData2, getSASInfoTypeOrNone(kTask.eFirstInsertedBuild), getSASInfoTypeOrNone(kTask.eSecondInsertedBuild),
+		getSASDiagnosticOrDash(kTask.szScoreKind), szScore.GetCString(), szOtherScore.GetCString(), getSASInfoTypeOrNone(kTask.kChoice.eOtherBuild), szOtherX.GetCString(), szOtherY.GetCString(), szCompared.GetCString());
+}
+
+void noteSASGameRecordAIWorkerTaskChoice(PlayerTypes eOwner, int iGroupId, char const* szScoreKind, SASGameRecordWorkerChoice const& kChoice)
+{
+	std::map<std::pair<int,int>, SASGameRecordAIWorkerTaskContext>::iterator it = g_mapSASGameRecordAIWorkerTask.find(std::make_pair((int)eOwner, iGroupId));
+	if (it == g_mapSASGameRecordAIWorkerTask.end())
+		return;
+	it->second.szScoreKind = szScoreKind;
+	it->second.kChoice = kChoice;
 }
 
 static void appendSASGameRecordTypeCount(CvString& szList, const char* szType, int iCount)
@@ -18392,6 +18430,60 @@ void logSASGameRecordProjectBuilt(CvCity const* pCity, ProjectTypes eProject, in
 }
 
 // <!-- custom: Added in SGR223: the record showed the unit a city queued but not the role the AI wanted, so a substitution, such as a city attacker asked for and a counter unit queued, was invisible. (Claude code Opus 5.5) -->
+static char const* getSASGameRecordAttackCityHoldName(SASGameRecordAttackCityHold eHold)
+{
+	switch (eHold)
+	{
+	case SGR_ATTACK_HOLD_BOMBARD: return "BOMBARD";
+	case SGR_ATTACK_HOLD_RETREAT: return "RETREAT";
+	case SGR_ATTACK_HOLD_PILLAGE: return "PILLAGE";
+	case SGR_ATTACK_HOLD_CHOKE: return "CHOKE";
+	case SGR_ATTACK_HOLD_HEAL: return "HEAL";
+	case SGR_ATTACK_HOLD_WAIT_JOINERS: return "WAIT_JOINERS";
+	case SGR_ATTACK_HOLD_WAIT_UPGRADE: return "WAIT_UPGRADE";
+	case SGR_ATTACK_HOLD_FINAL_SKIP: return "FINAL_SKIP";
+	case SGR_ATTACK_HOLD_SPACE_CAPITAL_WAIT: return "SPACE_CAPITAL_WAIT";
+	}
+	FAssertMsg(false, "unknown SASGameRecordAttackCityHold");
+	return "UNKNOWN";
+}
+
+// <!-- custom: Added in SGR224; see the declaration.
+// compareNow and comparePostBombard are K-Mod's stack strength against the city in percent, now and after the bombard turns, attackRatio the percent it needs to attack; -1 when the stack bombarded another adjacent city than its target, whose ratios were not computed. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIAttackCityHold(SASGameRecordAttackStack const& kStack, CvCity const& kTarget, SASGameRecordAttackCityHold eHold, int iCompareNow, int iComparePostBombard, int iAttackRatio, int iBombardTurns, int iTargetTooStrong, int iStepDist)
+{
+	int const iTurn = GC.getGame().getGameTurn();
+	SASGameRecordAttackCityHoldState& kState = g_mapSASGameRecordAttackCityHold[std::make_pair((int)kStack.eOwner, kStack.iGroupId)];
+	bool const bSameHold = (kState.eHold == eHold && kState.iTargetCityId == kTarget.getID() && kState.eTargetOwner == kTarget.getOwner() && kState.iX == kStack.iX && kState.iY == kStack.iY && kState.iUnits == kStack.iUnits && kState.iBombardTurns == iBombardTurns && kState.iTargetTooStrong == iTargetTooStrong);
+	bool const bContinued = (bSameHold && (kState.iLastTurn == iTurn || kState.iLastTurn == iTurn - 1));
+	kState.iLastTurn = iTurn;
+	kState.iTargetCityId = kTarget.getID();
+	kState.eTargetOwner = kTarget.getOwner();
+	kState.eHold = eHold;
+	kState.iX = kStack.iX;
+	kState.iY = kStack.iY;
+	kState.iUnits = kStack.iUnits;
+	kState.iBombardTurns = iBombardTurns;
+	kState.iTargetTooStrong = iTargetTooStrong;
+	if (bContinued)
+		return;
+	logSASGameRecord("GAME_RECORD_AI_ATTACK_CITY_HOLD turn=%d player=%d unitId=%d groupId=%d groupUnits=%d x=%d y=%d hold=%s targetPlayer=%d targetCityId=%d targetCity=%S targetX=%d targetY=%d stepDist=%d compareNow=%d comparePostBombard=%d attackRatio=%d bombardTurns=%d targetTooStrong=%d",
+		iTurn, kStack.eOwner, kStack.iHeadId, kStack.iGroupId, kStack.iUnits, kStack.iX, kStack.iY, getSASGameRecordAttackCityHoldName(eHold), kTarget.getOwner(), kTarget.getID(),
+		getSASDiagnosticQuoted(kTarget.getName().GetCString()).GetCString(), kTarget.getX(), kTarget.getY(), iStepDist, iCompareNow, iComparePostBombard, iAttackRatio, iBombardTurns, iTargetTooStrong);
+}
+
+// <!-- custom: Added in SGR224; see the declaration.
+// A plot job gives its position and a specialist job its type; fromKind and toKind say which, the other fields - or -1. (Claude code Opus 5.5) -->
+void logSASGameRecordAIStarvingCitizenSwap(CvCity const& kCity, bool bFromSpecialist, int iFromJob, bool bToSpecialist, int iToJob, int iFoodBefore, int iFoodAfter)
+{
+	CvPlot const* pFromPlot = (bFromSpecialist ? NULL : kCity.getCityIndexPlot((CityPlotTypes)iFromJob));
+	CvPlot const* pToPlot = (bToSpecialist ? NULL : kCity.getCityIndexPlot((CityPlotTypes)iToJob));
+	logSASGameRecord("GAME_RECORD_AI_STARVING_CITIZEN_SWAP turn=%d player=%d cityId=%d population=%d fromKind=%s fromSpecialist=%s fromX=%d fromY=%d toKind=%s toSpecialist=%s toX=%d toY=%d foodBefore=%d foodAfter=%d",
+		GC.getGame().getGameTurn(), kCity.getOwner(), kCity.getID(), kCity.getPopulation(), (bFromSpecialist ? "SPECIALIST" : "PLOT"), (bFromSpecialist ? getSASInfoTypeOrNone((SpecialistTypes)iFromJob) : "-"),
+		(pFromPlot == NULL ? -1 : pFromPlot->getX()), (pFromPlot == NULL ? -1 : pFromPlot->getY()), (bToSpecialist ? "SPECIALIST" : "PLOT"), (bToSpecialist ? getSASInfoTypeOrNone((SpecialistTypes)iToJob) : "-"),
+		(pToPlot == NULL ? -1 : pToPlot->getX()), (pToPlot == NULL ? -1 : pToPlot->getY()), iFoodBefore, iFoodAfter);
+}
+
 void logSASGameRecordAIUnitOrder(CvCity const& kCity, UnitTypes eRequestedUnit, UnitAITypes eRequestedUnitAI, UnitTypes eUnit, UnitAITypes eUnitAI)
 {
 	logSASGameRecord("GAME_RECORD_AI_UNIT_ORDER turn=%d player=%d cityId=%d human=%d requestedUnit=%s requestedUnitAI=%s unit=%s unitAI=%s unitChanged=%d unitAIChanged=%d",

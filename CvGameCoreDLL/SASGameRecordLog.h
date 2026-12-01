@@ -410,6 +410,44 @@ void beginSASGameRecordAIWorkerTask(CvUnitAI const& kUnit, char const* szSource,
 void noteSASGameRecordAIWorkerMissionAttempted(CvSelectionGroup const& kGroup);
 void noteSASGameRecordAIWorkerMissionInserted(CvSelectionGroup const& kGroup, MissionData const* pMission);
 void finishSASGameRecordAIWorkerTask(PlayerTypes eOwner, int iGroupId);
+// <!-- custom: Added in SGR224: the task row named the job a Worker took but not how it scored, so a close call could not be told from a clear one.
+// iCompared is -1 where a source does not count its options; bHasOther is false where it keeps no runner-up, as AI_improveLocalPlot and AI_improveBonus skip a plot before its path once it cannot beat the best. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+struct SASGameRecordWorkerChoice
+{
+	SASGameRecordWorkerChoice() : bValid(false), iValue(0), bHasOther(false), iOtherValue(0), eOtherBuild(NO_BUILD), iOtherX(-1), iOtherY(-1), iCompared(-1) {}
+	bool bValid;
+	int iValue;
+	bool bHasOther;
+	int iOtherValue;
+	BuildTypes eOtherBuild;
+	int iOtherX, iOtherY, iCompared;
+};
+// <!-- custom: Added in SGR224; called right after beginSASGameRecordAIWorkerTask, pre-gated at level 2, with values the selection already computed.
+// scoreKind names the scale, as each source scores its own way. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void noteSASGameRecordAIWorkerTaskChoice(PlayerTypes eOwner, int iGroupId, char const* szScoreKind, SASGameRecordWorkerChoice const& kChoice);
+// <!-- custom: Added in SGR224: what an AI attack stack did instead of attacking its target city, one value per holding branch of CvUnitAI::AI_attackCityMove; compared when a hold repeats, so an enum. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordAttackCityHold
+{
+	SGR_ATTACK_HOLD_BOMBARD,
+	SGR_ATTACK_HOLD_RETREAT,
+	SGR_ATTACK_HOLD_PILLAGE,
+	SGR_ATTACK_HOLD_CHOKE,
+	SGR_ATTACK_HOLD_HEAL,
+	SGR_ATTACK_HOLD_WAIT_JOINERS,
+	SGR_ATTACK_HOLD_WAIT_UPGRADE,
+	SGR_ATTACK_HOLD_FINAL_SKIP,
+	SGR_ATTACK_HOLD_SPACE_CAPITAL_WAIT,
+};
+// <!-- custom: Added in SGR224: the stack as AI_attackCityMove found it, taken before it acts, as bombarding or healing can split a unit off or move the head into a city (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+struct SASGameRecordAttackStack
+{
+	SASGameRecordAttackStack() : eOwner(NO_PLAYER), iHeadId(-1), iGroupId(-1), iUnits(0), iX(-1), iY(-1) {}
+	PlayerTypes eOwner;
+	int iHeadId, iGroupId, iUnits, iX, iY;
+};
+// <!-- custom: Added in SGR224: writes the first turn of each hold, so a stack holding the same way at the same place for ten turns gives one row; a new hold, target, position, stack size, bombardTurns or targetTooStrong, or a turn without a hold, starts a new one (Codex's review); iTargetTooStrong is -1 where the city was not assessed.
+// Callers pre-gate at level 2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIAttackCityHold(SASGameRecordAttackStack const& kStack, CvCity const& kTarget, SASGameRecordAttackCityHold eHold, int iCompareNow, int iComparePostBombard, int iAttackRatio, int iBombardTurns, int iTargetTooStrong, int iStepDist);
 
 // <!-- custom: Revision 184 observes the real AI-upgrade chooser without rerunning synchronized RNG or candidate eligibility.
 // CvPlayerAI supplies the already-known budget/pass policy before the call; AI_upgrade fills only values/counters encountered in its existing loop.
@@ -1482,6 +1520,9 @@ void logSASGameRecordLastStateReligionChanged(PlayerTypes ePlayer, ReligionTypes
 void logSASGameRecordBuildingCompletedByProduction(CvCity const* pCity, BuildingTypes eBuilding, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedOverflowCapacity, int iOverflowGold);
 void logSASGameRecordBuildingBuilt(CvCity const* pCity, BuildingTypes eBuilding);
 void logSASGameRecordAIUnitOrder(CvCity const& kCity, UnitTypes eRequestedUnit, UnitAITypes eRequestedUnitAI, UnitTypes eUnit, UnitAITypes eUnitAI);
+// <!-- custom: Added in SGR224 for AI_juggleCitizens' swaps while the city is starving; each job is a specialist type or a city plot index, as the juggling holds it.
+// Callers pre-gate at level 2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIStarvingCitizenSwap(CvCity const& kCity, bool bFromSpecialist, int iFromJob, bool bToSpecialist, int iToJob, int iFoodBefore, int iFoodAfter);
 void logSASGameRecordWorkerBuildFinished(CvUnit const& kUnit, BuildTypes eBuild);
 void logSASGameRecordProjectCountChanged(TeamTypes eTeam, ProjectTypes eProject, int iBefore, int iAfter, ProjectCountCause eCause, CvCity const* pCity);
 void logSASGameRecordProjectBuilt(CvCity const* pCity, ProjectTypes eProject, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedOverflowCapacity, int iOverflowGold);
