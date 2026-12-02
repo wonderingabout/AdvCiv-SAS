@@ -20,8 +20,12 @@ public:
 	bool isSetupScreenSizePatched() const { return m_bSetupScreenSizePatched; }
 	// <!-- custom: New: whether patchSetupScreenSize also hooked the world-picker globe, which follows the box. See KI#1082. (Claude code Opus 5.5) -->
 	bool isSetupScreenGlobePatched() const { return m_bSetupScreenGlobePatched; }
+	// <!-- custom: New: resets the Simple Game's option page to the first option screen whenever the map step's OK enters the options, which BtS never did; called once at the end of CvXMLLoadUtility::LoadPreMenuGlobals.
+	// isSimpleGameOptionPagePatched tells whether its bytes were written. See KI#106. (Claude code Opus 5.5) -->
+	void patchSimpleGameOptionPage();
+	bool isSimpleGameOptionPagePatched() const { return m_bSimpleGameOptionPagePatched; }
 	Civ4BeyondSwordPatches()
-	:	m_bPlotIndicatorSizePatched(false), m_fHelpTextAreaWidth(0), m_bSetupScreenSizePatched(false), m_bSetupScreenGlobePatched(false)
+	:	m_bPlotIndicatorSizePatched(false), m_fHelpTextAreaWidth(0), m_bSetupScreenSizePatched(false), m_bSetupScreenGlobePatched(false), m_bSimpleGameOptionPagePatched(false)
 	{}
 
 private:
@@ -29,6 +33,7 @@ private:
 	float m_fHelpTextAreaWidth; // advc.092c
 	bool m_bSetupScreenSizePatched; // <!-- custom: see patchSetupScreenSize (Claude code Opus 5.5) -->
 	bool m_bSetupScreenGlobePatched; // <!-- custom: see patchSetupScreenSize (Claude code Opus 5.5) -->
+	bool m_bSimpleGameOptionPagePatched; // <!-- custom: see patchSimpleGameOptionPage (Claude code Opus 5.5) -->
 	void showErrorMsgToPlayer(CvWString szMsg);
 };
 

@@ -192,6 +192,12 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_EXE_P_DYNAM_MAIN_MENU_GLOBE_HEIGHT_ADD</DefineName>
 		<iDefineIntVal>0</iDefineIntVal>
 	</Define>
+	<!-- custom: Opens a Simple Game's map options on the first option screen every time; BtS kept the screen reached in the previous Simple Game, so a map with fewer options opened past its last one, with no choices, and each Esc or Go Back stepped back by one only.
+	Found by AdvCiv-SAS, not ported. See KI#106. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
 
 
 

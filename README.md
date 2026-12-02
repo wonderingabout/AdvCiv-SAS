@@ -64,6 +64,10 @@ Some UI enhancements take on the work of other mods, such as Realism Invictus's 
 
 The same formula, applied to the box, sizes the map step's rotating globe, which now nearly fills its panel. See [Enlarged main menu setup screens](/README.md#enlarged-main-menu-setup-screens-at-any-resolution-exe-memory-patch-from-realism-invictus).
 
+AdvCiv-SAS now writes EXE memory patches of its own too, such as one fixing a BtS bug in the Simple Game's map options ([KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)); see [Simple Game map options start on the first screen again](/README.md#simple-game-map-options-start-on-the-first-screen-again-exe-memory-patch-of-our-own).
+
+They change the running game in memory only, never the EXE file, at the player's own risk like the rest of the mod; see [The game's executable](/LICENSE.md#the-games-executable).
+
 New mechanics as well, including but not only:
 
 - new Game Speeds (`Nitro`, `Turbo`, `Slow`, `Very Slow`)
@@ -236,6 +240,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;[Multiple random Main Menu Musics](/README.md#multiple-random-main-menu-musics)\
 &emsp;[Simple Game rework](/README.md#simple-game-rework)\
 &emsp;&emsp;[Enlarged main menu setup screens at any resolution (EXE memory patch from Realism Invictus)](/README.md#enlarged-main-menu-setup-screens-at-any-resolution-exe-memory-patch-from-realism-invictus)\
+&emsp;&emsp;[Simple Game map options start on the first screen again (EXE memory patch of our own)](/README.md#simple-game-map-options-start-on-the-first-screen-again-exe-memory-patch-of-our-own)\
 &emsp;&emsp;[Tighter rows, and the header back](/README.md#tighter-rows-and-the-header-back)\
 [UI (Ingame)](/README.md#ui-ingame)\
 &emsp;[Main Advisors reworks](/README.md#main-advisors-reworks)\
@@ -467,6 +472,8 @@ These music scripts are playable via Sevopedia Music and the Sevopedia Media Pla
 
 ### Simple Game rework
 
+> Two changes below are EXE memory patches: the DLL changes a few bytes of the running game's code, never the EXE file on disk. The [disclaimer on the game's executable](/LICENSE.md#the-games-executable) applies to them, as the [copyright and disclaimer](/LICENSE.md#copyright-and-disclaimer) apply to the rest of the mod.
+
 Simple Game is the main menu's quick setup that BtS calls "Play Now"; AdvCiv-SAS renamed it, as C2C does, because it is clearer and contrasts better with Custom Game. See [Renaming](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#renaming).
 
 The main menu's Simple Game screen is now enlarged to fill the screen at any resolution. It used to be a small 850 x 569 box: map scripts, world sizes, civilizations and map options did not all fit, so players had to scroll through long lists, and some, such as the many world sizes, could not be shown in full at all.
@@ -514,6 +521,21 @@ AdvCiv-SAS took on that work and enhanced it:
 Ported and enhanced with the help of Claude Code Opus 5.5, with a review by Codex (GPT-6.1-Sol), thanks; the earlier header and margin work in commit d194577b3 was done with the help of GPT-5.2-Codex.
 
 Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp) and [Civ4Theme_Common.thm](/Resource/Civ4Theme_Common.thm). See [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082), [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2) and the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#patches-in-advciv-sas).
+
+#### Simple Game map options start on the first screen again (EXE memory patch of our own)
+
+The Simple Game shows a map's options one screen per option, and BtS's EXE remembered the screen reached in the previous Simple Game, a bug already in the vanilla Civilization IV and Warlords EXEs.
+
+After a game started from a late option screen of a map with many options, such as BTG_Cross's 12th, a Simple Game on a map with fewer, such as Highlands, opened past its last option: an empty screen and a Python error, which pressing Esc or Go Back repeatedly stepped back from, one screen at a time. Custom Game, which shows every option on one screen, was fine.
+
+Neither Python nor the DLL is told which option screen shows, so AdvCiv-SAS fixes it the way the setup screens are enlarged above: an EXE memory patch, its own this time, which sets the option screen back to the first one each time the Simple Game enters a map's options. Going back from the following step still returns to the last option screen, as before.
+
+- It checks the EXE's bytes first and applies to both the GOG and the Steam EXE, tested on each; an unknown EXE keeps BtS's behaviour.
+- `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches it off, as `SAS_EXE_P_ON` does for every EXE patch; the old notice and its Esc workaround then apply again.
+
+Found and fixed with the help of Claude Code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol), thanks.
+
+Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp). See [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106), the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#simple-game-option-page-ki106) and [The game's executable](/LICENSE.md#the-games-executable).
 
 #### Tighter rows, and the header back
 

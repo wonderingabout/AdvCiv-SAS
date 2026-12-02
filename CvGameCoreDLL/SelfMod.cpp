@@ -576,6 +576,18 @@ bool sasIsExeCode(uint uiAddress, int iBytes)
 			uiAddress + iBytes <= reinterpret_cast<uint>(info.BaseAddress) + info.RegionSize);
 }
 
+// <!-- custom: True if [uiAddress, uiAddress + iBytes) sits in one committed, writable, non-executable region of the EXE image, such as a global variable a patch writes; Codex's review of the KI#106 patch asked for this check on the option page before the cave writes it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool sasIsExeData(uint uiAddress, int iBytes)
+{
+	MEMORY_BASIC_INFORMATION info;
+	if (VirtualQuery(reinterpret_cast<LPCVOID>(uiAddress), &info, sizeof(info)) != sizeof(info))
+		return false;
+	DWORD const uiWritable = PAGE_READWRITE | PAGE_WRITECOPY;
+	return (info.State == MEM_COMMIT && (info.Protect & uiWritable) != 0 && (info.Protect & PAGE_GUARD) == 0 &&
+			info.AllocationBase == static_cast<LPVOID>(GetModuleHandle(NULL)) &&
+			uiAddress + iBytes <= reinterpret_cast<uint>(info.BaseAddress) + info.RegionSize);
+}
+
 class SetupScreenSizeMod : public SelfMod
 {
 public:
@@ -687,6 +699,64 @@ private:
 	bool const m_bSteam;
 };
 
+// <!-- custom: Simple Game option page reset, found and written by AdvCiv-SAS on 2026-12-02, not ported.
+// The Simple Game shows one screen per visible map option, and the EXE keeps the current one in a global int: GOG (V1) 0x00C87650, Steam (V2) 0x00C2A648.
+// Only OK (+1) and Go Back (-1) on an option screen write it, so it never returns to 0: after BTG_Cross's 12th option screen, a new Simple Game on Highlands, with 3 visible options, opened on option 11 and raised a KeyError from the map script.
+// The vanilla and Warlords EXEs keep their page the same way, so the bug was already in vanilla Civilization IV 1.74 and kept in Warlords 2.13 (README_EXE_Patches.md, "Where it came from").
+// The option screen is built from four places: OK and Go Back on an option screen, Go Back from the step after the options, which rightly returns to the last option screen, and OK on the climate and size step, which enters the options.
+// So only that step's call is redirected, through a cave that sets the page to 0 and jumps to the same builder: GOG 0x0051F5C1, Steam 0x0051FB41, at the same offset of that step's OK handler in both builds.
+// How the page and its callers were found is in README_EXE_Patches.md, "Simple Game option page (KI#106)".
+// Codex's design review agreed on these three choices, against clamping the page in the builder, since a stale page still within the new map's options would skip its first ones. See KI#106. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+class SimpleGameOptionPageMod : public SelfMod
+{
+public:
+	SimpleGameOptionPageMod(bool bGog, bool bSteam) : m_bGog(bGog), m_bSteam(bSteam) {}
+protected:
+	bool apply() // override
+	{
+		// <!-- custom: The 12 bytes from PUSH EAX to the screen global's MOV: push eax; call builder; pop edi; mov [current screen],eax.
+		// Comparing the call's target and the screen global too makes sure the site is this caller in this build, not a look-alike. (Claude code Opus 5.5) -->
+		uint const aSites[] = { 0x0051F5C0, 0x0051FB40 };
+		uint const aBuilders[] = { 0x00516310, 0x00516960 };
+		uint const aScreens[] = { 0x00BE3290, 0x00B85A98 };
+		uint const aPages[] = { 0x00C87650, 0x00C2A648 };
+		bool const abEnabled[] = { m_bGog, m_bSteam };
+		for (int i = 0; i < ARRAYSIZE(aSites); i++)
+		{
+			byte aStockBytes[] = { 0x50, 0xE8, 0, 0, 0, 0, 0x5F, 0xA3, 0, 0, 0, 0 };
+			*reinterpret_cast<int*>(aStockBytes + 2) = static_cast<int>(aBuilders[i]) - static_cast<int>(aSites[i] + 6);
+			*reinterpret_cast<uint*>(aStockBytes + 8) = aScreens[i];
+			if (!abEnabled[i] || !sasIsExeCode(aSites[i], ARRAYSIZE(aStockBytes)) || !testCodeLayout(aStockBytes, ARRAYSIZE(aStockBytes), aSites[i]) || !sasIsExeData(aPages[i], 4))
+				continue;
+			// <!-- custom: As for the globe, the cave is allocated once and never freed. (Claude code Opus 5.5) -->
+			byte* const pCave = static_cast<byte*>(VirtualAlloc(NULL, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+			if (pCave == NULL)
+				return false;
+			// <!-- custom: mov dword ptr [page],0; jmp builder.
+			// The call has already pushed its return address, so the builder returns to the map step as before; no register or stack slot is touched, so the builder's calling convention does not matter. (Claude code Opus 5.5) -->
+			int iByte = 0;
+			pCave[iByte++] = 0xC7; pCave[iByte++] = 0x05;
+			*reinterpret_cast<uint*>(pCave + iByte) = aPages[i]; iByte += 4;
+			*reinterpret_cast<int*>(pCave + iByte) = 0; iByte += 4;
+			pCave[iByte++] = 0xE9;
+			*reinterpret_cast<int*>(pCave + iByte) = static_cast<int>(aBuilders[i]) - reinterpret_cast<int>(pCave + iByte + 4); iByte += 4;
+			FAssert(iByte <= 16);
+			FlushInstructionCache(GetCurrentProcess(), pCave, iByte);
+			// <!-- custom: Only the call's rel32 changes, to the cave. (Claude code Opus 5.5) -->
+			byte* const pCall = reinterpret_cast<byte*>(aSites[i] + 1);
+			if (!unprotectPage(pCall, 5))
+				return false;
+			*reinterpret_cast<int*>(pCall + 1) = reinterpret_cast<int>(pCave) - reinterpret_cast<int>(pCall + 5);
+			FlushInstructionCache(GetCurrentProcess(), pCall, 5);
+			return true;
+		}
+		return false;
+	}
+private:
+	bool const m_bGog;
+	bool const m_bSteam;
+};
+
 } // (end of unnamed namespace)
 
 
@@ -771,4 +841,16 @@ void Civ4BeyondSwordPatches::patchSetupScreenSize()
 	SetupScreenGlobeMod globePatch(bGog, bSteam);
 	m_bSetupScreenGlobePatched = globePatch.applyIfEnabled();
 	FAssertMsg(m_bSetupScreenGlobePatched, "Setup screen globe patch skipped: unknown EXE");
+}
+
+// <!-- custom: Called once at the end of LoadPreMenuGlobals, beside patchSetupScreenSize, so the reset is in place before the first Simple Game.
+// ci_define_uncached: these define reads run once per process. See KI#106. (Claude code Opus 5.5) -->
+void Civ4BeyondSwordPatches::patchSimpleGameOptionPage()
+{
+	// <!-- custom: The master switch is tested here, as in patchSetupScreenSize, so m_bSimpleGameOptionPagePatched means the bytes were written. (Claude code Opus 5.5) -->
+	if (!GC.getDefineBOOL("SAS_EXE_P_ON") || !GC.getDefineBOOL("SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON"))
+		return;
+	SimpleGameOptionPageMod patch(GC.getDefineBOOL("SAS_EXE_P_GOG_ON"), GC.getDefineBOOL("SAS_EXE_P_STEAM_ON"));
+	m_bSimpleGameOptionPagePatched = patch.applyIfEnabled();
+	FAssertMsg(m_bSimpleGameOptionPagePatched, "Simple Game option page patch skipped: unknown EXE, or its build switched off");
 }

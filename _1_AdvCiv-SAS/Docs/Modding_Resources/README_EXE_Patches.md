@@ -19,6 +19,13 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;[`describe_exe_sites.py`](#describe_exe_sitespy)\
 [Patches in AdvCiv-SAS](#patches-in-advciv-sas)\
 &emsp;[Scenario setup steps opened with /FXSLOAD (KI#1082.2)](#scenario-setup-steps-opened-with-fxsload-ki10822)\
+&emsp;[Simple Game option page (KI#106)](#simple-game-option-page-ki106)\
+&emsp;&emsp;[Before the patch](#before-the-patch)\
+&emsp;&emsp;[Where it came from](#where-it-came-from)\
+&emsp;&emsp;[Finding the page](#finding-the-page)\
+&emsp;&emsp;[The patch](#the-patch)\
+&emsp;&emsp;[Tests](#tests)\
+&emsp;&emsp;[Lessons](#lessons)\
 [Realism Invictus patch map](#realism-invictus-patch-map)\
 &emsp;[UI scaling patches](#ui-scaling-patches)\
 &emsp;[Graphics and animation fixes](#graphics-and-animation-fixes)\
@@ -118,9 +125,24 @@ Has headless Ghidra describe EXE addresses: for each, the containing function, t
 - Addresses come as arguments, optionally labelled (`0x0057C9EB:popup_margin`), or from a tab-separated `--file` of address and label.
 - Pitfall: `analyzeHeadless.bat` failed on the repository's script folder, since cmd cannot parse `(x86)` and `Sid Meier's` in a batch argument, so the script is copied into a temporary folder first.
 - On 2026-11-12 it described 20 of Realism Invictus's Steam patch sites in one run; see the [patch map](#realism-invictus-patch-map).
+- Since 2026-12-02 (KI#106):
+  - `--exe gog` reads the GOG EXE's own project, `Civ4BtS_GOG`, instead of Steam's `Civ4BtS`. The GOG EXE needs no decrypting, so a plain copy is imported, which took 179 seconds on 2 cores:
+
+    ```powershell
+    Copy-Item "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Civ4BeyondSword.exe" "$env:USERPROFILE\Downloads\AdvCiv-SAS_LLM\exe_analysis\Civ4BeyondSword_gog.exe"
+    '' | & "C:\Tools\ghidra_12.2_PUBLIC\support\analyzeHeadless.bat" "$env:USERPROFILE\Downloads\AdvCiv-SAS_LLM\exe_analysis\ghidra" Civ4BtS_GOG -import "$env:USERPROFILE\Downloads\AdvCiv-SAS_LLM\exe_analysis\Civ4BeyondSword_gog.exe" -overwrite -max-cpu 2
+    ```
+
+  - `--strings TEXT...` lists where the EXE holds each text, ASCII or UTF-16, and every instruction referring to it with its function (`ghidra_scripts/FindStringRefs.java`): the way from a name the EXE uses, such as a Python callback, to its code. It searches bytes, not only Ghidra's defined strings.
+  - `--refs ADDRESS...` lists every instruction referring to each address, read, write or call, with its function (`ghidra_scripts/ListRefs.java`): every writer of a global, or every caller of a function.
+  - `--exe vanilla` and `--exe warlords` read the GOG copies of `Civilization4.exe` and `Civ4Warlords.exe`, imported the same way (238 seconds for vanilla), to tell whether a BtS EXE bug came from an earlier game.
+  - Each run takes about 6 seconds once Ghidra starts.
+  - Each report gets its own timestamped file in `exe_analysis/reports/`, such as `refs_gog_20261202T113239Z_4120.txt` (UTC time, then the process ID), unless `--out` names one; they are a few KB of text, and a later run can be compared with an earlier one. Ghidra writes into a temporary file first, so a failed run leaves no report rather than a stale or emptied one (Codex's reviews).
 
 ```powershell
 py -I LLM_Helpers/exe_analysis/describe_exe_sites.py 0x0057C9EB:popup_margin 0x00616167:tooltip_width
+py -I LLM_Helpers/exe_analysis/describe_exe_sites.py --exe gog --strings getCustomMapOptionName
+py -I LLM_Helpers/exe_analysis/describe_exe_sites.py --exe gog --refs 0x00C87650
 ```
 
 - Added with help of Claude code Opus 5.5.
@@ -142,6 +164,7 @@ All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together 
   - Only the cave's content differs: RI multiplies the arguments by one fixed factor per font setting, while ours writes sizes that `sasSetupScreenGetSize` computes from the box each time it runs: `box size * PCT / 100 + ADD` per side; 0 leaves the argument alone, which also covers the time before the box is first sized.
   - Hooked only when the box patch was applied. Tested on Steam on 2026-11-12 at 1920 x 1080, 2560 x 1380 and 4K, on every setup step that shows the globe.
   - The globe's area is a rounded rectangle with its own starfield, centred in the step's black panel; Great_Plains' flat picture fills it entirely, so it is the check for overflow. A globe taller than a panel is clipped at the panel's frame, not drawn over it. Sizing and measurements are in [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082).
+- Simple Game option page (2026-12-02, `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON`), our own: the Simple Game opens a map's options on the first option screen again, instead of the one reached in the previous Simple Game; see [below](#simple-game-option-page-ki106) and [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106). Tested on GOG and Steam.
 
 ### Scenario setup steps opened with /FXSLOAD (KI#1082.2)
 
@@ -170,6 +193,81 @@ The full record of [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-108
 - Base AdvCiv 1.14, which has no such patch, shows all three steps at BtS's size: Civilization 840 x 560, Your Details 468 x 560.
 
 Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
+
+### Simple Game option page (KI#106)
+
+Our first EXE patch found and written by AdvCiv-SAS rather than ported, on 2026-12-02; what players saw is in [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106). It was also the first one read on the GOG EXE (V1), in its own Ghidra project, which needs no decrypting, and the first tested in game on both builds.
+
+#### Before the patch
+
+- SAS 5450 (2026-02-11) documented the bug as KI#106 and reverted guards GPT-5.3-Codex had added to BTG_Lagoon and Boreal, which answered a stale option index with an empty name or a default: they hid the error rather than fixed it, as the screen still showed no real choice.
+- SAS 5451 added the once-per-session KeyError notice, `sas_warn_simple_game_stale_option_once` in [SAS_WorldSizeUtils.py](/Assets/Python/SAS_WorldSizeUtils.py), with the Esc workaround; about 40 map scripts call it.
+- Its first reading, a stale number of options, was corrected on 2026-12-02 by reproducing it through SASPilot: the stale value is the option page, which Go Back and Esc step down one at a time.
+
+#### Where it came from
+
+The GOG copies of the earlier games' EXEs, imported for this (`--exe vanilla`, `--exe warlords`), keep the page the same way: in each, the Go Back handler is the one function using `getCustomMapOptionDefault`, and `--refs` on the global it decrements lists exactly two writers, OK's `MOV` and Go Back's `SUB`, and no reset.
+
+| EXE | Option page (int) | OK (+1) | Go Back (-1) |
+| --- | --- | --- | --- |
+| Civilization IV (vanilla) | `0x00D6FA04` | `0x00516AB1` in `0x005168F0` | `0x00516E23` in `0x00516B40` |
+| Warlords | `0x00CED87C` | `0x00520144` in `0x0051FF70` | `0x005204C3` in `0x005201E0` |
+| BtS, GOG | `0x00C87650` | `0x00516BA4` in `0x005169D0` | `0x00516F23` in `0x00516C40` |
+
+So the bug is present in vanilla 1.74 and kept in Warlords 2.13 and BtS 3.19, the GOG builds examined; earlier patches of each game were not checked, so whether it dates from the 2005 release is not established (Codex's review). Base AdvCiv shows it too, as no mod reached it.
+
+BtS's own map scripts have few options, which likely kept it rare until mods added scripts with many, such as BTG_Lagoon and Planet_Generator_068 in SAS (2026-02-11); that link is inferred, as no stock-map reproduction was tried.
+
+#### Finding the page
+
+Each step was one `describe_exe_sites.py` call on the GOG project:
+
+1. `--strings getCustomMapOptionName getCustomMapOptionDefault` found the map script callbacks' names and the two functions passing them a page: the option screen's builder and its Go Back handler, which subtracts 1 from a global int.
+2. `--refs` on that global listed every instruction touching it: only Go Back's `SUB` and one `MOV` in OK on an option screen write it, so nothing resets it, and it starts at 0 only in a fresh client.
+3. `--refs` on the builder listed its four callers, and describing each told which keeps the page and which enters the options.
+4. The same three calls with `--exe steam` found the Steam counterparts in a minute, at the same offsets.
+
+| | GOG (V1) | Steam (V2) |
+| --- | --- | --- |
+| Option page (int) | `0x00C87650` | `0x00C2A648` |
+| Option screen builder | `0x00516310` | `0x00516960` |
+| OK on an option screen (+1, or on to the next step from the last one) | `0x005169D0` | `0x00517020` |
+| Go Back on an option screen (-1, or back to the climate and size step from the first one) | `0x00516C40` | `0x00517290` |
+| Go Back from Civilization (keeps the page) | `0x0051C170` | `0x0051C820` |
+| OK on climate and size, entering the options | `0x0051F3E0` | `0x0051F960` |
+| The patched call, at that function's +0x1E1 | `0x0051F5C1` | `0x0051FB41` |
+| Current setup screen (stored after the call) | `0x00BE3290` | `0x00B85A98` |
+
+- The InitCore holds the number of map options at `+0x98` and of hidden ones at `+0x9C`; the step entering the options skips them when their difference is 0 or less, as for Fractal.
+
+#### The patch
+
+- `SimpleGameOptionPageMod` in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp), applied once from `LoadPreMenuGlobals` beside the setup-screen patches, switched by `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON`, `SAS_EXE_P_ON` and `SAS_EXE_P_GOG_ON` / `SAS_EXE_P_STEAM_ON`.
+- It compares 12 bytes, `50 E8 <rel32 to the builder> 5F A3 <screen global>`, checks that the page's address is writable data in the EXE (`sasIsExeData`, asked for by Codex's review), then rewrites only the call's rel32 to a 15-byte cave: `C7 05 <page> 00000000` and `E9 <rel32 to the builder>`.
+  - Redirecting a call rather than jumping from a function's entry, as the box and globe patches do, limits the change to this one caller; the call still pushes its return address, so the builder returns to the step as before, with every register and the stack unchanged.
+- Codex's design review agreed on resetting at that call only: clamping the page in the builder instead would still skip a map's first options whenever a stale page fell within its range.
+
+#### Tests
+
+Each test ran a Debug-opt build through SASPilot, reading the page and the patched call from outside the process after each step with `ReadProcessMemory`.
+
+- GOG:
+  - BTG_Cross's 11 OKs took the page from 0 to 11; Go Back from Civilization returned to its 12th option screen (Desert) with the page still 11, and the game started from there left it at 11.
+  - After `menu`, a Simple Game on Highlands entered its options with the page at 0 and showed Mountain Pattern with its four choices; `pyerrors` stayed empty.
+  - Fractal, which has no visible option, still went from climate and size straight to Civilization, the branch the patch does not touch.
+  - Another session's client, still on the previous DLL, read page 10 at the same address, left by one Go Back from 11 in its reproduction, which confirmed the address independently.
+- Steam, through a junction to this repository in Steam's `Mods` folder (see [On the Steam copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#on-the-steam-copy)):
+  - The live EXE held the same 12 bytes, and the cave wrote `0x00C2A648`.
+  - BTG_Cross started from its 12th option screen left the page at 11; after `menu`, Highlands entered at 0, its three OKs took it to 1 and 2 and on to Civilization, and the game started on Highlands at turn 0.
+  - Within one Simple Game, BTG_Cross to its 6th option screen, six Go Backs to climate and size (5 to 0, then out), back to the map step and Highlands: it entered at 0 and went through to Game Snapshot. Go Back leaves the options only from page 0, so this path never had a stale page, with or without the patch.
+
+#### Lessons
+
+- Listing every writer of a value (`--refs`) settled in one run what reading the builder alone could not, that the page is never reset, and named the one caller to patch.
+- Reading the patched site and the variable from outside the process made each test step a number rather than a screenshot, and caught a test client still on the old DLL.
+- The bug sat in the EXE, out of Python's and the DLL's reach, so map-script guards could only hide it; an EXE patch at the transition that should reset the state fixed its cause.
+
+Found and fixed with the help of Claude code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol). See KI#106.
 
 ## Realism Invictus patch map
 
