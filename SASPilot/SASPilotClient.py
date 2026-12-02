@@ -20,12 +20,15 @@ from pathlib import Path
 # <!-- custom: run_autoplay from game_runs and desktop_windows from desktop, imported where used: on 2026-11-15 SASPilot's files moved to their own LLM_Helpers/saspilot folder, as the user saw piloting as a job of its own, and desktop_windows to LLM_Helpers/desktop; since 2026-11-20 SASPilot sits at the mod's root, so both are found under LLM_Helpers. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "game_runs"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "desktop"))
+# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "workflows" / "lib"))
+import civ4_paths
 
 # <!-- custom: desktop_windows launches and closes Civ4; run_autoplay writes the per-run INI and reads save headers. (Claude code Fable 5.2) -->
 # <!-- custom: Both are imported only in the functions that need them: they took 18 of the 38 ms that importing this file cost, and every command starts a new Python (2026-11-13). (Claude code Opus 5.5) -->
 
 # <!-- custom: The same folder as run_autoplay.USER_DIR, computed here so a plain request does not import run_autoplay. (Claude code Opus 5.5) -->
-MAILBOX_ROOT = Path(os.environ["USERPROFILE"]) / "Documents" / "My Games" / "beyond the sword" / "SASPilot"
+MAILBOX_ROOT = civ4_paths.USER_DIR / "SASPilot"
 # <!-- custom: Replies at least this large are parsed and printed with orjson instead of the json module.
 # On a Huge map's 1.6 MB plot reply the json module took 9 ms to parse and 58 ms to print indented, against 7 and 2 ms (2026-11-13); orjson costs about 27 ms to import, so small replies keep the json module. (Claude code Opus 5.5) -->
 ORJSON_MIN_BYTES = 200000
@@ -1529,7 +1532,7 @@ LEAVE_ONLY_REPLY_COMMENTS = ("AI_DIPLOCOMMENT_DECLARE_WAR",)
 
 # <!-- custom: Civ4's own screenshot, as Print Screen takes it: the game area only, in the INI's format (JPG by default, about quality 75), into ScreenShots; the docs' screenshots are these.
 # desktop_windows.py screenshot captures the whole window with its title bar and borders as PNG, about nine times the size (2026-11-21), which suits an agent's own checks rather than the docs. (Claude code Opus 5.5) -->
-SCREENSHOT_DIR = Path.home() / "Documents" / "My Games" / "beyond the sword" / "ScreenShots"
+SCREENSHOT_DIR = civ4_paths.USER_DIR / "ScreenShots"
 
 
 def take_screenshot(pid, out, timeout):

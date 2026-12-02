@@ -8,6 +8,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 -->
 <!-- Bonus/Resource art path information -->
 <!-- custom: the file imported cleanly from "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\XML\Art\CIV4ArtDefines_Bonus.xml" and then modified or not for AdvCiv-SAS -->
+<!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 <!-- custom: <FontButtonIndex> is the bonus's slot in the bonus rows of Assets/Res/Fonts/GameFont.tga and GameFont_75.tga, counted from the first bonus glyph.
 So a new or changed index needs the matching glyph at that slot in both files, while the order of BonusInfos and of this file does not matter for the icons.
 SAS still keeps both files in FontButtonIndex order, so the XML, the art and the fonts read alike; bonus_font_order.py checks it. (Claude code Opus 5.5) -->

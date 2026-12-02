@@ -10,9 +10,13 @@ import argparse
 import configparser
 import re
 from pathlib import Path
+# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
 
 MOD = Path(__file__).resolve().parents[2]
-SETTINGS = Path.home() / "Documents" / "My Games" / "beyond the sword" / "AdvCiv-SAS" / "Settings"
+SETTINGS = civ4_paths.USER_DIR / "AdvCiv-SAS" / "Settings"
 
 
 def strip_comments(text):

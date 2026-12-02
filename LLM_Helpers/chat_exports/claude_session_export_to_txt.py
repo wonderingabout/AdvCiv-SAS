@@ -17,8 +17,9 @@ import zipfile
 # <!-- custom: latest_claude_session finds this repository's newest session log in the same shared path module. (Claude code Opus 5.5) -->
 from chat_export_format import format_message
 from chat_export_paths import DEFAULT_EXPORT_DIR, latest_claude_session
-# <!-- custom: --list needs the project's log folder (claude_project_dir), re to count each log's "model" fields and datetime to print each log's last write time. (Claude code Fable 5.2) -->
-from chat_export_paths import claude_project_dir
+# <!-- custom: --list needs the project's logs, re to count each log's "model" fields and datetime to print each log's last write time.
+# Switched from claude_project_dir to claude_session_logs, which also reads the folder of the repository's path before the 2026-12-02 move. (Claude code Fable 5.2 + Claude code Opus 5.5) -->
+from chat_export_paths import claude_session_logs
 import datetime
 import re
 
@@ -34,7 +35,7 @@ def parse_args() -> argparse.Namespace:
 # <!-- custom: Asked on 2026-11-13 to read "the last Fable chat, then the last Opus chat", the agent had to grep every log's "model" field by hand, since the newest log is the asking session itself and filenames are only session IDs.
 # List the recent logs with their most frequent model and first user words, so a session can be picked by who wrote it and what it was about. (Claude code Fable 5.2) -->
 def list_sessions(count: int) -> None:
-    sessions = sorted(claude_project_dir().glob("*.jsonl"), key=lambda path: path.stat().st_mtime, reverse=True)[:count]
+    sessions = list(reversed(claude_session_logs()))[:count]
     for path in sessions:
         text = path.read_text(encoding="utf-8")
         models = {}

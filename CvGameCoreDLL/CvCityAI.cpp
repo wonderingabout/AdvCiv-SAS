@@ -7788,6 +7788,7 @@ BuildingTypes CvCityAI::AI_bestBuildingThreshold(int iFocusFlags, int iMaxTurns,
 				// Some leaders (or your defaults) have getWonderConstructRand() <= 0 (your assert showed -4). Passing that to getSorenRandNum/SyncRandNum triggers the Debug assert.
 				// Minimal, correct fix (skip the roll when disabled)
 				// Treat <= 0 as “don’t roll / don’t do opportunistic wonder":
+				// <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 				const int iWC = GC.getInfo(getPersonalityType()).getWonderConstructRand();
 				if (bRandomize && iWC > 0) // only roll if requested and the range is positive
 				{

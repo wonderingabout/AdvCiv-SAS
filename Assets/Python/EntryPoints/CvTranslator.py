@@ -5,6 +5,7 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: Copied from BtS's C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\Python\EntryPoints\CvTranslator.py (the newest of the vanilla Civ4, Warlords and BtS copies), the copy SAS ran before (2026-11-26). See KI#1104. (Claude code Opus 5.5) -->
+# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 from CvPythonExtensions import *
 import CvUtil
 import re

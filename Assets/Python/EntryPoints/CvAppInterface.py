@@ -15,6 +15,7 @@
 # No other modules should import this
 #
 # DONT ADD ANY MORE IMPORTS HERE - Moose
+# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 import sys
 import os
 import CvUtil

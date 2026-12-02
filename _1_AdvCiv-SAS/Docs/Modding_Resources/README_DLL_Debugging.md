@@ -471,10 +471,10 @@ foreach ($civ4Thread in $civ4.Threads) {
 
 ## Running SAS on the GOG copy
 
-The user's GOG copy, whose path is in AGENTS.md, runs SAS from the same mod folder:
+The user's GOG copy, whose path is in AGENTS.md, holds this mod in its own `Mods` folder:
 
-- Its own `Mods` folder holds a junction to this mod, made once on 2026-12-02 with `mklink /J "<GOG Beyond the Sword>\Mods\AdvCiv-SAS" "<this mod folder>"`. It is a link, not a copy, so the installed Debug-opt DLL and every edit are the same in both games; deleting the junction leaves the mod untouched.
-- [`start_game.py --civ4-dir "<GOG Beyond the Sword folder>"`](/LLM_Helpers/README.md#start_gamepy) starts a game there; the other options work as for Steam.
+- Before the move, on 2026-12-02, it ran SAS through a junction to the Steam mod folder, made with `mklink /J "<GOG Beyond the Sword>\Mods\AdvCiv-SAS" "<this mod folder>"`: a link, not a copy, so the installed Debug-opt DLL and every edit were the same in both games.
+- The same day the repository and the other mods moved into GOG's `Mods`, as under the move bullet below; the tools now start GOG by default, and [`start_game.py --civ4-dir`](/LLM_Helpers/README.md#start_gamepy) still picks another install.
 - On this computer's 4K display at 150% scaling, the GOG EXE first came up blurry and stretched 1.5 times, so its window and Civ4's own screenshots missed the game's real area, which would throw off screenshots and clicks too.
   - Its high-DPI override fixed it on 2026-12-02, as under [If the game is stretched, such as the GOG one at 1920 x 1080 windowed looking like a blurry 1440p on a 4K screen, and Civ4 screenshots incorrectly capture part of the desktop](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#if-the-game-is-stretched-such-as-the-gog-one-at-1920-x-1080-windowed-looking-like-a-blurry-1440p-on-a-4k-screen-and-civ4-screenshots-incorrectly-capture-part-of-the-desktop).
   - The setting sits in `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` as `~ HIGHDPIAWARE` for the EXE's path, so check it there if a GOG capture looks off.
@@ -482,12 +482,14 @@ The user's GOG copy, whose path is in AGENTS.md, runs SAS from the same mod fold
 - Both games share `Documents\My Games\beyond the sword`, so the logs, saves and `CivilizationIV.ini` are the same; a log's process ID tells which game wrote it.
 - Then [`debug_dll.py`](/LLM_Helpers/README.md#debug_dllpy) `breaktest` and `step` stop in the DLL through CDB, and `vs break` and `vs pause` through Visual Studio; `vs launch` starts the GOG game under Visual Studio. `health` afterward tells whether the game was left clean.
 - Every test game was a fresh launch, so no breakpoint or suspended thread carried over from one test to the next: a breakpoint lives only in the running game's memory, never in a file.
-- To move the mod there for good, end the junction first (remove it, which leaves the mod untouched), then move the repository folder into GOG's `Mods`.
-  - A trial with another mod on 2026-12-02: base AdvCiv 1.14's folder, 132 MB, moved from Steam's `Mods` to GOG's in 3 ms, as both installs are on the same drive, so the move only renamed its path, without copying the files. With its desktop shortcut pointed at the GOG EXE, it then started on GOG as before.
-  - The helpers then follow: `desktop_windows.DEFAULT_CIV4_DIR`, which `start_game.py`, `run_autoplay.py`, `capture_screens.py`, `map_preview_dds.py` and `SASPilotClient.py` use, is the install whose `Mods` folder holds the repository.
-    - It is read from the repository's real path, so the junction alone still reports Steam.
-    - `SAS_CIV4_DIR` overrides it: set it to the GOG folder to make GOG the default while the junction is in place, or from a worktree outside either install, which otherwise falls back to Steam.
-  - Not checked by a run: a move of this repository itself, and the tools beyond `start_game.py`, `debug_dll.py` and `run_autoplay.py`'s client check on GOG.
+- The move, on 2026-12-02: the junction was removed first with `cmd /c rmdir`, which removes only the link, then the repository folder was moved into GOG's `Mods` with `Move-Item` from an administrator PowerShell, as both folders are under Program Files.
+  - A trial with another mod first: base AdvCiv 1.14's folder, 132 MB, moved from Steam's `Mods` to GOG's in 3 ms, as both installs are on the same drive, so the move only renamed its path, without copying the files. With its desktop shortcut pointed at the GOG EXE, it then started on GOG as before.
+  - The repository's own move first failed with access denied (`IOException`), even as administrator, while Codex, Claude Code, Steam and an Explorer window were open; with all four closed it went through. Which of them held the folder was not checked.
+  - Afterward `git worktree repair`, run in the moved repository, relinked its five worktrees, and [`qdir_paths.py`](/LLM_Helpers/README.md#qdir_pathspy) repointed the user's Q-Dir tabs; the Debug-opt DLL was rebuilt, as a DLL records its PDB's path.
+  - Checked after the move: `SASPilotClient.py start` launched a Duel game on the GOG EXE with no `--civ4-dir`, and answered `py` and `todo`; `debug_dll.py breaktest` stopped in `CvGame::update` with the rebuilt DLL's symbols, and `health` found the game clean.
+  - The helpers then follow: [`civ4_paths.py`](/.github/workflows/README.md#libciv4_pathspy), which `desktop_windows.py` and the other tools read, takes the install whose `Mods` folder holds the repository.
+    - It is read from the repository's real path, so a junction alone would still have reported Steam; a worktree outside either install falls back to GOG.
+    - `SAS_CIV4_DIR` overrides it, for example to run a tool against the Steam install.
 - Both games were launched the same way, through WMI as these tools do, and only the Steam one had a hidden main thread, so the launch method does not explain the difference. Its own effect was not isolated, but test 9 of 2026-11-18 found the Steam main thread hidden after a plain launch too.
 
 ## What to use instead

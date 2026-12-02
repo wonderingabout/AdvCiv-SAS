@@ -22,12 +22,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers"))
 # <!-- custom: desktop_windows for --window, from LLM_Helpers/desktop since 2026-11-15. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "desktop"))
+# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "workflows" / "lib"))
+import civ4_paths
 format_json = import_module("formatting.json_format").format_json
 # <!-- custom: console_colors, from the same folder, holds the shared palette and to_html for --html. (Claude code Opus 5.5) -->
 console_colors = import_module("formatting.console_colors")
 
 # <!-- custom: The same folder saspilot.LOGS_DIR names, computed here so the watcher starts without importing the client. (Claude code Opus 5.5) -->
-LOGS_DIR = Path.home() / "Documents" / "My Games" / "beyond the sword" / "Logs"
+LOGS_DIR = civ4_paths.LOGS_DIR
 
 
 def newest_log(pid):

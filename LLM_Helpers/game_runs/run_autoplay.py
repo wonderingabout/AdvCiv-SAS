@@ -23,6 +23,9 @@ from pathlib import Path
 # <!-- custom: desktop_windows moved to LLM_Helpers/desktop on 2026-11-15, as it drives any app's windows, not only Civ4's, so its folder joins the import path. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import desktop_windows
+# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
 
 # <!-- custom: importlib loads housekeeping/archive_old_files.py from its file for the folder upkeep at the end of a run, without a sys.path entry. (Claude code Opus 5.5) -->
 import importlib.util
@@ -41,7 +44,7 @@ _TOGGLE_SPEC.loader.exec_module(toggle_dev_diagnostics)
 
 REPO_ROOT = next(p for p in Path(__file__).resolve().parents if p.name == "LLM_Helpers").parent
 MOD_FOLDER = REPO_ROOT.name
-USER_DIR = Path(os.environ["USERPROFILE"]) / "Documents" / "My Games" / "beyond the sword"
+USER_DIR = civ4_paths.USER_DIR
 LOGS_DIR = USER_DIR / "Logs"
 # <!-- custom: Write reports directly in Logs so an issue report can collect them with SGR and Runtime without tracking down separate run folders.
 # The same Explorer view can sort these files by date or size, and the Logs archive can move them together.

@@ -49,8 +49,12 @@ from pathlib import Path
 
 # <!-- custom: Helpers now sit in LLM_Helpers folders named by job, so find the repo root from the LLM_Helpers folder instead of a fixed parent depth. (Claude code Opus 5.5) -->
 MOD_ROOT = next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent
-BASE_ASSETS = (MOD_ROOT.parent.parent / "Assets")          # BTS base
-VANILLA_ASSETS = (MOD_ROOT.parent.parent.parent / "Assets")  # vanilla Civ4
+# <!-- custom: civ4_paths, in CI's shared lib, finds the install; the base and vanilla Assets were taken from the checkout's parents, so a clone outside an install's Mods folder skipped them and gave an incomplete audit (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+sys.path.insert(0, str(MOD_ROOT / ".github" / "workflows" / "lib"))
+import civ4_paths
+
+BASE_ASSETS = civ4_paths.BTS_DIR / "Assets"  # BTS base
+VANILLA_ASSETS = civ4_paths.CIV4_ROOT / "Assets"  # vanilla Civ4
 
 TEXT_BLOCK_RE = re.compile(r"<TEXT>(.*?)</TEXT>", re.DOTALL | re.IGNORECASE)
 TAG_DEF_RE = re.compile(r"<Tag>\s*(TXT_KEY_[A-Z0-9_]+)\s*</Tag>", re.IGNORECASE)

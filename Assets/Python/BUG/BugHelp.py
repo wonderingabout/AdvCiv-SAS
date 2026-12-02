@@ -67,6 +67,7 @@ def showErrorAlert(title, body):
 # <!-- custom: on Windows, the BUG Menu's help does not open for some reason ingame whe clicking on the "Bug Mod Help" button in the Bug Menu.
 # Fixed by adding this with the help of chatgpt 5.2 thanks.
 # Note: based on testing, it looks like cwd's path is: C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\, considering the error message we got with a faulty path if we don't add the rest of the path to our mod, and considering adding such a remaining path fixes the issue ingame and successfully allows to display the BUG Menu's help. -->
+# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 def _SAS_findBugDocFile(name):
 	# Returns (fullpath_or_None, debug_string)
 	try:

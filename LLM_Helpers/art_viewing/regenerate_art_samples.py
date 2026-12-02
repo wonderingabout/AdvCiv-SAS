@@ -103,6 +103,7 @@ MARSHES = "llm_search_marshes.png"
 # <!-- custom: The art_search.py example of the Art Tools Guide: marsh-like terrains and features across the installed mods. (Claude code Opus 5.5) -->
 MARSH_PATTERN = "MARSH|SWAMP|WETLAND|BOG|MANGROVE|MUD"
 # <!-- custom: Left out of this sample by the maintainer's choice: RFC Dawn of Civilization (see its section in LICENSE.md), and Dawn of Civilization: America, whose bog and swamp models are byte-identical to RFC Dawn of Civilization's marsh models under other names. (Claude code Opus 5.5) -->
+# <!-- custom: Rhye's and Fall of Civilization, Rhye's original mod, which the GOG game ships among its BtS mods, is a different mod from RFC Dawn of Civilization, so it stays in: its two tiles joined the sample when it was first rendered from the GOG install on 2026-12-02. (Claude code Opus 5.5) -->
 MARSH_EXCLUDED = ["RFC Dawn of Civilization", "DOCAmerica-0.0.15"]
 EFFECTS = "llm_search_effects.png"
 # <!-- custom: Other mods' animated features, which the plot preview finds in their models rather than from a list: glowing cards, fog, storms, meteors and volcanoes. (Claude code Opus 5.5) -->

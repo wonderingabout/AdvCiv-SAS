@@ -31,9 +31,12 @@ To install and play this mod AdvCiv-SAS, you can follow the steps in this docume
 
 First you need to install (or have it installed already) Civilization 4 Beyond the Sword. (skip if already done)
 
-If you don't have the game, i recommend buying it from GOG rather than Steam (i have no affiliation with either xd, although i have the steam version myself for convenience and such, as the executable or whatever they call it is cleaner and closer if not entirely unmodified unlike the Steam one, but check to be sure).
+If you don't have the game, i recommend buying it from GOG rather than Steam (i have no affiliation with either xd).
 
-It should work fine with the Steam one too, but given the choice again i may have bought it from GOG rather hehe, although it is not certain as Steam one is convenient too for library access of other games or centralized games library for me i mean or such, but i hope this information helps you decide, check i mean too or for extra or updated info if any change has been made since maybe.
+- Until 2026-12-02 i used the Steam version, partly for the convenience of one library for all games.
+- From that date, AdvCiv-SAS development moved to the GOG version, which i now have too: its executable is the 2009 build, without the DRM wrapper of Steam's, which is a later rebuild.
+  - For modders, this notably lets a debugger stop inside the mod's DLL, which the Steam one does not; see the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#what-works-on-the-steam-and-gog-games).
+- The Steam version is likely to still work, as it did until then, but it is no longer tested, so a Steam-only issue may go unnoticed; see [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas).
 
 ## Download this mod AdvCiv-SAS
 
@@ -66,21 +69,30 @@ With github you can actually download the mod at any version/commit if i'm not m
 
 ## Extract the mod to your civ4 BTS/BTS/Mods folder
 
-Extract the archive in the Mods folder of your civ4 BTS/BTS folder (be careful twice BTS (i.e. "Beyond The Sword")), for example, using Steam the path of AdvCiv-SAS should be **(remove version name such as "-5860" or any name like "-main" (git branch name, remove when extracting to your civ4 mods folder)** or similar or anything else xd in your folder destination name so it is **strictly "AdvCiv-SAS"**):
+Extract the archive in the Mods folder of your civ4 BTS/BTS folder (be careful twice BTS (i.e. "Beyond The Sword")), for example, using GOG the path of AdvCiv-SAS should be **(remove version name such as "-5860" or any name like "-main" (git branch name, remove when extracting to your civ4 mods folder)** or similar or anything else xd in your folder destination name so it is **strictly "AdvCiv-SAS"**):
+
+```C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\```
+
+Or, using Steam:
 
 ```C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\```
 
-If you don't use Steam you can still play this AdvCiv-SAS mod, you'll just have to change the path to where civ4 was installed (and might have less DRMs at the same time so may be even better as you prefer).
+If you installed civ4 elsewhere, you'll just have to change the path to where civ4 was installed.
 
-Note: be careful while extracting, a common error (which i made too having no clue why it didn't work...) is to extract with an extra subfolder, then i don't think the game would function. So for example for the steam version of the game, one of the mod files such as AdvCiv-SAS.ini should be found in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS.ini` and NOT in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS\AdvCiv-SAS.ini` (i.e. don't do this `\AdvCiv-SAS\AdvCiv-SAS\`).
+- Note: be careful while extracting, a common error (which i made too having no clue why it didn't work...) is to extract with an extra subfolder, then i don't think the game would function.
+  - So for example for the GOG version of the game, one of the mod files such as AdvCiv-SAS.ini should be found in `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS.ini` and NOT in `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS\AdvCiv-SAS.ini` (i.e. don't do this `\AdvCiv-SAS\AdvCiv-SAS\`).
 
 ## Place a shortcut of the mod on your desktop
 
-Finally, add a shortcut to your desktop which link is, for example for Steam:
+Finally, add a shortcut to your desktop which link is, for example for GOG:
+
+```"C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Civ4BeyondSword.exe" mod=\AdvCiv-SAS```
+
+Or for Steam:
 
 ```"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Civ4BeyondSword.exe" mod=\AdvCiv-SAS```
 
-For convenience i have also provided a steam shortcut of this same link just above (since this is the version i have i.e. the steam one of the game), ready to use, (AdvCiv-SAS - Steam shortcut.lnk: see [Windows_shortcuts](/_1_AdvCiv-SAS/Windows_shortcuts/)). You can just move it to the desktop for your convenience.
+For convenience i have also provided both shortcuts of this same link, ready to use (`_AdvCiv-SAS (game) - GOG shortcut.lnk` and `_AdvCiv-SAS (game) - Steam shortcut.lnk`: see [Windows_shortcuts](/_1_AdvCiv-SAS/Windows_shortcuts/)). You can just move the one for your version to the desktop for your convenience.
 
 Note: Make sure you run AdvCiv-SAS from the windows shortcut and not another way.
 

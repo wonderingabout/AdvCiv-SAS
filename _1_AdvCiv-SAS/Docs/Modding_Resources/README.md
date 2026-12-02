@@ -268,7 +268,7 @@ As of now, this is the command we use to make each new git tag release.
 For stable release updates, the update tag/label is the new download for that same stable release, not a separate parallel stable release. For example, `AdvCiv-SAS 5860 Update 1 (2 days after release)` replaces the first `AdvCiv-SAS 5860` release.
 
 ```shell
-cd "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS"
+cd "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS"
 git fetch origin
 
 # choose names
@@ -308,7 +308,7 @@ NEWSHA=db199dba0aa4c40500086101132561f9024e6b38 # new (included), e.g. AdvCiv-SA
 OLDSHA=492ad93e03c105fa7fe42b393e8a65f6d66e07be # old (excluded, which is fine since was part of last batch as the former NEWSHA), e.g. AdvCiv-SAS 6402
 
 # 2. Run the command (uses the variables above)
-cd "C:/Program Files (x86)/Steam/steamapps/common/Sid Meier's Civilization IV Beyond the Sword/Beyond the Sword/Mods/AdvCiv-SAS/" && 
+cd "C:/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Beyond the Sword/Mods/AdvCiv-SAS/" &&
 git log --pretty=format:"commit %H%nAuthor: %an <hidden>%nDate:   %ad%n%n%B" --date=iso "$OLDSHA".."$NEWSHA" > dev_log_anonymized_email.txt
 ```
 
@@ -349,7 +349,7 @@ For example while trying to tweak difficulty settings after having added a scrip
 Output is as follows for a search on "251" and right click "copy" on the global search results (part of them that are in manual.txt):
 
 ```log
-C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\AdvCiv\manual.txt
+C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\AdvCiv\manual.txt
   172,273: To balance out the remaining changes (especially to Free Speech), the threshold for Legendary city culture gets reduced on the low and medium difficulty levels. (On Monarch, the threshold begins to increase, matching the increasing tech costs relevant for Space victory.) 251
   252,229:     • No impact of global research on inflation; instead, adjusted tech costs based on difficulty and the years-per-turn progression for a more historically accurate tech pace, and Immortal and Deity games now start on turn 10. 251, 910
   297,419:     • On Emperor difficulty and above, some of the AI discounts have been reduced, but human civs face increased production costs, research costs, city growth thresholds and Great Person thresholds. The AI also starts with fewer freebies, in particular, without Agriculture on Immortal and Deity and without a second free Settler on Deity. Progres­sive AI bonuses are now based on the game turn instead of the AI era. 251/ 250e
@@ -451,10 +451,10 @@ For unit AIs that are correct in the OP, I didn't write anything.
 
 Adjust to your mod path:
 
-- AdvCiv-SAS: `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\PrivateMaps\`
-- BTS: `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\PublicMaps\`
-- Warlords: `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Warlords\PublicMaps\`
-- Base Civ 4: `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\PublicMaps\`
+- AdvCiv-SAS: `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\PrivateMaps\`
+- BTS: `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\PublicMaps\`
+- Warlords: `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Warlords\PublicMaps\`
+- Base Civ 4: `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\PublicMaps\`
 
 ### Map types
 
@@ -648,7 +648,7 @@ In powershell on windows:
 ```powershell
 py -m pip install ruff
 py -m ruff --version
-cd "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS"
+cd "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS"
 py -m ruff check PrivateMaps/ --output-format=grouped > ruff_privatemaps_all_grouped.txt
 ```
 
@@ -747,7 +747,7 @@ PS C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Bey
 Or to catch them all, it seems this can be done on Git Bash for example (and according to GPT-5.5-Thinking):
 
 ```bash
-cd "/c/Program Files (x86)/Steam/steamapps/common/Sid Meier's Civilization IV Beyond the Sword/Beyond the Sword/Mods/AdvCiv-SAS" && mkdir -p LLM_Helpers/outputs && ts=$(date +%Y%m%d_%H%M%S) && out="LLM_Helpers/outputs/ruff_all_py_${ts}.txt" && { py -m ruff check . --output-format=grouped > "$out" 2>&1 || true; } && echo "wrote $out"
+cd "/c/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Beyond the Sword/Mods/AdvCiv-SAS" && mkdir -p LLM_Helpers/outputs && ts=$(date +%Y%m%d_%H%M%S) && out="LLM_Helpers/outputs/ruff_all_py_${ts}.txt" && { py -m ruff check . --output-format=grouped > "$out" 2>&1 || true; } && echo "wrote $out"
 ```
 
 ## How to enable .dmp files so for some crashes that don't immediately exit you get a "splash screen" (whatever it is called) and can dmp and see turn at crash
@@ -775,7 +775,7 @@ I call it "global search" but i don't know how it is exactly called, it's the fe
 result is for example this (you can right click -> "copy" too so no need to rewrite them)
 
 ```txt
-C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\Civ4BUG_Python_API\all_classes_web.txt
+C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\Civ4BUG_Python_API\all_classes_web.txt
   4173,13: BOOL isBonusMakesValid ()
   4232,16: BOOL getFeatureMakesValid (INT i)
   4274,16: BOOL getTerrainMakesValid (INT i)
@@ -844,6 +844,7 @@ Or easier, if you use a tool like wiztree to search for said files (e.g. basicin
 - one in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Assets\XML\BasicInfos\CIV4BasicInfos.xml` (civ 4 vanilla version of it) (+/- 800 lines)
 - and one in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Warlords\Assets\XML\BasicInfos\CIV4BasicInfos.xml` (civ 4 warlords version of it i assume) (+/- 843 lines if i'm not mistaken)
 - one in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\XML\BasicInfos\CIV4BasicInfos.xml` (civ 4 bts version of it i assume) (+/- 260 lines)
+  - Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, after this example; GOG's root civ4 folder is `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4`, with the same `Assets`, `Warlords` and `Beyond the Sword` subfolders. See the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md).
 
 I don't know too much about these, but it seems to me that these are different versions of same file, and only most recent one relevant to your mod is applied (i.e. if you play vanilla the vanilla one applies i guess, but if you play bts the bts one applies rather i guess) but this is just a guess and i could or not be mistaken, check if accurate (for example ask chatgpt 5 or whichever recent or relevant version of it or some other ai or ask in some forum or such alternatively).
 
@@ -936,7 +937,7 @@ In the following example of code, please note that there is a specific order of 
 
 ## ICONS code XML names (with some color changing code as bonus or to be extra exhaustive a bit more than needed but is here if needed maybe)
 
-from: `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\CvDllTranslator.cpp`
+from: `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\CvDllTranslator.cpp`
 
 As follows:
 
@@ -1294,7 +1295,7 @@ Small sample below /example too:
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5000_bTrade_bRepeat.JPG" alt="1.5000_bTrade_bRepeat.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.710_sevopedia_techs%20(1).JPG" alt="1.710_sevopedia_techs (1).JPG" width="250"></img>
 
-This was done by adding a new `buildBTradeString` function in (adjust to your mod path) C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\CvGameTextMgr.cpp and (adjust to your mod path too) C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\CvGameTextMgr.h
+This was done by adding a new `buildBTradeString` function in (adjust to your mod path) C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\CvGameTextMgr.cpp and (adjust to your mod path too) C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\CvGameTextMgr.h
 
 And with the big help or support for ideas i found myself too of chatgpt thanks
 
