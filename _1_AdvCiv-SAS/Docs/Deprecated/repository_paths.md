@@ -156,5 +156,5 @@ On 2026-12-02 development moved from the Steam Civ4 to the GOG one, so the repos
 | `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS` | `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS` |
 
 - Why: the GOG EXE lets a debugger stop in, step through and catch crashes in the DLL, which Steam's hides from it; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
-- Records, logs and sample outputs written before the move keep the Steam path as recorded; scripts read the install from [`civ4_paths.py`](/.github/workflows/README.md#libciv4_pathspy) rather than spelling it out.
+- Records, logs and sample outputs written before the move keep the Steam path as recorded; scripts read the install from [`civ4_paths.py`](/LLM_Helpers/README.md#civ4_pathspy) rather than spelling it out.
 - Claude Code names its per-project session folder after the repository's path, so sessions from before the move stay in the old folder; [`chat_export_paths.py`](/LLM_Helpers/chat_exports/chat_export_paths.py) reads both.

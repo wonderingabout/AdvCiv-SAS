@@ -13,9 +13,9 @@ from pathlib import Path
 
 # <!-- custom: fpk_tool, beside this script, reads BtS's packed .FPK art without extracting it. (Claude code Opus 5.5) -->
 from fpk_tool import FpkArchive
-# <!-- custom: sys and civ4_paths, in CI's shared lib, give where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
+# <!-- custom: sys and civ4_paths, in LLM_Helpers/lib, give where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
 import civ4_paths
 
 # <!-- custom: Pillow opens .dds/.tga and draws the sheet; fail with the install command if it is missing. (Claude code Opus 5.5) -->

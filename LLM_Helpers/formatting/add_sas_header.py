@@ -20,6 +20,7 @@ HEADER = [
 	"# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)",
 ]
 MARKER = "wonderingabout"
+# <!-- custom: ci_checkout_only: acts on the source-provenance CI check's report; downloads leave .github out. (Claude code Opus 5.5) -->
 PROVENANCE = Path(".github/workflows/build/source/source_change_provenance.py")
 MISSING_HEADER = re.compile(r"^\s*- (\S+\.py):\d+: changed Python/XML file lacks the SAS modification copyright header")
 

@@ -15,8 +15,8 @@ import shutil
 # <!-- custom: subprocess asks Windows whether Civ4 runs; sys gives the exit code. (Claude Code Opus 5.5) -->
 import subprocess
 import sys
-# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
 import civ4_paths
 
 USER_ROOT = civ4_paths.USER_DIR

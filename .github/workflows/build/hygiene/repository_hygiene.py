@@ -11,8 +11,8 @@ import sys
 
 # <!-- custom: Resolve repository/shared-helper paths from this subject subfolder after the workflow-tool reorganization. (GPT-6.1-Sol) -->
 ROOT = Path(__file__).resolve().parents[4]
-# <!-- custom: civ4_paths, in the shared lib folder, holds the installs' folders since 2026-12-02, when development moved from Steam to GOG; this check keeps Steam's, as at 113 characters to its Mods folder against GOG's 86 it is the longer standard install path, so a path that fits there fits a player's GOG install too. (Claude code Opus 5.5) -->
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+# <!-- custom: civ4_paths, in LLM_Helpers/lib as shipped tools use it too, holds the installs' folders since 2026-12-02, when development moved from Steam to GOG; this check keeps Steam's, as at 113 characters to its Mods folder against GOG's 86 it is the longer standard install path, so a path that fits there fits a player's GOG install too. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "LLM_Helpers" / "lib"))
 import civ4_paths
 INSTALL_ROOT = (civ4_paths.STEAM_BTS_DIR / "Mods" / ROOT.name).as_posix()
 # <!-- custom: Removing the inherited UTF-8 BOMs from AdvCiv.sln and AdvCiv.vcxproj was followed by the SAS project shortcut no longer opening through VSLauncher.

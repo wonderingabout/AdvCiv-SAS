@@ -20,8 +20,8 @@ from pathlib import Path
 # <!-- custom: run_autoplay from game_runs and desktop_windows from desktop, imported where used: on 2026-11-15 SASPilot's files moved to their own LLM_Helpers/saspilot folder, as the user saw piloting as a job of its own, and desktop_windows to LLM_Helpers/desktop; since 2026-11-20 SASPilot sits at the mod's root, so both are found under LLM_Helpers. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "game_runs"))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "desktop"))
-# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".github" / "workflows" / "lib"))
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "lib"))
 import civ4_paths
 
 # <!-- custom: desktop_windows launches and closes Civ4; run_autoplay writes the per-run INI and reads save headers. (Claude code Fable 5.2) -->

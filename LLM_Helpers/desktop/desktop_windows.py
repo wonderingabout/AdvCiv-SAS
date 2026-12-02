@@ -29,7 +29,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 format_json = import_module("formatting.json_format").format_json
 # <!-- custom: civ4_paths holds where the Civ4 install is, shared with the other scripts. (Claude code Opus 5.5) -->
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
 import civ4_paths
 
 USER32 = ctypes.windll.user32
@@ -44,7 +44,7 @@ MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
 
-# <!-- custom: Held the Steam folder and found the install from the repository's place itself until 2026-12-02; civ4_paths, in CI's shared lib, now does that for every script, so a move of the mod needs no change here. (Claude code Opus 5.5) -->
+# <!-- custom: Held the Steam folder and found the install from the repository's place itself until 2026-12-02; civ4_paths, in LLM_Helpers/lib, now does that for every script, so a move of the mod needs no change here. (Claude code Opus 5.5) -->
 EXE_NAME = civ4_paths.EXE_NAME
 DEFAULT_CIV4_DIR = civ4_paths.BTS_DIR
 

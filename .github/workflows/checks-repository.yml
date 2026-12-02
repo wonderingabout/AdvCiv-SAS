@@ -61,6 +61,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/repository/makefile_windows_tools.py
 
+      - name: Shipped tools do not reach into .github
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/repository/shipped_checkout_imports.py
+
       - name: IDE source/header coverage
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/repository/project_sources.py

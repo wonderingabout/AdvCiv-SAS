@@ -150,6 +150,7 @@ On your end you generally don't need to update them unless our infrastructure ch
 - `python LLM_Helpers/audits/ci_report.py` writes every CI failure to one file, and `python LLM_Helpers/audits/ci_report.py github` does so from GitHub's results; prefer [it](/LLM_Helpers/README.md#ci_reportpy) to a throwaway runner.
 - Keep automated-helper folders and workflow categories aligned: every helper in a subject folder belongs to that category's workflow, with matching names so browsing the folder tells us what that workflow runs.
 - Specialized automation belongs to an explicitly named category too; shared helper reuse is fine, but do not mix unrelated checks into a catch-all workflow. Keep shared code in `lib/`, automated helper tests in matching `tests/<subject>/` folders, and manual-only tooling outside the blocking `build/`/`checks-*.yml` structure.
+  - Code that shipped tools also import, such as SASPilot or `desktop_windows.py`, goes in `LLM_Helpers/lib/` instead, as downloads leave `.github/` out; [`shipped_checkout_imports.py`](/.github/workflows/README.md#buildrepositoryshipped_checkout_importspy) catches a shipped tool reaching into it.
 - GitHub workflow YAML files must remain directly under `.github/workflows/`; mirror the helper hierarchy through workflow filenames and display names. Give each check a descriptive named step so GitHub shows its progress and result separately.
 - Note: not every CI failure needs a repository fix: a transient failure may pass when unchanged content is submitted again, for example by rerunning the job or amending without content changes to trigger a new SHA/run. Inspect the error before patching; see KI#38.6 for a confirmed identical-tree retry.
   - Be especially cautious when the same check passes locally but fails on GitHub: inspect the error and differing conditions before changing code. Patching an unconfirmed cause or weakening a check can introduce regressions or hide future defects; a local pass alone does not establish that CI is wrong.
@@ -413,7 +414,7 @@ The root Program Files Civ4 folder is here:
 
 - "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\", the GOG copy, whose `Beyond the Sword\Mods` holds this mod and the others; there a debugger can stop in, step through and catch crashes in the DLL, unlike on Steam; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy), and the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#steam-and-gog-exes) for how the two EXEs differ.
 - The user also owns the Steam copy, which no longer holds the mods: "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\"
-- Scripts read these folders from [`civ4_paths.py`](/.github/workflows/README.md#libciv4_pathspy) rather than spelling them out, so a later move needs no script change.
+- Scripts read these folders from [`civ4_paths.py`](/LLM_Helpers/README.md#civ4_pathspy) rather than spelling them out, so a later move needs no script change.
 
 Also, legacy documentation (K-Mod, AdvCiv, etc.) may prove helpful, but it is lengthy, grep if needed from there:
 

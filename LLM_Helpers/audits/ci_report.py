@@ -67,6 +67,7 @@ def workflow_steps(expressions):
 	def expand(text):
 		return re.sub(r"\$\{\{(.*?)\}\}", lambda match: expressions.get(match.group(1).strip(), ""), str(text))
 	steps = []
+	# <!-- custom: ci_checkout_only: runs the CI workflows' own steps, which only a checkout has; downloads leave .github out. (Claude code Opus 5.5) -->
 	for path in sorted((REPO / ".github" / "workflows").glob("*.yml")):
 		if path.name in NOT_RUN:
 			continue

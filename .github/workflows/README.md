@@ -92,6 +92,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/repository/makefile_windows_tools.py`](#buildrepositorymakefile_windows_toolspy)
     - [`build/repository/project_sources.py`](#buildrepositoryproject_sourcespy)
     - [`build/repository/release_upstream.py`](#buildrepositoryrelease_upstreampy)
+    - [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy)
     - [`build/repository/squash_message.py`](#buildrepositorysquash_messagepy)
     - [`build/repository/squash_pr_number.py`](#buildrepositorysquash_pr_numberpy)
     - [`build/repository/temp_files.py`](#buildrepositorytemp_filespy)
@@ -110,7 +111,6 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`lib/advciv_release.py`](#libadvciv_releasepy)
     - [`lib/blank_lines.py`](#libblank_linespy)
     - [`lib/ci_markers.py`](#libci_markerspy)
-    - [`lib/civ4_paths.py`](#libciv4_pathspy)
     - [`lib/cpp_lex.py`](#libcpp_lexpy)
     - [`lib/git_context.py`](#libgit_contextpy)
     - [`lib/reference_spellings.py`](#libreference_spellingspy)
@@ -1273,6 +1273,16 @@ Run the same check before tagging a candidate.
 python .github/workflows/build/repository/release_upstream.py --release-ref HEAD
 ```
 
+#### `build/repository/shipped_checkout_imports.py`
+
+Fails when a Python file that ships, such as under `LLM_Helpers/` or `SASPilot/`, names a path into `.github/` outside a comment, unless the file says why it needs the repository checkout with a `ci_checkout_only:` comment.
+
+- Why: `.gitattributes` export-ignores `.github/`, so player archives and GitHub's ZIP downloads have no CI code, and a shipped tool importing it fails at start.
+  - On 2026-12-02 [`civ4_paths.py`](/LLM_Helpers/README.md#civ4_pathspy), added that morning in `.github/workflows/lib/`, was imported by `SASPilotClient.py`, `desktop_windows.py`, `run_autoplay.py` and 11 other shipped tools; it moved to `LLM_Helpers/lib/`, and CI imports it from there.
+  - [`simple_game_scripts.py`](/LLM_Helpers/README.md#simple_game_scriptspy) had hit the same trap on 2026-11-12 (KI#1082), and nothing caught the second time.
+- Twelve tools need the checkout by design, such as `ci_report.py`, which runs the workflows' steps, or `inherited_files.py`, which runs a CI check's own code; each carries the note with its reason.
+- Codex (GPT-6.2-Sol) suggested starting the shipped tools from a `git archive` copy instead; that needs Windows for `desktop_windows.py` and a list of tools to keep up, while this reads every shipped file on any runner. The archive test was run by hand once for this change.
+
 #### `build/repository/squash_message.py`
 
 Lists what a squash merge's commit message must contain, and with `--message FILE` checks a drafted one: the title names its PR as `PR#50`, and each revision the PR bumps, such as `SGR210`, and each KI it opens; the message keeps `[ci_squash_pr]`, and carries `[ci_update_dll]` when the PR ships a DLL.
@@ -1423,13 +1433,6 @@ Finds newly introduced runs of excess blank lines while preserving spacing withi
 #### `lib/ci_markers.py`
 
 Holds the one spelling of each CI marker for the checks that read them: commit-message markers, such as `[ci_update_dll]`, and source-comment ones, such as `ci_define_uncached:`; see [CI markers in commit messages](#ci-markers-in-commit-messages) and [CI markers in source comments](#ci-markers-in-source-comments).
-
-#### `lib/civ4_paths.py`
-
-Holds where the Civ4 install and its user folder are, for every script that needs them: the Steam and GOG installs' folders, the install the tools use (`SAS_CIV4_DIR` if set, else the one whose `Mods` folder holds the repository, else GOG's), and `My Games\beyond the sword` with its `Logs` folder.
-
-- Before 2026-12-02 each script worked these out itself, in five ways for the install and eight spellings of the user folder, so moving the mod from Steam to GOG would have meant finding each one; a later move needs no script change.
-- [`repository_hygiene.py`](#buildhygienerepository_hygienepy) keeps Steam's folder for its path-length check, as the longer of the two standard install paths.
 
 #### `lib/cpp_lex.py`
 
@@ -2496,6 +2499,7 @@ A source marker is a token in a comment that tells one check why the line or fun
 | `ci_define_uncached:` | a define read by name outside a static runs once or rarely, so it needs no cache; in Python, a define other code sets during play, so `SASCurrentDefines` would miss the change | every other read in the DLL and in runtime Python, and a read inside a loop unless the marker sits in that loop. See [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy) and [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy). |
 | `ci_import_call:` | a module-level call whose define reads cannot run at import, for the reason given, such as `CvEventInterface.py`'s `initAfterReload()`, whose reads run only once `BugInit.init()` succeeds, not while the game is still initializing | every other module-level call, and reads made at module level or in a class body. See [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy). |
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |
+| `ci_checkout_only:` | a shipped tool needs the repository checkout by design, for the reason given, such as one running a CI check's code or reading Git history | nothing more: every other shipped tool naming a path into `.github/`, which downloads leave out, fails. See [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy). |
 | `resource-cache-direct:` | a runtime Python lookup reads a resource directly instead of through its shared cache, for the concrete reason given | that a reason follows the token, and every other lookup. See [`build/source/python_resource_api.py`](#buildsourcepython_resource_apipy). |
 | `sas-ci-string-compare-exemption:` | a comparison with a string literal is right as it is, as the text comes from outside: in runtime Python a BUG option type, in the DLL an XML node type, a define name or a Git key | every other such comparison. See [`build/source/string_label_compares.py`](#buildsourcestring_label_comparespy). |
 

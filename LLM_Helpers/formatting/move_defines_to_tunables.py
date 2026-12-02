@@ -19,6 +19,7 @@ import sys
 import tokenize
 
 REPO = Path(__file__).resolve().parents[2]
+# <!-- custom: ci_checkout_only: edits the repository's Python with CI's list of runtime Python folders; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(REPO / ".github" / "workflows" / "lib"))
 from runtime_python import RUNTIME_PYTHON_DIRS
 

@@ -48,6 +48,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
 | `housekeeping/` | keeping the development computer tidy: [`archive_old_files.py`](#archive_old_filespy) moves a folder's older entries into a dated subfolder; [`redact_image.py`](#redact_imagepy) covers personal details in a screenshot; [`python_versions.py`](#python_versionspy) reports when the helpers can move to a newer Python |
+| `lib/` | code several helpers, SASPilot and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are |
 | `packaging/` | building context corpora, for a light-source ZIP or locally: [`make_light_source_zip.py`](#make_light_source_zippy), [`refresh_commit_diffs.py`](#refresh_commit_diffspy) and `light_source_python24_linux.py` |
 | `saspilot/` | tools agents built on [SASPilot](/SASPilot/README.md): the regression replays [`SASPilotReplay.py`](#saspilot) and their `sequences/`, sweeps and audits of commands and screens, scouting, site and plot helpers, `SASPilotTurns.py`, `SASPilotWatch.py` and `SASPilotSwapCompare.py` |
 
@@ -227,6 +228,9 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`redact_image.py`](#redact_imagepy)
   - [Python upkeep](#python-upkeep)
     - [`python_versions.py`](#python_versionspy)
+- [`lib/`](#lib)
+  - [Shared code](#shared-code)
+    - [`civ4_paths.py`](#civ4_pathspy)
 - [`packaging/`](#packaging)
   - [Source packaging and generated-history helpers](#source-packaging-and-generated-history-helpers)
     - [`make_light_source_zip.py`](#make_light_source_zippy)
@@ -2679,6 +2683,20 @@ python LLM_Helpers/housekeeping/python_versions.py
 - "Ready" means pip needs no compiler: a Windows wheel for that CPython, or a pure-Python or abi3 one. When it reports every package ready, the move to the next Python is a new install plus `python -m pip install` of the listed packages, then a rerun of the helpers that use them.
 - `REQUIRED` in the script lists those packages; add one there when a helper starts importing it.
 - Added with help of Claude Code Opus 5.5 + GPT-6.1-Sol.
+
+## `lib/`
+
+### Shared code
+
+Code that several helpers and shipped tools import, kept out of `.github/` because downloads leave that folder out; CI imports it from here too.
+
+#### `civ4_paths.py`
+
+Holds where the Civ4 install and its user folder are, for every script that needs them: the Steam and GOG installs' folders, the install the tools use (`SAS_CIV4_DIR` if set, else the one whose `Mods` folder holds the repository, else GOG's), and `My Games\beyond the sword` with its `Logs` folder.
+
+- Before 2026-12-02 each script worked these out itself, in five ways for the install and eight spellings of the user folder, so moving the mod from Steam to GOG would have meant finding each one; a later move needs no script change.
+- [`repository_hygiene.py`](/.github/workflows/README.md#buildhygienerepository_hygienepy) keeps Steam's folder for its path-length check, as the longer of the two standard install paths.
+- In `.github/workflows/lib/` for its first hours on 2026-12-02, where downloads, which leave `.github` out, would have left 14 shipped tools failing at start, `SASPilotClient.py` and `desktop_windows.py` among them; [`shipped_checkout_imports.py`](/.github/workflows/README.md#buildrepositoryshipped_checkout_importspy) now catches that.
 
 ## `packaging/`
 

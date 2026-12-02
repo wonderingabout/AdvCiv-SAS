@@ -18,8 +18,8 @@ import re
 # <!-- custom: subprocess reads Git path operations, dates and titles for --inventory. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 import subprocess
 import sys
-# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
 import civ4_paths
 # <!-- custom: difflib, io and tokenize compare a SAS copy's code tokens with its base-game original for --compare. (Claude code Opus 5.5) -->
 import difflib
@@ -27,6 +27,7 @@ import io
 import tokenize
 
 REPO = next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent
+# <!-- custom: ci_checkout_only: runs the inherited-files CI check's own code, so the listing and the check agree; downloads leave .github out. (Claude code Opus 5.5) -->
 _SPEC = importlib.util.spec_from_file_location("inherited_files_check", REPO / ".github/workflows/build/source/inherited_files.py")
 check = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(check)

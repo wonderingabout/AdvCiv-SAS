@@ -291,6 +291,7 @@ def main():
 	print("%d rendered, %d failed" % (len(results) - len(failed), len(failed)))
 	if not failed and len(chosen) == len(names):
 		# <!-- custom: Record the renderer's code fingerprint after a complete, successful run; the art sample freshness CI check compares it with the current code. (Claude code Opus 5.5) -->
+		# <!-- custom: ci_checkout_only: records the renderer's fingerprint through the art sample freshness CI check, which only a checkout has; downloads leave .github out. (Claude code Opus 5.5) -->
 		sys.path.insert(0, str(REPO / ".github" / "workflows" / "build" / "documentation"))
 		import art_samples
 		art_samples.write(REPO)
