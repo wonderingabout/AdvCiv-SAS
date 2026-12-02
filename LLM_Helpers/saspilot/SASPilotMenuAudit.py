@@ -6,17 +6,24 @@
 # Why: on 2026-12-02 the user asked whether the main menu was fully covered, and the gaps then found, the GOG Multiplayer menu's fifth entry among them, had turned up by chance; this lists them all at once instead.
 # --pid also walks a running client at the main menu to every screen with 'SASPilotClient.py menugo to=' and checks that the EXE's screen read names it, so a stale vtable in civ4_menu_screens.json shows up too. (Claude code Opus 5.5) -->
 
-# <!-- custom: argparse for the options, fnmatch for the table's control patterns, json for the maps and replies, os for the operator's environment, subprocess to run SASPilotClient.py, sys for the interpreter and exit code. (Claude code Opus 5.5) -->
+# <!-- custom: argparse for the options, fnmatch for the table's control patterns, json for the maps and replies, os for the operator's environment, subprocess to run SASPilotClient.py, sys for the interpreter and exit code, time for --keys' waits. (Claude code Opus 5.5) -->
 import argparse
 import fnmatch
 import json
 import os
 import subprocess
 import sys
+import time
 
 # <!-- custom: _saspilot_path finds SASPilot/ and the repository, whose UI maps this reads. (Claude code Opus 5.5) -->
 import _saspilot_path
 CLIENT = str(_saspilot_path.SASPILOT / "SASPilotClient.py")
+# <!-- custom: desktop_windows posts the keys of --keys; civ4_paths, imported where the walk checks the Saves folders, finds them. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(_saspilot_path.HELPERS / "desktop"))
+sys.path.insert(0, str(_saspilot_path.HELPERS / "lib"))
+
+# <!-- custom: A Load Game dialog Hot Seat and Play by E-Mail draw grey while their save folder holds no save, so the walk skips them then and says so (2026-12-02: the test saves put there were recycled after the run that reached them). (Claude code Opus 5.5) -->
+WALK_NEEDS_SAVE = {"hot_seat_load_dialog": "hotseat", "pbem_load_dialog": "pbem"}
 UI_MAPS = _saspilot_path.SASPILOT.parent / "LLM_Helpers" / "game_runs" / "ui_maps"
 
 CLICK = "click"
@@ -31,13 +38,13 @@ COVERAGE = [
 	("advanced", "check_for_updates", OUT, "goes online; drawn grey"),
 	("load_a_mod", "list", OUT, "switching mod restarts Civ4 into another mod, which SASPilot does not serve"),
 	("load_a_mod", "ok", OUT, "switches mod and restarts Civ4"),
-	("bts_content", "list", GAP, "another mod's scenarios; no pick by name"),
+	("bts_content", "list", OUT, "another mod's scenarios, which load that mod"),
 	("bts_content", "ok", OUT, "loads another mod's scenario"),
 	("multiplayer", "gamespy_lobby", OUT, "the old online service; drawn grey"),
 	("options", "tab_*", CLICK, "or 'options' and 'option' read and set the Game tab's player options and the graphics options, whatever tab shows"),
 	("options", "numbers_on_city_bar", COMMAND, "option"),
 	("options", "bug_menu", OUT, "absent at the main menu; in a game, 'option bug:' sets BUG's options"),
-	("options", "restore_defaults", GAP, "no command; a menugo click works but resets the user's options on that tab"),
+	("options", "restore_defaults", OUT, "resets every option of the tab shown, the user's own settings; an agent sets options one by one with option name="),
 	("custom_game", "player_rows", COMMAND, "setup player= or slots="),
 	("custom_game", "settings", COMMAND, "setup worldsize=, climate=, sealevel=, era=, speed=, mapoption="),
 	("custom_game", "options", COMMAND, "setup option= on="),
@@ -45,9 +52,12 @@ COVERAGE = [
 	("custom_game", "launch", CLICK, "menugo waits for the first turn"),
 	("custom_scenario_game", "launch", CLICK, "menugo waits for the first turn; setup on this scenario step not tested"),
 	("simple_game_*", "*", CLICK, "each choice is one click; menuscreen tells the map option step asked"),
-	("*scenario_list", "list", COMMAND, "start --save WorldBuilder/NAME.CivBeyondSwordWBSave opens that scenario at its first setup step (2026-12-02); menugo clicks only the selected one"),
+	("*scenario_list", "list", COMMAND, "menupick SCREEN.list name=, checked by the map the row click writes into the setup (2026-12-02); start --save WorldBuilder/NAME.CivBeyondSwordWBSave also opens one in single player"),
 	("*scenario_list", "preview", OUT, "shows the selected scenario; nothing to click"),
-	("*scenario_civilization", "civ_rows", GAP, "no pick by name: a menugo click takes the first row's point, and the rows were not checked against setup's slot order"),
+	("hot_seat_scenario_civilization", "civ_rows", GAP, "menupick clicks the row of the slot asked for, but in Hot Seat every slot reads as human, so the step after OK cannot confirm it; not checked"),
+	("pbem_scenario_civilization", "civ_rows", GAP, "as hot_seat_scenario_civilization"),
+	("*scenario_civilization", "civ_rows", COMMAND, "menupick SCREEN.civ_rows name=CIVILIZATION, the row found from the setup's open slots in order; in single player the human's slot after OK was the one asked for (2026-12-02)"),
+	("direct_ip_scenario_civilization", "ok", CLICK, "not pressed; leads on to the scenario's Staging Room"),
 	("*scenario_civilization", "leader_button", CLICK, "the selected civilization's first leader"),
 	("scenario_details", "*", COMMAND, "setup player= leadername=, civdesc=, civshort=, civadj=, which the launched game kept (2026-12-02)"),
 	("scenario_snapshot", "handicap_rows", COMMAND, "setup player= handicap=, which the launched game kept (2026-12-02)"),
@@ -55,35 +65,36 @@ COVERAGE = [
 	("scenario_snapshot", "ok", CLICK, "menugo waits for the first turn"),
 	("load_dialog", "ok", COMMAND, "menuload SAVE picks and loads a save"),
 	("load_dialog", "*", COMMAND, "menuload SAVE, by name or path"),
-	("lan_lobby", "name", GAP, "a text field; setup leadername= names the slot in the Staging Room"),
-	("lan_lobby", "game_name", GAP, "a text field; no command"),
-	("lan_lobby", "new_scenario", GAP, "hosting a scenario not explored"),
-	("lan_lobby", "load_game", GAP, "hosting a saved game not explored"),
+	("*_load_dialog", "filename", COMMAND, "menutype SCREEN.filename text="),
+	("direct_ip_load_dialog", "ok", CLICK, "loads the save; not tried on Direct IP, while LAN's opened the saved game's Staging Room"),
+	("*_load_dialog", "ok", CLICK, "after menutype SCREEN.filename; a copy of a single-player save loaded on LAN and Hot Seat (2026-12-02)"),
+	("*staging_room", "admin_password", COMMAND, "menutype SCREEN.admin_password text="),
+	("*", "name", COMMAND, "menutype SCREEN.name text=, which the Staging Room showed as the player's name (2026-12-02)"),
+	("*", "game_name", COMMAND, "menutype SCREEN.game_name text="),
 	("lan_lobby", "refresh_list", CLICK, ""),
 	("lan_lobby", "games", OUT, "the list; first_game and join_game act on it"),
 	("lan_lobby", "first_game", CLICK, "selects the list's first game; no pick by name"),
 	("lan_lobby", "join_game", CLICK, "SASPilotLanGame.py joins this way"),
 	("*staging_room", "ready", COMMAND, "setup player= ready=1"),
 	("*staging_room", "launch", CLICK, "menugo waits for the first turn; SASPilotLanGame.py launches this way"),
-	("staging_room", "*_ok", CLICK, "SASPilotLanGame.py answers these"),
-	("direct_ip", "name", GAP, "a text field; setup leadername= names the slot in the Staging Room"),
-	("direct_ip", "game_name", GAP, "a text field; no command"),
-	("direct_ip", "network_address", GAP, "a text field; joining by address not explored"),
-	("direct_ip", "password", GAP, "a text field; no command"),
-	("direct_ip", "connect", GAP, "joining by address not explored"),
-	("direct_ip", "new_scenario", GAP, "hosting a scenario not explored"),
-	("direct_ip", "load_game", GAP, "hosting a saved game not explored"),
-	("hot_seat", "new_scenario", GAP, "not explored"),
-	("hot_seat", "load_game", GAP, "drawn grey; not explored"),
-	("play_by_email", "new_scenario", GAP, "not explored"),
-	("play_by_email", "load_game", GAP, "drawn grey; not explored"),
+	("*staging_room", "*_ok", CLICK, "SASPilotLanGame.py answers these"),
+	("direct_ip", "network_address", COMMAND, "menutype direct_ip.network_address text=; 127.0.0.1 joined a second client's game (2026-12-02)"),
+	("direct_ip", "password", COMMAND, "menutype direct_ip.password text=; a password game not tried"),
+	("direct_ip", "connect", CLICK, "joins the host at network_address"),
 	("hall_of_fame", "table", COMMAND, "halloffame"),
 	("hall_of_fame", "filters_row_*", COMMAND, "halloffame returns every game with the fields these dropdowns filter on, so a caller filters the reply; the dropdowns themselves are not driven"),
 	("hall_of_fame", "legend", OUT, "not clicked; a legend"),
 	("replay_screen", "play", CLICK, ""),
 	("replay_screen", "next", CLICK, ""),
-	("replay_screen", "speed", GAP, "a slider: a click is not a drag, and SASPilot's UI commands wait for a game"),
+	("replay_screen", "speed", COMMAND, "replayspeed speed=1 to 5, which redraws the slider at that stop (2026-12-02)"),
 ]
+
+
+# <!-- custom: OKs whose Enter would leave SAS or load something, as their clicks would: switching mod restarts Civ4, and the Load Game dialog's OK loads the selected save. (Claude code Opus 5.5) -->
+KEYS_SKIPPED = set(["load_a_mod.ok", "bts_content.ok", "load_dialog.ok", "lan_load_dialog.ok", "direct_ip_load_dialog.ok", "hot_seat_load_dialog.ok", "pbem_load_dialog.ok"])
+# <!-- custom: Keys the first run found not to act as their control does, which the map leaves without a key: Credits ignored Esc, and the Replay screen's Esc closed the Hall of Fame too, landing on the main menu; and controls on a screen sharing Advanced's class, where the read cannot show a key's effect (2026-12-02). (Claude code Opus 5.5) -->
+KEYS_KNOWN_FAILING = set(["credits.go_back", "replay_screen.exit"])
+KEYS_UNVERIFIABLE = set(["about_this_build.ok", "options.exit"])
 
 
 def menu_screens(ui):
@@ -96,6 +107,7 @@ def menu_screens(ui):
 			continue
 		seen.add(name)
 		todo.extend(control["to"] for control in ui["screens"][name].get("controls", {}).values() if control.get("to"))
+		todo.extend(screen for control in ui["screens"][name].get("controls", {}).values() for screen in control.get("alsoTo", []))
 	return seen
 
 
@@ -165,16 +177,71 @@ def walk(pid, screens, python_screens):
 		try:
 			reply = json.loads(completed.stdout)
 		except ValueError:
-			results.append({"screen": screen, "ok": False, "error": (completed.stdout + completed.stderr).strip()[-400:]})
+			results.append({"screen": screen, "ok": False, "error": (completed.stdout + completed.stderr).strip()[-400:], "returnToStart": len(results) == len(screens)})
 			continue
 		ok = reply.get("screen") == screen and reply.get("screenIs") in ("read", "readShared")
 		results.append({"screen": screen, "ok": ok, "screenIs": reply.get("screenIs"), "steps": len(reply.get("steps", [])), "python": screen in python_screens, "returnToStart": len(results) == len(screens)})
 	return results
 
 
+def _client(pid, *arguments):
+	env = dict(os.environ)
+	env.setdefault("SAS_PILOT_OPERATOR", "SASPilotMenuAudit.py")
+	completed = subprocess.run([sys.executable, CLIENT, "--pid", str(pid)] + list(arguments), capture_output=True, text=True, env=env, timeout=300)
+	try:
+		return json.loads(completed.stdout)
+	except ValueError:
+		return {"error": (completed.stdout + completed.stderr).strip()[-400:]}
+
+
+def keys(pid, ui, screens):
+	# <!-- custom: Posts Esc on each screen with a Go Back (or Exit, Cancel) and Enter on each with an OK that neither starts a game nor leaves SAS, and checks that the EXE's screen read then names where the map says that control leads.
+	# Why: posted keys act through the EXE's own key handling and need no point measured at one window size, unlike posted clicks; on 2026-12-02 Esc went back and Enter took OK on Custom Game, Simple Game, Advanced and Load a Mod. (Claude code Opus 5.5) -->
+	import desktop_windows
+	results = []
+	for screen in sorted(screens - set(["main_menu"])):
+		controls = ui["screens"][screen].get("controls", {})
+		# <!-- custom: A screen with a text box or a Staging Room's chat gets no key in the map, as the keyboard may be in the box, so its keys are not tried (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if screen.endswith("staging_room") or any(control.get("field") for control in controls.values()):
+			continue
+		tries = []
+		for key, names in (("esc", ("go_back", "exit", "cancel")), ("enter", ("ok",))):
+			for name in names:
+				control = controls.get(name)
+				if control and control.get("to") and not control.get("starts") and screen + "." + name not in KEYS_SKIPPED | KEYS_UNVERIFIABLE:
+					tries.append((key, name, control["to"]))
+					break
+		for key, name, expected in tries:
+			reply = _client(pid, "menugo", "to=" + screen)
+			if reply.get("screen") != screen:
+				results.append({"screen": screen, "key": key, "ok": False, "error": reply.get("error") or "menugo reached %s" % reply.get("screen")})
+				continue
+			before = _client(pid, "menuscreen")
+			desktop_windows.post_key(pid, key)
+			after = before
+			for _ in range(20):
+				time.sleep(0.25)
+				after = _client(pid, "menuscreen")
+				if (after.get("vtable"), after.get("pythonScreen")) != (before.get("vtable"), before.get("pythonScreen")):
+					break
+			shown = after.get("candidates") or []
+			if after.get("pythonScreen"):
+				shown = [after["pythonScreen"]]
+			ok = expected in shown
+			# <!-- custom: The key moved the screen behind menugo's back, so its record is set to what the read shows, or the next walk would start from the screen left. (Claude code Opus 5.5) -->
+			_client(pid, "menutree", "at=" + (expected if ok else (shown[0] if shown else "main_menu")))
+			# <!-- custom: Checked against the map's own key field, which menugo presses: a key that works but is not recorded, or a recorded one that no longer works, is a problem; a known failing one that still fails is not. (Claude code Opus 5.5) -->
+			keyed = bool(controls[name].get("key"))
+			known = screen + "." + name in KEYS_KNOWN_FAILING
+			results.append({"screen": screen, "key": key, "control": name, "expected": expected, "shown": shown, "worked": ok, "inMap": keyed, "ok": ok == keyed and (ok or known)})
+	_client(pid, "menugo", "to=main_menu")
+	return results
+
+
 def main():
 	parser = argparse.ArgumentParser(description="List how SASPilot covers each main-menu control in civ4_ui_map.json; fails on a control or screen it does not classify.")
 	parser.add_argument("--pid", type=int, help="also walk this client, at the main menu, to every menu screen with menugo and check the EXE's screen read")
+	parser.add_argument("--keys", action="store_true", help="with --pid, also post Esc and Enter on each screen and check they act as its Go Back and OK")
 	parser.add_argument("--kind", choices=("route", CLICK, COMMAND, OUT, GAP), help="list only this kind of control")
 	args = parser.parse_args()
 	ui = json.loads((UI_MAPS / "civ4_ui_map.json").read_text(encoding="utf-8"))
@@ -194,8 +261,16 @@ def main():
 		reachable = routable(ui, build)
 		result["build"] = build
 		result["notWalked"] = dict((screen, "reached only through a control that may start a game, or mapped for another build than %s" % build) for screen in sorted(screens - reachable))
+		import civ4_paths
+		empty = set(screen for screen, folder in WALK_NEEDS_SAVE.items() if not list((civ4_paths.USER_DIR / "Saves" / folder).glob("*.CivBeyondSwordSave")))
+		for screen in sorted(empty & reachable):
+			result["notWalked"][screen] = "its Load Game is grey, as Saves/%s holds no save" % WALK_NEEDS_SAVE[screen]
+		reachable = reachable - empty
 		result["walk"] = walk(args.pid, screens & reachable, python_screens)
 		problems.extend("menugo to=%s: %s" % (entry["screen"], entry.get("error") or "screenIs %s" % entry.get("screenIs")) for entry in result["walk"] if not entry["ok"])
+		if args.keys:
+			result["keys"] = keys(args.pid, ui, screens & reachable)
+			problems.extend("%s on %s: %s" % (entry["key"], entry["screen"], entry.get("error") or "worked %s, in the map %s; showed %s, expected %s" % (entry["worked"], entry["inMap"], entry["shown"], entry["expected"])) for entry in result["keys"] if not entry["ok"])
 	print(json.dumps(result, indent=1))
 	return 1 if problems else 0
 

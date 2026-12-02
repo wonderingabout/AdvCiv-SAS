@@ -220,6 +220,29 @@ def cmd_launch(args):
 _HELP["halloffame"] = "The Hall of Fame's finished games, read through the screen's own collector (collectReplayRow in CvHallOfFameScreen.py), best normalized score first: per game the leader and civilization (XML types; civ is null for a renamed civilization, as the screen shows no icon then), names, normalized and final score, final turn and date, won with the win type the replay's victory message names, victory (the replay's own victory type, null where it holds none), handicap, world size, start era, game speed and multiplayer. Answers at the main menu too. args: multiplayer (1 for the multiplayer games, as the screen's filter; all games without it)."
 
 
+_HELP["replayspeed"] = "The Replay screen's playback speed, 1 (slowest) to 5, as its slider sets it, with the screen open over the Hall of Fame at the main menu or at a game's end. args: speed (optional: set it, and the slider is drawn again at that stop)."
+
+
+def cmd_replayspeed(args):
+	# <!-- custom: The Replay screen's speed slider as a command: posted clicks could not drag it, and SASPilotMenuAudit.py listed it as the main menu's last gap of that kind (2026-12-02).
+	# The screen keeps the speed in iSpeed, set from the slider's stop in its handleInput, and the API has no setter for a slider's stop, so the slider is deleted and added again as the screen adds it, at the new stop. (Claude code Opus 5.5) -->
+	replay = CvScreensInterface.replayScreen
+	screen = replay.getScreen()
+	if not screen.isActive():
+		raise ValueError("the Replay screen is not open; 'SASPilotClient.py menugo to=replay_screen' opens it from the main menu")
+	if "speed" in args:
+		iSpeed = int(args["speed"])
+		if iSpeed < 1 or iSpeed > replay.NUM_SLIDER_STOPS:
+			raise ValueError("speed is 1 to %d" % replay.NUM_SLIDER_STOPS)
+		replay.iSpeed = iSpeed
+		screen.deleteWidget(replay.szSliderId)
+		screen.addSlider(replay.szSliderId, replay.X_SLIDER, replay.Y_SLIDER, replay.W_SLIDER, replay.H_SLIDER, replay.iSpeed - 1, 0, replay.NUM_SLIDER_STOPS - 1, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+		# <!-- custom: The screen shows the slider only while the replay plays (setPlaying), so a slider added while it is stopped is hidden again. (Claude code Opus 5.5) -->
+		if not replay.bPlaying:
+			screen.hide(replay.szSliderId)
+	return {"speed": replay.iSpeed, "stops": replay.NUM_SLIDER_STOPS, "secondsPerTurn": replay.TIME_STEP[replay.iSpeed - 1], "playing": bool(replay.bPlaying)}
+
+
 def _halloffameType(getter, iCount, iIndex):
 	# <!-- custom: An id the replay stores as an XML type, or None where it is out of range, as a replay from another mod can be; the screen shows Unknown there (advc.106i). (Claude code Opus 5.5) -->
 	if iIndex < 0 or iIndex >= iCount:

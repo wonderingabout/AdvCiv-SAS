@@ -954,6 +954,8 @@ def _menu_screens(ui):
 			continue
 		seen.add(name)
 		todo.extend(control["to"] for control in ui["screens"][name].get("controls", {}).values() if control.get("to"))
+		# <!-- custom: alsoTo names the screens a control leads to instead, depending on what was chosen, such as a multiplayer scenario list's OK, which opens a Civilization step for a scenario that fixes its civilizations; they are menu screens, but no route goes through them (2026-12-02). (Claude code Opus 5.5) -->
+		todo.extend(screen for control in ui["screens"][name].get("controls", {}).values() for screen in control.get("alsoTo", []))
 	return seen
 
 
@@ -1008,18 +1010,27 @@ def menu_walk(pid, goal, timeout):
 		steps = []
 		result = {"from": start, "to": goal, "steps": steps, "screen": start, "screenIs": start_is}
 		current = start
+		# <!-- custom: A screen reached again later in the same walk, not by repeating its own control as an option screen's OK does, means the route went round: a LAN scenario list's OK can open a Civilization step, whose OK no route knows, so the replanner went back to the lobby and reopened the list (Codex's review, 2026-12-02). The walk stops there and names the screen, rather than circling until 64 steps. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		visited = [start]
 		while current != goal:
 			if len(steps) >= 64:
 				raise PilotError("no arrival at %s after 64 steps; the last screen read was %s" % (goal, current))
 			route = _menu_route(ui, current, goal)
 			if route is None:
 				raise PilotError("civ4_ui_map.json has no way from %s to %s" % (current, goal))
+			# <!-- custom: A route back through a screen this walk already left would go round, so the walk stops before clicking and names the screen the map knows no way on from (first found after the guard below took three steps, 2026-12-02). (Claude code Opus 5.5) -->
+			planned = [ui["screens"][part.split(".", 1)[0]]["controls"][part.split(".", 1)[1]].get("to") for part in route]
+			if any(screen in visited[:-1] for screen in planned):
+				raise PilotError("%s reached %s, from which civ4_ui_map.json knows no way on to %s but back through %s; the next step is the caller's: 'menutree screen=%s'" % (steps[-1] if steps else "the walk", current, goal, ", ".join(screen for screen in planned if screen in visited[:-1]), current))
 			step = menu_go(pid, route[0], timeout)
 			steps.append(route[0])
 			result.update(dict((key, value) for key, value in step.items() if key != "clicked"))
 			if not step.get("inMainMenu"):
 				break
 			current = step.get("screen")
+			if current in visited and current != visited[-1]:
+				raise PilotError("the way to %s went round to %s again, after %s; the map knows no way on from a screen on it, so the next step is the caller's: 'menutree screen=%s'" % (goal, current, ", ".join(steps), visited[-1]))
+			visited.append(current)
 		return result
 	if not _menu_state_path(pid).is_file():
 		raise PilotError("the screen shown is not known; 'menutree at=SCREEN' records it")
@@ -1110,10 +1121,17 @@ def menu_go(pid, name, timeout):
 		current = _screen_from_read(read_before, current, screen_name)[0]
 	if current is not None and current != screen_name:
 		raise PilotError("the menu %s %s, not %s; 'menutree screen=%s' lists its controls" % ("shows" if read_before is not None else "was last left on", current, screen_name, current))
-	try:
-		x, y = desktop_windows.named_point(pid, name)
-	except SystemExit as error:
-		raise PilotError(str(error))
+	# <!-- custom: A control the map gives a key, Esc for a Go Back or Enter for an OK, is pressed with that key, posted as clicks are: the key needs no point measured at one window size, so it holds at any resolution, and goes through the EXE's own key handling.
+	# SASPilotMenuAudit.py --keys checked each such key against where the map says its control leads, 38 on GOG on 2026-12-02 and 16 more once the multiplayer menus' further screens were mapped, used on the 35 whose screens have no text box or chat; Credits ignored Esc and the Replay screen's Esc closed the Hall of Fame too, so those keep their clicks. (Claude code Opus 5.5) -->
+	# <!-- custom: Without a screen read before, a key's effect could not be checked, so the click is used there (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	use_key = bool(control.get("key")) and read_before is not None
+	if use_key:
+		x = y = None
+	else:
+		try:
+			x, y = desktop_windows.named_point(pid, name)
+		except SystemExit as error:
+			raise PilotError(str(error))
 	# <!-- custom: A choice on a setup screen is checked by the setup it wrote: Custom Game's and the Simple Game's clicks both write the DLL's setup data at once (2026-12-01), so the reply lists each value the click changed, where before it said only that a click was sent. (Claude code Opus 5.5) -->
 	setup_before = None
 	if control.get("starts") != "game" and not control.get("to") and _setup_screen(screen_name):
@@ -1121,8 +1139,22 @@ def menu_go(pid, name, timeout):
 	# <!-- custom: Forgotten before the click and written again only once the check after it passes, so a client that stops answering leaves no stale screen behind (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	_menu_state_path(pid).unlink(missing_ok=True)
 	# <!-- custom: Posted to the window, moving neither the user's pointer nor the foreground: a real click refused twice while the user moved the mouse (2026-12-01), and would take the pointer from someone working beside the game. (Claude code Opus 5.5) -->
+	pressed = "click"
 	try:
-		desktop_windows.post_click(pid, x, y)
+		if use_key:
+			desktop_windows.post_key(pid, control["key"])
+			pressed = "key"
+			# <!-- custom: A key reaches whatever has Civ4's keyboard: after 'menutype' had typed into the LAN lobby, the Staging Room's Esc went to its chat box and the room stayed (2026-12-02), where in the audit's run, with nothing typed, the same Esc went back.
+			# The first fix clicked after a key that left the screen unchanged for 2 s, but Codex's review found a late key could then act too and take a second step; so the map gives no key to a screen with a text box or a chat, where the keyboard may be elsewhere, and a key that does not move the screen stops the step as unconfirmed rather than clicking. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			key_deadline = time.monotonic() + 5.0
+			read_key = read_menu_screen(pid, timeout)
+			while read_key is not None and read_key["pythonScreen"] != "unknown" and not _menu_moved(read_before, read_key) and time.monotonic() < key_deadline:
+				time.sleep(0.25)
+				read_key = read_menu_screen(pid, timeout)
+			if read_key is None or read_key["pythonScreen"] == "unknown" or not _menu_moved(read_before, read_key):
+				raise PilotError("%s's key %s was not seen to take within 5 s, so whether it did is unknown and nothing more was sent; 'menuscreen' reads the screen" % (name, control["key"]))
+		else:
+			desktop_windows.post_click(pid, x, y)
 	except RuntimeError as error:
 		raise PilotError("%s; 'menutree at=SCREEN' records the screen once known again" % error)
 	# <!-- custom: A control that starts a game (the map's starts) waits for its first active turn, as 'menuload' does for a save, and marks the new game in the command log, so the agent's next command finds the game ready; before, menugo left such controls to the agent. (Claude code Opus 5.5) -->
@@ -1151,8 +1183,11 @@ def menu_go(pid, name, timeout):
 		state["clicked"] = name
 		log_game_marker(pid, "new", name, state)
 		return state
-	result = {"clicked": name, "inMainMenu": state.get("inMainMenu"), "inGame": state.get("inGame")}
+	result = {"clicked": name, "pressed": pressed, "inMainMenu": state.get("inMainMenu"), "inGame": state.get("inGame")}
 	destination = control.get("to")
+	# <!-- custom: A control with only alsoTo, such as LAN's Load Game OK, leads to that screen too when it leads anywhere, so its arrival is checked as for "to" (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not destination and len(control.get("alsoTo", [])) == 1:
+		destination = control["alsoTo"][0]
 	# <!-- custom: A control leading on is checked by reading the EXE's screen object until it is replaced, up to 5 s more: an option screen's OK builds a new object of the same class for the next option, so the object, not the vtable, shows the step was taken. (Claude code Opus 5.5) -->
 	read_after = read_menu_screen(pid, timeout) if state.get("inMainMenu") else None
 	tabled = _table_screens(read_before["build"]) if read_before is not None else set()
@@ -1258,6 +1293,119 @@ def menu_load(pid, save, timeout):
 	state["menuSteps"] = walked["steps"]
 	log_game_marker(pid, "load", str(save), state)
 	return state
+
+
+def menu_type(pid, name, text, timeout):
+	# <!-- custom: Types into a menu text field by its SCREEN.CONTROL name, such as lan_lobby.name or direct_ip.network_address: walks there, clicks the field, clears it and posts the text as characters, all posted to the window as menuload does for the file name, so neither the pointer nor the keyboard moves.
+	# Added on 2026-12-02 for the text fields SASPilotMenuAudit.py listed as gaps; only controls the map marks "field" are taken, as typed characters land wherever Civ4 gave the keyboard. (Claude code Opus 5.5) -->
+	import desktop_windows
+	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
+	if "." not in name:
+		raise PilotError("menutype takes SCREEN.FIELD, such as lan_lobby.name")
+	screen_name, control_name = name.split(".", 1)
+	control = ui["screens"].get(screen_name, {}).get("controls", {}).get(control_name)
+	if not control or not control.get("field"):
+		fields = sorted("%s.%s" % (screen, field) for screen in _menu_screens(ui) for field, entry in ui["screens"][screen].get("controls", {}).items() if entry.get("field"))
+		raise PilotError("%s is not a text field in civ4_ui_map.json; fields: %s" % (name, ", ".join(fields)))
+	walked = menu_walk(pid, screen_name, timeout)
+	if walked.get("screen") != screen_name:
+		raise PilotError("menutype did not reach %s: %s" % (screen_name, walked.get("screen")))
+	try:
+		point = desktop_windows.named_point(pid, name)
+	except SystemExit as error:
+		raise PilotError(str(error))
+	try:
+		desktop_windows.post_click(pid, *point)
+		time.sleep(0.3)
+		# <!-- custom: End then Backspace up to 64 times clears what the field held, such as the profile name the lobbies fill in; a field's text was not found in memory to read back, so the reply cannot show it. (Claude code Opus 5.5) -->
+		desktop_windows.post_key(pid, "end")
+		desktop_windows.post_key(pid, "backspace", count=64)
+		desktop_windows.post_type(pid, text)
+	except RuntimeError as error:
+		raise PilotError(str(error))
+	# <!-- custom: A password is not echoed into the reply, only its length (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if "password" in control_name:
+		return {"screen": screen_name, "field": control_name, "typedCharacters": len(text), "steps": walked.get("steps", [])}
+	return {"screen": screen_name, "field": control_name, "typed": text, "steps": walked.get("steps", [])}
+
+
+def _row_value(pid, reads, timeout):
+	# <!-- custom: What a row click wrote into the DLL's setup, read through 'setup': a scenario list's row sets the map to the scenario's file, and a scenario Civilization row makes its slot the human's (2026-12-02). (Claude code Opus 5.5) -->
+	if reads == "mapScript":
+		return call(pid, "setup", {"part": "world"}, timeout).get("mapScript")
+	humans = [slot for slot in call(pid, "setup", {"part": "players"}, timeout).get("slots", []) if slot.get("human")]
+	return humans[0].get("civilization") if humans else None
+
+
+def _row_matches(reads, value, wanted):
+	if value is None:
+		return False
+	if reads == "mapScript":
+		return wanted.lower() in (value.lower(), value.rsplit(".", 1)[0].lower())
+	return value.upper() in (wanted.upper(), "CIVILIZATION_" + wanted.upper())
+
+
+def menu_pick(pid, name, wanted, timeout):
+	# <!-- custom: Picks a list row by name, such as a scenario in a scenario list or a civilization in a scenario's Civilization step: walks to the screen, then clicks row after row until the setup the click wrote names the one asked for.
+	# Added on 2026-12-02 for the lists SASPilotMenuAudit.py listed as gaps: a row's text is not read from the EXE, and its order follows folders and files the agent cannot see reliably, but each click writes the setup at once, as the Simple Game's choices do, so the game itself confirms the row. The list stops where a click leaves the value unchanged twice, past its last row. (Claude code Opus 5.5) -->
+	import desktop_windows
+	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
+	if "." not in name:
+		raise PilotError("menupick takes SCREEN.LIST, such as hot_seat_scenario_list.list")
+	screen_name, control_name = name.split(".", 1)
+	control = ui["screens"].get(screen_name, {}).get("controls", {}).get(control_name)
+	if not control or not control.get("rows"):
+		lists = sorted("%s.%s" % (screen, list_name) for screen in _menu_screens(ui) for list_name, entry in ui["screens"][screen].get("controls", {}).items() if entry.get("rows"))
+		raise PilotError("%s is not a list menupick reads in civ4_ui_map.json; lists: %s" % (name, ", ".join(lists)))
+	walked = menu_walk(pid, screen_name, timeout)
+	if walked.get("screen") != screen_name:
+		raise PilotError("menupick did not reach %s: %s" % (screen_name, walked.get("screen")))
+	rows = control["rows"]
+	try:
+		desktop_windows.named_point(pid, name)
+	except SystemExit as error:
+		raise PilotError(str(error))
+	# <!-- custom: A scenario's Civilization rows write nothing to the setup until OK, where the chosen slot becomes the human's; the first try, reading the human's slot after each click, found none in single player and every slot human in Hot Seat (2026-12-02).
+	# The rows list the scenario's open slots in slot order, as the screen showed Babylon, Mali, Portugal and Benin for slots 0 to 3, so the row is found from the setup and clicked once; the step after OK shows the human's slot, which 'setup' then confirms. (Claude code Opus 5.5) -->
+	if rows["reads"] == "slotOrder":
+		# <!-- custom: A scenario's slot marked not playable is no row, which 'setup' gives as scenarioPlayable from the scenario's own description (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		slots = [slot for slot in call(pid, "setup", {"part": "players"}, timeout).get("slots", []) if slot.get("status") != "closed" and slot.get("civilization") and slot.get("scenarioPlayable", True)]
+		civilizations = [slot["civilization"] for slot in slots]
+		for row, civilization in enumerate(civilizations):
+			if _row_matches("humanCivilization", civilization, wanted):
+				if row >= rows["count"]:
+					raise PilotError("%s is row %d, past the %d rows shown; scrolling the list is not done" % (civilization, row, rows["count"]))
+				desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * row)
+				return {"screen": screen_name, "picked": civilization, "row": row, "player": slots[row]["player"], "checked": False, "note": "the row is the slot's place among the open slots; after OK, 'setup part=players' shows it as the human's", "steps": walked.get("steps", [])}
+		raise PilotError("no open slot of the scenario has %r; its civilizations: %s" % (wanted, ", ".join(civilizations)))
+	# <!-- custom: Every row shown is clicked and its value kept, and only then is the first matching row clicked again and read back: the first draft stopped at the first match and after two unchanged reads, which Codex's review found could report an already selected scenario at row 0 from an ignored click, and stop early on a blank or a click not yet taken (2026-12-02).
+	# A row whose value repeats the row above is a blank or an ignored click, not a row of its own; a name without its extension can match two files, such as Earth1000AD in Civ4's maps and the mod's, so the reply lists the others. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	values = []
+	raw = []
+	previous = None
+	for row in range(rows["count"]):
+		desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * row)
+		time.sleep(0.4)
+		value = _row_value(pid, rows["reads"], timeout)
+		raw.append(value)
+		values.append(value if value != previous else None)
+		previous = value
+	matches = [row for row, value in enumerate(values) if _row_matches(rows["reads"], value, wanted)]
+	if not matches:
+		raise PilotError("no row of %s names %r; the rows read: %s" % (name, wanted, ", ".join(str(value) for value in values if value is not None)))
+	row = matches[0]
+	desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * row)
+	time.sleep(0.4)
+	picked = _row_value(pid, rows["reads"], timeout)
+	if picked != values[row]:
+		raise PilotError("row %d of %s read %s when scanned but %s when clicked again" % (row, name, values[row], picked))
+	result = {"screen": screen_name, "picked": picked, "row": row, "steps": walked.get("steps", [])}
+	if len(matches) > 1:
+		result["alsoMatched"] = [values[other] for other in matches[1:]]
+	# <!-- custom: The row after the match reading the same value, with other values after it, may be a second file of the same name in another folder, which the setup cannot tell apart, rather than a blank (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if row + 1 < len(raw) and raw[row + 1] == raw[row] and any(value is not None and value != raw[row] for value in raw[row + 2:]):
+		result["ambiguous"] = "the next row read the same %s, which may be another file of that name; the setup cannot tell them apart" % raw[row]
+	return result
 
 
 def _at_main_menu(pid):
@@ -2107,7 +2255,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE (load a save from Saves/single through the menu's Load Game dialog, in the same client), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE (load a save from Saves/single through the menu's Load Game dialog, in the same client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -2186,6 +2334,14 @@ def main():
 				if not save.is_file():
 					raise PilotError("save not found: %s" % save)
 				result = menu_load(pid, save, args.timeout or 600.0)
+			elif args.command == "menupick":
+				if len(args.arguments) != 2 or not args.arguments[1].startswith("name="):
+					raise PilotError("menupick takes SCREEN.LIST name=NAME, such as hot_seat_scenario_list.list name=Earth1000AD")
+				result = menu_pick(pid, args.arguments[0], args.arguments[1][5:], args.timeout or 60.0)
+			elif args.command == "menutype":
+				if len(args.arguments) != 2 or not args.arguments[1].startswith("text="):
+					raise PilotError("menutype takes SCREEN.FIELD text=TEXT, such as lan_lobby.name text=Agent")
+				result = menu_type(pid, args.arguments[0], args.arguments[1][5:], args.timeout or 60.0)
 			elif args.command == "menugo":
 				if len(args.arguments) != 1:
 					raise PilotError("menugo takes one SCREEN.CONTROL, such as main_menu.single_player, or to=SCREEN")

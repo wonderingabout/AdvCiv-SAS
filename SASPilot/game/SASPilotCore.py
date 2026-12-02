@@ -70,7 +70,7 @@ READ_COMMANDS = frozenset((
 	"network",
 	"odds", "options",
 	"path", "pedia", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
-	"relations", "religion", "reminders", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
+	"relations", "religion", "reminders", "replayspeed", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
 	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
 	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
 	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "unit", "units",
@@ -112,6 +112,7 @@ ORDER_ARGS = {
 	"pyerrors": ("clear",),
 	"religion": ("convert",),
 	"reminders": ("mute", "unmute"),
+	"replayspeed": ("speed",),
 	"research": ("tech",),
 	"resolution": ("size",),
 	"role": ("set",),
@@ -129,7 +130,7 @@ ORDER_ARGS = {
 _state = None
 
 # <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
-_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "info", "setup", "halloffame", "options", "option", "resolution")
+_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution")
 # <!-- custom: Those served while a game loads: the menu's, without 'menu', which would leave a game not yet set up. (Claude code Opus 5.5) -->
 _LOADING_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "types", "pedia", "info")
 

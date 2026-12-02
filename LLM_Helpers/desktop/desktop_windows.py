@@ -38,6 +38,8 @@ WM_MOUSEMOVE = 0x0200
 WM_LBUTTONDOWN = 0x0201
 WM_LBUTTONUP = 0x0202
 WM_CHAR = 0x0102
+WM_KEYDOWN = 0x0100
+WM_KEYUP = 0x0101
 MK_LBUTTON = 0x0001
 WM_CLOSE = 0x0010
 MOUSEEVENTF_MOVE = 0x0001
@@ -304,6 +306,23 @@ def post_type(pid, text):
 			raise ctypes.WinError()
 		time.sleep(0.02)
 	return len(text)
+
+
+def post_key(pid, name, count=1):
+	# <!-- custom: A key posted to the game window as WM_KEYDOWN and WM_KEYUP, with no modifier, moving neither the focus nor the user's keyboard, as post_click does for the mouse; named as key's KEYS. Added on 2026-12-02 to try Enter and Esc as a setup screen's OK and Go Back, which hold at any window size where clicks need the map's points. (Claude code Opus 5.5) -->
+	virtual_key, modifiers = parse_key(name)
+	if modifiers:
+		raise ValueError("post_key takes a key without modifiers, as posted messages carry no modifier state")
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	scan = USER32.MapVirtualKeyW(virtual_key, 0)
+	extended = (1 << 24) if virtual_key in EXTENDED_KEYS else 0
+	for _ in range(count):
+		for message, flags in ((WM_KEYDOWN, 1 | (scan << 16) | extended), (WM_KEYUP, 1 | (scan << 16) | extended | (1 << 30) | (1 << 31))):
+			if not USER32.PostMessageW(hwnd, message, virtual_key, ctypes.c_long(ctypes.c_uint32(flags).value).value):
+				raise ctypes.WinError()
+			time.sleep(0.03)
 
 
 def click(pid, x, y, modifiers=(), double=False, give_back=False, button="left"):

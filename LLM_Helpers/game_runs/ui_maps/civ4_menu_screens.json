@@ -122,6 +122,59 @@
 				],
 				"0x00AEDC0C": [
 					"direct_ip_staging_room"
+				],
+				"0x00AED674": [
+					"direct_ip_staging_room"
+				],
+				"0x00AEDDB4": [
+					"hot_seat_scenario_list",
+					"pbem_scenario_list"
+				],
+				"0x00AEDEAC": [
+					"hot_seat_scenario_staging_room",
+					"pbem_scenario_staging_room"
+				],
+				"0x00AEF22C": [
+					"lan_scenario_list"
+				],
+				"0x00AEF28C": [
+					"lan_scenario_staging_room"
+				],
+				"0x00AEC9A4": [
+					"direct_ip_scenario_list"
+				],
+				"0x00AECA84": [
+					"direct_ip_scenario_staging_room"
+				],
+				"0x00AEFA0C": [
+					"lan_load_dialog"
+				],
+				"0x00AEDD14": [
+					"direct_ip_load_dialog"
+				],
+				"0x00AEC1E4": [
+					"hot_seat_scenario_civilization",
+					"pbem_scenario_civilization"
+				],
+				"0x00AEE0BC": [
+					"hot_seat_scenario_staging_room",
+					"pbem_scenario_staging_room"
+				],
+				"0x00AEF1AC": [
+					"lan_scenario_civilization"
+				],
+				"0x00AEC714": [
+					"direct_ip_scenario_civilization"
+				],
+				"0x00AEDE14": [
+					"hot_seat_load_dialog",
+					"pbem_load_dialog"
+				],
+				"0x00AEF394": [
+					"lan_load_staging_room"
+				],
+				"0x00AEF49C": [
+					"lan_scenario_staging_room"
 				]
 			}
 		},

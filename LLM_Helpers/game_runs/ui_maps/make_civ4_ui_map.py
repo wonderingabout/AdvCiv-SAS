@@ -280,10 +280,12 @@ S["direct_ip"] = {"reach": "multiplayer.direct_ip", "shows": "a LAN-lobby-like p
 	"name": c((1027, 251), None, "player name field"), "game_name": c((673, 378), None, "name of a game to host"),
 	"new_game": c((882, 418), "direct_ip_staging_room", "hosts a game, into its network Staging Room (2026-12-02)"), "new_scenario": c((882, 457), None, "not clicked"),
 	"load_game": c((882, 506), None, "not clicked"), "network_address": c((1250, 378), None, "the host's address to join"), "password": c((1250, 447), None, "the host's game password"),
-	"connect": c((1480, 487), None, "joins the host at network_address; not tried"), "go_back": c((100, 1094), "multiplayer")}}
+	"connect": c((1480, 487), None, "joins the host at network_address, into its Staging Room: after 'menutype direct_ip.network_address text=127.0.0.1', a second client on this computer joined the first's game (2026-12-02). Not linked, as a wrong address joins nothing, like lan_lobby.join_game"), "go_back": c((100, 1094), "multiplayer")}}
 S["direct_ip_staging_room"] = {"reach": "direct_ip.new_game", "shows": "the network Staging Room, as the LAN one", "controls": {
 	"ready": c((1746, 144), None, "the host's Ready box, as in staging_room"),
-	"launch": c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; not tried here, as in staging_room", True),
+	"logging_warning_ok": c((962, 622), None, "OK of the host's Warning that a player has logging enabled, as in staging_room; a posted Enter left it up (2026-12-02)"),
+	"not_ready_ok": c((962, 610), None, "OK of 'Cannot launch game until all players are ready', as in staging_room"),
+	"launch": c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; started a two-player Direct IP game, the guest joined at 127.0.0.1 (2026-12-02)", True),
 	"go_back": c((100, 1094), "direct_ip")}}
 S["lan_lobby"] = {"reach": "multiplayer.lan_games", "controls": {
 	"name": c((371, 100), None, "player name field"), "game_name": c((157, 197), None, "name of a game to create"),
@@ -693,6 +695,117 @@ S["diplomacy_leader"] = {"reach": "click a leader's name on the scoreboard, at x
 	"their_clear_table": c((583, 926), None, "CLEAR TABLE under their offer"), "our_clear_table": c((1338, 926), None, "CLEAR TABLE under our offer")}}
 
 
+# <!-- custom: Each multiplayer menu's New Scenario and Load Game, walked on GOG on 2026-12-02 by reading the EXE's screen after each click, as the audit had listed them as gaps.
+# New Scenario opens a list of WorldBuilder scenarios titled MAP, whose OK opens a Staging Room for the scenario; Hot Seat and Play by E-Mail share both classes, and their room's Go Back skips the list, while LAN's and Direct IP's go back to it.
+# Load Game opens the Load Game dialog with the single player's layout on Saves/multi, whose OK, loading the save, was not pressed, as the folder held none. (Claude code Opus 5.5) -->
+SCENARIO_LIST_NOTE = "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected"
+for menu_name, prefix, new_scenario, load_game, room_back_to_list in (("hot_seat", "hot_seat", menu(1), menu(2), False), ("play_by_email", "pbem", menu(1), menu(2), False), ("lan_lobby", "lan", (157, 274), (157, 320), True), ("direct_ip", "direct_ip", (882, 457), (882, 506), True)):
+	scenario_list, scenario_room, load_screen = prefix + "_scenario_list", prefix + "_scenario_staging_room", prefix + "_load_dialog"
+	S[menu_name]["controls"]["new_scenario"] = c(new_scenario, scenario_list, "the scenario list (2026-12-02)")
+	S[scenario_list] = {"reach": menu_name + ".new_scenario", "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right", "controls": {
+		"list": c((470, 149), None, SCENARIO_LIST_NOTE), "ok": c((1855, 1095), scenario_room, "the scenario's Staging Room"), "go_back": c((100, 1094), menu_name)}}
+	room_controls = {"go_back": c((100, 1094), scenario_list if room_back_to_list else menu_name, "back to the list from a scenario fixing no civilization; on LAN, from one fixing them, back to the lobby, which menugo follows by its screen read (2026-12-02)" if room_back_to_list else "skips the list, to the menu")}
+	if room_back_to_list:
+		room_controls["ready"] = c((1746, 144), None, "the host's Ready box, as in staging_room")
+		room_controls["launch"] = c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; not tried here", True)
+	else:
+		room_controls["launch"] = c((1822, 1094), None, "LAUNCH; not tried with a scenario", True)
+		room_controls["game_name"] = c((396, 93), None, "Game Name field, top left")
+		room_controls["admin_password"] = c((1646, 93), None, "Admin Password field, top right")
+	S[scenario_room] = {"reach": scenario_list + ".ok", "shows": "the Staging Room of the scenario: its players' rows, the scenario as the map, and its settings", "controls": room_controls}
+	# <!-- custom: A scenario that fixes its civilizations, such as SAS_UITEST_T403_SAS24_PANGAEA, goes from the list's OK to a Civilization step first, as in single player; Battle, which fixes none, goes straight to the room. On Hot Seat that step's OK led to a room of another class, whose Launch started the game (2026-12-02); LAN's and Direct IP's OK was not pressed. (Claude code Opus 5.5) -->
+	scenario_civilization = prefix + "_scenario_civilization"
+	S[scenario_civilization] = {"reach": scenario_list + ".ok, for a scenario that fixes its civilizations", "shows": "CIVILIZATION: the scenario's civilizations as radio rows, the selected one's leader on the right", "controls": dict(SCENARIO_CIVILIZATION_CONTROLS, **{
+		"ok": c((1855, 1095), scenario_room if menu_name != "direct_ip" else None, "the scenario's Staging Room, with the chosen civilization's slot the human's (LAN, 2026-12-02)" if menu_name != "direct_ip" else "not pressed"),
+		"go_back": c((100, 1094), scenario_list if not room_back_to_list else menu_name, "back to the list" if not room_back_to_list else "back to the lobby, past the list")})}
+	S[scenario_list]["controls"]["ok"]["note"] = "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations"
+	S[scenario_list]["controls"]["ok"]["alsoTo"] = [scenario_civilization]
+	# <!-- custom: Load Game was first left unpressed, as Saves/multi held no save; a copy of a single-player save put there for the test, typed with 'menutype' and OK, opened a Staging Room of the saved game on LAN, whose Launch went on with it as a LAN game, and on Hot Seat, whose Load Game was grey only while Saves/hotseat was empty, loaded straight into the game (2026-12-02). (Claude code Opus 5.5) -->
+	if menu_name in ("lan_lobby", "direct_ip"):
+		load_room = prefix + "_load_staging_room"
+		S[menu_name]["controls"]["load_game"] = c(load_game, load_screen, "the Load Game dialog on Saves/multi (2026-12-02)")
+		S[load_screen] = {"reach": menu_name + ".load_game", "shows": "CHOOSE A GAME TO LOAD, as the single player's dialog, on Saves/multi", "controls": {
+			"filename": c((980, 978), None, "file name field"),
+			"ok": c((1732, 978), None, "the saved game's Staging Room, once a save is named with 'menutype %s.filename' (2026-12-02); with none named it does nothing, so the audit's walk stopped there, and the room is alsoTo, which no route takes" % load_screen if menu_name == "lan_lobby" else "loads the save, as LAN's into a Staging Room; not tried"),
+			"cancel": c((1732, 1018), menu_name, "Esc did nothing, as the file name box has the keyboard")}}
+		if menu_name == "lan_lobby":
+			S[load_screen]["controls"]["ok"]["alsoTo"] = [load_room]
+			S[load_room] = {"reach": load_screen + ".ok", "shows": "the Staging Room of a saved game: its players' rows with their leaders, civilizations and difficulties fixed, and its settings", "controls": {
+				"ready": c((1746, 144), None, "the host's Ready box; setup player=0 ready=1 ticked it"),
+				"launch": c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; went on with the saved game (2026-12-02)", True),
+				"go_back": c((100, 1094), "lan_lobby", "back to the lobby, past the dialog (2026-12-02)")}}
+	else:
+		S[menu_name]["controls"]["load_game"] = c(load_game, prefix + "_load_dialog", "drawn grey while the folder holds no save; the Load Game dialog on Saves/hotseat (Saves/pbem for Play by E-Mail, not tried) (2026-12-02)")
+		S[prefix + "_load_dialog"] = {"reach": menu_name + ".load_game", "shows": "CHOOSE A GAME TO LOAD, as the single player's dialog", "controls": {
+			"filename": c((980, 978), None, "file name field"),
+			"ok": c((1732, 978), None, START + "loaded a Hot Seat save straight into its game, with no Staging Room (2026-12-02)", True),
+			"cancel": c((1732, 1018), menu_name, "not tried; as the other Load Game dialogs")}}
+
+# <!-- custom: Lists whose row click writes the DLL's setup carry "rows": the first row's point, the step between rows, how many show, and what the setup then reads, the scenario's file as mapScript, or slotOrder for a scenario's Civilization rows, which follow its open slots in order; SASPilot's 'menupick' clicks row by row until the setup names the one asked for, so a row is checked by the game rather than guessed from the files' order (2026-12-02). (Claude code Opus 5.5) -->
+for screen_name in ("scenario_list", "custom_scenario_list", "hot_seat_scenario_list", "pbem_scenario_list", "lan_scenario_list", "direct_ip_scenario_list"):
+	S[screen_name]["controls"]["list"]["rows"] = {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}
+for screen_name in ("scenario_civilization", "custom_scenario_civilization", "hot_seat_scenario_civilization", "pbem_scenario_civilization", "lan_scenario_civilization", "direct_ip_scenario_civilization"):
+	S[screen_name]["controls"]["civ_rows"]["rows"] = {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}
+
+# <!-- custom: The menu's text fields carry "field": true, which SASPilot's 'menutype' takes and the others refuses, as typing lands wherever Civ4 has given the keyboard (2026-12-02). (Claude code Opus 5.5) -->
+for screen_name, field_names in (("lan_lobby", ("name", "game_name")), ("direct_ip", ("name", "game_name", "network_address", "password")), ("scenario_details", ("leader_name", "civ_description", "short_description", "civ_adjective")), ("simple_game_5_names", ("leader_name", "civ_description", "short_description", "civ_adjective")), ("load_dialog", ("filename",)), ("lan_load_dialog", ("filename",)), ("direct_ip_load_dialog", ("filename",)), ("hot_seat_load_dialog", ("filename",)), ("pbem_load_dialog", ("filename",)), ("hot_seat_scenario_staging_room", ("game_name", "admin_password")), ("pbem_scenario_staging_room", ("game_name", "admin_password"))):
+	for field_name in field_names:
+		S[screen_name]["controls"][field_name]["field"] = True
+
+# <!-- custom: The Go Back and OK controls whose key, Esc or Enter posted to the window, SASPilotMenuAudit.py --keys found to lead where the control does, on GOG on 2026-12-02; menugo presses the key instead of clicking, as it needs no point measured at one window size.
+# Left out: Credits, which ignored Esc; the Replay screen, whose Esc closed the Hall of Fame too; About This Build and Options, which share Advanced's screen class, so the read could not show a key's effect; and the OKs that start a game, load a save or switch mod, which were not pressed. (Claude code Opus 5.5) -->
+KEYED = [
+	"advanced.go_back",
+	"bts_content.go_back",
+	"custom_game.go_back",
+	"custom_scenario_civilization.go_back",
+	"custom_scenario_list.go_back",
+	"custom_scenario_list.ok",
+	"direct_ip.go_back",
+	"direct_ip_staging_room.go_back",
+	"hall_of_fame.exit",
+	"hot_seat.go_back",
+	"hot_seat_staging_room.go_back",
+	"lan_lobby.go_back",
+	"load_a_mod.go_back",
+	"load_dialog.cancel",
+	"multiplayer.go_back",
+	"pbem_staging_room.go_back",
+	"play_by_email.go_back",
+	"scenario_civilization.go_back",
+	"scenario_civilization.ok",
+	"scenario_details.go_back",
+	"scenario_details.ok",
+	"scenario_list.go_back",
+	"scenario_list.ok",
+	"scenario_snapshot.go_back",
+	"sevopedia.exit",
+	"simple_game_1_map.go_back",
+	"simple_game_1_map.ok",
+	"simple_game_2_climate_size.go_back",
+	"simple_game_2_climate_size.ok",
+	"simple_game_3_map_option.go_back",
+	"simple_game_3_map_option.ok",
+	"simple_game_4_civilization.go_back",
+	"simple_game_4_civilization.ok",
+	"simple_game_5_names.go_back",
+	"simple_game_5_names.ok",
+	"simple_game_6_handicap_speed.go_back",
+	"single_player.go_back",
+	"staging_room.go_back",
+	# <!-- custom: Added from the second --keys run, after the multiplayer menus' scenario lists, rooms and Load Game dialogs were mapped (2026-12-02). (Claude code Opus 5.5) -->
+	"direct_ip_load_dialog.cancel", "direct_ip_scenario_list.go_back", "direct_ip_scenario_list.ok", "direct_ip_scenario_staging_room.go_back",
+	"hot_seat_load_dialog.cancel", "hot_seat_scenario_list.go_back", "hot_seat_scenario_list.ok", "hot_seat_scenario_staging_room.go_back",
+	"lan_load_dialog.cancel", "lan_scenario_list.go_back", "lan_scenario_list.ok", "lan_scenario_staging_room.go_back",
+	"pbem_load_dialog.cancel", "pbem_scenario_list.go_back", "pbem_scenario_list.ok", "pbem_scenario_staging_room.go_back",
+]
+# <!-- custom: Not on a screen with a text box or a Staging Room's chat, where the keyboard may be in the box: after 'menutype' had typed in the LAN lobby, the Staging Room's Esc went to its chat (2026-12-02), so those keep their clicks (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+for keyed_name in KEYED:
+	keyed_screen, keyed_control = keyed_name.split(".")
+	if keyed_screen.endswith("staging_room") or any(control.get("field") for control in S[keyed_screen]["controls"].values()):
+		continue
+	S[keyed_screen]["controls"][keyed_control]["key"] = "enter" if keyed_control == "ok" else "esc"
+
 # <!-- custom: Write the JSON, one control per line, then reread it to check that every "to" names a screen. (Claude Code Opus 5.5) -->
 SHORTCUTS = read_shortcuts()
 lines = ['{', '  "copyright": %s,' % json.dumps(copyright), '  "about": %s,' % json.dumps(about), '  "window": [1926, 1120],',
@@ -739,4 +852,5 @@ lines += ['  }', '}']
 open(OUT, "w", encoding="utf-8", newline="\n").write("\n".join(lines) + "\n")
 d = json.load(open(OUT, encoding="utf-8"))
 bad = [(s, k, v["to"]) for s, x in d["screens"].items() for k, v in x["controls"].items() if "to" in v and v["to"] not in d["screens"]]
+bad += [(s, k, also) for s, x in d["screens"].items() for k, v in x["controls"].items() for also in v.get("alsoTo", []) if also not in d["screens"]]
 print(len(d["screens"]), "screens,", sum(len(x["controls"]) for x in d["screens"].values()), "controls; broken links:", bad)

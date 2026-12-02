@@ -412,12 +412,20 @@ def cmd_setup(args):
 		# <!-- custom: Every civilization slot with its status, open, computer, closed or taken (a human), which the DLL gives since 2026-12-01; the first version stopped at the world size's default count, as the status was not readable.
 		# A slot's getName raised a C++ exception at the menu, so names were left out until the DLL's getSASPilotSetupSlotName read them from the setup (2026-12-02); a closed slot's are left out, and an empty name is null. (Claude code Opus 5.5) -->
 		slots = []
+		# <!-- custom: A WorldBuilder scenario marks each slot playable or not (isPlayableCiv), which its Civilization step's rows follow and the DLL's setup does not keep; the scenario reader's own copy, CvWBInterface.WBDesc, holds it while the map is a WorldBuilder file. Added for 'menupick' (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		scenarioPlayers = None
+		if CyMap().getMapScriptName().lower().endswith("wbsave"):
+			import CvWBInterface
+			if CvWBInterface.WBDesc.playersDesc:
+				scenarioPlayers = CvWBInterface.WBDesc.playersDesc
 		for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 			iStatus = game.getSASPilotSlotStatus(iPlayer)
 			if iStatus < 0 or iStatus >= len(_SLOT_STATUS):
 				raise ValueError("slot %d has status %d, which SASPilot does not know" % (iPlayer, iStatus))
 			player = gc.getPlayer(iPlayer)
 			slotInfo = {"player": iPlayer, "status": _SLOT_STATUS[iStatus], "civilization": saspilot._typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": saspilot._typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType()), "team": player.getTeam(), "human": bool(player.isHuman()), "handicap": saspilot._typeOrNone(gc.getHandicapInfo, player.getHandicapType())}
+			if scenarioPlayers is not None and iPlayer < len(scenarioPlayers):
+				slotInfo["scenarioPlayable"] = bool(int(scenarioPlayers[iPlayer].isPlayableCiv))
 			if iStatus != SLOT_CLOSED:
 				for iField in range(len(_SLOT_NAME_KEYS)):
 					slotInfo[_SLOT_NAME_KEYS[iField]] = game.getSASPilotSetupSlotName(iPlayer, iField) or None
