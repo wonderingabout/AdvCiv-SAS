@@ -22,5 +22,7 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		// <!-- custom: Python needs these to send its setup writes in a network game's Staging Room, where they otherwise stayed on the client that made them (2026-12-02). (Claude code Opus 5.5) -->
 		.def("sendSASPilotSetupSlot", &CyGame::sendSASPilotSetupSlot, "bool (int iPlayer) - send this client's own slot setup to the other clients, as the Staging Room's own controls do; False for another slot or outside a network game's setup")
 		.def("setSASPilotSetupReady", &CyGame::setSASPilotSetupReady, "bool (int iPlayer, bool bReady) - set and send this client's own Ready; False for another slot or outside a network game's setup")
+		// <!-- custom: SASPilot's setup needs to tell the host from a guest, as only the host's settings reach the others, and Python had no host test. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		.def("isSASPilotNetworkHost", &CyGame::isSASPilotNetworkHost, "bool () - whether this client hosts the network game, as the EXE's network manager knows it")
 		;
 }

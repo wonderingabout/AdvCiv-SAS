@@ -37,22 +37,24 @@
 					"about_this_build"
 				],
 				"0x00AEB534": [
-					"bts_content"
+					"bts_content",
+					"scenario_list"
 				],
 				"0x00AEFDDC": [
 					"multiplayer"
 				],
 				"0x00AEDBC4": [
-					"hot_seat"
+					"direct_ip"
 				],
 				"0x00AEFAB4": [
 					"lan_lobby"
 				],
 				"0x00AEDE64": [
+					"hot_seat",
 					"play_by_email"
 				],
 				"0x00AEB5FC": [
-					"scenario_list"
+					"custom_scenario_list"
 				],
 				"0x00AEC134": [
 					"load_a_mod"
@@ -82,13 +84,44 @@
 					"credits"
 				],
 				"0x00AEBBB4": [
-					"scenario_civilization"
+					"custom_scenario_civilization"
 				],
 				"0x00AEFB3C": [
 					"staging_room"
 				],
 				"0x00AEF804": [
 					"staging_room"
+				],
+				"0x00AEBAA4": [
+					"scenario_civilization"
+				],
+				"0x00AEB7F4": [
+					"scenario_civilization"
+				],
+				"0x00AEB964": [
+					"scenario_details"
+				],
+				"0x00AEB7A4": [
+					"scenario_details"
+				],
+				"0x00AEB9B4": [
+					"scenario_snapshot"
+				],
+				"0x00AEB754": [
+					"scenario_snapshot"
+				],
+				"0x00AEBB2C": [
+					"custom_scenario_civilization"
+				],
+				"0x00AEBDD4": [
+					"custom_scenario_game"
+				],
+				"0x00AEDFB4": [
+					"hot_seat_staging_room",
+					"pbem_staging_room"
+				],
+				"0x00AEDC0C": [
+					"direct_ip_staging_room"
 				]
 			}
 		},
@@ -111,7 +144,8 @@
 					"about_this_build"
 				],
 				"0x00AA5B7C": [
-					"bts_content"
+					"bts_content",
+					"scenario_list"
 				],
 				"0x00AAA424": [
 					"multiplayer"
@@ -124,7 +158,7 @@
 					"lan_lobby"
 				],
 				"0x00AA5C44": [
-					"scenario_list"
+					"custom_scenario_list"
 				],
 				"0x00AA677C": [
 					"load_a_mod"

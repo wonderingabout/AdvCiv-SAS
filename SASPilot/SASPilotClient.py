@@ -773,6 +773,10 @@ def load_game(pid, path, timeout=600.0, held=None):
 	return state
 
 
+def _is_scenario(save):
+	return save.suffix.lower() == ".civbeyondswordwbsave"
+
+
 def resolve_save(name):
 	# <!-- custom: SASPilotReplay.py already took a bare name from Saves/single, while start --save took only a path, so on 2026-11-13 "start --save sas_pilot_fogplay_t148" failed; both now share this lookup.
 	# The extension may be left out too. (Claude code Opus 5.5) -->
@@ -981,6 +985,9 @@ def _menu_route(ui, start, goal):
 			return paths[name]
 		for control_name, control in sorted(ui["screens"].get(name, {}).get("controls", {}).items()):
 			destination = control.get("to")
+			# <!-- custom: A control that may start a game ("starts": "maybe") is no step of a route: Custom Scenario's Civilization OK leads to the scenario's Custom Game, or starts Battle at once, so a walk toward a setup screen could have launched a game (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if control.get("starts") == "maybe":
+				continue
 			if destination and destination not in paths and destination in ui["screens"]:
 				paths[destination] = paths[name] + ["%s.%s" % (name, control_name)]
 				queue.append(destination)
@@ -1096,6 +1103,9 @@ def menu_go(pid, name, timeout):
 	# 'menuscreen' still reads it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if read_before is not None and read_before["pythonScreen"] == "unknown":
 		raise PilotError("SASPilot could not tell which Python screen shows over %s, as its ping did not answer or the game's SASPilot predates pythonScreens; 'menuscreen' reads it again" % read_before["candidates"][0])
+	# <!-- custom: A control whose point holds on some builds only, as the Multiplayer menu's lower entries, mapped on GOG's five where Steam shows four, names those builds; on another, or an EXE the table does not know, it is refused rather than clicking the entry above, which on Steam shares Hot Seat's screen class and so would pass the read (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if control.get("builds") and (read_before is None or read_before["build"] not in control["builds"]):
+		raise PilotError("%s is mapped for the %s EXE only, and this one is %s; its point there leads elsewhere" % (name, " and ".join(control["builds"]), read_before and read_before["build"] or "not in civ4_menu_screens.json"))
 	if read_before is not None:
 		current = _screen_from_read(read_before, current, screen_name)[0]
 	if current is not None and current != screen_name:
@@ -1121,8 +1131,26 @@ def menu_go(pid, name, timeout):
 		state["clicked"] = name
 		log_game_marker(pid, "new", name, state)
 		return state
+	# <!-- custom: A control that may start a game ("starts": "maybe") is watched for up to 10 s: once the menu is left, it waits for the first turn as a start control does; once the EXE's screen moves, it goes on as a step (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if control.get("starts") == "maybe":
+		deadline = time.monotonic() + 10.0
+		while time.monotonic() < deadline:
+			time.sleep(0.5)
+			if not call(pid, "ping", {}, timeout).get("inMainMenu"):
+				state = wait_for_turn(pid, start_timeout)
+				state["clicked"] = name
+				log_game_marker(pid, "new", name, state)
+				return state
+			if read_before is not None and _menu_moved(read_before, read_menu_screen(pid, timeout)):
+				break
 	time.sleep(1.5)
 	state = call(pid, "ping", {}, timeout)
+	# <!-- custom: A game that starts after the watch above ends is caught here too, so it still gets its first turn and new-game marker (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if control.get("starts") == "maybe" and not state.get("inMainMenu"):
+		state = wait_for_turn(pid, start_timeout)
+		state["clicked"] = name
+		log_game_marker(pid, "new", name, state)
+		return state
 	result = {"clicked": name, "inMainMenu": state.get("inMainMenu"), "inGame": state.get("inGame")}
 	destination = control.get("to")
 	# <!-- custom: A control leading on is checked by reading the EXE's screen object until it is replaced, up to 5 s more: an option screen's OK builds a new object of the same class for the next option, so the object, not the vtable, shows the step was taken. (Claude code Opus 5.5) -->
@@ -1295,7 +1323,9 @@ def start(args):
 		save = resolve_save(args.save)
 		if not save.is_file():
 			raise PilotError("save not found: %s" % save)
-		check_save_mod(save)
+		# <!-- custom: A WorldBuilder scenario is text, not a save with a mod path in its header, so check_save_mod refused one (2026-12-02); launched with /FXSLOAD, as the save transplanter does, it opens that scenario's setup steps, which picks a scenario by name where the menu's lists cannot. (Claude code Opus 5.5) -->
+		if not _is_scenario(save):
+			check_save_mod(save)
 		settings["QuickStart"] = "0"
 		settings["Map"] = "Pangaea"
 	else:
@@ -1315,14 +1345,15 @@ def start(args):
 	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). A new resolution or --multiple still launches. (Claude code Opus 5.5) -->
 	# <!-- custom: Leaving a Huge late game in place has crashed Civ4 inside the EXE (KI#1084), the reason agents closed and relaunched instead; so if the client dies during the load, a fresh Civ4 loads the save as before, and the reply says what happened. See KI#1084. (Claude code Opus 5.5) -->
 	# <!-- custom: A client at the main menu loads a save from Saves/single through its Load Game dialog (menu_load); one elsewhere, as CyInterface().exitingToMainMenu(path) loads only when leaving a game, closes the client and launches the save (2026-12-01). (Claude code Opus 5.5) -->
-	if save is not None and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]) and save.parent.resolve() == (Path(MAILBOX_ROOT).parent / "Saves" / "single").resolve() and _menu_state_path(running[0][0]).is_file():
+	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]) and save.parent.resolve() == (Path(MAILBOX_ROOT).parent / "Saves" / "single").resolve() and _menu_state_path(running[0][0]).is_file():
 		szRole = _reuse_role_fog(running[0][0], args)
 		state = menu_load(running[0][0], save, args.timeout or 600.0)
 		state["reusedClient"] = running[0][0]
 		state["role"] = args.role or szRole
 		state["fog"] = call(running[0][0], "fog", {}, 60.0).get("fog")
 		return state
-	if save is not None and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]):
+	# <!-- custom: A WorldBuilder scenario is launched with /FXSLOAD only, so a client in a game is closed too rather than loading it in place through exitingToMainMenu, which takes saves (2026-12-02). (Claude code Opus 5.5) -->
+	if save is not None and len(running) == 1 and not args.multiple and not args.resolution and (_is_scenario(save) or _at_main_menu(running[0][0])):
 		menu_pid = running[0][0]
 		# <!-- custom: Its role and fog carried to the new client, as a load in place keeps them: closed first, a 'start --menu --role play' client came back as a full-view one unless --role was repeated (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		role = call(menu_pid, "role", {}, 60.0)
@@ -1332,10 +1363,11 @@ def start(args):
 		if not args.role and szRole != "all":
 			args.role = szRole
 		args.fog = args.fog or bool(call(menu_pid, "fog", {}, 60.0).get("fog"))
-		print("SASPilot: Civ4 %d is at the main menu, where no save can be loaded in place; closing it to launch the save" % menu_pid, file=sys.stderr, flush=True)
+		print("SASPilot: Civ4 %d cannot load this in place; closing it to launch the %s" % (menu_pid, _is_scenario(save) and "scenario" or "save"), file=sys.stderr, flush=True)
 		close(menu_pid)
 		running = desktop_windows.civ4_processes()
-	if save is not None and len(running) == 1 and not args.multiple and not args.resolution:
+	# <!-- custom: Never a scenario: one whose client did not close above is refused below as still running, rather than loaded in place (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and not args.resolution:
 		reused_pid = running[0][0]
 		try:
 			return start_in_running(reused_pid, save, args)
@@ -1384,16 +1416,27 @@ def start(args):
 		if time.monotonic() > deadline:
 			raise PilotError("no mailbox for pid %d within %g s; per-run INI left at %s" % (pid, args.timeout, ini_path))
 		time.sleep(0.5)
-	if args.menu:
+	if args.menu or (save is not None and _is_scenario(save)):
 		reply = request(pid, "ping", {}, max(5.0, deadline - time.monotonic()))
 		if not reply.get("ok"):
 			raise PilotError("no ping at the main menu: %s" % reply.get("error"))
 		# <!-- custom: Only a ping from the menu counts, as any answer was accepted before (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not reply["result"].get("inMainMenu"):
 			raise PilotError("Civ4 %d answered but is not at the main menu: %s" % (pid, reply["result"]))
-		# <!-- custom: Where 'menugo' starts from; a recycled PID's old record is replaced. (Claude code Opus 5.5) -->
-		_menu_state_path(pid).write_text(json.dumps({"screen": "main_menu"}), encoding="utf-8")
+		# <!-- custom: Where 'menugo' starts from; a recycled PID's old record is replaced. A scenario starts at its first setup step, which the EXE's screen read names. (Claude code Opus 5.5) -->
+		screen = "main_menu"
+		# <!-- custom: Waits for a scenario setup step the read names alone: accepting any single screen would have reported the plain main menu as success, had /FXSLOAD not taken (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not args.menu:
+			read = read_menu_screen(pid)
+			while not (read and len(read["candidates"]) == 1 and read["candidates"][0].startswith(("scenario_", "custom_scenario_")) and not read["candidates"][0].endswith("_list")):
+				if time.monotonic() > deadline:
+					raise PilotError("Civ4 %d did not show the scenario's setup within %g s; the last screen read was %s" % (pid, args.timeout, read and read["candidates"]))
+				time.sleep(0.5)
+				read = read_menu_screen(pid)
+			screen = read["candidates"][0]
+		_menu_state_path(pid).write_text(json.dumps({"screen": screen}), encoding="utf-8")
 		state = reply["result"]
+		state["screen"] = screen
 	else:
 		state = wait_for_turn(pid, max(5.0, deadline - time.monotonic()))
 	state["iniFile"] = str(ini_path)
@@ -2047,7 +2090,7 @@ def main():
 	parser.add_argument("--handicap", help="start: e.g. HANDICAP_NOBLE")
 	parser.add_argument("--era", help="start: the starting era, e.g. ERA_MODERN or Modern")
 	parser.add_argument("--fixed-seeds", action="store_true", help="start: SyncRandSeed and MapRandSeed 1, for a repeatable new game")
-	parser.add_argument("--save", help="start: load this save instead of starting a new game")
+	parser.add_argument("--save", help="start: load this save instead of starting a new game; a WorldBuilder scenario (.CivBeyondSwordWBSave) stops at its first setup step, for setup and menugo")
 	parser.add_argument("--menu", action="store_true", help="start: stop at the main menu, where SASPilot serves ping, help, role, fog, pyerrors, py, setup, types, pedia and info; 'start --save' then closes it and launches the save")
 	parser.add_argument("--fog", action="store_true", help="start: switch fog on once the game runs, so replies show only what the player knows, as for a playthrough; a new client starts with fog off")
 	parser.add_argument("--role", choices=("play", "assist", "all"), help="start: the session's role, locked until Civ4 closes; play allows only what a player sees and does, facts only (fog on; py, the WorldBuilder, fog=0, other teams' player= and 'advise' refused); assist adds advice; default all")

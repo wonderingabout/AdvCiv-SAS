@@ -2005,6 +2005,13 @@ bool CyGame::setSASPilotSetupReady(int iPlayer, bool bReady)
 	return true;
 }
 
+// <!-- custom: The host's game settings reach each client when it joins, so SASPilot's setup writes them only on the host before anyone joins; Codex's review found that "no other slot taken" alone could also pass on a guest during its join, before the host's slot showed there.
+// gDLL->isFMPMgrHost was not called anywhere in the DLL before; tested in a two-client LAN Staging Room. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyGame::isSASPilotNetworkHost()
+{
+	return GC.getInitCore().getMultiplayer() && gDLL->isFMPMgrHost();
+}
+
 // <!-- custom: Reads CvInitCore's names directly, because CyPlayer.getName goes through CvPlayer, which raised a C++ exception at the main menu, where no game is set up. (Claude code Opus 5.5) -->
 std::wstring CyGame::getSASPilotSetupSlotName(int iPlayer, int iField)
 {

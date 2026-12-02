@@ -41,8 +41,9 @@ def c(xy, to=None, note="", starts=False):
 		d["to"] = to
 	if note:
 		d["note"] = note
+	# <!-- custom: starts="maybe" marks a control that leads to its screen or starts a game depending on what was picked, such as Custom Scenario's Civilization OK, which starts Battle at once; SASPilot's routes leave such a control out (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if starts:
-		d["starts"] = "game"
+		d["starts"] = starts if isinstance(starts, str) else "game"
 	return d
 
 
@@ -107,7 +108,7 @@ S["single_player"] = {"reach": "main_menu.single_player", "note": "Base AdvCiv 1
 	"load_game": c(menu(1), "load_dialog"),
 	"bts_content": c(menu(2), "bts_content", "drawn grey but works"),
 	"play_scenario": c(menu(3), "scenario_list"), "custom_game": c(menu(4), "custom_game"),
-	"custom_scenario": c(menu(5), "scenario_list", "the same list of WorldBuilder saves"),
+	"custom_scenario": c(menu(5), "custom_scenario_list", "the same list of WorldBuilder saves, but another screen class, whose steps after it differ: see custom_scenario_civilization"),
 	"go_back": c((100, 1094), "main_menu")}}
 S["load_dialog"] = {"reach": "single_player.load_game", "controls": {
 	"folder": c((1000, 136), None, "current folder, such as My Games\\beyond the sword\\Saves\\single"),
@@ -115,23 +116,34 @@ S["load_dialog"] = {"reach": "single_player.load_game", "controls": {
 	"file_list": c((1250, 560), None, "saves, newest first, x 724-1770, y 180-956; columns name, size, modified"),
 	"filename": c((980, 978), None, "file name field"),
 	"ok": c((1732, 978), None, NC + "loads the selected save"), "cancel": c((1732, 1018), "single_player")}}
-S["scenario_list"] = {"reach": "single_player.play_scenario or single_player.custom_scenario", "controls": {
+# <!-- custom: Single Player's Play a Scenario and Custom Scenario open the same list, but SASPilot's read of the EXE's screen on GOG (2026-12-02) found each route's list and steps to be screen classes of their own, with different steps: Play a Scenario goes through Civilization, Your Details and Game Snapshot; Custom Scenario through Civilization to a Custom Game of the scenario, or into the game.
+# One chain for both had menugo expect Your Details after Custom Scenario's Civilization step, which leads to the Custom Game, so they are two chains. (Claude code Opus 5.5) -->
+SCENARIO_LIST_CONTROLS = {
 	"list": c((460, 600), None, "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082"),
-	"preview": c((1290, 430), None, "globe, name and map size, x 822-1758 since the 2026-11-12 enlarged setup screen (was x 886-1377)"),
-	"ok": c((1857, 1094), "scenario_civilization", "starts the scenario's setup steps; or launch Civ4 with /FXSLOAD=\"<file>.CivBeyondSwordWBSave\", as SASSaveTransplanter.py does"), "go_back": c((100, 1094), "single_player")}}
+	"preview": c((1290, 430), None, "globe, name and map size, x 822-1758 since the 2026-11-12 enlarged setup screen (was x 886-1377)")}
+S["scenario_list"] = {"reach": "single_player.play_scenario", "note": "the same screen class as BTS Content's list, so the EXE's screen alone does not tell them apart", "controls": dict(SCENARIO_LIST_CONTROLS, **{
+	"ok": c((1857, 1094), "scenario_civilization", "starts the scenario's setup steps; or launch Civ4 with /FXSLOAD=\"<file>.CivBeyondSwordWBSave\", as SASSaveTransplanter.py does"), "go_back": c((100, 1094), "single_player")})}
+S["custom_scenario_list"] = {"reach": "single_player.custom_scenario", "controls": dict(SCENARIO_LIST_CONTROLS, **{
+	"ok": c((1857, 1094), "custom_scenario_civilization", "starts the scenario's setup steps"), "go_back": c((100, 1094), "single_player")})}
 # <!-- custom: The three steps a WorldBuilder scenario shows before its game starts, measured 2026-11-16 in a 1926 x 1120 window in SAS and in base AdvCiv 1.14 (Mods/AdvCiv-1.14-copy, made by SASSaveTransplanter.py), because the SASSaveTransplanter clicks through them in both.
 # SAS's setup-size patch grows all three, Your Details at 0.56 of the box's width, while base AdvCiv keeps BtS's 850 x 569; see KI#1082.2. (Claude code Opus 5.5) -->
-S["scenario_civilization"] = {"reach": "scenario_list.ok, or a /FXSLOAD launch on a WorldBuilder file", "shows": "titled CIVILIZATION in SAS, SELECT A CIVILIZATION in base AdvCiv; the file's playable civilizations as radio rows, the leader portrait with traits and unique units and buildings, and a LEADERS column; the file's own choice is preselected", "controls": {
+SCENARIO_CIVILIZATION_SHOWS = "titled CIVILIZATION in SAS, SELECT A CIVILIZATION in base AdvCiv; the file's playable civilizations as radio rows, or every civilization and Random for a file that fixes none, such as Battle; the leader portrait with traits and unique units and buildings, and a LEADERS column; the file's own choice is preselected"
+SCENARIO_CIVILIZATION_CONTROLS = {
 	"civ_rows": c((173, 148), None, "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)"),
-	"leader_button": c((1688, 218), None, "the first leader of the selected civilization; base AdvCiv about (1297, 432)"),
-	"ok": c((1855, 1095), "scenario_details", "the next step depends on the scenario: on Battle, the list's first, it started the game, with no Your Details or Snapshot step (2026-12-02)"), "go_back": c((100, 1095), "single_player", "skips the scenario list, as SASPilot's read of the EXE's screen showed on GOG (2026-12-02); the map had said the list")},
+	"leader_button": c((1688, 218), None, "the first leader of the selected civilization; base AdvCiv about (1297, 432)")}
+S["scenario_civilization"] = {"reach": "scenario_list.ok, or a /FXSLOAD launch on a WorldBuilder file", "shows": SCENARIO_CIVILIZATION_SHOWS, "controls": dict(SCENARIO_CIVILIZATION_CONTROLS, **{
+	"ok": c((1855, 1095), "scenario_details", "Your Details, for a file with fixed civilizations and for Battle alike (2026-12-02)"), "go_back": c((100, 1095), "scenario_list")}),
 	"tests": [["box size in a 1920 x 1080 client", "SAS fills the 1632 x 994 setup box, base AdvCiv keeps BtS's 840 x 560"]]}
+S["custom_scenario_civilization"] = {"reach": "custom_scenario_list.ok", "shows": SCENARIO_CIVILIZATION_SHOWS, "controls": dict(SCENARIO_CIVILIZATION_CONTROLS, **{
+	"ok": c((1855, 1095), "custom_scenario_game", "the scenario's Custom Game for a file with fixed civilizations; Battle, which fixes none, started the game instead (2026-12-02), so routes leave it out and 'menugo' of it waits for the first turn when a game starts", "maybe"), "go_back": c((100, 1095), "single_player", "skips the scenario list, as SASPilot's read of the EXE's screen showed on GOG (2026-12-02); the map had said the list")})}
+S["custom_scenario_game"] = {"reach": "custom_scenario_civilization.ok", "shows": "CUSTOM GAME with the file's players, teams, leaders and settings, and the Options and Victories to change before LAUNCH!; another screen class than Single Player's Custom Game", "controls": {
+	"launch": c((1830, 1096), None, START + "the scenario with these settings; not clicked while mapping", True), "go_back": c((100, 1094), "single_player")}}
 S["scenario_details"] = {"reach": "scenario_civilization.ok", "shows": "YOUR DETAILS: the leader portrait and four text fields with the human's names; SAS 904 x 984 (0.56 of the patched box's width), base AdvCiv 468 x 560", "controls": {
 	"leader_name": c((1033, 653), None, "text field; base AdvCiv (1033, 646). Civ4 gives it the keyboard, so typing meant for another window lands here (see README_SASSaveTransplanter.md)"),
 	"civ_description": c((1033, 692), None, "base AdvCiv (1033, 685)"),
 	"short_description": c((1033, 731), None, "base AdvCiv (1033, 724)"),
 	"civ_adjective": c((1033, 770), None, "base AdvCiv (1033, 763)"),
-	"ok": c((1855, 1095), "scenario_snapshot"), "go_back": c((100, 1095), "scenario_list", "skips the Civilization step, in SAS and base AdvCiv alike")},
+	"ok": c((1855, 1095), "scenario_snapshot"), "go_back": c((100, 1095), "scenario_list", "skips the Civilization step, in SAS and base AdvCiv alike; on GOG the EXE's screen read showed the list again, by Play a Scenario (2026-12-02)")},
 	"tests": [["GO BACK", "returned to the scenario list, not to Civilization, in both mods (2026-11-16)"]]}
 S["scenario_snapshot"] = {"reach": "scenario_details.ok", "shows": "GAME SNAPSHOT: difficulty and game speed radios on the left, the map with its settings and the human's details on the right; SAS fills the patched box with an enlarged globe", "controls": {
 	"handicap_rows": c((179, 178), None, "SAS: 11 rows 24 px apart, Rookie to Deity+; base AdvCiv: 9 rows from Settler at (598, 406), 31 px apart, under DIFFICULTY"),
@@ -257,9 +269,22 @@ for n, (title, desc) in enumerate(steps, 1):
 	back = c((100, 1094), "single_player" if n == 1 else keys[n - 2])
 	S[keys[n - 1]] = {"reach": "single_player.simple_game, then OK %d time(s)" % (n - 1), "shows": desc, "controls": dict(list(step_controls[n - 1].items()) + [("ok", ok), ("go_back", back)])}
 S["simple_game_3_map_option"]["about"] = "Mapped on 2026-11-12 for popular scripts; controls are named SCRIPT__OPTION. Continents, Earth2, Fractal and Inland_Sea have no option step: their OK leads straight to simple_game_4_civilization. A script can also have several option steps, each its own screen at this position: Tectonics asks for its landmass type, then an aridity level, so count its OKs accordingly. Each script remembers its last choice, so the selected row is not always the default."
-S["multiplayer"] = {"reach": "main_menu.multiplayer", "controls": {
+# <!-- custom: The Steam walk of 2026-11-11 found four entries, LAN, GameSpy, Hot Seat and Play by E-Mail; the GOG EXE shows a fifth, Direct IP Connection, third, so the map's Hot Seat point opened Direct IP there and its Play by E-Mail point Hot Seat, which a GOG walk of every screen on 2026-12-02 found. The map follows GOG, where SAS is developed now, and its builds field below has menugo refuse those entries on Steam. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+S["multiplayer"] = {"reach": "main_menu.multiplayer", "about": "GOG layout, five entries; Steam's has four, without Direct IP Connection, so Hot Seat and Play by E-Mail sit one entry higher there (y 665 and 710), and menugo refuses the three GOG-only points.", "controls": {
 	"lan_games": c(menu(0), "lan_lobby"), "gamespy_lobby": c(menu(1), None, NC + "the old online service; drawn grey"),
-	"hot_seat": c(menu(2), "hot_seat"), "play_by_email": c(menu(3), "play_by_email"), "go_back": c((100, 1094), "main_menu")}}
+	"direct_ip": c(menu(2), "direct_ip", "DIRECT IP CONNECTION, GOG only"), "hot_seat": c(menu(3), "hot_seat"), "play_by_email": c(menu(4), "play_by_email"), "go_back": c((100, 1094), "main_menu")}}
+# <!-- custom: builds names the EXEs where a point holds; menugo refuses the control on another, as Steam's Hot Seat and Play by E-Mail share a screen class, so a click one entry off would pass its read (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+for k in ("direct_ip", "hot_seat", "play_by_email"):
+	S["multiplayer"]["controls"][k]["builds"] = ["gog"]
+S["direct_ip"] = {"reach": "multiplayer.direct_ip", "shows": "a LAN-lobby-like page: the player name, a game name with New Game, New Scenario and Load Game below it to host, and a network address and password with Connect to join a host by address", "controls": {
+	"name": c((1027, 251), None, "player name field"), "game_name": c((673, 378), None, "name of a game to host"),
+	"new_game": c((882, 418), "direct_ip_staging_room", "hosts a game, into its network Staging Room (2026-12-02)"), "new_scenario": c((882, 457), None, "not clicked"),
+	"load_game": c((882, 506), None, "not clicked"), "network_address": c((1250, 378), None, "the host's address to join"), "password": c((1250, 447), None, "the host's game password"),
+	"connect": c((1480, 487), None, "joins the host at network_address; not tried"), "go_back": c((100, 1094), "multiplayer")}}
+S["direct_ip_staging_room"] = {"reach": "direct_ip.new_game", "shows": "the network Staging Room, as the LAN one", "controls": {
+	"ready": c((1746, 144), None, "the host's Ready box, as in staging_room"),
+	"launch": c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; not tried here, as in staging_room", True),
+	"go_back": c((100, 1094), "direct_ip")}}
 S["lan_lobby"] = {"reach": "multiplayer.lan_games", "controls": {
 	"name": c((371, 100), None, "player name field"), "game_name": c((157, 197), None, "name of a game to create"),
 	"new_game": c((157, 234), "staging_room", "hosts a game on the local network; a posted click opened the Staging Room on GOG (2026-12-02)"), "new_scenario": c((157, 274), None, "not clicked"),
@@ -273,10 +298,14 @@ S["staging_room"] = {"reach": "lan_lobby.new_game to host, or lan_lobby.first_ga
 	"not_ready_ok": c((962, 610), None, "OK of 'Cannot launch game until all players are ready'"),
 	"launch": c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; started a two-player LAN game on both clients", True),
 	"go_back": c((100, 1094), "lan_lobby")}}
-for k in ("hot_seat", "play_by_email"):
+# <!-- custom: Hot Seat and Play by E-Mail share one screen class and so one offline Staging Room, with the players' rows and settings but no network; its Launch started a Hot Seat game whose setup SASPilot had set (Duel, Quick, Korea and a computer Spain, 2026-12-02). (Claude code Opus 5.5) -->
+for k, room in (("hot_seat", "hot_seat_staging_room"), ("play_by_email", "pbem_staging_room")):
 	S[k] = {"reach": "multiplayer." + k, "controls": {
-		"new_game": c(menu(0), None, "not explored further"), "new_scenario": c(menu(1), None, "not explored further"),
+		"new_game": c(menu(0), room, "into the offline Staging Room (2026-12-02)"), "new_scenario": c(menu(1), None, "not explored further"),
 		"load_game": c(menu(2), None, "drawn grey; not explored further"), "go_back": c((100, 1094), "multiplayer")}}
+	S[room] = {"reach": k + ".new_game", "shows": "the offline Staging Room: each player's row, a game name and an admin password, and the settings tabs, with no Ready boxes", "controls": {
+		"launch": c((1822, 1094), None, "LAUNCH; started a Hot Seat game (2026-12-02)", True),
+		"go_back": c((100, 1094), k)}}
 S["hall_of_fame"] = {"reach": "main_menu.hall_of_fame", "controls": {
 	"filters_row_1": c((557, 123), None, "dropdowns at y 123: leaders x 557, difficulties 829, starting eras 1100, single player 1366"),
 	"filters_row_2": c((557, 171), None, "dropdowns at y 171: victories x 557, world sizes 829, game speeds 1100, normalized score 1366"),
@@ -288,12 +317,12 @@ S["advanced"] = {"reach": "main_menu.advanced", "controls": {
 	"go_back": c((100, 1094), "main_menu")}}
 S["about_this_build"] = {"reach": "advanced.about_this_build", "shows": "Civ version 319, save version 19119, build 3.1.9.0 (128105), build date May 29 2014, FINAL RELEASE, mod name", "controls": {"ok": c((963, 731), "advanced")}}
 S["options"] = {"reach": "advanced.options, or ingame_menu: Options (the same window over a game)", "note": "Nothing was changed except Numbers on City Bar, switched on and back off; these are the user's profile settings, saved for every game.", "controls": {
-	"tab_controls": c((618, 328), None, "Turn Sequence (Wait at End of Turn: on, which is why Enter is needed once all units moved; Minimize Pop-Ups), Unit Controls, Rival Moves, Automation, Recommendations; Language; the BUG Menu button"),
+	"tab_controls": c((618, 328), None, "Turn Sequence (Wait at End of Turn: on, which is why Enter is needed once all units moved; Minimize Pop-Ups), Unit Controls, Rival Moves, Automation, Recommendations; Language; and, in a game only, the BUG Menu button"),
 	"tab_graphics": c((702, 328), None, "full-screen mode, resolution, quality, globe and movie settings; Disable Animations, Unit Graphics and Visual Aids checkboxes in the right column"),
 	"tab_audio": c((776, 328), None, "master volume with No Sound; music, sound effects, speech, ambience and interface sliders, each with Mute; speakers, custom music folder, voice chat"),
 	"tab_other": c((840, 328), None, "Clock (on, 24 hour, alarm) and Option Profiles (choose, create, delete); no Restore Defaults here"),
 	"numbers_on_city_bar": c((1113, 756), None, "Graphics tab, last Visual Aids box: turns to grow and production turns on every city bar, taking effect at once; AdvCiv's rename of Detailed City Info"),
-	"bug_menu": c((1070, 772), "bug_menu", "Controls tab"),
+	"bug_menu": c((1070, 772), None, "Controls tab, in a game only: BUG reads its options once a game is set up, and at the main menu the Controls tab has no BUG Menu button (screenshot, 2026-12-02), so this is not linked to bug_menu, as menugo plans at the main menu; in a game SASPilot's 'uioptions open=1' opens BUG's options"),
 	"restore_defaults": c((925, 828), None, NC + "resets the user's options on that tab"), "exit": c((1036, 830), "advanced")}}
 S["bug_menu"] = {"reach": "options.bug_menu, or ingame_menu: BUG Menu", "shows": "12 tabs of BUG settings; every field with its label, configured default and storage is in ui_maps/bug_options.txt, from export_bug_options.py", "controls": {
 	"tabs": c((540, 272), None, "tab names along y 272: General x 540, Map 604, City Screen 682, Advisors 776, Alerts 850, Scores 914, Time 976, Unit Icons 1054, Odds 1130, Unit Names 1210, Autolog 1302, System 1380"),

@@ -421,6 +421,8 @@ public:
 	// The game's own settings have no such sender: the EXE's game info carries the game's name and password only, and a binding sending it was tried and dropped the same day. (Claude code Opus 5.5) -->
 	bool sendSASPilotSetupSlot(int iPlayer);
 	bool setSASPilotSetupReady(int iPlayer, bool bReady);
+	// <!-- custom: Whether this client hosts the network game, as the EXE's network manager knows it; SASPilot's setup lets only the host write the game's settings, and only before anyone joins. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool isSASPilotNetworkHost();
 	// <!-- custom: SASPilot reads plots as JSON written in C++, about 25 times faster than its Python writer. (Claude code Opus 5.5) -->
 	// <!-- custom: iFogTeam added to both (-1: full view), and the path and message readers, so SASPilot can play with what a player sees. (Claude code Fable 5.2) -->
 	std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam);

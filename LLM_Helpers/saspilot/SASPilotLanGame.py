@@ -37,6 +37,7 @@ def main():
 	parser.add_argument("--guest-leader", default="LEADER_AUGUSTUS")
 	parser.add_argument("--guest-name", default="Guest Agent", help="the guest's leader name")
 	parser.add_argument("--layout", choices=("gathered", "split"), default="gathered")
+	parser.add_argument("--setting", action="append", default=[], metavar="KEY=VALUE", help="a game setting 'setup' takes, written on the host before the guest joins, such as worldsize=WORLDSIZE_SMALL, speed=GAMESPEED_QUICK or option=GAMEOPTION_NO_BARBARIANS; repeat it for several, each sent as one setup request, so option= and victory= take on=1 after a comma: option=GAMEOPTION_NO_BARBARIANS,on=1")
 	args = parser.parse_args()
 	if not os.environ.get("SAS_PILOT_OPERATOR"):
 		raise SystemExit("set SAS_PILOT_OPERATOR first, as SASPilotClient.py refuses commands without it")
@@ -51,6 +52,9 @@ def main():
 	new.sort(key=SASPilotConsole.process_instance)
 	(host, guest) = new
 	run(["--pid", str(host), "menugo", "to=staging_room"])
+	# <!-- custom: The host's game settings go before the guest joins, as the host's setup reaches each client when it joins, while a write after the join stays on the host (2026-12-02); 'setup' refuses them once another slot is taken. (Claude code Opus 5.5) -->
+	for setting in args.setting:
+		run(["--pid", str(host), "setup"] + setting.split(","))
 	run(["--pid", str(guest), "menugo", "to=lan_lobby"])
 	time.sleep(3)
 	for control in ("lan_lobby.refresh_list", "lan_lobby.first_game", "lan_lobby.join_game"):
@@ -82,6 +86,35 @@ def main():
 			entry = players.get(player_id) or {}
 			if entry.get("civ") != civ or entry.get("leader") != leader or (name is not None and entry.get("name") != name):
 				raise SystemExit("the %s, client %d, does not see the slots set here, so the two clients may be in different games: player %d is %s" % (role, pid, player_id, entry or "missing"))
+	# <!-- custom: Both games must have the host's settings: before 2026-12-02 the host's speed, written after the guest joined, stayed on the host, and the two launched games ran at different speeds. (Claude code Opus 5.5) -->
+	keys = ("mapScript", "worldSize", "grid", "climate", "seaLevel", "startEra", "gameSpeed", "options", "mapOptionsAll", "victoriesDisabled")
+	(host_settings, guest_settings) = [run(["--pid", str(pid), "settings"]) for pid in (host, guest)]
+	differ = [key for key in keys if host_settings.get(key) != guest_settings.get(key)]
+	if differ:
+		raise SystemExit("the two games' settings differ in %s: host %s, guest %s" % (", ".join(differ), dict((key, host_settings.get(key)) for key in differ), dict((key, guest_settings.get(key)) for key in differ)))
+	# <!-- custom: Agreement alone would pass if Launch reset a setting on both clients, so the host's game is checked against what --setting asked as well (Codex's review); map options are left to the agreement check, as 'settings' names them by text. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	world_keys = {"worldsize": "worldSize", "climate": "climate", "sealevel": "seaLevel", "era": "startEra", "speed": "gameSpeed"}
+	# <!-- custom: The last request for each setting wins, as setup applied them in order, so a repeated --setting no longer fails on its earlier value (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	final = {}
+	for setting in args.setting:
+		fields = dict(part.split("=", 1) for part in setting.split(","))
+		for (key, value) in fields.items():
+			if key in world_keys:
+				final[(key, None)] = value
+		for kind in ("option", "victory"):
+			if kind in fields:
+				final[(kind, fields[kind])] = fields.get("on", "1") == "1"
+	missed = []
+	for ((key, name), value) in sorted(final.items()):
+		if key in world_keys and host_settings.get(world_keys[key]) != value:
+			missed.append("%s=%s (game: %s)" % (key, value, host_settings.get(world_keys[key])))
+		if key == "option" and (name in host_settings.get("options", [])) != value:
+			missed.append("option %s %s" % (name, "on" if value else "off"))
+		if key == "victory" and (name not in host_settings.get("victoriesDisabled", [])) != value:
+			missed.append("victory %s %s" % (name, "on" if value else "off"))
+	if missed:
+		raise SystemExit("the launched games did not take these settings: %s" % "; ".join(missed))
+	state["settings"] = dict((key, host_settings.get(key)) for key in keys)
 	print(json.dumps(state, indent=1))
 	return 0
 

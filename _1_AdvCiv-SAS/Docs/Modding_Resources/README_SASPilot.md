@@ -175,7 +175,7 @@ python SASPilotClient.py look follow=1
 
 Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it before: no game update runs there, and agents skipped the menu, starting games from a per-run INI or a save.
 
-- `SASPilotClient.py start --menu` launches Civ4 to the main menu and returns its `ping`, which says `"inMainMenu": true`. There SASPilot serves `ping`, `help`, `role`, `fog`, `pyerrors`, `py`, `setup`, `halloffame` and the catalog's `types`, `pedia` and `info`, which need only the XML; any other command is refused with that list. `--role` and `--fog` apply there as in a game.
+- `SASPilotClient.py start --menu` launches Civ4 to the main menu and returns its `ping`, which says `"inMainMenu": true`. There SASPilot serves `ping`, `help`, `role`, `fog`, `pyerrors`, `py`, `setup`, `halloffame`, `options`, `option`, `resolution` and the catalog's `types`, `pedia` and `info`, which need only the XML; any other command is refused with that list. `--role` and `--fog` apply there as in a game.
 - How: a timer the DLL sets on the menu's thread (`armSASPilotMenuTimer` in [CvGameCoreUtils.cpp](/CvGameCoreDLL/CvGameCoreUtils.cpp)), armed when the EXE asks for the menu scene, calls `SASPilot.onMenuTick` through `CvScreensInterface.onSASPilotMenuTick` while no game is set up or loading.
   - The EXE finds only `EntryPoints` modules by name, so the first call, to `SASPilot` itself, failed with "Can't find module SASPilot".
   - BUG finds the mod folder only once a game is final-initialised, so the loader takes it from the DLL's `ModName`, as the live define bridge does.
@@ -242,6 +242,13 @@ Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it 
   - One of the two Launch tests answered with text that was not JSON, while the game had started and its marker was logged; the repeat answered JSON, and what the first printed was not kept.
 - `halloffame` gives the Hall of Fame's finished games, read through the screen's own collector (`collectReplayRow` in [CvHallOfFameScreen.py](/Assets/Python/Screens/CvHallOfFameScreen.py)), which the table now draws from too: leader, civilization, scores, final date, won and the win type, handicap, size, era and speed, as XML types. Five games read at the menu matched the table, which showed them unchanged.
 - The Sevopedia opened from the menu shows the same entries `pedia`, `info` and `types` read there, so it needs no command of its own.
+- Since 2026-12-02 `options` and `option` work at the menu too, for the settings of the Options screen that Advanced opens there:
+  - `options` lists the player, graphic and profile settings; a player option's `value`, the game's flag, is null there, as no game is set up, and `configured` is the profile's.
+  - `option name=player:...` is sent as the Game tab's checkbox sends it, which at the menu writes the profile at once: Advisor Pop-Ups sent off read off right after, and was sent back on. Before, it was refused for want of an active player.
+    - Only with no player at all: a LAN Staging Room is served as the menu too but has an active player, where the message was not checked, so it is treated as in a game there (Codex's review).
+  - `resolution` reads and switches the screen mode as the Graphics tab does: 2560 x 1440 and back to 1920 x 1080 at the menu, each kept through the EXE's "keep this resolution?" dialog, with the Options screen still up after.
+  - BUG's options are not there: BUG reads them only once a game is set up (`BugInit.init` waits for `CyGame().isFinalInitialized()`), so at the menu the Options screen's Controls tab has no BUG Menu button at all, which is why the earlier walk's click there opened nothing, and `option name=bug:...` says so. In a game, `options`, `option` and `uioptions` cover them.
+    - That holds at a fresh start: BUG initializes once, so after a game its options stay loaded at the menu, which was not tested (Codex's review). A web search found nothing on BUG's options at the main menu either way.
 
 #### The screen shown
 
@@ -260,12 +267,23 @@ Since 2026-12-02 `menugo`, `menugo to=`, `menutree` and the new `menuscreen` rea
     - Since 2026-12-02 `option` beside it gives the map option that screen asks, with its choices and the one chosen, from `setup`: screen N asks the map script's option N, as hidden options are the last ones (Highlands hides its last two of five).
     - Tested on BTG_Cross: the first three screens named World Wrap, Mirrored Hubs and Spoke Width with their choices; `setup mapoption=1 value=2` on the Mirrored Hubs screen showed at once in `menuscreen`, held through the screen's OK, and the started game had it.
   - `menutree` reports `"currentIs": "read"`; `at=` still sets the record, which picks among screens sharing a vtable.
-- Shared vtables: Options and About This Build open over Advanced, and on Steam, Hot Seat and Play by Email share one; the screen `menugo` last recorded picks among them, and the reply says `"screenIs": "readShared"`, as the read alone cannot tell them apart. The Sevopedia and the Hall of Fame are Python screens drawn over the main menu, which keep its vtable.
+- Shared vtables: Options and About This Build open over Advanced, Hot Seat and Play by Email share one, and so do their offline Staging Rooms; the screen `menugo` last recorded picks among them, and the reply says `"screenIs": "readShared"`, as the read alone cannot tell them apart. The Sevopedia and the Hall of Fame are Python screens drawn over the main menu, which keep its vtable.
   - Before Codex's review the requested screen picked among them too, so `options.exit` could pass its check while Advanced showed.
 - A click that should lead to another class of screen and leaves the read unchanged after 5 s stops with "did not take", and a screen readable before a click and not after it stops the step too: before Codex's review, both were taken as arrival, so `to=` could repeat an ignored click up to 64 times.
 - Not in the table: Credits, the BUG menu, the Replay screen and the scenario steps; `menugo` infers those from the map's links, as before.
   - Update (2026-12-02): Credits and the scenario Civilization step were added for GOG. The Hall of Fame, the Replay screen and the Sevopedia are Python screens over the main menu, which `ping` now names at the menu (`pythonScreens`), so the read tells them apart from the main menu and from one another; before, the walk left the Replay screen open over the Hall of Fame while the read said main menu, and the next click went nowhere.
   - Still inferred: the BUG menu, a tab-control popup the game does not report, and the scenario Details and Snapshot steps, which depend on the scenario: on Battle, the list's first, the Civilization step's OK started the game.
+  - Update (2026-12-02, later): the scenario steps are read too, on GOG. Single Player's Play a Scenario and Custom Scenario open the same list, but each route's screens are classes of their own, and they lead to different steps:
+    - Play a Scenario: Civilization, Your Details and Game Snapshot, the UI map's `scenario_*` screens, for Battle too.
+    - Custom Scenario: Civilization, then a Custom Game of the scenario with LAUNCH!, the `custom_scenario_*` screens; on Battle the Civilization step's OK starts the game, which is what the earlier walk had seen, as `menugo` took Custom Scenario, the first in sorted order.
+    - A file that fixes its civilizations and one that fixes none, such as Battle, read as different classes at each step, so each step has two values in the table.
+    - Play a Scenario's list is the same class as BTS Content's, so it reads as shared.
+    - Before, the map had one chain for both routes, so `menugo to=scenario_details` could take Custom Scenario and wait for a step that never came.
+    - The Go Back correction above, to Single Player, holds for Custom Scenario's Civilization step; Play a Scenario's returns to its list.
+    - Custom Scenario's Civilization OK is marked `"starts": "maybe"` in the map: routes leave it out, as on Battle it starts the game, and `menugo custom_scenario_civilization.ok` waits for the first turn when it does (Codex's review).
+    - Inferred for Steam, not walked: its BTS Content value also names `scenario_list`, and its old `scenario_list` value is Custom Scenario's list, by the same offset as on GOG.
+  - Steam's scenario steps were not walked, as the mod now lives on the GOG copy; there they are still inferred.
+  - The BUG menu needs no read at the menu: Options shows its button only in a game, as BUG loads its options once a game is set up, so the map no longer links that button to it; see [At the main menu](#at-the-main-menu). Every screen the map reaches from the main menu is now read on GOG; on Steam, Credits, the scenario steps and the Staging Rooms are not, which `SASPilotMenuAudit.py` lists as `unreadScreens`.
   - The same walk corrected two UI map links: the Replay screen's Exit leads back to the Hall of Fame, and the scenario Civilization step's Go Back to Single Player, not the scenario list.
 - Tested on Steam: `to=simple_game_6_handicap_speed` on BTG_Cross took 16 read-checked steps, its 12 option screens included; back to the map step took 16, and Fractal's way forward took 4, skipping the option step. On GOG, Highlands took 7, and `to=custom_game` from Game Snapshot 9.
 - An EXE the table does not know, or a screen missing from it, falls back to the inference as before.
@@ -280,6 +298,22 @@ Choices need no click at all: `setup` writes them into the DLL's setup data, whi
 
 Found with the help of Claude code Opus 5.5.
 
+#### What the menu covers
+
+Asked on 2026-12-02 whether the main menu was fully covered, the answer rested on what had come up by chance, so [`SASPilotMenuAudit.py`](/LLM_Helpers/README.md#saspilot) now lists it: each control of every menu screen in the UI map as a `menugo` route, a `menugo` click, a command, out of scope or a gap, each with how or why, and it fails on a control its table does not classify, so a newly mapped one cannot go unnoticed.
+
+- `--pid` walks a client at the main menu to every screen with `menugo to=` and checks that the EXE's screen read names it: of the 35 menu screens the map has, all 34 the routes reach on GOG were reached and read. Custom Scenario's Custom Game is reached only through an OK that starts a Battle scenario's game, so routes leave it out, and on another EXE so are the screens mapped for GOG only; the audit lists both as `notWalked`.
+- The first run found the GOG Multiplayer menu mapped wrong: GOG shows five entries, LAN, GameSpy, Direct IP Connection, Hot Seat and Play by E-Mail, while the Steam walk of 2026-11-11 that made the map had four, without Direct IP.
+  - So on GOG the map's Hot Seat point opened Direct IP and its Play by E-Mail point Hot Seat, and the screen table had recorded those screens under each other's names.
+  - The map now follows GOG and has Direct IP, its network Staging Room and the offline Staging Room of Hot Seat and Play by E-Mail.
+  - On Steam those three entries are refused, as the map gives them `"builds": ["gog"]`: Steam's Hot Seat sits at GOG's Direct IP point, and as Hot Seat and Play by E-Mail share a screen class there, a click one entry off would have passed the screen read (Codex's review).
+- A scenario can be picked by name, which the menu's lists could not: `start --save WorldBuilder/NAME.CivBeyondSwordWBSave` launches Civ4 with `/FXSLOAD`, as the save transplanter on the `sassavetransplanter` branch does, and stops at the scenario's first setup step, which the screen read names.
+  - Before, `start` refused it, as a WorldBuilder file is text without a save's header.
+  - `start` waits for a scenario setup step the screen read names alone, so a launch left at the plain main menu fails rather than passing, and a client already open, at the menu or in a game, is closed and relaunched, as a scenario loads only through `/FXSLOAD` (Codex's review).
+  - Tested on GOG with `SAS_UITEST_T403_SAS24_PANGAEA`: `setup` read its slots at the Civilization step, and its writes on the later steps, the human's four names on Your Details, `handicap=HANDICAP_PRINCE` and `speed=GAMESPEED_QUICK` on Game Snapshot, held in the game Game Snapshot's OK started.
+  - The user's local `Pantastic Earth AdvCiv-SAS` scenario, saved in August, raised "Can't find type enum for type tag LEADER_MOCTEZUMA" in `CvWBInterface.getPlayerData`, as the key went back to `LEADER_MONTEZUMA` on 2026-11-04; the repository ships no copy of it.
+- What is left, as the audit lists it (`--kind gap`): the Direct IP page (joining by address, its text fields, hosting a scenario or a save), hosting a scenario or a save from the LAN lobby, Hot Seat and Play by E-Mail, the lobbies' name fields (`setup leadername=` names the slot in the Staging Room), the scenario Civilization step's rows by name, Options' Restore Defaults and the Replay screen's speed slider.
+
 #### A LAN game
 
 Since 2026-12-02 two clients on this computer can host and join a LAN game and start it through SASPilot, with no click by hand; tested on GOG with two clients started by `start --menu --multiple`.
@@ -292,6 +326,13 @@ Since 2026-12-02 two clients on this computer can host and join a LAN game and s
   - A posted click had ticked the guest's Ready box but not the host's, which took a real click that moves the pointer; `ready=1` needs neither.
 - The game's own settings, such as the map size, speed, options and victories, are the host's, and `setup` refuses them in the Staging Room. The EXE sends them only from the host's own controls, and its game info, the one sender the DLL can call, carries only the game's name and password.
   - Found by launching with the host's Small and Quick written through `setup`: the guest's game was Small too, as the host sends the map, but at Normal speed, so the two games differed.
+  - Update (2026-12-02, later): the host's setup goes to each client when it joins, so `setup` takes the host's world, options, victories and map options while no other slot is taken, and refuses them once one is.
+    - Only on the host, with its own slot taken, as `CyGame.isSASPilotNetworkHost` (the EXE's `isFMPMgrHost`) says: "no other slot taken" alone could pass on a guest during its join, before the host's slot showed there (Codex's review).
+    - Tested: Small, Quick and No Barbarians written before the guest joined showed in the guest's `setup` at once, and both launched games had them.
+    - Written after the join they stayed on the host: its Epic did not reach the guest, not even with its own slot sent again as player info.
+    - The host's Staging Room keeps showing its old values, as it redraws from its own controls, not from the setup; the launched game uses the setup.
+    - `SASPilotLanGame.py --setting worldsize=WORLDSIZE_SMALL --setting option=GAMEOPTION_NO_BARBARIANS,on=1` writes them on the host before the guest joins, and checks that both games got the same settings.
+    - The EXE's own sender for later changes was looked for: its calls to the DLL's `CvInitCore::setGameSpeed` and `setWorldSize` come from one function only, which also reads INI keys, not from the Staging Room's dropdowns; how the dropdowns reach the setup was not traced further (see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#reading-the-exe-with-ghidra)).
 - `staging_room.launch` on the host starts the game once every player is Ready, and `menugo` waits for the first turn.
   - While a client runs with development logging on, the host first gets a Warning that the player has logging enabled; `staging_room.logging_warning_ok` dismisses it, then Launch again.
     - `menugo` cannot tell that dialog from a game still starting, so it waits out its whole timeout, 600 s by default; give the first Launch a short one, such as `--timeout 40`, as the test did (Codex's review).

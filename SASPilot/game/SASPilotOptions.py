@@ -178,9 +178,15 @@ def _findType(szName, iCount, getInfo):
 	raise ValueError("no option %s; 'options' lists them" % szName)
 
 
+def _profileOnly():
+	# <!-- custom: At the main menu with no player: there a player option's message writes the profile at once. The menu alone was not enough, as a LAN Staging Room is served as the menu and has an active player, where the message was not checked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	return CyInterface().isInMainMenu() and gc.getGame().getActivePlayer() < 0
+
+
 def _setPlayer(szType, value):
 	iOption = _findType(szType, PlayerOptionTypes.NUM_PLAYEROPTION_TYPES, gc.getPlayerOptionsInfoByIndex)
-	if gc.getGame().getActivePlayer() < 0:
+	# <!-- custom: At the main menu there is no player, and the same message writes the profile at once instead: Advisor Pop-Ups sent off there read off from CyUserProfile right after, and was sent back on (2026-12-02). So it is sent there too, as the Options screen's Game tab does, where it was refused before. (Claude code Opus 5.5) -->
+	if gc.getGame().getActivePlayer() < 0 and not _profileOnly():
 		raise ValueError("no active player yet to send player:%s to" % szType)
 	# <!-- custom: As the Game tab's checkbox does (handleGameOptionsClicked): a game message, which sets the player's flag when the game next processes its messages, so the reply reads the flag then ('options' shows it). (Claude code Opus 5.5) -->
 	CyMessageControl().sendPlayerOption(iOption, _boolean(value))
@@ -214,6 +220,10 @@ def _setProfile(szName, value):
 
 def _setBug(szId, value):
 	option = BugOptions.findOption(szId)
+	# <!-- custom: BUG reads its options only once a game is set up (BugInit.init returns early until CyGame().isFinalInitialized()), so at the main menu it has none, and the Options screen shows no BUG Menu button there (2026-12-02).
+	# That holds at a fresh start only: BugInit.init runs once, so after a game BUG's options stay loaded at the menu and read and write as in a game, which was not tested (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if option is None and CyInterface().isInMainMenu():
+		raise ValueError("BUG loads its options only once a game is set up, so bug:%s is set in a game; at the main menu BUG has none" % szId)
 	if option is None:
 		raise ValueError("no option bug:%s; 'options source=bug' lists them" % szId)
 	if not (option.isEnabled() and option.getAndOptionValue()):
@@ -270,7 +280,11 @@ def cmd_option(args):
 		result["before"] = before and before[0] or None
 		result["after"] = after and after[0] or None
 		# <!-- custom: sas-ci-string-compare-exemption: The source names are this module's own stable keys. (Claude code Opus 5.5) -->
-		if szSource == "player":
+		if szSource == "player" and _profileOnly():
+			# <!-- custom: At the main menu the message writes the profile at once, which 'configured' reads; there is no game flag to wait for. (Claude code Opus 5.5) -->
+			result["pending"] = bool(result["after"]["configured"] != _boolean(args["value"]))
+			result["note"] = "at the main menu, written to the profile, which the next game starts from; save=1 writes the profile file now"
+		elif szSource == "player":
 			# <!-- custom: Nonblocking, as Codex advised: pending says the flag the game uses does not show the value yet; 'options' shows it once the game processed the message. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			result["pending"] = bool(result["after"]["value"] != _boolean(args["value"]))
 			result["note"] = "sent as a game message; the next 'options source=player' shows the flag once the game has processed it"

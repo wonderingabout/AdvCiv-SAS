@@ -2637,9 +2637,11 @@ python LLM_Helpers/game_runs/map_sevopedia.py --pid 21184 --overlays overlays
 - Walks a running client's main menu with SASPilot's `menugo` to each screen named and back, printing the vtable of the screen object the EXE shows there, to fill [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json) for a new EXE build or a new screen; SASPilot reads that table to know which menu screen shows ([The screen shown](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown)).
   - `--build gog` reads the screen global the table has for that build; `--screen-global 0x...` takes one for a build it does not have yet, found as the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#main-menu-screens-in-memory) describes.
   - The first table, for the GOG and Steam EXEs on 2026-12-02, was walked with a scratchpad version of it.
+  - `--clicks X,Y ...` with `--from SCREEN` posts window clicks in order instead and prints the vtable after each, for screens `menugo` cannot reach alone, such as a scenario's steps after a list entry is picked. Added the same day, when those steps turned out to depend on the route and on the file picked; the walk starts only on the screen `--from` names, as a click counted from the wrong screen once pressed Unload Mod.
 
 ```bash
 python LLM_Helpers/game_runs/walk_menu_screens.py --pid 27120 --build gog single_player custom_game simple_game_6_handicap_speed
+python LLM_Helpers/game_runs/walk_menu_screens.py --pid 27120 --build gog --from single_player --clicks 965,710 290,436 1855,1095 1855,1095
 ```
 
 ## `housekeeping/`
@@ -3143,7 +3145,10 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
   - Begun as a shell loop typed by hand twice; on the same save, 69 of 108 units failed with the old DLL and none with the fixed one.
 - [`SASPilotLanGame.py`](/LLM_Helpers/saspilot/SASPilotLanGame.py) starts a LAN game between two Civ4 clients on this computer with no click by hand: two clients at the main menu (`--layout gathered` or `split`), the older one hosting, the other joining through the LAN lobby, each slot set with Ready (`--host-civ`, `--guest-leader` and so on), Launch, then both process IDs and active players as JSON.
   - It checks that each client sees both slots as set, as the guest joins the lobby's first game, which could be another on the LAN, and prints the launch steps' output when the game did not start (Codex's review).
+  - `--setting KEY=VALUE`, repeated, writes the host's game settings before the guest joins, such as `worldsize=WORLDSIZE_SMALL` or `option=GAMEOPTION_NO_BARBARIANS,on=1`, as the host's setup reaches each client when it joins and a later write would stay on the host; it then checks that both launched games have the same settings.
   - Written on 2026-12-02 after the same twenty commands were typed by hand three times, for the slot sync, the autosave clash ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)) and the network orders; the steps and their pitfalls are in the SASPilot Guide's [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game), and what each client may order in [Orders in a network game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#orders-in-a-network-game).
+- [`SASPilotMenuAudit.py`](/LLM_Helpers/saspilot/SASPilotMenuAudit.py) lists how SASPilot covers each control of every main-menu screen in the UI map: a `menugo` route or click, a command, out of scope or a gap, each with how or why; it fails on a control or table row that does not match, so a newly mapped control cannot go unnoticed. `--kind gap` lists the gaps, and `--pid` walks a client at the main menu to every screen with `menugo to=` and checks the EXE's screen read names it.
+  - Written on 2026-12-02 when the user asked whether the main menu was fully covered, which had been known only by chance; its first run found the GOG Multiplayer menu's Direct IP entry missing from the map, made on Steam. See [What the menu covers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#what-the-menu-covers).
 
 ```bash
 python LLM_Helpers/saspilot/SASPilotReplay.py LLM_Helpers/saspilot/sequences/fogplay_t115_core.json

@@ -47,12 +47,42 @@ def pilot(pid, *args):
 		return None, lines[-1][-300:]
 
 
+def walk_clicks(pid, screen_global, build, start, clicks):
+	# <!-- custom: Posts the given window clicks in order and prints the vtable after each, for screens menugo cannot reach alone, such as a scenario's steps, which need a list entry picked first.
+	# Added on 2026-12-02, when the scenario steps were walked with a scratchpad copy of this: the vtable depended on the route and on the file picked, which a walk by screen name could not show.
+	# The walk starts only on the screen named by --from, read from the table, as a click counted from the wrong screen once pressed Unload Mod on the main menu and restarted Civ4 without the mod. (Claude code Opus 5.5) -->
+	table = json.loads(MENU_SCREENS.read_text(encoding="utf-8"))["builds"][build]["vtables"]
+	vtable = "0x%08X" % read_vtable(pid, screen_global)
+	if start not in table.get(vtable, []):
+		raise SystemExit("the menu shows %s (%s), not %s; walk there first" % (vtable, ", ".join(table.get(vtable, ["unknown"])), start))
+	# <!-- custom: A start whose value several screens share, such as scenario_list with BTS Content, is refused, as the read cannot tell which one shows (Codex's review); start one screen earlier, such as single_player. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if len(table[vtable]) > 1:
+		raise SystemExit("%s shares its value with %s, so the read cannot confirm the start; start one screen earlier" % (start, ", ".join([screen for screen in table[vtable] if screen != start])))
+	print("%-12s %s  %s" % ("start", vtable, ", ".join(table[vtable])))
+	main_menu = [value for (value, screens) in table.items() if "main_menu" in screens]
+	for (index, point) in enumerate(clicks):
+		# <!-- custom: The walk stops on the main menu before its last click, as the clicks counted for a deeper screen would land on its Unload Mod or Exit Game, as one did during the 2026-12-02 walk (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if index > 0 and vtable in main_menu:
+			raise SystemExit("the walk reached the main menu before click %s; stopped, as the next clicks were counted for another screen" % point)
+		(x, y) = [int(value) for value in point.split(",")]
+		desktop_windows.post_click(pid, x, y)
+		time.sleep(2.5)
+		try:
+			vtable = "0x%08X" % read_vtable(pid, screen_global)
+		except SystemExit:
+			print("%-12s no screen object: the game may have started" % point)
+			return
+		print("%-12s %s  %s" % (point, vtable, ", ".join(table.get(vtable, ["not in the table"]))))
+
+
 def main():
-	parser = argparse.ArgumentParser(description="Print the vtable of each main-menu screen named, walking there and back with SASPilot's menugo.")
+	parser = argparse.ArgumentParser(description="Print the vtable of each main-menu screen named, walking there and back with SASPilot's menugo; or, with --clicks, after each window click given.")
 	parser.add_argument("--pid", type=int, required=True, help="a Civ4 client at the main menu with SASPilot on (SASPilotClient.py start --menu)")
 	parser.add_argument("--build", help="a build of civ4_menu_screens.json whose screen global to read, such as gog or steam")
 	parser.add_argument("--screen-global", help="the screen global's address in hex, for a build the table does not have yet")
-	parser.add_argument("screens", nargs="+", help="UI map screen names, such as single_player simple_game_6_handicap_speed")
+	parser.add_argument("--clicks", nargs="+", metavar="X,Y", help="window points to click in order, as civ4_ui_map.json gives them, printing the vtable after each; needs --build and --from. Example: --from single_player --clicks 965,800 290,436 1855,1095 (Custom Scenario, the list's 13th entry, OK)")
+	parser.add_argument("--from", dest="start", help="with --clicks, the screen the walk must start on, checked against the table")
+	parser.add_argument("screens", nargs="*", help="UI map screen names, such as single_player simple_game_6_handicap_speed")
 	args = parser.parse_args()
 	if args.screen_global:
 		screen_global = int(args.screen_global, 16)
@@ -60,6 +90,13 @@ def main():
 		screen_global = int(json.loads(MENU_SCREENS.read_text(encoding="utf-8"))["builds"][args.build]["screenGlobal"], 16)
 	else:
 		parser.error("give --build or --screen-global")
+	if args.clicks:
+		if not args.build or not args.start or args.screens:
+			parser.error("--clicks takes --build and --from, and no screen names")
+		walk_clicks(args.pid, screen_global, args.build, args.start, args.clicks)
+		return
+	if not args.screens:
+		parser.error("give screen names, or --clicks")
 	# <!-- custom: A table that already names the main menu's vtable would let menugo read the screen and replan by itself; a new build's has none, so the record is set to main_menu first and menugo falls back to the map's links. (Claude code Opus 5.5) -->
 	pilot(args.pid, "menutree", "at=main_menu")
 	found = {"main_menu": read_vtable(args.pid, screen_global)}
