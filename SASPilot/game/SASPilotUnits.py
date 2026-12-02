@@ -354,6 +354,13 @@ def cmd_mission(args):
 	saspilot._pilotGame("isSASPilotChoosingFreeTech")
 	iUnit = unit.getID()
 	iOwner = unit.getOwner()
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: MOVE_DECLARE_WAR is taken out, as the window's own orders never carry it: war is declared through diplomacy, which network games do not take from SASPilot yet (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(iOwner, "unit %d" % iUnit)
+		iFlags = int(args.get("flags", 0)) & ~int(MovementFlags.MOVE_DECLARE_WAR)
+		CyMessageControl().sendPushMission(iUnit, eMission, iData1, iData2, iFlags, bool(args.get("append", False)))
+		return saspilot._sent("pushMission", {"unit": iUnit, "mission": gc.getMissionInfo(eMission).getType(), "data1": iData1, "data2": iData2, "append": bool(args.get("append", False))})
 	group.pushMission(eMission, iData1, iData2, int(args.get("flags", 0)), bool(args.get("append", False)), True, MissionAITypes.NO_MISSIONAI, None, None)
 	# <!-- custom: Looked up again by ID: a Work Boat building fishing boats is used up at once, and reading the old object then raised an unidentifiable C++ exception instead of reporting it gone (turn 118, 2026-11-13). (Claude code Opus 5.5) -->
 	unit = gc.getPlayer(iOwner).getUnit(iUnit)
@@ -433,6 +440,16 @@ def cmd_group(args):
 		iHead = -1
 		if args.get("with") is not None:
 			iHead = saspilot._unit({"unit": args["with"], "player": args.get("player")}).getID()
+		# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: The receiving clients take a head unit they cannot find as a split, so the join is checked here first, as joinSASPilotGroup checks it in the DLL: the same player, plot and domain (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if saspilot._network():
+			saspilot._requireActivePlayer(unit.getOwner(), "unit %d" % unit.getID())
+			if iHead >= 0:
+				head = gc.getPlayer(unit.getOwner()).getUnit(iHead)
+				if head is None or head.isNone() or head.getX() != unit.getX() or head.getY() != unit.getY() or head.getDomainType() != unit.getDomainType():
+					raise ValueError("unit %d cannot join unit %s's group: both must be the player's, on one plot and of one domain" % (unit.getID(), args.get("with")))
+			CyMessageControl().sendJoinGroup(unit.getID(), iHead)
+			return saspilot._sent("joinGroup", {"unit": unit.getID(), "head": iHead})
 		text = saspilot._pilotGame("joinSASPilotGroup").joinSASPilotGroup(unit.getOwner(), unit.getID(), iHead)
 		# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 		if text == "null":
@@ -797,7 +814,12 @@ def cmd_settle(args):
 		for szMission in ("MISSION_FORTIFY", "MISSION_SLEEP", "MISSION_SKIP"):
 			eMission = getattr(MissionTypes, szMission)
 			if group.canStartMission(eMission, -1, -1, unit.plot(), False):
-				group.pushMission(eMission, -1, -1, 0, False, True, MissionAITypes.NO_MISSIONAI, None, None)
+				# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if saspilot._network():
+					saspilot._requireActivePlayer(unit.getOwner(), "unit %d" % unit.getID())
+					CyMessageControl().sendPushMission(unit.getID(), eMission, -1, -1, 0, False)
+				else:
+					group.pushMission(eMission, -1, -1, 0, False, True, MissionAITypes.NO_MISSIONAI, None, None)
 				szGiven = szMission
 				break
 		result.append({"unit": unit.getID(), "type": gc.getUnitInfo(unit.getUnitType()).getType(), "groupSize": group.getNumUnits(), "mission": szGiven})
@@ -828,6 +850,11 @@ def cmd_command(args):
 	iUnit = unit.getID()
 	iOwner = unit.getOwner()
 	(iX, iY) = (unit.getX(), unit.getY())
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(iOwner, "unit %d" % iUnit)
+		CyMessageControl().sendDoCommand(iUnit, eCommand, iData1, iData2, False)
+		return saspilot._sent("doCommand", {"unit": iUnit, "command": args["command"], "data1": iData1, "data2": iData2})
 	unit.doCommand(eCommand, iData1, iData2)
 	unit = gc.getPlayer(iOwner).getUnit(iUnit)
 	if unit is None or unit.isNone() or unit.isDead():

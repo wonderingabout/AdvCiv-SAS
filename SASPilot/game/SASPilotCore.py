@@ -48,6 +48,84 @@ _MENU_PYTHON_SCREENS = ("REPLAY_SCREEN", "HALL_OF_FAME", "PEDIA_MAIN")
 # A failed reload keeps the previous module, whose digest stays. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 SOURCE_DIGEST = getattr(sys.modules.get("SASPilot"), "_commandsDigest", None)
 
+# <!-- custom: Which commands are reads and which orders, here since 2026-12-02 rather than in SASPilotClient.py: the in-game side needs them to refuse orders a network game cannot carry (see _checkNetwork), and the client, its command log and test_saspilot_command_kinds.py read these three tables from this file, parsing only these lines, so there is one home for them (Codex's design review).
+# Keep them literal: the client parses them, it does not run this file.
+# Moving them found 'buildsteps', which queues missions, listed as a read, so the log had called its orders reads (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: Commands that never change the game; a command with one of ORDER_ARGS is an order even so, e.g. 'espionage weight=' or 'fog on='. Everything else, 'py' included, is logged as an order, since it may change the game. (Claude code Opus 5.5) -->
+# <!-- custom: The ui* commands that only read or redraw what is shown; uiopen, uipress and uiselect act as clicks do, and uiplot gives a mission with x and y. Before 2026-11-20 none was listed, so the log and SASPilotConsole called uistate or uihover orders. (Claude code Opus 5.5) -->
+# <!-- custom: Sorted, one line per first letter: one line of 120 names was hard to scan for a name, the user asked (2026-11-28), and AGENTS.md lets a long uniform listing span lines. (Claude code Opus 5.5) -->
+READ_COMMANDS = frozenset((
+	# <!-- custom: python_multiline_calls.py collapses a flat list once it runs in the game, as since this table moved here from SASPilotClient.py on 2026-12-02; this note keeps the one line per first letter the user asked for (2026-11-28). (Claude code Opus 5.5) -->
+	"advise",
+	"battles", "bfc", "bonustrade", "borders", "buildable", "builds",
+	"cities", "citizens", "city", "civics", "composition", "corporations", "culture",
+	"deals", "demographics", "diplo", "directions", "domestic",
+	"environment", "espionage",
+	"finance", "fog", "foreigndetails", "freetech",
+	"geography", "graph", "greatpeople", "grid", "group",
+	"halloffame", "help", "heuristics", "hover", "hurry",
+	"info",
+	"limits", "look",
+	"map", "messages", "military",
+	"network",
+	"odds", "options",
+	"path", "pedia", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
+	"relations", "religion", "reminders", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
+	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
+	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
+	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "unit", "units",
+	"victory",
+	"wartargets", "workers", "world",
+))
+# <!-- custom: The commands that change the game or what is shown, always orders; with READ_COMMANDS they name every command, which test_saspilot_command_kinds.py checks.
+# Why: READ_COMMANDS was kept by hand, and 26 commands added since, such as 'rivaltechs', 'victory', 'statistics' and 'buildable', were missing from it, so the log and SASPilotConsole called them orders (the user's screenshot of the console, 2026-11-28); a new command now fails CI until it is put in one of the two.
+# Codex's review moved bare 'resolution', which reads the size, to the reads, size= staying an order, and made 'reminders mute=' and 'unmute=' orders. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+ORDER_COMMANDS = frozenset((
+	# <!-- custom: One line per first letter, as READ_COMMANDS above. (Claude code Opus 5.5) -->
+	"answer", "autoplay",
+	"batch", "buildsteps",
+	"canceldeal", "closepopups", "closescreens", "command", "contact", "control",
+	"dequeue",
+	"emphasize", "endturn",
+	"launch",
+	"mark", "meet", "menu", "mission", "move",
+	"option",
+	"produce", "profile", "propose", "py",
+	"reply",
+	"save", "screen", "settle", "specialist", "step",
+	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
+	"work",
+))
+# <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+# <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
+# <!-- custom: slots=, fill= and teams= write the setup too, so they make it an order (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
+ORDER_ARGS = {
+	"citizens": ("automated",),
+	"civics": ("set",),
+	"espionage": ("weight",),
+	"fog": ("on",),
+	"freetech": ("tech",),
+	"group": ("with", "leave"),
+	"hurry": ("hurry",),
+	"popups": ("held",),
+	"pyerrors": ("clear",),
+	"religion": ("convert",),
+	"reminders": ("mute", "unmute"),
+	"research": ("tech",),
+	"resolution": ("size",),
+	"role": ("set",),
+	"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapoption", "player", "slots", "fill", "teams"),
+	"sliders": ("percent",),
+	"uifont": ("tiny", "body", "label", "title", "reset"),
+	"uiopen": ("name",),
+	"uioptions": ("open", "close"),
+	"uiplot": ("x", "y", "cancel"),
+	"uiprobe": ("on", "clear"),
+	"uirecord": ("on",),
+	"uiscroll": ("dir",),
+}
+
 _state = None
 
 # <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
@@ -649,6 +727,7 @@ def _serve(text):
 		_loadCommandSiblings()
 		handler = _checkedHandler(name, args)
 		_checkRole(name, args)
+		_checkNetwork(name, args)
 		# <!-- custom: The request's fog counts for the news only once the role allows the request: taken before _checkRole, a play session's refused fog=0 gave a full-view rank in the refusal's news (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		requestArgs = args
 		# <!-- custom: On unless 'look follow=0' turns it off: the user watching the Orleans attack (turn 129 of the turn-0 game, 2026-11-14) asked for the camera to follow without anyone having to switch it on each session. (Claude code Opus 5.5) -->
@@ -1250,6 +1329,63 @@ def _commandRole(name, args):
 
 # <!-- custom: Reads whose other-team results are already limited to what the active team sees, so the play role lets player= name another team for them. (Claude code Opus 5.5) -->
 _FOG_FILTERED_PLAYER_READS = ("units",)
+
+
+# <!-- custom: Network games: SASPilot's orders call the game directly, which in a LAN game changes it on one client only, so the games desync; the window's own orders go as net messages (CvMessageControl), which every client applies.
+# So in a network game an order runs only if it sends its net message (_NETWORK_SENT_ORDERS), or changes only what this client shows (_NETWORK_LOCAL_ORDERS); any other is refused, py included, as any Python can change the game (Codex's design review, 2026-12-02).
+# A sent order is applied once the message comes back, after the reply is written, so its reply says what was sent rather than the result; read again to see it.
+# Inside batch and profile only local orders pass: two dependent orders in one request, such as two slider changes, would each compute from the state before either applied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_NETWORK_SENT_ORDERS = ("citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "religion", "research", "settle", "sliders", "specialist", "work")
+# <!-- custom: 'setup' is here as it has its own network path in the Staging Room (CyGame.sendSASPilotSetupSlot); 'batch' and 'profile' as each of their commands is checked.
+# 'screen' was here too, until Codex's review found that it calls any callable of CvScreensInterface, which under the all role reaches WorldBuilderRevealAllCB, a change to plot visibility on this client only; network games open screens with 'uiopen'. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_NETWORK_LOCAL_ORDERS = ("batch", "closescreens", "fog", "popups", "profile", "pyerrors", "reminders", "role", "save", "setup", "uifont", "uiopen", "uioptions", "uiprobe", "uirecord", "uiscroll", "uisplash")
+
+
+def _network():
+	return gc.getGame().isNetworkMultiPlayer()
+
+
+_HELP["network"] = "Which orders a network game takes: 'sent' go as the window's net messages, so every client applies them, and reply with what was sent; 'local' change only what this client shows; any other order is refused there. networkGame says whether this is one, and activePlayer the one player this client may order. args: none."
+
+
+def cmd_network(args):
+	# <!-- custom: The lists read from the tables _checkNetwork uses, so the SASPilot Guide names a few as examples and points here rather than copying them, which a new command would leave stale (the user's review, 2026-12-02). (Claude code Opus 5.5) -->
+	return {"networkGame": bool(_network()), "activePlayer": gc.getGame().getActivePlayer(), "sent": list(_NETWORK_SENT_ORDERS), "local": list(_NETWORK_LOCAL_ORDERS)}
+
+
+def _isOrder(name, args):
+	# <!-- custom: The same rule as SASPilotClient.command_kind, on the same tables. (Claude code Opus 5.5) -->
+	if name not in READ_COMMANDS:
+		return True
+	for szKey in ORDER_ARGS.get(name, ()):
+		if args.has_key(szKey):
+			return True
+	return False
+
+
+def _checkNetwork(name, args, bInside=False):
+	if not _network() or not _isOrder(name, args):
+		return
+	if name in _NETWORK_LOCAL_ORDERS:
+		return
+	if name in _NETWORK_SENT_ORDERS and not bInside:
+		return
+	if name in _NETWORK_SENT_ORDERS:
+		raise ValueError("in a network game '%s' goes in a request of its own, not in batch or profile: its net message applies after the reply, so a later command would see the state before it" % name)
+	raise ValueError("'%s' changes the game here only, which in a network game would desync the clients; 'network' lists the orders a network game takes, besides the reads" % name)
+
+
+def _requireActivePlayer(iPlayer, szWhat):
+	# <!-- custom: A net message is sent for this client's active player, and the receiving clients look its unit or city ID up under that player, so an order for another player, a teammate included, would reach another unit or nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iPlayer != gc.getGame().getActivePlayer():
+		raise ValueError("in a network game SASPilot orders only this client's own player, %d; %s is player %d's" % (gc.getGame().getActivePlayer(), szWhat, iPlayer))
+
+
+def _sent(szMessage, fields):
+	# <!-- custom: The reply of an order sent as a net message: what was sent, as the result comes after the reply. (Claude code Opus 5.5) -->
+	sent = {"message": szMessage}
+	sent.update(fields)
+	return {"sent": sent}
 
 
 def _checkRole(name, args):
@@ -2005,6 +2141,7 @@ def cmd_batch(args):
 		try:
 			handler = _checkedHandler(item["cmd"], item.get("args") or {})
 			_checkRole(item["cmd"], item.get("args") or {})
+			_checkNetwork(item["cmd"], item.get("args") or {}, True)
 		except ValueError:
 			raise ValueError("%s, after %d done" % (sys.exc_info()[1], len(results)))
 		results.append(handler(item.get("args") or {}))
@@ -2019,6 +2156,7 @@ def cmd_profile(args):
 	commandArgs = args.get("args") or {}
 	handler = _checkedHandler(args["cmd"], commandArgs)
 	_checkRole(args["cmd"], commandArgs)
+	_checkNetwork(args["cmd"], commandArgs, True)
 	gather = []
 	encode = []
 	for i in range(int(args.get("repeat", 3))):

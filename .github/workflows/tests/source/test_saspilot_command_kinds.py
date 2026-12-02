@@ -13,12 +13,13 @@ import unittest
 ROOT = Path(__file__).resolve().parents[4]
 
 
+# <!-- custom: The tables moved from SASPilotClient.py to SASPilot/game/SASPilotCore.py on 2026-12-02, as the in-game side needs them for network games. (Claude code Opus 5.5) -->
 def client_set(name):
-    tree = ast.parse((ROOT / "SASPilot/SASPilotClient.py").read_text(encoding="utf-8"))
+    tree = ast.parse((ROOT / "SASPilot/game/SASPilotCore.py").read_text(encoding="utf-8"))
     for node in tree.body:
         if isinstance(node, ast.Assign) and [target.id for target in node.targets if isinstance(target, ast.Name)] == [name]:
             return set(ast.literal_eval(node.value.args[0]))
-    raise AssertionError("SASPilotClient.py has no %s" % name)
+    raise AssertionError("SASPilotCore.py has no %s" % name)
 
 
 class CommandKindTests(unittest.TestCase):
@@ -29,7 +30,7 @@ class CommandKindTests(unittest.TestCase):
         reads = client_set("READ_COMMANDS")
         orders = client_set("ORDER_COMMANDS")
         self.assertGreater(len(commands), 100)
-        self.assertEqual([], sorted(commands - reads - orders), "commands in neither READ_COMMANDS nor ORDER_COMMANDS of SASPilotClient.py")
+        self.assertEqual([], sorted(commands - reads - orders), "commands in neither READ_COMMANDS nor ORDER_COMMANDS of SASPilotCore.py")
         self.assertEqual([], sorted(reads & orders), "commands in both sets")
         self.assertEqual([], sorted((reads | orders) - commands), "classified commands that no file in SASPilot/game defines")
 

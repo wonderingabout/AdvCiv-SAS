@@ -318,6 +318,16 @@ def cmd_produce(args):
 	bAppend = bool(args.get("append", False))
 	# <!-- custom: Putting a Galley ahead of a half-built Library at turn 105 of the fog-on playthrough (2026-11-13) meant replacing the queue or appending; first=1 inserts at the front and keeps the rest, as the city screen's ctrl-click does. CyCity.pushOrder with bAppend false inserts at position 0. (Claude code Opus 5.5) -->
 	bFirst = bool(args.get("first", False))
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The three ways kept: replacing clears the queue with TASK_CLEAR_ORDERS and then appends, as sendPushOrder without shift or ctrl replaces only the item being built; ctrl puts the item first and keeps the rest (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		if not bAppend and not bFirst:
+			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CLEAR_ORDERS, -1, -1, False, False, False, False)
+		# <!-- custom: append=1 wins over first=1, as in the direct path below, where pushOrder's bAppend decides: ctrl was first set from first=1 alone, so 'append=1 first=1' put the item at the front in a network game only (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bCtrl = bFirst and not bAppend
+		CyMessageControl().sendPushOrder(city.getID(), eOrder, iItem, False, not bCtrl, bCtrl)
+		return saspilot._sent("pushOrder", {"city": city.getName(), "item": szItem, "append": bAppend, "first": bFirst})
 	if not bAppend and not bFirst:
 		city.clearOrderQueue()
 	city.pushOrder(eOrder, iItem, -1, False, False, bAppend, False)
@@ -334,6 +344,11 @@ def cmd_dequeue(args):
 	iIndex = int(args["index"])
 	if iIndex < 0 or iIndex >= city.getOrderQueueLength():
 		raise ValueError("%s has no queue item %d; its queue: %s" % (city.getName(), iIndex, saspilot._cityBrief(city)["queue"]))
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		CyMessageControl().sendPopOrder(city.getID(), iIndex)
+		return saspilot._sent("popOrder", {"city": city.getName(), "index": iIndex})
 	city.popOrder(iIndex, False, False)
 	return saspilot._cityBrief(city)
 
@@ -363,6 +378,11 @@ def cmd_hurry(args):
 	iHurry = saspilot._typedIndex(args["hurry"], "HURRY_", gc.getNumHurryInfos(), gc.getHurryInfo)
 	if not city.canHurry(iHurry, False):
 		raise ValueError("%s cannot hurry with %s now" % (city.getName(), args["hurry"]))
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_HURRY, iHurry, -1, False, False, False, False)
+		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_HURRY", "hurry": args["hurry"]})
 	city.hurry(iHurry)
 	return saspilot._cityBrief(city)
 
@@ -478,6 +498,11 @@ def cmd_citizens(args):
 	# <!-- custom: The city screen's controls go through CvCity::doTask, as its buttons do, so the governor reacts as it would for a person: a hand-picked plot is kept as an override, and freed citizens are reassigned. (Claude code Fable 5.2) -->
 	city = saspilot._city(args)
 	if args.get("automated") is not None:
+		# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if saspilot._network():
+			saspilot._requireActivePlayer(city.getOwner(), city.getName())
+			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_AUTOMATED_CITIZENS, -1, -1, bool(args["automated"]), False, False, False)
+			return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_AUTOMATED_CITIZENS", "on": bool(args["automated"])})
 		city.doTask(TaskTypes.TASK_SET_AUTOMATED_CITIZENS, -1, -1, bool(args["automated"]))
 	return _citizens(city)
 
@@ -502,6 +527,11 @@ def cmd_work(args):
 	# A second click works it, but in a later request: doTask sends a game message applied after this request returns, so a second click sent here saw the old state and never fired.
 	# The reply says claimOnly so the agent clicks again. (Claude code Opus 5.5) -->
 	bClaim = not city.canWork(plot) and plot.getOwner() == city.getOwner() and iIndex != 0
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, iIndex, -1, False, False, False, False)
+		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_CHANGE_WORKING_PLOT", "x": plot.getX(), "y": plot.getY(), "claimOnly": bClaim})
 	city.doTask(TaskTypes.TASK_CHANGE_WORKING_PLOT, iIndex, -1, False)
 	result = _citizens(city)
 	if bClaim:
@@ -522,6 +552,11 @@ def cmd_specialist(args):
 		raise ValueError("%s cannot take %d more %s" % (city.getName(), iChange, args["type"]))
 	if iChange < 0 and city.getSpecialistCount(iSpecialist) < -iChange:
 		raise ValueError("%s has only %d %s" % (city.getName(), city.getSpecialistCount(iSpecialist), args["type"]))
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CHANGE_SPECIALIST, iSpecialist, iChange, False, False, False, False)
+		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_CHANGE_SPECIALIST", "type": args["type"], "change": iChange})
 	city.doTask(TaskTypes.TASK_CHANGE_SPECIALIST, iSpecialist, iChange, False)
 	return _citizens(city)
 
@@ -531,7 +566,13 @@ _HELP["emphasize"] = "Switch one of a city's emphasis buttons, such as EMPHASIZE
 
 def cmd_emphasize(args):
 	city = saspilot._city(args)
-	city.doTask(TaskTypes.TASK_SET_EMPHASIZE, saspilot._typedIndex(args["type"], "EMPHASIZE_", gc.getNumEmphasizeInfos(), gc.getEmphasizeInfo), -1, bool(args.get("on", True)))
+	iEmphasize = saspilot._typedIndex(args["type"], "EMPHASIZE_", gc.getNumEmphasizeInfos(), gc.getEmphasizeInfo)
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_EMPHASIZE, iEmphasize, -1, bool(args.get("on", True)), False, False, False)
+		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_EMPHASIZE", "type": args["type"], "on": bool(args.get("on", True))})
+	city.doTask(TaskTypes.TASK_SET_EMPHASIZE, iEmphasize, -1, bool(args.get("on", True)))
 	return _citizens(city)
 
 

@@ -31,6 +31,7 @@ The video demos cover two stages of the playtest.
 &emsp;[At the main menu](#at-the-main-menu)\
 &emsp;&emsp;[The screen shown](#the-screen-shown)\
 &emsp;&emsp;[A LAN game](#a-lan-game)\
+&emsp;&emsp;[Orders in a network game](#orders-in-a-network-game)\
 &emsp;[Changing commands while Civ4 runs](#changing-commands-while-civ4-runs)\
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
 &emsp;[Screens' own figures](#screens-own-figures)\
@@ -298,7 +299,28 @@ Since 2026-12-02 two clients on this computer can host and join a LAN game and s
 - In a network game each client writes only its own slot, the active player's: a guest's write to the host's slot, and `fill=` and `teams=`, which would send other clients' slots, are refused, in Python and in the DLL (Codex's review).
   - The host's computer slots stay with the Staging Room's own controls.
 - Tested: the launched game had China for the host and Rome led by Guest Agent for the guest on both clients, at the same size and speed, and `endturn` on both reached turn 1 on both, as SASPilot's `endturn` sends the EXE's turn-complete message.
-- Orders in the game are another matter: commands such as `mission` change the game directly from Python rather than through network messages, so in a network game they would desync the clients; see [SASPilot Playtests](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md).
+- [`SASPilotLanGame.py`](/LLM_Helpers/README.md#saspilot) does all of the above in one command: two clients, the older one hosting, each slot set and Ready, Launch with the logging warning answered, then both process IDs and active players as JSON.
+
+#### Orders in a network game
+
+SASPilot's orders call the game directly from Python, such as `group.pushMission` or `city.pushOrder`, which in a network game changes it on one client only, so the games desync. The window's own orders go as net messages instead (`CvMessageControl`), which every client applies.
+
+Since 2026-12-02, in a network game an order is either sent that way, or changes only what this client shows, or is refused (Codex's design review).
+
+- `network` lists which orders go which way, read from the tables the check uses (`_NETWORK_SENT_ORDERS` and `_NETWORK_LOCAL_ORDERS` in [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py)), and says whether this is a network game and which player this client may order; the commands below are examples.
+- Sent as net messages: the unit, city, research and policy orders a player gives in the window, such as `mission`, `produce`, `research`, `sliders` and `endturn`.
+  - Most reply `{"sent": {"message": ..., ...}}`, what was sent, not the result: the message is applied when it comes back, after the reply is written, so read again to see it. `settle`, `endturn`, `espionage` and `option` keep their own reply shapes.
+  - Five senders the window had and Python lacked were bound in `CyMessageControl`: `sendPushMission`, `sendDoCommand`, `sendJoinGroup`, `sendPopOrder` and `sendPercentChange`.
+  - `mission` drops `MOVE_DECLARE_WAR`, so a move into a rival's land is not a declaration of war in a network game. The window asks first in its declare-war popup, which its UI code opens before sending, so SASPilot, calling the sender directly, gets no popup (Codex's review).
+  - `produce` replaces the queue with two messages, `TASK_CLEAR_ORDERS` then a push; `research` needs one, as the receiver clears the queue itself for a tech already queued (Codex's review, after a first version that sent a clear as well).
+  - `sliders` sends the change from the current value, as the window's +/- buttons do.
+- Local, changing what this client shows or keeps, such as `uiopen`, `fog`, `popups` and `save`, and `setup`, which has its own path in the Staging Room.
+- Refused: every other order, `py` included even under the all role, as any Python can change the game; also orders with no sender yet, such as `step`, `buildsteps`, popup answers and diplomacy.
+  - `screen` too, which calls any callable of `CvScreensInterface`: under the all role it reaches `WorldBuilderRevealAllCB`, which changes plot visibility on one client (Codex's review); `uiopen` opens screens instead.
+- Only this client's own player: a net message is sent for the active player, and the receivers look its unit or city ID up under that player, so an order for another player, a teammate included, is refused.
+- Inside `batch` and `profile` only local orders pass: two dependent orders in one request, such as two slider changes, would each be computed from the state before either was applied.
+- Tested on 2026-12-02 in a China against Rome game started by `SASPilotLanGame.py`: founding, fortifying, research, production, sliders, emphasize, work, specialist, dequeue and a unit's deletion showed alike on both clients, and `compare_sasgamerecord_rng.py` found the RNG and core state identical at every checkpoint up to turn 2; an order from the guest for the host's Beijing was refused.
+  - Queuing Bronze Working put Metal Casting first on both clients, which looked like a slip but is SAS's tech tree, where Metal Casting leads to Bronze Working.
 
 ### Changing commands while Civ4 runs
 
@@ -813,6 +835,7 @@ python SASPilot/SASPilotConsole.py
 - Each row's kind, `read` or `order`, comes from the client's `READ_COMMANDS` and `ORDER_COMMANDS`, with `ORDER_ARGS` turning a read into an order, such as `research tech=`.
   - `READ_COMMANDS` was kept by hand, and 26 commands added since, such as `rivaltechs`, `victory` and `buildable`, were missing from it, so they showed as orders (the user's screenshot, 2026-11-28).
   - [`test_saspilot_command_kinds.py`](/.github/workflows/tests/source/test_saspilot_command_kinds.py) now fails when a command in `SASPilot/game` is in neither set, or in both.
+  - Since 2026-12-02 the three tables live in `SASPilot/game/SASPilotCore.py`, as the game side needs them to refuse orders a network game cannot carry ([Orders in a network game](#orders-in-a-network-game)); the client parses only those lines, as parsing the whole file cost 11 ms a command. Moving them found `buildsteps`, which queues missions, listed as a read (Codex's review).
 - `note=<why>` on any command, or `--note`, writes the agent's reason beside it, shown as `why:`; it is taken out before the request, so the game never sees it.
 - Why: the user had nothing to watch while an agent played, as replies are deleted once read, and a game reviewed later lacked the orders and their reasons to set beside SASGameRecord (2026-11-14).
 - The log costs the game nothing, as the client writes it, and the client about 0.2 ms a command, against about 7 ms for the request itself (measured 2026-11-14); `SAS_PILOT_LOG=0` in the environment switches it off.

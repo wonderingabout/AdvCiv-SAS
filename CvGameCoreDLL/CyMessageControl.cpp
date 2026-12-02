@@ -41,6 +41,32 @@ void CyMessageControl::sendEmpireSplit(int /*PlayerTypes*/ ePlayer, int iAreaId)
 	CvMessageControl::getInstance().sendEmpireSplit((PlayerTypes) ePlayer, iAreaId);
 }
 
+// <!-- custom: bModified false, as SASPilot gives a mission with its own flags and no modifier key (advc.011b sets it for a move given with a modifier held). (Claude code Opus 5.5) -->
+void CyMessageControl::sendPushMission(int iUnitID, int eMission, int iData1, int iData2, int iFlags, bool bShift)
+{
+	CvMessageControl::getInstance().sendPushMission(iUnitID, (MissionTypes)eMission, iData1, iData2, (MovementFlags)iFlags, bShift, false);
+}
+
+void CyMessageControl::sendDoCommand(int iUnitID, int eCommand, int iData1, int iData2, bool bAlt)
+{
+	CvMessageControl::getInstance().sendDoCommand(iUnitID, (CommandTypes)eCommand, iData1, iData2, bAlt);
+}
+
+void CyMessageControl::sendJoinGroup(int iUnitID, int iHeadID)
+{
+	CvMessageControl::getInstance().sendJoinGroup(iUnitID, iHeadID);
+}
+
+void CyMessageControl::sendPopOrder(int iCityID, int iNum)
+{
+	CvMessageControl::getInstance().sendPopOrder(iCityID, iNum);
+}
+
+void CyMessageControl::sendPercentChange(int eCommerce, int iChange)
+{
+	CvMessageControl::getInstance().sendPercentChange((CommerceTypes)eCommerce, iChange);
+}
+
 void CyMessageControl::sendResearch( int eTech, bool bShift)
 {
 	CvMessageControl::getInstance().sendResearch((TechTypes)eTech, -1, bShift);

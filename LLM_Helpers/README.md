@@ -3141,6 +3141,9 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
   - It prints the player, fog mode and role first: with fog on, another player's units and cities are read only as far as our team sees them (Codex's review).
   - `unit` asks the game about every mission with no target, which a player's clicks never do, and on 2026-11-20 it raised "unidentifiable C++ exception" for units in cities on a turn-402 save: inherited checks read past the map ([KI#1091.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)).
   - Begun as a shell loop typed by hand twice; on the same save, 69 of 108 units failed with the old DLL and none with the fixed one.
+- [`SASPilotLanGame.py`](/LLM_Helpers/saspilot/SASPilotLanGame.py) starts a LAN game between two Civ4 clients on this computer with no click by hand: two clients at the main menu (`--layout gathered` or `split`), the older one hosting, the other joining through the LAN lobby, each slot set with Ready (`--host-civ`, `--guest-leader` and so on), Launch, then both process IDs and active players as JSON.
+  - It checks that each client sees both slots as set, as the guest joins the lobby's first game, which could be another on the LAN, and prints the launch steps' output when the game did not start (Codex's review).
+  - Written on 2026-12-02 after the same twenty commands were typed by hand three times, for the slot sync, the autosave clash ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)) and the network orders; the steps and their pitfalls are in the SASPilot Guide's [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game), and what each client may order in [Orders in a network game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#orders-in-a-network-game).
 
 ```bash
 python LLM_Helpers/saspilot/SASPilotReplay.py LLM_Helpers/saspilot/sequences/fogplay_t115_core.json

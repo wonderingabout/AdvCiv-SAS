@@ -253,6 +253,13 @@ def cmd_sliders(args):
 	player = saspilot._player(args)
 	if args.get("commerce") is not None:
 		iCommerce = saspilot._typedIndex(args["commerce"], "COMMERCE_", CommerceTypes.NUM_COMMERCE_TYPES, gc.getCommerceInfo)
+		# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: The message carries a change, not a value, so the change is computed from the slider now. (Claude code Opus 5.5) -->
+		if saspilot._network():
+			saspilot._requireActivePlayer(player.getID(), "player %d's sliders" % player.getID())
+			iChange = int(args["percent"]) - player.getCommercePercent(CommerceTypes(iCommerce))
+			CyMessageControl().sendPercentChange(iCommerce, iChange)
+			return saspilot._sent("percentChange", {"commerce": args["commerce"], "change": iChange})
 		player.setCommercePercent(CommerceTypes(iCommerce), int(args["percent"]))
 	result = {}
 	for i in range(CommerceTypes.NUM_COMMERCE_TYPES):

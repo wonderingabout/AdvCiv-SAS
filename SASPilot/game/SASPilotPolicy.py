@@ -86,6 +86,11 @@ def cmd_civics(args):
 		raise ValueError("this revolution costs %d turn(s) of anarchy, in which cities produce nothing and research stops: switch when the civic pays at once (a whip ready, a big upkeep saving) and bundle changes into one anarchy; confirm=1 adopts" % iAnarchy)
 	# <!-- custom: Applied directly rather than with CyMessageControl().sendUpdateCivics, which the civics screen uses: the net message is handled after the reply is written, so the first test's reply still showed the old civics.
 	# Both end in CvPlayer::revolution; a network game would need the message. (Claude code Fable 5.2) -->
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(player.getID(), "player %d's civics" % player.getID())
+		CyMessageControl().sendUpdateCivics(civics)
+		return saspilot._sent("updateCivics", {"civics": [gc.getCivicInfo(iCivic).getType() for iCivic in civics], "anarchyLength": iAnarchy})
 	player.revolution(civics, False)
 	return {"civics": [gc.getCivicInfo(player.getCivics(i)).getType() for i in range(gc.getNumCivicOptionInfos())], "anarchyLength": iAnarchy}
 
@@ -176,6 +181,11 @@ def cmd_religion(args):
 		if not player.canConvert(iReligion):
 			raise ValueError("player %d cannot convert to %s now" % (player.getID(), args["convert"]))
 		# <!-- custom: Applied directly, as in 'civics', so the reply shows the result. (Claude code Fable 5.2) -->
+		# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if saspilot._network():
+			saspilot._requireActivePlayer(player.getID(), "player %d's religion" % player.getID())
+			CyMessageControl().sendConvert(iReligion)
+			return saspilot._sent("convert", {"religion": args["convert"]})
 		player.convert(iReligion)
 	# <!-- custom: At turn 56 of the 2026-11-19 validation run Hinduism was founded in Cork while Paganism had spread there too; Paganism was chosen for Cyrus, its follower and the neighbour with 3 times our power, who went to Pleased (+4, "brothers and sisters of the faith"), while Hinduism would have given the same +1 happiness in Cork alone.
 	# That trade-off was worked out by hand, so each candidate now gives: our cities that have it (where a state religion's happiness applies), our holy city of it, and the met civs whose state religion it is or is not, as a player reads them on the scoreboard. (Claude code Opus 5.5) -->

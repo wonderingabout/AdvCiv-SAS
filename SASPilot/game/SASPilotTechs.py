@@ -215,6 +215,12 @@ def cmd_research(args):
 		raise ValueError("player %d can never research %s" % (player.getID(), args["tech"]))
 	# <!-- custom: pushResearch returns false when it could not queue the tech, and a clearing push may then leave the queue empty or partly filled (Codex's review); report it with the queue as it is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	# <!-- custom: Cleared here rather than by pushResearch's own flag: CvPlayer::pushResearch returns before clearing when the tech is already queued, so in the scouting trial (2026-11-14) 'research tech=TECH_AGRICULTURE', meant to restart the queue at the current tech, left Mining before Animal Husbandry. Progress is kept per tech, so clearing loses none. (Claude code Opus 5.5) -->
+	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: One message: CvNetResearch::Execute clears the queue itself for a tech already queued when shift is off, the case the comment above describes, so the first version's clear (NO_TECH) before an append was not needed (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network():
+		saspilot._requireActivePlayer(player.getID(), "player %d's research" % player.getID())
+		CyMessageControl().sendResearch(iTech, bool(args.get("append", False)))
+		return saspilot._sent("research", {"tech": args["tech"], "append": bool(args.get("append", False))})
 	if not args.get("append", False):
 		player.clearResearchQueue()
 	if not player.pushResearch(iTech, False):

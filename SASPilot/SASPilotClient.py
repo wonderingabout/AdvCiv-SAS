@@ -40,77 +40,23 @@ POLL_SECONDS = 0.001
 # <!-- custom: Per-client command log Logs/SASPilot_<processStartUtc>_<pid>.jsonl, one line per request: the user had nothing to watch while an agent played (replies are deleted once read), and a game reviewed later lacked the orders and their reasons to set beside SASGameRecord (2026-11-14).
 # SASPilotConsole.py follows it. (Claude code Opus 5.5) -->
 LOGS_DIR = MAILBOX_ROOT.parent / "Logs"
-# <!-- custom: Commands that never change the game; a command with one of ORDER_ARGS is an order even so, e.g. 'espionage weight=' or 'fog on='. Everything else, 'py' included, is logged as an order, since it may change the game. (Claude code Opus 5.5) -->
-# <!-- custom: The ui* commands that only read or redraw what is shown; uiopen, uipress and uiselect act as clicks do, and uiplot gives a mission with x and y. Before 2026-11-20 none was listed, so the log and SASPilotConsole called uistate or uihover orders. (Claude code Opus 5.5) -->
-# <!-- custom: Sorted, one line per first letter: one line of 120 names was hard to scan for a name, the user asked (2026-11-28), and AGENTS.md lets a long uniform listing span lines. (Claude code Opus 5.5) -->
-READ_COMMANDS = frozenset((
-	"advise",
-	"battles", "bfc", "bonustrade", "borders", "buildable", "builds", "buildsteps",
-	"cities", "citizens", "city", "civics", "composition", "corporations", "culture",
-	"deals", "demographics", "diplo", "directions", "domestic",
-	"environment", "espionage",
-	"finance", "fog", "foreigndetails", "freetech",
-	"geography", "graph", "greatpeople", "grid", "group",
-	"halloffame", "help", "heuristics", "hover", "hurry",
-	"info",
-	"limits", "look",
-	"map", "messages", "military",
-	"odds", "options",
-	"path", "pedia", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
-	"relations", "religion", "reminders", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
-	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
-	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
-	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "unit", "units",
-	"victory",
-	"wartargets", "workers", "world",
-))
-# <!-- custom: The commands that change the game or what is shown, always orders; with READ_COMMANDS they name every command, which test_saspilot_command_kinds.py checks.
-# Why: READ_COMMANDS was kept by hand, and 26 commands added since, such as 'rivaltechs', 'victory', 'statistics' and 'buildable', were missing from it, so the log and SASPilotConsole called them orders (the user's screenshot of the console, 2026-11-28); a new command now fails CI until it is put in one of the two.
-# Codex's review moved bare 'resolution', which reads the size, to the reads, size= staying an order, and made 'reminders mute=' and 'unmute=' orders. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-ORDER_COMMANDS = frozenset((
-	"answer", "autoplay",
-	"batch",
-	"canceldeal", "closepopups", "closescreens", "command", "contact", "control",
-	"dequeue",
-	"emphasize", "endturn",
-	"launch",
-	"mark", "meet", "menu", "mission", "move",
-	"option",
-	"produce", "profile", "propose", "py",
-	"reply",
-	"save", "screen", "settle", "specialist", "step",
-	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
-	"work",
-))
-# <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-# <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
-# <!-- custom: slots=, fill= and teams= write the setup too, so they make it an order (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-# <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
-ORDER_ARGS = {
-	"citizens": ("automated",),
-	"civics": ("set",),
-	"espionage": ("weight",),
-	"fog": ("on",),
-	"freetech": ("tech",),
-	"group": ("with", "leave"),
-	"hurry": ("hurry",),
-	"popups": ("held",),
-	"pyerrors": ("clear",),
-	"religion": ("convert",),
-	"reminders": ("mute", "unmute"),
-	"research": ("tech",),
-	"resolution": ("size",),
-	"role": ("set",),
-	"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapoption", "player", "slots", "fill", "teams"),
-	"sliders": ("percent",),
-	"uifont": ("tiny", "body", "label", "title", "reset"),
-	"uiopen": ("name",),
-	"uioptions": ("open", "close"),
-	"uiplot": ("x", "y", "cancel"),
-	"uiprobe": ("on", "clear"),
-	"uirecord": ("on",),
-	"uiscroll": ("dir",),
-}
+# <!-- custom: READ_COMMANDS, ORDER_COMMANDS and ORDER_ARGS live in game/SASPilotCore.py since 2026-12-02, as the in-game side needs them to refuse orders a network game cannot carry; read here from that file's lines alone, as parsing the whole 137 KB file cost 11 ms a command.
+# A file whose tables cannot be found fails loudly. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _load_command_kinds():
+	import ast
+	path = Path(__file__).resolve().parent / "game" / "SASPilotCore.py"
+	text = path.read_text(encoding="utf-8")
+	start = text.index("\nREAD_COMMANDS = frozenset((")
+	end = text.index("\n}\n", text.index("\nORDER_ARGS = {", start)) + 3
+	tables = {}
+	for node in ast.parse(text[start:end]).body:
+		if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
+			value = node.value.args[0] if isinstance(node.value, ast.Call) else node.value
+			tables[node.targets[0].id] = ast.literal_eval(value)
+	return frozenset(tables["READ_COMMANDS"]), frozenset(tables["ORDER_COMMANDS"]), tables["ORDER_ARGS"]
+
+
+READ_COMMANDS, ORDER_COMMANDS, ORDER_ARGS = _load_command_kinds()
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
