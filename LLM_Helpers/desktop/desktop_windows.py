@@ -1125,6 +1125,26 @@ def close_clients(pid, mod, wait, force):
 			sys.exit("process %d still runs after %g s; add --force to end it" % (p, wait))
 
 
+def read_process_memory(pid, address, size):
+	# <!-- custom: size bytes at address in another process, or None when they cannot be read; added on 2026-12-02 so SASPilot can read which main-menu screen the EXE shows (civ4_menu_screens.json), which nothing in Python or the DLL is told.
+	# Read-only: PROCESS_VM_READ and PROCESS_QUERY_LIMITED_INFORMATION. (Claude code Opus 5.5) -->
+	handle = _KERNEL32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION | 0x0010, False, pid)
+	if not handle:
+		return None
+	try:
+		# <!-- custom: Argument types declared, as a 64-bit handle passed as a bare int can overflow ctypes' default C int. (Claude code Opus 5.5) -->
+		read_memory = _KERNEL32.ReadProcessMemory
+		read_memory.argtypes = (wt.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t))
+		read_memory.restype = wt.BOOL
+		buffer = ctypes.create_string_buffer(size)
+		read = ctypes.c_size_t()
+		if not read_memory(handle, address, buffer, size, ctypes.byref(read)) or read.value != size:
+			return None
+		return buffer.raw
+	finally:
+		_KERNEL32.CloseHandle(handle)
+
+
 def steam_state():
 	# <!-- custom: (running, logged in) from what Steam writes under HKCU\Software\Valve\Steam\ActiveProcess while it runs: its PID, and ActiveUser, which stays 0 until someone is logged in.
 	# The PID must still name steam.exe: Codex's review (GPT-6.2-Sol) noted that a stale PID reused by another process would otherwise read as a running Steam. (Claude code Opus 5.5 + GPT-6.2-Sol) -->

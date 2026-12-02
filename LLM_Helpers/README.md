@@ -43,7 +43,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy) and others |
 | `game_runs/` | running the game itself without a person at the keyboard, in the five groups below |
 | `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open; reading and driving a running game as JSON is the job of [`SASPilot/`](/SASPilot/README.md) at the root |
-| `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons |
+| `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons; [`walk_menu_screens.py`](#walk_menu_screenspy) records the main-menu screens' vtables that SASPilot reads |
 | `game_runs/`: checking clicks | [`check_points.py`](#check_pointspy) clicks named Civ4 points and reports what changed; [`run_steps.py`](#run_stepspy) runs clicks, keys and hovers in order with a capture of each on one sheet |
 | `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
@@ -218,6 +218,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`simple_game_scripts.py`](#simple_game_scriptspy)
     - [`start_game.py`](#start_gamepy)
     - [`map_sevopedia.py`](#map_sevopediapy)
+    - [`walk_menu_screens.py`](#walk_menu_screenspy)
 - [`housekeeping/`](#housekeeping)
   - [Folder upkeep](#folder-upkeep)
     - [`archive_old_files.py`](#archive_old_filespy)
@@ -2605,6 +2606,16 @@ python LLM_Helpers/game_runs/map_sevopedia.py --pid 21184 --overlays overlays
 ```
 
 - Added with help of Claude Code Opus 5.5.
+
+#### `walk_menu_screens.py`
+
+- Walks a running client's main menu with SASPilot's `menugo` to each screen named and back, printing the vtable of the screen object the EXE shows there, to fill [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json) for a new EXE build or a new screen; SASPilot reads that table to know which menu screen shows ([The screen shown](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown)).
+  - `--build gog` reads the screen global the table has for that build; `--screen-global 0x...` takes one for a build it does not have yet, found as the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#main-menu-screens-in-memory) describes.
+  - The first table, for the GOG and Steam EXEs on 2026-12-02, was walked with a scratchpad version of it.
+
+```bash
+python LLM_Helpers/game_runs/walk_menu_screens.py --pid 27120 --build gog single_player custom_game simple_game_6_handicap_speed
+```
 
 ## `housekeeping/`
 

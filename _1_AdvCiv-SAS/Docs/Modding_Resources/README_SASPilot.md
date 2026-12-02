@@ -29,6 +29,7 @@ The video demos cover two stages of the playtest.
 [How it works](#how-it-works)\
 &emsp;[Switching it on](#switching-it-on)\
 &emsp;[At the main menu](#at-the-main-menu)\
+&emsp;&emsp;[The screen shown](#the-screen-shown)\
 &emsp;[Changing commands while Civ4 runs](#changing-commands-while-civ4-runs)\
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
 &emsp;[Screens' own figures](#screens-own-figures)\
@@ -214,7 +215,8 @@ Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it 
   - Its clicks are window messages posted to the game window (`desktop_windows.post_click`, or `click --post`), which move neither the user's pointer nor the foreground: a real click refused twice while the user moved the mouse, and a posted one then opened Advanced and its Options screen with the user still working (2026-12-01).
   - Keys posted the same way reach the menu too: one Down moved the highlight from Single Player to Multiplayer. Arrows and Enter would pick an item by its place in the list at any window size, where clicks need the map measured at one size; `menugo` uses clicks only.
     - The Game Runs Guide's [keyboard notes](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#screenshots-and-clicks) cover real key presses, which need Civ4 in front, and `resolution` answers the keep dialog with one only while the dialog shows, as Enter also ends the turn.
-  - The screen reached is inferred from the map's links, as the EXE does not say which menu screen shows; `menugo` refuses a control of another screen than the one it last reached, whose point would land on something else. `start --menu` starts that record at the main menu, a click forgets it until the check after it passes, and `menutree at=SCREEN` sets it after moving through the menu by hand.
+  - The screen shown is read from the EXE's memory where its table is known, since 2026-12-02; see [The screen shown](#the-screen-shown). `menugo` refuses a control of another screen than the one shown, whose point would land on something else.
+    - Without the table, such as for an EXE it does not know, the screen is inferred from the map's links, as before: `start --menu` starts that record at the main menu, a click forgets it until the check after it passes, and `menutree at=SCREEN` sets it after moving through the menu by hand.
   - Tested: Custom Game, back to Single Player, back to the main menu, then Single Player and Custom Game again, each answer naming the screen; a control of the main menu was refused from Custom Game.
   - `menugo to=SCREEN` clicks the whole way from the screen last reached, the shortest route over the map's links, each step checked as one `menugo`: `to=hall_of_fame`, `to=sevopedia` and `to=custom_game` each arrived from the main menu.
 - A choice on a setup screen answers with what it changed in the setup, as the Simple Game writes the DLL's setup data at each click, as Custom Game does: choosing the Greek Empire answered `slots[0].civilization` from Rome to Greece and `slots[0].leader` from Augustus to Alexander,, and choosing the second leader portrait answered Alexander to Pericles. Before, a choice answered only that a click was sent.
@@ -224,6 +226,38 @@ Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it 
   - One of the two Launch tests answered with text that was not JSON, while the game had started and its marker was logged; the repeat answered JSON, and what the first printed was not kept.
 - `halloffame` gives the Hall of Fame's finished games, read through the screen's own collector (`collectReplayRow` in [CvHallOfFameScreen.py](/Assets/Python/Screens/CvHallOfFameScreen.py)), which the table now draws from too: leader, civilization, scores, final date, won and the win type, handicap, size, era and speed, as XML types. Five games read at the menu matched the table, which showed them unchanged.
 - The Sevopedia opened from the menu shows the same entries `pedia`, `info` and `types` read there, so it needs no command of its own.
+
+#### The screen shown
+
+Since 2026-12-02 `menugo`, `menugo to=`, `menutree` and the new `menuscreen` read which menu screen shows from the EXE's memory, rather than inferring it from the map's links. The read changes nothing in the game.
+
+- How: the EXE keeps the setup screen it shows in one global, and each screen class has its own vtable, the first 4 bytes of the screen's object.
+  - Walking every menu screen on the GOG and the Steam game recorded each build's vtables in [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json), beside the UI map; the build is the one whose table names the vtable found.
+  - The addresses and how they were found are in the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#main-menu-screens-in-memory).
+- Why: the inference went wrong twice the same day, while testing [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106).
+  - Fractal, which has no visible map option, skips the option step, while `menugo` reported the option screen.
+  - A map with several option screens desynced the record, so each OK there needed `menutree at=simple_game_3_map_option` first.
+- What it does now:
+  - Each click is checked against the screen read before it, and a control leading on waits up to 5 s for the EXE's screen object to be replaced. An option screen's OK builds a new object of the same class for the next option, so the object, not the vtable, shows the step was taken.
+  - `menugo to=SCREEN` plans its way again from the screen read after each step, up to 64 steps: on an option screen it repeats OK until the next step shows, so a map's number of options need not be known, and a map with none skips them.
+  - On option screens, `optionPage` gives the Simple Game's current option, 0 for the first.
+  - `menutree` reports `"currentIs": "read"`; `at=` still sets the record, which picks among screens sharing a vtable.
+- Shared vtables: Options and About This Build open over Advanced, and on Steam, Hot Seat and Play by Email share one; the screen `menugo` last recorded picks among them, and the reply says `"screenIs": "readShared"`, as the read alone cannot tell them apart. The Sevopedia and the Hall of Fame are Python screens drawn over the main menu, which keep its vtable.
+  - Before Codex's review the requested screen picked among them too, so `options.exit` could pass its check while Advanced showed.
+- A click that should lead to another class of screen and leaves the read unchanged after 5 s stops with "did not take", and a screen readable before a click and not after it stops the step too: before Codex's review, both were taken as arrival, so `to=` could repeat an ignored click up to 64 times.
+- Not in the table: Credits, the BUG menu, the Replay screen and the scenario steps; `menugo` infers those from the map's links, as before.
+- Tested on Steam: `to=simple_game_6_handicap_speed` on BTG_Cross took 16 read-checked steps, its 12 option screens included; back to the map step took 16, and Fractal's way forward took 4, skipping the option step. On GOG, Highlands took 7, and `to=custom_game` from Game Snapshot 9.
+- An EXE the table does not know, or a screen missing from it, falls back to the inference as before.
+
+Choices need no click at all: `setup` writes them into the DLL's setup data, which the game started from the Simple Game uses.
+
+- Tested on GOG: on Game Snapshot showing Monarch and Normal, `setup speed=GAMESPEED_MARATHON` and `setup player=0 handicap=HANDICAP_DEITY` were written, the screen kept showing Monarch and Normal, and its OK started a Highlands game on Marathon at Deity.
+- A screen built afterwards shows the written values: Game Snapshot, entered again later, showed Deity and Marathon.
+- So only moving between steps needs input, as posted clicks: window messages to the game window, which move neither the pointer nor the focus, so a person can work beside the game.
+- Keys posted the same way did not move between Game Snapshot's two radio groups: Down, Tab then Down, and Tab twice then Down changed neither handicap nor speed.
+- Pressing OK or Go Back without a click, by calling the screen's own handler, was looked at but not tried; see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#main-menu-screens-in-memory).
+
+Found with the help of Claude code Opus 5.5.
 
 ### Changing commands while Civ4 runs
 

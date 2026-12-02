@@ -888,6 +888,9 @@ Fails when a file that ships to players describes the EXE's internals: a decrypt
 
 - Added on 2026-11-12, when the user's review found these details had spread into shipping files: a Known Issues paragraph on the globe patch's code cave, and notes in the Game Runs guide, the UI map generator and `SelfMod.cpp` comments. [`exe_patches_export_ignore.py`](#buildexe_patchesexe_patches_export_ignorepy) checked only that the guide stays export-ignored, not what other files say.
 - Files under export-ignored folders such as `.github/` count as not shipping; inherited `_0_Legacy/` copies are skipped, since AdvCiv's manual quotes its own, already public, patch addresses.
+- Code and data that a shipping tool runs on may hold EXE addresses too: in `.py`, `.ps1`, `.java` and `.js` files only comments are checked for them, and `.json` data not at all, while docs and other prose are checked whole; the other markers still fail everywhere, so how a value was found goes in the guide.
+  - Example: [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json), the menu screens' addresses SASPilot reads.
+    - On 2026-12-02 it first went into the export-ignored `LLM_Helpers/exe_analysis/` to pass this check, which would have left SASPilot without it in an archive; the user pointed out that what the code runs on ships with it and only the explanation stays out, for any such file, not this table alone.
 - In `CvGameCoreDLL/`, lines of another mod's comment quoted as is (`// >`, under a line saying it is a quote) are allowed, such as Realism Invictus's notes naming Ghidra's `FUN_` functions: that text is already public in that mod's DLL source, and rewording it would blur whose finding it is.
 
 #### `build/exe_patches/exe_patches_export_ignore.py`

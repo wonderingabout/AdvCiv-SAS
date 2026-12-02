@@ -20,6 +20,11 @@ MARKERS = re.compile(r"decrypted (?:copy|exe)|\bghidra\b|\bFUN_00[0-9a-f]{6}\b|c
 # <!-- custom: Code addresses in the EXE's range; the DLL source that applies the patches needs them, as AdvCiv's and RI's do. (Claude code Opus 5.5) -->
 ADDRESS = re.compile(r"\b0x00[4-9a-fA-F][0-9a-fA-F]{5}\b")
 ADDRESS_ALLOWED = ("CvGameCoreDLL/",)
+# <!-- custom: Code and data a shipping tool runs on may hold EXE addresses, as the DLL source may: SASPilot's table of the menu screens' addresses must ship, or SASPilot loses the feature in an archive.
+# In such files only comments are checked for addresses, as a comment explains while a value only runs; docs and other prose are checked whole, and the words above fail everywhere, so how a value was found stays in the EXE guide.
+# On 2026-12-02 that table was first moved into the export-ignored LLM_Helpers/exe_analysis/ to pass this check; the user pointed out that what the code runs on ships with it and only the explanation stays out, for any such file, not this table alone. (Claude code Opus 5.5) -->
+COMMENT_STARTS = {".py": "#", ".ps1": "#", ".java": "//", ".js": "//"}
+DATA_SUFFIXES = {".json"}
 # <!-- custom: Another mod's comment quoted as is in the DLL source, each line starting with "//" then ">", such as RI's own patch notes with Ghidra's FUN_ names: that text is already public in that mod's DLL source, and rewording it to pass would blur whose finding it is.
 # See source_change_provenance.py's quoted_source_block. (Claude code Opus 5.5) -->
 QUOTE_LINE = re.compile(r"^[ \t]*//[ \t]?>")
@@ -46,12 +51,15 @@ def check(repo: Path) -> list[str]:
 		if not path.is_file():
 			continue
 		data = path.read_bytes()
+		suffix = path.suffix.lower()
 		if b"\0" in data[:8192]:
 			continue
 		for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
 			found = None if rel.startswith(ADDRESS_ALLOWED) and QUOTE_LINE.match(line) else MARKERS.search(line)
-			if not found and not rel.startswith(ADDRESS_ALLOWED):
-				found = ADDRESS.search(line)
+			if not found and not rel.startswith(ADDRESS_ALLOWED) and suffix not in DATA_SUFFIXES:
+				# <!-- custom: The comment part of a code line, from its comment sign on; a sign inside a string only makes the check stricter. (Claude code Opus 5.5) -->
+				start = line.find(COMMENT_STARTS[suffix]) if suffix in COMMENT_STARTS else 0
+				found = ADDRESS.search(line[start:]) if start >= 0 else None
 			if found:
 				failures.append("%s:%d: '%s' describes the EXE's internals in a file that ships; move the detail to README_EXE_Patches.md and link to it" % (rel, number, found.group(0)))
 	return failures

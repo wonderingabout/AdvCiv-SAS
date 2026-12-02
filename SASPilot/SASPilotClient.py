@@ -837,6 +837,60 @@ def _menu_state_path(pid):
 	return MAILBOX_ROOT / str(pid) / "menu_screen.json"
 
 
+# <!-- custom: Each EXE build's main-menu screens by the vtable of the setup screen object the EXE shows, and where it keeps that object and the Simple Game's option page; see read_menu_screen.
+# It ships beside the UI map, as the client needs it to run; how its addresses were found stays in the export-ignored EXE guide (exe_internals_placement.py).
+# A client without it infers the screen from the map's links, as before. (Claude code Opus 5.5) -->
+MENU_SCREENS = UI_MAP.parent / "civ4_menu_screens.json"
+
+
+def read_menu_screen(pid):
+	# <!-- custom: The main-menu screen the EXE really shows, read from its memory, or None for an EXE or a screen the table does not know.
+	# Before (2026-12-01), menugo could only infer the screen from the map's links, as the EXE tells Python and the DLL nothing: Fractal, which has no option, skipped the option step while menugo reported it, and a map with several option screens desynced the record (2026-12-02).
+	# The EXE keeps the current setup screen object in one global, and each screen class has its own vtable, its object's first 4 bytes; walking every screen on GOG and Steam recorded them in civ4_menu_screens.json.
+	# The build is the one whose table names the vtable found, so no EXE path or version check is needed; the read changes nothing in the game. (Claude code Opus 5.5) -->
+	import struct
+	import desktop_windows
+	if not MENU_SCREENS.is_file():
+		return None
+	data = json.loads(MENU_SCREENS.read_text(encoding="utf-8"))
+	for build, info in sorted(data["builds"].items()):
+		raw = desktop_windows.read_process_memory(pid, int(info["screenGlobal"], 16), 4)
+		screen_object = struct.unpack("<I", raw)[0] if raw else 0
+		raw = desktop_windows.read_process_memory(pid, screen_object, 4) if screen_object else None
+		if raw is None:
+			continue
+		vtable = "0x%08X" % struct.unpack("<I", raw)[0]
+		if vtable not in info["vtables"]:
+			continue
+		raw = desktop_windows.read_process_memory(pid, int(info["optionPage"], 16), 4)
+		return {"build": build, "vtable": vtable, "object": screen_object, "candidates": info["vtables"][vtable], "optionPage": struct.unpack("<i", raw)[0] if raw else None}
+	return None
+
+
+def _screen_from_read(read, *preferred):
+	# <!-- custom: One screen from a read and how it is known: "read" when its vtable names one screen only; "readShared" when the vtable is shared (Options and About This Build over Advanced, Steam's Hot Seat and Play by Email), the first preferred screen among its names then picking one, else its first name.
+	# Before, every read counted as "read", so a control's own screen could pass the check before its click on a shared vtable, such as options.exit while Advanced showed (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	candidates = read["candidates"]
+	if len(candidates) == 1:
+		return candidates[0], "read"
+	for name in preferred:
+		if name in candidates:
+			return name, "readShared"
+	return candidates[0], "readShared"
+
+
+def _table_screens(build):
+	# <!-- custom: Every screen the table names for a build; a screen it does not name, such as Credits or the scenario steps, keeps the map's inference, as its vtable was never recorded. (Claude code Opus 5.5) -->
+	info = json.loads(MENU_SCREENS.read_text(encoding="utf-8"))["builds"][build]
+	return set(name for names in info["vtables"].values() for name in names)
+
+
+def _menu_moved(before, after):
+	# <!-- custom: Whether the menu left the screen read before a click: a new screen object, another class, or another Simple Game option page.
+	# The object alone could mislead if the EXE freed the old screen and built the next one at the same address; with the option page beside it, a reused address on the next option still counts as a step (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	return after is not None and (after["object"] != before["object"] or after["vtable"] != before["vtable"] or after["optionPage"] != before["optionPage"])
+
+
 def _menu_screens(ui):
 	# <!-- custom: The screens the map's "to" links reach from main_menu, the menu's own; the others in the map are in-game screens. (Claude code Opus 5.5) -->
 	seen = set()
@@ -889,6 +943,28 @@ def menu_walk(pid, goal, timeout):
 	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
 	if goal not in _menu_screens(ui):
 		raise PilotError("no main-menu screen %r in civ4_ui_map.json" % goal)
+	# <!-- custom: Where the EXE's screen can be read, the way is planned again from the screen really reached after each step, up to 64 steps: a map with several option screens repeats their OK until the step after them shows, and one with none skips them, without counting its options; before, the route assumed one option screen (2026-12-02). (Claude code Opus 5.5) -->
+	read = read_menu_screen(pid)
+	if read is not None:
+		record = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen") if _menu_state_path(pid).is_file() else None
+		start, start_is = _screen_from_read(read, record)
+		_menu_state_path(pid).write_text(json.dumps({"screen": start}), encoding="utf-8")
+		steps = []
+		result = {"from": start, "to": goal, "steps": steps, "screen": start, "screenIs": start_is}
+		current = start
+		while current != goal:
+			if len(steps) >= 64:
+				raise PilotError("no arrival at %s after 64 steps; the last screen read was %s" % (goal, current))
+			route = _menu_route(ui, current, goal)
+			if route is None:
+				raise PilotError("civ4_ui_map.json has no way from %s to %s" % (current, goal))
+			step = menu_go(pid, route[0], timeout)
+			steps.append(route[0])
+			result.update(dict((key, value) for key, value in step.items() if key != "clicked"))
+			if not step.get("inMainMenu"):
+				break
+			current = step.get("screen")
+		return result
 	if not _menu_state_path(pid).is_file():
 		raise PilotError("the screen shown is not known; 'menutree at=SCREEN' records it")
 	start = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
@@ -916,13 +992,18 @@ def menu_tree(pid, screen=None, at=None):
 	current = None
 	if pid is not None and _menu_state_path(pid).is_file():
 		current = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
+	# <!-- custom: Read from the EXE where its table is known, which a manual step cannot mislead; at= still sets the record, which then picks among screens sharing a vtable. (Claude code Opus 5.5) -->
+	current_is = "inferred"
+	read = read_menu_screen(pid) if pid is not None else None
+	if read is not None:
+		current, current_is = _screen_from_read(read, current)
 	if screen is None:
-		return {"current": current, "currentIs": "inferred", "tree": _menu_nested(ui, "main_menu", set())}
+		return {"current": current, "currentIs": current_is, "tree": _menu_nested(ui, "main_menu", set())}
 	entry = ui["screens"].get(screen)
 	if entry is None or screen not in _menu_screens(ui):
 		raise PilotError("no main-menu screen %r in civ4_ui_map.json; screens: %s" % (screen, ", ".join(sorted(_menu_screens(ui)))))
 	controls = dict((name, dict((key, control[key]) for key in ("to", "note") if key in control)) for name, control in entry.get("controls", {}).items())
-	return {"current": current, "currentIs": "inferred", "screen": screen, "reach": entry.get("reach"), "controls": controls}
+	return {"current": current, "currentIs": current_is, "screen": screen, "reach": entry.get("reach"), "controls": controls}
 
 
 def menu_go(pid, name, timeout):
@@ -950,8 +1031,13 @@ def menu_go(pid, name, timeout):
 	current = None
 	if _menu_state_path(pid).is_file():
 		current = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
+	# <!-- custom: The screen read from the EXE wins over the record where the table knows the EXE, so a manual step or a skipped step no longer misleads the check. (Claude code Opus 5.5) -->
+	# <!-- custom: On a shared vtable the record menugo kept picks the screen first, and the requested screen only without one, as after a manual step; the reply then says "readShared" (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	read_before = read_menu_screen(pid)
+	if read_before is not None:
+		current = _screen_from_read(read_before, current, screen_name)[0]
 	if current is not None and current != screen_name:
-		raise PilotError("the menu was last left on %s, not %s; 'menutree screen=%s' lists its controls" % (current, screen_name, current))
+		raise PilotError("the menu %s %s, not %s; 'menutree screen=%s' lists its controls" % ("shows" if read_before is not None else "was last left on", current, screen_name, current))
 	try:
 		x, y = desktop_windows.named_point(pid, name)
 	except SystemExit as error:
@@ -977,6 +1063,36 @@ def menu_go(pid, name, timeout):
 	state = call(pid, "ping", {}, timeout)
 	result = {"clicked": name, "inMainMenu": state.get("inMainMenu"), "inGame": state.get("inGame")}
 	destination = control.get("to")
+	# <!-- custom: A control leading on is checked by reading the EXE's screen object until it is replaced, up to 5 s more: an option screen's OK builds a new object of the same class for the next option, so the object, not the vtable, shows the step was taken. (Claude code Opus 5.5) -->
+	read_after = read_menu_screen(pid) if state.get("inMainMenu") else None
+	tabled = _table_screens(read_before["build"]) if read_before is not None else set()
+	# <!-- custom: A destination sharing the screen's vtable, such as Options over Advanced, keeps the same object, so only a destination of another class is waited for. (Claude code Opus 5.5) -->
+	expect_move = read_before is not None and destination in tabled and destination not in read_before["candidates"]
+	if expect_move:
+		deadline = time.monotonic() + 5.0
+		while not _menu_moved(read_before, read_after) and time.monotonic() < deadline:
+			time.sleep(0.25)
+			read_after = read_menu_screen(pid)
+	# <!-- custom: Before, an unchanged screen after the 5 s was taken as arrival, so 'menugo to=' could repeat an ignored click up to 64 times, and a screen readable before the click and not after it fell back to the map's guess; both now stop the step, as the click's effect is unknown (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if expect_move and state.get("inMainMenu"):
+		if read_after is None:
+			raise PilotError("after %s the menu's screen can no longer be read, though it could before; 'menutree at=SCREEN' records it once known" % name)
+		if not _menu_moved(read_before, read_after):
+			_menu_state_path(pid).write_text(json.dumps({"screen": screen_name}), encoding="utf-8")
+			raise PilotError("%s did not take: the menu still shows %s after 5 s" % (name, screen_name))
+	if read_after is not None and (not destination or destination in tabled):
+		reached, reached_is = _screen_from_read(read_after, destination or screen_name)
+		result["screen"] = reached
+		result["screenIs"] = reached_is
+		if reached == "simple_game_3_map_option":
+			result["optionPage"] = read_after["optionPage"]
+		_menu_state_path(pid).write_text(json.dumps({"screen": reached}), encoding="utf-8")
+		if reached == "custom_game" and destination == "custom_game":
+			result["setup"] = call(pid, "setup", {}, timeout)
+		if setup_before is not None:
+			setup_after = _setup_flat(call(pid, "setup", {}, timeout))
+			result["changed"] = dict((key, [setup_before.get(key), setup_after.get(key)]) for key in sorted(set(setup_before) | set(setup_after)) if setup_before.get(key) != setup_after.get(key))
+		return result
 	# <!-- custom: A control without a link, such as a map or a civilization in the Simple Game, leaves the menu on its screen, which is written back; before, its record stayed erased, so the next click went unchecked against any screen. (Claude code Opus 5.5) -->
 	if state.get("inMainMenu") and not destination:
 		_menu_state_path(pid).write_text(json.dumps({"screen": screen_name}), encoding="utf-8")
@@ -1877,7 +1993,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen menugo last reached; at= records the screen after moving by hand), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE (load a save from Saves/single through the menu's Load Game dialog, in the same client), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE (load a save from Saves/single through the menu's Load Game dialog, in the same client), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -1933,6 +2049,16 @@ def main():
 			elif args.command == "menutree":
 				tree_args = dict(item.split("=", 1) for item in args.arguments)
 				result = menu_tree(pid, tree_args.get("screen"), tree_args.get("at"))
+			elif args.command == "menuscreen":
+				# <!-- custom: The main-menu screen the EXE shows, read from its memory (read_menu_screen), with the record menugo keeps beside it; null for an EXE whose table civ4_menu_screens.json lacks. (Claude code Opus 5.5) -->
+				read = read_menu_screen(pid)
+				record = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen") if _menu_state_path(pid).is_file() else None
+				screen, screen_is = _screen_from_read(read, record) if read else (None, None)
+				result = {"screen": screen, "screenIs": screen_is, "record": record}
+				if read:
+					result.update(dict((key, read[key]) for key in ("build", "vtable", "candidates")))
+					if "simple_game_3_map_option" in read["candidates"]:
+						result["optionPage"] = read["optionPage"]
 			elif args.command == "menuload":
 				if len(args.arguments) != 1:
 					raise PilotError("menuload takes one save, such as a name in Saves/single")

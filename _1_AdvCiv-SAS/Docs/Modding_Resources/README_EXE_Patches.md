@@ -26,6 +26,7 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;&emsp;[The patch](#the-patch)\
 &emsp;&emsp;[Tests](#tests)\
 &emsp;&emsp;[Lessons](#lessons)\
+[Main-menu screens in memory](#main-menu-screens-in-memory)\
 [Realism Invictus patch map](#realism-invictus-patch-map)\
 &emsp;[UI scaling patches](#ui-scaling-patches)\
 &emsp;[Graphics and animation fixes](#graphics-and-animation-fixes)\
@@ -268,6 +269,30 @@ Each test ran a Debug-opt build through SASPilot, reading the page and the patch
 - The bug sat in the EXE, out of Python's and the DLL's reach, so map-script guards could only hide it; an EXE patch at the transition that should reset the state fixed its cause.
 
 Found and fixed with the help of Claude code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol). See KI#106.
+
+## Main-menu screens in memory
+
+SASPilot reads which main-menu screen shows from the EXE's memory, patching nothing; the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown) says what the commands do with it. This section keeps the addresses and how they were found.
+
+- The setup screen shown is an object whose pointer one global holds, found while tracing the KI#106 builder, which stores its new screen there:
+
+| | GOG (V1) | Steam (V2) |
+| --- | --- | --- |
+| Screen global | `0x00BE3290` | `0x00B85A98` |
+| Simple Game option page | `0x00C87650` | `0x00C2A648` |
+
+- Each screen class has its own vtable, the object's first 4 bytes. Walking the menu with `menugo` and reading the vtable after each step named 18 screens on GOG and 17 classes on Steam, the setup screens and the Simple Game's steps among them; [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json) holds both builds' tables, and [`desktop_windows.py`](/LLM_Helpers/desktop/desktop_windows.py)'s `read_process_memory` reads them.
+  - A walk on a new build or a new screen redoes the table: [`walk_menu_screens.py`](/LLM_Helpers/README.md#walk_menu_screenspy) goes to each screen named and back, printing its vtable.
+  - Shared vtables: Options and About This Build open over Advanced, whose object stays; on Steam, Hot Seat and Play by Email are one class. Python screens such as the Sevopedia keep the main menu's object. A shared vtable alone does not tell which of its screens shows, so SASPilot reports such a read as `readShared`.
+  - Not in the table: Credits, the BUG menu, the Replay screen and the three scenario steps, as the walk did not record them; `menugo` infers those from the UI map's links, as before.
+  - An option screen's OK builds a new object of the same class for the next option, so a step is told by the object changing, not the vtable.
+- Pressing OK or Go Back without a click was looked at, not tried:
+  - Each setup screen's vtable slot 14 (`+0x38`) is its Go Back handler.
+  - OK is either a later slot of the screen's own class, such as the climate and size step's `0x0051F3E0` at `+0x50` on GOG, or dispatched by the generic event handler on a control id, which compares `AX` with `[0x00C915EC]` and calls `0x005169D0` at `0x005B87FF` on GOG.
+  - Calling a handler from the DLL would skip the work the EXE's dispatcher does around it, such as sounds and focus, with effects that were not traced, so `menugo` keeps posting clicks, which move neither the pointer nor the focus.
+- Posted keys were tried instead: Down, Tab then Down, and Tab twice then Down left Game Snapshot's handicap and speed unchanged, so the keyboard gave no way to the radio groups. Choices are written through the DLL's setup data instead (`setup`), which the started game uses.
+
+Found with the help of Claude code Opus 5.5.
 
 ## Realism Invictus patch map
 
