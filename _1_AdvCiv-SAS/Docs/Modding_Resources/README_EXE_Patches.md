@@ -59,7 +59,10 @@ A patch is written for one exact EXE build. Two builds of BtS 3.19 matter, and R
   - Which part of the EXE sets that flag was not traced. The DRM wrapper, which decrypts the code at startup, is a likely candidate, not established.
   - The V1 EXE has no wrapper and would then likely allow breakpoints; untested, as no GOG or CD/DVD copy was on hand. The DLL Debugging Guide gives the two checks to run on one.
     - Since 2026-12-01 the user's GOG copy (its path is in AGENTS.md) can be checked this way.
+    - Checked on 2026-12-02: the GOG EXE has no `.bind` section, none of its threads is hidden, and breakpoints in the DLL stopped it, so on V1 the DLL can be stepped through ([the GOG tests](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#the-tests-of-2026-12-02-on-the-gog-exe)).
+      - It was linked in 2009 and Steam's in 2014, so the build differs too, and the wrapper stays the likely source rather than an established one.
   - SAS was not run on V1 either: our patches use RI's V1 addresses, untested by us, and check each site's bytes first, which is a safeguard rather than a tested result for that pair.
+    - Update (2026-12-02): SAS's turn-0 Duel games ran on the GOG EXE for those debugger tests, but whether each patch recognized its V1 bytes and applied was not checked, as nothing logs it outside an assertion build.
 
 ## Reading the EXE with Ghidra
 

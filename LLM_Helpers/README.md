@@ -1473,7 +1473,30 @@ python LLM_Helpers/dll_builds/debug_dll.py snapshot --pid 1892
 python LLM_Helpers/dll_builds/debug_dll.py dump --pid 1892 --out C:/Users/PC/Downloads/AdvCiv-SAS_LLM/crash_dumps/<date>_<what>/live.dmp
 python LLM_Helpers/dll_builds/debug_dll.py analyze C:/Users/PC/Downloads/AdvCiv-SAS_LLM/crash_dumps/20261113_small_t148_reload_plotgroups/Civ4BeyondSword.exe.dmp
 python LLM_Helpers/dll_builds/debug_dll.py breaktest --pid 1892 --function CvGameCoreDLL!CvGame::update
+python LLM_Helpers/dll_builds/debug_dll.py step --pid 1892 --function CvGameCoreDLL!CvGame::update --steps 3
+python LLM_Helpers/dll_builds/debug_dll.py vs break --pid 1892 --function CvGame::update --steps 2
+python LLM_Helpers/dll_builds/debug_dll.py vs launch
+python LLM_Helpers/dll_builds/debug_dll.py health --pid 1892
 ```
+
+- `health` reports what a debugger session may have left in a game, and exits 1 if anything: a debugger still attached (with every `cdb.exe`, WinDbg or Visual Studio process), Civ4's crash prompt, and the first byte of `CvGame::update` and `CvGame::doTurn` (or each `--function`), where `cc` is a breakpoint left behind. `--suspend-probe` adds the main thread's suspend count, for a game that looks hung.
+  - The code bytes come from a non-invasive CDB (`-pv`), which works beside an attached debugger. The suspend probe suspends the main thread and resumes it at once, so it is opt-in: Codex's review found it changes the state it reads, so it resumes only after a successful suspend and reports a failed resume.
+  - Added on 2026-12-02, after games had been left with a CDB still attached that a search for `cdbX86` missed (the process is `cdb.exe`), a main thread left suspended, a crash prompt behind a responding window, and a `cc` at `CvGame::doTurn`, which it found the first time it ran.
+- `breaktest` and `step` refuse to set a breakpoint where a `cc` already sits, and when CDB's detach is not confirmed while the game runs, they leave CDB attached and name it rather than kill it.
+  - Writing the original byte back after ending CDB was tried the same day, and `health` then read `64`, `CvGame::doTurn`'s own first byte; Codex's review dropped it, as nothing proved the game was running rather than held stopped.
+- `vs` drives Visual Studio 2026 through [`debug_dll_vs.ps1`](/LLM_Helpers/dll_builds/debug_dll_vs.ps1), as its automation object needs Windows PowerShell 5.1: `pause` pauses and resumes a game, `break` stops at `--function` (Visual Studio's name, without the module) and steps `--steps` lines, reporting the source file and line, and both always delete their breakpoints, resume and detach; `launch` starts the GOG copy under Visual Studio with SAS, as Steam refuses that, and reports only a new Civ4 from that EXE which Visual Studio debugs.
+  - It deletes only the breakpoint it added, and reports UNSAFE unless Visual Studio has really detached; the first version deleted every breakpoint, the user's own among them (Codex's review).
+  - `pause` retries for 10 s and then reports PAUSE REFUSED: on 2026-12-02 Visual Studio paused a GOG game twice, then refused on a later one (the DLL Debugging Guide's test 32).
+  - It starts Visual Studio when none runs. A Visual Studio showing its "Sign in" window gives no automation object; its Close skips the window with no sign-in.
+  - Tested on 2026-12-02 on GOG (stopped at `CvGame.cpp` line 3193, stepped to 3195 and 3198) and Steam (the breakpoint ended the game), as in the DLL Debugging Guide's tests 27 to 31.
+
+- `step` stops at a function, steps `--steps` source lines, prints the stack and the locals, then clears the breakpoint and detaches. It needs an EXE whose main thread is not hidden, such as the user's GOG copy; on the Steam EXE the breakpoint ends the game instead.
+  - Its commands go to CDB's input after `g`: given in `-c`, CDB stopped reading that list at `g`, and in a breakpoint's own command the steps were refused as running "inside an event handler".
+  - It never kills CDB, as CDB may hold the game stopped. On 2026-12-02 a timeout did, which left the main thread suspended (`~0m` in a new CDB resumed it), and the pending step then crashed the game with `0x80000004` (single step).
+    - Whatever ends the wait, a timeout, Ctrl+C or an error, it breaks in with a console Ctrl+C, as `breaktest` does, and tells CDB to clear and detach; if that cannot be confirmed it leaves CDB attached and prints UNSAFE with CDB's process ID, rather than kill it (Codex's review).
+  - On 2026-12-02 that break-in did not work from Claude Code's shell on either EXE, nor on a plain 32-bit Notepad, while from Codex's shell it did (see the DLL Debugging Guide's GOG tests). Run from Claude Code, a `step` or `breaktest` whose function never runs therefore ends UNSAFE with CDB left attached; closing that throwaway game ends CDB with it.
+  - Its result comes from the final log: the hit only from the breakpoint's own `.echo`, as a marker queued after `g` would also print after a timeout's break-in (Codex's review). It reports the steps, NO HIT, PARTIAL (hit, steps unfinished), or GAME EXITED, as on the Steam EXE.
+  - Tested the same day on a GOG turn-0 Duel game: three steps through `CvGame::update`, lines 3195, 3198 and 3200 of `CvGame.cpp`, then `this` read from the PDB, and the game ran on.
 
 - `breaktest` sets one breakpoint, software or `--hardware`, at a `--function` or an `--address`, and reports whether it STOPPED the game (breakpoints work there; CDB detaches and the game runs on), made the GAME EXIT (with its exit code) or got NO HIT.
   - It answers "do breakpoints work on this EXE?", for a GOG copy or a later Steam build; a breakpoint that ends the game ends it, so use a throwaway game.

@@ -494,7 +494,9 @@ def main():
 	if running and not args.multiple:
 		# <!-- custom: A client of another mod, or one whose mod its command line does not name, such as a Civ4 started from Steam, is the user's and stops the run as before; a SASPilot answer proves an AdvCiv-SAS client. (Claude code Opus 5.5) -->
 		answer = None
-		if save is not None and not args.relaunch and not args.debug_mode and not args.no_saspilot and len(running) == 1:
+		# <!-- custom: Only a client of the install --civ4-dir names is reused: Codex's review (2026-12-02) found a sole answering client taken whatever its EXE, so a run meant for the user's GOG copy could play on the Steam game, or the reverse. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		same_install = len(running) == 1 and desktop_windows.client_exe_dir(running[0][1]) is not None and os.path.normcase(str(desktop_windows.client_exe_dir(running[0][1]).resolve())) == os.path.normcase(str(Path(args.civ4_dir).resolve()))
+		if save is not None and not args.relaunch and not args.debug_mode and not args.no_saspilot and same_install:
 			answer = pilot_answers(running[0][0])
 		if answer == "busy":
 			sys.exit("Civ4 %d has SASPilot but did not answer, perhaps mid-turn; wait, or pass --relaunch to close it" % running[0][0])

@@ -8,7 +8,7 @@ Building the Debug-opt DLL and its PDB is covered by the [DLL Compilation Guide]
 
 ## Menu
 
-- [What works on the Steam game](#what-works-on-the-steam-game)
+- [What works on the Steam and GOG games](#what-works-on-the-steam-and-gog-games)
 - [Tools](#tools)
   - [WinDbg and CDB](#windbg-and-cdb)
   - [Visual Studio Community](#visual-studio-community)
@@ -24,33 +24,41 @@ Building the Debug-opt DLL and its PDB is covered by the [DLL Compilation Guide]
   - [Attaching Visual Studio from a script](#attaching-visual-studio-from-a-script)
 - [Why breakpoints end the game](#why-breakpoints-end-the-game)
   - [The tests of 2026-11-18](#the-tests-of-2026-11-18)
+  - [The tests of 2026-12-02 on the GOG EXE](#the-tests-of-2026-12-02-on-the-gog-exe)
   - [Checking for hidden threads](#checking-for-hidden-threads)
+- [Running SAS on the GOG copy](#running-sas-on-the-gog-copy)
 - [What to use instead](#what-to-use-instead)
 - [History of the attempts](#history-of-the-attempts)
 
-## What works on the Steam game
+## What works on the Steam and GOG games
 
-Tested on 2026-11-18 with the Steam `Civ4BeyondSword.exe`, a Debug-opt DLL and its PDB, Visual Studio Community 2026 (18.11.1) and WinDbg's `cdbX86.exe`; see [the tests](#the-tests-of-2026-11-18).
+The Steam column was tested on 2026-11-18 with the Steam `Civ4BeyondSword.exe`, a Debug-opt DLL and its PDB, Visual Studio Community 2026 (18.11.1) and WinDbg's `cdbX86.exe`; see [the tests](#the-tests-of-2026-11-18). The GOG column was tested on 2026-12-02 with the user's GOG copy, the same DLL build, CDB and Visual Studio; see [the GOG tests](#the-tests-of-2026-12-02-on-the-gog-exe).
 
-| Task | Works? | Notes |
-| --- | --- | --- |
-| Read a crash dump with source lines | Yes | The main tool; see [Crash dumps](#crash-dumps). |
-| Attach a debugger to a running game | Yes | Visual Studio or CDB, after the game has started. |
-| Starting the game from inside Visual Studio | No | Steam stops it with "Application load error T:0000065432". |
-| Pause the game and read thread stacks | Yes | A CDB snapshot that detaches with `qd` leaves the game running. |
-| Breakpoints on the main thread, which runs the game | No | The game exits when one is hit, without stopping; hardware breakpoints too. |
-| Breakpoints on other threads | Yes | Software and hardware; but the DLL's game code runs on the main thread, so they rarely help. |
-| Catching a crash in the debugger | No | The crashes tested, on the main thread, gave no debugger stop; run unattached to get Civ4's dump prompt. |
+| Task | Steam | GOG | Notes |
+| --- | --- | --- | --- |
+| Read a crash dump with source lines | Yes | Yes | The main tool; see [Crash dumps](#crash-dumps). |
+| Attach a debugger to a running game | Yes | Yes | Visual Studio or CDB, after the game has started. |
+| Pause the game and read thread stacks | Yes | Yes | A CDB snapshot, which attaches, reads and detaches with `qd`, leaves the game running. Interrupting a game a debugger already runs was unreliable on 2026-12-02 for CDB and Visual Studio alike; on Steam the game also exited on resume in two of three Visual Studio tries. |
+| Starting the game under the debugger | No | Yes | Steam stops a launch from Visual Studio; on GOG both Visual Studio (`debug_dll.py vs launch`) and CDB (`cdbX86.exe -g -G "<EXE>" "mod=\AdvCiv-SAS"`) started it with SAS. |
+| Breakpoints on the main thread, which runs the game | No | Yes | On Steam the game exits when one is hit, without stopping; hardware breakpoints too. On GOG it stops, in CDB and in Visual Studio, and the game runs on after detaching. |
+| Stepping through source lines, reading locals | No | Yes | On GOG, `debug_dll.py step` (CDB) and `debug_dll.py vs break` (Visual Studio, with the source file open) step `CvGame::update` line by line. |
+| Breakpoints on other threads | Yes | Not tried | Software and hardware; but the DLL's game code runs on the main thread, so they rarely help. |
+| Catching a crash in the debugger | No | Yes | On Steam the crashes tested, on the main thread, gave no debugger stop; run unattached to get Civ4's dump prompt. On GOG an access violation in `CvGame::update` stopped CDB at its source line. |
 
-Breakpoints and crash catching fail for one reason: Civ4's main thread, which runs the game loop, `CvGame::update`, turns and Python, is hidden from debuggers. See [Why breakpoints end the game](#why-breakpoints-end-the-game).
+On Steam, breakpoints and crash catching fail for one reason: Civ4's main thread, which runs the game loop, `CvGame::update`, turns and Python, is hidden from debuggers. On the GOG EXE no thread is hidden. See [Why breakpoints end the game](#why-breakpoints-end-the-game).
+
+So to stop at a line of the DLL, run SAS on the GOG copy; see [Running SAS on the GOG copy](#running-sas-on-the-gog-copy).
 
 ## Tools
 
-[`debug_dll.py`](/LLM_Helpers/README.md#debug_dllpy) runs the recipes of this guide in one command each: `list` the Civ4 processes, check a process's `threads` for the hidden flag, take a stack `snapshot` or a full `dump` of a running game, `analyze` a crash dump, or `breaktest` whether a breakpoint stops a game or ends it. The PowerShell blocks below show what it does underneath.
+[`debug_dll.py`](/LLM_Helpers/README.md#debug_dllpy) runs the recipes of this guide in one command each: `list` the Civ4 processes, check a process's `threads` for the hidden flag, take a stack `snapshot` or a full `dump` of a running game, `analyze` a crash dump, or `breaktest` whether a breakpoint stops a game or ends it. Where breakpoints work, `step` stops at a function and steps it, `vs` does the same through Visual Studio or starts the game under it, and `health` checks a game afterward for anything a debugger left behind. The PowerShell blocks below show what it does underneath.
 
 For everything tested so far, only WinDbg is needed: every recipe here, and every command of `debug_dll.py`, runs on its console debugger, CDB. Visual Studio Community is optional, for a person who prefers its window.
 
-- Cases not yet tried, such as stepping through code on an EXE where breakpoints work, like a GOG copy, are expected to work in WinDbg as well, which steps and shows source, but that is not shown.
+- That still held when rechecked on the GOG EXE on 2026-12-02, where breakpoints work: CDB stopped at, stepped through and caught a crash in `CvGame::update`, and started the game itself (tests 23 to 26 and 33).
+  - Visual Studio did the same things, with the source file open at each line, which suits a person.
+  - So CDB covers the workflows tested there, and Visual Studio adds an interactive source view; these tests do not show that this is all it adds.
+  - Neither could reliably interrupt a game it already ran that day (tests 32 and 34), so Visual Studio is no way around that either.
 
 Agents use CDB: its answers are text, which they read directly, and one command does what Visual Studio needs an automation script or clicks for. Visual Studio was used on 2026-10-20 and in the 2026-11-18 tests, both times driven by script; it suits a person at the screen. WinDbg's window likewise suits a person reading a dump.
 
@@ -136,6 +144,8 @@ To check that the installed DLL is the one the PDB belongs to, compare it with t
 With `generatecrashdumps = 1` in `CivilizationIV.ini`, a crash in a game running without a debugger shows Civ4's "Program Execution Problem" prompt, which writes `%LOCALAPPDATA%\Temp\Civ4BeyondSword.exe.dmp`. Since a debugger did not catch the crashes tested, the dump is the reliable way to see where the DLL failed.
 
 Run the game unattached while waiting for a crash: on 2026-10-20, with CDB or Visual Studio attached, the game vanished without the prompt, so no dump was written.
+
+- That holds for the Steam game. On the GOG copy an attached CDB stopped at a crash in the DLL, and after it detached the prompt still came up ([test 25](#the-tests-of-2026-12-02-on-the-gog-exe)).
 
 ### Inspecting a dump from the command line
 
@@ -244,7 +254,7 @@ Set-Content -Path cdb_cmds.txt -Encoding ascii -Value ".effmach x86", "kv 40", "
 
 ## Attaching to a running game
 
-Attaching is useful to see where the game is at a given moment, for example during a hang or while an assertion dialog waits; it cannot stop the game at a chosen line (see [Why breakpoints end the game](#why-breakpoints-end-the-game)).
+Attaching is useful to see where the game is at a given moment, for example during a hang or while an assertion dialog waits; on the Steam game it cannot stop the game at a chosen line (see [Why breakpoints end the game](#why-breakpoints-end-the-game)), while on the GOG copy it can ([Running SAS on the GOG copy](#running-sas-on-the-gog-copy)).
 
 ### Start the game first, then attach
 
@@ -325,6 +335,8 @@ Another build of the game, such as a GOG or CD/DVD copy, may behave differently.
 
 If one is tried, run the [hidden-thread check](#checking-for-hidden-threads) on it first, then `python LLM_Helpers/dll_builds/debug_dll.py breaktest --pid <its process ID> --function CvGameCoreDLL!CvGame::update` on a throwaway game: on the Steam EXE it reports the game exiting with `0x4000001F`, and a STOPPED there would mean breakpoints work on that EXE.
 
+Update (2026-12-02): both checks were run on the GOG copy, and on the Steam game again. On GOG no thread was hidden and `breaktest` reported STOPPED, so the DLL can be stopped at, stepped and its crashes caught there; Steam gave the same results as on 2026-11-18. See [the GOG tests](#the-tests-of-2026-12-02-on-the-gog-exe).
+
 ### The tests of 2026-11-18
 
 Each on a fresh turn-0 Duel game from `start_game.py --world-size WORLDSIZE_DUEL`, with Visual Studio attached through the script above unless noted. The scripts and logs are kept in `Downloads/AdvCiv-SAS_LLM/debugger_trials/claude_20261118/`, whose `README.txt` maps them to the test numbers:
@@ -375,9 +387,59 @@ Dumps and WinDbg's window were checked afterward, on the user's questions of wha
 
 Every Civ4 process whose threads were checked that day had its main thread hidden: two by Claude Code, in game and at the main menu, and one by Codex. Each Civ4 client is a process of its own with its own main thread, so running several clients does not get around it.
 
-Not tried by the agents: attaching through Visual Studio's menu by hand rather than the script, the hang recipe on a real hang, and the GOG EXE.
+Not tried by the agents: attaching through Visual Studio's menu by hand rather than the script, the hang recipe on a real hang, and the GOG EXE (tried on 2026-12-02; see [the GOG tests](#the-tests-of-2026-12-02-on-the-gog-exe)).
 
 The exit code Visual Studio recorded on 2026-10-20, `0x4000001F`, is the status of a 32-bit breakpoint under 64-bit Windows (`STATUS_WX86_BREAKPOINT`), which fits a breakpoint the debugger never received.
+
+### The tests of 2026-12-02 on the GOG EXE
+
+Claude Code Opus 5.5, asked by the user to try a debugger on the GOG copy and to repeat the Steam test to be sure. Every game was a throwaway turn-0 Duel from `start_game.py --world-size WORLDSIZE_DUEL`, with the same Debug-opt DLL and PDB, and CDB only:
+
+| # | EXE | Test | Result |
+| --- | --- | --- | --- |
+| 19 | Steam | `debug_dll.py threads`, then `breaktest --function CvGameCoreDLL!CvGame::update` | 1 of 37 threads hidden, the main one; the game exited with `0x4000001F` and no stop, as in test 13. |
+| 20 | GOG | Its EXE's sections, read from the file | No `.bind` section, so no Steam wrapper; linked 2009-05-14, while Steam's EXE was linked 2014-05-29 and carries `.bind`. |
+| 21 | GOG | GOG's own BtS, no mod, at the main menu: `threads` | 0 of 38 threads hidden. |
+| 22 | GOG | Same game: `breaktest --address` at the EXE's return point after each frame's `D3D9!CBaseDevice::Present`, read from the main thread's stack | Stopped on the main thread; the game ran on. `--function D3D9!CBaseDevice::Present` had not armed: CDB could not resolve that name in a fresh session, though a snapshot had printed it. |
+| 23 | GOG | SAS's Duel game: `threads`, then `breaktest --function CvGameCoreDLL!CvGame::update` | 0 of 37 hidden; STOPPED in `CvGame::update`, CDB cleared it and detached, and the game ran on. |
+| 24 | GOG | Four `p` steps after that breakpoint, then `dv /t /v` | Stepped lines 3195, 3198, 3200 and 3205 of `CvGame.cpp`; `this` read as a `CvGame *`. The game kept responding. |
+| 25 | GOG | At `CvGame::update+0x23`, `cmp [edi+18h],0` on line 3200, `r edi=0`, then `g` | CDB stopped on the access violation (`c0000005`, first chance) at line 3200 with the stack. After `qd`, Civ4's own crash prompt came up, as the exception then went unhandled. |
+| 26 | GOG | `debug_dll.py step --function CvGameCoreDLL!CvGame::update --steps 3`, new that day | Stepped lines 3195, 3198 and 3200, printed the stack and `this`, and detached; `breaktest` on the same game then reported STOPPED. |
+| 27 | GOG | Visual Studio attached by script: pause and resume, then a breakpoint on `CvGame::update` and one Step Over, then delete it, resume and detach | Paused and resumed; stopped in `CvGame::update` with `CvGame.cpp` open at line 3193; stepped to 3195; after detaching the game kept responding. |
+| 28 | Steam | Same script: pause and resume | Paused; the game exited on resume, as in one of the two 2026-11-18 tries. |
+| 29 | Steam | Same script on a fresh game: a breakpoint on `CvGame::update` | The game was gone at once, no stop, as in test 4. |
+| 30 | GOG | `devenv.exe /debugexe "<GOG EXE>" "mod=\AdvCiv-SAS"`, then `Debugger.Go` | Civ4 started under Visual Studio with SAS (its runtime status written, at the main menu); detached, it kept responding. Visual Studio first showed its "Sign in" window, whose Close skipped it with no sign-in. |
+| 31 | GOG | `debug_dll.py vs break --steps 2` and `vs pause`, new that day, then `health` | Stopped at line 3193, stepped to 3195 and 3198, paused and resumed; `health` found nothing left. |
+| 32 | GOG | On another fresh game, `vs break` then `vs pause` three times, the last two retrying `Break` for 10 s | `vs break` stopped and detached cleanly; every pause was refused ("Unable to execute method at this time"), and the game ran on. |
+| 33 | GOG | CDB starting the game: `cdbX86.exe -g -G "<GOG EXE>" "mod=\AdvCiv-SAS"`, from the GOG folder | Civ4 started as CDB's child with SAS, its runtime status written at the main menu. |
+| 34 | GOG | In that session, `debug_dll.py`'s console Ctrl+C, then `DebugBreakProcess` | No event reached CDB, whose own stack showed it waiting in `NtWaitForDebugEvent`; the game now had two threads in the `Suspended` state, one per attempt. Killing CDB ended the game it had started. |
+
+- So the hidden main thread belongs to the Steam EXE, not to Civ4 itself, and breakpoints, stepping and crash catching on the main thread, all impossible on Steam, worked on GOG, as did starting the game from inside Visual Studio.
+  - The Steam wrapper remains the likely source of the flag, not an established one: the two EXEs also differ in build, as test 20 shows.
+- Test 24's first try failed in a way worth knowing, and it crashed that game:
+  - The steps were first given in the breakpoint's own command; CDB refused the rest as running "inside an event handler" after starting the first step, and sat stopped.
+  - The script's 90-second timeout then killed CDB. The main thread stayed suspended (`~0` showed Suspend 2 while attached, one more than the debugger's own), and the game stopped responding.
+  - `~0m` in a new CDB resumed it, and the step left pending then crashed the game: Civ4's dump prompt, whose dump (`debug_dll.py analyze`) gave `0x80000004` (single step) at `CvGame::update+0x3`, with WinDbg calling it "code corruption" because of the breakpoint byte left in the function.
+  - Two runs after that reported NO HIT, as the game was sitting in that prompt; the runtime status's exit observation (`failureDialog`) had recorded the prompt at 06:53:06 local time.
+  - Steps given in `-c` after `g` did not run at all: CDB stops reading the `-c` list at `g`. Written to CDB's input instead, they ran (test 24), which is what `step` now does.
+  - So never kill CDB while it holds a game stopped. If it happens, attach a new CDB, check `~0` and resume with `~0m` while the Suspend count is above 1; expect a crash if a step was pending.
+- Breaking in on a running game failed the same day on both EXEs, unlike on 2026-11-18. With CDB in `g` and no breakpoint hit, neither `debug_dll.py`'s console Ctrl+C, which reported success, nor `DebugBreakProcess` on the game, which returned success, made CDB stop; its log ended at `g`.
+  - So `breaktest` and `step` on code that never runs, such as `CvGame::doTurn` at turn 0, ended UNSAFE on GOG and on Steam, where on 2026-11-18 the same Steam test broke in, cleared the breakpoint and detached. Attaching still broke in every time.
+  - Why was not found. Visual Studio's pause broke in on GOG twice that day (tests 27 and 31), then was refused on a later game (test 32), so it is not reliable either.
+  - Test 34 narrows it: each break-in attempt did create its thread in the game, but the thread stayed `Suspended` and its creation never reached CDB, which was waiting for events as it should. So something holds new remote threads before Windows reports them, while the break-in at attach, which also starts such a thread, still works. What does that, and what changed since 2026-11-18, are open.
+  - Codex (GPT-6.2-Sol)'s plan for it starts with a control: one break-in on a simple 32-bit test program, on GOG's own BtS and on GOG with SAS, with the same CDB build and launch, noting the Windows build and CDB version. A failing control would point at the debugger or the host rather than Civ4.
+    - Then a short WPR trace of a throwaway session, matching the new thread's ID with CDB's events and WPA's context switches: a thread that never runs points to something holding it at startup, one that runs and then waits gives a stack.
+  - The control failed the same day: on the 32-bit Notepad in `C:\Windows\SysWOW64`, neither the console Ctrl+C nor `DebugBreakProcess` gave CDB a break, both calls returning success (WinDbg 1.2611.4001.0, Windows 10.0.19045.6466). So the cause lies with the debugger or this computer, not Civ4.
+    - The agent's shell ran inside a Windows job object, with no basic limits set.
+  - Codex (GPT-6.2-Sol) then ran the same control from his own app's shell: the console Ctrl+C broke in on the 32-bit Notepad and on GOG's own BtS at the main menu, with the same Windows build, WinDbg 1.2611.4001.0 and CDB 10.0.29680.1004.
+    - `DebugBreakProcess` logged no break in either app's run, so that method is not a fallback.
+    - His shell, Python, CDB and the targets were in job objects too, so job membership alone does not explain it.
+  - So the failing break-in belongs to how Claude Code's desktop app ran the commands that day, not to Civ4, the GOG copy or SAS. Its cause there was not found.
+    - In practice: from Claude Code, give `breaktest` and `step` a function the game will reach, and close a game they leave UNSAFE; a break-in from another terminal, such as Codex's, works.
+  - `health`, written next, then read `cc` at `CvGame::doTurn` in a GOG game after such a `breaktest`: the breakpoint stayed written, with no debugger left to receive it.
+  - Both helpers then wrote the original byte back after ending such a CDB, and `health` read `64`, the function's own first byte. Codex's review dropped that the same day, as nothing proved the game was running rather than held stopped when CDB was ended.
+  - Instead, a CDB whose detach is not confirmed is now left attached and named, for the game to be closed, and neither helper sets a breakpoint where a `cc` already sits.
+- The GOG run was also SAS's first on the V1 EXE. The Duel games started and played normally. Whether each EXE patch recognized its V1 bytes was not checked, as a Release or Debug-opt build logs nothing about it; [README_EXE_Patches.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#steam-and-gog-exes) tells how they check.
 
 ### Checking for hidden threads
 
@@ -407,7 +469,30 @@ foreach ($civ4Thread in $civ4.Threads) {
 
 `0x0040` is `THREAD_QUERY_INFORMATION` and `0x11` the `ThreadHideFromDebugger` information class, which Windows answers since Windows 8.1.
 
+## Running SAS on the GOG copy
+
+The user's GOG copy, whose path is in AGENTS.md, runs SAS from the same mod folder:
+
+- Its own `Mods` folder holds a junction to this mod, made once on 2026-12-02 with `mklink /J "<GOG Beyond the Sword>\Mods\AdvCiv-SAS" "<this mod folder>"`. It is a link, not a copy, so the installed Debug-opt DLL and every edit are the same in both games; deleting the junction leaves the mod untouched.
+- [`start_game.py --civ4-dir "<GOG Beyond the Sword folder>"`](/LLM_Helpers/README.md#start_gamepy) starts a game there; the other options work as for Steam.
+- On this computer's 4K display at 150% scaling, the GOG EXE first came up blurry and stretched 1.5 times, so its window and Civ4's own screenshots missed the game's real area, which would throw off screenshots and clicks too.
+  - Its high-DPI override fixed it on 2026-12-02, as under [If the game is stretched, such as the GOG one at 1920 x 1080 windowed looking like a blurry 1440p on a 4K screen, and Civ4 screenshots incorrectly capture part of the desktop](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#if-the-game-is-stretched-such-as-the-gog-one-at-1920-x-1080-windowed-looking-like-a-blurry-1440p-on-a-4k-screen-and-civ4-screenshots-incorrectly-capture-part-of-the-desktop).
+  - The setting sits in `HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers` as `~ HIGHDPIAWARE` for the EXE's path, so check it there if a GOG capture looks off.
+  - The Steam EXE has `HIGHDPIAWARE` there, set at an unknown date; whether Steam stretched before it, and whether it is what keeps Steam sharp now, is unknown.
+- Both games share `Documents\My Games\beyond the sword`, so the logs, saves and `CivilizationIV.ini` are the same; a log's process ID tells which game wrote it.
+- Then [`debug_dll.py`](/LLM_Helpers/README.md#debug_dllpy) `breaktest` and `step` stop in the DLL through CDB, and `vs break` and `vs pause` through Visual Studio; `vs launch` starts the GOG game under Visual Studio. `health` afterward tells whether the game was left clean.
+- Every test game was a fresh launch, so no breakpoint or suspended thread carried over from one test to the next: a breakpoint lives only in the running game's memory, never in a file.
+- To move the mod there for good, end the junction first (remove it, which leaves the mod untouched), then move the repository folder into GOG's `Mods`.
+  - A trial with another mod on 2026-12-02: base AdvCiv 1.14's folder, 132 MB, moved from Steam's `Mods` to GOG's in 3 ms, as both installs are on the same drive, so the move only renamed its path, without copying the files. With its desktop shortcut pointed at the GOG EXE, it then started on GOG as before.
+  - The helpers then follow: `desktop_windows.DEFAULT_CIV4_DIR`, which `start_game.py`, `run_autoplay.py`, `capture_screens.py`, `map_preview_dds.py` and `SASPilotClient.py` use, is the install whose `Mods` folder holds the repository.
+    - It is read from the repository's real path, so the junction alone still reports Steam.
+    - `SAS_CIV4_DIR` overrides it: set it to the GOG folder to make GOG the default while the junction is in place, or from a worktree outside either install, which otherwise falls back to Steam.
+  - Not checked by a run: a move of this repository itself, and the tools beyond `start_game.py`, `debug_dll.py` and `run_autoplay.py`'s client check on GOG.
+- Both games were launched the same way, through WMI as these tools do, and only the Steam one had a hidden main thread, so the launch method does not explain the difference. Its own effect was not isolated, but test 9 of 2026-11-18 found the Steam main thread hidden after a plain launch too.
+
 ## What to use instead
+
+On the Steam game, where the DLL cannot be stopped at; on the GOG copy, a breakpoint is often the quicker way:
 
 - **Crash dumps** for crashes: a Full Dump with the matching PDB gives the crashing line, the stack and the heap; see [Crash dumps](#crash-dumps).
 - **Probes in the DLL** where a breakpoint would go: a temporary pre-gated log line, or a check that writes the values in question, built into a Debug-opt DLL. On 2026-11-16, tracing KI#1082.2 after CDB's breakpoints never fired, a DLL probe gave the answer instead.
@@ -437,6 +522,7 @@ An assertion dialog during an autoplay on 2026-10-20 (`CvUnitAI::AI_considerPath
 - **2026-11-16, CDB**: tracing KI#1082.2, `cdbX86.exe` attached to the game, but its breakpoints never fired, and the game closed when the session ended. A DLL probe answered the question instead.
 - **2026-11-18**: Claude Code Opus 5.5's [tests](#the-tests-of-2026-11-18) found the hidden main thread, which explains all three.
   - Codex (GPT-6.1-Sol)'s own trials then showed that other threads stop normally, and that a hardware breakpoint on the main thread ends the game too.
+- **2026-12-02, GOG**: with the user's GOG copy, Claude Code Opus 5.5 found no hidden thread there, and breakpoints, stepping and crash catching in the DLL all worked, in CDB and Visual Studio, as did starting the game from Visual Studio; the Steam tests, repeated, still ended the game ([tests 19 to 34](#the-tests-of-2026-12-02-on-the-gog-exe)).
 
 Other modders met the same wall; a web search on 2026-11-18 found it on CivFanatics, with no cause found there:
 

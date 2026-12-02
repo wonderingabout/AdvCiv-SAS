@@ -11,6 +11,7 @@ To install and play this mod AdvCiv-SAS, you can follow the steps in this docume
 &emsp;[Any version](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#any-version)\
 [Extract the mod to your civ4 BTS/BTS/Mods folder](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#extract-the-mod-to-your-civ4-btsbtsmods-folder)\
 [Place a shortcut of the mod on your desktop](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#place-a-shortcut-of-the-mod-on-your-desktop)\
+[If the game is stretched, such as the GOG one at 1920 x 1080 windowed looking like a blurry 1440p on a 4K screen, and Civ4 screenshots incorrectly capture part of the desktop](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#if-the-game-is-stretched-such-as-the-gog-one-at-1920-x-1080-windowed-looking-like-a-blurry-1440p-on-a-4k-screen-and-civ4-screenshots-incorrectly-capture-part-of-the-desktop)\
 [If nothing happens when launching the mod](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#if-nothing-happens-when-launching-the-mod)\
 [Configure the mod](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#configure-the-mod)\
 &emsp;[Disable the Steam overlay](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#disable-the-steam-overlay)\
@@ -91,6 +92,27 @@ If you don't see the same main menu wallpaper as below when opening AdvCiv-SAS, 
 
 Note 2: you can do this same process (download and install a Civ 4 mod(s), then place a shortcut of it to desktop or wherever you want/prefer) for any number of mods you want, just extract it in same Mods folder but with a different folder name, for example you could play Cavemen2Cosmos, Middle-earth mod, even AdvCiv alongside AdvCiv-SAS as long they are in different folders, they are/should be totally independent in theory if i'm not mistaken, the settings or files of one will/should not override or affect the other mods, thanks to the very awesome design of Civ 4, thanks!
 
+## If the game is stretched, such as the GOG one at 1920 x 1080 windowed looking like a blurry 1440p on a 4K screen, and Civ4 screenshots incorrectly capture part of the desktop
+
+This happened on 2026-12-02, when moving development from the Steam game to the GOG game, on a 4K screen that Windows scales at 150% (Windows Settings, Display, Scale): the game windowed at 1920 x 1080 looked like a blurry 1440p one, and Civ4's screenshots captured part of the desktop instead of the whole game.
+
+- Steam: the Steam game on the same computer does not seem to show this issue as it is set up today, but whether it did before, and whether it has or had a setting like the one below, is unknown.
+
+- Before the fix: the screenshot below is a real Civ4 one, `Civ4ScreenShot0886.JPG`, taken with the game windowed at 1920 x 1080 on a 4K screen at 150%. The image is 1920 x 1080 too, but it shows the Windows desktop above and left of the game, and the game itself enlarged and blurry, with its window title bar showing and the Options screen cut off at the right and bottom.
+
+<img src="/_1_AdvCiv-SAS/Images/tools/1.285_gog_bts_options_before_dpi_fix.JPG" alt="1.285_gog_bts_options_before_dpi_fix.JPG" width="250">
+
+- Cause: Windows stretches a program that does not say it handles scaling itself. The GOG executable, `Beyond the Sword\Civ4BeyondSword.exe` in the GOG install folder, had no such setting, so a 1920 x 1080 game was drawn 1.5 times larger.
+- Fix: right click the `Civ4BeyondSword.exe` your shortcut starts, in your install's `Beyond the Sword` folder, then Properties, the Compatibility tab, "Change high DPI settings", tick "Override high DPI scaling behavior" and choose "Application" for "Scaling performed by", then OK twice. The screenshots below are from a French Windows.
+
+<img src="/_1_AdvCiv-SAS/Images/tools/1.286_gog_bts_exe_properties.PNG" alt="1.286_gog_bts_exe_properties.PNG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/tools/1.287_gog_bts_exe_compatibility_tab.PNG" alt="1.287_gog_bts_exe_compatibility_tab.PNG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/tools/1.288_gog_bts_exe_high_dpi_override.PNG" alt="1.288_gog_bts_exe_high_dpi_override.PNG" width="250">
+
+- Result: the next launch drew the game sharp at its own size, and its screenshots showed the whole game again. The screenshot below, `Civ4ScreenShot0888.JPG`, is the same Graphics tab in the same 1920 x 1080 windowed game: its 1920 x 1080 image now holds the whole game screen, sharp, with no desktop and nothing cut off.
+
+<img src="/_1_AdvCiv-SAS/Images/tools/1.289_gog_bts_options_after_dpi_fix.JPG" alt="1.289_gog_bts_options_after_dpi_fix.JPG" width="250">
+
 ## If nothing happens when launching the mod
 
 Disclaimer: try at your own risk.
@@ -122,6 +144,7 @@ Change your config as you prefer. As for me i find these to work well for exampl
 - i play at 1920x1080 (seems to display best ingame, even though i have a larger screen actually (4K) i also optimized Sevopedia features like the AI personality panel for 1920x1080 (but may work as well for higher resolutions although i didn't test it))
 - in full screen, but when i need to debug or test the windowed mode is so much more practical.
 - skip the intro movie at civ4 launch (`nointromovie = 1` in `Documents\My Games\beyond the sword\CivilizationIV.ini`).
+- the Graphics Level on High, in the in-game Options' Graphics tab, as Civ4 may pick a lower level for your computer on its own.
 - let Civ4 offer a crash dump when it crashes (`generatecrashdumps = 1` in the same file): its "Program Execution Problem" prompt then saves a dump, which shows where the game failed, so a crash can be reported and fixed rather than guessed at; see the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#crash-dumps).
 
 There are some ingame options i use personally in ingame settings that like (not exhaustive as i don't remember or rechecked them all), as you prefer:
