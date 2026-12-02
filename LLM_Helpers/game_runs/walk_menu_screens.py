@@ -12,6 +12,8 @@ import os
 import struct
 import subprocess
 import sys
+# <!-- custom: time, to read the way back again until the main menu shows. (Claude code Opus 5.5) -->
+import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -75,8 +77,19 @@ def main():
 		# <!-- custom: Each screen is walked from the main menu, so a failed way back would put every later reading on the wrong screen; stop instead. (Claude code Opus 5.5) -->
 		if back is None or back.get("screen") != "main_menu":
 			raise SystemExit("way back from %s failed: %s" % (screen, error or json.dumps(back)[:300]))
-		if read_vtable(args.pid, screen_global) != found["main_menu"]:
-			raise SystemExit("not back at main_menu after %s" % screen)
+		# <!-- custom: Read again for up to 2 s, as after the way back from scenario_civilization the first read came while the EXE was still replacing the screen, and the main menu showed a moment later (2026-12-02). (Claude code Opus 5.5) -->
+		# <!-- custom: A missing screen object counts as still changing too, as read_vtable stops the walk on one (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		deadline = time.monotonic() + 2.0
+		while True:
+			try:
+				vtable = read_vtable(args.pid, screen_global)
+			except SystemExit:
+				vtable = None
+			if vtable == found["main_menu"]:
+				break
+			if time.monotonic() > deadline:
+				raise SystemExit("not back at main_menu after %s" % screen)
+			time.sleep(0.25)
 	if unconfirmed:
 		print("arrival not confirmed by a read of one screen only (inferred from the map's links, or a shared vtable); check these before adding them to the table: " + ", ".join(unconfirmed))
 	print(json.dumps(dict((screen, "0x%08X" % vtable) for screen, vtable in found.items()), indent=1))

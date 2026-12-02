@@ -269,8 +269,8 @@
       "controls": {
         "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)"},
         "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
-        "ok": {"xy": [1855, 1095], "to": "scenario_details"},
-        "go_back": {"xy": [100, 1095], "to": "scenario_list"}
+        "ok": {"xy": [1855, 1095], "to": "scenario_details", "note": "the next step depends on the scenario: on Battle, the list's first, it started the game, with no Your Details or Snapshot step (2026-12-02)"},
+        "go_back": {"xy": [100, 1095], "to": "single_player", "note": "skips the scenario list, as SASPilot's read of the EXE's screen showed on GOG (2026-12-02); the map had said the list"}
       }
     },
     "scenario_details": {
@@ -1008,7 +1008,7 @@
         "play": {"xy": [52, 1094], "note": "PLAY, which becomes STOP while playing; plays to the end, about 10 s for 369 turns at default speed"},
         "next": {"xy": [202, 1094], "note": "NEXT advanced one replay turn in the early-game check"},
         "speed": {"xy": [930, 1083], "note": "speed slider from about x 822 to 1020, default near the left; after a drag to the left end the replay took about 8 s and after one to the right about 10 s, too close to tell which way is faster; the user thinks the far right is the fastest; re-test with a longer game"},
-        "exit": {"xy": [1872, 1092], "note": "back to the previous screen"}
+        "exit": {"xy": [1872, 1092], "to": "hall_of_fame", "note": "back to the previous screen: the Hall of Fame from the main menu, which menugo follows (2026-12-02); at the end of a game, the next end-of-game screen"}
       }
     },
     "worldbuilder": {

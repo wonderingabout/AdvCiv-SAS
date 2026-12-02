@@ -20,7 +20,7 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["setup"] = "At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options (each named, with its value and its choices by index, which mapoption= and value= take), size, climate, sea level, era, speed, game options, victories and the player slots (status, civilization and leader, null for Random; team; human; difficulty). part= gives one part: world, options, victories, players or civilizations. Writes, with Custom Game open and Launch next, as opening Custom Game reloads the setup from Civ4's INI and drops them; the screen does not show them: worldsize=, climate=, sealevel=, era=, speed= by XML type; option= or victory= with on=1 or 0; mapoption= (its index) with value=; player= with civ=, leader= (RANDOM for Random), team=, handicap= and status= (computer or closed, not the human's slot). args: part, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status."
+_HELP["setup"] = "At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options (each named, with its value and its choices by index, which mapoption= and value= take), size, climate, sea level, era, speed, game options, victories and the player slots (status, civilization and leader, null for Random; team; human; difficulty). part= gives one part: world, options, victories, players or civilizations. Writes, with Custom Game open and Launch next, as opening Custom Game reloads the setup from Civ4's INI and drops them; the screen does not show them: worldsize=, climate=, sealevel=, era=, speed= by XML type; option= or victory= with on=1 or 0; mapoption= (its index) with value=; player= with civ=, leader= (RANDOM for Random), team=, handicap=, status= (computer or closed, not the human's slot) and the slot's names leadername=, civdesc=, civshort=, civadj=; fill= the number of players, the human included, or default for the world size's (after worldsize= in the same request), opening the lowest-numbered slots other than the human's to computer players and closing the rest, as the size dropdown does; teams= every slot's team from slot 0, comma-separated, such as 0,0,1,1. args: part, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status, leadername, civdesc, civshort, civadj, fill, teams."
 
 # <!-- custom: SlotStatus's values in CvEnums.h's order, for the slots' status; the enum has no Python binding. (Claude code Opus 5.5) -->
 _SLOT_STATUS = ("open", "computer", "closed", "taken")
@@ -29,6 +29,9 @@ SLOT_COMPUTER = 1
 SLOT_CLOSED = 2
 SLOT_TAKEN = 3
 _SETUP_PARTS = ("world", "options", "victories", "players", "civilizations")
+# <!-- custom: A slot's names in the field order of CyGame.getSASPilotSetupSlotName, as args and as reply keys. (Claude code Opus 5.5) -->
+_SLOT_NAME_ARGS = ("leadername", "civdesc", "civshort", "civadj")
+_SLOT_NAME_KEYS = ("leaderName", "civDescription", "civShortDesc", "civAdjective")
 
 
 def _setupTyped(args, szKey, szPrefix, iNum, getter):
@@ -46,7 +49,8 @@ def _setupChoice(args, szKey, szPrefix, iNum, getter):
 	return saspilot._typedIndex(str(args[szKey]), szPrefix, iNum, getter)
 
 
-def _setupCheckCivLeader(game, slot, iSlotStatus):
+# <!-- custom: bLeadAnyCiv added: Unrestricted Leaders as the request leaves it, which the caller works out, rather than the game's current value, read here before (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _setupCheckCivLeader(game, slot, iSlotStatus, bLeadAnyCiv):
 	# <!-- custom: The slot's civilization and leader as they would be after the write, a value not written carried over, are checked as the screen offers them: a civilization the slot's player may take (playable for the human, AI-playable for a computer) and, without Unrestricted Leaders, one of its own leaders.
 	# Codex's review found the setter checking ranges only, so CIVILIZATION_BARBARIAN or another civilization's leader went into an ordinary slot.
 	# Random (-1) is the screen's own choice and passes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -67,7 +71,8 @@ def _setupCheckCivLeader(game, slot, iSlotStatus):
 		raise ValueError("%s is not playable by a human; 'setup part=civilizations' lists those that are" % civ.getType())
 	if iStatus != SLOT_TAKEN and not civ.isAIPlayable():
 		raise ValueError("%s is not playable by a computer player" % civ.getType())
-	if iLeader >= 0 and not game.isOption(GameOptionTypes.GAMEOPTION_LEAD_ANY_CIV) and not civ.isLeaders(iLeader):
+	# <!-- custom: Unrestricted Leaders as the request leaves it, not as it was: an option= in the same request is written first, so checking the old value let a mismatched leader through when it turned the option off (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iLeader >= 0 and not bLeadAnyCiv and not civ.isLeaders(iLeader):
 		raise ValueError("%s does not lead %s without Unrestricted Leaders; 'setup part=civilizations' lists its leaders" % (gc.getLeaderHeadInfo(iLeader).getType(), civ.getType()))
 
 
@@ -96,6 +101,11 @@ def _setupWrites(args, game):
 			raise ValueError("the map script's choices are unknown (%s: %s), so its options are not written" % (error.__class__.__name__, error))
 		if iMapValue < 0 or iMapValue >= iMapValues:
 			raise ValueError("map option %d takes a value below %d; 'setup part=world' lists its choices" % (iMapOption, iMapValues))
+	# <!-- custom: The fill plan comes before the slot's checks, so a slot written in the same request is checked with the status fill gives it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	fillPlan = _setupFillPlan(args, game, world[0])
+	bLeadAnyCiv = bool(game.isOption(GameOptionTypes.GAMEOPTION_LEAD_ANY_CIV))
+	if iOption == int(GameOptionTypes.GAMEOPTION_LEAD_ANY_CIV):
+		bLeadAnyCiv = bOn
 	slot = None
 	iSlotStatus = -1
 	if args.get("player") is not None:
@@ -113,6 +123,8 @@ def _setupWrites(args, game):
 		slot = (iPlayer, _setupChoice(args, "civ", "CIVILIZATION_", gc.getNumCivilizationInfos(), gc.getCivilizationInfo), _setupChoice(args, "leader", "LEADER_", gc.getNumLeaderHeadInfos(), gc.getLeaderHeadInfo), iTeam, iHandicap)
 		# <!-- custom: status= opens a slot to a computer player or closes it, as the screen's player rows do, so the number of rivals is set without the size dropdown; the human's slot is refused, as in the DLL. (Claude code Opus 5.5) -->
 		if args.get("status") is not None:
+			if fillPlan:
+				raise ValueError("status= and fill= both set slots' status; give one")
 			if str(args["status"]) not in ("computer", "closed"):
 				raise ValueError("status takes computer or closed")
 			if game.getSASPilotSlotStatus(iPlayer) == SLOT_TAKEN:
@@ -121,9 +133,25 @@ def _setupWrites(args, game):
 			if not [iSlot for iSlot in range(gc.getMAX_CIV_PLAYERS()) if game.getSASPilotSlotStatus(iSlot) == SLOT_TAKEN]:
 				raise ValueError("no slot is the human's, so Custom Game is not open; 'menugo to=custom_game' opens it")
 			iSlotStatus = list(_SLOT_STATUS).index(str(args["status"]))
-		_setupCheckCivLeader(game, slot, iSlotStatus)
-	elif [szKey for szKey in ("civ", "leader", "team", "handicap", "status") if args.get(szKey) is not None]:
-		raise ValueError("civ, leader, team, handicap and status need player=")
+		iCheckStatus = iSlotStatus
+		if fillPlan:
+			iCheckStatus = fillPlan.get(iPlayer, -1)
+		_setupCheckCivLeader(game, slot, iCheckStatus, bLeadAnyCiv)
+	elif [szKey for szKey in ("civ", "leader", "team", "handicap", "status") + _SLOT_NAME_ARGS if args.get(szKey) is not None]:
+		raise ValueError("civ, leader, team, handicap, status and the names need player=")
+	# <!-- custom: The slot's four names, as the Simple Game's Your Details screen sets them; an empty value is refused, as a slot with an empty name reads as unnamed. (Claude code Opus 5.5) -->
+	names = []
+	for iField in range(len(_SLOT_NAME_ARGS)):
+		if args.get(_SLOT_NAME_ARGS[iField]) is not None:
+			szName = unicode(args[_SLOT_NAME_ARGS[iField]])
+			if not szName.strip():
+				raise ValueError("%s takes a non-empty name" % _SLOT_NAME_ARGS[iField])
+			names.append((iField, szName))
+	# <!-- custom: Each slot fill opens is checked as the slot write checks a computer player's civilization and leader: a closed slot can hold one that the check would refuse for an active computer slot, and fill would have opened it unchecked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for iSlot in sorted(fillPlan.keys()):
+		if fillPlan[iSlot] == SLOT_COMPUTER and (slot is None or slot[0] != iSlot):
+			_setupCheckCivLeader(game, (iSlot, -2, -2, -2, -2), SLOT_COMPUTER, bLeadAnyCiv)
+	teams = _setupTeams(args)
 	written = []
 	if iOption >= 0:
 		game.setOption(iOption, bOn)
@@ -148,7 +176,90 @@ def _setupWrites(args, game):
 		if not game.setSASPilotSetupSlot(slot[0], slot[1], slot[2], slot[3], slot[4]):
 			raise ValueError("the DLL refused the slot: a game is set up")
 		written.append("player")
+	for name in names:
+		if not game.setSASPilotSetupSlotName(slot[0], name[0], name[1]):
+			raise ValueError("the DLL refused the name: a game is set up")
+	if names:
+		written.append("names")
+	# <!-- custom: The fill plan is written after the slot's status and civilization, so a slot's write and fill's status for it both hold. (Claude code Opus 5.5) -->
+	for iSlot in sorted(fillPlan.keys()):
+		if not game.setSASPilotSetupSlotStatus(iSlot, fillPlan[iSlot]):
+			raise ValueError("the DLL refused slot %d's status" % iSlot)
+	if fillPlan:
+		written.append("fill")
+	for iSlot in range(len(teams)):
+		if not game.setSASPilotSetupSlot(iSlot, -2, -2, teams[iSlot], -2):
+			raise ValueError("the DLL refused slot %d's team" % iSlot)
+	if teams:
+		written.append("teams")
 	return written
+
+
+def _setupHumanSlot(game):
+	# <!-- custom: Exactly one human slot, as a single-player Custom Game has: fill skipped the first taken slot only, so with two it changed other slots and then failed on the second, which the DLL refuses to change, leaving a partial setup (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	humans = [iSlot for iSlot in range(gc.getMAX_CIV_PLAYERS()) if game.getSASPilotSlotStatus(iSlot) == SLOT_TAKEN]
+	if not humans:
+		raise ValueError("no slot is the human's, so Custom Game is not open; 'menugo to=custom_game' opens it")
+	if len(humans) > 1:
+		raise ValueError("slots %s are all taken by humans; fill sets a single-player setup" % humans)
+	return humans[0]
+
+
+def _setupFillPlan(args, game, iNewWorldSize):
+	# <!-- custom: The status fill= gives each slot but the human's, by slot; empty without fill=. (Claude code Opus 5.5) -->
+	iFill = _setupFill(args, game, iNewWorldSize)
+	if iFill < 0:
+		return {}
+	iHuman = _setupHumanSlot(game)
+	plan = {}
+	iOpened = 1
+	for iSlot in range(gc.getMAX_CIV_PLAYERS()):
+		if iSlot == iHuman:
+			continue
+		if iOpened < iFill:
+			plan[iSlot] = SLOT_COMPUTER
+			iOpened += 1
+		else:
+			plan[iSlot] = SLOT_CLOSED
+	return plan
+
+
+def _setupFill(args, game, iNewWorldSize):
+	# <!-- custom: fill= sets how many players the game has, the human included, as the Custom Game screen's size dropdown does when it resets the slots: the lowest-numbered slots other than the human's become computer players and the rest are closed.
+	# Added because the dropdown was the one setting 'setup' could not make: an SAS48 game took 47 'player= status=computer' requests, or a real click that moves the pointer (the user, 2026-12-02).
+	# fill=default takes the world size's own default player count, the new one if worldsize= is in the same request. (Claude code Opus 5.5) -->
+	if args.get("fill") is None:
+		return -1
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+	if str(args["fill"]) == "default":
+		iWorldSize = iNewWorldSize
+		if iWorldSize < 0:
+			iWorldSize = CyMap().getWorldSize()
+		if iWorldSize < 0:
+			raise ValueError("fill=default needs a world size; give worldsize= too")
+		iFill = gc.getWorldInfo(iWorldSize).getDefaultPlayers()
+	else:
+		iFill = int(args["fill"])
+	if iFill < 1 or iFill > gc.getMAX_CIV_PLAYERS():
+		raise ValueError("fill takes 1 to %d players, the human included, or default" % gc.getMAX_CIV_PLAYERS())
+	return iFill
+
+
+def _setupTeams(args):
+	# <!-- custom: teams= sets slot 0's team, slot 1's and so on in one request, such as teams=0,0,1,1 for two teams of two, rather than one 'player= team=' request per slot. (Claude code Opus 5.5) -->
+	if args.get("teams") is None:
+		return []
+	# <!-- custom: A list too, as the client reads an argument as JSON when it parses, so teams=[0,0,1,1] arrives as one. (Claude code Opus 5.5) -->
+	teams = args["teams"]
+	if not isinstance(teams, list):
+		teams = str(teams).split(",")
+	teams = [int(szTeam) for szTeam in teams]
+	if len(teams) > gc.getMAX_CIV_PLAYERS():
+		raise ValueError("teams lists at most %d slots" % gc.getMAX_CIV_PLAYERS())
+	for iTeam in teams:
+		if iTeam < 0 or iTeam >= gc.getMAX_CIV_TEAMS():
+			raise ValueError("a team takes 0 to %d" % (gc.getMAX_CIV_TEAMS() - 1))
+	return teams
 
 
 def _setupTypes(getter, iCount):
@@ -221,14 +332,18 @@ def cmd_setup(args):
 		result["victoriesAll"] = _setupTypes(gc.getVictoryInfo, gc.getNumVictoryInfos())
 	if szPart in (None, "players"):
 		# <!-- custom: Every civilization slot with its status, open, computer, closed or taken (a human), which the DLL gives since 2026-12-01; the first version stopped at the world size's default count, as the status was not readable.
-		# A slot's getName raised a C++ exception at the menu, so names are left out. (Claude code Opus 5.5) -->
+		# A slot's getName raised a C++ exception at the menu, so names were left out until the DLL's getSASPilotSetupSlotName read them from the setup (2026-12-02); a closed slot's are left out, and an empty name is null. (Claude code Opus 5.5) -->
 		slots = []
 		for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 			iStatus = game.getSASPilotSlotStatus(iPlayer)
 			if iStatus < 0 or iStatus >= len(_SLOT_STATUS):
 				raise ValueError("slot %d has status %d, which SASPilot does not know" % (iPlayer, iStatus))
 			player = gc.getPlayer(iPlayer)
-			slots.append({"player": iPlayer, "status": _SLOT_STATUS[iStatus], "civilization": saspilot._typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": saspilot._typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType()), "team": player.getTeam(), "human": bool(player.isHuman()), "handicap": saspilot._typeOrNone(gc.getHandicapInfo, player.getHandicapType())})
+			slotInfo = {"player": iPlayer, "status": _SLOT_STATUS[iStatus], "civilization": saspilot._typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": saspilot._typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType()), "team": player.getTeam(), "human": bool(player.isHuman()), "handicap": saspilot._typeOrNone(gc.getHandicapInfo, player.getHandicapType())}
+			if iStatus != SLOT_CLOSED:
+				for iField in range(len(_SLOT_NAME_KEYS)):
+					slotInfo[_SLOT_NAME_KEYS[iField]] = game.getSASPilotSetupSlotName(iPlayer, iField) or None
+			slots.append(slotInfo)
 		result["slots"] = slots
 		result["handicaps"] = _setupTypes(gc.getHandicapInfo, gc.getNumHandicapInfos())
 	if szPart in (None, "civilizations"):

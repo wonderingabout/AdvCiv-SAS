@@ -843,7 +843,8 @@ def _menu_state_path(pid):
 MENU_SCREENS = UI_MAP.parent / "civ4_menu_screens.json"
 
 
-def read_menu_screen(pid):
+# <!-- custom: timeout added, which caps the ping for the Python screens that the read makes since 2026-12-02, so it cannot outlast the caller's own (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def read_menu_screen(pid, timeout=None):
 	# <!-- custom: The main-menu screen the EXE really shows, read from its memory, or None for an EXE or a screen the table does not know.
 	# Before (2026-12-01), menugo could only infer the screen from the map's links, as the EXE tells Python and the DLL nothing: Fractal, which has no option, skipped the option step while menugo reported it, and a map with several option screens desynced the record (2026-12-02).
 	# The EXE keeps the current setup screen object in one global, and each screen class has its own vtable, its object's first 4 bytes; walking every screen on GOG and Steam recorded them in civ4_menu_screens.json.
@@ -863,7 +864,26 @@ def read_menu_screen(pid):
 		if vtable not in info["vtables"]:
 			continue
 		raw = desktop_windows.read_process_memory(pid, int(info["optionPage"], 16), 4)
-		return {"build": build, "vtable": vtable, "object": screen_object, "candidates": info["vtables"][vtable], "optionPage": struct.unpack("<i", raw)[0] if raw else None}
+		read = {"build": build, "vtable": vtable, "object": screen_object, "candidates": info["vtables"][vtable], "optionPage": struct.unpack("<i", raw)[0] if raw else None, "pythonScreen": None}
+		# <!-- custom: A Python screen drawn over an EXE screen keeps its object, so the Hall of Fame, the Replay screen and the Sevopedia read as the main menu; 'ping' names the Python screens open, and the topmost one over this screen is the one shown.
+		# Before, they shared the main menu's value in the table, so the walk left the Replay screen open over the Hall of Fame while the read said main menu, and the next click went nowhere (2026-12-02). (Claude code Opus 5.5) -->
+		overlays = [overlay for overlay in data.get("pythonScreens", []) if overlay["over"] in read["candidates"]]
+		if overlays:
+			# <!-- custom: An unanswered ping, or a game-side SASPilot from before pythonScreens, leaves the Python screens unknown: the read then lists them beside the EXE's screen, so it counts as shared rather than a sure main menu, and a click is checked as on any shared value (Codex's review).
+			# The ping waits 5 s at most, or the caller's timeout if shorter (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			try:
+				open_screens = call(pid, "ping", {}, min(5.0, timeout or 5.0)).get("pythonScreens")
+			except PilotError:
+				open_screens = None
+			if open_screens is None:
+				read["candidates"] = read["candidates"] + [overlay["screen"] for overlay in overlays]
+				read["pythonScreen"] = "unknown"
+			else:
+				shown = [overlay["screen"] for overlay in overlays if overlay["enum"] in open_screens]
+				if shown:
+					read["candidates"] = shown[:1]
+					read["pythonScreen"] = shown[0]
+		return read
 	return None
 
 
@@ -881,14 +901,19 @@ def _screen_from_read(read, *preferred):
 
 def _table_screens(build):
 	# <!-- custom: Every screen the table names for a build; a screen it does not name, such as Credits or the scenario steps, keeps the map's inference, as its vtable was never recorded. (Claude code Opus 5.5) -->
-	info = json.loads(MENU_SCREENS.read_text(encoding="utf-8"))["builds"][build]
-	return set(name for names in info["vtables"].values() for name in names)
+	data = json.loads(MENU_SCREENS.read_text(encoding="utf-8"))
+	names = set(name for names in data["builds"][build]["vtables"].values() for name in names)
+	# <!-- custom: A Python screen counts once the screen it opens over is tabled, as 'ping' then tells it apart. (Claude code Opus 5.5) -->
+	return names | set(overlay["screen"] for overlay in data.get("pythonScreens", []) if overlay["over"] in names)
 
 
 def _menu_moved(before, after):
 	# <!-- custom: Whether the menu left the screen read before a click: a new screen object, another class, or another Simple Game option page.
 	# The object alone could mislead if the EXE freed the old screen and built the next one at the same address; with the option page beside it, a reused address on the next option still counts as a step (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	return after is not None and (after["object"] != before["object"] or after["vtable"] != before["vtable"] or after["optionPage"] != before["optionPage"])
+	# <!-- custom: The Python screen shown counts too, as opening or closing one leaves the EXE's object alone.
+	# An unknown Python screen, from a probe that did not answer, is no evidence of a move either way (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	python_moved = after is not None and "unknown" not in (after["pythonScreen"], before["pythonScreen"]) and after["pythonScreen"] != before["pythonScreen"]
+	return after is not None and (after["object"] != before["object"] or after["vtable"] != before["vtable"] or after["optionPage"] != before["optionPage"] or python_moved)
 
 
 def _menu_screens(ui):
@@ -1006,6 +1031,15 @@ def menu_tree(pid, screen=None, at=None):
 	return {"current": current, "currentIs": current_is, "screen": screen, "reach": entry.get("reach"), "controls": controls}
 
 
+def _option_shown(pid, page, timeout):
+	# <!-- custom: The map option a Simple Game option screen asks, with its choices and the one chosen, from 'setup': screen N asks the map script's option N, as the hidden options are the last ones (Highlands hides its last two of five).
+	# Added so an agent sees what each option screen asks before choosing, where before it got only the screen's number (the user, 2026-12-02); 'setup mapoption=N value=' sets the choice without a click. (Claude code Opus 5.5) -->
+	if page is None or page < 0:
+		return None
+	options = call(pid, "setup", {"part": "world"}, timeout).get("mapScriptOptions") or []
+	return options[page] if page < len(options) else None
+
+
 def menu_go(pid, name, timeout):
 	# <!-- custom: Clicks a menu control by its SCREEN.CONTROL name, then checks through SASPilot what it can, so the agent needs no separate ping (the user's idea, 2026-12-01): still at the menu or a game started, and for Custom Game its whole setup.
 	# A click proves only that input was sent, and the EXE does not say which menu screen shows, so the screen reached is reported as inferred from the map's link (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1033,7 +1067,11 @@ def menu_go(pid, name, timeout):
 		current = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
 	# <!-- custom: The screen read from the EXE wins over the record where the table knows the EXE, so a manual step or a skipped step no longer misleads the check. (Claude code Opus 5.5) -->
 	# <!-- custom: On a shared vtable the record menugo kept picks the screen first, and the requested screen only without one, as after a manual step; the reply then says "readShared" (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	read_before = read_menu_screen(pid)
+	read_before = read_menu_screen(pid, timeout)
+	# <!-- custom: No click while the Python screens over this screen are unknown: every one of them is then a candidate, so a click toward one could not be told from staying, and menugo would record a screen it never saw open (Codex's review).
+	# 'menuscreen' still reads it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if read_before is not None and read_before["pythonScreen"] == "unknown":
+		raise PilotError("SASPilot could not tell which Python screen shows over %s, as its ping did not answer or the game's SASPilot predates pythonScreens; 'menuscreen' reads it again" % read_before["candidates"][0])
 	if read_before is not None:
 		current = _screen_from_read(read_before, current, screen_name)[0]
 	if current is not None and current != screen_name:
@@ -1064,7 +1102,7 @@ def menu_go(pid, name, timeout):
 	result = {"clicked": name, "inMainMenu": state.get("inMainMenu"), "inGame": state.get("inGame")}
 	destination = control.get("to")
 	# <!-- custom: A control leading on is checked by reading the EXE's screen object until it is replaced, up to 5 s more: an option screen's OK builds a new object of the same class for the next option, so the object, not the vtable, shows the step was taken. (Claude code Opus 5.5) -->
-	read_after = read_menu_screen(pid) if state.get("inMainMenu") else None
+	read_after = read_menu_screen(pid, timeout) if state.get("inMainMenu") else None
 	tabled = _table_screens(read_before["build"]) if read_before is not None else set()
 	# <!-- custom: A destination sharing the screen's vtable, such as Options over Advanced, keeps the same object, so only a destination of another class is waited for. (Claude code Opus 5.5) -->
 	expect_move = read_before is not None and destination in tabled and destination not in read_before["candidates"]
@@ -1072,9 +1110,12 @@ def menu_go(pid, name, timeout):
 		deadline = time.monotonic() + 5.0
 		while not _menu_moved(read_before, read_after) and time.monotonic() < deadline:
 			time.sleep(0.25)
-			read_after = read_menu_screen(pid)
+			read_after = read_menu_screen(pid, timeout)
 	# <!-- custom: Before, an unchanged screen after the 5 s was taken as arrival, so 'menugo to=' could repeat an ignored click up to 64 times, and a screen readable before the click and not after it fell back to the map's guess; both now stop the step, as the click's effect is unknown (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if expect_move and state.get("inMainMenu"):
+		# <!-- custom: A step whose arrival only the Python screens could show, onto, off or between them, stops when their probe did not answer, rather than taking the request as reached (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if read_after is not None and read_after["pythonScreen"] == "unknown" and read_after["object"] == read_before["object"]:
+			raise PilotError("after %s SASPilot could not tell which Python screen shows, as its ping did not answer; 'menuscreen' reads it again" % name)
 		if read_after is None:
 			raise PilotError("after %s the menu's screen can no longer be read, though it could before; 'menutree at=SCREEN' records it once known" % name)
 		if not _menu_moved(read_before, read_after):
@@ -1086,6 +1127,7 @@ def menu_go(pid, name, timeout):
 		result["screenIs"] = reached_is
 		if reached == "simple_game_3_map_option":
 			result["optionPage"] = read_after["optionPage"]
+			result["option"] = _option_shown(pid, read_after["optionPage"], timeout)
 		_menu_state_path(pid).write_text(json.dumps({"screen": reached}), encoding="utf-8")
 		if reached == "custom_game" and destination == "custom_game":
 			result["setup"] = call(pid, "setup", {}, timeout)
@@ -2056,9 +2098,10 @@ def main():
 				screen, screen_is = _screen_from_read(read, record) if read else (None, None)
 				result = {"screen": screen, "screenIs": screen_is, "record": record}
 				if read:
-					result.update(dict((key, read[key]) for key in ("build", "vtable", "candidates")))
+					result.update(dict((key, read[key]) for key in ("build", "vtable", "candidates", "pythonScreen")))
 					if "simple_game_3_map_option" in read["candidates"]:
 						result["optionPage"] = read["optionPage"]
+						result["option"] = _option_shown(pid, read["optionPage"], args.timeout or 20.0)
 			elif args.command == "menuload":
 				if len(args.arguments) != 1:
 					raise PilotError("menuload takes one save, such as a name in Saves/single")

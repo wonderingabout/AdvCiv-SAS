@@ -139,6 +139,8 @@
     <ClCompile Include="..\CyGameCoreUtils.cpp" />
     <ClCompile Include="..\CyGameCoreUtilsInterface.cpp" />
     <ClCompile Include="..\CyGameInterface.cpp" />
+    <!-- custom: CyGame's bindings continued, as CyGameInterface.cpp reached VC2003's debug-information limit (C1067); NMake finds the file by itself, so this line only shows it in the VC2010 IDE. See KI#38.8. (Claude code Opus 5.5) -->
+    <ClCompile Include="..\CyGameInterface2.cpp" />
     <ClCompile Include="..\CyGameTextMgr.cpp" />
     <ClCompile Include="..\CyGameTextMgrInterface.cpp" />
     <ClCompile Include="..\CyGlobalContext.cpp" />

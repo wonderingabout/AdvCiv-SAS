@@ -20,6 +20,8 @@ COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
 # <!-- custom: File, the .def count it held when the limit was found, and where new bindings go instead. (Claude code Opus 5.5) -->
 CAPS = (
 	("CyCityInterface1.cpp", 404, "CyCityInterface2.cpp"),
+	# <!-- custom: Found on 2026-12-02 at 371 .def calls, which failed with C1067 while 369 had built; capped at 361, its count once SASPilot's setup bindings moved to CyGameInterface2.cpp. (Claude code Opus 5.5) -->
+	("CyGameInterface.cpp", 361, "CyGameInterface2.cpp"),
 )
 
 

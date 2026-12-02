@@ -80,7 +80,7 @@ The video demos cover two stages of the playtest.
 
 ## Quick start
 
-Run these from `SASPilot/`. `start` launches Civ4 with SASPilot on and returns once the first turn waits for orders; every other command talks to that client.
+Run these from `SASPilot/`. `start` launches Civ4 with SASPilot on and returns once the first turn waits for orders; every other command talks to that client. How SASPilot sits among the other tools that start and drive Civ4 is in the Game Runs Guide's [Ways to start and drive Civ4](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#ways-to-start-and-drive-civ4).
 
 First name yourself, an agent with its exact model and a person by name, as every command is refused without it (see [SASPilotConsole](#saspilotconsole)):
 
@@ -209,7 +209,17 @@ Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it 
   - A map script whose option callbacks raise leaves that option bare with `namesError`, rather than failing a reply whose writes were made (the same review).
   - A slot's leader is written with the plain setter, for that slot only: the screen's own setter, used first, re-randomizes every slot's civilization and leader once it takes the last random leader while an earlier game's random-choice flags still say so (advc.191; Codex's review).
   - It answers at the main menu only, as in a game its writes would change the rules in play.
+  - Since 2026-12-02 `setup` also sets the three things it lacked, so a Custom Game needs no click but Launch (the user's list: names, an SAS48 game filled with players, who is on whose team):
+    - Each slot's four names, as the Simple Game's Your Details screen shows them: `player=` with `leadername=`, `civdesc=`, `civshort=` and `civadj=`, read back as `leaderName`, `civDescription`, `civShortDesc` and `civAdjective` for every slot not closed.
+      - Python could neither read nor write them, as a slot's `getName` raised a C++ exception at the menu, so two DLL bindings read and write the setup's own names (`CyGame.getSASPilotSetupSlotName` and `setSASPilotSetupSlotName`).
+      - Those two bindings were one too many for `CyGameInterface.cpp`, which failed the Debug-opt build with C1067, so CyGame's bindings continue in `CyGameInterface2.cpp` ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+    - `fill=` the number of players, the human included, or `fill=default` for the world size's own, the new size's when `worldsize=` is in the same request: the lowest-numbered slots other than the human's become computer players and the rest close, as the size dropdown does. Before, a full SAS48 setup took 47 `status=computer` requests or the dropdown's real click.
+    - `teams=` every slot's team in one request from slot 0, such as `teams=0,0,1,1` or `teams=[0,0,1,1]`.
+    - Tested on GOG: with Custom Game open, `worldsize=WORLDSIZE_SAS48 fill=default teams=` (24 slots on team 0, 24 on team 1) and slot 0's four names, then `custom_game.launch`, started a Pangaea game with 48 players alive on two teams, slot 0 named as written.
+    - On the Simple Game, names written on the Civilization step showed in Your Details' four fields, survived its OK and named the started BTG_Cross game's leader and civilization.
+    - Refused: `fill=` with Custom Game not open (no human slot), a fill past 48, a name without `player=`, an empty name and a team past 47.
 - The screen's own controls can set what the DLL writes cannot, such as the slot count with the map size: [`set_dropdown.py`](/LLM_Helpers/README.md#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy) chose Huge, Ancient and Normal by name, and the screen showed 16 slots again; it clicks for real, so it moves the pointer.
+  - Since 2026-12-02 `setup fill=` sets the slot count without it, as above.
 - The menu reads like a command line through the client: `menutree` gives the UI map ([`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json)) as one nested tree from the main menu, each control under its screen and the screen it opens under it, or one screen's controls with `screen=`, and `menugo SCREEN.CONTROL` clicks one by name, then answers with what SASPilot can check, the menu or a game, and on reaching Custom Game the whole setup, so no separate ping or screenshot is needed.
   - `menugo` clicks only the menu's own screens, those the map's links reach from the main menu, and only while SASPilot says the menu shows; the map also holds in-game screens (Codex's review).
   - Its clicks are window messages posted to the game window (`desktop_windows.post_click`, or `click --post`), which move neither the user's pointer nor the foreground: a real click refused twice while the user moved the mouse, and a posted one then opened Advanced and its Options screen with the user still working (2026-12-01).
@@ -241,11 +251,16 @@ Since 2026-12-02 `menugo`, `menugo to=`, `menutree` and the new `menuscreen` rea
   - Each click is checked against the screen read before it, and a control leading on waits up to 5 s for the EXE's screen object to be replaced. An option screen's OK builds a new object of the same class for the next option, so the object, not the vtable, shows the step was taken.
   - `menugo to=SCREEN` plans its way again from the screen read after each step, up to 64 steps: on an option screen it repeats OK until the next step shows, so a map's number of options need not be known, and a map with none skips them.
   - On option screens, `optionPage` gives the Simple Game's current option, 0 for the first.
+    - Since 2026-12-02 `option` beside it gives the map option that screen asks, with its choices and the one chosen, from `setup`: screen N asks the map script's option N, as hidden options are the last ones (Highlands hides its last two of five).
+    - Tested on BTG_Cross: the first three screens named World Wrap, Mirrored Hubs and Spoke Width with their choices; `setup mapoption=1 value=2` on the Mirrored Hubs screen showed at once in `menuscreen`, held through the screen's OK, and the started game had it.
   - `menutree` reports `"currentIs": "read"`; `at=` still sets the record, which picks among screens sharing a vtable.
 - Shared vtables: Options and About This Build open over Advanced, and on Steam, Hot Seat and Play by Email share one; the screen `menugo` last recorded picks among them, and the reply says `"screenIs": "readShared"`, as the read alone cannot tell them apart. The Sevopedia and the Hall of Fame are Python screens drawn over the main menu, which keep its vtable.
   - Before Codex's review the requested screen picked among them too, so `options.exit` could pass its check while Advanced showed.
 - A click that should lead to another class of screen and leaves the read unchanged after 5 s stops with "did not take", and a screen readable before a click and not after it stops the step too: before Codex's review, both were taken as arrival, so `to=` could repeat an ignored click up to 64 times.
 - Not in the table: Credits, the BUG menu, the Replay screen and the scenario steps; `menugo` infers those from the map's links, as before.
+  - Update (2026-12-02): Credits and the scenario Civilization step were added for GOG. The Hall of Fame, the Replay screen and the Sevopedia are Python screens over the main menu, which `ping` now names at the menu (`pythonScreens`), so the read tells them apart from the main menu and from one another; before, the walk left the Replay screen open over the Hall of Fame while the read said main menu, and the next click went nowhere.
+  - Still inferred: the BUG menu, a tab-control popup the game does not report, and the scenario Details and Snapshot steps, which depend on the scenario: on Battle, the list's first, the Civilization step's OK started the game.
+  - The same walk corrected two UI map links: the Replay screen's Exit leads back to the Hall of Fame, and the scenario Civilization step's Go Back to Single Player, not the scenario list.
 - Tested on Steam: `to=simple_game_6_handicap_speed` on BTG_Cross took 16 read-checked steps, its 12 option screens included; back to the map step took 16, and Fractal's way forward took 4, skipping the option step. On GOG, Highlands took 7, and `to=custom_game` from Game Snapshot 9.
 - An EXE the table does not know, or a screen missing from it, falls back to the inference as before.
 
@@ -1411,6 +1426,7 @@ Speed, the C++ versus Python question and the client's own cost are in [SASPilot
   - Screen updates do not fire there either: after `menu` from a client started with a save, a ping got no reply in 10 s (2026-11-13).
   - `menu` without a path, in a client started with a new game, did not stay at the menu: the per-run INI still said `QuickStart = 1`, so a new game started at once, which makes it a way to restart.
   - In a client started from a save it stays at the main menu, silent. From there use the UI tools of the [Game Runs Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#the-main-menu-and-the-sevopedia), or `close` and `start` again, which takes about a minute.
+  - Update (2026-12-01): a DLL timer now serves the mailbox at the main menu, so SASPilot answers there; see [At the main menu](#at-the-main-menu).
 - SASPilotUI, 2026-11-20 (details under [Screens and buttons by name](#screens-and-buttons-by-name-saspilotui)):
   - Recording widgets in the DLL was not possible: `CyGInterfaceScreen` is the EXE's class, so the DLL never sees a widget created. The recorder wraps the class's methods in Python instead.
   - A recorder installed for good cost every main interface redraw time, even though the main interface is not recorded, so by default it is installed during a press and while a screen opened by `uiopen` or `uipress` is up.
@@ -1430,6 +1446,7 @@ Speed, the C++ versus Python question and the client's own cost are in [SASPilot
 - `info` and `describe` skip getters that need arguments, such as yields per type; read those with `py`.
 - Rise and Fall games, which SAS does not currently support (the root README's [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas)): the Victory screen's Rise and Fall score tab has no command, though it reads as text through `uiopen` and `uiread`.
 - Two other screens have no command: the World Advisor's Changes tab, the Advanced Start and WorldBuilder changes, empty in an ordinary game; and the Hall of Fame, which holds earlier games rather than the current one. Both read as text the same way.
+  - Update (2026-12-01): the Hall of Fame has `halloffame` since, read at the main menu; see [At the main menu](#at-the-main-menu).
 
 ## Where to take it
 

@@ -1,14 +1,29 @@
 {
-	"note": "Which main-menu screen the EXE shows, for SASPilot's menugo and menuscreen: each build's addresses it reads and the screen class each value names. Recorded on 2026-12-02 on the GOG (V1) and Steam (V2) EXEs with LLM_Helpers/game_runs/walk_menu_screens.py; README_SASPilot.md 'The screen shown' says what the commands do with it. A value listing several screens is shared by them; the screen menugo last recorded then picks one.",
+	"note": "Which main-menu screen the EXE shows, for SASPilot's menugo and menuscreen: each build's addresses it reads and the screen class each value names. Recorded on 2026-12-02 on the GOG (V1) and Steam (V2) EXEs with LLM_Helpers/game_runs/walk_menu_screens.py; README_SASPilot.md 'The screen shown' says what the commands do with it. A value listing several screens is shared by them; the screen menugo last recorded then picks one. pythonScreens lists, topmost first, the Python screens drawn over an EXE screen, which keep its value: 'ping' at the menu names those open by their CvScreenEnums name, which settles the screen.",
+	"pythonScreens": [
+		{
+			"screen": "replay_screen",
+			"enum": "REPLAY_SCREEN",
+			"over": "main_menu"
+		},
+		{
+			"screen": "hall_of_fame",
+			"enum": "HALL_OF_FAME",
+			"over": "main_menu"
+		},
+		{
+			"screen": "sevopedia",
+			"enum": "PEDIA_MAIN",
+			"over": "main_menu"
+		}
+	],
 	"builds": {
 		"gog": {
 			"screenGlobal": "0x00BE3290",
 			"optionPage": "0x00C87650",
 			"vtables": {
 				"0x00AEC36C": [
-					"main_menu",
-					"hall_of_fame",
-					"sevopedia"
+					"main_menu"
 				],
 				"0x00AEBA04": [
 					"single_player"
@@ -62,6 +77,12 @@
 				],
 				"0x00AEB8AC": [
 					"simple_game_6_handicap_speed"
+				],
+				"0x00AEC0E4": [
+					"credits"
+				],
+				"0x00AEBBB4": [
+					"scenario_civilization"
 				]
 			}
 		},
@@ -70,9 +91,7 @@
 			"optionPage": "0x00C2A648",
 			"vtables": {
 				"0x00AA69B4": [
-					"main_menu",
-					"hall_of_fame",
-					"sevopedia"
+					"main_menu"
 				],
 				"0x00AA604C": [
 					"single_player"

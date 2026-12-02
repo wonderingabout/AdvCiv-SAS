@@ -7,6 +7,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 ## Menu
 
 [What an agent can do](#what-an-agent-can-do)\
+&emsp;[Ways to start and drive Civ4](#ways-to-start-and-drive-civ4)\
 &emsp;[Who can use them](#who-can-use-them)\
 [Before a run](#before-a-run)\
 &emsp;[Which DLL to test with](#which-dll-to-test-with)\
@@ -33,7 +34,8 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 - Run AI Auto Play for a requested number of turns, optionally in Debug Mode so a watching user sees the whole map.
 - Tell how the run ended: completed, ended early, never started, stalled, crashed or timed out.
 - Read and drive a running game as JSON, without the window: SASPilot, added on 2026-11-13, has its own [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md).
-  - It answers at the main menu too, so a test need not load a save with `/FXSLOAD` just to have it: `SASPilotClient.py start --menu` stops there, where it notably reads the XML and opens the Sevopedia; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu). The menu's own buttons are clicked through the map below.
+  - It answers at the main menu too, so a test need not load a save with `/FXSLOAD` just to have it: `SASPilotClient.py start --menu` stops there, where it notably reads the XML and opens the Sevopedia; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu).
+    - The menu's own buttons are clicked by name through `menugo`, and its choices set through `setup`; see [Ways to start and drive Civ4](#ways-to-start-and-drive-civ4).
 - Take screenshots of the game window, even while other windows cover it, and click in it.
 - Close Civ4 and collect the run's logs and saves.
 - Run two or more clients at once, each with its own logs.
@@ -46,6 +48,33 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 Everything goes through two Python 3 helpers in [`LLM_Helpers/game_runs/`](/LLM_Helpers/README.md#game_runs): [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) for whole runs and [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) for the window.
 
 Before them, every autoplay needed the user to start Civ4, load the save, press Ctrl+Shift+X and type a turn count, then exit the game afterward.
+
+### Ways to start and drive Civ4
+
+The tools grew one after another, so several do similar jobs. As of 2026-12-02, prefer data over pixels: a SASPilot command over a click by name, and a click by name over a click at a measured point. A command reads or writes the game itself, while a click depends on the window's size and layout.
+
+- **Starting a client:**
+  - `SASPilotClient.py start`, the usual start for an agent: a new game (`--map`, `--world-size` and the like, through a per-run INI), a save (`--save`) or the main menu (`--menu`), then JSON answers to every command; see the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#quick-start).
+  - [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy), for unattended AI Auto Play: N turns from a save or a new game, then a report of how the run ended; see [Run autoplay from a save](#run-autoplay-from-a-save).
+  - [`start_game.py`](/LLM_Helpers/README.md#start_gamepy), a turn-0 game from a per-run INI without SASPilot, such as at another resolution (`--size`).
+  - `/FXSLOAD="<file>"`, the EXE's own argument, which the tools above put first on the command line to load a save or a WorldBuilder file at launch; an agent rarely types it itself.
+- **Without restarting**, in seconds rather than a launch's minute (the user's remark that relaunching only to load a save was wasteful, 2026-11-28):
+  - `menu` leaves a game for the main menu, and `menu path=` or `start --save` with a client already open loads a save in it; `run_autoplay.py` reuses such a client for a save too.
+  - `menuload` loads a save through the menu's own Load dialog.
+  - At the menu, `setup` and `menugo` set up and start a new game in the same client.
+- **The main menu** (see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)):
+  - `setup` writes the choices into the DLL's setup data, no click: map options, size, players and their civilizations, leaders, difficulty, teams, names and how many slots are open.
+  - `menugo` and `menutree` move between screens by name, through clicks posted to the window, which move neither the pointer nor the focus, at the points of [`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json).
+  - `menuscreen` reads which screen shows from the EXE's memory, through [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json), and `menugo` checks each click with it; see [The screen shown](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown).
+  - [`set_dropdown.py`](/LLM_Helpers/README.md#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy) picks a dropdown item with real clicks, which move the pointer; since `setup fill=`, no setting needs it.
+- **In a game:**
+  - SASPilot's commands read the game and give orders as JSON, such as `todo`, `unit`, `move` and `endturn`.
+  - SASPilotUI's `ui*` commands open, read and press screens and buttons by name; see [Screens and buttons by name](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui).
+- **Pixels**, for what neither covers, such as screenshots for the docs, an EXE dialog or checking what a real click does:
+  - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) screenshots and clicks the window, by coordinates or by name from [`civ4_points.json`](/LLM_Helpers/game_runs/ui_maps/civ4_points.json), the points measured on screenshots before SASPilot (2026-11-10 onward).
+  - `check_points.py` re-checks those points after a UI change, `run_steps.py` runs a list of clicks and keys with a capture after each, `capture_screens.py` captures screens, and `map_sevopedia.py` maps the Sevopedia's panels into `civ4_sevopedia_map.json`.
+  - Every point file was measured on a 1920 x 1080 window, and a click by name at another size fails rather than land elsewhere; a layout change, such as an enlarged menu box, means measuring again.
+- **Watching:** SASPilotConsole, beside the game, shows each command with who sent it and why, so the user can follow an agent's play; see [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole).
 
 ### Who can use them
 

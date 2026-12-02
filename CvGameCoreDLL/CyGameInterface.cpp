@@ -7,11 +7,16 @@
 // published python interface for CyGame
 // advc.mnai: Corrected a couple of documentation strings
 
+// <!-- custom: The CyGame bindings that no longer fit here, in CyGameInterface2.cpp. (Claude code Opus 5.5) -->
+void CyGamePythonInterface2(python::class_<CyGame>& x);
+
 void CyGamePythonInterface()
 {
 	printToConsole("Python Extension Module - CyGamePythonInterface\n");
 
-	python::class_<CyGame>("CyGame")
+	// <!-- custom: The class is named so CyGamePythonInterface2 adds to it: this file reached VC2003's debug-information limit, failing the Debug-opt build with C1067 once two more bindings were added here (2026-12-02). See KI#38.8. (Claude code Opus 5.5) -->
+	python::class_<CyGame> game("CyGame");
+	game
 		.def("isNone", &CyGame::isNone, "CyGame* () - is the instance valid?")
 
 		.def("updateScore", &CyGame::updateScore, "void (bool bForce)")
@@ -403,14 +408,7 @@ void CyGamePythonInterface()
 		.def("answerSASPilotPopup", &CyGame::answerSASPilotPopup, "bool (int iHeldId, int iButton, wstring szEditBox) - answer a held popup, by the ID getSASPilotPopups gives, as if its button were clicked")
 		.def("setSASPilotPopupsHeld", &CyGame::setSASPilotPopupsHeld, "void (bool bHeld) - hold popups back instead of launching them")
 		.def("isSASPilotPopupsHeld", &CyGame::isSASPilotPopupsHeld, "bool ()")
-		// <!-- custom: Python had no access to CvInitCore's setters, so SASPilot's 'setup' could set only game options at the main menu (2026-12-01). (Claude code Opus 5.5) -->
-		.def("getSASPilotSlotStatus", &CyGame::getSASPilotSlotStatus, "int (int iPlayer) - the setup slot's SlotStatus: open, computer, closed or taken, as SS_OPEN to SS_TAKEN; -1 out of range")
-		.def("setSASPilotSetupWorld", &CyGame::setSASPilotSetupWorld, "bool (int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed) - set those of the setup not -1; False once a game is set up")
-		.def("setSASPilotSetupVictory", &CyGame::setSASPilotSetupVictory, "bool (int iVictory, bool bValid) - turn a victory on or off in the setup; False once a game is set up")
-		.def("setSASPilotSetupMapOption", &CyGame::setSASPilotSetupMapOption, "bool (int iOption, int iValue) - set a map script option of the setup; False once a game is set up")
-		.def("setSASPilotSetupSlot", &CyGame::setSASPilotSetupSlot, "bool (int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap) - set those of a slot not -2, -1 meaning Random for civilization and leader; False once a game is set up")
-		// <!-- custom: Python needs it to set how many computer players a Custom Game has at the main menu, which only the screen's player rows and its size dropdown did. (Claude code Opus 5.5) -->
-		.def("setSASPilotSetupSlotStatus", &CyGame::setSASPilotSetupSlotStatus, "bool (int iPlayer, int iStatus) - a slot to SS_COMPUTER or SS_CLOSED; False for the human's slot, another status or once a game is set up")
+		// <!-- custom: SASPilot's main-menu setup bindings, getSASPilotSlotStatus to setSASPilotSetupSlotStatus, moved to CyGameInterface2.cpp, as this file reached VC2003's debug-information limit (2026-12-02). See KI#38.8. (Claude code Opus 5.5) -->
 		// <!-- custom: SASPilot's plot and plots commands return this C++ JSON as it is, as it was about 25 times faster than writing it in Python. (Claude code Opus 5.5) -->
 		.def("getSASPilotUnitsJson", &CyGame::getSASPilotUnitsJson, "string (int iPlayer, int iFogTeam) - a player's units as JSON, or every living player's with -1, written in C++; with a fog team, only those it sees")
 		// <!-- custom: Python's 'trade' and 'techs' read the diplomacy table's items from this, as the Python loop over every tradeable item took 3.5 ms of game time per call (2026-11-13). (Claude code Opus 5.5) -->
@@ -478,6 +476,7 @@ void CyGamePythonInterface()
 		.def("isCivLeaderSetupKnown", &CyGame::isCivLeaderSetupKnown, "bool ()") // advc.190c
 		.def("isScenario", &CyGame::isScenario, "bool ()") // advc.052
 		;
+	CyGamePythonInterface2(game);
 
 	python::class_<CyDeal>("CyDeal")
 		.def("isNone", &CyDeal::isNone)

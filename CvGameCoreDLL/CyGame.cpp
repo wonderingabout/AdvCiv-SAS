@@ -1984,6 +1984,40 @@ bool CyGame::setSASPilotSetupSlotStatus(int iPlayer, int iStatus)
 	return true;
 }
 
+// <!-- custom: Reads CvInitCore's names directly, because CyPlayer.getName goes through CvPlayer, which raised a C++ exception at the main menu, where no game is set up. (Claude code Opus 5.5) -->
+std::wstring CyGame::getSASPilotSetupSlotName(int iPlayer, int iField)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return L"";
+	CvInitCore const& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	switch (iField)
+	{
+	case 0: return kInitCore.getLeaderName(ePlayer).GetCString();
+	case 1: return kInitCore.getCivDescription(ePlayer).GetCString();
+	case 2: return kInitCore.getCivShortDesc(ePlayer).GetCString();
+	case 3: return kInitCore.getCivAdjective(ePlayer).GetCString();
+	}
+	return L"";
+}
+
+bool CyGame::setSASPilotSetupSlotName(int iPlayer, int iField, std::wstring szName)
+{
+	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	CvWString const szValue(szName);
+	switch (iField)
+	{
+	case 0: kInitCore.setLeaderName(ePlayer, szValue); return true;
+	case 1: kInitCore.setCivDescription(ePlayer, szValue); return true;
+	case 2: kInitCore.setCivShortDesc(ePlayer, szValue); return true;
+	case 3: kInitCore.setCivAdjective(ePlayer, szValue); return true;
+	}
+	return false;
+}
+
 std::string CyGame::getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)
 {
 	return ::getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam);

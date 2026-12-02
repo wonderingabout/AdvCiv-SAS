@@ -283,8 +283,12 @@ SASPilot reads which main-menu screen shows from the EXE's memory, patching noth
 
 - Each screen class has its own vtable, the object's first 4 bytes. Walking the menu with `menugo` and reading the vtable after each step named 18 screens on GOG and 17 classes on Steam, the setup screens and the Simple Game's steps among them; [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json) holds both builds' tables, and [`desktop_windows.py`](/LLM_Helpers/desktop/desktop_windows.py)'s `read_process_memory` reads them.
   - A walk on a new build or a new screen redoes the table: [`walk_menu_screens.py`](/LLM_Helpers/README.md#walk_menu_screenspy) goes to each screen named and back, printing its vtable.
-  - Shared vtables: Options and About This Build open over Advanced, whose object stays; on Steam, Hot Seat and Play by Email are one class. Python screens such as the Sevopedia keep the main menu's object. A shared vtable alone does not tell which of its screens shows, so SASPilot reports such a read as `readShared`.
+  - Shared vtables: Options and About This Build open over Advanced, whose object stays; on Steam, Hot Seat and Play by Email are one class. Python screens such as the Sevopedia keep the main menu's object (see the update below). A shared vtable alone does not tell which of its screens shows, so SASPilot reports such a read as `readShared`.
   - Not in the table: Credits, the BUG menu, the Replay screen and the three scenario steps, as the walk did not record them; `menugo` infers those from the UI map's links, as before.
+    - Update (2026-12-02): a second walk on GOG added Credits (`0x00AEC0E4`) and the scenario Civilization step (`0x00AEBBB4`); Steam's were not walked.
+    - The Hall of Fame, the Replay screen and the Sevopedia keep the main menu's object, so SASPilot's `ping` names the Python screens open at the menu and the table's `pythonScreens` lists which EXE screen each opens over; they left the main menu's vtable list.
+    - The BUG menu and Options are tab-control popups, which the game's `isActive` does not see, and the UI map's point for the BUG menu opened nothing from Options, so the BUG menu stays inferred.
+    - The scenario Details and Snapshot steps depend on the scenario: on Battle, the list's first, the Civilization step's OK started the game.
   - An option screen's OK builds a new object of the same class for the next option, so a step is told by the object changing, not the vtable.
 - Pressing OK or Go Back without a click was looked at, not tried:
   - Each setup screen's vtable slot 14 (`+0x38`) is its Go Back handler.

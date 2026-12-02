@@ -4089,6 +4089,11 @@ The Debug-opt build then stopped with `C:\Program Files (x86)\Civ4SDK\Microsoft 
 
 Found and worked around with the help of Claude Code Opus 5.5, 2026-11-29.
 
+- Update (2026-12-02): `CyGameInterface.cpp` reached the limit too. Two bindings for SASPilot's `setup`, reading and writing a slot's leader and civilization names, failed the Debug-opt build with the same C1067, at 371 `.def` calls where 369 had built.
+  - CyGame had no second file, as its class was bound in one chain, so the class is now named in `CyGameInterface.cpp` and continued in a new `CyGameInterface2.cpp`, as `CyCityInterface2.cpp` does for CyCity.
+  - SASPilot's main-menu setup bindings moved there with the two new ones, which leaves `CyGameInterface.cpp` at 361, and `python_binding_file_size.py` caps it at that count.
+  - The C1067 line names a system header, not the file at fault, so `build_with_report.ps1` now names the source compiled just before it and points to the guide; the limit itself cannot be predicted, so no other file is capped in advance.
+
 <a id="ki-39"></a>
 
 ## KI#39 - (Seemingly fixed or enhanced) Make AI workers move sooner to City B or City C or such, and vice versa, if current city is already improved enough and don't need to be over improved, while other cities are not improved enough and would much rather need it

@@ -412,6 +412,10 @@ public:
 	bool setSASPilotSetupSlot(int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap);
 	// <!-- custom: Opens a slot to a computer player or closes it, for SASPilot's 'setup', as the Custom Game screen's player rows do; the human's slot is refused. (Claude code Opus 5.5) -->
 	bool setSASPilotSetupSlotStatus(int iPlayer, int iStatus);
+	// <!-- custom: Read and write a slot's four names, as the Simple Game's Your Details screen shows them: 0 leader name, 1 civilization description, 2 short description, 3 adjective.
+	// CyPlayer.getName raised a C++ exception at the main menu, so SASPilot's 'setup' could neither show nor set them (2026-12-02). (Claude code Opus 5.5) -->
+	std::wstring getSASPilotSetupSlotName(int iPlayer, int iField);
+	bool setSASPilotSetupSlotName(int iPlayer, int iField, std::wstring szName);
 	// <!-- custom: SASPilot reads plots as JSON written in C++, about 25 times faster than its Python writer. (Claude code Opus 5.5) -->
 	// <!-- custom: iFogTeam added to both (-1: full view), and the path and message readers, so SASPilot can play with what a player sees. (Claude code Fable 5.2) -->
 	std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam);

@@ -39,6 +39,11 @@ gc = CyGlobalContext()
 # <!-- custom: Bump when a command's name, arguments or reply changes, so a client can tell which bridge it talks to. (Claude code Fable 5.2) -->
 PILOT_REVISION = 1
 
+# <!-- custom: The Python screens that open at the main menu, topmost first, as 'ping' reports them there: the Replay screen opens over the Hall of Fame.
+# Options and the BUG menu are left out: both are tab-control popups, which isActive does not see (2026-12-02).
+# Names only, resolved when ping runs at the menu: resolved here at import, they broke the source tests, whose CvScreenEnums stub lacks them (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_MENU_PYTHON_SCREENS = ("REPLAY_SCREEN", "HALL_OF_FAME", "PEDIA_MAIN")
+
 # <!-- custom: The MD5 of the source this module was loaded from, which Assets/Python/SASPilot.py sets before running it, so 'ping' tells which version of this file serves requests; None outside the game, as in CI's tests.
 # Why: SASPilotSwapCompare.py swaps this file and must know when the swapped version serves; 'ping''s loads counts save loads, not code reloads, so its first wait timed out (Codex's review, 2026-11-28).
 # A failed reload keeps the previous module, whose digest stays. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1032,6 +1037,13 @@ def cmd_help(args):
 _HELP["ping"] = "Bridge and game state: revision, PID, whether a game runs, turn, active player and whether it is that player's turn."
 
 
+def _menuScreenEnum(szName):
+	# <!-- custom: The Sevopedia's ID lives in the SevoScreenEnums class, the others at CvScreenEnums' top level. (Claude code Opus 5.5) -->
+	if szName == "PEDIA_MAIN":
+		return CvScreenEnums.SevoScreenEnums.PEDIA_MAIN
+	return getattr(CvScreenEnums, szName)
+
+
 def cmd_ping(args):
 	game = gc.getGame()
 	iActive = game.getActivePlayer()
@@ -1040,6 +1052,10 @@ def cmd_ping(args):
 	result["inGame"] = bool(_state.get("gameReady"))
 	# <!-- custom: Since SASPilot answers at the main menu too, through the DLL's menu timer. (Claude code Opus 5.5) -->
 	result["inMainMenu"] = CyInterface().isInMainMenu()
+	# <!-- custom: The Python screens open at the menu, by their CvScreenEnums names, as the EXE's screen object, which the client reads from memory, stays the main menu's under the Hall of Fame, the Replay screen and the Sevopedia.
+	# Found when the client's walk left the Replay screen open over the Hall of Fame while its read said main menu (2026-12-02). (Claude code Opus 5.5) -->
+	if result["inMainMenu"]:
+		result["pythonScreens"] = [szName for szName in _MENU_PYTHON_SCREENS if CyGInterfaceScreen("", _menuScreenEnum(szName)).isActive()]
 	result["activePlayer"] = iActive
 	if result["inGame"]:
 		player = gc.getPlayer(iActive)

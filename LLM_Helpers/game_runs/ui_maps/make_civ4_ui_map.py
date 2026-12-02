@@ -124,7 +124,7 @@ S["scenario_list"] = {"reach": "single_player.play_scenario or single_player.cus
 S["scenario_civilization"] = {"reach": "scenario_list.ok, or a /FXSLOAD launch on a WorldBuilder file", "shows": "titled CIVILIZATION in SAS, SELECT A CIVILIZATION in base AdvCiv; the file's playable civilizations as radio rows, the leader portrait with traits and unique units and buildings, and a LEADERS column; the file's own choice is preselected", "controls": {
 	"civ_rows": c((173, 148), None, "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)"),
 	"leader_button": c((1688, 218), None, "the first leader of the selected civilization; base AdvCiv about (1297, 432)"),
-	"ok": c((1855, 1095), "scenario_details"), "go_back": c((100, 1095), "scenario_list")},
+	"ok": c((1855, 1095), "scenario_details", "the next step depends on the scenario: on Battle, the list's first, it started the game, with no Your Details or Snapshot step (2026-12-02)"), "go_back": c((100, 1095), "single_player", "skips the scenario list, as SASPilot's read of the EXE's screen showed on GOG (2026-12-02); the map had said the list")},
 	"tests": [["box size in a 1920 x 1080 client", "SAS fills the 1632 x 994 setup box, base AdvCiv keeps BtS's 840 x 560"]]}
 S["scenario_details"] = {"reach": "scenario_civilization.ok", "shows": "YOUR DETAILS: the leader portrait and four text fields with the human's names; SAS 904 x 984 (0.56 of the patched box's width), base AdvCiv 468 x 560", "controls": {
 	"leader_name": c((1033, 653), None, "text field; base AdvCiv (1033, 646). Civ4 gives it the keyboard, so typing meant for another window lands here (see README_SASSaveTransplanter.md)"),
@@ -510,7 +510,7 @@ S["replay_screen"] = {"reach": "end of a game, or hall_of_fame's V button from t
 	"play": c((52, 1094), None, "PLAY, which becomes STOP while playing; plays to the end, about 10 s for 369 turns at default speed"),
 	"next": c((202, 1094), None, "NEXT advanced one replay turn in the early-game check"),
 	"speed": c((930, 1083), None, "speed slider from about x 822 to 1020, default near the left; after a drag to the left end the replay took about 8 s and after one to the right about 10 s, too close to tell which way is faster; the user thinks the far right is the fastest; re-test with a longer game"),
-	"exit": c((1872, 1092), None, "back to the previous screen")}}
+	"exit": c((1872, 1092), "hall_of_fame", "back to the previous screen: the Hall of Fame from the main menu, which menugo follows (2026-12-02); at the end of a game, the next end-of-game screen")}}
 S["main_menu"]["controls"]["hall_of_fame"] = c(menu(2), "hall_of_fame")
 S["hall_of_fame"]["controls"]["view_replay"] = c((20, 243), "replay_screen", "the V button of each row, only from the main menu; rows 22 px apart from y 243")
 S["hall_of_fame"]["tests"] = [
