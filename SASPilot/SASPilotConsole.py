@@ -373,7 +373,7 @@ CONSOLE_MIN_WIDTH = 800
 
 
 def arrange(civ_pid, console_hwnd, slot, slots, monitor):
-	# <!-- custom: One horizontal band per piloted client, top to bottom: its Civ4 at its own size in the band's top-left corner (shrunk only to fit the band), its watcher console filling the rest of the band to the right.
+	# <!-- custom: One horizontal band per piloted client, top to bottom: its Civ4 at its own size in the band's top-left corner (shrunk to fit the band until 2026-12-02; see civ_height below), its watcher console filling the rest of the band to the right.
 	# First set up on 2026-11-14 at the user's 3840x2160 monitor (work area 3840x2100, taskbar excluded) with a 1920x1110 Civ4 window: halving the screen had stretched Civ4 to 1920x2100, which the user called a "monster chicken", and they wanted Civ4 untouched and the console stretched.
 	# Two bands are meant for two clients side by side (`multiple`); other resolutions were not tried. (Claude code Opus 5.5) -->
 	# <!-- custom: ctypes for SetWindowPos, which puts the console behind a game that fills its monitor. (Claude code Opus 5.5) -->
@@ -385,7 +385,12 @@ def arrange(civ_pid, console_hwnd, slot, slots, monitor):
 	band_top = top + band_height * slot
 	frame = desktop_windows.visible_frame(civ_pid)
 	civ_width = min(frame[2] - frame[0], right - left)
-	civ_height = min(frame[3] - frame[1], band_height)
+	# <!-- custom: Civ4 keeps its own height even when the band is shorter, overlapping the band above rather than shrinking: two 1080p clients on a 3840 x 2100 work area got bands of 1050 px, which squeezed each 1926 x 1120 window to 1926 x 1052.
+	# A squeezed game scales its picture and cuts pixel rows (KI#7), and its menu no longer matched civ4_ui_map.json, measured on a 1926 x 1120 window, so 'menugo' refused every click (2026-12-02, while testing KI#106 beside another session's client).
+	# The window's top moves up just enough to end at the work area's bottom; screenshots (PrintWindow) and SASPilot's posted clicks work on a partly covered window, so only the view of the band above suffers.
+	# A game taller than the whole work area still runs past its bottom, as its top stays at the work area's top; the width is still narrowed below when the console has no room and no other monitor (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	civ_height = frame[3] - frame[1]
+	civ_top = max(top, min(band_top, bottom - civ_height))
 	# <!-- custom: The console took whatever width Civ4 left, so a Civ4 window nearly as wide as the monitor left it a sliver whose text wrapped into spaghetti (2026-11-20); the user asked that the tools never shrink a window to unreadable.
 	# So the console keeps CONSOLE_MIN_WIDTH: on the next monitor when there is one, as Civ4 stays untouched, else by narrowing Civ4. (Claude code Opus 5.5) -->
 	# <!-- custom: A game that fills its monitor, such as a borderless 3840 x 2160 one, is left as it is with the console behind it: the branches below shrank it, which scales its picture and cuts pixel rows from its text, or moved the console onto the next monitor, where the user keeps other windows (2026-11-28). See KI#7. (Claude code Opus 5.5) -->
@@ -403,11 +408,11 @@ def arrange(civ_pid, console_hwnd, slot, slots, monitor):
 		if monitor < len(areas):
 			other_left, other_top, other_right, other_bottom = areas[monitor]
 			other_band = (other_bottom - other_top) // slots
-			desktop_windows.place_frame(civ_pid, left, band_top, left + civ_width, band_top + civ_height)
+			desktop_windows.place_frame(civ_pid, left, civ_top, left + civ_width, civ_top + civ_height)
 			desktop_windows.place_window(console_hwnd, other_left, other_top + other_band * slot, other_right, other_top + other_band * (slot + 1))
 			return
 		civ_width = (right - left) - CONSOLE_MIN_WIDTH
-	desktop_windows.place_frame(civ_pid, left, band_top, left + civ_width, band_top + civ_height)
+	desktop_windows.place_frame(civ_pid, left, civ_top, left + civ_width, civ_top + civ_height)
 	desktop_windows.place_window(console_hwnd, left + civ_width, band_top, right, band_top + band_height)
 
 
