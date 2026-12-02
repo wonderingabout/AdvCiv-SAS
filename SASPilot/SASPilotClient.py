@@ -84,7 +84,33 @@ ORDER_COMMANDS = frozenset((
 ))
 # <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 # <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
-ORDER_ARGS = {"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapoption", "player"), "group": ("with", "leave"), "reminders": ("mute", "unmute"), "fog": ("on",), "resolution": ("size",), "espionage": ("weight",), "sliders": ("percent",), "citizens": ("automated",), "civics": ("set",), "religion": ("convert",), "popups": ("held",), "research": ("tech",), "hurry": ("hurry",), "freetech": ("tech",), "role": ("set",), "uirecord": ("on",), "uiprobe": ("on", "clear"), "uiplot": ("x", "y", "cancel"), "uiscroll": ("dir",), "pyerrors": ("clear",), "uioptions": ("open", "close"), "uifont": ("tiny", "body", "label", "title", "reset"), "uiopen": ("name",)}
+# <!-- custom: slots=, fill= and teams= write the setup too, so they make it an order (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
+ORDER_ARGS = {
+	"citizens": ("automated",),
+	"civics": ("set",),
+	"espionage": ("weight",),
+	"fog": ("on",),
+	"freetech": ("tech",),
+	"group": ("with", "leave"),
+	"hurry": ("hurry",),
+	"popups": ("held",),
+	"pyerrors": ("clear",),
+	"religion": ("convert",),
+	"reminders": ("mute", "unmute"),
+	"research": ("tech",),
+	"resolution": ("size",),
+	"role": ("set",),
+	"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapoption", "player", "slots", "fill", "teams"),
+	"sliders": ("percent",),
+	"uifont": ("tiny", "body", "label", "title", "reset"),
+	"uiopen": ("name",),
+	"uioptions": ("open", "close"),
+	"uiplot": ("x", "y", "cancel"),
+	"uiprobe": ("on", "clear"),
+	"uirecord": ("on",),
+	"uiscroll": ("dir",),
+}
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
@@ -483,7 +509,10 @@ def live_mailboxes():
 	return sorted(result)
 
 
-def layout_clients(monitor=1, wait=0.0):
+def layout_clients(monitor=1, wait=0.0, layout=None):
+	# <!-- custom: layout added for SASPilotConsole's gathered and split; None is gathered for two clients and split otherwise, each laid out only where it fits, else one band per client (2026-12-02). (Claude code Opus 5.5) -->
+	# <!-- custom: Each console is asked to reopen itself for its place, through <log>.relayout, rather than moved from here: a moved console keeps its text buffer's width, so its lines scrolled sideways (the user's screenshot, 2026-12-02; KI#123).
+	# The new console lays out its game and itself; this waits up to 20 s for each to take over. (Claude code Opus 5.5) -->
 	# <!-- custom: The user's ask (2026-11-15): with two clients, each console beside its own Civ4, rather than the second client's console opened full height over the first.
 	# One band per running client, the oldest on top, as SASPilotConsole.arrange lays out a band; a console is found by the title it sets, waiting up to 'wait' seconds for one just opened. (Claude code Opus 5.5) -->
 	import desktop_windows
@@ -491,7 +520,7 @@ def layout_clients(monitor=1, wait=0.0):
 	clients = [(SASPilotConsole.process_instance(pid), pid) for pid in live_mailboxes()]
 	clients = [pid for (instance, pid) in sorted(clients) if instance is not None]
 	deadline = time.monotonic() + wait
-	placed = []
+	found = []
 	for slot in range(len(clients)):
 		pid = clients[slot]
 		title = u"SASPilotConsole - Civ4 client %d" % pid
@@ -499,11 +528,40 @@ def layout_clients(monitor=1, wait=0.0):
 		while hwnd is None and time.monotonic() < deadline:
 			time.sleep(0.5)
 			hwnd = desktop_windows.window_by_title(title)
-		if hwnd is None:
+		path = log_path(pid)
+		if hwnd is None or path is None:
 			continue
-		SASPilotConsole.arrange(pid, hwnd, slot, len(clients), monitor)
-		placed.append(pid)
-	return placed
+		found.append((slot, pid, path))
+	# <!-- custom: One layout for the whole group, chosen before any window moves: each console falling back on its own let split put the first client on monitor 1 and, when the second did not fit monitor 2, the second's band over the first's full-height console too (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	chosen = layout or (len(clients) == 2 and "gathered" or "split")
+	if [pid for (slot, pid, path) in found if SASPilotConsole.layout_rects(pid, slot, len(clients), monitor, chosen) is None]:
+		chosen = SASPilotConsole.FALLBACK_LAYOUT
+	requested = []
+	for (slot, pid, path) in found:
+		request_id = "%d-%d-%d" % (os.getpid(), pid, int(time.time() * 1000))
+		path.with_suffix(".relayout").write_text(json.dumps({"id": request_id, "expires": time.time() + 20.0, "slot": slot + 1, "slots": len(clients), "layout": chosen}), encoding="ascii")
+		requested.append((pid, path, request_id))
+	placed = []
+	deadline = time.monotonic() + 20.0
+	# <!-- custom: Placed once the new console has written this request's ID to <log>.watch, which it does after laying out both windows: a new PID alone counted a console still opening, whose marker held none, as placed in 0.6 s, and a reopen that failed after reading the request as placed too (Codex's review, 2026-12-02).
+	# A request still unread at the deadline is removed, so no later console applies it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for (pid, path, request_id) in requested:
+		while time.monotonic() < deadline:
+			try:
+				state = json.loads(path.with_suffix(".watch").read_text(encoding="ascii"))
+			except (OSError, ValueError):
+				state = {}
+			if state.get("relayout") == request_id:
+				placed.append(pid)
+				break
+			time.sleep(0.25)
+		else:
+			try:
+				if json.loads(path.with_suffix(".relayout").read_text(encoding="ascii")).get("id") == request_id:
+					path.with_suffix(".relayout").unlink()
+			except (OSError, ValueError):
+				pass
+	return {"layout": chosen, "placed": placed}
 
 
 def remove_dead_mailboxes():
@@ -589,7 +647,27 @@ def news_text(news):
 			if key == "rank":
 				part += " of %s" % news.get("ranked")
 			parts.append(part)
-	for (key, label) in (("era", "era"), ("techsLearned", "learned"), ("citiesGained", "cities gained"), ("citiesLost", "cities lost"), ("disorder", "disorder in"), ("disorderEnded", "disorder ended in"), ("warsStarted", "war with"), ("warsEnded", "war ended with"), ("religionsFounded", "religion founded"), ("corporationsFounded", "corporation founded"), ("worldWondersBuilt", "world wonder built"), ("starving", "starving in"), ("starvingEnded", "starving ended in"), ("civicsAdopted", "civics adopted"), ("resourcesGained", "resources gained"), ("resourcesLost", "resources lost"), ("vassalOf", "vassal of"), ("vassalEnded", "no longer vassal of")):
+	# <!-- custom: One news item per line, in the order they print, as on one line of 650 characters the table was hard to scan (2026-12-02). (Claude code Opus 5.5) -->
+	for (key, label) in (
+		("era", "era"),
+		("techsLearned", "learned"),
+		("citiesGained", "cities gained"),
+		("citiesLost", "cities lost"),
+		("disorder", "disorder in"),
+		("disorderEnded", "disorder ended in"),
+		("warsStarted", "war with"),
+		("warsEnded", "war ended with"),
+		("religionsFounded", "religion founded"),
+		("corporationsFounded", "corporation founded"),
+		("worldWondersBuilt", "world wonder built"),
+		("starving", "starving in"),
+		("starvingEnded", "starving ended in"),
+		("civicsAdopted", "civics adopted"),
+		("resourcesGained", "resources gained"),
+		("resourcesLost", "resources lost"),
+		("vassalOf", "vassal of"),
+		("vassalEnded", "no longer vassal of"),
+	):
 		value = news.get(key)
 		if value:
 			parts.append("%s %s" % (label, value if isinstance(value, str) else ", ".join(value)))
@@ -1395,8 +1473,9 @@ def start(args):
 	# <!-- custom: Moved into settle_client_windows on 2026-12-01, shared with run_autoplay.py, whose launched clients had neither the fit nor the console beside them. (Claude code Opus 5.5) -->
 	state.update(windows)
 	# <!-- custom: A second client's console opened full height in band 1 of 1 over the first one's (2026-11-15), so with --multiple and no --watch-slots every running client is laid out again, one band each. (Claude code Opus 5.5) -->
-	if args.multiple and args.watch_slots == 1 and state["watch"]:
-		state["layout"] = layout_clients(wait=15.0)
+	# <!-- custom: Also with --watch-slots given: each console laid itself out while its Civ4 window was still small, and Civ4 then grew and centred itself at (957, 520), so both games sat over the middle of both consoles (the user's screenshot, 2026-12-02); laid out again here, once the window has its size. (Claude code Opus 5.5) -->
+	if args.multiple and state["watch"]:
+		state["layout"] = layout_clients(wait=15.0, layout=args.layout)
 	return state
 
 
@@ -1429,10 +1508,11 @@ def settle_client_windows(pid, slots=None, slot=None, wait=60.0):
 	return result
 
 
-def open_watcher(pid, slots=1, slot=1):
+def open_watcher(pid, slots=1, slot=1, layout=None):
+	# <!-- custom: layout added for SASPilotConsole's gathered and split (2026-12-02); None leaves the console's default. (Claude code Opus 5.5) -->
 	import subprocess
 	# <!-- custom: The launcher's status line went to stdout ahead of the reply's JSON on the first test, which would break an agent parsing the reply; said on stderr instead. (Claude code Opus 5.5) -->
-	process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "SASPilotConsole.py"), "--window", "--pid", str(pid), "--slots", str(slots), "--slot", str(slot)], stdout=subprocess.DEVNULL)
+	process = subprocess.Popen([sys.executable, str(Path(__file__).resolve().parent / "SASPilotConsole.py"), "--window", "--pid", str(pid), "--slots", str(slots), "--slot", str(slot)] + (layout and ["--layout", layout] or []), stdout=subprocess.DEVNULL)
 	print("SASPilot: opened SASPilotConsole for client %d (launcher process %d)" % (pid, process.pid), file=sys.stderr)
 	return True
 
@@ -1501,8 +1581,10 @@ def ensure_watcher(pid, slots=None, slot=None):
 				# <!-- custom: In the band the closed console had, so two clients' consoles keep their places; 'start' gives its own. (Claude code Opus 5.5) -->
 				slots = slots or state.get("slots") or 1
 				slot = slot or state.get("slot") or 1
-				marker.write_text(json.dumps({"opening": time.time(), "slots": slots, "slot": slot}), encoding="ascii")
-				return open_watcher(pid, slots, slot)
+				# <!-- custom: And in its layout, gathered or split; gathered for a first console of two clients, as split, the console's default, put the second client on monitor 2 until start laid them out again (2026-12-02). (Claude code Opus 5.5) -->
+				layout = state.get("layout") in ("gathered", "split", "bands") and state["layout"] or (slots == 2 and "gathered" or None)
+				marker.write_text(json.dumps({"opening": time.time(), "slots": slots, "slot": slot, "layout": layout}), encoding="ascii")
+				return open_watcher(pid, slots, slot, layout)
 			finally:
 				os.lseek(descriptor, 0, 0)
 				msvcrt.locking(descriptor, msvcrt.LK_UNLCK, 1)
@@ -2027,6 +2109,7 @@ def main():
 	parser.add_argument("--watch", action="store_true", help="start: SASPilotConsole always opens (SASPilotConsole.py --window) beside the new Civ4, Civ4 at its own size top-left and the console filling the rest, and any later command reopens it if it was closed; kept so older command lines still run. SAS_PILOT_CONSOLE_ON in Assets/Python/SASSessionTunables.py switches it")
 	parser.add_argument("--watch-slots", type=int, default=1, help="start --watch: bands to split the monitor into, one per client (2 for two clients)")
 	parser.add_argument("--watch-slot", type=int, default=1, help="start --watch: this client's band, from the top")
+	parser.add_argument("--layout", choices=("gathered", "split"), help="start --multiple: gathered (both clients on one monitor, games next to each other, consoles below) or split (one client per monitor); default gathered for two clients, else split; a layout the monitors do not fit falls back to one band per client")
 	parser.add_argument("--multiple", action="store_true", help="start: allow other Civ4 clients and pass Civ4's 'multiple' argument")
 	parser.add_argument("--timing", action="store_true", help="print the request's roundTripMs and gameMs on stderr")
 	parser.add_argument("--count", type=int, default=20, help="bench: how many requests to send")
@@ -2069,7 +2152,12 @@ def main():
 		elif args.command == "list":
 			result = live_mailboxes()
 		elif args.command == "layout":
-			result = {"placed": layout_clients()}
+			# <!-- custom: preset= picks gathered or split; without it, gathered for two clients and split otherwise. (Claude code Opus 5.5) -->
+			layout_args = dict(item.split("=", 1) for item in args.arguments)
+			import SASPilotConsole
+			if layout_args.get("preset") not in (None,) + SASPilotConsole.LAYOUTS:
+				raise PilotError("layout preset= takes %s" % ", ".join(SASPilotConsole.LAYOUTS))
+			result = layout_clients(layout=layout_args.get("preset"))
 		else:
 			pid = pick_pid(args.pid)
 			if args.command != "close":

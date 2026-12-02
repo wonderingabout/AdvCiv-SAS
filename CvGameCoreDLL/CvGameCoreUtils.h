@@ -102,6 +102,12 @@ CvString const& getSASExecutableProcessStartUtc();
 // <!-- custom: The same creation UTC for another process by ID, or unknown_time when it cannot be opened; SGR lists other Civ4 clients with it.
 // pNotAfter rejects a process created after that time: between a process-list snapshot and this lookup, the listed process can exit and Windows can reuse its ID, as Codex's 2026-11-11 review pointed out. (Claude Code Opus 5.5) -->
 CvString getSASProcessStartUtc(DWORD dwProcessId, FILETIME const* pNotAfter = NULL);
+// <!-- custom: The other Civ4BeyondSword.exe processes running on this computer, into aPeerProcessIds; false, with the list empty, when the process list could not be read in full.
+// Moved here from SASGameRecordLog.cpp's peer-client row, as CvGame::autoSave needs the same scan to tell when two clients of one network game share this computer and its save folder (KI#996.2). See KI#1081. (Claude code Opus 5.5) -->
+bool getSASPeerCivProcessIds(std::vector<DWORD>& aPeerProcessIds);
+// <!-- custom: The process ID of a Civ4 client on this computer that started before this one, or 0 when there is none, so CvGame::autoSave leaves one writer of the shared autosave folder (KI#996.2); also 0 when the process list cannot be read, so autosaves go on as before.
+// Returns the ID rather than a bool, so SGR's GAME_RECORD_AUTOSAVE row can name the client that writes instead. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+DWORD getSASOlderLocalCivClient();
 // <!-- custom: Known status reasons are typed at call sites and iterable through NUM_SAS_RUNTIME_STATUS_REASONS; the same catalog generates their external JSON names. (GPT-6.1-Sol) -->
 enum SASRuntimeStatusReason
 {

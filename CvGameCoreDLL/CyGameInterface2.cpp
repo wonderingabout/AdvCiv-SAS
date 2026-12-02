@@ -19,5 +19,8 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		// <!-- custom: Python had no way to read or write a slot's leader and civilization names at the main menu, which the Simple Game's Your Details screen sets (2026-12-02). (Claude code Opus 5.5) -->
 		.def("getSASPilotSetupSlotName", &CyGame::getSASPilotSetupSlotName, "wstring (int iPlayer, int iField) - a slot's leader name (0), civilization description (1), short description (2) or adjective (3) from the setup; empty out of range")
 		.def("setSASPilotSetupSlotName", &CyGame::setSASPilotSetupSlotName, "bool (int iPlayer, int iField, wstring szName) - set one of those names; False out of range or once a game is set up")
+		// <!-- custom: Python needs these to send its setup writes in a network game's Staging Room, where they otherwise stayed on the client that made them (2026-12-02). (Claude code Opus 5.5) -->
+		.def("sendSASPilotSetupSlot", &CyGame::sendSASPilotSetupSlot, "bool (int iPlayer) - send this client's own slot setup to the other clients, as the Staging Room's own controls do; False for another slot or outside a network game's setup")
+		.def("setSASPilotSetupReady", &CyGame::setSASPilotSetupReady, "bool (int iPlayer, bool bReady) - set and send this client's own Ready; False for another slot or outside a network game's setup")
 		;
 }

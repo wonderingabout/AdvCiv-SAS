@@ -1984,6 +1984,27 @@ bool CyGame::setSASPilotSetupSlotStatus(int iPlayer, int iStatus)
 	return true;
 }
 
+// <!-- custom: Each refuses outside a network game's setup: once a game is set up, as the other setup writes do, and outside a network game, where there is nobody to send to.
+// Each also refuses another client's slot, so a guest cannot change or ready the host's; Codex's review asked for the check here as well as in Python.
+// The bounds stay checked beside it, as with no active player yet both sides of the comparison would be NO_PLAYER (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyGame::sendSASPilotSetupSlot(int iPlayer)
+{
+	if (GC.getGame().isFinalInitialized() || !GC.getInitCore().getMultiplayer() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iPlayer != GC.getInitCore().getActivePlayer())
+		return false;
+	gDLL->sendPlayerInfo((PlayerTypes)iPlayer);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupReady(int iPlayer, bool bReady)
+{
+	// <!-- custom: A posted click ticked a guest's Ready box but not the host's, which took a real click that moves the pointer (2026-12-02); the box writes CvInitCore's ready flag, which this sets and sends instead. (Claude code Opus 5.5) -->
+	if (GC.getGame().isFinalInitialized() || !GC.getInitCore().getMultiplayer() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iPlayer != GC.getInitCore().getActivePlayer())
+		return false;
+	GC.getInitCore().setReady((PlayerTypes)iPlayer, bReady);
+	gDLL->sendPlayerInfo((PlayerTypes)iPlayer);
+	return true;
+}
+
 // <!-- custom: Reads CvInitCore's names directly, because CyPlayer.getName goes through CvPlayer, which raised a C++ exception at the main menu, where no game is set up. (Claude code Opus 5.5) -->
 std::wstring CyGame::getSASPilotSetupSlotName(int iPlayer, int iField)
 {

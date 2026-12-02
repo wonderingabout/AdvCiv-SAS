@@ -372,7 +372,55 @@ def console_window():
 CONSOLE_MIN_WIDTH = 800
 
 
-def arrange(civ_pid, console_hwnd, slot, slots, monitor):
+# <!-- custom: The window layouts for watching agents play, laid out for the user's two 3840 x 2160 monitors (the user, 2026-12-02): gathered, both clients on one monitor, and split, one client per monitor, which with a single client is its game top-left and its console on the right.
+# The user named them as a pair; the drafts' arena and seats, then side by side and screen per player, were too abstract to tell apart.
+# The bands they replaced, one horizontal band per client, were offered as a third, stacked, which the user found too complicated: they remain only as what a layout that does not fit falls back to, as on other monitors, which SAS leaves to whatever happens. (Claude code Opus 5.5) -->
+LAYOUTS = ("gathered", "split")
+# <!-- custom: "bands" asks for the fallback itself: SASPilotClient's layout_clients sends it to every client when the chosen layout does not fit one of them, so no two clients mix a layout and the fallback, which with split could put a second client's band over the first's full-height console (Codex's review, 2026-12-02).
+# Not offered to people. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+FALLBACK_LAYOUT = "bands"
+# <!-- custom: The least console height gathered leaves under the games; a console shorter than that shows too few lines to follow. (Claude code Opus 5.5) -->
+ARENA_MIN_CONSOLE_HEIGHT = 300
+
+
+def layout_rects(civ_pid, slot, slots, monitor, layout):
+	# <!-- custom: The game's visible frame and the console's window for gathered and split, as (game, console) rectangles, or None when the layout does not fit, which leaves the caller to the bands.
+	# gathered: two clients on one monitor, the games side by side at the top, each console under its own game, so the other monitor keeps the agents' apps, as the user has them; their visible frames, 1922 x 1118 each for 1920 x 1080 games, are 4 px wider together than a 3840 work area, so the second game covers the first's rightmost pixels, its frame's edge.
+	# split: one client per monitor, client N on monitor N: the game top-left, its console filling the right side, top to bottom, and the room under the game left to that seat's agent app.
+	# In both, the game keeps its size and is never covered by a console, as a covered or squeezed game is the harder loss to watch (the user, 2026-12-02); other monitors and sizes fall back to the bands. (Claude code Opus 5.5) -->
+	import desktop_windows
+	areas = desktop_windows.monitors()
+	frame = desktop_windows.visible_frame(civ_pid)
+	civ_width = frame[2] - frame[0]
+	civ_height = frame[3] - frame[1]
+	if layout == "gathered":
+		if slots != 2 or monitor > len(areas):
+			return None
+		left, top, right, bottom = areas[monitor - 1]
+		if 2 * civ_width > right - left + 8 or bottom - top - civ_height < ARENA_MIN_CONSOLE_HEIGHT:
+			return None
+		middle = (left + right) // 2
+		if slot == 0:
+			return ((left, top, left + civ_width, top + civ_height), (left, top + civ_height, middle, bottom))
+		return ((right - civ_width, top, right, top + civ_height), (middle, top + civ_height, right, bottom))
+	if layout == "split":
+		if monitor - 1 + slot >= len(areas):
+			return None
+		left, top, right, bottom = areas[monitor - 1 + slot]
+		if right - left - civ_width < CONSOLE_MIN_WIDTH or civ_height > bottom - top:
+			return None
+		return ((left, top, left + civ_width, top + civ_height), (left + civ_width, top, right, bottom))
+	return None
+
+
+def arrange(civ_pid, console_hwnd, slot, slots, monitor, layout="split"):
+	# <!-- custom: layout added for gathered and split, which layout_rects lays out; the bands below, all there was before, are what a layout that does not fit falls back to (2026-12-02). (Claude code Opus 5.5) -->
+	rects = layout_rects(civ_pid, slot, slots, monitor, layout)
+	if rects is not None:
+		import desktop_windows
+		desktop_windows.place_frame(civ_pid, *rects[0])
+		desktop_windows.place_window(console_hwnd, *rects[1])
+		return
 	# <!-- custom: One horizontal band per piloted client, top to bottom: its Civ4 at its own size in the band's top-left corner (shrunk to fit the band until 2026-12-02; see civ_height below), its watcher console filling the rest of the band to the right.
 	# First set up on 2026-11-14 at the user's 3840x2160 monitor (work area 3840x2100, taskbar excluded) with a 1920x1110 Civ4 window: halving the screen had stretched Civ4 to 1920x2100, which the user called a "monster chicken", and they wanted Civ4 untouched and the console stretched.
 	# Two bands are meant for two clients side by side (`multiple`); other resolutions were not tried. (Claude code Opus 5.5) -->
@@ -457,12 +505,22 @@ def reopen(path, args):
 	# The added options go first, as appended after a "--" argparse read them as the log path (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	import msvcrt
 	marker = path.with_suffix(".watch")
-	child = [sys.executable, str(Path(__file__).resolve()), "--from-start", "--arrange-self"] + [item for item in sys.argv[1:] if item not in ("--window", "--from-start", "--arrange-self")]
+	# <!-- custom: --slot, --slots and --layout are taken from args rather than this console's command line, as a relayout request changes them (see relayout_request). (Claude code Opus 5.5) -->
+	kept = []
+	skip = False
+	for item in sys.argv[1:]:
+		if skip:
+			skip = False
+		elif item in ("--slot", "--slots", "--layout", "--relayout-id"):
+			skip = True
+		elif item.split("=", 1)[0] not in ("--slot", "--slots", "--layout", "--relayout-id", "--window", "--from-start", "--arrange-self"):
+			kept.append(item)
+	child = [sys.executable, str(Path(__file__).resolve()), "--from-start", "--arrange-self", "--slot", str(args.slot), "--slots", str(args.slots), "--layout", args.layout] + (args.relayout_id and ["--relayout-id", args.relayout_id] or []) + kept
 	descriptor = os.open(str(path.with_suffix(".watchlock")), os.O_RDWR | os.O_CREAT | os.O_BINARY)
 	try:
 		msvcrt.locking(descriptor, msvcrt.LK_LOCK, 1)
 		try:
-			marker.write_text(json.dumps({"opening": time.time(), "slots": args.slots, "slot": args.slot}), encoding="ascii")
+			marker.write_text(json.dumps({"opening": time.time(), "slots": args.slots, "slot": args.slot, "layout": args.layout}), encoding="ascii")
 			try:
 				# <!-- custom: Shown without taking the focus (SW_SHOWNOACTIVATE), as the game's resolution switch may be waiting to press Enter on the game's keep dialog: opened in front, the new console once took the focus from it and no key was sent (2026-11-28). (Claude code Opus 5.5) -->
 				startup = subprocess.STARTUPINFO()
@@ -470,7 +528,7 @@ def reopen(path, args):
 				startup.wShowWindow = 4
 				subprocess.Popen(child, creationflags=subprocess.CREATE_NEW_CONSOLE, startupinfo=startup)
 			except OSError as error:
-				marker.write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots}), encoding="ascii")
+				marker.write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots, "layout": args.layout}), encoding="ascii")
 				print(paint("could not open a console for the new size, so this one stays: %s" % error, "error"), file=sys.stderr)
 				return False
 		finally:
@@ -487,9 +545,31 @@ def reopen(path, args):
 		if state.get("pid") and state["pid"] != os.getpid():
 			return True
 		time.sleep(0.25)
-	marker.write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots}), encoding="ascii")
+	marker.write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots, "layout": args.layout}), encoding="ascii")
 	print(paint("the console for the new size did not start within 20 s, so this one stays", "error"), file=sys.stderr)
 	return False
+
+
+def relayout_request(path):
+	# <!-- custom: A layout asked for by 'SASPilotClient.py layout' or a 'start --multiple', as {"id", "expires", "slot", "slots", "layout"} in <log>.relayout, read and removed here; None when there is none, it cannot be read or it has expired.
+	# The ID is passed to the new console, which writes it to <log>.watch once it has laid out both windows, so the client counts only that console as placed; an expired request, left by a console that ended before reading it, is dropped rather than applied by a later console (Codex's review, 2026-12-02).
+	# Why: the client moved each console itself, and a moved console keeps its text buffer's width, so after a layout its lines ran past the window with a horizontal scrollbar, as with a resolution change (the user's screenshot, 2026-12-02; KI#123).
+	# So the console reopens itself for the new layout instead, as it does for a new resolution (see reopen), and the new console lays out both windows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	request_path = path.with_suffix(".relayout")
+	try:
+		request = json.loads(request_path.read_text(encoding="ascii"))
+	except (OSError, ValueError):
+		return None
+	try:
+		request_path.unlink()
+	except OSError:
+		pass
+	if not request.get("id") or time.time() > request.get("expires", 0):
+		return None
+	if request.get("layout") not in LAYOUTS + (FALLBACK_LAYOUT,):
+		print(paint("relayout: unknown layout %r, left as it is" % request.get("layout"), "error"), file=sys.stderr)
+		return None
+	return request
 
 
 def scale_console_font(iPercent):
@@ -544,11 +624,13 @@ def main():
 	parser.add_argument("--slot", type=int, default=1, help="--window: this client's band, from the top (default 1)")
 	parser.add_argument("--slots", type=int, default=1, help="--window: how many bands to split the monitor into, one per client (default 1; 2 for two clients)")
 	parser.add_argument("--monitor", type=int, default=1, help="--window: the monitor, 1 the leftmost (default 1)")
+	parser.add_argument("--layout", choices=LAYOUTS + (FALLBACK_LAYOUT,), default="split", help="--window: gathered (two clients on one monitor: the games next to each other at the top, each console under its game) or split (one client per monitor: the game top-left, its console on the right, the agent's app under the game; the default); a layout the monitors do not fit falls back to one band per client, top to bottom")
 	parser.add_argument("--no-color", action="store_true", help="plain text, without the colors a console otherwise gets (errors red, banners yellow, results sky blue, notes bold orchid, code light green)")
 	parser.add_argument("--short-code", action="store_true", help="cut 'py' code: a multi-line one to its first line, a long line to 100 characters; by default the whole code is shown, multi-line code as a block")
 	parser.add_argument("--html", help="write the whole log, as the console shows it with colors, to this HTML file and exit, e.g. for documentation; takes --all, --pretty and --width")
 	parser.add_argument("--font-scale", type=int, default=135, help="--window: the console's font in percent of the size Windows starts it at (default 135, the user's choice; 100 leaves it)")
 	parser.add_argument("--arrange-self", action="store_true", help=argparse.SUPPRESS)
+	parser.add_argument("--relayout-id", help=argparse.SUPPRESS)
 	args = parser.parse_args()
 	if args.window:
 		if not args.pid:
@@ -587,7 +669,7 @@ def main():
 			if hwnd is None:
 				print("no visible console window; the windows were left as they were", file=sys.stderr)
 			else:
-				arrange(args.pid, hwnd, args.slot - 1, args.slots, args.monitor)
+				arrange(args.pid, hwnd, args.slot - 1, args.slots, args.monitor, args.layout)
 				# <!-- custom: desktop_windows for the game window's size after this layout, which follow compares against. (Claude code Opus 5.5) -->
 				import desktop_windows
 				frame = desktop_windows.visible_frame(args.pid)
@@ -612,7 +694,7 @@ def main():
 	# <!-- custom: A console of its own says it is open in <log>.watch, its PID and creation time, which saspilot.ensure_watcher reads to reopen a console that was closed: on 2026-11-14 the user could not find the console, which had ended with the agent's session while Civ4 ran on (the user asked for it to start with SASPilot). (Claude code Opus 5.5) -->
 	if args.arrange_self and args.pid:
 		try:
-			path.with_suffix(".watch").write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots}), encoding="ascii")
+			path.with_suffix(".watch").write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots, "layout": args.layout}), encoding="ascii")
 		except OSError as error:
 			print("could not write %s: %s" % (path.with_suffix(".watch"), error), file=sys.stderr)
 	# <!-- custom: A console that follows a log keeps what it prints in SASPilotConsole_<start>_<pid>.log beside it, colours stripped, so its own notices, its settings warnings and a traceback printed before it ends are kept too, none of which the command log holds (the user's question, 2026-11-28).
@@ -680,7 +762,7 @@ def main():
 		# <!-- custom: Added "following" to <log>.watch for run_autoplay.py to wait on: the PID written above comes before the console skips old lines, so a start row written in between was skipped (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if args.arrange_self and args.pid:
 			try:
-				path.with_suffix(".watch").write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots, "following": True}), encoding="ascii")
+				path.with_suffix(".watch").write_text(json.dumps({"pid": os.getpid(), "instance": process_instance(os.getpid()), "slot": args.slot, "slots": args.slots, "layout": args.layout, "relayout": args.relayout_id, "following": True}), encoding="ascii")
 			except OSError as error:
 				print("could not write %s: %s" % (path.with_suffix(".watch"), error), file=sys.stderr)
 		pending = ""
@@ -690,6 +772,15 @@ def main():
 		followed_at = time.monotonic()
 		while True:
 			# <!-- custom: Every 2 s, whether lines arrive or not, the windows follow a change of the game window's size (see follow); a failure, such as a closing Civ4, is skipped. (Claude code Opus 5.5) -->
+			if args.arrange_self and args.pid and time.monotonic() - followed_at >= 2.0:
+				request = relayout_request(path)
+				if request is not None:
+					args.slot = int(request["slot"])
+					args.slots = int(request["slots"])
+					args.layout = request["layout"]
+					args.relayout_id = request["id"]
+					if reopen(path, args):
+						return 0
 			if follow_hwnd is not None and time.monotonic() - followed_at >= 2.0:
 				followed_at = time.monotonic()
 				try:

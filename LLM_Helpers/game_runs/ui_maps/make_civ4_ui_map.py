@@ -262,10 +262,17 @@ S["multiplayer"] = {"reach": "main_menu.multiplayer", "controls": {
 	"hot_seat": c(menu(2), "hot_seat"), "play_by_email": c(menu(3), "play_by_email"), "go_back": c((100, 1094), "main_menu")}}
 S["lan_lobby"] = {"reach": "multiplayer.lan_games", "controls": {
 	"name": c((371, 100), None, "player name field"), "game_name": c((157, 197), None, "name of a game to create"),
-	"new_game": c((157, 234), None, NC + "hosts a game on the local network"), "new_scenario": c((157, 274), None, "not clicked"),
-	"load_game": c((157, 320), None, "not clicked"), "refresh_list": c((157, 360), None, "not clicked"),
+	"new_game": c((157, 234), "staging_room", "hosts a game on the local network; a posted click opened the Staging Room on GOG (2026-12-02)"), "new_scenario": c((157, 274), None, "not clicked"),
+	"load_game": c((157, 320), None, "not clicked"), "refresh_list": c((157, 360), None, "refreshes the list, which showed a game hosted from another client on the same computer"),
 	"games": c((1070, 580), None, "LAN games, x 286-1857, y 157-1000; columns name, players, map, new, PB, host ping"),
-	"go_back": c((103, 1094), "multiplayer"), "join_game": c((1820, 1094), None, NC + "joins the selected game")}}
+	"first_game": c((400, 174), None, "the list's first game; a posted click selects it for join_game"),
+	"go_back": c((103, 1094), "multiplayer"), "join_game": c((1820, 1094), None, "joins the selected game, into its Staging Room; after first_game, a posted click joined the host's (2026-12-02). Not linked to staging_room, so menugo to=staging_room hosts through new_game: with both linked, its shortest route took join_game, which joined nothing")}}
+S["staging_room"] = {"reach": "lan_lobby.new_game to host, or lan_lobby.first_game then join_game to join", "shows": "STAGING ROOM: a row per player slot at the top (name or Open, team, civilization, leader, difficulty, Ready, kick), chat below left, and Settings, Options, Victories and Multiplayer tabs below right; the host sets the map and the guests their own row", "controls": {
+	"ready": c((1746, 144), None, "the Ready box of the first row, the host's; a later row's is about 47 px lower each, so the second row's at y 192. A posted click ticked a guest's own box but not the host's, which took a real click (2026-12-02)"),
+	"logging_warning_ok": c((962, 622), None, "OK of the host's Warning that a player has logging enabled, shown at Launch while a client runs with the development logging on"),
+	"not_ready_ok": c((962, 610), None, "OK of 'Cannot launch game until all players are ready'"),
+	"launch": c((1824, 1094), None, "the host's LAUNCH, once every player is Ready; started a two-player LAN game on both clients", True),
+	"go_back": c((100, 1094), "lan_lobby")}}
 for k in ("hot_seat", "play_by_email"):
 	S[k] = {"reach": "multiplayer." + k, "controls": {
 		"new_game": c(menu(0), None, "not explored further"), "new_scenario": c(menu(1), None, "not explored further"),

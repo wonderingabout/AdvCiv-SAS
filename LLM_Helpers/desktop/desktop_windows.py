@@ -1531,6 +1531,53 @@ def window_by_title(title):
 	return found[0]
 
 
+def windows_top_first():
+	# <!-- custom: Every visible top-level window, the topmost first, as EnumWindows lists them in z-order; monitor_screenshot draws them in reverse, so a window in front stays in front. (Claude code Opus 5.5) -->
+	found = []
+	proc_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+	def callback(hwnd, _):
+		if USER32.IsWindowVisible(hwnd):
+			found.append(hwnd)
+		return True
+
+	USER32.EnumWindows(proc_type(callback), 0)
+	return found
+
+
+def monitor_screenshot(monitor, out_path, hwnds=None, scale=1.0):
+	# <!-- custom: A PNG of one monitor's work area, the screen minus the taskbar, so the taskbar's open apps and notifications stay out of a shared picture (the user's ask, 2026-12-02, for screenshots of the SASPilot window layouts).
+	# Without hwnds, the work area as it shows on screen, whatever is in front there.
+	# With hwnds, the private one: only those windows, each drawn by PrintWindow at its place on a plain background, keeping their order front to back, so nothing else on that monitor shows, such as a browser maximized over them, which the screen grab of the gathered layout first caught (2026-12-02).
+	# The user had cropped the taskbar off a capture of the gathered layout by hand. (Claude code Opus 5.5) -->
+	from PIL import Image, ImageGrab
+	make_dpi_aware()
+	areas = monitors()
+	if monitor < 1 or monitor > len(areas):
+		raise SystemExit("monitor takes 1 to %d" % len(areas))
+	left, top, right, bottom = areas[monitor - 1]
+	if hwnds is None:
+		image = ImageGrab.grab(bbox=(left, top, right, bottom), all_screens=True)
+	else:
+		image = Image.new("RGB", (right - left, bottom - top), (32, 32, 32))
+		order = windows_top_first()
+		missing = [hwnd for hwnd in hwnds if hwnd not in order]
+		if missing:
+			raise SystemExit("not visible windows: %s" % missing)
+		# <!-- custom: A minimized window counts as visible to IsWindowVisible, but PrintWindow then draws only its title bar, so the picture would lack it while the command reported success (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		minimized = [window_title(hwnd) for hwnd in hwnds if USER32.IsIconic(hwnd)]
+		if minimized:
+			raise SystemExit("minimized windows, restore them first: %s" % minimized)
+		for hwnd in sorted(hwnds, key=order.index, reverse=True):
+			window_left, window_top = window_rect(hwnd)[:2]
+			image.paste(print_window_image(hwnd), (window_left - left, window_top - top))
+	if scale != 1.0:
+		image = image.resize((int(image.width * scale), int(image.height * scale)))
+	out_path = Path(out_path)
+	image.save(out_path)
+	return out_path, (left, top, right, bottom)
+
+
 def hwnd_frame(hwnd):
 	frame = wt.RECT()
 	ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(frame), ctypes.sizeof(frame))
@@ -1584,6 +1631,13 @@ def main():
 	shot.add_argument("--crop-name", help="named crop from the selected desktop usage layout")
 	shot.add_argument("--scale", type=float, default=1.0, help="shrink the result, e.g. 0.5; crops read far cheaper than full windows")
 	shot.add_argument("--page", action="store_true", help="in Chrome, keep only the web page, without the tabs, address and bookmarks bars")
+	whole = sub.add_parser("monitor", help="save a PNG of one monitor's work area, without the taskbar; with --pid or --title, only those windows on a plain background, so nothing else on the monitor shows")
+	whole.add_argument("--monitor", type=int, default=1, help="the monitor, 1 the leftmost (default 1)")
+	whole.add_argument("--pid", type=int, action="append", default=[], help="draw this process's main window; repeat for several")
+	whole.add_argument("--title", action="append", default=[], help="draw the visible window whose title ends with this, such as \"SASPilotConsole - Civ4 client 21068\"; repeat for several")
+	whole.add_argument("--saspilot", action="store_true", help="with --pid, also draw each Civ4 client's SASPilotConsole")
+	whole.add_argument("--out", type=Path, required=True)
+	whole.add_argument("--scale", type=float, default=1.0)
 	clip = sub.add_parser("clipboard", help="save the image on the clipboard, such as the user's screen capture")
 	clip.add_argument("--out", type=Path, required=True)
 	clip.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
@@ -1700,6 +1754,17 @@ def main():
 		crop = usage_geometry(args.pid, args.crop_name, args.layout, "crops") if args.crop_name else args.crop
 		path, box = screenshot(args.pid, args.out, args.method, crop, args.scale, args.page)
 		print("saved %s window=%s" % (path, box))
+	elif args.command == "monitor":
+		hwnds = None
+		titles = args.title + (args.saspilot and ["SASPilotConsole - Civ4 client %d" % pid for pid in args.pid] or [])
+		if args.pid or titles:
+			hwnds = [find_window(pid) for pid in args.pid] + [window_by_title(title) for title in titles]
+			if None in hwnds:
+				parser.error("no visible window for %s" % [name for (name, hwnd) in zip(args.pid + titles, hwnds) if hwnd is None])
+		elif args.saspilot:
+			parser.error("--saspilot needs --pid")
+		path, area = monitor_screenshot(args.monitor, args.out, hwnds, args.scale)
+		print("saved %s work area %d,%d to %d,%d" % ((path,) + area))
 	elif args.command == "clipboard":
 		path, size = save_clipboard_image(args.out, args.crop, args.scale)
 		print("saved %s size=%dx%d" % ((path,) + size))

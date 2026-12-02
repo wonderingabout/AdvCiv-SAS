@@ -62,6 +62,7 @@ The tools grew one after another, so several do similar jobs. As of 2026-12-02, 
   - `menu` leaves a game for the main menu, and `menu path=` or `start --save` with a client already open loads a save in it; `run_autoplay.py` reuses such a client for a save too.
   - `menuload` loads a save through the menu's own Load dialog.
   - At the menu, `setup` and `menugo` set up and start a new game in the same client.
+  - Two clients started with `start --menu --multiple` host and join a LAN game the same way; see [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game).
 - **The main menu** (see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)):
   - `setup` writes the choices into the DLL's setup data, no click: map options, size, players and their civilizations, leaders, difficulty, teams, names and how many slots are open.
   - `menugo` and `menutree` move between screens by name, through clicks posted to the window, which move neither the pointer nor the focus, at the points of [`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json).
@@ -74,7 +75,7 @@ The tools grew one after another, so several do similar jobs. As of 2026-12-02, 
   - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) screenshots and clicks the window, by coordinates or by name from [`civ4_points.json`](/LLM_Helpers/game_runs/ui_maps/civ4_points.json), the points measured on screenshots before SASPilot (2026-11-10 onward).
   - `check_points.py` re-checks those points after a UI change, `run_steps.py` runs a list of clicks and keys with a capture after each, `capture_screens.py` captures screens, and `map_sevopedia.py` maps the Sevopedia's panels into `civ4_sevopedia_map.json`.
   - Every point file was measured on a 1920 x 1080 window, and a click by name at another size fails rather than land elsewhere; a layout change, such as an enlarged menu box, means measuring again.
-- **Watching:** SASPilotConsole, beside the game, shows each command with who sent it and why, so the user can follow an agent's play; see [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole).
+- **Watching:** SASPilotConsole, beside the game, shows each command with who sent it and why, so the user can follow an agent's play, laid out `gathered` (two clients on one monitor) or `split` (one per monitor); see [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole).
 
 ### Who can use them
 

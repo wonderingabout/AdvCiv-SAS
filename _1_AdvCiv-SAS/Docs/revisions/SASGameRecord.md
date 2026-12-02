@@ -122,6 +122,18 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
+### Revision 226 - SAS practical 7048 (SASPilot branch)
+
+- **Date:** 2026-12-02
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** a new row records the autosaves `CvGame::autoSave` skips, as two LAN clients on one computer both wrote the initial autosave and one showed a Save Error, but only sometimes, so a launch without the error could not tell a fix from luck ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)).
+  - New `GAME_RECORD_AUTOSAVE turn= initial= passedToExe= skipReason= olderClientProcessId= network= activePlayer= processId=`, written for each skipped autosave and each initial one.
+    - `skipReason` is `OLDER_LOCAL_CLIENT` when an older Civ4 client on the computer writes instead, named by `olderClientProcessId`; `DEBUG_TOOLS_EVEN_PLAYER` for AdvCiv's advc.135c skip in its debug test games; `-` when the request went to the EXE.
+    - `passedToExe=1` means the DLL asked the EXE to save; whether the EXE then wrote the file, or showed a Save Error, is not visible to the DLL.
+    - Ordinary per-turn autosaves that go ahead write no row, as the DLL asks every turn and the EXE applies its own interval.
+  - `logSASGameRecordPeerClients`'s scan for other `Civ4BeyondSword.exe` processes moved, unchanged, to `getSASPeerCivProcessIds` in `CvGameCoreUtils`, which `getSASOlderLocalCivClient` shares; `GAME_RECORD_PEER_CLIENTS` and its item rows are the same.
+
 ### Revision 225 - SAS practical 7036 (SASPilot branch)
 
 - **Date:** 2026-12-01

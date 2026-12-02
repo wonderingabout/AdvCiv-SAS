@@ -416,6 +416,11 @@ public:
 	// CyPlayer.getName raised a C++ exception at the main menu, so SASPilot's 'setup' could neither show nor set them (2026-12-02). (Claude code Opus 5.5) -->
 	std::wstring getSASPilotSetupSlotName(int iPlayer, int iField);
 	bool setSASPilotSetupSlotName(int iPlayer, int iField, std::wstring szName);
+	// <!-- custom: In a network game's Staging Room, SASPilot's setup writes stayed on the client that made them: the host wrote Small and Quick, and the guest still read Huge and Normal (2026-12-02).
+	// These send a slot's settings and Ready the way the screen's own controls do, through the EXE's player info, so every client gets them.
+	// The game's own settings have no such sender: the EXE's game info carries the game's name and password only, and a binding sending it was tried and dropped the same day. (Claude code Opus 5.5) -->
+	bool sendSASPilotSetupSlot(int iPlayer);
+	bool setSASPilotSetupReady(int iPlayer, bool bReady);
 	// <!-- custom: SASPilot reads plots as JSON written in C++, about 25 times faster than its Python writer. (Claude code Opus 5.5) -->
 	// <!-- custom: iFogTeam added to both (-1: full view), and the path and message readers, so SASPilot can play with what a player sees. (Claude code Fable 5.2) -->
 	std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam);

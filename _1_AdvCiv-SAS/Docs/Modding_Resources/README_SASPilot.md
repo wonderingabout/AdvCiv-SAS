@@ -30,6 +30,7 @@ The video demos cover two stages of the playtest.
 &emsp;[Switching it on](#switching-it-on)\
 &emsp;[At the main menu](#at-the-main-menu)\
 &emsp;&emsp;[The screen shown](#the-screen-shown)\
+&emsp;&emsp;[A LAN game](#a-lan-game)\
 &emsp;[Changing commands while Civ4 runs](#changing-commands-while-civ4-runs)\
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
 &emsp;[Screens' own figures](#screens-own-figures)\
@@ -146,7 +147,7 @@ python SASPilotClient.py start --save <save> --fog
 python SASPilotClient.py look follow=1
 ```
 
-- Give the reason for each order with `note="..."`, which the console shows as `why:`. For two clients, start them with `--watch-slots 2 --watch-slot 1` and `--watch-slot 2`; for a client already running, `SASPilotConsole.py --window --pid <pid>` does the same.
+- Give the reason for each order with `note="..."`, which the console shows as `why:`. For two clients, start them with `--watch-slots 2 --watch-slot 1` and `--watch-slot 2`; for a client already running, `SASPilotConsole.py --window --pid <pid>` does the same. `layout preset=gathered` or `preset=split` lays them out for watching (see [SASPilotConsole](#saspilotconsole)).
 - Close the console window when done; the log stays in `Logs/` for review.
 
 ## How it works
@@ -218,6 +219,10 @@ Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it 
     - Tested on GOG: with Custom Game open, `worldsize=WORLDSIZE_SAS48 fill=default teams=` (24 slots on team 0, 24 on team 1) and slot 0's four names, then `custom_game.launch`, started a Pangaea game with 48 players alive on two teams, slot 0 named as written.
     - On the Simple Game, names written on the Civilization step showed in Your Details' four fields, survived its OK and named the started BTG_Cross game's leader and civilization.
     - Refused: `fill=` with Custom Game not open (no human slot), a fill past 48, a name without `player=`, an empty name and a team past 47.
+    - `slots=` writes several slots in one request, a JSON list of objects, each with `player` and the keys `player=` takes, such as `slots=[{"player":1,"civ":"CIVILIZATION_CHINA","leader":"LEADER_JUSTINIAN","handicap":"HANDICAP_DEITY","team":1}]`; before, each slot took its own request, up to 47 for a custom SAS48 setup.
+      - Every entry is checked before any is written, so one bad entry leaves the setup as it was: a Barbarian civilization, a slot listed twice, an unknown key or the human's slot closed were each refused with slot 1's earlier entry unwritten.
+      - Tested: on SAS24 with Unrestricted Leaders turned on in the same request, Justinian leading China at Deity on team 1, Rome at Settler on team 1 named "Batch Test", slot 5 closed and slot 7 at Immortal on its own team; the launched game had each of them.
+      - The launched game numbers its players and teams again from 0, closed slots left out: slot 7 became player 6, and its team 2 became team 5, still alone, while slots 1 and 2 shared a team as written. So a slot's number in `setup` is not its player number in the game.
 - The screen's own controls can set what the DLL writes cannot, such as the slot count with the map size: [`set_dropdown.py`](/LLM_Helpers/README.md#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy) chose Huge, Ancient and Normal by name, and the screen showed 16 slots again; it clicks for real, so it moves the pointer.
   - Since 2026-12-02 `setup fill=` sets the slot count without it, as above.
 - The menu reads like a command line through the client: `menutree` gives the UI map ([`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json)) as one nested tree from the main menu, each control under its screen and the screen it opens under it, or one screen's controls with `screen=`, and `menugo SCREEN.CONTROL` clicks one by name, then answers with what SASPilot can check, the menu or a game, and on reaching Custom Game the whole setup, so no separate ping or screenshot is needed.
@@ -273,6 +278,27 @@ Choices need no click at all: `setup` writes them into the DLL's setup data, whi
 - Pressing OK or Go Back without a click, by calling the screen's own handler, was looked at but not tried; see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#main-menu-screens-in-memory).
 
 Found with the help of Claude code Opus 5.5.
+
+#### A LAN game
+
+Since 2026-12-02 two clients on this computer can host and join a LAN game and start it through SASPilot, with no click by hand; tested on GOG with two clients started by `start --menu --multiple`.
+
+- Host: `menugo to=staging_room` opens Multiplayer, LAN Games and New Game, the Staging Room. Guest: `menugo to=lan_lobby`, then `lan_lobby.refresh_list`, `lan_lobby.first_game` and `lan_lobby.join_game`.
+  - `join_game` is not linked to the Staging Room in the UI map, so `to=staging_room` always hosts: with both linked, its shortest route took `join_game`, which joined nothing.
+  - The host's and a guest's Staging Room are different screen classes in the EXE, both in the screen table, so both read as `staging_room`.
+- Each client sets its own slot through `setup` as in a single-player Custom Game, such as `player=1 civ=CIVILIZATION_ROME leader=LEADER_AUGUSTUS leadername="Guest Agent"`, and `ready=1` ticks its Ready box; the write is sent to the other clients through the EXE's player info (`CyGame.sendSASPilotSetupSlot`, `setSASPilotSetupReady`), as the screen's own controls send it.
+  - Without the send, the write stayed on the client that made it. With it, the guest's Rome, Augustus and name reached the host, and the host's China the guest.
+  - A posted click had ticked the guest's Ready box but not the host's, which took a real click that moves the pointer; `ready=1` needs neither.
+- The game's own settings, such as the map size, speed, options and victories, are the host's, and `setup` refuses them in the Staging Room. The EXE sends them only from the host's own controls, and its game info, the one sender the DLL can call, carries only the game's name and password.
+  - Found by launching with the host's Small and Quick written through `setup`: the guest's game was Small too, as the host sends the map, but at Normal speed, so the two games differed.
+- `staging_room.launch` on the host starts the game once every player is Ready, and `menugo` waits for the first turn.
+  - While a client runs with development logging on, the host first gets a Warning that the player has logging enabled; `staging_room.logging_warning_ok` dismisses it, then Launch again.
+    - `menugo` cannot tell that dialog from a game still starting, so it waits out its whole timeout, 600 s by default; give the first Launch a short one, such as `--timeout 40`, as the test did (Codex's review).
+  - The host showed [KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)'s Save Error for the initial autosave, as a client had on Steam: two clients on one computer wrote it at once. Since the fix the same day, only the oldest client on the computer writes it.
+- In a network game each client writes only its own slot, the active player's: a guest's write to the host's slot, and `fill=` and `teams=`, which would send other clients' slots, are refused, in Python and in the DLL (Codex's review).
+  - The host's computer slots stay with the Staging Room's own controls.
+- Tested: the launched game had China for the host and Rome led by Guest Agent for the guest on both clients, at the same size and speed, and `endturn` on both reached turn 1 on both, as SASPilot's `endturn` sends the EXE's turn-complete message.
+- Orders in the game are another matter: commands such as `mission` change the game directly from Python rather than through network messages, so in a network game they would desync the clients; see [SASPilot Playtests](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md).
 
 ### Changing commands while Civ4 runs
 
@@ -760,6 +786,19 @@ python SASPilot/SASPilotConsole.py
     - Two 1080p clients on the 3840 x 2100 work area had got bands of 1050 px, which squeezed both 1926 x 1120 windows to 1926 x 1052, the other session's client included, so `menugo` refused every click, as `civ4_ui_map.json` was measured on 1926 x 1120 (found while testing KI#106 beside another session's client).
     - A game taller than the whole work area still runs past its bottom, and the width is still narrowed when the console has no room beside it and no other monitor (Codex's review).
     - Now the second client sits at top 982, covering the first's bottom 140 px; screenshots (PrintWindow) and `menugo`'s posted clicks work on a covered window, and `menugo` walked to the Simple Game with no hand resize.
+- Since 2026-12-02 two layouts, named by the user, suit watching two agents play on two 3840 x 2160 monitors; the bands above remain only as what a layout falls back to when the monitors do not fit it, and other screens are left to that.
+  - `gathered`, the default for two clients: both games side by side at the top of monitor 1, each console under its own game, so monitor 2 keeps the agents' apps. The two 1922 px game frames are 4 px wider together than the screen, so the second covers the first's frame edge; the games are never covered by a console, which may be cropped instead.
+  - `split`, the default for one client: one client per monitor, its game top-left and its console filling the right side, top to bottom; the room under the game is left for that player's agent app, which `desktop_windows.py move --pid <app pid> bottomleft --monitor <n> --size 1922 982` puts there.
+  - A picture of a layout without the taskbar or anything else on the monitor: `desktop_windows.py monitor --monitor 1 --pid <client 1> --pid <client 2> --saspilot --out gathered.png` (see [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy)).
+  - `SASPilotClient.py layout preset=split` (or `gathered`) lays the running clients out again; `start --multiple --layout <name>` picks it at start, and `SASPilotConsole.py --window --layout <name>` for one console.
+  - The user first saw both games centred at (957, 520) over the consoles: each console laid itself out while its Civ4 window was still small, and Civ4 then grew and centred itself. `start --multiple` now lays the clients out again once the windows have their size.
+  - A stacked layout, the bands, was offered too; the user found it too complicated, and found the drafts' names (arena and seats, then side by side and screen per player) too abstract to tell apart, then named the two gathered and split.
+  - `layout` moved each console at first, and a moved console keeps its text buffer's width, so the lines scrolled sideways, as after a resolution switch below (the user's screenshot, 2026-12-02; [KI#123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123)).
+    - It now asks each console, through `<log>.relayout`, to reopen itself for its new place, as it does for a new resolution, and the new console lays out its game and itself; both layouts then wrapped their lines.
+    - Codex's review the same day found three gaps, all fixed.
+      - One layout is chosen for the whole group before any window moves, with all clients falling back to the bands together: each console falling back alone let `split` put a second client's band over the first's full-height console.
+      - Each request carries an ID, which the new console writes to `<log>.watch` once it has laid out both windows, and `layout` counts only that as placed; a new PID alone counted a console still opening, or one whose reopen failed, as placed.
+      - A request expires after 20 s and is removed when unanswered, so a later console cannot apply it.
 - A console following `--pid` closes a few seconds after its client ends.
   - On 2026-11-28 one stayed open two hours beside the next client's, so the user saw two: a click had selected text in it (its title began "Sélection"), and Windows' QuickEdit pauses a console's output while text is selected, so its last print blocked before it could exit.
   - A watchdog thread now ends it without writing to the console, and the reason goes to its text log; selecting text to copy still works, and Escape resumes the output.

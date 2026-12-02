@@ -83,6 +83,12 @@
 				],
 				"0x00AEBBB4": [
 					"scenario_civilization"
+				],
+				"0x00AEFB3C": [
+					"staging_room"
+				],
+				"0x00AEF804": [
+					"staging_room"
 				]
 			}
 		},

@@ -3506,7 +3506,24 @@ void CvGame::autoSave(bool bInitial)
 	/*	<advc.135c> Avoid overlapping auto-saves in test games played on a
 		single machine. Don't know how to check this properly. */
 	if (isNetworkMultiPlayer() && isDebugToolsAllowed(false) && getActivePlayer() % 2 == 0)
-		return; // </advc.135c>
+	{
+		// <!-- custom: SGR records the skip, as below. (Claude code Opus 5.5) -->
+		if (gGameRecordLogLevel >= 2) logSASGameRecordAutoSave(bInitial, false, "DEBUG_TOOLS_EVEN_PLAYER", 0);
+		return;
+	} // </advc.135c>
+	// <!-- custom: What advc.135c could not check ("Don't know how to check this properly"), so it skipped only in its debug-tools test games: two clients of one LAN game on one computer share Saves/multi/auto, and both wrote AutoSave_Initial_BC-50000 at once, so one showed a Save Error dialog (Steam, 2026-11-10; the host on GOG through SASPilot, 2026-12-02).
+	// So in a network game only the oldest Civ4 client on this computer writes its autosaves, which leaves one writer whatever the clients' player slots.
+	// The first version reused advc.135c's rule, the even-numbered player skipping, which Codex's review showed leaves two writers for slots 1 and 3 and none for 0 and 2, and skips an observer's never, as NO_PLAYER is -1.
+	// A client beside an unrelated older Civ4, such as another mod's, skips too; players on separate computers are unaffected, as each finds no older client.
+	// Hot seat and PBEM games are not network games. See KI#996.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: SGR's GAME_RECORD_AUTOSAVE row records each skip and each initial autosave, with the older client that writes instead: the Save Error came and went, so a launch without it could not tell a fix from luck, while the row shows the decision in every run (the user's question, 2026-12-02). See KI#996.2. (Claude code Opus 5.5) -->
+	DWORD const dwOlderClientProcessId = (isNetworkMultiPlayer() ? getSASOlderLocalCivClient() : 0);
+	if (dwOlderClientProcessId != 0)
+	{
+		if (gGameRecordLogLevel >= 2) logSASGameRecordAutoSave(bInitial, false, "OLDER_LOCAL_CLIENT", dwOlderClientProcessId);
+		return;
+	}
+	if (gGameRecordLogLevel >= 2 && bInitial) logSASGameRecordAutoSave(bInitial, true, "-", 0);
 	CvEventReporter::getInstance().preAutoSave();
 	gDLL->getEngineIFace()->AutoSave(bInitial);
 	// BULL - AutoSave - start

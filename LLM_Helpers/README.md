@@ -180,6 +180,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`collapse_multiline_parens_safe.py`](#collapse_multiline_parens_safepy)
     - [`fix_matrix_indent.py`](#fix_matrix_indentpy)
     - [`collapse_flat_literals.py`](#collapse_flat_literalspy)
+    - [`split_long_literals.py`](#split_long_literalspy)
     - [`wrap_python2_prints_for_linting.py`](#wrap_python2_prints_for_lintingpy)
     - [`collapse_multiline_brackets.py`](#collapse_multiline_bracketspy)
     - [`heredoc_safe_replace.py`](#heredoc_safe_replacepy)
@@ -1121,6 +1122,11 @@ python LLM_Helpers\commits\stage_partial.py SASPilot\game\SASPilotCore.py --head
   - Named `civ4_window.py` until 2026-11-10, before it was committed: it began as a Civ4 helper and was renamed once it drove other apps too.
 - `screenshot --crop LEFT TOP RIGHT BOTTOM --scale 0.5` keeps one part of the window and shrinks it: a full 3840-pixel window costs many tokens per read, a crop of the part that matters a fraction.
   - `screenshot --page` keeps only the web page of the user's Chrome window, asking Chrome where the page starts below its bars; see [The user's Chrome](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#the-users-chrome).
+- `monitor --monitor N --out shot.png` saves monitor N's work area, the screen without its taskbar, so a shared picture leaves out the taskbar's open apps and notifications (the user's ask, 2026-12-02).
+  - With `--pid` or `--title`, each repeatable, it draws only those windows, each by PrintWindow at its place and in its front-to-back order, on a plain background, so nothing else on the monitor shows, such as a browser maximized over them.
+    - `--saspilot` adds each `--pid` Civ4 client's SASPilotConsole.
+    - The screen grab of the SASPilot `gathered` layout first caught the user's browser in front of it, which this one leaves out.
+  - Example, the two clients of a `gathered` layout: `monitor --monitor 1 --pid 21068 --pid 35136 --saspilot --out gathered.png --scale 0.5`.
 - `clipboard --out shot.png` saves an image the user copied, such as a full-screen capture of a moment an agent cannot catch itself; it accepts `--crop` and `--scale` too and refuses when the clipboard holds no image.
 - A screenshot captures only the game window, at its current place and size. The default `--method window` (Windows' `PrintWindow`) works while the window is covered; `--method screen` brings it to the front and copies its screen area. Neither can capture a minimized window. It needs Pillow.
 - Coordinates are physical pixels from the window's top-left corner, as in its screenshots; the tool makes itself DPI-aware, since display scaling otherwise cropped them.
@@ -1825,6 +1831,21 @@ becomes:
 
 ```python
 phonetic_array = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot',]
+```
+
+#### `split_long_literals.py`
+
+The other way round from the collapse helpers: splits a long one-line Python table, a dict, tuple or list literal in an assignment or a `for` loop, into one entry per line, as AGENTS.md's [Code layout](/AGENTS.md#code-layout-and-collapsing) keeps tables and dispatch dicts multi-line while calls stay on one line.
+
+- Each entry keeps its source text; the file's AST must stay the same, or nothing is written. `--sort-keys` also sorts an assigned dict's keys, checked by comparing both trees with their dicts' keys sorted.
+  - It changes the dict's iteration order, which that check cannot see, so use it only where order does not matter, such as a lookup table; a loop's literal is never sorted, as Codex reproduced a loop over `{"z": 1, "a": 2}` printing `a, z` after sorting (2026-12-02).
+- `--min-length` (default 300) picks the lines, `--name` one assignment, `--dry-run` lists the lines without writing.
+- Python 3 reads the file, so a runtime Python 2.4 file with Python 2-only syntax is refused.
+- First used on 2026-12-02 for `SASPilotClient.py`'s `ORDER_ARGS`, 714 characters on one line, and its news-label loop, 650, which the user found hard to scan; one entry per line also greps better, as a search for a command returns its own entry.
+
+```text
+python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --dry-run
+python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --name ORDER_ARGS --sort-keys
 ```
 
 #### `wrap_python2_prints_for_linting.py`

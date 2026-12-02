@@ -2475,26 +2475,9 @@ static void logSASGameRecordPeerClients()
 	DWORD const dwOwnProcessId = GetCurrentProcessId();
 	FILETIME kScanTime;
 	GetSystemTimeAsFileTime(&kScanTime);
+	// <!-- custom: The scan moved to getSASPeerCivProcessIds in CvGameCoreUtils, which CvGame::autoSave shares (KI#996.2); the row is the same. (Claude code Opus 5.5) -->
 	std::vector<DWORD> aPeerProcessIds;
-	int iScanAvailable = 0;
-	HANDLE const hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
-	if (hSnapshot != INVALID_HANDLE_VALUE)
-	{
-		PROCESSENTRY32W kEntry;
-		ZeroMemory(&kEntry, sizeof(kEntry));
-		kEntry.dwSize = sizeof(kEntry);
-		if (Process32FirstW(hSnapshot, &kEntry))
-		{
-			do
-			{
-				if (kEntry.th32ProcessID != dwOwnProcessId && _wcsicmp(kEntry.szExeFile, L"Civ4BeyondSword.exe") == 0) aPeerProcessIds.push_back(kEntry.th32ProcessID);
-			}
-			while (Process32NextW(hSnapshot, &kEntry));
-			iScanAvailable = (GetLastError() == ERROR_NO_MORE_FILES ? 1 : 0);
-		}
-		CloseHandle(hSnapshot);
-	}
-	if (iScanAvailable == 0) aPeerProcessIds.clear();
+	int const iScanAvailable = (getSASPeerCivProcessIds(aPeerProcessIds) ? 1 : 0);
 	logSASGameRecord("GAME_RECORD_PEER_CLIENTS scanAvailable=%d peerClients=%d processId=%u processStartUtc=%s", iScanAvailable, (iScanAvailable == 1 ? (int)aPeerProcessIds.size() : -1), (unsigned int)dwOwnProcessId, getSASExecutableProcessStartUtc().GetCString());
 	for (size_t i = 0; i < aPeerProcessIds.size(); ++i)
 		logSASGameRecord("GAME_RECORD_PEER_CLIENT index=%d peerProcessId=%u peerProcessStartUtc=%s", (int)i, (unsigned int)aPeerProcessIds[i], getSASProcessStartUtc(aPeerProcessIds[i], &kScanTime).GetCString());
@@ -18786,6 +18769,15 @@ void logSASGameRecordDebugModeChanged(bool bOldDebugMode, bool bNewDebugMode)
 		return;
 	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DEBUG_MODE_CHANGED old=%d new=%d activePlayer=%d",
 		GC.getGame().getGameTurn(), bOldDebugMode, bNewDebugMode, GC.getGame().getActivePlayer());
+}
+
+// <!-- custom: Why: two clients of one LAN game on one computer both wrote the initial autosave, and one showed a Save Error, but only sometimes, so a launch without it could not tell a fix from luck (the user's question, 2026-12-02); the row shows each client's decision instead. See KI#996.2.
+// passedToExe=1 means the DLL asked the EXE to save; whether the EXE then wrote the file is not visible to the DLL, which is why a Save Error could not be recorded here. Ordinary per-turn autosaves that go ahead write no row, as the EXE applies its own interval to each turn's request. (Claude code Opus 5.5) -->
+void logSASGameRecordAutoSave(bool bInitial, bool bPassedToExe, char const* szSkipReason, DWORD dwOlderClientProcessId)
+{
+	CvGame const& kGame = GC.getGame();
+	logSASGameRecord("GAME_RECORD_AUTOSAVE turn=%d initial=%d passedToExe=%d skipReason=%s olderClientProcessId=%u network=%d activePlayer=%d processId=%u",
+		kGame.getGameTurn(), bInitial, bPassedToExe, szSkipReason, (unsigned int)dwOlderClientProcessId, kGame.isNetworkMultiPlayer(), kGame.getActivePlayer(), (unsigned int)GetCurrentProcessId());
 }
 
 void logSASGameRecordAutoPlayChanged(int iOldValue, int iNewValue, bool bChangePlayerStatus, SASAutoPlayEndCause eEndCause)
