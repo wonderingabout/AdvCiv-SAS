@@ -27,7 +27,7 @@ import SASPilotClient as saspilot
 
 def place(source, target):
 	# <!-- custom: Puts a file into the game folder in one step: copied beside the target under another name, then renamed over it.
-	# Why: shutil.copy empties the target before writing it, and the game's reload check read the core in between, an empty module with no PILOT_REVISION, which raised in Assets/Python/SASPilot.py's _loadCommands and made one reply differ (the turn-flow move, 2026-11-28). (Claude code Opus 5.5) -->
+	# Why: shutil.copy empties the target before writing it, and the game's reload check read the core in between, an empty module, which raised in Assets/Python/SASPilot.py's _loadCommands and made one reply differ (the turn-flow move, 2026-11-28). (Claude code Opus 5.5) -->
 	# <!-- custom: A temporary file of its own beside the target, and a few tries at the rename: a fixed '.swap' name overwrote a file of that name, and os.replace raised PermissionError while another process held the target open (Codex reproduced both, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	(handle, staging) = tempfile.mkstemp(prefix=target.name + ".", suffix=".swap", dir=str(target.parent))
 	os.close(handle)

@@ -128,16 +128,15 @@ def _loadCommands(bCompareContent=False):
 		eval(compile(source + "\n", _commandsPath, "exec"), module.__dict__)
 		# <!-- custom: Checked before the module replaces the one serving: an empty or partly written file compiles to a module without them, and was published first, so the working module was lost while the load reported failure.
 		# Found on 2026-11-28 when SASPilotSwapCompare.py's copy left the file empty for a moment ("'module' object has no attribute 'PILOT_REVISION'"); Codex then confirmed that an empty save displaced a loaded module. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		# <!-- custom: Usable, not only present: with PILOT_REVISION = None and the hooks None, the first check let the module replace the working one before the revision's logging raised (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		if not isinstance(getattr(module, "PILOT_REVISION", None), int):
-			raise ImportError("%s has no integer PILOT_REVISION; the file may be empty or partly written, so the previous version keeps serving" % _commandsPath)
+		# <!-- custom: Usable, not only present: with PILOT_REVISION = None and the hooks None, the first check let the module replace the working one before the revision's logging raised (Codex reproduced it).
+		# The integer PILOT_REVISION test went with PILOT_REVISION itself on 2026-12-02; the callable hooks below refuse an empty, partial or None-filled module alone, and the load record names the code by its digest. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		for szName in ("poll", "aroundMainInterfaceBuild"):
 			if not callable(getattr(module, szName, None)):
 				raise ImportError("%s has no callable %s; the file may be empty or partly written, so the previous version keeps serving" % (_commandsPath, szName))
 		sys.modules[_COMMANDS_NAME] = module
 		_commands = module
 		_szReloadError = None
-		CvUtil.pyPrintRecord("SAS_PILOT", "outcome=COMMANDS_LOADED revision=%d size=%d" % (_commands.PILOT_REVISION, stamp[0]))
+		CvUtil.pyPrintRecord("SAS_PILOT", "outcome=COMMANDS_LOADED digest=%s size=%d" % (_commandsDigest, stamp[0]))
 	except:
 		# <!-- custom: Keep the previous module serving and report the failure through status, so a syntax error in an edit does not cut the agent off. (Claude code Fable 5.2) -->
 		_szReloadError = "".join(traceback.format_exception(*sys.exc_info()))

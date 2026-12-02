@@ -475,7 +475,7 @@ def health(pid, timeout):
 		problems.append("%d 'py' snippets written more than once: candidates for commands" % len(repeated))
 	if watchers == []:
 		problems.append("SASPilotConsole is missing for this client ('SASPilotConsole.py --window --pid %d')" % pid)
-	return {"pid": pid, "gameTurn": state.get("gameTurn"), "pilotRevision": state.get("pilotRevision"), "tickErrorCount": state.get("tickErrorCount"), "role": role.get("result", {}).get("role"), "fog": fog.get("result", {}).get("fog"), "settingsNotSet": unset, "sessionErrors": mine["errors"], "sessionSnippets": mine["pySnippets"], "repeatedSnippets": len(repeated), "operators": operators["count"], "operatorsPresent": operators["present"], "watchers": watchers is not None and len(watchers) or None, "problems": problems}
+	return {"pid": pid, "gameTurn": state.get("gameTurn"), "sourceDigest": state.get("sourceDigest"), "tickErrorCount": state.get("tickErrorCount"), "role": role.get("result", {}).get("role"), "fog": fog.get("result", {}).get("fog"), "settingsNotSet": unset, "sessionErrors": mine["errors"], "sessionSnippets": mine["pySnippets"], "repeatedSnippets": len(repeated), "operators": operators["count"], "operatorsPresent": operators["present"], "watchers": watchers is not None and len(watchers) or None, "problems": problems}
 
 
 def log_game_marker(pid, event, save, state):

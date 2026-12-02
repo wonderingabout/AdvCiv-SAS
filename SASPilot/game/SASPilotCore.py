@@ -36,8 +36,7 @@ from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
-# <!-- custom: Bump when a command's name, arguments or reply changes, so a client can tell which bridge it talks to. (Claude code Fable 5.2) -->
-PILOT_REVISION = 1
+# <!-- custom: PILOT_REVISION, a number bumped by hand when a command changed, was removed on 2026-12-02: the client and these files ship together in one commit, so a separate interface number told nothing SOURCE_DIGEST below does not, and the user judged SASPilot too changeable, also in modmods, for a revision scheme worth its upkeep. (Claude code Opus 5.5) -->
 
 # <!-- custom: The Python screens that open at the main menu, topmost first, as 'ping' reports them there: the Replay screen opens over the Hall of Fame.
 # Options and the BUG menu are left out: both are tab-control popups, which isActive does not see (2026-12-02).
@@ -232,7 +231,8 @@ def poll(state, szReloadError):
 			sys.modules[_UI_NAME]._tick()
 	mailbox = state["mailbox"]
 	if not state.get("helloWritten"):
-		_writeAtomic(os.path.join(mailbox, "hello.json"), toJson({"pid": os.getpid(), "pilotRevision": PILOT_REVISION, "session": state.get("session")}))
+		# <!-- custom: startupSourceDigest, as the greeting is written once per mailbox, so after a hot reload it still names the core it started with, while 'ping' gives the current one (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		_writeAtomic(os.path.join(mailbox, "hello.json"), toJson({"pid": os.getpid(), "startupSourceDigest": SOURCE_DIGEST, "session": state.get("session")}))
 		state["helloWritten"] = True
 		# <!-- custom: Hold popups back from the first request on; a DLL without the binding leaves them in the window. (Claude code Fable 5.2) -->
 		# <!-- custom: Not when the launch file says HoldPopups = 0, as run_autoplay.py's clients do; this start had held them anyway, after onLoad had left them alone (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1047,7 +1047,7 @@ def _menuScreenEnum(szName):
 def cmd_ping(args):
 	game = gc.getGame()
 	iActive = game.getActivePlayer()
-	result = {"pilotRevision": PILOT_REVISION, "sourceDigest": SOURCE_DIGEST, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError"), "heuristicsLoadError": _state.get("heuristicsLoadError")}
+	result = {"sourceDigest": SOURCE_DIGEST, "pid": os.getpid(), "served": _state["served"], "loads": _state.get("loads"), "ticks": _state["ticks"], "reloadError": _state.get("reloadError"), "tickError": _state.get("tickError"), "tickErrorCount": _state.get("tickErrorCount", 0), "lastTickError": _state.get("lastTickError"), "heuristicsLoadError": _state.get("heuristicsLoadError")}
 	# <!-- custom: The readiness the command gate uses, set by poll this tick, which excludes the main menu: _gameReady() alone could say true there too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	result["inGame"] = bool(_state.get("gameReady"))
 	# <!-- custom: Since SASPilot answers at the main menu too, through the DLL's menu timer. (Claude code Opus 5.5) -->

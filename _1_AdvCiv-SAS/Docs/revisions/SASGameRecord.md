@@ -125,7 +125,7 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 ### Revision 226 - SAS practical 7048 (SASPilot branch)
 
 - **Date:** 2026-12-02
-- **Git commit:** pending
+- **Git commit:** `0e47a40a406028bd8a85514524d81ff3f7ada747`
 - **Functional:** Yes
 - **Change:** a new row records the autosaves `CvGame::autoSave` skips, as two LAN clients on one computer both wrote the initial autosave and one showed a Save Error, but only sometimes, so a launch without the error could not tell a fix from luck ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)).
   - New `GAME_RECORD_AUTOSAVE turn= initial= passedToExe= skipReason= olderClientProcessId= network= activePlayer= processId=`, written for each skipped autosave and each initial one.

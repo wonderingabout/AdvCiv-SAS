@@ -4,7 +4,7 @@
 # <!-- custom: SASPilotHeuristics: every value SASPilot assumes rather than reads from the game, in one place: judgment thresholds, ranges, reply caps and a timeout.
 # Why (the user, 2026-11-29): such guesses sat as constants and bare numbers across the command modules, where a modmod or a rule change could leave them wrong unseen, and no one could see at a glance what SASPilot assumes. The game's own values are read from the game instead: the city work area through NUM_CITY_PLOTS and getCityPlotIndex, the screens' rules through their collectors, promotion healing through CyUnit.promotionHeal.
 # So a value belongs here only when the game has no figure for it. Each says what it is, its unit, why that value (or that it was a first guess, never measured), and what changing it does.
-# Not here: protocol and format versions (PILOT_REVISION, SNAPSHOT_FORMAT), MAX_HEAL_TURNS (the DLL's own "never heals" sentinel), and the error buffer's 400 lines, kept inside _ErrorTee as that class must not read module globals across a reload.
+# Not here: format versions (SNAPSHOT_FORMAT), MAX_HEAL_TURNS (the DLL's own "never heals" sentinel), and the error buffer's 400 lines, kept inside _ErrorTee as that class must not read module globals across a reload.
 # The core reloads this file when it changes, as the command modules, and keeps the last good values if an edit fails to load. Read as saspilot._heuristics().NAME.
 # ci_pure_module: only plain values, which CI checks; the core reads the file as text, each line a comment or NAME = integer, so an edit cannot run code, and the file stays a list to read. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
