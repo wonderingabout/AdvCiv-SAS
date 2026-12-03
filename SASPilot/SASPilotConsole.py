@@ -465,6 +465,22 @@ def arrange(civ_pid, console_hwnd, slot, slots, monitor, layout="split"):
 	desktop_windows.place_window(console_hwnd, left + civ_width, band_top, right, band_top + band_height)
 
 
+def arrange_checked(civ_pid, console_hwnd, slot, slots, monitor, layout):
+	# <!-- custom: Lays the windows out, then looks whether both are there, and tries again for a few seconds if not: it was done once at launch and never checked, and on 2026-12-03 the user, typing during a launch, found a window out of place.
+	# That was not reproduced, so its cause is not known. Only the named layouts are checked, and 20 px of difference is allowed for a window's invisible border. (Claude code Opus 5.5) -->
+	import desktop_windows
+	for _ in range(5):
+		arrange(civ_pid, console_hwnd, slot, slots, monitor, layout)
+		time.sleep(0.5)
+		rects = layout_rects(civ_pid, slot, slots, monitor, layout)
+		if rects is None:
+			return
+		seen = (desktop_windows.visible_frame(civ_pid), desktop_windows.window_rect(console_hwnd))
+		if max(abs(window[side] - rect[side]) for (window, rect) in zip(seen, rects) for side in (0, 1)) <= 20:
+			return
+	print("the windows did not stay where they were laid out", file=sys.stderr)
+
+
 def follow(civ_pid, console_hwnd, slot, slots, monitor, last_size):
 	# <!-- custom: Lay the windows out again when the game window's size changes, as after a resolution switch, whether by 'resolution' or in the Options screen, but only when the console still fits beside it on the same monitor (the user's ask, 2026-11-28).
 	# When it does not, as with a 3840 x 2160 game on a 3840 x 2160 monitor, both windows stay as they are: arrange would then narrow Civ4 or move the console onto the next monitor, where the user keeps other windows.
@@ -670,7 +686,7 @@ def main():
 			if hwnd is None:
 				print("no visible console window; the windows were left as they were", file=sys.stderr)
 			else:
-				arrange(args.pid, hwnd, args.slot - 1, args.slots, args.monitor, args.layout)
+				arrange_checked(args.pid, hwnd, args.slot - 1, args.slots, args.monitor, args.layout)
 				# <!-- custom: desktop_windows for the game window's size after this layout, which follow compares against. (Claude code Opus 5.5) -->
 				import desktop_windows
 				frame = desktop_windows.visible_frame(args.pid)

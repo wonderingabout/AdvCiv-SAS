@@ -23,6 +23,7 @@ def client_set(name):
 
 
 class CommandKindTests(unittest.TestCase):
+    # <!-- custom: Was test_every_command_is_a_read_or_an_order until 2026-12-03, when SASPilot's "order" kind became "action". (Claude code Opus 5.5) -->
     def test_every_command_is_a_read_or_an_action(self):
         commands = set()
         for path in (ROOT / "SASPilot/game").glob("*.py"):

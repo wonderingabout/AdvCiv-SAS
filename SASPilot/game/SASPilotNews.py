@@ -85,7 +85,8 @@ def _snapshot(iPlayer, iFogTeam, iMessagesSince):
 	# <!-- custom: No rank for an eliminated active player, who is not in the list: .index raised, so no other news came either (Codex reproduced it). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	iRank = None
 	rankedPlayers = [entry[1] for entry in scores]
-	if iPlayer in rankedPlayers:
+	# <!-- custom: No rank while every score is 0, as right after a load, before the game has computed them: the player then read as last and the next reply said "score rank 24->6 of 24" (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	if iPlayer in rankedPlayers and scores[0][0] > 0:
 		iRank = rankedPlayers.index(iPlayer) + 1
 	# <!-- custom: The key's first part is the snapshot's format: a baseline kept from before a change to this file, such as the city tuples gaining their production, starts a new one rather than failing to compare. (Claude code Opus 5.5) -->
 	return {"key": (SNAPSHOT_FORMAT, saspilot._state.get("loads"), iPlayer), "turn": game.getGameTurn(), "cities": cities, "techs": techs, "research": player.getCurrentResearch(), "era": player.getCurrentEra(), "goldenAge": bool(player.isGoldenAge()), "greatPeople": player.getGreatPeopleCreated(), "units": player.getNumUnits(), "wars": wars, "rank": iRank, "ranked": len(scores), "religions": religions, "corporations": corporations, "wonders": wonders, "gameState": int(game.getGameState()), "winner": game.getWinner(), "victory": game.getVictory(), "messages": messages, "messagesSince": iMessagesSince, "masters": masters, "bonuses": bonuses, "civics": civics, "anarchy": bool(player.isAnarchy()), "stateReligion": player.getStateReligion(), "treasuryShort": player.getGold() + player.calculateGoldRate() < 0, "strike": bool(player.isStrike())}
@@ -107,9 +108,9 @@ def _between(old, new):
 		if old[szKey] != new[szKey]:
 			news[szKey] = [old[szKey], new[szKey]]
 	# <!-- custom: An eliminated player has no rank, which read "score rank 3->None"; it is reported as eliminated instead. (Claude code Opus 5.5) -->
-	if new["rank"] is None and old["rank"] is not None:
+	if new["rank"] is None and old["rank"] is not None and not gc.getPlayer(new["key"][2]).isAlive():
 		news["eliminated"] = True
-	elif old["rank"] != new["rank"]:
+	elif None not in (old["rank"], new["rank"]) and old["rank"] != new["rank"]:
 		news["rank"] = [old["rank"], new["rank"]]
 		news["ranked"] = new["ranked"]
 	# <!-- custom: The messages new since the previous snapshot, at most MESSAGES_SHOWN of them, the newest last, with how many more came. (Claude code Opus 5.5) -->

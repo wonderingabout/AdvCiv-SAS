@@ -1396,6 +1396,7 @@ def cmd_network(args):
 
 def _isAction(name, args):
 	# <!-- custom: The same rule as SASPilotClient.command_kind, on the same tables. (Claude code Opus 5.5) -->
+	# <!-- custom: Was _isOrder until 2026-12-03: "order" read as a game order, while these also include screen and UI actions, so the console and the command log call them actions (the user). (Claude code Opus 5.5) -->
 	if name not in READ_COMMANDS:
 		return True
 	for szKey in ACTION_ARGS.get(name, ()):

@@ -19,6 +19,7 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;[`describe_exe_sites.py`](#describe_exe_sitespy)\
 &emsp;[`try_exe_patch.py`](#try_exe_patchpy)\
 [Patches in AdvCiv-SAS](#patches-in-advciv-sas)\
+&emsp;[Found while driving the game with SASPilot](#found-while-driving-the-game-with-saspilot)\
 &emsp;[Diplomacy screen size (KI#1082.3)](#diplomacy-screen-size-ki10823)\
 &emsp;[Scenario setup steps opened with /FXSLOAD (KI#1082.2)](#scenario-setup-steps-opened-with-fxsload-ki10822)\
 &emsp;[Simple Game option page (KI#106)](#simple-game-option-page-ki106)\
@@ -187,6 +188,13 @@ All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together 
   - The globe's area is a rounded rectangle with its own starfield, centred in the step's black panel; Great_Plains' flat picture fills it entirely, so it is the check for overflow. A globe taller than a panel is clipped at the panel's frame, not drawn over it. Sizing and measurements are in [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082).
 - Simple Game option page (2026-12-02, `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON`), our own: the Simple Game opens a map's options on the first option screen again, instead of the one reached in the previous Simple Game; see [below](#simple-game-option-page-ki106) and [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106). Tested on GOG and Steam.
 - Diplomacy screen size (2026-12-03, `SAS_EXE_P_DYNAM_DIPLO_*`), after RI's `DiploScreenRescale`; see [below](#diplomacy-screen-size-ki10823) and [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3). Tested on GOG.
+
+### Found while driving the game with SASPilot
+
+Findings about the EXE behind [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md)'s menu commands.
+
+- `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`.
+- A Direct IP guest's room is a class of its own, `0x00AED674`, apart from the other staging rooms.
 
 ### Diplomacy screen size (KI#1082.3)
 
