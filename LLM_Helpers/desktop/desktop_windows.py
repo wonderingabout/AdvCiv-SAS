@@ -240,10 +240,19 @@ def process_elevated(pid):
 		kernel32.CloseHandle(process)
 
 
+def raise_window(hwnd):
+	# <!-- custom: Puts a window above the others without giving it the keyboard, which Windows allows at any time: made topmost, then an ordinary window again, it stays in front of them.
+	# For a borderless 4K game left under SASPilot's console, when the user's other app kept the focus (2026-12-03). (Claude code Opus 5.5) -->
+	for after in (-1, -2):
+		USER32.SetWindowPos(hwnd, ctypes.c_void_p(after), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+
+
 def bring_to_front(hwnd, pid, allow_click=True):
 	# <!-- custom: Focus restoration passes allow_click=False so returning to the user's window never presses its title bar. (GPT-6.1-Sol) -->
 	# <!-- custom: Windows' foreground lock refuses SetForegroundWindow from a background process: on 2026-11-10 pastes between the Codex and Claude apps failed twice, each time leaving the app last typed into in front.
 	# Retrying with this thread attached to the foreground window's input thread, the usual workaround, lets the switch through; the click and paste checks still refuse if it does not. (Claude Code Opus 5.5) -->
+	# <!-- custom: An empty mouse move first: Windows lets the process that sent the last input change the foreground, so the request below is refused less often (2026-12-03). (Claude code Opus 5.5) -->
+	USER32.mouse_event(0x0001, 0, 0, 0, 0)
 	USER32.SetForegroundWindow(hwnd)
 	time.sleep(0.15)
 	foreground = USER32.GetForegroundWindow()

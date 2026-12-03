@@ -192,6 +192,13 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_EXE_P_DYNAM_MAIN_MENU_GLOBE_HEIGHT_ADD</DefineName>
 		<iDefineIntVal>0</iDefineIntVal>
 	</Define>
+	<!-- custom: 1 makes a windowed game fill its monitor without a frame, at any resolution: it looks like fullscreen, while the Start key and other programs work as usual.
+	Needs Full Screen off in Civ4's options. A resolution below the monitor's is stretched, such as 1920 x 1080 on a 4K monitor.
+	It can be switched while playing in SASLiveDefineOverrides.txt. See KI#7.3. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_BORDERLESS_WINDOW_ON</DefineName>
+		<iDefineIntVal>0</iDefineIntVal>
+	</Define>
 
 
 

@@ -1336,6 +1336,61 @@ void Civ4BeyondSwordPatches::patchSetupScreenSize()
 	FAssertMsg(m_bSetupScreenGlobePatched, "Setup screen globe patch skipped: unknown EXE");
 }
 
+// <!-- custom: The game keeps its resolution, and Windows stretches the picture over the monitor; the mouse follows, as the EXE scales it by the window's size (tested at 1920 x 1080 on a 3840 x 2160 monitor, 2026-12-03).
+// The user asked for a fullscreen look that stays windowed, so the Start key and other programs work as usual, unlike in BtS's own fullscreen.
+// ci_define_uncached: read when the resolution or a live override changes, which is rare. See KI#7.3. (Claude code Opus 5.5) -->
+void sasUpdateBorderlessWindow()
+{
+	std::pair<HWND,int> best(static_cast<HWND>(NULL), 0);
+	EnumWindows(sasFindLargestOwnWindow, reinterpret_cast<LPARAM>(&best));
+	HWND const hWnd = best.first;
+	if (hWnd == NULL || !sasIsGameWindow(hWnd))
+		return;
+	// <!-- custom: The frame taken away and the window's old place, both given back when the setting is switched off; 0 while the window has its own.
+	// Kept with its window, so a window the EXE makes anew is never taken for ours (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	static LONG s_iFrame = 0;
+	static HWND s_hFrameless = NULL;
+	static RECT s_kPlace;
+	if (hWnd != s_hFrameless)
+		s_iFrame = 0;
+	LONG const iStyle = GetWindowLongA(hWnd, GWL_STYLE);
+	if (GC.getDefineBOOL("SAS_BORDERLESS_WINDOW_ON"))
+	{
+		// <!-- custom: No frame that we did not take means BtS's fullscreen, or a window another tool made borderless: left alone. (Claude code Opus 5.5) -->
+		if ((iStyle & WS_CAPTION) == WS_CAPTION)
+		{
+			if (s_iFrame == 0)
+				GetWindowRect(hWnd, &s_kPlace);
+			s_iFrame = (iStyle & (WS_CAPTION | WS_THICKFRAME));
+			s_hFrameless = hWnd;
+		}
+		else if (s_iFrame == 0)
+			return;
+		MONITORINFO kMonitor;
+		kMonitor.cbSize = sizeof(kMonitor);
+		if (!GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &kMonitor))
+			return;
+		RECT const& kRect = kMonitor.rcMonitor;
+		SetWindowLongA(hWnd, GWL_STYLE, iStyle & ~(WS_CAPTION | WS_THICKFRAME));
+		// <!-- custom: Topmost, then an ordinary window again: that lifts it above the others without taking the keyboard, where HWND_TOP left it under SASPilot's console (2026-12-03).
+		// The taskbar hides once the game is the active window, as for any program that fills the screen. (Claude code Opus 5.5) -->
+		bool const bPlaced = SetWindowPos(hWnd, HWND_TOPMOST, kRect.left, kRect.top, kRect.right - kRect.left, kRect.bottom - kRect.top, SWP_FRAMECHANGED | SWP_NOACTIVATE) != 0;
+		SetWindowPos(hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+		// <!-- custom: Tells SASPilot that the window fills its monitor whatever the resolution. (Claude code Opus 5.5) -->
+		if (bPlaced)
+			SetPropA(hWnd, "SAS_BORDERLESS_WINDOW", reinterpret_cast<HANDLE>(1));
+	}
+	else if (s_iFrame != 0)
+	{
+		RECT kRect = { 0, 0, GC.getGame().getScreenWidth(), GC.getGame().getScreenHeight() };
+		AdjustWindowRect(&kRect, iStyle | s_iFrame, FALSE);
+		SetWindowLongA(hWnd, GWL_STYLE, iStyle | s_iFrame);
+		SetWindowPos(hWnd, NULL, s_kPlace.left, s_kPlace.top, kRect.right - kRect.left, kRect.bottom - kRect.top, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
+		RemovePropA(hWnd, "SAS_BORDERLESS_WINDOW");
+		s_iFrame = 0;
+	}
+}
+
 // <!-- custom: Called when the game's resolution is first known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes; before any of these the stock numbers stay. (Claude code Opus 5.5) -->
 void Civ4BeyondSwordPatches::patchDiploScreenSize()
 {

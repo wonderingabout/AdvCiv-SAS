@@ -1862,15 +1862,25 @@ RESOLUTION_DIALOG_POINTS = (
 )
 
 
-def keep_dialog_shown(hwnd):
+def fills_monitor(hwnd):
+	# <!-- custom: Whether the game itself keeps the window on its whole monitor (SAS_BORDERLESS_WINDOW_ON), as the DLL marks it; its size then says nothing of the resolution. See KI#7.3. (Claude code Opus 5.5) -->
+	import desktop_windows
+	return bool(desktop_windows.USER32.GetPropW(hwnd, "SAS_BORDERLESS_WINDOW"))
+
+
+def keep_dialog_shown(hwnd, game_width, game_height):
 	# <!-- custom: Whether the EXE's keep dialog is up, by the colours at RESOLUTION_DIALOG_POINTS in a capture of the window: Enter must reach only that dialog, as Enter is also Civ4's End Turn key (Codex's review, 2026-11-28).
 	# A panel point must be dark blue and a bar point tan; the map behind rarely gives all eight at once. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	import desktop_windows
 	image = desktop_windows.print_window_image(hwnd)
 	(left, top, width, height) = desktop_windows.client_rect(hwnd)
 	(centre_x, centre_y) = (left + width // 2, top + height // 2)
+	# <!-- custom: The dialog is stretched with the picture when the window fills its monitor, so its points are too. (Claude code Opus 5.5) -->
+	(scale_x, scale_y) = (1.0, 1.0)
+	if fills_monitor(hwnd):
+		(scale_x, scale_y) = (float(width) / game_width, float(height) / game_height)
 	for (offset_x, offset_y, kind) in RESOLUTION_DIALOG_POINTS:
-		(red, green, blue) = image.getpixel((centre_x + offset_x, centre_y + offset_y))[:3]
+		(red, green, blue) = image.getpixel((centre_x + int(offset_x * scale_x), centre_y + int(offset_y * scale_y)))[:3]
 		if kind == "panel" and not (red < 90 and blue > red + 15):
 			return False
 		if kind == "bar" and not (140 <= red <= 230 and red > blue + 25):
@@ -1884,8 +1894,21 @@ def set_resolution(pid, resolution_args, timeout):
 	# The dialog is drawn inside the game window, which is the process's only window, and is no game popup, so neither 'popups' nor desktop_windows' find_button reaches it; Enter answers Yes.
 	# But Enter is also the End Turn key: the first version pressed it once the window had the size, and with no dialog up, as when the size had not changed, it could end the turn (Codex's review).
 	# So the client presses Enter only while keep_dialog_shown sees the dialog, then checks that it went and that the size held past the revert as the game reports it; the console lays itself out again for the new size (SASPilotConsole.follow). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: A borderless game leaving its monitor's size gets its title bar back first: from 4K to 1080p on 2026-12-03, the keep dialog's step failed and the frame, given back only after it, never came. (Claude code Opus 5.5) -->
+	framed = False
+	if resolution_args.get("size") is not None:
+		import desktop_windows
+		desktop_windows.make_dpi_aware()
+		window = desktop_windows.find_window(pid)
+		(left, top, right, bottom) = desktop_windows.monitor_rect(window)
+		if not fills_monitor(window) and desktop_windows.is_borderless(window) and str(resolution_args["size"]).lower().replace(" ", "") != "%dx%d" % (right - left, bottom - top):
+			desktop_windows.borderless(pid, False)
+			framed = True
 	reply = request(pid, "resolution", resolution_args, timeout)
 	if not reply.get("ok"):
+		# <!-- custom: A refused size leaves the game borderless as it was (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if framed:
+			desktop_windows.borderless(pid, True)
 		raise PilotError("resolution: %s" % reply.get("error"))
 	result = reply["result"]
 	if resolution_args.get("size") is None:
@@ -1904,6 +1927,8 @@ def set_resolution(pid, resolution_args, timeout):
 
 	def fits():
 		(left, top, right, bottom) = desktop_windows.window_rect(hwnd)
+		if fills_monitor(hwnd):
+			return (desktop_windows.window_rect(hwnd) == desktop_windows.monitor_rect(hwnd), "%dx%d" % (right - left, bottom - top))
 		# <!-- custom: The window is the game area plus its frame, such as 2566 x 1480 for 2560 x 1440, or the game area alone when borderless. (Claude code Opus 5.5) -->
 		return (0 <= right - left - width <= 20 and 0 <= bottom - top - height <= 60, "%dx%d" % (right - left, bottom - top))
 
@@ -1916,7 +1941,7 @@ def set_resolution(pid, resolution_args, timeout):
 	# <!-- custom: The dialog also comes when the screen already had the size and only the profile changed, so it is looked for either way. (Claude code Opus 5.5) -->
 	shown = False
 	while not shown and time.monotonic() - started < 15.0:
-		shown = keep_dialog_shown(hwnd)
+		shown = keep_dialog_shown(hwnd, width, height)
 		if not shown:
 			time.sleep(0.25)
 	if not shown:
@@ -1930,21 +1955,26 @@ def set_resolution(pid, resolution_args, timeout):
 	bPressed = False
 	try:
 		for _attempt in range(3):
-			desktop_windows.bring_to_front(hwnd, pid)
-			if not keep_dialog_shown(hwnd):
+			# <!-- custom: No click on a window without a title bar, where it would land in the game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			desktop_windows.bring_to_front(hwnd, pid, allow_click=not desktop_windows.is_borderless(hwnd))
+			if not keep_dialog_shown(hwnd, width, height):
 				break
 			if desktop_windows.window_pid(desktop_windows.USER32.GetForegroundWindow()) == pid:
 				desktop_windows.tap(*desktop_windows.parse_key("enter"))
 				bPressed = True
-				time.sleep(0.2)
-				break
+				# <!-- custom: The dialog can take a moment to go, or miss a key sent right after the switch: at 4K one look after 0.8 s twice found it still up (2026-12-03), and the size went back.
+				# So it is watched for 3 s, and only a dialog still shown gets the next try's Enter. (Claude code Opus 5.5) -->
+				pressed_at = time.monotonic()
+				while keep_dialog_shown(hwnd, width, height) and time.monotonic() - pressed_at < 3.0:
+					time.sleep(0.2)
+				if not keep_dialog_shown(hwnd, width, height):
+					break
 			time.sleep(0.5)
 	finally:
 		desktop_windows.give_focus_back(previous, pid)
 	if not bPressed:
 		raise PilotError("the keep dialog went, or the game did not keep the front, before Enter could be pressed, so none was; read 'resolution' to see the size the game kept")
-	time.sleep(0.8)
-	if keep_dialog_shown(hwnd):
+	if keep_dialog_shown(hwnd, width, height):
 		raise PilotError("the keep dialog is still up after Enter; answer it in the window")
 	time.sleep(max(0.0, RESOLUTION_REVERT_SECONDS - (time.monotonic() - started)))
 	(result["kept"], result["window"]) = fits()
@@ -1972,17 +2002,32 @@ def _fit_after_switch(pid, width, height):
 		raise PilotError("the game has %dx%d, but fitting its window failed: %s" % (width, height, error))
 
 
+def show_whole_screen_game(hwnd, pid):
+	# <!-- custom: A game goes borderless because it needs the whole monitor, not for its looks, so nothing should cover it, the taskbar and the console included (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	# <!-- custom: Windows keeps the taskbar over a borderless window unless it is the active one, and SASPilot's console covered it too, as the user saw at 4K (2026-12-03).
+	# No click, as bring_to_front would press the title bar this window no longer has. (Claude code Opus 5.5) -->
+	# <!-- custom: Raised without the keyboard in any case, and given it only while nobody uses the computer, as typing elsewhere would otherwise reach the game, where Enter ends the turn. (Claude code Opus 5.5) -->
+	import desktop_windows
+	desktop_windows.raise_window(hwnd)
+	if desktop_windows.user_idle_seconds() >= 2.0:
+		desktop_windows.bring_to_front(hwnd, pid, allow_click=False)
+
+
 def fit_screen_sized(pid, width, height):
 	# <!-- custom: A game at its monitor's own size goes borderless, so it fits the monitor pixel for pixel and Civ4's Print Screen works, and a smaller one gets its frame back (the user's choice, 2026-11-28).
 	# Framed, 3840 x 2160 on a 3840 x 2160 monitor ran past its bottom and Print Screen saved nothing; maximized, the picture was scaled and the Sevopedia's text lost pixel rows.
 	# Shared by 'resolution' and 'start', so a game started at the monitor's size fits it too; returns True or False when it changed the window, None when not. See KI#7. (Claude code Opus 5.5) -->
 	import desktop_windows
 	hwnd = desktop_windows.find_window(pid)
+	if fills_monitor(hwnd):
+		show_whole_screen_game(hwnd, pid)
+		return None
 	(left, top, right, bottom) = desktop_windows.monitor_rect(hwnd)
 	if (width, height) == (right - left, bottom - top):
 		# <!-- custom: A borderless window moved off its monitor's rectangle is placed again, as a check of the style alone skipped it (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not desktop_windows.is_borderless(hwnd) or desktop_windows.window_rect(hwnd) != (left, top, right, bottom):
 			desktop_windows.borderless(pid, True)
+			show_whole_screen_game(hwnd, pid)
 			return True
 	elif desktop_windows.is_borderless(hwnd):
 		desktop_windows.borderless(pid, False)

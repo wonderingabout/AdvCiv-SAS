@@ -3079,6 +3079,8 @@ void CvGame::setScreenDimensions(int iWidth, int iHeight)
 		smc::BtS_EXE.patchPlotIndicatorSize(); // </advc.092b>
 	// <!-- custom: The diplomacy screen's sizes follow the resolution too. (Claude code Opus 5.5) -->
 	smc::BtS_EXE.patchDiploScreenSize();
+	// <!-- custom: The EXE gives the window the new resolution's size, so a borderless one fills its monitor again here. See KI#7.3. (Claude code Opus 5.5) -->
+	sasUpdateBorderlessWindow();
 }
 
 int CvGame::getScreenWidth() const

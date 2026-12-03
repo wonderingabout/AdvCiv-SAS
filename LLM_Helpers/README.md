@@ -1291,10 +1291,13 @@ python LLM_Helpers/desktop/git_bash_history.py --vscode --since today
 - `--offset X,Y`, one per image, says where the game picture starts in each capture, so `--region` is counted in the picture; `--zoom N` enlarges pixel for pixel.
   - Why: on 2026-11-28 the [KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7) comparison of framed and borderless windows first cropped both at the same window spot. The title bar and border push a framed window's picture to (3,37), so the borderless crop seemed to show less game text, as the user noticed.
   - The ad-hoc script that redid it became these two options. The same 4K captures now crop identically, pixel for pixel. `desktop_windows.client_rect` gives the offset of a live window.
+- `--stretch SX,SY`, one per image, says how much the game picture is stretched in each capture, so `--region` stays in the game's own pixels; `--even` enlarges the unstretched captures, each pixel repeated, to the stretched ones' size; `--label`, one per image, writes white on a purple strip instead of the file name; `--gap N` puts N pixels between tiles, purple with `--label`, as KI#7's 4K images.
+  - Why: on 2026-12-03 the [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3) comparison put a 1080p and a 1440p game on a 4K monitor framed at their own size, maximized and borderless, where the picture is stretched by 1, 2 by 1.91 and 2, or 1, 1.5 by 1.43 and 1.5. A first `--even` also enlarged the maximized crop and hid its squeeze, so it only enlarges unstretched captures.
 
 ```bash
 python LLM_Helpers/desktop/contact_sheet.py --out sheet.png --region 0,30,760,560 --region 1500,30,1926,300 --columns 3 a.png b.png c.png
 python LLM_Helpers/desktop/contact_sheet.py --out compare.png --region 3516,51,3823,403 --offset 3,37 --offset 0,0 --zoom 2 --columns 2 framed.png borderless.png
+python LLM_Helpers/desktop/contact_sheet.py --out 1080p.png --region 1618,85,1770,300 --offset 3,37 --offset 3,37 --offset 0,0 --stretch 1,1 --stretch 2,1.913 --stretch 2,2 --even --zoom 2 --gap 40 --label "own size" --label "framed, maximized" --label "borderless" own.png maximized.png borderless.png
 ```
 
 #### `sound_check.py`
