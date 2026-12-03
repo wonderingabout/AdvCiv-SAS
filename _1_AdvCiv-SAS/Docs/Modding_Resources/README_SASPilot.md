@@ -1072,6 +1072,11 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console_ui_scrollbar_probe.PNG" alt="llm_saspilot_console_ui_scrollbar_probe.PNG" width="250">
 
+- Example (2026-12-03): after a switch from 4K to 1920 x 1080 the map stayed too wide. A few `py` calls showed that the field of view was already set to 39, and that the game drew with it only once the zoom was set, which became the fix of [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8).
+  - The billboards of [KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9) are twice their size in the picture, from editing their XML file while the game ran, which the EXE reads again by itself.
+
+<img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console_live_fov_and_billboards.PNG" alt="llm_saspilot_console_live_fov_and_billboards.PNG" width="750">
+
 Another example (2026-12-03): the diplomacy screen's background follows the leader's era, seven in all, with about a dozen pictures to choose from for each, and no single save has leaders in every era.
 
 - `py "gc.getPlayer(1).setCurrentEra(0)"` made Mansa Musa Ancient in a turn-403 game, and `contact` opened his screen again. Changing `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` in `SASLiveDefineOverrides.txt` then showed another picture, about 10 seconds later, all in the same running game.
