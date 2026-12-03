@@ -19,11 +19,42 @@ import SASPilotClient as saspilot
 from SASPilotClient import PilotError, pick_pid, plain
 
 
+# <!-- custom: What a player can do with each kind of widget and the SASPilot way to do it by name, for --controls, keyed by the screen method that made it, as the recorder keeps it (2026-12-03, the user's wish for an in-game audit like SASPilotMenuAudit.py's).
+# None marks a kind SASPilot has no way to act on, which --controls lists as a gap: a slider's stop, which a press cannot set, as the Replay screen's needed 'replayspeed' (2026-12-02).
+# The At forms place a widget inside a panel and act as the plain ones; the first run (2026-12-03, a turn-403 game) listed them as unclassified on the Religions, Corporations, Glance and Espionage tabs.
+# Display-only kinds, panels, pictures, graphs and plain labels, count apart; a method in none of these is listed as unclassified, so a screen's new kind of control shows up rather than passing unseen. (Claude code Opus 5.5) -->
+CONTROL_KINDS = {
+	"addDropDownBoxGFC": ("dropdown", "uiitems, then uipress choice="),
+	"attachDropDownBoxGFC": ("dropdown", "uiitems, then uipress choice="),
+	"addCheckBoxGFC": ("checkbox", "uipress (shift=, ctrl=, alt= hold a key)"),
+	"addCheckBoxGFCAt": ("checkbox", "uipress (shift=, ctrl=, alt= hold a key)"),
+	"addTableControlGFCWithHelp": ("table", "uiread cells=1, then uipress row= column= (selects the row, adding to the selection)"),
+	"setImageButtonAt": ("button", "uipress"),
+	"setTextAt": ("text", "uipress, when the screen's Python handles it, as a tab's text"),
+	"attachCheckBoxGFC": ("checkbox", "uipress (shift=, ctrl=, alt= hold a key)"),
+	"addTableControlGFC": ("table", "uiread cells=1, then uipress row= column= (selects the row, adding to the selection)"),
+	"addListBoxGFC": ("list box", "uiitems, then uipress item="),
+	"attachListBoxGFC": ("list box", "uiitems, then uipress item="),
+	"addMultiListControlGFC": ("multi-list", "uiitems, then uipress item="),
+	"attachMultiListControlGFC": ("multi-list", "uiitems, then uipress item="),
+	"setButtonGFC": ("button", "uipress"),
+	"attachButtonGFC": ("button", "uipress"),
+	"setImageButton": ("button", "uipress"),
+	"attachImageButton": ("button", "uipress"),
+	"setText": ("text", "uipress, when the screen's Python handles it, as a tab's text"),
+	"addEditBoxGFC": ("text box", "uitype"),
+	"addSlider": ("slider", None),
+	"attachHSlider": ("slider", None),
+	"attachVSlider": ("slider", None)}
+DISPLAY_METHODS = ("setLabelAt", "attachSeparator", "addLeaderheadGFC", "addDDSGFC", "addPanel", "attachPanel", "setLabel", "attachLabel", "addMultilineText", "attachMultilineText", "addDrawControl", "addPlotGraphicGFC", "addStackedBarGFC", "addLineGFC", "setTableColumnHeader", "attachControlToTableCell", "addScrollPanel", "attachTextGFC", "setHelpTextArea", "addSpaceShip", "setStyle")
+
+
 class Audit:
 	# <!-- custom: bCells added on 2026-11-28, default off as before: it keeps every table cell in the report for --compare. (Claude code Opus 5.5) -->
-	def __init__(self, pid, bCells=False):
+	def __init__(self, pid, bCells=False, bControls=False):
 		self.pid = pid
 		self.bCells = bCells
+		self.bControls = bControls
 
 	def call(self, command, **arguments):
 		reply = saspilot.request(self.pid, command, arguments)
@@ -55,7 +86,37 @@ class Audit:
 				lists.append({"widget": widget["name"], "items": len(items), "sample": sample})
 			elif widget.get("text"):
 				texts.append(plain(widget["text"]))
-		return {"tables": tables, "lists": lists, "texts": [text for text in texts if text]}
+		result = {"tables": tables, "lists": lists, "texts": [text for text in texts if text]}
+		if self.bControls:
+			result["controls"] = self.controls()
+		return result
+
+	def controls(self):
+		# <!-- custom: The open tab's widgets by kind, each kind with its count and the SASPilot way to act on it; a general setText counts as text, which a screen's Python may or may not handle, as the Victory screen draws both its vote controls and plain facts so (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		kinds = {}
+		unclassified = {}
+		for widget in self.call("uiwidgets").get("widgets", []):
+			if widget.get("hidden"):
+				continue
+			method = widget.get("method", "")
+			# <!-- custom: A typed widget acts on a press whatever made it: the first version skipped the display methods first, so the Foreign Advisor's Details tab's trait and religion links, made with attachTextGFC, never counted (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bTyped = widget.get("widgetType") not in (None, "WIDGET_GENERAL", "WIDGET_CLOSE_SCREEN")
+			if bTyped and (method in DISPLAY_METHODS or method == "setText"):
+				(kind, way) = ("typed widget", "uipress, which runs its DLL action")
+			elif method in DISPLAY_METHODS:
+				continue
+			elif method not in CONTROL_KINDS:
+				unclassified[method] = unclassified.get(method, 0) + 1
+				continue
+			else:
+				(kind, way) = CONTROL_KINDS[method]
+			entry = kinds.setdefault(kind, {"kind": kind, "way": way, "count": 0})
+			entry["count"] += 1
+			# <!-- custom: Typed cells, which carry a DLL action or its hover; any row can still be pressed for the screen's Python, as a click selects it, so the count says what the cells carry, not what pressing them does (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if kind == "table":
+				cells = self.call("uiread", widget=widget["name"], cells=1).get("cells") or []
+				entry["typedCells"] = entry.get("typedCells", 0) + len([cell for cell in cells if cell.get("widgetType") not in (None, "WIDGET_GENERAL")])
+		return {"kinds": sorted(kinds.values(), key=lambda entry: entry["kind"]), "gaps": sorted(entry["kind"] for entry in kinds.values() if entry["way"] is None), "unclassified": unclassified}
 
 	def run(self, advisors):
 		# <!-- custom: Cleanup closes the advisor the audit opened.
@@ -64,6 +125,10 @@ class Audit:
 		if state["openScreens"] or state["cityScreen"] or state["bugOptions"] or state.get("diplomacy"):
 			raise PilotError("start the tab audit from the map with no screen open")
 		listing = self.call("uitabs", all=1)["advisors"]
+		# <!-- custom: A name no advisor has is refused, as a mistyped --advisors had audited nothing and passed (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		unknown = [name for name in advisors if name not in [advisor["advisor"] for advisor in listing]]
+		if unknown:
+			raise PilotError("no advisor named %s; advisors: %s" % (", ".join(unknown), ", ".join(advisor["advisor"] for advisor in listing)))
 		report = []
 		for advisor in listing:
 			if advisors and advisor["advisor"] not in advisors:
@@ -100,6 +165,12 @@ def summary(report):
 			state = "tables %d, lists %d, texts %d%s" % (len(entry["tables"]), len(entry["lists"]), len(entry["texts"]), " (empty: %s)" % ", ".join(empty) if empty else "")
 		command = entry["command"] or "NO COMMAND%s" % (entry.get("note") and " (%s)" % entry["note"] or "")
 		lines.append("%-17s %-15s %-14s %s" % (entry["advisor"], entry["tab"], command, state))
+		if entry.get("controls"):
+			controls = entry["controls"]
+			parts = ["%s %d%s" % (kind["kind"], kind["count"], kind.get("typedCells") is not None and " (%d typed cells)" % kind["typedCells"] or "") for kind in controls["kinds"]]
+			lines.append("%-17s %-15s controls: %s" % ("", "", ", ".join(parts) or "none"))
+			if controls["gaps"] or controls["unclassified"]:
+				lines.append("%-17s %-15s GAPS: %s%s" % ("", "", ", ".join(controls["gaps"]), controls["unclassified"] and " unclassified %s" % controls["unclassified"] or ""))
 	return "\n".join(lines)
 
 
@@ -153,11 +224,12 @@ def main():
 	parser.add_argument("--out", help="also write the full report as JSON to this file")
 	parser.add_argument("--cells", action="store_true", help="keep every table cell in the report, for --compare")
 	parser.add_argument("--compare", help="a report written earlier with --cells --out: list the tables whose cells differ now; implies --cells")
+	parser.add_argument("--controls", action="store_true", help="also list each tab's controls by kind (dropdowns, checkboxes, tables and their typed cells, list boxes, buttons, text boxes, sliders) with the SASPilot way to act on each, and as GAPS the kinds with none and the methods not classified; presses nothing")
 	args = parser.parse_args()
 	pid = pick_pid(args.pid)
 	advisors = [name for name in args.advisors.split(",") if name]
 	try:
-		report = Audit(pid, args.cells or bool(args.compare)).run(advisors)
+		report = Audit(pid, args.cells or bool(args.compare), args.controls).run(advisors)
 	except PilotError as error:
 		parser.exit(1, "%s\n" % error)
 	print(summary(report))
@@ -167,7 +239,9 @@ def main():
 	if args.out:
 		with open(args.out, "w", encoding="utf-8") as handle:
 			json.dump(report, handle, ensure_ascii=False, indent=1)
-	return 1 if iChanged or any(entry.get("error") for entry in report) else 0
+	# <!-- custom: With --controls, a gap or an unclassified method fails the run too, as the menu audit's gaps do. (Claude code Opus 5.5) -->
+	bGaps = args.controls and any(entry.get("controls") and (entry["controls"]["gaps"] or entry["controls"]["unclassified"]) for entry in report)
+	return 1 if iChanged or bGaps or any(entry.get("error") for entry in report) else 0
 
 
 if __name__ == "__main__":
