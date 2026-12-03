@@ -22,6 +22,14 @@ def client(*args):
 	return subprocess.run([sys.executable, str(ROOT / "SASPilot" / "SASPilotClient.py"), *[str(a) for a in args]], capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
+def checked(*args):
+	# <!-- custom: A client command whose failure would make the screenshot show something else than its name says, such as setting an era or a background: a failed one stamped the expected background's fingerprint on a screenshot of another, which CI then accepted (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	done = client(*args)
+	if done.returncode != 0:
+		raise RuntimeError("%s failed: %s" % (" ".join(str(a) for a in args[:2]), (done.stdout + done.stderr).strip()[-400:]))
+	return done
+
+
 def open_screen(pid):
 	# <!-- custom: The number of the diplomacy screen shown, or None. (Claude code Opus 5.5) -->
 	out = client("diplo", "--pid", pid).stdout
@@ -67,46 +75,15 @@ def main():
 	args.out.mkdir(parents=True, exist_ok=True)
 	own_eras = {}
 	own_backgrounds = {}
-	for (index, (player, era, picture)) in enumerate(visits):
-		for _ in range(3):
-			screen = open_screen(pid)
-			if screen is None:
-				break
-			client("reply", "comment=EXIT", "screen=%d" % screen, "--pid", pid)
-			time.sleep(1)
-		if era is not None:
-			if player not in own_eras:
-				own_eras[player] = client("py", "result = gc.getPlayer(%d).getCurrentEra()" % player, "--pid", pid).stdout.strip()
-			client("py", "gc.getPlayer(%d).setCurrentEra(%d); result = 1" % (player, era), "--pid", pid)
-		if picture is not None:
-			bColor = (picture[0] == "color")
-			settings = [("SAS_EXE_P_DYNAM_DIPLO_BG", 1 if bColor else 2), (("SAS_EXE_P_DYNAM_DIPLO_COLOR_" if bColor else "SAS_EXE_P_DYNAM_DIPLO_PIC_") + era_backgrounds.ERA_NAMES[era].upper(), picture[-2])]
-			for (setting, number) in settings:
-				if setting not in own_backgrounds:
-					own_backgrounds[setting] = client("py", "result = gc.getDefineINT('%s')" % setting, "--pid", pid).stdout.strip()
-				client("py", "gc.setDefineINT('%s', %d); result = 1" % (setting, number), "--pid", pid)
-		client("contact", "with=%d" % player, "--pid", pid)
-		time.sleep(2)
-		screen = open_screen(pid)
-		if screen is None:
-			parser.exit(1, "player %d did not open a diplomacy screen\n" % player)
-		client("reply", "comment=PROPOSAL", "screen=%d" % screen, "--pid", pid)
-		time.sleep(2)
-		path = args.out / ("%d_player_%d%s.png" % (index, player, "" if era is None else "_era_%d" % era))
-		subprocess.run([sys.executable, str(ROOT / "LLM_Helpers" / "desktop" / "desktop_windows.py"), "screenshot", "--pid", str(pid), "--out", str(path)], check=True)
-		if picture is not None:
-			# <!-- custom: Only the diplomacy screen, at 1920 x 1080 in a window with a title bar, a little smaller than in game to keep the repository light. (Claude code Opus 5.5) -->
-			target = era_backgrounds.color_capture_path(picture[-1]) if picture[0] == "color" else era_backgrounds.capture_path(era_backgrounds.ERA_NAMES[era], picture[-1])
-			target.parent.mkdir(parents=True, exist_ok=True)
-			Image.open(path).convert("RGB").crop((0, 80, 1535, 1118)).resize((1200, 811), Image.LANCZOS).save(target, quality=85, comment=era_backgrounds.capture_mark(picture[-1]))
-			path.unlink()
-			continue
-		strips.append(Image.open(path).crop(args.strip))
-	for (player, era) in own_eras.items():
-		client("py", "gc.getPlayer(%d).setCurrentEra(%s); result = 1" % (player, era), "--pid", pid)
-	if args.backgrounds:
+	# <!-- custom: The eras and defines are put back in a finally, as a failed capture left the game in another era with a background setting changed (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	try:
+		capture_all(parser, args, pid, visits, own_eras, own_backgrounds, strips)
+	finally:
+		for (player, era) in own_eras.items():
+			client("py", "gc.getPlayer(%d).setCurrentEra(%s); result = 1" % (player, era), "--pid", pid)
 		for (setting, number) in own_backgrounds.items():
 			client("py", "gc.setDefineINT('%s', %s); result = 1" % (setting, number), "--pid", pid)
+	if args.backgrounds:
 		# <!-- custom: A screenshot whose background was removed or renamed is not deleted here; CI names it. (Claude code Opus 5.5) -->
 		era_backgrounds.DOC.write_bytes(era_backgrounds.doc_text())
 		print("wrote %d screenshots and %s (pid %d)" % (len(visits), era_backgrounds.DOC.name, pid))
@@ -119,6 +96,48 @@ def main():
 	sheet.save(args.out / "strips.png")
 	print("wrote %d screenshots and strips.png to %s (pid %d)" % (len(strips), args.out, pid))
 	return 0
+
+
+def capture_all(parser, args, pid, visits, own_eras, own_backgrounds, strips):
+	# <!-- custom: The visits, apart from main so main can put the game back whatever happens here. (Claude code Opus 5.5) -->
+	from PIL import Image
+	if args.backgrounds:
+		import era_backgrounds
+	for (index, (player, era, picture)) in enumerate(visits):
+		for _ in range(3):
+			screen = open_screen(pid)
+			if screen is None:
+				break
+			client("reply", "comment=EXIT", "screen=%d" % screen, "--pid", pid)
+			time.sleep(1)
+		if era is not None:
+			if player not in own_eras:
+				own_eras[player] = checked("py", "result = gc.getPlayer(%d).getCurrentEra()" % player, "--pid", pid).stdout.strip()
+			checked("py", "gc.getPlayer(%d).setCurrentEra(%d); result = 1" % (player, era), "--pid", pid)
+		if picture is not None:
+			bColor = (picture[0] == "color")
+			settings = [("SAS_EXE_P_DYNAM_DIPLO_BG", 1 if bColor else 2), (("SAS_EXE_P_DYNAM_DIPLO_COLOR_" if bColor else "SAS_EXE_P_DYNAM_DIPLO_PIC_") + era_backgrounds.ERA_NAMES[era].upper(), picture[-2])]
+			for (setting, number) in settings:
+				if setting not in own_backgrounds:
+					own_backgrounds[setting] = checked("py", "result = gc.getDefineINT('%s')" % setting, "--pid", pid).stdout.strip()
+				checked("py", "gc.setDefineINT('%s', %d); result = 1" % (setting, number), "--pid", pid)
+		checked("contact", "with=%d" % player, "--pid", pid)
+		time.sleep(2)
+		screen = open_screen(pid)
+		if screen is None:
+			parser.exit(1, "player %d did not open a diplomacy screen\n" % player)
+		checked("reply", "comment=PROPOSAL", "screen=%d" % screen, "--pid", pid)
+		time.sleep(2)
+		path = args.out / ("%d_player_%d%s.png" % (index, player, "" if era is None else "_era_%d" % era))
+		subprocess.run([sys.executable, str(ROOT / "LLM_Helpers" / "desktop" / "desktop_windows.py"), "screenshot", "--pid", str(pid), "--out", str(path)], check=True)
+		if picture is not None:
+			# <!-- custom: Only the diplomacy screen, at 1920 x 1080 in a window with a title bar, a little smaller than in game to keep the repository light. (Claude code Opus 5.5) -->
+			target = era_backgrounds.color_capture_path(picture[-1]) if picture[0] == "color" else era_backgrounds.capture_path(era_backgrounds.ERA_NAMES[era], picture[-1])
+			target.parent.mkdir(parents=True, exist_ok=True)
+			Image.open(path).convert("RGB").crop((0, 80, 1535, 1118)).resize((1200, 811), Image.LANCZOS).save(target, quality=85, comment=era_backgrounds.capture_mark(picture[-1]))
+			path.unlink()
+			continue
+		strips.append(Image.open(path).crop(args.strip))
 
 
 if __name__ == "__main__":

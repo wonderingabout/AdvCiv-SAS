@@ -1914,84 +1914,103 @@ def set_resolution(pid, resolution_args, timeout):
 	if resolution_args.get("size") is None:
 		return result
 	iTurnBefore = reply.get("gameTurn")
-	import desktop_windows
-	(width, height) = [int(part) for part in str(resolution_args["size"]).lower().replace(" ", "").split("x")]
-	# <!-- custom: An unchanged mode still gets its window fitted, with no key pressed: it returned before the fit, so a framed 4K game on a 4K monitor stayed framed (Codex's review, 2026-11-28). See KI#7. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if result.get("unchanged"):
+	requested_at = time.monotonic()
+	# <!-- custom: A failure after the game took the request, such as the keep dialog unseen or the old size coming back, raised with the frame still given back to a game that had been borderless, so a 4K game reverting to 4K ran past its monitor framed (Codex's review, 2026-12-03).
+	# The window is now refitted to the size the game keeps. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	try:
+		import desktop_windows
+		(width, height) = [int(part) for part in str(resolution_args["size"]).lower().replace(" ", "").split("x")]
+		# <!-- custom: An unchanged mode still gets its window fitted, with no key pressed: it returned before the fit, so a framed 4K game on a 4K monitor stayed framed (Codex's review, 2026-11-28). See KI#7. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if result.get("unchanged"):
+			borderless = _fit_after_switch(pid, width, height)
+			if borderless is not None:
+				result["borderless"] = borderless
+			return result
+		hwnd = desktop_windows.find_window(pid)
+		started = time.monotonic()
+
+		def fits():
+			(left, top, right, bottom) = desktop_windows.window_rect(hwnd)
+			if fills_monitor(hwnd):
+				return (desktop_windows.window_rect(hwnd) == desktop_windows.monitor_rect(hwnd), "%dx%d" % (right - left, bottom - top))
+			# <!-- custom: The window is the game area plus its frame, such as 2566 x 1480 for 2560 x 1440, or the game area alone when borderless. (Claude code Opus 5.5) -->
+			return (0 <= right - left - width <= 20 and 0 <= bottom - top - height <= 60, "%dx%d" % (right - left, bottom - top))
+
+		(bFits, szWindow) = fits()
+		while not bFits and time.monotonic() - started < 15.0:
+			time.sleep(0.25)
+			(bFits, szWindow) = fits()
+		if not bFits:
+			raise PilotError("the window did not take %dx%d within 15 s; it is %s" % (width, height, szWindow))
+		# <!-- custom: The dialog also comes when the screen already had the size and only the profile changed, so it is looked for either way. (Claude code Opus 5.5) -->
+		shown = False
+		while not shown and time.monotonic() - started < 15.0:
+			shown = keep_dialog_shown(hwnd, width, height)
+			if not shown:
+				time.sleep(0.25)
+		if not shown:
+			raise PilotError("initiated %dx%d, but the keep dialog was not seen, so no key was pressed (Enter also ends the turn); answer it in the window within about 20 s, or it puts the old size back" % (width, height))
+		# <!-- custom: The window comes to the front first and the dialog is looked for again just before the key, as key() raises the window itself: checked earlier, the dialog could close in between, by a person's answer or its timer, and Enter reach the map (Codex's third review, 2026-11-28).
+		# The key is then tapped in the same focus grab, with the window checked to be in front: desktop_windows.key() raised the window again and slept at least 150 ms after that last look, and Codex's fourth review sent Enter with the dialog gone in that gap (2026-11-28).
+		# A person answering the dialog by hand between the last look and the tap can still let Enter reach the map, so the game turn is compared afterwards, and a changed turn is reported as an error rather than a kept size. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		previous = desktop_windows.USER32.GetForegroundWindow()
+		# <!-- custom: With the title-bar click key() used when Windows refuses the focus: without it the game stayed behind and no key was sent (2026-11-28). (Claude code Opus 5.5) -->
+		# <!-- custom: Up to three tries, each bringing the game to the front and looking again, as another window can take the focus meanwhile: the console, reopening for the new size, did so once and no key was sent (2026-11-28). (Claude code Opus 5.5) -->
+		bPressed = False
+		try:
+			for _attempt in range(3):
+				# <!-- custom: No click on a window without a title bar, where it would land in the game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				desktop_windows.bring_to_front(hwnd, pid, allow_click=not desktop_windows.is_borderless(hwnd))
+				if not keep_dialog_shown(hwnd, width, height):
+					break
+				if desktop_windows.window_pid(desktop_windows.USER32.GetForegroundWindow()) == pid:
+					desktop_windows.tap(*desktop_windows.parse_key("enter"))
+					bPressed = True
+					# <!-- custom: The dialog can take a moment to go, or miss a key sent right after the switch: at 4K one look after 0.8 s twice found it still up (2026-12-03), and the size went back.
+					# So it is watched for 3 s, and only a dialog still shown gets the next try's Enter. (Claude code Opus 5.5) -->
+					pressed_at = time.monotonic()
+					while keep_dialog_shown(hwnd, width, height) and time.monotonic() - pressed_at < 3.0:
+						time.sleep(0.2)
+					if not keep_dialog_shown(hwnd, width, height):
+						break
+				time.sleep(0.5)
+		finally:
+			desktop_windows.give_focus_back(previous, pid)
+		if not bPressed:
+			raise PilotError("the keep dialog went, or the game did not keep the front, before Enter could be pressed, so none was; read 'resolution' to see the size the game kept")
+		if keep_dialog_shown(hwnd, width, height):
+			raise PilotError("the keep dialog is still up after Enter; answer it in the window")
+		time.sleep(max(0.0, RESOLUTION_REVERT_SECONDS - (time.monotonic() - started)))
+		(result["kept"], result["window"]) = fits()
+		after = request(pid, "resolution", {}, timeout)
+		result["game"] = after["result"]["current"]
+		if after.get("gameTurn") != iTurnBefore:
+			raise PilotError("the game turn went from %s to %s while the keep dialog was answered: Enter, also End Turn, may have ended the turn" % (iTurnBefore, after.get("gameTurn")))
+		if not result["kept"] or result["game"].replace(" ", "").lower() != "%dx%d" % (width, height):
+			raise PilotError("the game reverted to %s in a %s window: the keep dialog was not answered in time" % (result["game"], result["window"]))
 		borderless = _fit_after_switch(pid, width, height)
 		if borderless is not None:
 			result["borderless"] = borderless
+		# <!-- custom: The outcome gets a row of its own once verified, as the game's row only says which mode was initiated, before the keep dialog is answered; a failure above is logged as an error row instead (main's last resort).
+		# The user noticed the console showing the request as if done (2026-11-28). (Claude code Opus 5.5) -->
+		result["keepDialog"] = "Enter pressed (Yes)"
+		_log_request(pid, "resolution", {"size": resolution_args["size"], "step": "verified"}, {"ok": True, "result": {"kept": result["game"], "keepDialog": result["keepDialog"], "borderless": result.get("borderless")}, "gameTurn": after.get("gameTurn")}, None)
 		return result
-	hwnd = desktop_windows.find_window(pid)
-	started = time.monotonic()
+	except (PilotError, OSError, RuntimeError) as error:
+		if framed:
+			_refit_after_failed_switch(pid, requested_at, timeout, error)
+		raise
 
-	def fits():
-		(left, top, right, bottom) = desktop_windows.window_rect(hwnd)
-		if fills_monitor(hwnd):
-			return (desktop_windows.window_rect(hwnd) == desktop_windows.monitor_rect(hwnd), "%dx%d" % (right - left, bottom - top))
-		# <!-- custom: The window is the game area plus its frame, such as 2566 x 1480 for 2560 x 1440, or the game area alone when borderless. (Claude code Opus 5.5) -->
-		return (0 <= right - left - width <= 20 and 0 <= bottom - top - height <= 60, "%dx%d" % (right - left, bottom - top))
 
-	(bFits, szWindow) = fits()
-	while not bFits and time.monotonic() - started < 15.0:
-		time.sleep(0.25)
-		(bFits, szWindow) = fits()
-	if not bFits:
-		raise PilotError("the window did not take %dx%d within 15 s; it is %s" % (width, height, szWindow))
-	# <!-- custom: The dialog also comes when the screen already had the size and only the profile changed, so it is looked for either way. (Claude code Opus 5.5) -->
-	shown = False
-	while not shown and time.monotonic() - started < 15.0:
-		shown = keep_dialog_shown(hwnd, width, height)
-		if not shown:
-			time.sleep(0.25)
-	if not shown:
-		raise PilotError("initiated %dx%d, but the keep dialog was not seen, so no key was pressed (Enter also ends the turn); answer it in the window within about 20 s, or it puts the old size back" % (width, height))
-	# <!-- custom: The window comes to the front first and the dialog is looked for again just before the key, as key() raises the window itself: checked earlier, the dialog could close in between, by a person's answer or its timer, and Enter reach the map (Codex's third review, 2026-11-28).
-	# The key is then tapped in the same focus grab, with the window checked to be in front: desktop_windows.key() raised the window again and slept at least 150 ms after that last look, and Codex's fourth review sent Enter with the dialog gone in that gap (2026-11-28).
-	# A person answering the dialog by hand between the last look and the tap can still let Enter reach the map, so the game turn is compared afterwards, and a changed turn is reported as an error rather than a kept size. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	previous = desktop_windows.USER32.GetForegroundWindow()
-	# <!-- custom: With the title-bar click key() used when Windows refuses the focus: without it the game stayed behind and no key was sent (2026-11-28). (Claude code Opus 5.5) -->
-	# <!-- custom: Up to three tries, each bringing the game to the front and looking again, as another window can take the focus meanwhile: the console, reopening for the new size, did so once and no key was sent (2026-11-28). (Claude code Opus 5.5) -->
-	bPressed = False
+def _refit_after_failed_switch(pid, requested_at, timeout, error):
+	# <!-- custom: Waits until the EXE would have put the old size back, reads the size the game kept and fits the window to it: borderless at the monitor's size, framed below it. A failure here is added to the first error rather than hiding it. See KI#7.3. (Claude code Opus 5.5) -->
+	time.sleep(max(0.0, RESOLUTION_REVERT_SECONDS - (time.monotonic() - requested_at)))
 	try:
-		for _attempt in range(3):
-			# <!-- custom: No click on a window without a title bar, where it would land in the game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-			desktop_windows.bring_to_front(hwnd, pid, allow_click=not desktop_windows.is_borderless(hwnd))
-			if not keep_dialog_shown(hwnd, width, height):
-				break
-			if desktop_windows.window_pid(desktop_windows.USER32.GetForegroundWindow()) == pid:
-				desktop_windows.tap(*desktop_windows.parse_key("enter"))
-				bPressed = True
-				# <!-- custom: The dialog can take a moment to go, or miss a key sent right after the switch: at 4K one look after 0.8 s twice found it still up (2026-12-03), and the size went back.
-				# So it is watched for 3 s, and only a dialog still shown gets the next try's Enter. (Claude code Opus 5.5) -->
-				pressed_at = time.monotonic()
-				while keep_dialog_shown(hwnd, width, height) and time.monotonic() - pressed_at < 3.0:
-					time.sleep(0.2)
-				if not keep_dialog_shown(hwnd, width, height):
-					break
-			time.sleep(0.5)
-	finally:
-		desktop_windows.give_focus_back(previous, pid)
-	if not bPressed:
-		raise PilotError("the keep dialog went, or the game did not keep the front, before Enter could be pressed, so none was; read 'resolution' to see the size the game kept")
-	if keep_dialog_shown(hwnd, width, height):
-		raise PilotError("the keep dialog is still up after Enter; answer it in the window")
-	time.sleep(max(0.0, RESOLUTION_REVERT_SECONDS - (time.monotonic() - started)))
-	(result["kept"], result["window"]) = fits()
-	after = request(pid, "resolution", {}, timeout)
-	result["game"] = after["result"]["current"]
-	if after.get("gameTurn") != iTurnBefore:
-		raise PilotError("the game turn went from %s to %s while the keep dialog was answered: Enter, also End Turn, may have ended the turn" % (iTurnBefore, after.get("gameTurn")))
-	if not result["kept"] or result["game"].replace(" ", "").lower() != "%dx%d" % (width, height):
-		raise PilotError("the game reverted to %s in a %s window: the keep dialog was not answered in time" % (result["game"], result["window"]))
-	borderless = _fit_after_switch(pid, width, height)
-	if borderless is not None:
-		result["borderless"] = borderless
-	# <!-- custom: The outcome gets a row of its own once verified, as the game's row only says which mode was initiated, before the keep dialog is answered; a failure above is logged as an error row instead (main's last resort).
-	# The user noticed the console showing the request as if done (2026-11-28). (Claude code Opus 5.5) -->
-	result["keepDialog"] = "Enter pressed (Yes)"
-	_log_request(pid, "resolution", {"size": resolution_args["size"], "step": "verified"}, {"ok": True, "result": {"kept": result["game"], "keepDialog": result["keepDialog"], "borderless": result.get("borderless")}, "gameTurn": after.get("gameTurn")}, None)
-	return result
+		current = request(pid, "resolution", {}, timeout)["result"]["current"]
+		(width, height) = [int(part) for part in current.replace(" ", "").lower().split("x")]
+		fit_screen_sized(pid, width, height)
+	except (PilotError, OSError, RuntimeError, KeyError, ValueError) as refit_error:
+		error.args = ("%s; the window could not be refitted to the size the game kept: %s" % (error, refit_error),)
 
 
 def _fit_after_switch(pid, width, height):

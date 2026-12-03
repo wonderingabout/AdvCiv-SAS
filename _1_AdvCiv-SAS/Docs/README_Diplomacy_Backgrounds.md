@@ -142,7 +142,7 @@ The diplomacy screen's background follows the leader's era. `SAS_EXE_P_DYNAM_DIP
 
 Each era's default color and picture are marked below, and a few pictures also liked.
 
-Change a number in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing, and open the diplomacy screen again about 10 seconds later. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+Change a number in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing, and open the diplomacy screen again about 10 seconds later; in multiplayer the screen keeps the background last set in single player. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 Every color and picture is also on one palette, with sample rows in the trade tables' colors:
 

@@ -66,7 +66,7 @@ def doc_text():
 	lines = ["# Diplomacy screen backgrounds", "", "## Menu", "", "- [How to choose](#how-to-choose)"]
 	for (title, entries) in sections:
 		lines += ["- [%s](#%s)" % (title, anchor(title))] + ["  - [%s](#%s)" % (entry, anchor(entry)) for (entry, _) in entries]
-	lines += ["", "## How to choose", "", "The diplomacy screen's background follows the leader's era. `SAS_EXE_P_DYNAM_DIPLO_BG` chooses what: 0 keeps BtS's see-through panels, 1, the default, gives each era a plain color, chosen by its `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` setting among the colors below, and 2 a picture, chosen by its `SAS_EXE_P_DYNAM_DIPLO_PIC_*` setting among the pictures of its era. The text reads more easily on a plain color, so it was preferred.", "", "Each era's default color and picture are marked below, and a few pictures also liked.", "", "Change a number in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing, and open the diplomacy screen again about 10 seconds later. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).", "", "Every color and picture is also on one palette, with sample rows in the trade tables' colors:", "", '<img src="/%s" alt="%s" width="1000">' % (PALETTE.relative_to(ROOT).as_posix(), PALETTE.name), "", "Written by [`capture_diplomacy.py --backgrounds`](/LLM_Helpers/README.md#capture_diplomacypy)."]
+	lines += ["", "## How to choose", "", "The diplomacy screen's background follows the leader's era. `SAS_EXE_P_DYNAM_DIPLO_BG` chooses what: 0 keeps BtS's see-through panels, 1, the default, gives each era a plain color, chosen by its `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` setting among the colors below, and 2 a picture, chosen by its `SAS_EXE_P_DYNAM_DIPLO_PIC_*` setting among the pictures of its era. The text reads more easily on a plain color, so it was preferred.", "", "Each era's default color and picture are marked below, and a few pictures also liked.", "", "Change a number in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing, and open the diplomacy screen again about 10 seconds later; in multiplayer the screen keeps the background last set in single player. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).", "", "Every color and picture is also on one palette, with sample rows in the trade tables' colors:", "", '<img src="/%s" alt="%s" width="1000">' % (PALETTE.relative_to(ROOT).as_posix(), PALETTE.name), "", "Written by [`capture_diplomacy.py --backgrounds`](/LLM_Helpers/README.md#capture_diplomacypy)."]
 	for (title, entries) in sections:
 		if title == "Colors":
 			lines += ["", "## Colors", "", "Shared by all eras, with `SAS_EXE_P_DYNAM_DIPLO_BG` at 1. Settings: `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE`."]
@@ -117,7 +117,7 @@ def pictures(era):
 
 THEME_HEADER = """// <!-- custom: Written by LLM_Helpers/art_viewing/make_era_backgrounds.py: the diplomacy screen's era backgrounds, for SAS_EXE_P_DYNAM_DIPLO_BG 2, and its plain colors, for 1. Run it again rather than editing this file.
 // Each picture has three styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip. They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
-// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel. The 100 is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD. See KI#1082.3. (Claude code Opus 5.5) -->
+// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel. The frame's Indent is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD's value in GlobalDefines_advciv_sas.xml, as the theme is read once when Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
 
 with GFC_Control_Panel
 {
@@ -144,7 +144,7 @@ FRAME_LAYER = """				layer {
 					DestCombine		= 	GColorCombine(BlendSource,Disable);
 					Image			= 	GBitmap("../../../../Resource/Civ4/Custom/dip_Cpanel.tga", HVGrid, 1, 1, 0, 0);
 					Margin			= 	GRectMargin(64,17,64,164);
-					Indent			=	GRectMargin(100,0,100,0);
+					Indent			=	GRectMargin(%d,0,%d,0);
 					}
 """
 STYLE = """	style SF_CtrlTheme_Civ4_Control_Panel_%s_%s_Style
@@ -169,18 +169,30 @@ STYLE = """	style SF_CtrlTheme_Civ4_Control_Panel_%s_%s_Style
 """
 
 
+def frame_indent():
+	# <!-- custom: The portrait's frame art is indented by half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD on each side, as SelfMod.cpp widens the middle column by it; written as 100 here and in Civ4Theme_Custom.thm, it left a gap once the define was tuned (Codex's review, 2026-12-03).
+	# Read from the XML, as SelfMod.cpp rounds it: a live override still moves the portrait alone, as themes are read once. See KI#1082.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	defines = (ROOT / "Assets" / "XML" / "GlobalDefines_advciv_sas.xml").read_text(encoding="utf-8")
+	value = re.search(r"<DefineName>SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD</DefineName>\s*<iDefineIntVal>(-?\d+)<", defines)
+	if value is None:
+		raise RuntimeError("SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD is not in GlobalDefines_advciv_sas.xml")
+	return (max(0, int(value.group(1))) & ~1) // 2
+
+
 def theme_text():
+	indent = frame_indent()
+	frame_layer = FRAME_LAYER % (indent, indent)
 	text = THEME_HEADER
 	for (index, era) in enumerate(ERA_NAMES):
 		for (number, file) in pictures(era):
 			name = "%s%02d" % ("ABCDEFG"[index], number)
 			picture = FOLDER.name + "/" + folder(era).name + "/" + file.name
-			text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + FRAME_LAYER)
+			text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
 			text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 			text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 	for (number, file) in colors():
 		(name, picture) = ("P%02d" % number, COLORS.name + "/" + file.name)
-		text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + FRAME_LAYER)
+		text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
 		text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 		text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 	return (text + "}\n").replace("\n", "\r\n").encode("ascii")
