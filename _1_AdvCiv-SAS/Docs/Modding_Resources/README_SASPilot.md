@@ -13,7 +13,7 @@ Examples of its uses, as the user gave them on 2026-11-28:
 - UI tuning: testing the screens as a player clicks them, with [SASPilotUI](#screens-and-buttons-by-name-saspilotui).
 - Several LLMs in one game, against each other in a tournament or together in co-op.
 - Strategy comparisons between LLMs (the user's idea, later the same day): two agents, such as Claude Code and Codex, each play the same save on their own, then compare how their approaches differ and which did better, and review each other's strategy or a human's.
-  - The play role with fog keeps both to what a player sees, and the [command log](#saspilotconsole) keeps each order with its reason, so the two games can be compared order by order afterwards.
+  - The play role with fog keeps both to what a player sees, and the [command log](#saspilotconsole) keeps each action with its reason, so the two games can be compared action by action afterwards.
   - A review needs no orders: the read commands, such as `cities`, `city detail=conditions`, `finance detail=sources`, `timeline` or `battles`, and the advisors and city screens opened by name, show a finished game, the agent's own or a human's, as a player would look through it.
 
 The data commands, such as `info type=UNIT_WARRIOR`, read the game's API directly rather than through its screens, which only the UI commands open.
@@ -30,8 +30,9 @@ The video demos cover two stages of the playtest.
 &emsp;[Switching it on](#switching-it-on)\
 &emsp;[At the main menu](#at-the-main-menu)\
 &emsp;&emsp;[The screen shown](#the-screen-shown)\
+&emsp;&emsp;[What the menu covers](#what-the-menu-covers)\
 &emsp;&emsp;[A LAN game](#a-lan-game)\
-&emsp;&emsp;[Orders in a network game](#orders-in-a-network-game)\
+&emsp;&emsp;[Actions in a network game](#actions-in-a-network-game)\
 &emsp;[Changing commands while Civ4 runs](#changing-commands-while-civ4-runs)\
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
 &emsp;[Screens' own figures](#screens-own-figures)\
@@ -74,6 +75,7 @@ The video demos cover two stages of the playtest.
 &emsp;[Transitions, tested on a late game](#transitions-tested-on-a-late-game)\
 &emsp;[What stays the EXE's, and what covers it](#what-stays-the-exes-and-what-covers-it)\
 &emsp;[SASPilotUI limits](#saspilotui-limits)\
+&emsp;[Interacting with screens, audited on a late game](#interacting-with-screens-audited-on-a-late-game)\
 [Loading a save](#loading-a-save)\
 [What was measured](#what-was-measured)\
 [What did not work, and why](#what-did-not-work-and-why)\
@@ -148,7 +150,7 @@ python SASPilotClient.py start --save <save> --fog
 python SASPilotClient.py look follow=1
 ```
 
-- Give the reason for each order with `note="..."`, which the console shows as `why:`. For two clients, start them with `--watch-slots 2 --watch-slot 1` and `--watch-slot 2`; for a client already running, `SASPilotConsole.py --window --pid <pid>` does the same. `layout preset=gathered` or `preset=split` lays them out for watching (see [SASPilotConsole](#saspilotconsole)).
+- Give the reason for each action with `note="..."`, which the console shows as `why:`. For two clients, start them with `--watch-slots 2 --watch-slot 1` and `--watch-slot 2`; for a client already running, `SASPilotConsole.py --window --pid <pid>` does the same. `layout preset=gathered` or `preset=split` lays them out for watching (see [SASPilotConsole](#saspilotconsole)).
 - Close the console window when done; the log stays in `Logs/` for review.
 
 ## How it works
@@ -393,13 +395,13 @@ Since 2026-12-02 two clients on this computer can host and join a LAN game and s
 - Tested: the launched game had China for the host and Rome led by Guest Agent for the guest on both clients, at the same size and speed, and `endturn` on both reached turn 1 on both, as SASPilot's `endturn` sends the EXE's turn-complete message.
 - [`SASPilotLanGame.py`](/LLM_Helpers/README.md#saspilot) does all of the above in one command: two clients, the older one hosting, each slot set and Ready, Launch with the logging warning answered, then both process IDs and active players as JSON.
 
-#### Orders in a network game
+#### Actions in a network game
 
-SASPilot's orders call the game directly from Python, such as `group.pushMission` or `city.pushOrder`, which in a network game changes it on one client only, so the games desync. The window's own orders go as net messages instead (`CvMessageControl`), which every client applies.
+SASPilot's actions call the game directly from Python, such as `group.pushMission` or `city.pushOrder`, which in a network game changes it on one client only, so the games desync. The window's own orders go as net messages instead (`CvMessageControl`), which every client applies.
 
-Since 2026-12-02, in a network game an order is either sent that way, or changes only what this client shows, or is refused (Codex's design review).
+Since 2026-12-02, in a network game an action is either sent that way, or changes only what this client shows, or is refused (Codex's design review).
 
-- `network` lists which orders go which way, read from the tables the check uses (`_NETWORK_SENT_ORDERS` and `_NETWORK_LOCAL_ORDERS` in [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py)), and says whether this is a network game and which player this client may order; the commands below are examples.
+- `network` lists which actions go which way, read from the tables the check uses (`_NETWORK_SENT_ACTIONS` and `_NETWORK_LOCAL_ACTIONS` in [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py)), and says whether this is a network game and which player this client may order; the commands below are examples.
 - Sent as net messages: the unit, city, research and policy orders a player gives in the window, such as `mission`, `produce`, `research`, `sliders` and `endturn`.
   - Most reply `{"sent": {"message": ..., ...}}`, what was sent, not the result: the message is applied when it comes back, after the reply is written, so read again to see it. `settle`, `endturn`, `espionage` and `option` keep their own reply shapes.
   - Five senders the window had and Python lacked were bound in `CyMessageControl`: `sendPushMission`, `sendDoCommand`, `sendJoinGroup`, `sendPopOrder` and `sendPercentChange`.
@@ -407,10 +409,10 @@ Since 2026-12-02, in a network game an order is either sent that way, or changes
   - `produce` replaces the queue with two messages, `TASK_CLEAR_ORDERS` then a push; `research` needs one, as the receiver clears the queue itself for a tech already queued (Codex's review, after a first version that sent a clear as well).
   - `sliders` sends the change from the current value, as the window's +/- buttons do.
 - Local, changing what this client shows or keeps, such as `uiopen`, `fog`, `popups` and `save`, and `setup`, which has its own path in the Staging Room.
-- Refused: every other order, `py` included even under the all role, as any Python can change the game; also orders with no sender yet, such as `step`, `buildsteps`, popup answers and diplomacy.
+- Refused: every other action, `py` included even under the all role, as any Python can change the game; also actions with no sender yet, such as `step`, `buildsteps`, popup answers and diplomacy.
   - `screen` too, which calls any callable of `CvScreensInterface`: under the all role it reaches `WorldBuilderRevealAllCB`, which changes plot visibility on one client (Codex's review); `uiopen` opens screens instead.
-- Only this client's own player: a net message is sent for the active player, and the receivers look its unit or city ID up under that player, so an order for another player, a teammate included, is refused.
-- Inside `batch` and `profile` only local orders pass: two dependent orders in one request, such as two slider changes, would each be computed from the state before either was applied.
+- Only this client's own player: a net message is sent for the active player, and the receivers look its unit or city ID up under that player, so an action for another player, a teammate included, is refused.
+- Inside `batch` and `profile` only local actions pass: two dependent actions in one request, such as two slider changes, would each be computed from the state before either was applied.
 - Tested on 2026-12-02 in a China against Rome game started by `SASPilotLanGame.py`: founding, fortifying, research, production, sliders, emphasize, work, specialist, dequeue and a unit's deletion showed alike on both clients, and `compare_sasgamerecord_rng.py` found the RNG and core state identical at every checkpoint up to turn 2; an order from the guest for the host's Beijing was refused.
   - Queuing Bronze Working put Metal Casting first on both clients, which looked like a slip but is SAS's tech tree, where Metal Casting leads to Bronze Working.
 
@@ -522,7 +524,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | --- | --- |
 | `ping` | bridge revision, PID, whether a game runs, turn, year, active player, whether it is that player's turn, autoplay turns left, map, and the difficulty (`handicap`, `playerHandicap`), as the Victory screen shows it: the user asked whether SASPilot played Monarch or Noble (Noble, 2026-11-14) |
 | `todo` | what waits for orders: cities with an empty queue, missing research, units ready to move with no mission and not automated, and held popups that ask for a choice; also an open diplomacy screen, and a city screen left open over the map (`cityScreen`), as a spy's Investigate City leaves one, and any advisor or other screen left open (`openScreens`) |
-| `closescreens` | close the screens left open in the window, all or one `name=` as `todo`'s `openScreens` names it, as Esc or their Exit button does: SASPilot could open an advisor with `control` or `screen` but not close it, and the user saw a Foreign Advisor left open by a test (2026-11-14) |
+| `closescreens` | close the screens left open in the window, all or one `name=` as `todo`'s `openScreens` names it, as Esc or their Exit button does: SASPilot could open an advisor with `control` or `screen` but not close it, and the user saw a Foreign Advisor left open by a test (2026-11-14). A screen whose Python object has no `getScreen`, such as the Spaceship screen the Victory screen's View button opens, is found and closed by its ID under its `CvScreenEnums` name, `SPACE_SHIP_SCREEN`, since 2026-12-03, when it stayed up while `todo` and `closescreens` saw none. Closing a city screen that an advisor's city row opened brought that advisor back a moment later (the Domestic and World Advisors, 2026-12-03), so a second `closescreens` may still find it |
 | `turn` | what a person sees as a turn starts: turn, year, `todo` and the messages since the previous turn |
 | `player`, `players` | gold, rates, research, civics, religion, counts, wars; one player or all. Under fog, `players` gives other teams' players only once met, with their ID, name, civilization, team and whether alive, as the scoreboard does: it gave every civilization in full, unmet ones included (Codex's review, round 32). A living met rival also comes with its civics, as the Foreign Diplomacy Advisor's Details tab shows them (2026-11-22, [KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)'s tab audit) |
 | `units`, `unit` | a player's units briefly, each with its state (activity, automation, head mission and its target plot, fortify turns, promotion ready; ours only under fog), or every living player's with `player=all`; under fog, another team's units in sight only, by the owner the map shows (a Privateer as a Barbarian), without moves left, experience, level or group, which the play role allows since 2026-11-28; one unit in full, with the missions, builds, commands, promotions and upgrades it can take now, and an air unit's `airRange` |
@@ -619,7 +621,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `map` | a text map of the known world, one character per plot: `C` our city, `c` another's, `~` water, `^` peak, `h` hills, `f` forest or jungle, `x` another's land, `u` one of our units, space unknown; under fog, only revealed plots, with their last-seen owners. Made for an opening's scouting and city sites: at turn 25 of the turn-0 game only 150 of 3168 plots were known; `owners=1` draws each land plot as its owner's ID to read border shapes |
 | `resources` | every resource the team knows of, with its owner, improvement and each build that connects it, with the build's tech and whether we have it: at turn 37 of the turn-0 game it showed that SAS's Agriculture opens the Banana's Plantation and five more resources nearby, so Agriculture went ahead of Masonry (the user's advice: check resources first). `connected` on our own plots says whether the plot supplies its resource: at turn 90 the Banana, the Copper and two Pigs were improved but unconnected, with no road from their plots to a city, which the user saw before the agent did; each with its happiness and health and how many we already have available (`weHaveAvailable`), as a second source adds only its plot's yields |
 | `reminders` | what the game does not announce but a player would want pointed out, as small checks, each in [Reminders](#reminders); each turn's digest carries them, and `endturn --brief` prints them as `remind:` when they change. `mute=CHECK` or `mute=CHECK@x,y` silences a check or one entry for the session, `unmute=` lifts it (`all` for every one) |
-| `role` | the session's role, the user's idea (2026-11-14): `play` allows what a player sees and does, keeps fog on and refuses `py`, the WorldBuilder, `fog=0` and orders or reads with another team's `player=`, in `batch` and `profile` too; `assist` adds advice to `play`; `all`, the default, allows everything. `lock=1` holds the role until Civ4 closes, and `start --role` locks it. See [Roles](#roles) below |
+| `role` | the session's role, the user's idea (2026-11-14): `play` allows what a player sees and does, keeps fog on and refuses `py`, the WorldBuilder, `fog=0` and actions or reads with another team's `player=`, in `batch` and `profile` too; `assist` adds advice to `play`; `all`, the default, allows everything. `lock=1` holds the role until Civ4 closes, and `start --role` locks it. See [Roles](#roles) below |
 | `directions` | what is known in each of 8 compass sectors around a city: good and poor land, fresh water, resources, rival plots and the unknown edge, with a rough value, so scouting and new cities go where the land promises more. The user's idea after the Warrior walked into tundra the map already showed (validation run, 2026-11-19) |
 | `advise` | advice, a heuristic of ours that may be wrong, naming its rule in each reply: `about=scout` ranks `scout`'s steps; `about=threats` weighs each animal and barbarian within 4 plots of a unit and says which to `avoid`. See [Roles](#roles) below |
 | `heuristics` | every value SASPilot assumes rather than reads from the game, as [`SASPilotHeuristics.py`](/SASPilot/game/SASPilotHeuristics.py) holds them (judgment thresholds, ranges, reply caps, a timeout), and `loadError` when an edit of the file failed to load and the previous values stay (2026-11-29) |
@@ -632,12 +634,15 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
   - `scores` lists every player the tab lists, `met` false and no name for one not met, and its power ratio rounds as the tab's three decimals do.
   - Codex's review: under fog, Debug Mode no longer reveals through either; the Score tab no longer drops every rival while the HUD scoreboard is minimized, a scoreboard setting it had borrowed; and its cities seen are counted for the perspective's team.
 - Types are passed and returned as XML types (`UNIT_WARRIOR`, `TECH_MINING`), never as numbers or translated names.
-- Unit and city IDs are per player; `player=` selects another player than the active one, for reading and for orders alike.
+- Unit and city IDs are per player; `player=` selects another player than the active one, for reading and for actions alike.
 - A reply that names another player gives its ID with the leader's name and civilization XML type, such as `contact`'s `{"contacted": {"player": 2, "name": "Kublai Khan", "civ": "CIVILIZATION_MONGOL"}}`; only the ID is unique, as with duplicate leaders or civilizations allowed two players can share both (2026-11-14).
   - Unit and city rows keep a bare `owner` number, as naming it in every row would swell large replies; `players` maps the numbers.
-- An order's reply shows the state at the moment the order was given. A mission is carried out on the following game updates: right after `MISSION_FOUND` the reply still showed the Settler, and the city existed a moment later. Read again before relying on the result.
+- An action's reply shows the state at the moment the action was given. A mission is carried out on the following game updates: right after `MISSION_FOUND` the reply still showed the Settler, and the city existed a moment later. Read again before relying on the result.
 - A `MISSION_MOVE_TO` longer than the unit's moves continues when the turn ends, as it does for a human's unit.
 - `start`, `list`, `wait` and `close` are handled by `SASPilotClient.py` itself and are not in `help`.
+- A command's description in `help` is a list of parts, one sentence each, its arguments (`args: ...`) always last.
+  - On 2026-12-03 the user found `uipress`'s description, over 2,000 characters on one line, bulky to read. The 14 longest became lists first, and the user asked whether two forms would drift, so all 147 are now tuples in the source, one part per line.
+  - [`test_saspilot_help_format.py`](/.github/workflows/tests/source/test_saspilot_help_format.py) keeps that form, and [`split_saspilot_help.py`](/LLM_Helpers/README.md#split_saspilot_helppy) writes a new description given as one string in it.
 
 ### Trade fields
 
@@ -883,7 +888,7 @@ python SASPilotClient.py option name=profile:clockOn value=1 save=1
 
 ### SASPilotConsole
 
-SASPilotConsole shows the command log for a running Civ4 client. This full console capture from the England playthrough shows orders, results, numbered `why` notes, and a refused mission. It predates the SASPilotConsole title bar.
+SASPilotConsole shows the command log for a running Civ4 client. This full console capture from the England playthrough shows actions, results, numbered `why` notes, and a refused mission. It predates the SASPilotConsole title bar.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console.PNG" alt="llm_saspilot_console.PNG" width="750">
 
@@ -893,9 +898,10 @@ Every request `SASPilotClient.py` sends is appended to `Logs/SASPilot_<processSt
 python SASPilot/SASPilotConsole.py
 ```
 
-- `SASPilotConsole.py` follows the newest log, like `tail -f`, and prints each order with its turn and result; `--all` adds the reads, `--from-start` the earlier lines, `--pid` picks a client; results and arguments show whole, `--width 160` cuts them (the log keeps at most 1,500 characters of a result).
+- `SASPilotConsole.py` follows the newest log, like `tail -f`, and prints each action with its turn and result; `--all` adds the reads, `--from-start` the earlier lines, `--pid` picks a client; results and arguments show whole, `--width 160` cuts them (the log keeps at most 1,500 characters of a result).
 - The log is for agents first, one JSON object per line to grep or parse, so it stays compact; a result cut at 1,500 characters keeps its size, and the same command gives it again. The console is the human view: one line per command, or `--pretty` for indented results cut at `--max-lines` (default 40), as a nested reply such as `workers city=Hippo` was hard to read on one line (2026-11-14).
 - A `=== <date> (UTC) ===` line marks each new day. Each line starts with the UTC time to the millisecond and `T<turn>-<n>`, the request's number within that turn (`T285-00012`, five digits so a long turn cannot outgrow it; `seq` in the log counts across turns): several commands often land in one second, and the user wanted lines that can be cited exactly (2026-11-14).
+  - The operator, the kind and the command follow with one space each, `op1 read halloffame`.
 - `SASPilotConsole.py --window --pid <civ4 pid>` opens SASPilotConsole in its own window and lays the desktop out: Civ4 at its own size in the top-left corner, the console filling the rest of the screen to its right. `--slots 2 --slot 1` and `--slot 2` split the monitor into one band per client for two clients run with `multiple`.
   - Set up at the user's 3840x2160 monitor with a 1920x1110 Civ4 window; halving the screen with `desktop_windows.py move` had stretched Civ4 to 1920x2100 instead. Other resolutions were not tried. `desktop_windows.py move topleft` and `move beside --beside <pid>` do the same by hand.
   - Since 2026-12-02 a band shorter than the game no longer shrinks its height: the game keeps it and overlaps the band above, moved up just enough to end at the monitor's work area.
@@ -924,12 +930,12 @@ python SASPilot/SASPilotConsole.py
 - Long lines wrap at a space, else after a comma or closing bracket, with each further line indented under the first and its colour kept; the text log keeps them whole.
   - Before, the window cut them at its edge by character, so `--role` read `-` and `-role` on two lines, `weHaveTheyLack` was split after its T, and each piece restarted at column 0 (the user's screenshot, 2026-11-28).
   - Codex's review found two edge cases, an empty first line and a last line of indent alone, both fixed; 20,000 random long lines then gave no empty line, none past the width and no text lost.
-- Each row's kind, `read` or `order`, comes from the client's `READ_COMMANDS` and `ORDER_COMMANDS`, with `ORDER_ARGS` turning a read into an order, such as `research tech=`.
-  - `READ_COMMANDS` was kept by hand, and 26 commands added since, such as `rivaltechs`, `victory` and `buildable`, were missing from it, so they showed as orders (the user's screenshot, 2026-11-28).
+- Each row's kind, `read` or `action`, comes from the client's `READ_COMMANDS` and `ACTION_COMMANDS`, with `ACTION_ARGS` turning a read into an action, such as `research tech=`.
+  - `READ_COMMANDS` was kept by hand, and 26 commands added since, such as `rivaltechs`, `victory` and `buildable`, were missing from it, so they showed as actions (the user's screenshot, 2026-11-28).
   - [`test_saspilot_command_kinds.py`](/.github/workflows/tests/source/test_saspilot_command_kinds.py) now fails when a command in `SASPilot/game` is in neither set, or in both.
-  - Since 2026-12-02 the three tables live in `SASPilot/game/SASPilotCore.py`, as the game side needs them to refuse orders a network game cannot carry ([Orders in a network game](#orders-in-a-network-game)); the client parses only those lines, as parsing the whole file cost 11 ms a command. Moving them found `buildsteps`, which queues missions, listed as a read (Codex's review).
+  - Since 2026-12-02 the three tables live in `SASPilot/game/SASPilotCore.py`, as the game side needs them to refuse actions a network game cannot carry ([Actions in a network game](#actions-in-a-network-game)); the client parses only those lines, as parsing the whole file cost 11 ms a command. Moving them found `buildsteps`, which queues missions, listed as a read (Codex's review).
 - `note=<why>` on any command, or `--note`, writes the agent's reason beside it, shown as `why:`; it is taken out before the request, so the game never sees it.
-- Why: the user had nothing to watch while an agent played, as replies are deleted once read, and a game reviewed later lacked the orders and their reasons to set beside SASGameRecord (2026-11-14).
+- Why: the user had nothing to watch while an agent played, as replies are deleted once read, and a game reviewed later lacked the actions and their reasons to set beside SASGameRecord (2026-11-14).
 - The log costs the game nothing, as the client writes it, and the client about 0.2 ms a command, against about 7 ms for the request itself (measured 2026-11-14); `SAS_PILOT_LOG=0` in the environment switches it off.
 - Pings `wait_for_turn` sends while a turn passes are not logged, or `endturn` would fill the log with them.
 - One client often plays many games in a session (each replay and each `menu path=` loads one), so `start` and every load write a row of kind `game` with the save, map and turn; `grep '"kind": "game"'` splits the log by game, and the watcher prints it as a banner.
@@ -960,7 +966,7 @@ python SASPilot/SASPilotConsole.py
   - The console writes its PID, start time and band to `<log>.watch`; `SASPilotClient.py` checks it before each command, one file read and one process check, and opens a new console in the same band if that process is gone, unless `SAS_PILOT_CONSOLE_ON` is 0 (see [Quick start](#quick-start)).
   - `start --no-watch` was removed the same day: Codex started a scouting trial with it, and the user, watching, saw one console for two running clients and could not follow the trial. Every client now has its console, as the user asked; a `.watch` file still saying `declined` opens one on the next command.
   - The check and the launch run under a lock on `<log>.watchlock`, one caller at a time: Codex reproduced two simultaneous commands that both found no console and both opened one (round 33), then, with an exclusive claim file instead, two that both took over a stale claim (round 34). With the lock, four commands sent at once opened one console.
-- `SASPilotClient.py review` lists, for the operator's session, its errors and its `py` snippets grouped by code, most repeated first; after every `py` order and every error, `SASPilotClient.py` prints a one-line reminder on stderr, so the agent sees it with the reply without the user pointing it out (the user's idea, 2026-11-14).
+- `SASPilotClient.py review` lists, for the operator's session, its errors and its `py` snippets grouped by code, most repeated first; after every `py` action and every error, `SASPilotClient.py` prints a one-line reminder on stderr, so the agent sees it with the reply without the user pointing it out (the user's idea, 2026-11-14).
   - Operator rows and banners also carry how many operators the log has had. The first review of the turn-0 game showed 10 snippets, 9 distinct: the most repeated was the resource list, by then the `resources` command, and three were Pasture checks that `builds refused=1` now answers.
   - The reminder is a prompt to think, not a rule to obey: a snippet that answers a question a later game will ask again becomes a command, while debugging that serves one investigation stays plain `py`, kept in the log as a trace.
     - Example (2026-11-15): reading the replay messages for Great General deaths, `CyReplayInfo().createInfo(-1)` then `getReplayMessageText` over all of them, found the turn-197 death in a Huge Pangaea save in one call, then the Info screen's own `buildTimelineCache` confirmed the Timeline listed it.
@@ -973,7 +979,7 @@ python SASPilot/SASPilotConsole.py
 - Run it under a streaming tool, such as Claude Code's Monitor, so each line reaches the agent as it happens: `python -u LLM_Helpers/saspilot/SASPilotWatch.py --interval 2 --saves sas_pilot_<game>`.
 - It also prints the game's messages (hut results, combat, techs), foreign units and rival cities that come into sight within 3 plots of ours, with a rival Settler flagged as `RIVAL SETTLER`, and `research queue empty` when a turn would pass without research.
 - `--saves PREFIX` takes a named save at key moments, at most one a turn, and prints its name: a new Settler, Worker or Scout, a city founded or growing while at most size 3, a contact or war message, and a new research goal (a tech landing toward the same goal does not count). Autosaves are named by game year, so a replay reaching the same year overwrites them.
-- It only reads, and reads never move the camera: the first watch, on 2026-11-19, read each city's `citizens`, which then followed the camera like an order, and pulled the user's view back to Dublin every few seconds. Following is now for orders only, as [`look`](#commands) describes.
+- It only reads, and reads never move the camera: the first watch, on 2026-11-19, read each city's `citizens`, which then followed the camera like an action, and pulled the user's view back to Dublin every few seconds. Following is now for orders only, as [`look`](#commands) describes.
 - It sees results, not clicks: a unit moved and back within one poll goes unseen, and a reload shows as one jump of many changes.
 - Written on 2026-11-19, when the user took the controls of the Ireland replay and asked the agent to follow each move; see [the replays](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md#ireland-continents-replays-2026-11-19).
 
@@ -1013,7 +1019,7 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 - The console showed the call as SASPilotConsole prints it (verbatim, before the fix):
 
 ```text
-13:52:03.381 T0309-00007 op1  order py code=(9 lines below)
+13:52:03.381 T0309-00007 op1 action py code=(9 lines below)
       | city = gc.getActivePlayer().getCapitalCity()
       | C = CommerceTypes.COMMERCE_RESEARCH
       | a = (city.getCommerceRate(C), city.getTotalCommerceRateModifier(C))
@@ -1045,7 +1051,7 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 - The console showed the call as SASPilotConsole prints it (verbatim, from `SASPilotConsole_20261201T104628_14104.log`):
 
 ```text
-10:46:41.271 T0377-00007 op1  order py code=(14 lines below)
+10:46:41.271 T0377-00007 op1 action py code=(14 lines below)
       | import CvScreensInterface as c
       | from CvPythonExtensions import *
       | import SASTextScale
@@ -1346,6 +1352,8 @@ SASPilotClient.py uiitems widget=BottomButtonList screen=MAIN_INTERFACE
 - A main interface record belongs to the selection it was made for: `uipress` refuses it once the selection or city screen changed, as a Worker's recorded action could otherwise act on a unit selected later (Codex's review). Two `uimain` calls in a row on the same Worker gave the same 12 actions.
 - Builds the city cannot start yet are greyed out with `disableMultiListButton(list, row, position, texture)`; the recorder marks them, `uiitems` shows `disabled`, and `uipress` refuses them (Codex's review). Babylon had 19 such builds of 57.
 - When a parent widget is recreated or deleted, its old children are dropped with it, so an unnamed child's stand-in name cannot outlive its parent's redraw (Codex's review).
+- `attachControlToTableCell(control, table, row, column)` puts a widget into a table's cell, as the Victory screen's spaceship View button, BUG's customizable Domestic Advisor and the Hall of Fame do; since 2026-12-03 the recorder makes the control the table's child, so it goes when the table does.
+  - Taken as a creator before, its `attach` prefix made the table the new widget's name, so the table's own record was replaced by one attached to the button: `SASPilotTabAudit.py --controls` saw no table on the Victories tab, and after a switch to the Settings tab, which deletes the table, the button stayed listed and `uipress` could not find it.
 - `uiselect` makes the selection a map click makes, as the main interface shows actions and builds only for the selection; it takes our own units and cities only (not a teammate's) outside the all role, and `uistate` names another player's selected unit without its group there (Codex's review).
 - The advisor buttons are created once when the game starts and are not recorded; `uiopen` does what they do.
 - Scoreboard over the city screen: the first `uimain` set every dirty bit itself, and on Babylon's city screen the scoreboard was then drawn over the right panel, which the user recognized from an old SAS issue.
@@ -1568,6 +1576,7 @@ On 2026-12-03 the user asked whether SASPilot could do on screens what a player 
 | Sorting a table by its heading | none | the EXE's; see the limits above |
 
 - To list every advisor tab's controls rather than spot-check them, `SASPilotTabAudit.py --controls` gives each tab's dropdowns, checkboxes, tables and their typed cells, list boxes, buttons, typed widgets, text boxes and sliders, each with the SASPilot way to act on it, and fails on a kind with none; its first run, the same day on the same game, found none on any shown tab. It walks the tabs `CvScreenEnums.ADVISOR_TABS` registers, so a tab added there is audited too. See [`SASPilotTabAudit.py`](/LLM_Helpers/README.md#saspilot).
+  - `--press` then presses the first enabled control of each kind on each tab that way, and reports whether each press changed the screen, was only dispatched or had no visible effect; on 2026-12-03 its 137 presses found the three gaps fixed in [The widget recorder](#the-widget-recorder) and `closescreens`: a table's record lost to `attachControlToTableCell`, the Spaceship screen unseen by `todo` and `closescreens`, and an advisor returning after its city screen closed.
 - A real click on a table row first selects the row, then sends `NOTIFY_LISTBOX_ITEM_SELECTED`, and some handlers read the selection rather than the event: the Domestic Advisor's Overview 1 takes the cities its specialist controls act on from `isRowSelected`, and BUG's customizable one centres the camera on the selected row's city.
   - `uipress row=` sent the event without the selection, so the press changed nothing; it now selects the row first with `selectRow`, and the advisor's `listSelectedCities` followed.
   - `selectRow(table, row, False)` left a selected row selected and an unselected one unselected, and `clearSelectedCities` with `updateAppropriateCitySelection` kept the rows too, so a press only adds its row.
@@ -1626,7 +1635,7 @@ Speed, the C++ versus Python question and the client's own cost are in [SASPilot
 ## Limits
 
 - Popups are held rather than shown (see [Popups](#popups)); `answer` was tried on the production, civics and raze popups, not on war declarations, random events or other Python popups.
-- Diplomacy goes through the screen (`contact`, `diplo`, `reply`) and `propose`; the trade table behind "Care to negotiate?" cannot be filled by SASPilot.
+- Diplomacy goes through the screen (`contact`, `diplo`, `reply`) and `propose`. `contact give= take=` opens the trade table with a deal on it, and `price` asks an AI what it wants for one; adding or removing one item on a table already open has no command.
 - `messages` holds only what the game still lists; the full history of the other players' turns is in SASGameRecord (see the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md)).
 - Fog covers the map reads only; see [Playing as a person would](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md#playing-as-a-person-would).
 - A save made while popups were held writes them into the player's popup queue. Loading it with SASPilot on held them again; loading it with SASPilot off, where they should show in the window, was not tried.

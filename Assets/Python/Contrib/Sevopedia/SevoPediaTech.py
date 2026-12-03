@@ -765,8 +765,8 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 				bButtonFound = True
 
 		# Route movement change (faster roads)
-		# <!-- custom: use BUTTON_SIZE_46 for interface art buttons - this is the largest size the engine supports for attachImageButton;
-		# unintended but beneficial side effect: the smaller size helps visually distinguish these "ability" icons from the 64px game object buttons above (Claude code Opus 4.5) -->
+		# <!-- custom: use BUTTON_SIZE_46 for interface art buttons - this is the largest size the engine supports for attachImageButton.
+		# Unintended but beneficial side effect: the smaller size helps visually distinguish these "ability" icons from the 64px game object buttons above (Claude code Opus 4.5) -->
 		for iRoute in range(gc.getNumRouteInfos()):
 			if gc.getRouteInfo(iRoute).getTechMovementChange(self.iTech) != 0:
 				screen.attachImageButton(panelName, "", SASVisuals.InterfaceArt.INTERFACE_TECH_MOVE_BONUS, GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_HELP_MOVE_BONUS, self.iTech, -1, False)

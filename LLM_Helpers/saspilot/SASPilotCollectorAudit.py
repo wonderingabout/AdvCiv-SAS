@@ -14,9 +14,9 @@ from pathlib import Path
 import re
 import sys
 
-# <!-- custom: _saspilot_path puts SASPilot/ on the import path, for SASPilotClient's ORDER_COMMANDS: an order acts as a screen's button does, which is no figure to copy. (Claude code Opus 5.5) -->
+# <!-- custom: _saspilot_path puts SASPilot/ on the import path, for SASPilotClient's ACTION_COMMANDS: an action acts as a screen's button does, which is no figure to copy. (Claude code Opus 5.5) -->
 import _saspilot_path
-from SASPilotClient import ORDER_COMMANDS
+from SASPilotClient import ACTION_COMMANDS
 
 GAME = Path(__file__).resolve().parents[2] / "SASPilot" / "game"
 # <!-- custom: What a help text says when the command gives what the window shows. (Claude code Opus 5.5) -->
@@ -39,10 +39,22 @@ REVIEWED = {
 	"wartargets": "'relations' and 'borders' figures, with its alsoAtWarWith described as known direct ties (2026-11-29)",
 	"rivaltechs": "the Techs tab's canSeeTech gate on the DLL's tech getters (2026-11-29)",
 	"espionage": "the tab's points and weight getters, its counterespionage marker as a boolean under fog, and writes through sendEspionageSpendingWeightChange as the tab's buttons (2026-11-29)",
-	"rivalcities": "its own estimate from what the team has seen; live population, capital and defense only in current sight (2026-11-29)",
+	"network": "SASPilot's own tables of which actions a network game takes; its help's 'as the window's net messages' names how they are sent, no screen (2026-12-03)",
+	"rivalcities":"its own estimate from what the team has seen; live population, capital and defense only in current sight (2026-11-29)",
 }
 DEF = re.compile(r"^def (\w+)\(", re.M)
-HELP = re.compile(r"^_HELP\[\"(\w+)\"\] ?= ?\"((?:[^\"\\]|\\.)*)\"", re.M)
+# <!-- custom: Every help is a tuple, one part per line, since 2026-12-03, as test_saspilot_help_format.py checks; a help in another form is refused rather than missed without a word. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+HELP = re.compile(r"^_HELP\[\"(\w+)\"\] = \(\n((?:\t\".*\",\n)+)\)\n", re.M)
+
+
+def helps_of(text):
+	helps = dict((name, " ".join(line[2:-2] for line in parts.splitlines())) for (name, parts) in HELP.findall(text))
+	missed = set(re.findall(r"^_HELP\[\"(\w+)\"\]", text, re.M)) - set(helps)
+	if missed:
+		raise SystemExit("helps not written as a tuple of parts: %s" % ", ".join(sorted(missed)))
+	return helps
+
+
 # <!-- custom: Any call by name, as a helper need not start with an underscore; only names defined in the same module are followed (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 CALL = re.compile(r"(?<![\w.])(\w+)\(")
 # <!-- custom: saspilot.X( names a helper in SASPilotCore, which the topic modules import as saspilot; a bare X( one in the same module.
@@ -94,13 +106,13 @@ def audit():
 	for path in paths:
 		text = path.read_text(encoding="utf-8", errors="replace")
 		bodies = functions(text)
-		helps = dict(HELP.findall(text))
+		helps = helps_of(text)
 		for (name, (line, body)) in sorted(bodies.items()):
 			if not name.startswith("cmd_"):
 				continue
 			command = name[4:]
-			# <!-- custom: Orders act as a button does, and the ui* commands read the widgets themselves, so neither copies a screen's figures; the first run listed them among 28 leads, as their help names the screen they act on. (Claude code Opus 5.5) -->
-			if command in ORDER_COMMANDS or command.startswith("ui"):
+			# <!-- custom: Actions act as a button does, and the ui* commands read the widgets themselves, so neither copies a screen's figures; the first run listed them among 28 leads, as their help names the screen they act on. (Claude code Opus 5.5) -->
+			if command in ACTION_COMMANDS or command.startswith("ui"):
 				continue
 			claim = CLAIM.findall(helps.get(command, ""))
 			reads = reached(body, bodies, core)

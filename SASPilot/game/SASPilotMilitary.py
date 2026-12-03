@@ -23,7 +23,14 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["wartargets"] = "War targets and threats side by side, facts rather than one score. Per player met: power against ours (per mille, where the scoreboard shows it), our frontier and the distance from their nearest seen city to ours (from 'borders'), cities seen, war, their attitude toward us and whether we are their worst enemy; then the diplomatic cost of a war on them: who is Pleased or Friendly with them (angered), who has them as worst enemy or fights them (pleased), who would join a war on them if asked, and their known direct ties that may bring others into a war on them, their defensive pacts, masters and vassals (alsoAtWarWith: the game's own declaration adds further gates and chains, so this is not the full list). 'threat' flags a rival at least as strong as us that is Annoyed or Furious with us, has us as worst enemy or fights us, however far away: an attack from far is rarer but happens. Sorted by frontier. args: player."
+_HELP["wartargets"] = (
+	"War targets and threats side by side, facts rather than one score.",
+	"Per player met: power against ours (per mille, where the scoreboard shows it), our frontier and the distance from their nearest seen city to ours (from 'borders'), cities seen, war, their attitude toward us and whether we are their worst enemy.",
+	"Then the diplomatic cost of a war on them: who is Pleased or Friendly with them (angered), who has them as worst enemy or fights them (pleased), who would join a war on them if asked, and their known direct ties that may bring others into a war on them, their defensive pacts, masters and vassals (alsoAtWarWith: the game's own declaration adds further gates and chains, so this is not the full list).",
+	"'threat' flags a rival at least as strong as us that is Annoyed or Furious with us, has us as worst enemy or fights us, however far away: an attack from far is rarer but happens.",
+	"Sorted by frontier.",
+	"args: player.",
+)
 
 
 def cmd_wartargets(args):
@@ -73,7 +80,12 @@ def cmd_wartargets(args):
 	return {"players": rows}
 
 
-_HELP["rivalcities"] = "Rival cities near ours, as a player can judge them: per seen city within 'range' plots of our nearest city (default 12; player=<id> of the owner to keep one rival), its owner, coast, the bonuses in its radius we do not have, and while we see the city now (always with fog off) its population, capital, the defense bonus its city bar shows, the defenders on it, and an estimate of its food surplus and production from the tiles we have seen, assuming it works its best tiles for its population (under fog the improvements count their XML yield only, and tiles out of sight are counted in tilesOutOfSight but left out); out of sight these are null and tilesSeen counts the land seen. Beside them our cities' population (average and largest) and the game's progress. args: range, owner, player."
+_HELP["rivalcities"] = (
+	"Rival cities near ours, as a player can judge them: per seen city within 'range' plots of our nearest city (default 12, with owner= keeping one rival), its owner, coast, the bonuses in its radius we do not have, and while we see the city now (always with fog off) its population, capital, the defense bonus its city bar shows, the defenders on it, and an estimate of its food surplus and production from the tiles we have seen, assuming it works its best tiles for its population (under fog the improvements count their XML yield only, and tiles out of sight are counted in tilesOutOfSight but left out).",
+	"Out of sight these are null and tilesSeen counts the land seen.",
+	"Beside them our cities' population (average and largest) and the game's progress.",
+	"args: range, owner, player.",
+)
 
 
 def cmd_rivalcities(args):
@@ -229,7 +241,11 @@ def _battleRow(entry, iPlayer, battle):
 	return row
 
 
-_HELP["battles"] = "The Military Advisor's Battles tab: our battles as the save records them, newest first, each with its turn, our side's outcome (won, lost, retreated, or theirRetreat), the winner and loser (attacker and defender for a retreat) with their unit types, the plot with its terrain, feature, hill or peak and whether it was a city defended or captured, the attacker's and defender's strength at the start, their maximum and their strength at the end, times 100 (strengthX100), a unit captured after it, and each side's experience and whether it had a Great General. since= a turn, limit= rows (default 50). args: player, since, limit."
+_HELP["battles"] = (
+	"The Military Advisor's Battles tab: our battles as the save records them, newest first, each with its turn, our side's outcome (won, lost, retreated, or theirRetreat), the winner and loser (attacker and defender for a retreat) with their unit types, the plot with its terrain, feature, hill or peak and whether it was a city defended or captured, the attacker's and defender's strength at the start, their maximum and their strength at the end, times 100 (strengthX100), a unit captured after it, and each side's experience and whether it had a Great General.",
+	"since= a turn, limit= rows (default 50).",
+	"args: player, since, limit.",
+)
 
 
 def cmd_battles(args):
@@ -257,7 +273,17 @@ def cmd_battles(args):
 	return {"player": iPlayer, "total": len(entries), "battles": rows}
 
 
-_HELP["military"] = "The Military Advisor's Summary, read through the tab's own collector: units in all, military and civilian; military units by domain; where all units stand as the tab splits it (ownCity, ownLand, allied, neutral, enemyLand, wild, atSea); the wounded military units by ID; every unit whose type can upgrade, as the tab counts them, with its targets, cheapest cost and canUpgradeNow (affordable and allowed where it stands this turn), and the tab's total; Great General progress and generals created; cities with walls and castles. args: player."
+_HELP["military"] = (
+	"The Military Advisor's Summary, read through the tab's own collector:",
+	"Units in all, military and civilian.",
+	"Military units by domain.",
+	"Where all units stand as the tab splits it (ownCity, ownLand, allied, neutral, enemyLand, wild, atSea).",
+	"The wounded military units by ID.",
+	"Every unit whose type can upgrade, as the tab counts them, with its targets, cheapest cost and canUpgradeNow (affordable and allowed where it stands this turn), and the tab's total.",
+	"Great General progress and generals created.",
+	"Cities with walls and castles.",
+	"args: player.",
+)
 
 
 def cmd_military(args):
@@ -285,7 +311,11 @@ def cmd_military(args):
 	return {"units": data["total"], "military": data["military"], "civilian": data["civilian"], "byDomain": {"DOMAIN_LAND": data["land"], "DOMAIN_SEA": data["sea"], "DOMAIN_AIR": data["air"]}, "where": {"ownCity": data["in_cities"], "ownLand": data["in_own_territory"], "allied": data["in_allied"], "neutral": data["in_neutral"], "enemyLand": data["in_enemy"], "wild": data["in_wild"], "atSea": data["at_sea"]}, "wounded": data["wounded_rows"], "upgradeable": data["upgrade_rows"], "upgradeTotalCost": data["upgrade_total"], "greatGeneralProgress": player.getCombatExperience(), "greatGeneralThreshold": player.greatPeopleThreshold(True), "greatGeneralsCreated": player.getGreatGeneralsCreated(), "cities": player.getNumCities(), "citiesWith": defenses}
 
 
-_HELP["espionage"] ="The espionage screen: per team met, the points gathered against it, the spending weight given to it and whether its counterespionage against us is active (theirCounterespionageActive, the + the screen marks; with fog off also theirCounterespionageTurns). With team and weight (0 to 99), set that weight as the active player, through the message the screen's +/- buttons send, which lands on a later update: the reply names it as pending. args: team, weight, player."
+_HELP["espionage"] = (
+	"The espionage screen: per team met, the points gathered against it, the spending weight given to it and whether its counterespionage against us is active (theirCounterespionageActive, the + the screen marks, and with fog off also theirCounterespionageTurns).",
+	"With team and weight (0 to 99), set that weight as the active player, through the message the screen's +/- buttons send, which lands on a later update: the reply names it as pending.",
+	"args: team, weight, player.",
+)
 
 
 def cmd_espionage(args):
@@ -325,7 +355,11 @@ def cmd_espionage(args):
 	return reply
 
 
-_HELP["spy"] = "What a spy could do where it stands, as the window's espionage popups offer it: the plot's owner (target), our espionage points against that team, and missions: each mission with its cost, and for a mission with a target (a building, unit, project, tech, civic or religion), each target with its cost. Run one with 'mission' as the window's click does: mission=MISSION_ESPIONAGE data1=<mission> data2=<data>. args: unit, player."
+_HELP["spy"] = (
+	"What a spy could do where it stands, as the window's espionage popups offer it: the plot's owner (target), our espionage points against that team, and missions: each mission with its cost, and for a mission with a target (a building, unit, project, tech, civic or religion), each target with its cost.",
+	"Run one with 'mission' as the window's click does: mission=MISSION_ESPIONAGE data1=<mission> data2=<data>.",
+	"args: unit, player.",
+)
 
 
 def cmd_spy(args):
@@ -355,7 +389,10 @@ def cmd_spy(args):
 	return reply
 
 
-_HELP["composition"] = "The Military Advisor's Composition tab: the player's units that can fight, counted by unit type, by combat type and by promotion held, most first, as the tab's three tables. args: player."
+_HELP["composition"] = (
+	"The Military Advisor's Composition tab: the player's units that can fight, counted by unit type, by combat type and by promotion held, most first, as the tab's three tables.",
+	"args: player.",
+)
 
 
 def _sortedCounts(counts, getInfo):

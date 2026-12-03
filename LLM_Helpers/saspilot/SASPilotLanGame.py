@@ -3,7 +3,7 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: Starts a LAN game between two Civ4 clients on this computer through SASPilot, with no click by hand: starts two clients at the main menu (laid out gathered), walks the older one to the Staging Room as host and the other through the LAN lobby as guest, writes each client's own slot with Ready, launches, and prints both process IDs as JSON.
-# Why: the same twenty commands were typed by hand three times on 2026-12-02, for the slot sync, the autosave clash (KI#996.2) and the network orders; the steps and their pitfalls are in the SASPilot Guide's "A LAN game".
+# Why: the same twenty commands were typed by hand three times on 2026-12-02, for the slot sync, the autosave clash (KI#996.2) and the network actions; the steps and their pitfalls are in the SASPilot Guide's "A LAN game".
 # Each step runs SASPilotClient.py's command line, as an agent would, so the script tests the same path; a step that fails stops the script with its output. (Claude code Opus 5.5) -->
 
 # <!-- custom: argparse for the options, json for the replies and the result, os for the operator's environment, subprocess to run SASPilotClient.py, sys for the interpreter, time for the lobby's pauses. (Claude code Opus 5.5) -->

@@ -18,7 +18,10 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["info"] = "An XML info by type, e.g. UNIT_WARRIOR: every zero-argument get/is getter of its info object. args: type."
+_HELP["info"] = (
+	"An XML info by type, e.g. UNIT_WARRIOR: every zero-argument get/is getter of its info object.",
+	"args: type.",
+)
 
 
 def cmd_info(args):
@@ -151,7 +154,11 @@ def _pediaKind(szType):
 	raise ValueError("%s is not a %s type" % (szType, kinds[0][0]))
 
 
-_HELP["types"] = "The XML types of one kind, to browse as the Sevopedia's lists: kind is a prefix such as UNIT_, BUILDING_, TECH_, CIVIC_, BONUS_, PROMOTION_; without it, the kinds. args: kind."
+_HELP["types"] = (
+	"The XML types of one kind, to browse as the Sevopedia's lists: kind is a prefix such as UNIT_, BUILDING_, TECH_, CIVIC_, BONUS_, PROMOTION_.",
+	"Without kind, lists the kinds.",
+	"args: kind.",
+)
 
 
 def cmd_types(args):
@@ -164,7 +171,11 @@ def cmd_types(args):
 	return types
 
 
-_HELP["pedia"] = "A type's Sevopedia entry as text: its name, the effects text the Sevopedia shows beside it, and its help and strategy texts, with markup removed. 'info' gives the same type's raw getters. args: type (e.g. UNIT_WARRIOR), long (1 to include the Civilopedia text, default 0)."
+_HELP["pedia"] = (
+	"A type's Sevopedia entry as text: its name, the effects text the Sevopedia shows beside it, and its help and strategy texts, with markup removed.",
+	"'info' gives the same type's raw getters.",
+	"args: type (e.g. UNIT_WARRIOR), long (1 to include the Civilopedia text, default 0).",
+)
 
 
 def cmd_pedia(args):

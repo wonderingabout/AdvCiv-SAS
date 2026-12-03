@@ -31,12 +31,12 @@ saspilot = None
 # <!-- custom: Recorder (Claude code Opus 5.5) -->
 
 # <!-- custom: Methods that only add items to an existing widget, or lines to a drawing, so the first argument is not a new widget. (Claude code Opus 5.5) -->
-_NOT_CREATORS = ("addItemToTableGFC", "addTableHeaderGFC", "addLineGFC", "addPullDownString", "addListBoxString", "addDropDownBoxString")
+_NOT_CREATORS = ("addItemToTableGFC", "addTableHeaderGFC", "addLineGFC", "addPullDownString", "addListBoxString", "addDropDownBoxString", "attachControlToTableCell")
 _SET_CREATORS = ("setText", "setLabel", "setTextAt", "setLabelAt", "setButtonGFC", "setImageButton", "setImageButtonAt")
 
 
 # <!-- custom: Methods that change a recorded widget's state rather than create one. (Claude code Opus 5.5) -->
-_STATE_METHODS = ("deleteWidget", "hideScreen", "hide", "show", "enable", "appendMultiListButton", "clearMultiList", "disableMultiListButton", "addPullDownString", "clearListBoxGFC", "appendListBoxString", "appendListBoxStringNoUpdate")
+_STATE_METHODS = ("attachControlToTableCell", "deleteWidget", "hideScreen", "hide", "show", "enable", "setState", "appendMultiListButton", "clearMultiList", "disableMultiListButton", "addPullDownString", "clearListBoxGFC", "appendListBoxString", "appendListBoxStringNoUpdate")
 
 
 # <!-- custom: The drop-down creators, whose arguments are kept so a choice can rebuild the box with that entry selected (see _chooseOption). (Claude code Opus 5.5) -->
@@ -142,6 +142,14 @@ def _note(screen, szMethod, args):
 		return
 	_beginPressScreenRecord(iScreen)
 	widgets = _registry().setdefault(iScreen, {})
+	# <!-- custom: attachControlToTableCell(control, table, row, column) puts a created widget into a table's cell, as the Victory screen's spaceship View button, BUG's customizable Domestic Advisor and the Hall of Fame do.
+	# Taken as a creator, its 'attach' prefix made the second argument, the table, the name: the table's record was replaced by one attached to the button, so the tab audit saw no table on the Victories tab, and deleting the table on a switch to Settings left the button listed, which 'uipress' then could not find (the --press run, 2026-12-03).
+	# Now the control becomes the table's child in that cell, so it goes when the table does. (Claude code Opus 5.5) -->
+	if szMethod == "attachControlToTableCell":
+		if len(args) > 3 and widgets.has_key(args[0]) and widgets.has_key(args[1]):
+			widgets[args[0]]["attachTo"] = args[1]
+			widgets[args[0]]["cell"] = [args[2], args[3]]
+		return
 	if szMethod == "deleteWidget":
 		if args and widgets.has_key(args[0]):
 			_dropChildren(widgets, args[0])
@@ -163,6 +171,12 @@ def _note(screen, szMethod, args):
 	if szMethod == "enable":
 		if len(args) > 1 and widgets.has_key(args[0]):
 			widgets[args[0]]["disabled"] = not args[1]
+		return
+	# <!-- custom: A ticked checkbox, such as the Military Advisor's chosen leaders, as a player sees it; unrecorded until 2026-12-03, when Codex's review saw that the --press audit could not tell whether a pressed box was still ticked. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: sas-ci-string-compare-exemption: The recorder receives engine widget method names. (GPT-6.2-Sol) -->
+	if szMethod == "setState":
+		if len(args) > 1 and widgets.has_key(args[0]):
+			widgets[args[0]]["checked"] = bool(args[1])
 		return
 	# <!-- custom: The main interface's unit actions and city builds are items of a multi-list (BottomButtonList), appended with their own widget: WIDGET_ACTION with the action, WIDGET_TRAIN with the unit and so on. Kept per list, in order, as 'uipress item=' numbers them. (Claude code Opus 5.5) -->
 	if szMethod == "clearMultiList":
@@ -374,7 +388,10 @@ def _screenId(szScreen):
 
 _HELP = {}
 
-_HELP["uiscreens"] = "The screens SASPilotUI knows: each with its CvScreenEnums name and number, whether it is open, how many widgets the recorder holds for it, and for those a player opens from the window, the short name 'uiopen' takes."
+_HELP["uiscreens"] = (
+	"The screens SASPilotUI knows: each with its CvScreenEnums name and number, whether it is open, how many widgets the recorder holds for it, and for those a player opens from the window, the short name 'uiopen' takes.",
+	"args: none.",
+)
 
 
 def cmd_uiscreens(args):
@@ -391,7 +408,12 @@ def cmd_uiscreens(args):
 	return {"screens": result, "open": [opener[0] for opener in saspilot._OPENERS], "recorderMethods": len(saspilot._state.get("uiOriginals", {})), "recorder": cmd_uirecord({}), "recorderError": saspilot._state.get("uiRecordError")}
 
 
-_HELP["uirecord"] = "The widget recorder: installed (now recording), always, the screen opened by 'uiopen' or 'uipress' that keeps it installed, and startRecord, the widgets recorded when the main interface was built at game start (0 if the client started with SASPilot off). By default it records only while that screen is up, so screens a person opens are not recorded; on=1 keeps it installed for good (each main interface redraw then costs more), on=0 goes back to the default and removes it. args: on."
+_HELP["uirecord"] = (
+	"The widget recorder: installed (now recording), always, the screen opened by 'uiopen' or 'uipress' that keeps it installed, and startRecord, the widgets recorded when the main interface was built at game start (0 if the client started with SASPilot off).",
+	"By default it records only while that screen is up, so screens a person opens are not recorded.",
+	"on=1 keeps it installed for good (each main interface redraw then costs more), on=0 goes back to the default and removes it.",
+	"args: on.",
+)
 
 
 def cmd_uirecord(args):
@@ -417,7 +439,14 @@ def _prepareTechOpen():
 	CyInterface().setDirty(InterfaceDirtyBits.Tech_Screen_DIRTY_BIT, True)
 
 
-_HELP["uiopen"] = "Open a screen as its button in the window does, by short name ('uiscreens' lists them: tech, military, domestic, foreigntrade, foreigndiplomacy, ...). Returns the screen and its recorded widget count. Without a name lists the screen shortcuts. With tab=, switches to that footer tab by registry key, label (any case), or widget name, as 'uitabs' lists them. With name=pedia item=<XML type>, such as UNIT_WARRIOR or TECH_WRITING, opens that Sevopedia page, as a link does, and returns the category and item shown. args: name, tab, item."
+_HELP["uiopen"] = (
+	"Open a screen as its button in the window does, by short name ('uiscreens' lists them: tech, military, domestic, foreigntrade, foreigndiplomacy, ...).",
+	"Returns the screen and its recorded widget count.",
+	"Without a name lists the screen shortcuts.",
+	"With tab=, switches to that footer tab by registry key, label (any case), or widget name, as 'uitabs' lists them.",
+	"With name=pedia item=<XML type>, such as UNIT_WARRIOR or TECH_WRITING, opens that Sevopedia page, as a link does, and returns the category and item shown.",
+	"args: name, tab, item.",
+)
 
 
 def cmd_uiopen(args):
@@ -563,7 +592,14 @@ _SPLASHES = (("era", "ERA", "Era", None, "ERA_MOVIE_SCREEN"), ("dawnofman", None
 # <!-- custom: Greatest Civilizations stays on the normal turn path: it draws synchronized random numbers and writes its ranking to the Timeline and SASGameRecord. (Claude code Opus 5.5) -->
 
 
-_HELP["uisplash"] = "Preview an event screen on the map without waiting for its event: era item=ERA_RENAISSANCE, dawnofman, wonder item=BUILDING_PYRAMID, religion item=RELIGION_JUDAISM, project item=PROJECT_APOLLO_PROGRAM, techsplash item=TECH_WRITING. The preview bypasses the SAS_UI_*_ON switches and respects the screen's own player options. The recorder follows it for uiwidgets, uihover and uipress; use the returned close widget name with uipress widget=. Without a name lists the previews. args: name, item."
+_HELP["uisplash"] = (
+	"Preview an event screen on the map without waiting for its event: era item=ERA_RENAISSANCE, dawnofman, wonder item=BUILDING_PYRAMID, religion item=RELIGION_JUDAISM, project item=PROJECT_APOLLO_PROGRAM, techsplash item=TECH_WRITING.",
+	"The preview bypasses the SAS_UI_*_ON switches and respects the screen's own player options.",
+	"The recorder follows it for uiwidgets, uihover and uipress.",
+	"Use the returned close widget name with uipress widget=.",
+	"Without a name lists the previews.",
+	"args: name, item.",
+)
 
 
 def cmd_uisplash(args):
@@ -632,7 +668,12 @@ def cmd_uisplash(args):
 	return result
 
 
-_HELP["uiwidgets"] ="The widgets an open screen created, in creation order, as the recorder saw them: name, method, text, widget (WidgetTypes number and name), data1, data2, attachTo. Only widgets drawn while the recorder was installed (see uirecord) are known; hidden ones, themselves or through a parent, are left out unless hidden=1 (all role). args: screen (CvScreenEnums name, default the open one), match (part of the name or text, optional), hidden (optional)."
+_HELP["uiwidgets"] = (
+	"The widgets an open screen created, in creation order, as the recorder saw them: name, method, text, widget (WidgetTypes number and name), data1, data2, attachTo, checked (a checkbox whose screen sets it).",
+	"Only widgets drawn while the recorder was installed (see uirecord) are known.",
+	"Hidden ones, themselves or through a parent, are left out unless hidden=1 (all role).",
+	"args: screen (CvScreenEnums name, default the open one), match (part of the name or text, optional), hidden (optional).",
+)
 
 
 def cmd_uiwidgets(args):
@@ -674,7 +715,13 @@ def cmd_uiwidgets(args):
 	return {"screen": _screenNames().get(iScreen, str(iScreen)), "widgets": result}
 
 
-_HELP["uitabs"] = "The footer tabs of an open advisor (Domestic, Military, Foreign, Info, Policy, Victory, World), as the screen last drew them: each tab's widget name for 'uipress widget=', its label as plain text and whether it is the active one. Recorded from SAS's shared footer tab drawing whatever the recorder's state; a screen without footer tabs, such as the Tech Chooser, has none. With all=1, every tabbed advisor and its tabs from CvScreenEnums.ADVISOR_TABS without opening a screen: key, label, whether it is shown with the current options, its required game option if any, and the command that gives the tab's facts (null where none does yet). args: screen (default the open one), all."
+_HELP["uitabs"] = (
+	"The footer tabs of an open advisor (Domestic, Military, Foreign, Info, Policy, Victory, World), as the screen last drew them: each tab's widget name for 'uipress widget=', its label as plain text and whether it is the active one.",
+	"Recorded from SAS's shared footer tab drawing whatever the recorder's state.",
+	"A screen without footer tabs, such as the Tech Chooser, has none.",
+	"With all=1, every tabbed advisor and its tabs from CvScreenEnums.ADVISOR_TABS without opening a screen: key, label, whether it is shown with the current options, its required game option if any, and the command that gives the tab's facts (null where none does yet).",
+	"args: screen (default the open one), all.",
+)
 
 
 # <!-- custom: The command that gives each tab's facts without the screen, keyed by CvScreenEnums.ADVISOR_TABS' advisor and tab keys; None where no command does yet, with what covers part of it.
@@ -761,7 +808,13 @@ def cmd_uitabs(args):
 	return {"screen": _screenNames().get(iScreen, str(iScreen)), "tabs": tabs}
 
 
-_HELP["uiscroll"] = "Scroll a list of an open screen with its arrow buttons, as a click on them does: dir= up, down, pageup, pagedown, top or bottom, such as the Foreign Advisor's Bonuses, Techs and Cities grids. An arrow at its end is hidden, as in the window, so it is refused; without dir, the arrows shown now. Afterwards, the arrows still shown, so 'up' missing means the list is at its top. args: dir, screen (default the open one)."
+_HELP["uiscroll"] = (
+	"Scroll a list of an open screen with its arrow buttons, as a click on them does: dir= up, down, pageup, pagedown, top or bottom, such as the Foreign Advisor's Bonuses, Techs and Cities grids.",
+	"An arrow at its end is hidden, as in the window, so it is refused.",
+	"Without dir, lists the arrows shown now.",
+	"The reply lists the arrows still shown, so 'up' missing means the list is at its top.",
+	"args: dir, screen (default the open one).",
+)
 
 # <!-- custom: Each direction and the InterfaceArt its arrow shows (IconGrid_BUG's six arrows). (Claude code Opus 5.5) -->
 _SCROLL_ARROWS = (("top", "SCROLL_TOP_ARROW"), ("pageup", "SCROLL_PAGE_UP_ARROW"), ("up", "SCROLL_UP_ARROW"), ("down", "SCROLL_DOWN_ARROW"), ("pagedown", "SCROLL_PAGE_DOWN_ARROW"), ("bottom", "SCROLL_BOTTOM_ARROW"))
@@ -806,7 +859,22 @@ def cmd_uiscroll(args):
 	return result
 
 
-_HELP["uipress"] ="Click a widget of an open screen by name, as a mouse click does: the screen's handleInput gets what the EXE sends it (the function name and trailing number, left-button flags, the recorded widget type and data), then a typed widget's own action runs through the DLL, as it does after a click whatever the screen returned (pedia links, slider buttons, techs); an Exit (WIDGET_CLOSE_SCREEN) hides the screen, as the EXE does. right=1 clicks with the right button, whose DLL action is the alternate one. With row and column, a table cell is clicked (row as data and mouse Y, column as mouse X) with that cell's own widget, the row selected first as a click selects it, added to any rows already selected, as Python cannot deselect one; with item, a multi-list item ('uiitems' numbers them), such as a unit action or a city build. widgettype, data1, data2 and option replace the recorded values, or stand in for a widget the recorder did not see; they need the all role, as they can send what no click can. text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case; several are listed. about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete. choice= picks a drop-down's entry, by its number from 'uiitems' or by its text: the box is rebuilt with that entry selected, as Python cannot select it otherwise, then the selection is sent as a click sends it. args: widget, text, item, about, choice, row, column, right, screen (default the open one), widgettype (WidgetTypes name), data1, data2, option, shift, ctrl, alt (1 to hold that key through the press for the screen's Python, as Shift+click adds a leader in the Foreign Advisor's Relations tab; a typed widget's DLL action still reads the real keyboard, so Shift does not append a unit to a city's queue this way)."
+_HELP["uipress"] = (
+	"Click a widget of an open screen by name, as a mouse click does: the screen's handleInput gets what the EXE sends it (the function name and trailing number, left-button flags, the recorded widget type and data), then a typed widget's own action runs through the DLL, as it does after a click whatever the screen returned (pedia links, slider buttons, techs).",
+	"An Exit (WIDGET_CLOSE_SCREEN) hides the screen, as the EXE does.",
+	"right=1 clicks with the right button, whose DLL action is the alternate one.",
+	"With row and column, a table cell is clicked (row as data and mouse Y, column as mouse X) with that cell's own widget, the row selected first as a click selects it, added to any rows already selected, as Python cannot deselect one.",
+	"With item, a multi-list item is clicked, such as a unit action or a city build, as 'uiitems' numbers them.",
+	"The arguments widgettype, data1, data2 and option replace the recorded values, or stand in for a widget the recorder did not see.",
+	"They need the all role, as they can send what no click can.",
+	"text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case.",
+	"When several match, they are listed.",
+	"about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete.",
+	"choice= picks a drop-down's entry, by its number from 'uiitems' or by its text: the box is rebuilt with that entry selected, as Python cannot select it otherwise, then the selection is sent as a click sends it.",
+	"shift=1, ctrl=1 and alt=1 hold that key through the press for the screen's Python, as Shift+click adds a leader in the Foreign Advisor's Relations tab.",
+	"A typed widget's DLL action still reads the real keyboard, so Shift does not append a unit to a city's queue this way.",
+	"args: widget, text, item, about, choice, row, column, right, screen (default the open one), widgettype (WidgetTypes name), data1, data2, option, shift, ctrl, alt.",
+)
 
 
 # <!-- custom: Screens the play role cannot click or read, whoever opened them: WorldBuilder and debug screens change or show what a player may not (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1004,7 +1072,13 @@ def _dispatchPress(iScreen, szWidget, argsList, target, bRight, result):
 		result["dllHandled"] = bool(saspilot._pilotGame("executeSASPilotWidget").executeSASPilotWidget(iWidget, target["data1"], target["data2"], target["option"], bRight))
 
 
-_HELP["uiread"] = "Read a table of an open screen as rows of cell text, or a recorded widget's text, as plain text: font tags and the advisors' invisible sort keys removed, game-font icons named such as [YIELD_FOOD]; raw=1 gives the text as the screen set it. text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case; several are listed. args: widget, text, screen (default the open one), raw, cells (1 to include recorded table cell actions)."
+_HELP["uiread"] = (
+	"Read a table of an open screen as rows of cell text, or a recorded widget's text, as plain text: font tags and the advisors' invisible sort keys removed, game-font icons named such as [YIELD_FOOD].",
+	"raw=1 gives the text as the screen set it.",
+	"text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case.",
+	"When several match, they are listed.",
+	"args: widget, text, screen (default the open one), raw, cells (1 to include recorded table cell actions).",
+)
 
 
 # <!-- custom: The Battles table's icon cells read as ten invisible characters each, such as u"\u200b\u200b...", which the user noticed as wasted space (2026-11-20): SASUtils.getAdvisorIconSortKey writes a base-5 sort key in U+200B to U+200F so icon-only cells sort, invisible in the window.
@@ -1097,7 +1171,13 @@ def _tableCellActions(entry, iRows, iColumns):
 	return cells
 
 
-_HELP["uibench"] = "Time the recorder's cost: a full draw of a screen (opened as 'uiopen' does, then hidden; the Tech Chooser rebuilt) and a main interface redraw with every dirty bit set, each with the recorder off and on, alternating, repeat times. Milliseconds per draw. Opening the screen closes any other advisor, as in the window. Leaves the recorder as it was. args: name (default tech), repeat (default 3)."
+_HELP["uibench"] = (
+	"Time the recorder's cost: a full draw of a screen (opened as 'uiopen' does, then hidden, or rebuilt for the Tech Chooser) and a main interface redraw with every dirty bit set, each with the recorder off and on, alternating, repeat times.",
+	"Milliseconds per draw.",
+	"Opening the screen closes any other advisor, as in the window.",
+	"Leaves the recorder as it was.",
+	"args: name (default tech), repeat (default 3).",
+)
 
 
 def cmd_uibench(args):
@@ -1148,7 +1228,14 @@ def _benchRuns(szName, iRepeat, bits, result):
 			result[szKey]["mainRedrawMs"].append(round((time.clock() - fStart) * 100.0, 2))
 
 
-_HELP["uiprobe"] = "Log what real clicks in the window send the screens: with on=1, each call of CvScreensInterface.handleInput is kept with its notify code, function name and ID, flags, mouse X and Y, widget type, data1, data2 and what the screen returned, up to the last 200; on=0 stops. Without on, the log so far; clear=1 empties it. For mapping a new kind of widget: switch it on, click it in the window, read it. args: on, clear."
+_HELP["uiprobe"] = (
+	"Log what real clicks in the window send the screens: with on=1, each call of CvScreensInterface.handleInput is kept with its notify code, function name and ID, flags, mouse X and Y, widget type, data1, data2 and what the screen returned, up to the last 200.",
+	"on=0 stops.",
+	"Without on, the log so far.",
+	"clear=1 empties it.",
+	"For mapping a new kind of widget: switch it on, click it in the window, read it.",
+	"args: on, clear.",
+)
 
 
 def _probeHandleInput(argsList):
@@ -1182,7 +1269,13 @@ def cmd_uiprobe(args):
 	return {"on": bOn, "log": saspilot._state.get("uiProbeLog", [])}
 
 
-_HELP["uimain"] = "Record the main interface, which the recorder otherwise skips for its cost: its record is cleared, every dirty bit set and the main interface redrawn once with recording on, so its widgets (advisor buttons, research, sliders, unit actions, and the city screen while one is open) can then be listed, read and pressed with screen=MAIN_INTERFACE. Run it again after the view changes, such as a city screen opened or a unit selected. The buttons made only when the game starts (advisors, minimap, globe, scoreboard toggles, event log) come from SASPilot's record of that build, so a client must have started with SASPilot on. Returns the number of widgets recorded."
+_HELP["uimain"] = (
+	"Record the main interface, which the recorder otherwise skips for its cost: its record is cleared, every dirty bit set and the main interface redrawn once with recording on, so its widgets (advisor buttons, research, sliders, unit actions, and the city screen while one is open) can then be listed, read and pressed with screen=MAIN_INTERFACE.",
+	"Run it again after the view changes, such as a city screen opened or a unit selected.",
+	"The buttons made only when the game starts (advisors, minimap, globe, scoreboard toggles, event log) come from SASPilot's record of that build, so a client must have started with SASPilot on.",
+	"Returns the number of widgets recorded.",
+	"args: none.",
+)
 
 
 def cmd_uimain(args):
@@ -1191,7 +1284,15 @@ def cmd_uimain(args):
 	return {"screen": "MAIN_INTERFACE", "widgets": len(_registry().get(CvScreenEnums.MAIN_INTERFACE, {})), "cityScreen": bool(CyInterface().isCityScreenUp())}
 
 
-_HELP["uifont"] = "Read or preview the Python UI text sizes in this client. With no arguments shows the sizes. On the map, set tiny, body, label or title to a whole size 1 to 4, or reset=1 to restore the configured sizes. Changes need the all role and last until reset or exit. Open advisors again to build them at the preview size. Native hover text is unchanged. args: tiny, body, label, title, reset."
+_HELP["uifont"] = (
+	"Read or preview the Python UI text sizes in this client.",
+	"With no arguments shows the sizes.",
+	"On the map, set tiny, body, label or title to a whole size 1 to 4, or reset=1 to restore the configured sizes.",
+	"Changes need the all role and last until reset or exit.",
+	"Open advisors again to build them at the preview size.",
+	"Native hover text is unchanged.",
+	"args: tiny, body, label, title, reset.",
+)
 
 
 def cmd_uifont(args):
@@ -1287,7 +1388,14 @@ def _selectionKey():
 	return tuple(key)
 
 
-_HELP["uiitems"] = "The items of a multi-list, such as the main interface's BottomButtonList with the selected unit's actions or the open city's builds, numbered as 'uipress item=' takes them: widget type and data, with the action, unit, building, project or process it stands for. The main interface is recorded anew first. text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case; several are listed. For a drop-down, its entries instead, numbered for 'uipress choice=', with the one selected. args: widget, text, screen (default the open one, or the main interface)."
+_HELP["uiitems"] = (
+	"The items of a multi-list, such as the main interface's BottomButtonList with the selected unit's actions or the open city's builds, numbered as 'uipress item=' takes them: widget type and data, with the action, unit, building, project or process it stands for.",
+	"The main interface is recorded anew first.",
+	"text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case.",
+	"When several match, they are listed.",
+	"For a drop-down, its entries instead, numbered for 'uipress choice=', with the one selected.",
+	"args: widget, text, screen (default the open one, or the main interface).",
+)
 
 
 def cmd_uiitems(args):
@@ -1446,7 +1554,15 @@ def _itemAbout(item):
 	return None
 
 
-_HELP["uiselect"] = "Select as a click on the map does: unit= selects that unit and its group, so its actions fill the main interface; city= opens that city's screen. Then 'uimain' records what the main interface shows. Own units and cities only, unless player= names another under the all role. close=1 closes the city screen, as Esc does; its exit arrow is the EXE's. args: unit, close, city, player."
+_HELP["uiselect"] = (
+	"Select as a click on the map does: unit= selects that unit and its group, so its actions fill the main interface.",
+	"city= opens that city's screen.",
+	"Then 'uimain' records what the main interface shows.",
+	"Own units and cities only, unless player= names another under the all role.",
+	"close=1 closes the city screen, as Esc does.",
+	"Its exit arrow is the EXE's.",
+	"args: unit, close, city, player.",
+)
 
 
 def cmd_uiselect(args):
@@ -1470,7 +1586,19 @@ def cmd_uiselect(args):
 	raise ValueError("give unit=, city= or close=1")
 
 
-_HELP["uistate"] = "Where the window is now, as one reply: active player, civilization, leader, turn and whether it is our turn; the scoreboard (visible, expanded, background style, lock, autocenter, scroll), the map toggles (grid, yields, bare map), the globe view and the commerce sliders; the interface mode (INTERFACEMODE_GO_TO waits for a map click, for example); the plot the camera looks at (camera, with its world point); the selected unit, its group's units and plot; the selected city and whether its screen is open; the open screens, and the diplomacy partner while the EXE's diplomacy screen is up ('diplo' reads and answers it); and the recorder's state. Read it before pressing anything."
+_HELP["uistate"] = (
+	"Where the window is now, as one reply:",
+	"Active player, civilization, leader, turn and whether it is our turn.",
+	"The scoreboard (visible, expanded, background style, lock, autocenter, scroll), the map toggles (grid, yields, bare map), the globe view and the commerce sliders.",
+	"The interface mode (INTERFACEMODE_GO_TO waits for a map click, for example).",
+	"The plot the camera looks at (camera, with its world point).",
+	"The selected unit, its group's units and plot.",
+	"The selected city and whether its screen is open.",
+	"The open screens, and the diplomacy partner while the EXE's diplomacy screen is up ('diplo' reads and answers it).",
+	"The recorder's state.",
+	"Read it before pressing anything.",
+	"args: none.",
+)
 
 
 def cmd_uistate(args):
@@ -1541,13 +1669,29 @@ def cmd_uistate(args):
 	return result
 
 
-_HELP["uiplot"] = "Click a map plot while the window waits for one, after a unit action such as Go To, Air Strike or Recon has set its interface mode ('uistate' interfaceMode): the mode's own mission (from its XML) goes to the selected group at that plot through 'mission' and its checks, and the mode returns to selection, as after a click. append=1 queues it, as a shift-click does. Without x and y, lists the plots the mode accepts, as 'targets' does. Go To Type and Go To All move the group their press made of the head's type, or of every unit of ours on its plot. Under fog, the plot-checked modes take only revealed plots. A plot with no path for Go To or Route To is refused, as the click would do nothing; cancel=1 leaves the mode, as Esc does. A mode with no mission, such as a sign or a ping, is refused. args: x, y, append, cancel."
+_HELP["uiplot"] = (
+	"Click a map plot while the window waits for one, after a unit action such as Go To, Air Strike or Recon has set its interface mode ('uistate' interfaceMode): the mode's own mission (from its XML) goes to the selected group at that plot through 'mission' and its checks, and the mode returns to selection, as after a click.",
+	"append=1 queues it, as a shift-click does.",
+	"Without x and y, lists the plots the mode accepts, as 'targets' does.",
+	"Go To Type and Go To All move the group their press made of the head's type, or of every unit of ours on its plot.",
+	"Under fog, the plot-checked modes take only revealed plots.",
+	"A plot with no path for Go To or Route To is refused, as the click would do nothing.",
+	"cancel=1 leaves the mode, as Esc does.",
+	"A mode with no mission, such as a sign or a ping, is refused.",
+	"args: x, y, append, cancel.",
+)
 
 
 _PLOT_CHECKED_MODES = ("INTERFACEMODE_AIRLIFT", "INTERFACEMODE_NUKE", "INTERFACEMODE_RECON", "INTERFACEMODE_PARADROP", "INTERFACEMODE_AIRBOMB", "INTERFACEMODE_RANGE_ATTACK", "INTERFACEMODE_AIRSTRIKE", "INTERFACEMODE_REBASE")
 
 
-_HELP["uitype"] = "Type into the open screen as the keyboard does, such as the Sevopedia's search: each key reaches the screen's handleInput as NOTIFY_CHARACTER, key down then key up, as real keys were logged. text= types letters (capitals with Shift), digits, spaces and - . , ' /; keys= sends named keys, comma-separated InputTypes names with or without KB_, such as BACKSPACE, RETURN, LEFT. Python screens only: the main interface's hotkeys are the EXE's. args: text, keys, screen (default the open one)."
+_HELP["uitype"] = (
+	"Type into the open screen as the keyboard does, such as the Sevopedia's search: each key reaches the screen's handleInput as NOTIFY_CHARACTER, key down then key up, as real keys were logged.",
+	"text= types letters (capitals with Shift), digits, spaces and - . , ' /.",
+	"keys= sends named keys, comma-separated InputTypes names with or without KB_, such as BACKSPACE, RETURN, LEFT.",
+	"Python screens only: the main interface's hotkeys are the EXE's.",
+	"args: text, keys, screen (default the open one).",
+)
 
 
 # <!-- custom: Characters text= can type, beyond letters and digits, by their InputTypes key. (Claude code Opus 5.5) -->
@@ -1748,7 +1892,12 @@ def _optionDescribe(record, control):
 	return row
 
 
-_HELP["uioptions"] = "BUG's options screen, the modal tab control the advisors' BUG button and Ctrl+Alt+O open: open=1 opens it, as its button does, recording its controls as it builds them; then its controls, each with its tab, title, kind (checkbox, dropdown, slider, ...), option id for 'uioption', value (a dropdown's as the index of its choices) and enabled=false when greyed out. close=1 presses its Exit, which saves the options to BUG's ini files, as in the window. args: open, close, tab (part of a tab label), match (part of a title or id)."
+_HELP["uioptions"] = (
+	"BUG's options screen, the modal tab control the advisors' BUG button and Ctrl+Alt+O open: open=1 opens it, as its button does, recording its controls as it builds them.",
+	"Then its controls, each with its tab, title, kind (checkbox, dropdown, slider, ...), option id for 'uioption', value (a dropdown's as the index of its choices) and enabled=false when greyed out.",
+	"close=1 presses its Exit, which saves the options to BUG's ini files, as in the window.",
+	"args: open, close, tab (part of a tab label), match (part of a title or id).",
+)
 
 
 def cmd_uioptions(args):
@@ -1797,7 +1946,14 @@ def cmd_uioptions(args):
 	return {"tabs": [_plainCell(tab["label"], False) for tab in record["tabs"]], "controls": rows}
 
 
-_HELP["uioption"] = "Change one control of BUG's options screen, as a click does: its callback gets (value, id), as the screen calls it, so BUG sets the option and applies it; the screen's own drawing of the control is not refreshed until it is reopened. A checkbox takes 1 or 0, a dropdown the index of its choice ('uioptions' lists them), a slider a number. The change reaches BUG's ini files within 250 ms, as the main interface writes BUG's changed files every tick, not only when the screen closes. 'option' sets any BUG option without the screen. args: id, value."
+_HELP["uioption"] = (
+	"Change one control of BUG's options screen, as a click does: its callback gets (value, id), as the screen calls it, so BUG sets the option and applies it.",
+	"The screen's own drawing of the control is not refreshed until it is reopened.",
+	"A checkbox takes 1 or 0, a dropdown the index of its choice ('uioptions' lists them), a slider a number.",
+	"The change reaches BUG's ini files within 250 ms, as the main interface writes BUG's changed files every tick, not only when the screen closes.",
+	"'option' sets any BUG option without the screen.",
+	"args: id, value.",
+)
 
 
 def cmd_uioption(args):
@@ -1836,7 +1992,15 @@ def cmd_uioption(args):
 	return {"before": before, "after": _optionDescribe(record, control)}
 
 
-_HELP["uihover"] ="The hover text the window shows for a widget, a multi-list item (item=) or a table cell (row=, column=), as plain text; read through the DLL for typed widgets, so it is the tooltip a player sees. A WIDGET_GENERAL widget has none of its own. text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case; several are listed. about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete. args: widget, text, item, about, row, column, screen (default the open one), raw."
+_HELP["uihover"] = (
+	"The hover text the window shows for a widget, a multi-list item (item=) or a table cell (row=, column=), as plain text.",
+	"Read through the DLL for typed widgets, so it is the tooltip a player sees.",
+	"A WIDGET_GENERAL widget has none of its own.",
+	"text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case.",
+	"When several match, they are listed.",
+	"about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete.",
+	"args: widget, text, item, about, row, column, screen (default the open one), raw.",
+)
 
 
 def cmd_uihover(args):
@@ -1853,7 +2017,12 @@ def cmd_uihover(args):
 
 
 # <!-- custom: The screen commands, which open, close, look at and read the screens a player sees ('screen', 'closescreens', 'look', 'hover'), moved here from SASPilotCore.py on 2026-11-28, as Codex (GPT-6.2-Sol) placed them with the ui* commands; _openScreens and _lookAt stay there, as the turn commands and the camera's following use them. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_HELP["hover"] = "The hover text a player reads for units, as plain text: without unit, each of the player's units in one line, as the plot hover lists them; with unit, that unit's full hover, as the plot list shows it. Under fog, another player's unit only while the active team sees it. args: unit, player."
+_HELP["hover"] = (
+	"The hover text a player reads for units, as plain text: without unit, each of the player's units in one line, as the plot hover lists them.",
+	"With unit, that unit's full hover, as the plot list shows it.",
+	"Under fog, another player's unit only while the active team sees it.",
+	"args: unit, player.",
+)
 
 
 def cmd_hover(args):
@@ -1878,7 +2047,12 @@ def cmd_hover(args):
 	return {"id": unit.getID(), "text": saspilot._plainText(CyGameTextMgr().getSpecificUnitHelp(unit, False, False))}
 
 
-_HELP["closescreens"] = "Close the screens left open in the window, as Esc or their Exit button does: every advisor or other Python screen 'todo' lists in openScreens, and the city screen; or only one with name (as openScreens names it, or cityScreen). Returns what was closed. args: name."
+_HELP["closescreens"] = (
+	"Close the screens left open in the window, as Esc or their Exit button does: every advisor or other Python screen 'todo' lists in openScreens, and the city screen.",
+	"With name, closes only that one, as openScreens names it, or cityScreen.",
+	"Returns what was closed.",
+	"args: name.",
+)
 
 
 def cmd_closescreens(args):
@@ -1895,8 +2069,11 @@ def cmd_closescreens(args):
 		# <!-- custom: The Greatest Civilizations screen has no getScreen; its screen object is closed directly, as its Exit button does (islands replay, 2026-11-15). (Claude code Opus 5.5) -->
 		elif szName == "topCivs":
 			# <!-- custom: CvScreenEnums for the screen's ID, TOP_CIVS: closed by its ID, as CvEventManager shows it through its own instance that CvScreensInterface.topCivs is not (2026-11-19 validation run). (Claude code Opus 5.5) -->
-			import CvScreenEnums
+			# <!-- custom: Without its own 'import CvScreenEnums' here since 2026-12-03, which the module has: that import made the name local to the whole function, so the ID branch below raised UnboundLocalError. (Claude code Opus 5.5) -->
 			CyGInterfaceScreen("CvTopCivs", CvScreenEnums.TOP_CIVS).hideScreen()
+		# <!-- custom: A screen _openScreens found by its ID, named in CvScreenEnums' upper case, such as SPACE_SHIP_SCREEN, is hidden by that ID, as its object has no getScreen (2026-12-03). (Claude code Opus 5.5) -->
+		elif szName.isupper():
+			CyGInterfaceScreen("", getattr(CvScreenEnums, szName)).hideScreen()
 		else:
 			getattr(CvScreensInterface, szName).getScreen().hideScreen()
 		closed.append(szName)
@@ -1905,7 +2082,14 @@ def cmd_closescreens(args):
 	return {"closed": closed}
 
 
-_HELP["look"] = "Turn the window's camera to a plot, a unit or a city, as clicking the minimap does, so a person watching sees what SASPilot acts on. Following is on by default: each 'move' (attacks included) looks at its destination first, and an order on one of our units or cities (mission, command, group, hurry with hurry=, produce, dequeue, citizens with automated=, work, specialist, emphasize); reads never move it looks at it; follow=0 stops that and follow=1 restores it. zoom sets the camera's distance (the EXE's scale; the window starts near 1). args: x, y, unit, city, follow, zoom, player."
+_HELP["look"] = (
+	"Turn the window's camera to a plot, a unit or a city, as clicking the minimap does, so a person watching sees what SASPilot acts on.",
+	"Following is on by default: each 'move' (attacks included) looks at its destination first, and an order on one of our units or cities (mission, command, group, hurry with hurry=, produce, dequeue, citizens with automated=, work, specialist, emphasize) looks at it.",
+	"Reads never move the camera.",
+	"follow=0 stops that and follow=1 restores it.",
+	"'zoom' sets the camera's distance on the EXE's scale, which starts near 1.",
+	"args: x, y, unit, city, follow, zoom, player.",
+)
 
 
 def cmd_look(args):
@@ -1940,7 +2124,10 @@ def cmd_look(args):
 _SCREEN_DEFAULT_ARGS = {"showInfoScreen": [0, 0], "showHallOfFame": [0], "showForeignAdvisorScreen": [-1]}
 
 
-_HELP["screen"] = "Call a CvScreensInterface function, e.g. name=showDomesticAdvisor, name=pediaJumpToUnit args=[UNIT_ index], name=pediaShow. args: name, args (list, optional)."
+_HELP["screen"] = (
+	"Call a CvScreensInterface function, e.g. name=showDomesticAdvisor, name=pediaJumpToUnit args=[UNIT_ index], name=pediaShow.",
+	"args: name, args (list, optional).",
+)
 
 
 def cmd_screen(args):

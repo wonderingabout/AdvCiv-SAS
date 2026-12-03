@@ -140,7 +140,17 @@ def _sourceArg(args):
 	return szSource
 
 
-_HELP["options"] = "The settings of Civ4's Options screen and BUG's options, each under a name naming its source: player:PLAYEROPTION_... (the Game tab's checkboxes; value is the flag the game uses, configured the profile's), graphic:GRAPHICOPTION_..., profile:<name> (dropdowns, volumes, sound and clock switches, resolution read-only) and bug:<id> (every BUG option, also those its screen does not draw, with its INI file, section and key, default, and choices with the current index for a list; enabled=false where BUG greys it out; parameterized ones have no single value). applies says when a change takes effect: now, reload (load a save) or restart. Each with its title. 'option' sets one. args: source (player, graphic, profile or bug), match (part of a name or title, any case)."
+_HELP["options"] = (
+	"The settings of Civ4's Options screen and BUG's options, each under a name naming its source and each with its title:",
+	"player:PLAYEROPTION_<name>, the Game tab's checkboxes, where value is the flag the game uses and configured the profile's.",
+	"graphic:GRAPHICOPTION_<name>.",
+	"profile:<name>, the dropdowns, volumes, sound and clock switches, and the read-only resolution.",
+	"bug:<id>, every BUG option, also those its screen does not draw, with its INI file, section and key, default, and choices with the current index for a list.",
+	"enabled=false marks a BUG option greyed out, and parameterized ones have no single value.",
+	"'applies' says when a change takes effect: now, reload (load a save) or restart.",
+	"'option' sets one.",
+	"args: source (player, graphic, profile or bug), match (part of a name or title, any case).",
+)
 
 
 def cmd_options(args):
@@ -262,7 +272,17 @@ def _save():
 	return {"profile": szProfile or None, "bugUnwritten": unwritten}
 
 
-_HELP["option"] = "Set one setting 'options' lists, through the call its screen's control makes, and read it back: a switch takes 1 or 0, a choice or BUG list the index of its choice, a volume 0 to its range, a BUG number or text its value. A player option is sent as a game message, as the Game tab sends it, and is set once the game processes it, so the reply may show it pending (pending=true until the flag the game uses shows it). Saving: BUG's changed INI files are normally written by the main interface's next update, within 250 ms; a Civ4 setting stays in memory until save=1 writes the profile now (Civ4's Options screen also saves it on close; whether the game writes it at exit was not checked), and another client may share it; save=1 alone (no name) writes it, and bugUnwritten names BUG files a failed write left unwritten. Changes the player's own settings, so it needs the all role. args: name (e.g. graphic:GRAPHICOPTION_NO_MOVIES, bug:MainInterface__Clock), value, save."
+_HELP["option"] = (
+	"Set one setting 'options' lists, through the call its screen's control makes, and read it back: a switch takes 1 or 0, a choice or BUG list the index of its choice, a volume 0 to its range, a BUG number or text its value.",
+	"A player option is sent as a game message, as the Game tab sends it, and is set once the game processes it, so the reply may show it pending (pending=true until the flag the game uses shows it).",
+	"Saving:",
+	"BUG's changed INI files are normally written by the main interface's next update, within 250 ms.",
+	"A Civ4 setting stays in memory until save=1 writes the profile now, and another client may share it.",
+	"Civ4's Options screen also saves the profile on close, and whether the game writes it at exit was not checked.",
+	"save=1 alone (no name) writes it, and bugUnwritten names BUG files a failed write left unwritten.",
+	"Changes the player's own settings, so it needs the all role.",
+	"args: name (e.g. graphic:GRAPHICOPTION_NO_MOVIES, bug:MainInterface__Clock), value, save.",
+)
 
 
 def cmd_option(args):

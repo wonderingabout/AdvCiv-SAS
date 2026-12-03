@@ -17,7 +17,15 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["limits"] = "Happiness and health, the two limits on a city's growth, and where more of each could come from: per city its happy and health margins (faces to spare) and turns to grow, which limit binds first, what our traits give; the resources giving either, with our status (have, seen in our borders, seen elsewhere) and the tech that lets a city use one; the buildings giving either that a city can build now, or that one tech we can research now unlocks (with the religion one needs); and state religion: the religions in our cities and the happiness our civics give a state religion's cities. Read from the XML, so other rules and mod-mods are followed. args: player."
+_HELP["limits"] = (
+	"Happiness and health, the two limits on a city's growth, and where more of each could come from:",
+	"Per city its happy and health margins (faces to spare) and turns to grow, which limit binds first, what our traits give.",
+	"The resources giving either, with our status (have, seen in our borders, seen elsewhere) and the tech that lets a city use one.",
+	"The buildings giving either that a city can build now, or that one tech we can research now unlocks (with the religion one needs).",
+	"State religion: the religions in our cities and the happiness our civics give a state religion's cities.",
+	"Read from the XML, so other rules and mod-mods are followed.",
+	"args: player.",
+)
 
 
 def cmd_limits(args):
@@ -95,7 +103,12 @@ def _financeSources(player, args):
 	return result
 
 
-_HELP["finance"] = "The Domestic Advisor's Finance tab: treasury and net gold per turn, the sliders, gross gold, trade routes split into domestic and foreign, gold from deals with other players, the Commerce panel (worked tiles, trade, corporations, specialists, buildings), the Income panel (taxes, buildings, headquarters, corporations, shrines, specialists, each gold modifier building, wealth, deals) and the expenses with inflation as the tab adds them (unit cost, unit supply, city maintenance, civic upkeep, gold paid in deals as toDeals; total is the tab's Total Expenses, inflated costs without toDeals, which the tab lists apart), all from the tab's own collectFinanceData. detail=sources instead gives the tab's tooltips by source, as they are built: unit cost with paid units and free ones, military units apart, supply, city maintenance by distance, number of cities, colonies and corporations, each civic's upkeep, gold per turn from or to each player, inflation, gold from each specialist type, and per player met (ourselves for domestic routes) the trade routes' commerce and count, or what blocks them (NETWORK_NOT_CONNECTED, CLOSED_BORDERS, NO_FOREIGN_TRADE_US or _THEM, NO_KNOWN_CITIES, DEAD, ANARCHY), and canTrade, the game's own rule. args: detail, player."
+_HELP["finance"] = (
+	"The Domestic Advisor's Finance tab: treasury and net gold per turn, the sliders, gross gold, trade routes split into domestic and foreign, gold from deals with other players, the Commerce panel (worked tiles, trade, corporations, specialists, buildings), the Income panel (taxes, buildings, headquarters, corporations, shrines, specialists, each gold modifier building, wealth, deals) and the expenses with inflation as the tab adds them (unit cost, unit supply, city maintenance, civic upkeep, gold paid in deals as toDeals), all from the tab's own collectFinanceData.",
+	"The expenses' total is the tab's Total Expenses, inflated costs without toDeals, which the tab lists apart.",
+	"detail=sources instead gives the tab's tooltips by source, as they are built: unit cost with paid units and free ones, military units apart, supply, city maintenance by distance, number of cities, colonies and corporations, each civic's upkeep, gold per turn from or to each player, inflation, gold from each specialist type, and per player met (ourselves for domestic routes) the trade routes' commerce and count, or what blocks them (NETWORK_NOT_CONNECTED, CLOSED_BORDERS, NO_FOREIGN_TRADE_US or _THEM, NO_KNOWN_CITIES, DEAD, ANARCHY), and canTrade, the game's own rule.",
+	"args: detail, player.",
+)
 
 
 def cmd_finance(args):
@@ -145,7 +158,12 @@ def _domesticPage(player, iPage):
 	return {"player": player.getID(), "page": iPage, "cities": rows}
 
 
-_HELP["domestic"] = "The Domestic Advisor's Overview 1, from the table's own code: one row per city with population, religions and holy cities, happiness and health margins (negative is a problem), food surplus, production, commerce by type, culture and Great People turns to the next, Great People rate, trade route commerce, maintenance with inflation as the table shows it, what it builds and in how many turns (productionTurns), defense, garrison and revolt chance (per mille); plus food stored, growth threshold, war weariness, turn founded, culture and its next level, Great People progress, coastal and the queue's first order, as page=1 gives too. With page=2, 3 or 4 instead, the tab's Overview 2 (food, production and stores, happiness and health with their parts, yield, commerce and trade route modifiers), 3 (culture and its threshold, rate and turns, Great People progress, threshold, base and full rate, modifier, turns and settled count, and the maintenance, war weariness, hurry anger, unhealthy population, military, space, air, nuke and espionage defense modifiers) or 4 (founding year, real population, corporation headquarters and active corporations, free experience, specialists by type, angry citizens, coordinates) per city, from the tab's own code. args: page, player."
+_HELP["domestic"] = (
+	"The Domestic Advisor's Overview 1, from the table's own code: one row per city with population, religions and holy cities, happiness and health margins (negative is a problem), food surplus, production, commerce by type, culture and Great People turns to the next, Great People rate, trade route commerce, maintenance with inflation as the table shows it, what it builds and in how many turns (productionTurns), defense, garrison and revolt chance (per mille).",
+	"It also gives food stored, growth threshold, war weariness, turn founded, culture and its next level, Great People progress, coastal and the queue's first order, as page=1 gives too.",
+	"With page=2, 3 or 4 instead, the tab's Overview 2 (food, production and stores, happiness and health with their parts, yield, commerce and trade route modifiers), 3 (culture and its threshold, rate and turns, Great People progress, threshold, base and full rate, modifier, turns and settled count, and the maintenance, war weariness, hurry anger, unhealthy population, military, space, air, nuke and espionage defense modifiers) or 4 (founding year, real population, corporation headquarters and active corporations, free experience, specialists by type, angry citizens, coordinates) per city, from the tab's own code.",
+	"args: page, player.",
+)
 
 
 def cmd_domestic(args):
@@ -195,7 +213,13 @@ def cmd_domestic(args):
 	return {"greatPeopleThreshold": player.greatPeopleThreshold(False), "summary": summary, "cities": rows}
 
 
-_HELP["greatpeople"] = "Great People planning: the threshold for the next one; per city with points, read through the city screen's own breakdown, its progress, points per turn, rate modifier, turns left at that rate, the raw points from buildings and from specialists (fromBuildings, fromSpecialists, before the modifier), and the mix of Great Person types its points came from, with each type's chance (as the city screen's Great People bar shows); and the techs whose first discoverer gets a free Great Person that no team has yet, with whether we can research each now and in how many turns. args: player."
+_HELP["greatpeople"] = (
+	"Great People planning:",
+	"The threshold for the next one.",
+	"Per city with points, read through the city screen's own breakdown, its progress, points per turn, rate modifier, turns left at that rate, the raw points from buildings and from specialists (fromBuildings, fromSpecialists, before the modifier), and the mix of Great Person types its points came from, with each type's chance (as the city screen's Great People bar shows).",
+	"The techs whose first discoverer gets a free Great Person that no team has yet, with whether we can research each now and in how many turns.",
+	"args: player.",
+)
 
 
 def cmd_greatpeople(args):
@@ -246,7 +270,11 @@ def cmd_greatpeople(args):
 	return {"threshold": iThreshold, "created": player.getGreatPeopleCreated(), "cities": cities, "firstDiscoveryFree": firstFree}
 
 
-_HELP["sliders"] = "Without args: the commerce percentages (gold is what the others leave). With commerce and percent: set one, as the +/- buttons do. args: commerce (COMMERCE_ type), percent, player."
+_HELP["sliders"] = (
+	"Without args: the commerce percentages (gold is what the others leave).",
+	"With commerce and percent: set one, as the +/- buttons do.",
+	"args: commerce (COMMERCE_ type), percent, player.",
+)
 
 
 def cmd_sliders(args):

@@ -21,7 +21,7 @@ import SASPilotScout
 
 
 def ask(pid, command, args=None, note=None):
-    # <!-- custom: The reason goes into the command log beside the order, as SASPilotClient.py's --note does, so the SASPilotConsole shows why each step was taken. (Claude code Opus 5.5) -->
+    # <!-- custom: The reason goes into the command log beside the action, as SASPilotClient.py's --note does, so the SASPilotConsole shows why each step was taken. (Claude code Opus 5.5) -->
     if note:
         saspilot._log_context["note"] = note
     reply = request(pid, command, args or {})

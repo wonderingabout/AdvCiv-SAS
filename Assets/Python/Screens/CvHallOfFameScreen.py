@@ -145,8 +145,8 @@ class CvHallOfFameScreen:
 		self.iSortBy = SORT_BY_NORMALIZED_SCORE
 
 		self.EXIT_TEXT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
-		# <!-- custom: initialize the shared trait visuals here because doing it in __init__ broke Civ startup;
-		# by the time Hall of Fame opens, the game/font symbols are ready and trait icons render correctly. (GPT-5.5 + ChatGPT-5.6-Sol) -->
+		# <!-- custom: initialize the shared trait visuals here because doing it in __init__ broke Civ startup.
+		# By the time Hall of Fame opens, the game/font symbols are ready and trait icons render correctly. (GPT-5.5 + ChatGPT-5.6-Sol) -->
 		SASVisuals.Trait.init()
 
 		self.hallOfFame = CyHallOfFameInfo()

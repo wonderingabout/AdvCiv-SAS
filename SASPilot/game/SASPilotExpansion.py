@@ -87,7 +87,12 @@ def _seaReach(unit, iCandidates):
 	return result
 
 
-_HELP["seareach"] = "Where a ship can still explore: for each direction from it (north, south, east, west), how many seen water plots border the unknown there and the nearest one it can reach with its turns, or that no route through revealed plots reaches the nearest (unrevealed water may still connect; 'geography' gives the map script's options, such as coast lanes). For choosing a direction nobody has scouted rather than coasts already known: a reachable coast in a met rival's waters is marked (metRivalWaters), and recommend picks the nearest reachable unknown coast by turns: crossing a rival's waters toward the unknown is fine, touring its known shore is not. args: unit, candidates (plots tried per direction, default 4), player."
+_HELP["seareach"] = (
+	"Where a ship can still explore: for each direction from it (north, south, east, west), how many seen water plots border the unknown there and the nearest one it can reach with its turns, or that no route through revealed plots reaches the nearest.",
+	"Unrevealed water may still connect, and 'geography' gives the map script's options, such as coast lanes.",
+	"For choosing a direction nobody has scouted rather than coasts already known: a reachable coast in a met rival's waters is marked (metRivalWaters), and recommend picks the nearest reachable unknown coast by turns: crossing a rival's waters toward the unknown is fine, touring its known shore is not.",
+	"args: unit, candidates (plots tried per direction, default 4), player.",
+)
 
 
 def cmd_seareach(args):
@@ -124,7 +129,13 @@ def _sectorName(dx, dy):
 	return (dy > 0 and "N" or "S") + (dx > 0 and "E" or "W")
 
 
-_HELP["directions"] = "What we know in each of 8 compass sectors around a city (the capital by default) within radius plots (DIRECTIONS_RADIUS in SASPilotHeuristics.py by default), to pick where scouting or the next cities pay: known land and water, good land (natural food plus production at least 2), poor land (tundra, desert, peaks and such), fresh-water land, revealed resources, plots rivals own, and the unknown edge (unrevealed plots next to known land, where more land may lie). value is a rough sort: good land, resources twice, fresh water and the unknown edge half, poor land minus half; rival plots are left out of it, as a contested side can be the urgent one. North is +y. args: city, radius, player."
+_HELP["directions"] = (
+	"What we know in each of 8 compass sectors around a city (the capital by default) within radius plots (DIRECTIONS_RADIUS in SASPilotHeuristics.py by default), to pick where scouting or the next cities pay: known land and water, good land (natural food plus production at least 2), poor land (tundra, desert, peaks and such), fresh-water land, revealed resources, plots rivals own, and the unknown edge (unrevealed plots next to known land, where more land may lie).",
+	"'value' is a rough sort: good land, resources twice, fresh water and the unknown edge half, poor land minus half.",
+	"Rival plots are left out of it, as a contested side can be the urgent one.",
+	"North is +y.",
+	"args: city, radius, player.",
+)
 
 
 def cmd_directions(args):
@@ -201,7 +212,12 @@ def _nearestOwnCityDistance(iPlayer, iX, iY):
 	return best
 
 
-_HELP["scout"] ="Where a scout could step next: each plot next to the unit it can enter now, with how many unknown plots it would reveal (seeing one plot around, two from hills), its defense bonus, and the animals and barbarians we see within two plots of it, in a fixed order (north-west first, row by row). Also the unit's damage, and frontiers: the nearest known land of our landmass bordering the unknown, by distance from the unit, with how many unknown plots touch each and its direction, as far targets when the steps around reveal little, and frontierSectors: per direction from the unit, how many frontier plots lie there and the nearest, most first, to show where most of the unknown is. Facts only: 'advise about=scout' ranks the steps. args: unit, player."
+_HELP["scout"] = (
+	"Where a scout could step next: each plot next to the unit it can enter now, with how many unknown plots it would reveal (seeing one plot around, two from hills), its defense bonus, and the animals and barbarians we see within two plots of it, in a fixed order (north-west first, row by row).",
+	"Also the unit's damage, and frontiers: the nearest known land of our landmass bordering the unknown, by distance from the unit, with how many unknown plots touch each and its direction, as far targets when the steps around reveal little, and frontierSectors: per direction from the unit, how many frontier plots lie there and the nearest, most first, to show where most of the unknown is.",
+	"Facts only: 'advise about=scout' ranks the steps.",
+	"args: unit, player.",
+)
 
 
 def cmd_scout(args):
@@ -281,7 +297,10 @@ def cmd_scout(args):
 	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "damage": unit.getDamage(), "movesLeft": unit.movesLeft(), "steps": steps, "frontiers": targets, "frontierSectors": bySector}
 
 
-_HELP["sites"] = "The city sites the window circles when this Settler is selected: the player's recommended sites it reaches within 7 turns, best first, each with its plot, found value, rank in the player's list and path turns. args: unit, player."
+_HELP["sites"] = (
+	"The city sites the window circles when this Settler is selected: the player's recommended sites it reaches within 7 turns, best first, each with its plot, found value, rank in the player's list and path turns.",
+	"args: unit, player.",
+)
 
 
 def cmd_sites(args):
@@ -294,7 +313,22 @@ def cmd_sites(args):
 	return saspilot.RawJson(text)
 
 
-_HELP["plansites"] = "Plan city sites ahead, as a player does before a Settler exists: each revealed plot of our landmasses where the player could found a city, rated by the AI's found value (CvPlayerAI::AI_foundValue), with whether it is coastal (sea, not lake), the revealed food bonuses and open coast in its radius, and how many of its plots our cities already reach. Best first; spread=N (default 3) keeps only sites at least N plots from each other and from our cities, as a plan. legal=1 also keeps sites the AI values at 0 (it gives 0 near our cities), ranked then by open coast and fewest shared plots, for planning a tight coastal fill: the AI's value is a reference, not the answer, as it follows general rules (on an isolated island, coast claimed by corner cities can outweigh the overlap it avoids). 'mark' puts a chosen one on the dot map. Each site also gives its distance to our nearest government center (toGovCenter) and our nearest city, the nearest seen rival city, whether it is nearer than ours and whether the site is contested (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), withinReach (within SITE_HOLD_DISTANCE plots of our nearest city), foodAtSize (the centre's and best tiles' natural food less what foodSize citizens eat, SITE_FOOD_SIZE) and priority: scout first (SITE_SCOUT_UNKNOWN+ radius plots unknown), skip (food 0 or less), first (contested and within reach), dart only (contested beyond reach: it needs defenders and a reason), later (uncontested and more than SITE_RADIAL_DISTANCE plots from our government center: radial growth fills the ring around the capital first) or can wait (uncontested and near), the happiness resources in its radius (happyBonuses), each plot it shares with our cities with its yields and bonus (sharedPlots; strong with a bonus or SHARED_STRONG_YIELD+ total yield, counted in sharedStrong), and its radius plots still unknown (unknownPlots); upkeepReference gives the distance upkeep our cities pay now at their distances. How to weigh them: weigh more than value: a close site keeps upkeep low and the empire compact and defensible; avoid sharing strong plots (a bonus, or SHARED_STRONG_YIELD+ total yield) when another site shares fewer; a site nearer a rival city than ours is hard to hold early; grow radially: settle contested sites within SITE_HOLD_DISTANCE plots of our cities first (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), as uncontested ones can wait while scouting finds better and a contested site out of reach is built for the rival to take, unless a dart with defenders claims a chokepoint or the map edge; unknownPlots counts radius plots still in fog, so scout those before settling. The upper-case names are values in SASPilotHeuristics.py, which 'heuristics' lists. args: limit (default 8), spread, legal, player."
+_HELP["plansites"] = (
+	"Plan city sites ahead, as a player does before a Settler exists: each revealed plot of our landmasses where the player could found a city, rated by the AI's found value (CvPlayerAI::AI_foundValue), with whether it is coastal (sea, not lake), the revealed food bonuses and open coast in its radius, and how many of its plots our cities already reach.",
+	"Best first.",
+	"spread=N (default 3) keeps only sites at least N plots from each other and from our cities, as a plan.",
+	"legal=1 also keeps sites the AI values at 0 (it gives 0 near our cities), ranked then by open coast and fewest shared plots, for planning a tight coastal fill: the AI's value is a reference, not the answer, as it follows general rules (on an isolated island, coast claimed by corner cities can outweigh the overlap it avoids).",
+	"'mark' puts a chosen one on the dot map.",
+	"Each site also gives its distance to our nearest government center (toGovCenter) and our nearest city, the nearest seen rival city, whether it is nearer than ours and whether the site is contested (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), withinReach (within SITE_HOLD_DISTANCE plots of our nearest city), foodAtSize (the centre's and best tiles' natural food less what foodSize citizens eat, SITE_FOOD_SIZE) and priority: scout first (SITE_SCOUT_UNKNOWN+ radius plots unknown), skip (food 0 or less), first (contested and within reach), dart only (contested beyond reach: it needs defenders and a reason), later (uncontested and more than SITE_RADIAL_DISTANCE plots from our government center: radial growth fills the ring around the capital first) or can wait (uncontested and near), the happiness resources in its radius (happyBonuses), each plot it shares with our cities with its yields and bonus (sharedPlots, strong with a bonus or SHARED_STRONG_YIELD+ total yield, counted in sharedStrong), and its radius plots still unknown (unknownPlots).",
+	"upkeepReference gives the distance upkeep our cities pay now at their distances.",
+	"Weigh more than value: a close site keeps upkeep low and the empire compact and defensible.",
+	"Avoid sharing strong plots (a bonus, or SHARED_STRONG_YIELD+ total yield) when another site shares fewer.",
+	"A site nearer a rival city than ours is hard to hold early.",
+	"Grow radially: settle contested sites within SITE_HOLD_DISTANCE plots of our cities first (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), as uncontested ones can wait while scouting finds better and a contested site out of reach is built for the rival to take, unless a dart with defenders claims a chokepoint or the map edge.",
+	"unknownPlots counts radius plots still in fog, so scout those before settling.",
+	"The upper-case names are values in SASPilotHeuristics.py, which 'heuristics' lists.",
+	"args: limit (default 8), spread, legal, player.",
+)
 
 
 def cmd_plansites(args):

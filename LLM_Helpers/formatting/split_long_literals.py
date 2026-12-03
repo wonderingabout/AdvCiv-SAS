@@ -2,8 +2,8 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: Splits a long one-line Python table, a dict, tuple or list literal, into one entry per line: an assignment such as ORDER_ARGS = {...} or a loop such as for (key, label) in ((...), ...):.
-# Why: SASPilotClient.py's ORDER_ARGS had grown to 714 characters on one line and its news-label loop to 650, hard to scan, the user noted (2026-12-02); AGENTS.md's Code layout keeps tables and dispatch dicts multi-line, while calls stay on one line, which collapse_multiline_calls.py and collapse_flat_literals.py handle the other way.
+# <!-- custom: Splits a long one-line Python table, a dict, tuple or list literal, into one entry per line: an assignment such as ACTION_ARGS = {...} or a loop such as for (key, label) in ((...), ...):.
+# Why: SASPilotClient.py's ACTION_ARGS had grown to 714 characters on one line and its news-label loop to 650, hard to scan, the user noted (2026-12-02); AGENTS.md's Code layout keeps tables and dispatch dicts multi-line, while calls stay on one line, which collapse_multiline_calls.py and collapse_flat_literals.py handle the other way.
 # One entry per line also greps better: a search for a key returns its entry alone, not the whole table.
 # Each entry keeps its source text as written. The file's AST must stay the same, so the rewrite changes layout only; --sort-keys sorts a dict's keys, checked instead by evaluating the table before and after.
 # Python 3's parser reads the file, so a Python 2.4 runtime file with Python 2-only syntax is refused rather than guessed at. First used on SASPilotClient.py's two tables (2026-12-02). (Claude code Opus 5.5) -->

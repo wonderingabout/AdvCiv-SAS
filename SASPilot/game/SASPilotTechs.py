@@ -135,7 +135,13 @@ def _techEffects(iCiv):
 	return effects
 
 
-_HELP["tech"] = "Show one technology: rule effects and prerequisites, plus live research cost, progress, availability and which immediate prerequisites are missing. path lists every tech still to research for it, prerequisites first, in the order 'research tech=...' queues them, each with its remaining beakers and turns at the current rate; pathRemaining and pathTurns add them up. Effects say leadsTo for techs it is a prerequisite of, and prerequisite for the units, buildings and other things it unlocks. args: type (TECH_ type), player."
+_HELP["tech"] = (
+	"Show one technology: rule effects and prerequisites, plus live research cost, progress, availability and which immediate prerequisites are missing.",
+	"'path' lists every tech still to research for it, prerequisites first, in the order 'research tech=...' queues them, each with its remaining beakers and turns at the current rate.",
+	"pathRemaining and pathTurns add them up.",
+	"Effects say leadsTo for techs it is a prerequisite of, and prerequisite for the units, buildings and other things it unlocks.",
+	"args: type (TECH_ type), player.",
+)
 
 
 def cmd_tech(args):
@@ -172,7 +178,16 @@ def cmd_tech(args):
 	return node
 
 
-_HELP["research"] = "Without args: the techs the player knows (known), the techs it can research now, each with its turns and its case (resources of ours it improves, met civs that would sell it to us now in buyFrom, how many met civs lack it in sellTo when the XML lets it be traded, the techs it leads to, what it unlocks, and meetsNeeds: a happiness or health building where a city has a margin of 1 or less, marking the limit that binds first, or a land unit stronger than any we train, with the resources it needs and our status for each), and limits (each city's happy and health margins, and which binds first), and the research queue. With tech: research it; a tech not available yet is queued after its missing prerequisites, as a shift-click in the tech tree does. append=1 adds to the queue instead of replacing it. With effects=1, include the effects of each available tech. With ahead=N, every tech at most N techs away, in F6 column then row order, with era, steps, beakers and turns to reach it, the techs on the way, its OR alternatives (orChoice), what it unlocks or reveals, the met players seen to hold it and whether the XML lets it be traded; rivals lists each met player's current research with its percent, or unknown when espionage does not show it. args: tech (TECH_ type), append, effects, ahead, player."
+_HELP["research"] = (
+	"Without args: the techs the player knows (known), the techs it can research now, each with its turns and its case (resources of ours it improves, met civs that would sell it to us now in buyFrom, how many met civs lack it in sellTo when the XML lets it be traded, the techs it leads to, what it unlocks, and meetsNeeds: a happiness or health building where a city has a margin of 1 or less, marking the limit that binds first, or a land unit stronger than any we train, with the resources it needs and our status for each), and limits (each city's happy and health margins, and which binds first), and the research queue.",
+	"With tech: research it.",
+	"A tech not available yet is queued after its missing prerequisites, as a shift-click in the tech tree does.",
+	"append=1 adds to the queue instead of replacing it.",
+	"With effects=1, include the effects of each available tech.",
+	"With ahead=N, every tech at most N techs away, in F6 column then row order, with era, steps, beakers and turns to reach it, the techs on the way, its OR alternatives (orChoice), what it unlocks or reveals, the met players seen to hold it and whether the XML lets it be traded.",
+	"'rivals' lists each met player's current research with its percent, or unknown when espionage does not show it.",
+	"args: tech (TECH_ type), append, effects, ahead, player.",
+)
 
 
 def cmd_research(args):
@@ -280,7 +295,11 @@ def _researchQueue(player):
 	return [{"tech": gc.getTechInfo(i).getType(), "turns": player.getResearchTurnsLeft(i, False)} for (iPosition, i) in queued]
 
 
-_HELP["freetech"] = "Choose a free tech, such as the Oracle's, as the tech chooser does: 'todo' lists the held BUTTONPOPUP_CHOOSETECH with data1 above 0 while one is owed. Without tech: the techs it may be. args: tech (TECH_ type)."
+_HELP["freetech"] = (
+	"Choose a free tech, such as the Oracle's, as the tech chooser does: 'todo' lists the held BUTTONPOPUP_CHOOSETECH with data1 above 0 while one is owed.",
+	"Without tech: the techs it may be.",
+	"args: tech (TECH_ type).",
+)
 
 
 def cmd_freetech(args):
@@ -304,7 +323,14 @@ def cmd_freetech(args):
 	return {"chosen": args["tech"]}
 
 
-_HELP["rivaltechs"] = "Met rivals' tech trees beside ours; under fog only the rivals whose techs we can see (canSeeTech, advc.120d), as the Foreign Advisor's Techs tab shows them, the one window that does (the tech screen shows other trees only in Debug Mode). With one rival: the techs they know, the ones they could research next, what they have that we lack (to ask for), what we have that they lack (to offer), and races (one of their next techs that we research or queue). layout gives the tree by tech-screen column, each tech with who knows it ('us' and player IDs) and next:ID for a rival that could research it next; with several rivals (with=8,3 or with=all for every met one) the layout overlaps them all. args: with (player ID, list or all), player."
+_HELP["rivaltechs"] = (
+	"Met rivals' tech trees beside ours.",
+	"Under fog only the rivals whose techs we can see (canSeeTech, advc.120d), as the Foreign Advisor's Techs tab shows them, the one window that does (the tech screen shows other trees only in Debug Mode).",
+	"With one rival: the techs they know, the ones they could research next, what they have that we lack (to ask for), what we have that they lack (to offer), and races (one of their next techs that we research or queue).",
+	"'layout' gives the tree by tech-screen column, each tech with who knows it ('us' and player IDs) and next:ID for a rival that could research it next.",
+	"With several rivals (with=8,3 or with=all for every met one) the layout overlaps them all.",
+	"args: with (player ID, list or all), player.",
+)
 
 
 def cmd_rivaltechs(args):
@@ -378,7 +404,13 @@ def cmd_rivaltechs(args):
 	return result
 
 
-_HELP["techs"] = "The tech market across the players met: each tech the player lacks that some of them have, with its research cost, whether the XML lets it be traded at all (bTrade; SAS turns that off for some techs), and per holder whether it can be traded now and the AI's answer (DENIAL_ type, or null when it would trade). Then the techs we can research that none of them has (nobodyHas, research these and trade them on; unseenPlayers counts met players whose techs the fog hides), and per player met, the techs the player could give them. A holder at war ('atWar') can still answer for a tech put in the same deal as a peace treaty, as the diplomacy screen allows. args: player."
+_HELP["techs"] = (
+	"The tech market across the players met: each tech the player lacks that some of them have, with its research cost, whether the XML lets it be traded at all (bTrade, which SAS turns off for some techs), and per holder whether it can be traded now and the AI's answer (DENIAL_ type, or null when it would trade).",
+	"Then the techs we can research that none of them has (nobodyHas, to research and trade on), and per player met, the techs the player could give them.",
+	"unseenPlayers counts met players whose techs the fog hides.",
+	"A holder at war ('atWar') can still answer for a tech put in the same deal as a peace treaty, as the diplomacy screen allows.",
+	"args: player.",
+)
 
 
 def cmd_techs(args):

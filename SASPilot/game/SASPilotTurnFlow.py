@@ -21,7 +21,10 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["messages"] = "The messages the game showed the player at the top of the screen and still lists, such as combat results, oldest first: turn, text, x, y, from (player or -1), messageType. args: since (game turn, default the previous turn), player."
+_HELP["messages"] = (
+	"The messages the game showed the player at the top of the screen and still lists, such as combat results, oldest first: turn, text, x, y, from (player or -1), messageType.",
+	"args: since (game turn, default the previous turn), player.",
+)
 
 
 def cmd_messages(args):
@@ -50,7 +53,10 @@ def cmd_messages(args):
 _MESSAGE_TYPE_NAMES = ("MESSAGE_TYPE_INFO", "MESSAGE_TYPE_DISPLAY_ONLY", "MESSAGE_TYPE_MAJOR_EVENT", "MESSAGE_TYPE_MINOR_EVENT", "MESSAGE_TYPE_CHAT", "MESSAGE_TYPE_COMBAT_MESSAGE", "MESSAGE_TYPE_QUEST", "MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY", "MESSAGE_TYPE_EOT")
 
 
-_HELP["todo"] = "What waits for the player's orders: cities with an empty build queue, missing research, and units ready to move with no mission. args: player."
+_HELP["todo"] = (
+	"What waits for the player's orders: cities with an empty build queue, missing research, and units ready to move with no mission.",
+	"args: player.",
+)
 
 
 def cmd_todo(args):
@@ -1207,7 +1213,25 @@ def _remindStaleMarks(player, args):
 _REMINDER_CHECKS = (("huts", _remindHuts), ("waterScouting", _remindWaterScouting), ("fogBusting", _remindFogBusting), ("idleGarrison", _remindIdleGarrison), ("exposed", _remindExposed), ("scoutBeforeFounding", _remindScoutBeforeFounding), ("research", _remindResearch), ("cities", _remindCities), ("wounded", _remindWounded), ("gold", _remindGold), ("trades", _remindTrades), ("screens", _remindScreens), ("losses", _remindLosses), ("unfinished", _remindUnfinished), ("exports", _remindExports), ("unimproved", _remindUnimproved), ("sleepingWorkers", _remindSleepingWorkers), ("idleImprovements", _remindIdleImprovements), ("sharedBonuses", _remindSharedBonuses), ("expansionSupport", _remindExpansionSupport), ("homeUnknown", _remindHomeUnknown), ("happyHealth", _remindHappyHealth), ("lowProduction", _remindLowProduction), ("borderPressure", _remindBorderPressure), ("sitesChanged", _remindSitesChanged), ("whip", _remindWhip), ("staleMarks", _remindStaleMarks), ("rivalMoods", _remindRivalMoods))
 
 
-_HELP["reminders"] = "What a player would want pointed out, beyond what 'todo' says must be decided before the turn ends: no ship exploring while teams are unmet and seen water borders the unknown (waterScouting), unowned land of our landmass out of sight where Barbarians can spawn, with a plot to watch it from (fogBusting), no research, an empty build queue, a starving or angry city, a city growing within 5 turns past its happy or healthy limit, a wounded unit outside our borders, gold that runs out within ten turns at the current rate, and techs we could trade to a met player now; our research when a met civ would sell it, or when it has no case (no resource of ours, no buyer, no need met; research). A Settler queued or out while Workers number fewer than 2 per city less 1 or a city has no defender (expansionSupport); land still unknown within 6 plots of a city, by direction (homeUnknown); a city with 1 or less to spare in happiness or health: the limit binding first, trait effects, our resources of the other kind to trade away, met civs exporting what we lack and linked trade networks (happyHealth); a city making fewer than 3 hammers a turn, with its best unworked hammer tiles and the improvements on its tiles that would add hammers (lowProduction); a city's strong plots (a bonus or 4+ yield) that a rival owns or whose rival culture reaches 70% of ours, with the city's culture rate and the culture buildings it can build (borderPressure); a change since the last call in the 12 best city sites' priority, food, unknown plots or strong plots shared, or a site new or gone, as fog, resources, borders, wars and cities founded or destroyed all move them (sitesChanged; the first call records); a build a 1-citizen whip could finish in a city with no happy or health margin left (stalled, so growing wastes food) or whose citizen regrows within 6 turns, unless whip anger runs with at most one happy face to spare (whip). Each entry has its check, a text and the thing it is about. Only what the player's own screens show. A food bonus two or more of our cities reach, worked by none or by a city with more food than another that reaches it, comes with the 'work' click that moves it (sharedBonuses). A met rival whose attitude, the techs and resources it would trade, or the resources we could offer it (last copies marked) changed since the last call (rivalMoods; the first call states each). mute=CHECK silences a check for the session, mute=CHECK@x,y one entry by its plot; unmute=CHECK, CHECK@x,y or all lifts it; the muted list comes with each reply. args: player, mute, unmute."
+_HELP["reminders"] = (
+	"What a player would want pointed out, beyond what 'todo' says must be decided before the turn ends: no ship exploring while teams are unmet and seen water borders the unknown (waterScouting), unowned land of our landmass out of sight where Barbarians can spawn, with a plot to watch it from (fogBusting), no research, an empty build queue, a starving or angry city, a city growing within 5 turns past its happy or healthy limit, a wounded unit outside our borders, gold that runs out within ten turns at the current rate, and techs we could trade to a met player now.",
+	"Our research when a met civ would sell it, or when it has no case: no resource of ours, no buyer, no need met (research).",
+	"A Settler queued or out while Workers number fewer than 2 per city less 1 or a city has no defender (expansionSupport).",
+	"Land still unknown within 6 plots of a city, by direction (homeUnknown).",
+	"A city with 1 or less to spare in happiness or health: the limit binding first, trait effects, our resources of the other kind to trade away, met civs exporting what we lack and linked trade networks (happyHealth).",
+	"A city making fewer than 3 hammers a turn, with its best unworked hammer tiles and the improvements on its tiles that would add hammers (lowProduction).",
+	"A city's strong plots (a bonus or 4+ yield) that a rival owns or whose rival culture reaches 70% of ours, with the city's culture rate and the culture buildings it can build (borderPressure).",
+	"A change since the last call in the 12 best city sites' priority, food, unknown plots or strong plots shared, or a site new or gone, as fog, resources, borders, wars and cities founded or destroyed all move them (sitesChanged, which the first call only records).",
+	"A build a 1-citizen whip could finish in a city with no happy or health margin left (stalled, so growing wastes food) or whose citizen regrows within 6 turns, unless whip anger runs with at most one happy face to spare (whip).",
+	"Each entry has its check, a text and the thing it is about.",
+	"Only what the player's own screens show.",
+	"A food bonus two or more of our cities reach, worked by none or by a city with more food than another that reaches it, comes with the 'work' click that moves it (sharedBonuses).",
+	"A met rival whose attitude, the techs and resources it would trade, or the resources we could offer it (last copies marked) changed since the last call (rivalMoods, which the first call states for each).",
+	"mute=CHECK silences a check for the session, mute=CHECK@x,y one entry by its plot.",
+	"unmute=CHECK, CHECK@x,y or all lifts it.",
+	"The muted list comes with each reply.",
+	"args: player, mute, unmute.",
+)
 
 
 def cmd_reminders(args):
@@ -1237,7 +1261,10 @@ def cmd_reminders(args):
 	return {"reminders": result, "muted": muted.keys(), "mutedEntriesLeftOut": iMuted}
 
 
-_HELP["endturn"] = "End the active player's turn, as the End Turn button does once nothing waits for orders."
+_HELP["endturn"] = (
+	"End the active player's turn, as the End Turn button does once nothing waits for orders.",
+	"args: none.",
+)
 
 
 def cmd_endturn(args):
@@ -1264,7 +1291,11 @@ def cmd_endturn(args):
 	return {"gameTurn": gc.getGame().getGameTurn(), "skipped": skipped}
 
 
-_HELP["turn"] = "What a person sees at the start of a turn: turn and year, what waits for orders (as 'todo') and the messages since the previous turn (as 'messages'). 'SASPilotClient.py endturn' prints it for the new turn. args: player."
+_HELP["turn"] = (
+	"What a person sees at the start of a turn: turn and year, what waits for orders (as 'todo') and the messages since the previous turn (as 'messages').",
+	"'SASPilotClient.py endturn' prints it for the new turn.",
+	"args: player.",
+)
 
 
 def cmd_turn(args):
@@ -1380,7 +1411,13 @@ def _takeNotices():
 	return notices
 
 
-_HELP["popups"] = "The active player's popups. HELD ones were kept from the window while SASPilot drives and can be answered by their id; DISPLAYED and QUEUED ones are in the window. Each has state, id (-1 unless held), type (BUTTONPOPUP_ name), data1-3, flags, options, buttons (the ones 'answer' takes now, by number and name) and text. args: held (optional, 1 or 0, to switch holding on or off first; switching it off hands the held popups back to the window, and the choice holds through later loads)."
+_HELP["popups"] = (
+	"The active player's popups.",
+	"HELD ones were kept from the window while SASPilot drives and can be answered by their id.",
+	"DISPLAYED and QUEUED ones are in the window.",
+	"Each has state, id (-1 unless held), type (BUTTONPOPUP_ name), data1-3, flags, options, buttons (the ones 'answer' takes now, by number and name) and text.",
+	"args: held (optional, 1 or 0, to switch holding on or off first; switching it off hands the held popups back to the window, and the choice holds through later loads).",
+)
 
 
 def cmd_popups(args):
@@ -1391,7 +1428,12 @@ def cmd_popups(args):
 	return {"held": saspilot._popupGame().isSASPilotPopupsHeld(), "popups": saspilot._popups()}
 
 
-_HELP["closepopups"] = "Drop held and queued popups without answering them: all of them, or only one type. A dropped choice is not made: set production, research and the like by command. A popup already on display stays until clicked. args: type (BUTTONPOPUP_ name, optional), data1 (optional, e.g. the city ID)."
+_HELP["closepopups"] = (
+	"Drop held and queued popups without answering them: all of them, or only one type.",
+	"A dropped choice is not made: set production, research and the like by command.",
+	"A popup already on display stays until clicked.",
+	"args: type (BUTTONPOPUP_ name, optional), data1 (optional, e.g. the city ID).",
+)
 
 
 def cmd_closepopups(args):
@@ -1403,7 +1445,13 @@ def cmd_closepopups(args):
 	return saspilot._popups()
 
 
-_HELP["answer"] = "Answer a held popup as if one of its buttons were clicked. 'popups' lists each held popup's buttons by number and name, such as 0 KEEP and 1 RAZE; only the buttons the game would offer now are accepted. Production and tech are chosen with 'produce' and 'research' instead. args: id (from 'popups'), button (number or name, default 0), text (edit box)."
+_HELP["answer"] = (
+	"Answer a held popup as if one of its buttons were clicked.",
+	"'popups' lists each held popup's buttons by number and name, such as 0 KEEP and 1 RAZE.",
+	"Only the buttons the game would offer now are accepted.",
+	"Production and tech are chosen with 'produce' and 'research' instead.",
+	"args: id (from 'popups'), button (number or name, default 0), text (edit box).",
+)
 
 
 def cmd_answer(args):

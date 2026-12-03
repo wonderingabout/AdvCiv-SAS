@@ -22,7 +22,16 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["civics"] = "Without set: each civic option with the current civic and the ones the player can adopt, and whether a revolution is possible now. Timing: each civic or religion change costs its own anarchy, and no second change can start while anarchy runs (CvPlayer::canRevolution and canConvert refuse it), so changes cannot share one anarchy; a golden age makes both free. Switch when a candidate pays soon (couldWhipNow, upkeep saved, a needed effect, the binding happiness or health limit rather than a spare one); weigh the anarchy turns' cost (anarchyCostPerTurn) against what the civic returns soon, rather than adopting it because it is available: the 2026-11-19 validation run took Slavery for 2 turns of anarchy at turn 37, and its two whips in the next 20 turns (a Settler 3 turns sooner, an Archer about 12 turns sooner in a 2-hammer city with no defender) likely repaid it. With set: adopt those civics, one per option at most, as the civics screen's Revolution button does; a change with anarchy needs confirm=1. args: set (list of CIVIC_ types), confirm, player."
+_HELP["civics"] = (
+	"Without set: each civic option with the current civic and the ones the player can adopt, and whether a revolution is possible now.",
+	"Timing: each civic or religion change costs its own anarchy, and no second change can start while anarchy runs (CvPlayer::canRevolution and canConvert refuse it), so changes cannot share one anarchy.",
+	"A golden age makes both free.",
+	"Switch when a candidate pays soon (couldWhipNow, upkeep saved, a needed effect, the binding happiness or health limit rather than a spare one).",
+	"Weigh the anarchy turns' cost (anarchyCostPerTurn) against what the civic returns soon, rather than adopting it because it is available: the 2026-11-19 validation run took Slavery for 2 turns of anarchy at turn 37, and its two whips in the next 20 turns (a Settler 3 turns sooner, an Archer about 12 turns sooner in a 2-hammer city with no defender) likely repaid it.",
+	"With set: adopt those civics, one per option at most, as the civics screen's Revolution button does.",
+	"A change with anarchy needs confirm=1.",
+	"args: set (list of CIVIC_ types), confirm, player.",
+)
 
 
 def cmd_civics(args):
@@ -95,7 +104,11 @@ def cmd_civics(args):
 	return {"civics": [gc.getCivicInfo(player.getCivics(i)).getType() for i in range(gc.getNumCivicOptionInfos())], "anarchyLength": iAnarchy}
 
 
-_HELP["corporations"] = "The Policy Advisor's Corporations tab: per corporation, when it was founded (turn, or null), the unit that founds it, the resources it consumes and produces, and what each resource it consumes yields in a city, scaled to the map size as the tab shows it (yieldsPerResource and commercesPerResource, in hundredths as the tab's rows store them: 50 is +0.5); then per city of the player, whether it is the capital, the headquarters it holds, the corporations in it with whether each is active and the yields and commerces each gives that city now and its gold maintenance per turn in hundredths as its hover shows it (maintenanceX100, 0 while inactive), and the city's total, the sum of those. args: player."
+_HELP["corporations"] = (
+	"The Policy Advisor's Corporations tab: per corporation, when it was founded (turn, or null), the unit that founds it, the resources it consumes and produces, and what each resource it consumes yields in a city, scaled to the map size as the tab shows it (yieldsPerResource and commercesPerResource, in hundredths as the tab's rows store them: 50 is +0.5).",
+	"Then per city of the player, whether it is the capital, the headquarters it holds, the corporations in it with whether each is active and the yields and commerces each gives that city now and its gold maintenance per turn in hundredths as its hover shows it (maintenanceX100, 0 while inactive), and the city's total, the sum of those.",
+	"args: player.",
+)
 
 
 def cmd_corporations(args):
@@ -169,7 +182,11 @@ def cmd_corporations(args):
 	return {"player": player.getID(), "corporations": corporations, "cities": cities}
 
 
-_HELP["religion"] ="Without args: the state religion and the religions the player can convert to now, each candidate with our cities that have it (where the state religion's happiness, happinessFromCivics, applies), our holy city of it, and the met civs whose state religion it is (sharedWith, who like us for it) or who follow another (otherFaithOf, who dislike a different one), each with its power against ours and its closest city's distance: happiness against diplomacy, where a near or strong neighbour weighs most. With convert: convert to it (NO_RELIGION: none). args: convert (RELIGION_ type), player."
+_HELP["religion"] = (
+	"Without args: the state religion and the religions the player can convert to now, each candidate with our cities that have it (where the state religion's happiness, happinessFromCivics, applies), our holy city of it, and the met civs whose state religion it is (sharedWith, who like us for it) or who follow another (otherFaithOf, who dislike a different one), each with its power against ours and its closest city's distance: happiness against diplomacy, where a near or strong neighbour weighs most.",
+	"With convert: convert to it (NO_RELIGION: none).",
+	"args: convert (RELIGION_ type), player.",
+)
 
 
 def cmd_religion(args):

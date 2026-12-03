@@ -72,7 +72,11 @@ def _unitActions(unit):
 _AUTOMATE_NAMES = [name for name in dir(AutomateTypes) if name.startswith("AUTOMATE_")]
 
 
-_HELP["units"] = "A player's units, briefly, or every living player's with player=all. Each has its state, as its hover help shows it (for every unit in the full view, for our own under fog): activity, automate, head mission and its target plot (missionPlot; a unit target only while in sight), fortifyTurns and promotionReady. args: player."
+_HELP["units"] = (
+	"A player's units, briefly, or every living player's with player=all.",
+	"Each has its state, as its hover help shows it (for every unit in the full view, for our own under fog): activity, automate, head mission and its target plot (missionPlot, a unit target only while in sight), fortifyTurns and promotionReady.",
+	"args: player.",
+)
 
 
 def cmd_units(args):
@@ -89,7 +93,11 @@ def cmd_units(args):
 	return saspilot.RawJson(text)
 
 
-_HELP["unit"] = "One unit in full, with the orders it can take now. A wounded unit of ours also gets heal: healing where it stands against walking first to the best plot inside our borders (friendly) or to our best city within 4 plots, each with travel, heal and total turns, defense, whether it is inside our borders (animals cannot enter) and the hostiles in sight within 2 plots. args: unit (ID), player."
+_HELP["unit"] = (
+	"One unit in full, with the orders it can take now.",
+	"A wounded unit of ours also gets heal: healing where it stands against walking first to the best plot inside our borders (friendly) or to our best city within 4 plots, each with travel, heal and total turns, defense, whether it is inside our borders (animals cannot enter) and the hostiles in sight within 2 plots.",
+	"args: unit (ID), player.",
+)
 
 
 def cmd_unit(args):
@@ -162,7 +170,10 @@ def _healOptions(unit):
 MAX_HEAL_TURNS = 10000
 
 
-_HELP["path"] = "The route a unit would take to a plot, before ordering it: each step's plot, the turn it is reached on (1 is this turn) and the moves left there, and the total turns. args: unit, x, y, flags (MovementFlags number, default 0), player."
+_HELP["path"] = (
+	"The route a unit would take to a plot, before ordering it: each step's plot, the turn it is reached on (1 is this turn) and the moves left there, and the total turns.",
+	"args: unit, x, y, flags (MovementFlags number, default 0), player.",
+)
 
 
 def cmd_path(args):
@@ -244,7 +255,11 @@ def _pathBlocked(unit, target, iTeam):
 	return result
 
 
-_HELP["targets"] = "The plots a unit's group could pick for an interface mode from 'unit's targetModes, as the window highlights them, e.g. mode=INTERFACEMODE_RECON or INTERFACEMODE_AIRBOMB, with the mission to send: mission unit=<id> mission=<mission> data1=x data2=y. With fog on, only plots the team has revealed. args: unit, mode, player."
+_HELP["targets"] = (
+	"The plots a unit's group could pick for an interface mode from 'unit's targetModes, as the window highlights them, e.g. mode=INTERFACEMODE_RECON or INTERFACEMODE_AIRBOMB, with the mission to send: mission unit=<id> mission=<mission> data1=x data2=y.",
+	"With fog on, only plots the team has revealed.",
+	"args: unit, mode, player.",
+)
 
 
 def cmd_targets(args):
@@ -299,7 +314,13 @@ def _unmovedOthers(unit):
 	return waiting
 
 
-_HELP["mission"] = "Give a unit's group a mission, e.g. mission=MISSION_MOVE_TO data1=x data2=y, MISSION_FORTIFY, MISSION_BUILD data1=BUILD_ type. Under fog, MISSION_MOVE_TO_UNIT (data1=owner, data2=unit) follows only our own team's units. MISSION_FOUND refuses while another of our units still has all its moves and waits for orders, as what it reveals can change the site; anyway=1 founds regardless. args: unit, mission, data1, data2, flags, append, anyway, player."
+_HELP["mission"] = (
+	"Give a unit's group a mission, e.g. mission=MISSION_MOVE_TO data1=x data2=y, MISSION_FORTIFY, MISSION_BUILD data1=BUILD_ type.",
+	"Under fog, MISSION_MOVE_TO_UNIT (data1=owner, data2=unit) follows only our own team's units.",
+	"MISSION_FOUND refuses while another of our units still has all its moves and waits for orders, as what it reveals can change the site.",
+	"anyway=1 founds regardless.",
+	"args: unit, mission, data1, data2, flags, append, anyway, player.",
+)
 
 
 def cmd_mission(args):
@@ -369,7 +390,12 @@ def cmd_mission(args):
 	return _unitFull(unit)
 
 
-_HELP["buildsteps"] = "A Worker's plan over several plots in one order, as shift-clicks queue it in the window: steps=BUILD_ROAD@99,26;BUILD_FARM@100,27 moves to each plot and builds there, in order, each through the checks 'mission' makes. It replaces the unit's queue unless append=1. Returns the queue. args: unit, steps, append, player."
+_HELP["buildsteps"] = (
+	"A Worker's plan over several plots in one order, as shift-clicks queue it in the window: steps=BUILD_ROAD@99,26;BUILD_FARM@100,27 moves to each plot and builds there, in order, each through the checks 'mission' makes.",
+	"It replaces the unit's queue unless append=1.",
+	"Returns the queue.",
+	"args: unit, steps, append, player.",
+)
 
 
 def cmd_buildsteps(args):
@@ -425,7 +451,12 @@ def _checkMissionData(eMission, iData1, iData2, bQueued):
 		raise ValueError("%s cannot be queued behind other missions by SASPilot; give it when the queue is empty" % szMission)
 
 
-_HELP["group"] = "A unit's group, the units that move and take missions as one; with=<unit> joins 'unit' to that unit's group, as selecting them together does (both on one plot), and leave=1 takes 'unit' out of its group. Then order the group through any of its units. args: unit, with, leave, player."
+_HELP["group"] = (
+	"A unit's group, the units that move and take missions as one.",
+	"with=<unit> joins 'unit' to that unit's group, as selecting them together does (both on one plot), and leave=1 takes 'unit' out of its group.",
+	"Then order the group through any of its units.",
+	"args: unit, with, leave, player.",
+)
 
 
 def cmd_group(args):
@@ -460,7 +491,12 @@ def cmd_group(args):
 	return {"group": unit.getGroupID(), "units": [saspilot._unitBrief(group.getUnitAt(i)) for i in range(group.getNumUnits())]}
 
 
-_HELP["odds"] = "The odds the window shows when a unit is pointed at a plot to attack: the defender the game would pick, both strengths, and the chance to win in per mille. With stack=1, every unit of ours on the unit's plot that could attack, best odds first, each with the defender it would meet, its group's size and the path's turns (attacksThisTurn when the attack comes this turn; a unit in a group moves the whole group), as hovering a stack over a target shows the attacker the game would send. args: unit, x, y, stack, player."
+_HELP["odds"] = (
+	"The odds the window shows when a unit is pointed at a plot to attack: the defender the game would pick, both strengths, and the chance to win in per mille.",
+	"With stack=1, every unit of ours on the unit's plot that could attack, best odds first, each with the defender it would meet, its group's size and the path's turns (attacksThisTurn when the attack comes this turn), as hovering a stack over a target shows the attacker the game would send.",
+	"A unit in a group moves the whole group.",
+	"args: unit, x, y, stack, player.",
+)
 
 
 def cmd_odds(args):
@@ -540,7 +576,11 @@ def cmd_odds(args):
 	return result
 
 
-_HELP["builds"] = "What a unit could build on a plot, as the window's buttons offer once the unit stands there: each build with its turns for this unit once it stands there, the improvement or route it makes, and the improvement's yield change on that plot. With refused=1, also each build this unit type can make that the plot refuses, with the reason. args: unit, x, y (default the unit's plot), refused, player."
+_HELP["builds"] = (
+	"What a unit could build on a plot, as the window's buttons offer once the unit stands there: each build with its turns for this unit once it stands there, the improvement or route it makes, and the improvement's yield change on that plot.",
+	"With refused=1, also each build this unit type can make that the plot refuses, with the reason.",
+	"args: unit, x, y (default the unit's plot), refused, player.",
+)
 
 
 def cmd_builds(args):
@@ -642,7 +682,16 @@ def _improvable(plot, player):
 	return False
 
 
-_HELP["workers"] = "Planning Workers by hand. Without city: each Worker with where it is, whether automated and its current mission; per city the worked plots with no improvement and the city AI's three most valued builds; and per leader we can trade with whether their capital is on our trade network (no road link means no foreign trade routes with them). With city: each plot of its radius with terrain, feature, bonus, river, improvement, route, yields, whether worked, the city AI's best build and value, and every improvement build a Worker could make there with its yield change and turns for one Worker. The AI's choice is a reference to compare with, not an order. args: city, player."
+_HELP["workers"] = (
+	"Planning Workers by hand.",
+	"Without city:",
+	"Each Worker with where it is, whether automated and its current mission.",
+	"Per city the worked plots with no improvement and the city AI's three most valued builds.",
+	"Per leader we can trade with whether their capital is on our trade network (no road link means no foreign trade routes with them).",
+	"With city: each plot of its radius with terrain, feature, bonus, river, improvement, route, yields, whether worked, the city AI's best build and value, and every improvement build a Worker could make there with its yield change and turns for one Worker.",
+	"The AI's choice is a reference to compare with, not an order.",
+	"args: city, player.",
+)
 
 
 def cmd_workers(args):
@@ -740,7 +789,11 @@ def cmd_workers(args):
 	return {"workers": workers, "cities": cities, "tradeLinks": trade}
 
 
-_HELP["move"] = "Move a unit to a plot (MISSION_MOVE_TO). Only to a plot one step away unless whole=1, which orders the whole path, continuing over later turns: moves over several plots go a plot at a time with 'step', to react to what each reveals. args: unit, x, y, whole, player."
+_HELP["move"] = (
+	"Move a unit to a plot (MISSION_MOVE_TO).",
+	"Only to a plot one step away unless whole=1, which orders the whole path, continuing over later turns: moves over several plots go a plot at a time with 'step', to react to what each reveals.",
+	"args: unit, x, y, whole, player.",
+)
 
 
 def cmd_move(args):
@@ -759,7 +812,11 @@ def cmd_move(args):
 	return cmd_mission({"unit": args["unit"], "player": args.get("player"), "mission": "MISSION_MOVE_TO", "data1": plot.getX(), "data2": plot.getY()})
 
 
-_HELP["step"] = "Move a unit one plot along its path toward x, y, and report what that step showed, so the next can react: where it stands, moves left, the steps of the path still to go, how many plots it newly revealed, and the foreign units now in sight within two plots. For any move over several plots in a turn (a scout, a mounted unit, roads), as each plot can reveal what changes the plan. args: unit, x, y, player."
+_HELP["step"] = (
+	"Move a unit one plot along its path toward x, y, and report what that step showed, so the next can react: where it stands, moves left, the steps of the path still to go, how many plots it newly revealed, and the foreign units now in sight within two plots.",
+	"For any move over several plots in a turn (a scout, a mounted unit, roads), as each plot can reveal what changes the plan.",
+	"args: unit, x, y, player.",
+)
 
 
 def cmd_step(args):
@@ -796,7 +853,11 @@ def cmd_step(args):
 	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "movesLeft": unit.movesLeft(), "stepsLeft": len(path["steps"]) - 1, "newlyRevealed": after - before, "foreignNear": foreign}
 
 
-_HELP["settle"] = "Give every idle group the first of MISSION_FORTIFY, MISSION_SLEEP or MISSION_SKIP it can start, as a player would before ending the turn: 'todo's idleUnits, once per group. MISSION_SKIP lasts one turn, so those units come back. args: player."
+_HELP["settle"] = (
+	"Give every idle group the first of MISSION_FORTIFY, MISSION_SLEEP or MISSION_SKIP it can start, as a player would before ending the turn: 'todo's idleUnits, once per group.",
+	"MISSION_SKIP lasts one turn, so those units come back.",
+	"args: player.",
+)
 
 
 def cmd_settle(args):
@@ -826,7 +887,10 @@ def cmd_settle(args):
 	return {"groups": result}
 
 
-_HELP["command"] = "Give a unit a command, e.g. COMMAND_PROMOTION data1=PROMOTION_ type, COMMAND_DELETE confirm=1 (deleting needs confirm, as it cannot be undone), COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE ('unit' lists the automations it can take). args: unit, command, data1, data2, confirm, player."
+_HELP["command"] = (
+	"Give a unit a command, e.g. COMMAND_PROMOTION data1=PROMOTION_ type, COMMAND_DELETE confirm=1 (deleting needs confirm, as it cannot be undone), COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE ('unit' lists the automations it can take).",
+	"args: unit, command, data1, data2, confirm, player.",
+)
 
 
 def cmd_command(args):

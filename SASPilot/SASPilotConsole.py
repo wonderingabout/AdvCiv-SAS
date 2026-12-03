@@ -3,7 +3,7 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 
 # <!-- custom: Follows a SASPilot command log (Logs/SASPilot_<processStartUtc>_<pid>.jsonl, written by SASPilotClient.py) like tail -f, one readable line per command, so a person can watch an agent play in a terminal tab, as a game console shows commands scroll by (the user's idea, 2026-11-14).
-# By default only orders are shown, with their turn and the agent's note=; --all adds the reads, which are most of the commands. (Claude code Opus 5.5) -->
+# By default only actions are shown, with their turn and the agent's note=; --all adds the reads, which are most of the commands. (Claude code Opus 5.5) -->
 
 # <!-- custom: argparse reads the options, json the log lines, subprocess and sys open the --window console, time the polling, Path the log folder. (Claude code Opus 5.5) -->
 import argparse
@@ -249,7 +249,7 @@ def emit(text):
 
 def format_record(record, width, pretty=False, max_lines=40, inline_width=140):
 	# <!-- custom: The row SASPilotClient.py writes when a game starts or is loaded, shown as a banner so each game's commands are set apart; see saspilot.log_game_marker. (Claude code Opus 5.5) -->
-	# <!-- custom: Banners begin with the row's time like other lines: an operator can join long before its first order or leave long after its last, which the banner alone did not show (the user, 2026-11-14). (Claude code Opus 5.5) -->
+	# <!-- custom: Banners begin with the row's time like other lines: an operator can join long before its first action or leave long after its last, which the banner alone did not show (the user, 2026-11-14). (Claude code Opus 5.5) -->
 	when = "%-12s " % record.get("utc", "")[11:23].rstrip("Z")
 	if record.get("kind") == "game":
 		args = record.get("args") or {}
@@ -286,7 +286,8 @@ def format_record(record, width, pretty=False, max_lines=40, inline_width=140):
 	# for a row from no known operator. (Claude code Opus 5.5) -->
 	# <!-- custom: Now op-, with SAS's dash for a missing value: the user read its question mark as a question (2026-11-28), on rows from test scripts that sent no --operator. (Claude code Opus 5.5) -->
 	operator = "op%s" % _operator_number(record)
-	head = "%-12s %s %-4s %-5s %s" % (record.get("utc", "")[11:23].rstrip("Z"), number, operator, record.get("kind", ""), record.get("cmd", ""))
+	# <!-- custom: One space between the operator, the kind and the command: padded to four and five characters, "op1  read  halloffame" showed two spaces, which the user found inconsistent (2026-12-03). (Claude code Opus 5.5) -->
+	head = "%-12s %s %s %s %s" % (record.get("utc", "")[11:23].rstrip("Z"), number, operator, record.get("kind", ""), record.get("cmd", ""))
 	args = record.get("args") or {}
 	if args:
 		# <!-- custom: Code of several lines is shown as a block under the command, as the user saw a multi-line 'py' print its first line after code= and run its other lines into the following ones (2026-11-14). (Claude code Opus 5.5) -->
@@ -294,7 +295,7 @@ def format_record(record, width, pretty=False, max_lines=40, inline_width=140):
 		parts = []
 		for (key, value) in sorted(args.items()):
 			if key == "code" and record.get("cmd") == "py" and isinstance(value, str) and "\n" in value:
-				# <!-- custom: The log keeps the whole code, the record of what a 'py' order did and where a snippet worth a command shows up; the console, the user's view, shows its first line unless --code, as the user asked whether code was needed there (2026-11-14). (Claude code Opus 5.5) -->
+				# <!-- custom: The log keeps the whole code, the record of what a 'py' action did and where a snippet worth a command shows up; the console, the user's view, shows its first line unless --code, as the user asked whether code was needed there (2026-11-14). (Claude code Opus 5.5) -->
 				if _style.get("code"):
 					code_block = value.splitlines()
 					parts.append("code=(%d lines below)" % len(code_block))
@@ -610,10 +611,10 @@ def open_window(args):
 
 
 def main():
-	parser = argparse.ArgumentParser(description="SASPilotConsole follows a SASPilot command log to print each order with its turn and note. Examples: SASPilotConsole.py; SASPilotConsole.py --all; SASPilotConsole.py --pid 23768 --from-start; SASPilotConsole.py --window --pid 23768 (own console, laid out beside Civ4)")
+	parser = argparse.ArgumentParser(description="SASPilotConsole follows a SASPilot command log to print each action with its turn and note. Examples: SASPilotConsole.py; SASPilotConsole.py --all; SASPilotConsole.py --pid 23768 --from-start; SASPilotConsole.py --window --pid 23768 (own console, laid out beside Civ4)")
 	parser.add_argument("log", nargs="?", help="a SASPilot_*.jsonl log; default the newest in the Civ4 Logs folder, or the newest of --pid")
 	parser.add_argument("--pid", type=int, help="follow this client's newest log")
-	parser.add_argument("--all", action="store_true", help="show reads too, not only orders")
+	parser.add_argument("--all", action="store_true", help="show reads too, not only actions")
 	parser.add_argument("--from-start", action="store_true", help="print the log from its beginning instead of only new lines")
 	parser.add_argument("--once", action="store_true", help="print what the log holds and exit, without following it")
 	parser.add_argument("--pretty", action="store_true", help="print results as indented JSON instead of one line")
@@ -637,7 +638,7 @@ def main():
 			parser.error("--window needs --pid, the Civ4 to lay out beside")
 		return open_window(args)
 	sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-	# <!-- custom: Whole code by default: the user found the cut code lost "a lot of substance", as the code tells what a 'py' order did (2026-11-14); --short-code cuts it. (Claude code Opus 5.5) -->
+	# <!-- custom: Whole code by default: the user found the cut code lost "a lot of substance", as the code tells what a 'py' action did (2026-11-14); --short-code cuts it. (Claude code Opus 5.5) -->
 	_style["code"] = not args.short_code
 	# <!-- custom: --html reads the whole log once, with colors on whatever the console, and writes the page instead of printing (the user, 2026-11-14: "now it's super easy to doc"). (Claude code Opus 5.5) -->
 	if args.html:
@@ -734,7 +735,7 @@ def main():
 	if args.pid:
 		print("client:  Civ4 process %d, started %s UTC (from the log's name)" % (args.pid, path.stem.split("_")[1] if path.stem.count("_") >= 2 else "?"), file=sys.stderr)
 	# <!-- custom: "filter:" was "shows:", which the user read as the arguments (2026-11-14); it is which lines are printed. (Claude code Opus 5.5) -->
-	print("filter:  %s" % ("every command" if args.all else "orders, errors, and game and operator banners; --all adds reads"), file=sys.stderr)
+	print("filter:  %s" % ("every command" if args.all else "actions, errors, and game and operator banners; --all adds reads"), file=sys.stderr)
 	# <!-- custom: The font's scale in the header, as the user asked to see what it is set to (2026-11-28). (Claude code Opus 5.5) -->
 	if _style.get("font"):
 		print("font:    %d%% of the console's starting size (%d to %d pixels high); --font-scale changes it" % _style["font"], file=sys.stderr)
@@ -748,8 +749,8 @@ def main():
 		print(unset and paint(settings, "error") or settings, file=sys.stderr)
 	except Exception as error:
 		print(paint("settings: check failed: %s" % error, "error"), file=sys.stderr)
-	# <!-- custom: The columns are named once here, as the user did not see the row's kind in "12:47:35.192 T35-00016 order py": it is the third column, unlabelled (2026-11-14). (Claude code Opus 5.5) -->
-	print("columns: UTC time, T<turn>-<request in turn>, op<operator number> (see the operator banners), kind (read or order), command, arguments; then why #<n> (op<operator>): (the agent's note), -> (the result) or ERROR #<n> (op<operator>)", file=sys.stderr)
+	# <!-- custom: The columns are named once here, as the user did not see the row's kind in "12:47:35.192 T35-00016 action py": it is the third column, unlabelled (2026-11-14). (Claude code Opus 5.5) -->
+	print("columns: UTC time, T<turn>-<request in turn>, op<operator number> (see the operator banners), kind (read or action), command, arguments; then why #<n> (op<operator>): (the agent's note), -> (the result) or ERROR #<n> (op<operator>)", file=sys.stderr)
 	with open(path, encoding="utf-8", errors="replace") as handle:
 		if not (args.from_start or args.once or waited):
 			# <!-- custom: The lines skipped still hold the operator rows, read here for the numbers alone, so a note from an operator that joined before this console opened shows "why 1.3", not "why ?.3". (Claude code Opus 5.5) -->

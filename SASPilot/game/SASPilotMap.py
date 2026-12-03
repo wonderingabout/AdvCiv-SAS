@@ -23,7 +23,10 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["plot"] = "One plot in full, with its units. args: x, y."
+_HELP["plot"] = (
+	"One plot in full, with its units.",
+	"args: x, y.",
+)
 
 
 def cmd_plot(args):
@@ -34,7 +37,12 @@ def cmd_plot(args):
 	return saspilot.RawJson(text[1:-1])
 
 
-_HELP["plots"] = "The plots within a radius, in full. With fog on, only the plots the active team has revealed, each as it last saw it and with units only where it sees now. Center it on coordinates, one of our units, a city or the plot the camera looks at (camera=1). args: x, y, unit, city, camera, radius (default 1; the larger map side covers the whole map), fog (optional, overrides the 'fog' switch for this request), player."
+_HELP["plots"] = (
+	"The plots within a radius, in full.",
+	"With fog on, only the plots the active team has revealed, each as it last saw it and with units only where it sees now.",
+	"Center it on coordinates, one of our units, a city or the plot the camera looks at (camera=1).",
+	"args: x, y, unit, city, camera, radius (default 1; the larger map side covers the whole map), fog (optional, overrides the 'fog' switch for this request), player.",
+)
 
 
 def cmd_plots(args):
@@ -53,7 +61,13 @@ def cmd_plots(args):
 	return saspilot.RawJson(_plotsJson(plot.getX(), plot.getY(), int(args.get("radius", 1)), saspilot._fogTeam(args)))
 
 
-_HELP["potential"] = "What each revealed plot of a square could yield once improved, for judging sites and Workers by more than today's yields: each plot's yields now, and every improvement the player could build there, with its yields as [food, production, commerce] and now=true when it can start today (false: a tech is missing). Yields count the player's techs now, so later tech bonuses (a Cottage growing, Farms with Biology) are not in them. Center as for 'plots': x and y, unit, city or camera=1; radius (default 2, a city's square). args: x, y, unit, city, camera, radius, player."
+_HELP["potential"] = (
+	"What each revealed plot of a square could yield once improved, for judging sites and Workers by more than today's yields: each plot's yields now, and every improvement the player could build there, with its yields as [food, production, commerce] and now=true when it can start today (false: a tech is missing).",
+	"Yields count the player's techs now, so later tech bonuses (a Cottage growing, Farms with Biology) are not in them.",
+	"Center as for 'plots': x and y, unit, city or camera=1.",
+	"'radius' is 2 by default, a city's square.",
+	"args: x, y, unit, city, camera, radius, player.",
+)
 
 
 def cmd_potential(args):
@@ -189,7 +203,11 @@ def _gridTradeLinks(kMap, plots, iTeam):
 	return links
 
 
-_HELP["signs"] = "The map's signs a player sees, as the window shows them: each with its plot, caption and owner (-1 for a sign everyone sees). The user's signs are read here too. args: player."
+_HELP["signs"] = (
+	"The map's signs a player sees, as the window shows them: each with its plot, caption and owner (-1 for a sign everyone sees).",
+	"The user's signs are read here too.",
+	"args: player.",
+)
 
 
 def cmd_signs(args):
@@ -214,7 +232,13 @@ def cmd_signs(args):
 	return result
 
 
-_HELP["mark"] = "Mark a candidate city site the way a player does with BUG's dot map (Alt+X): a city dot and cross at x, y in that overlay, which the player sees, edits and keeps with the save, plus a sign when text is given; 'grid' lists the dot map's cities, the player's own included. clear=1 removes the dot (and sign) at x, y. Cosmetic: nothing in the game changes. args: x, y, text, color (COLOR_ type, or contrast: the colour farthest from our civ's colours; default contrast on one of our cities, else COLOR_GREEN), layer (dot-map layer, default 0), clear."
+_HELP["mark"] = (
+	"Mark a candidate city site the way a player does with BUG's dot map (Alt+X): a city dot and cross at x, y in that overlay, which the player sees, edits and keeps with the save, plus a sign when text is given.",
+	"'grid' lists the dot map's cities, the player's own included.",
+	"clear=1 removes the dot (and sign) at x, y.",
+	"Cosmetic: nothing in the game changes.",
+	"args: x, y, text, color (COLOR_ type, or contrast: the colour farthest from our civ's colours; default contrast on one of our cities, else COLOR_GREEN), layer (dot-map layer, default 0), clear.",
+)
 
 
 def cmd_mark(args):
@@ -274,7 +298,15 @@ def _fogEdgeRevealedNeighbor(kMap, x, y, iFogTeam):
 	return False
 
 
-_HELP["grid"] = "Fetch structured map tiles, river boundaries and optional trade-network links. With no area, fetch the map. The box is inclusive; a center and radius clip to map bounds. With fog on, fogEdge lists the unrevealed plots next to a revealed one, each with only water true or false, which the coastline art shows a player at the fog's edge; edge=0 leaves it out. args: box ([west,south,east,north]), x, y, city, unit, camera (1: the plot the main view looks at), radius, network, edge, player."
+_HELP["grid"] = (
+	"Fetch structured map tiles, river boundaries and optional trade-network links.",
+	"With no area, fetch the map.",
+	"The box is inclusive.",
+	"A center and radius clip to map bounds.",
+	"With fog on, fogEdge lists the unrevealed plots next to a revealed one, each with only water true or false, which the coastline art shows a player at the fog's edge.",
+	"edge=0 leaves it out.",
+	"args: box ([west,south,east,north]), x, y, city, unit, camera (1: the plot the main view looks at), radius, network, edge, player.",
+)
 
 
 def cmd_grid(args):
@@ -340,7 +372,14 @@ def cmd_grid(args):
 		"wrapX": bool(kMap.isWrapX()), "wrapY": bool(kMap.isWrapY()), "owners": owners, "tiles": tiles, "tradeLinks": links, "fogEdge": edge, "dotMap": saspilot._dotMapCities(player.getID())}
 
 
-_HELP["map"] = "A text map of the known world, row by row from the north, as the window's map shows it: C our city, c another's city, ~ water, ^ peak, h hills, f forest or jungle, x another's land, . other land, space unknown; u marks a plot holding one of our units. With owners=1, land shows its owner instead (player IDs as 0-9, a-z, then A-Z without C; * Barbarians; legend in 'owners'; . unowned), to read border shapes. Columns are x from 'x0', rows y from 'y1' down. With fog on, only what the team has revealed, each owner as last seen. args: x0, x1, y0, y1 (default the known area plus one plot), owners, player."
+_HELP["map"] = (
+	"A text map of the known world, row by row from the north, as the window's map shows it: C our city, c another's city, ~ water, ^ peak, h hills, f forest or jungle, x another's land, . other land, space unknown.",
+	"A 'u' marks a plot holding one of our units.",
+	"With owners=1, land shows its owner instead (player IDs as 0-9, a-z, then A-Z without C, * for Barbarians and . for unowned, with the legend in 'owners'), to read border shapes.",
+	"Columns are x from 'x0', rows y from 'y1' down.",
+	"With fog on, only what the team has revealed, each owner as last seen.",
+	"args: x0, x1, y0, y1 (default the known area plus one plot), owners, player.",
+)
 
 
 def cmd_map(args):
@@ -427,7 +466,13 @@ def _ownerChar(iPlayer):
 	return _OWNER_CHARS[iPlayer]
 
 
-_HELP["borders"] = "Land borders in numbers, to pick a front: per player met (and Barbarians) whose land we have seen, their land plots, our frontier with them (our land plots touching theirs) and theirs with us, the other players their land touches with how many plots (one boxed in by several is stretched), and their seen cities nearest ours with the distance in plots to our nearest city and whether the city is coastal. Sorted by our frontier, longest first. 'map owners=1' draws the same. With fog on, owners as the team last saw them. args: player."
+_HELP["borders"] = (
+	"Land borders in numbers, to pick a front: per player met (and Barbarians) whose land we have seen, their land plots, our frontier with them (our land plots touching theirs) and theirs with us, the other players their land touches with how many plots (one boxed in by several is stretched), and their seen cities nearest ours with the distance in plots to our nearest city and whether the city is coastal.",
+	"Sorted by our frontier, longest first.",
+	"'map owners=1' draws the same.",
+	"With fog on, owners as the team last saw them.",
+	"args: player.",
+)
 
 
 def cmd_borders(args):
@@ -556,7 +601,18 @@ def _seaCrossing(player, team, iTeam, cyMap, iOcean, areas):
 	return {"ships": ships, "coastWaterSeen": len(visited), "landmassesReachedAlongCoast": coastReach}
 
 
-_HELP["geography"] = "The map's composition as our team knows it, with takeaways. From the plots we have revealed: land and water seen (open ocean apart), each landmass seen with its land plots, our cities and each owner's plots and seen cities on it, unowned land, and whether it is fully explored (no seen land plot of it next to an unrevealed plot); then each met rival, whether it shares a landmass with us and whether we have open borders. Beside them the settings that describe the map: script, size and grid, sea level, non-default map options, and the AI's landHeavy / navalHeavy reading, which changes its unit choices. 'takeaways' turns these into short strategic notes: rivals on our landmass or none, room left to settle, exploration left, and what contact gives (research speed from met teams knowing a tech, trades) and open borders overseas (trade routes, entry into their waters). 'landmasses' counts those seen with the mean and median size of the fully explored ones; 'bonusesSeen' the bonuses on seen plots that our techs reveal, with their share. 'seaCrossing' lists our civilization's ships, whether each may enter ocean and the tech path to it, and the seen landmasses our coast reaches through seen water that is not open ocean. 'preview' gives the script's World Picker image, as every player sees it at setup. args: player."
+_HELP["geography"] = (
+	"The map's composition as our team knows it, with takeaways.",
+	"From the plots we have revealed: land and water seen (open ocean apart), each landmass seen with its land plots, our cities and each owner's plots and seen cities on it, unowned land, and whether it is fully explored (no seen land plot of it next to an unrevealed plot).",
+	"Then each met rival, whether it shares a landmass with us and whether we have open borders.",
+	"Beside them the settings that describe the map: script, size and grid, sea level, non-default map options, and the AI's landHeavy / navalHeavy reading, which changes its unit choices.",
+	"'takeaways' turns these into short strategic notes: rivals on our landmass or none, room left to settle, exploration left, and what contact gives (research speed from met teams knowing a tech, trades) and open borders overseas (trade routes, entry into their waters).",
+	"'landmasses' counts those seen with the mean and median size of the fully explored ones.",
+	"'bonusesSeen' counts the bonuses on seen plots that our techs reveal, with their share.",
+	"'seaCrossing' lists our civilization's ships, whether each may enter ocean and the tech path to it, and the seen landmasses our coast reaches through seen water that is not open ocean.",
+	"'preview' gives the script's World Picker image, as every player sees it at setup.",
+	"args: player.",
+)
 
 
 def cmd_geography(args):
@@ -729,7 +785,12 @@ def cmd_geography(args):
 	return {"seaCrossing": crossing, "landmasses": landmasses, "bonusesSeen": bonusMix, "preview": preview, "settings": {"mapScript": cyMap.getMapScriptName(), "mapDescription": _mapDescription(cyMap.getMapScriptName()), "mapOptionsAll": saspilot._mapOptionsAll(cyMap.getMapScriptName()), "coastLaneRows": saspilot._coastLaneRows(player), "worldSize": gc.getWorldInfo(cyMap.getWorldSize()).getType(), "grid": [cyMap.getGridWidth(), cyMap.getGridHeight()], "seaLevel": gc.getSeaLevelInfo(cyMap.getSeaLevel()).getType(), "mapOptions": mapOptions, "landHeavy": bool(g.isLandHeavyMapnameCached()), "navalHeavy": bool(g.isNavalHeavyMapnameCached())}, "seen": {"plots": iLandSeen + iWaterSeen, "ofMap": cyMap.numPlots(), "land": iLandSeen, "water": iWaterSeen, "ocean": iOceanSeen}, "ourLandmasses": ours, "otherLandmasses": others, "rivals": rivals, "takeaways": takeaways}
 
 
-_HELP["shore"] = "A plot's relation to water, for choosing a city site on an island or a coast: coastal (a city there can build ships and harbours), fresh water, river, lake, how many adjacent plots are water and how many ocean, and for a Farm whether the plot is irrigated or can take irrigation now (fresh water or an irrigated neighbour). Only plots the team has revealed, as the map shows them. 'sites' (served by the DLL) does not give these. args: x, y, player."
+_HELP["shore"] = (
+	"A plot's relation to water, for choosing a city site on an island or a coast: coastal (a city there can build ships and harbours), fresh water, river, lake, how many adjacent plots are water and how many ocean, and for a Farm whether the plot is irrigated or can take irrigation now (fresh water or an irrigated neighbour).",
+	"Only plots the team has revealed, as the map shows them.",
+	"'sites' (served by the DLL) does not give these.",
+	"args: x, y, player.",
+)
 
 
 def cmd_shore(args):
@@ -772,7 +833,12 @@ def _mapDescription(szScript):
 	return szText
 
 
-_HELP["resources"] ="Every resource the team knows of: plot, type, owner (-1 unclaimed), improvement, and each build that connects it with its tech and whether we have that tech; resources on our land first. Shows what a tech would open, e.g. Agriculture's Plantations. args: player."
+_HELP["resources"] = (
+	"Every resource the team knows of: plot, type, owner (-1 unclaimed), improvement, and each build that connects it with its tech and whether we have that tech.",
+	"Resources on our land come first.",
+	"Shows what a tech would open, e.g. Agriculture's Plantations.",
+	"args: player.",
+)
 
 
 def cmd_resources(args):
@@ -833,7 +899,12 @@ def cmd_resources(args):
 	return {"resources": result}
 
 
-_HELP["routes"] = "A text map of the player's land, row by row from the north, to see the route network as the window shows it at a glance: C city, # railroad, = road, . own land with no route, ~ own water, x another's land, space unowned; columns are x from 'x0', rows y from 'y1' down. Plus each city's connection to the capital. args: margin (plots around our land, default 1), player."
+_HELP["routes"] = (
+	"A text map of the player's land, row by row from the north, to see the route network as the window shows it at a glance: C city, # railroad, = road, . own land with no route, ~ own water, x another's land, space unowned.",
+	"Columns are x from 'x0', rows y from 'y1' down.",
+	"It also gives each city's connection to the capital.",
+	"args: margin (plots around our land, default 1), player.",
+)
 
 
 def cmd_routes(args):
@@ -923,7 +994,12 @@ def _countsByType(counts, getInfo):
 _BFC_PLOT_NAMES = ("total", "water", "peak", "hill", "flat", "river", "lake", "coastal")
 
 
-_HELP["bfc"] = "The World Advisor's BFC 1 and BFC 2 tabs: per city of the player, its founding turn and year (foundedTurn, foundedYear), the plots of its fat cross we have revealed, as plot shapes (total, water, peak, hill, flat, river, lake, coastal land), terrains and features, then the resources, improvements and routes on them as we know them; zeros left out. A Grassland hill counts as hill and as Grassland. args: player."
+_HELP["bfc"] = (
+	"The World Advisor's BFC 1 and BFC 2 tabs: per city of the player, its founding turn and year (foundedTurn, foundedYear), the plots of its fat cross we have revealed, as plot shapes (total, water, peak, hill, flat, river, lake, coastal land), terrains and features, then the resources, improvements and routes on them as we know them.",
+	"Zeros are left out.",
+	"A Grassland hill counts as hill and as Grassland.",
+	"args: player.",
+)
 
 
 def cmd_bfc(args):
@@ -943,7 +1019,11 @@ def cmd_bfc(args):
 	return {"player": player.getID(), "totals": dict(zip(_BFC_PLOT_NAMES, plotTotals)), "cities": cities}
 
 
-_HELP["territory"] = "The World Advisor's Territory tab: the plots the player owns as we know them, each count split into those within its cities' fat crosses (bfc) and the rest (outside): plot shapes (total, water, peak, hill, flat, river, lake, coastal land), terrains, features, resources, improvements and routes; zeros left out. args: player."
+_HELP["territory"] = (
+	"The World Advisor's Territory tab: the plots the player owns as we know them, each count split into those within its cities' fat crosses (bfc) and the rest (outside): plot shapes (total, water, peak, hill, flat, river, lake, coastal land), terrains, features, resources, improvements and routes.",
+	"Zeros are left out.",
+	"args: player.",
+)
 
 
 def _splitCounts(counts, getInfo):

@@ -7,8 +7,8 @@
 # and calcFitness dereferences fixed civilizations through the same mapping. Require every playable or
 # AI-playable civilization to have exactly one TruCivInfo. TruLeaderInfo is runtime-optional, but SAS
 # treats one row per leader belonging to a playable civilization as the maintained completeness policy
-# so new leaders do not silently lose contemporaneity/bias data. TruBonusInfo is intentionally sparse;
-# missing rows mean no True Starts resource bias, so validate supplied rows rather than requiring one
+# so new leaders do not silently lose contemporaneity/bias data. TruBonusInfo is intentionally sparse.
+# Missing rows mean no True Starts resource bias, so validate supplied rows rather than requiring one
 # for every BonusInfo. See KI#936. (ChatGPT-5.6-Sol) -->
 
 from pathlib import Path

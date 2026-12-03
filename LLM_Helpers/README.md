@@ -40,7 +40,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `diagnostics/` | SASGameRecord and BBAI log analysis: [`compare_sasgamerecord_rng.py`](#compare_sasgamerecord_rngpy), [`summarize_first_city_scouting.py`](#summarize_first_city_scoutingpy) and others, and [`toggle_dev_diagnostics.py`](#toggle_dev_diagnosticspy) with its [`define_values.py`](#define_valuespy) |
 | `dll_builds/` | building, checking and debugging the DLL from an agent's shell: [`build_dll.py`](#build_dllpy) and [`debug_dll.py`](#debug_dllpy) |
 | `exe_analysis/` | see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#helpers-in-llm_helpersexe_analysis) |
-| `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy) and others |
+| `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy), [`split_saspilot_help.py`](#split_saspilot_helppy) and others |
 | `game_runs/` | running the game itself without a person at the keyboard, in the five groups below |
 | `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open; reading and driving a running game as JSON is the job of [`SASPilot/`](/SASPilot/README.md) at the root |
 | `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons; [`walk_menu_screens.py`](#walk_menu_screenspy) records the main-menu screens' vtables that SASPilot reads |
@@ -189,6 +189,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`fix_line_endings.py`](#fix_line_endingspy)
     - [`rename_identifiers.py`](#rename_identifierspy)
     - [`split_python_module.py`](#split_python_modulepy)
+    - [`split_saspilot_help.py`](#split_saspilot_helppy)
   - [C++ source cleanup helpers](#c-source-cleanup-helpers)
     - [`reflow_cpp_logging_calls.py`](#reflow_cpp_logging_callspy)
     - [`collapse_cpp_log_guards.py`](#collapse_cpp_log_guardspy)
@@ -1841,11 +1842,11 @@ The other way round from the collapse helpers: splits a long one-line Python tab
   - It changes the dict's iteration order, which that check cannot see, so use it only where order does not matter, such as a lookup table; a loop's literal is never sorted, as Codex reproduced a loop over `{"z": 1, "a": 2}` printing `a, z` after sorting (2026-12-02).
 - `--min-length` (default 300) picks the lines, `--name` one assignment, `--dry-run` lists the lines without writing.
 - Python 3 reads the file, so a runtime Python 2.4 file with Python 2-only syntax is refused.
-- First used on 2026-12-02 for `SASPilotClient.py`'s `ORDER_ARGS`, 714 characters on one line, and its news-label loop, 650, which the user found hard to scan; one entry per line also greps better, as a search for a command returns its own entry.
+- First used on 2026-12-02 for `SASPilotClient.py`'s `ACTION_ARGS`, 714 characters on one line, and its news-label loop, 650, which the user found hard to scan; one entry per line also greps better, as a search for a command returns its own entry.
 
 ```text
 python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --dry-run
-python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --name ORDER_ARGS --sort-keys
+python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --name ACTION_ARGS --sort-keys
 ```
 
 #### `wrap_python2_prints_for_linting.py`
@@ -1991,12 +1992,26 @@ Moves a group of commands and the helpers only they use out of a large Python mo
 - `check BEFORE FILE MODULE` compares a copy of the module made before the move with the two files after, line for line once the prefix is removed, and lists the names the new module takes from the old one without the prefix.
   - Where it tripped: the first name check counted only definitions and plain imports, so `getInfoTypeOrFail`, which `SASPilotCore.py` has from `from SASUtils import getInfoTypeOrFail`, reached the game unresolved and `trainable` raised `NameError`; it counts from-imports and classes now, and replaying that move on a copy flags the name.
 - Guards added from Codex's reviews: names are changed only in code, not in strings or comments, nor after a dot, even with spaces between (`obj. shared` is an attribute); a definition's decorators move with it, as one left behind applied itself to the next function; a shared name the moved code also binds locally, such as a parameter, is refused, as the prefix would give `def cmd_b(old.shared)`, found by Python 2.4's own parser, since a line-by-line text match let a multiline tuple target through and the move changed game state; both results go through `compile()` with `--python` (by default Civ4's 2.4 at `C:/Python24`) before either is written, as its parser alone accepts a top-level `return`; and `graph` keeps a helper that another file in the folder reaches through the prefix, as the map's first graph would have moved `_yields`, which `SASPilotCities.py` calls.
+- `move` carries a SASPilot command's help whole, from its `= (` line to the line `)` (see [`split_saspilot_help.py`](#split_saspilot_helppy)); before 2026-12-03 it took the first line only.
 - The new module still needs its imports, its registration with the loader and a live test of its commands; CI tests that load the old module's scope may name a moved helper, as `test_saspilot_graphs.py` did `_addRelationLink`.
 
 ```powershell
 python LLM_Helpers\formatting\split_python_module.py graph SASPilot\game\SASPilotCore.py city,cities,produce
 python LLM_Helpers\formatting\split_python_module.py move SASPilot\game\SASPilotCore.py cities.json --dry-run
 python LLM_Helpers\formatting\split_python_module.py check before\SASPilotCore.py SASPilot\game\SASPilotCore.py SASPilot\game\SASPilotCities.py
+```
+
+#### `split_saspilot_help.py`
+
+Writes a SASPilot command's help given as one string, `_HELP["name"] = "..."`, as the tuple every help is: one sentence per line, then `args: ...` as the last part, or `args: none.`.
+
+- Written on 2026-12-03, when the user found `uipress`'s help, over 2,000 characters on one line, bulky; all 147 helps now have this form, which [`test_saspilot_help_format.py`](/.github/workflows/tests/source/test_saspilot_help_format.py) checks.
+- Every word of the old string must still be there, which the script checks before writing.
+- It writes one sentence per part, by meaning and not by width, as [`reflow_custom_comments.py`](#reflow_custom_commentspy) does with comments. Clauses joined by `;` become sentences too, capitalized and ending with a full stop. Without `--apply` it prints the parts to review first, such as a field name starting a sentence, which needs quotes.
+
+```powershell
+python LLM_Helpers\formatting\split_saspilot_help.py
+python LLM_Helpers\formatting\split_saspilot_help.py --apply
 ```
 
 ### C++ source cleanup helpers
@@ -3124,6 +3139,11 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
     - It is the check that a tab draws the same after its computing is split into a collector, which needs a Civ4 restart in between, as the tab's file is under `Assets`.
   - `--controls` (2026-12-03) also lists each tab's controls by kind, dropdowns, checkboxes, tables with their typed cells, list boxes, multi-lists, buttons, typed widgets, texts a screen's Python may handle, text boxes and sliders, each with the SASPilot way to act on it, and fails on a kind with none or a creating method it does not know, as `SASPilotMenuAudit.py` does for the main menu; it presses nothing.
     - The first run, on a turn-403 game, found no kind without a way, and listed the positioned forms such as `addCheckBoxGFCAt` as unknown until they were mapped. It covers the advisors' tabs; the Tech Chooser, the Sevopedia, the city screen and the main interface have their own sweeps and audits.
+  - `--press` (2026-12-03, the pass the user agreed to once `--controls` listed a way for every kind) presses the first enabled control of each kind on each tab that way, the tab reopened before each press, and says whether it changed the screen (a screen opened or closed, or the recorded widgets changed, at once or after half a second), was only dispatched (the screen's Python returned true, a DLL action was called or a dropdown redrawn, with no visible change), or had no visible effect; it fails on a press that errs, not on one with no visible effect.
+    - Codex's review (the same day) had the first version count a dispatch as taken, which proves nothing alone: `dllAction` says only that the DLL action was called.
+    - A checkbox is pressed back only when the reopened tab still shows it changed, by the ticked state `uiwidgets` gives as `checked`, else it is reported as left pressed; a dropdown re-picks its selected entry and is skipped when none is recorded; a text box is skipped, as `uitype` types wherever the screen's focus is. A button or a typed widget does what a click does, such as changing a slider or opening the Sevopedia, so run it on a test game.
+    - The first run, on the same turn-403 game, pressed 137 controls; it found three SASPilot gaps, now fixed: the recorder took `attachControlToTableCell` for a creator, so the Victory screen's table lost its record and its spaceship button outlived it; `todo` and `closescreens` missed the Spaceship screen, whose Python object has no `getScreen`; and closing a city screen that an advisor's city row opened brought the advisor back a moment later, so the audit closes until two closes in a row find nothing.
+    - The 13 presses with no visible effect were read one by one: display-only tables and lists, the label of the tab already open, the Info screen's LOG button, which writes to the log, and its graph checkbox, whose lines `addLineGFC` draws outside the recorded widgets.
     - Added on 2026-11-28, when the Score and Demographics tabs got their collectors (14 and 24 rows the same); the check had begun as a scratchpad script. From Codex's review, both reports are walked, so a table or tab gone since counts as a change.
   - See [Sweeping the screens](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#sweeping-the-screens-tested-on-a-late-game).
 - [`SASPilotCollectorAudit.py`](/LLM_Helpers/saspilot/SASPilotCollectorAudit.py) lists the leads for a collector audit, without a game: the SASPilot commands whose help says they give what a screen, tab, tooltip or advisor shows but whose code reaches none of the screen's own code (a collector, a screen object, a shared BUG helper or a DLL record), as such a command likely computes the figures a second time; `--all` lists every command.
@@ -3148,7 +3168,7 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
 - [`SASPilotLanGame.py`](/LLM_Helpers/saspilot/SASPilotLanGame.py) starts a LAN game between two Civ4 clients on this computer with no click by hand: two clients at the main menu (`--layout gathered` or `split`), the older one hosting, the other joining through the LAN lobby, each slot set with Ready (`--host-civ`, `--guest-leader` and so on), Launch, then both process IDs and active players as JSON.
   - It checks that each client sees both slots as set, as the guest joins the lobby's first game, which could be another on the LAN, and prints the launch steps' output when the game did not start (Codex's review).
   - `--setting KEY=VALUE`, repeated, writes the host's game settings before the guest joins, such as `worldsize=WORLDSIZE_SMALL` or `option=GAMEOPTION_NO_BARBARIANS,on=1`, as the host's setup reaches each client when it joins and a later write would stay on the host; it then checks that both launched games have the same settings.
-  - Written on 2026-12-02 after the same twenty commands were typed by hand three times, for the slot sync, the autosave clash ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)) and the network orders; the steps and their pitfalls are in the SASPilot Guide's [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game), and what each client may order in [Orders in a network game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#orders-in-a-network-game).
+  - Written on 2026-12-02 after the same twenty commands were typed by hand three times, for the slot sync, the autosave clash ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)) and the network orders; the steps and their pitfalls are in the SASPilot Guide's [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game), and what each client may order in [Actions in a network game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#actions-in-a-network-game).
 - [`SASPilotMenuAudit.py`](/LLM_Helpers/saspilot/SASPilotMenuAudit.py) lists how SASPilot covers each control of every main-menu screen in the UI map: a `menugo` route or click, a command, out of scope or a gap, each with how or why; it fails on a control or table row that does not match, so a newly mapped control cannot go unnoticed. `--kind gap` lists the gaps, and `--pid` walks a client at the main menu to every screen with `menugo to=` and checks the EXE's screen read names it.
   - `--keys` with `--pid` also posts Esc and Enter on each screen and checks each acts as its Go Back or OK, and that the map's `"key"` fields, which `menugo` presses instead of clicking, match what worked.
   - Written on 2026-12-02 when the user asked whether the main menu was fully covered, which had been known only by chance; its first run found the GOG Multiplayer menu's Direct IP entry missing from the map, made on Steam. See [What the menu covers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#what-the-menu-covers).

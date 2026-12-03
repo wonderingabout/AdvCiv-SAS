@@ -30,7 +30,17 @@ def _otherAiId(player, value):
 	return iOther
 
 
-_HELP["foreigndetails"] = "The Foreign Diplomacy Advisor's Details tab: per living player, ours first, then those met, then the others, whether we have met it; its leader, civilization and traits, and its name and civilization's name, the player's own once met and the setup's otherwise; for one not met, only what the setup reveals (leaderKnown, civKnown: picked not at random, advc.190c); for one met, its state religion with whether it holds the holy city, its civics, and its favorite civic and religion, or the candidates BUG's detector still weighs, or favoriteCivicUnknown past 5; and the two attitude modifiers the tab's R# and C# columns show, religionAttitude (its state religion shared or not with ours, 0 without one) and favoriteCivicAttitude (its favorite civic while both it and we run it); both are null when the active team has not met both players, as BUG's attitude breakdown is then unavailable. The whole attitude and trade are in 'relations' and 'deals'. args: player."
+_HELP["foreigndetails"] = (
+	"The Foreign Diplomacy Advisor's Details tab:",
+	"Per living player, ours first, then those met, then the others, whether we have met it.",
+	"Its leader, civilization and traits, and its name and civilization's name, the player's own once met and the setup's otherwise.",
+	"For one not met, only what the setup reveals (leaderKnown, civKnown: picked not at random, advc.190c).",
+	"For one met, its state religion with whether it holds the holy city, its civics, and its favorite civic and religion, or the candidates BUG's detector still weighs, or favoriteCivicUnknown past 5.",
+	"The two attitude modifiers the tab's R# and C# columns show, religionAttitude (its state religion shared or not with ours, 0 without one) and favoriteCivicAttitude (its favorite civic while both it and we run it).",
+	"Both are null when the active team has not met both players, as BUG's attitude breakdown is then unavailable.",
+	"The whole attitude and trade are in 'relations' and 'deals'.",
+	"args: player.",
+)
 
 
 def cmd_foreigndetails(args):
@@ -65,7 +75,15 @@ def cmd_foreigndetails(args):
 	return {"rows": rows}
 
 
-_HELP["bonustrade"] ="The Foreign Advisor's Bonuses tab: our resources with how many we have (spare when more than one) and who would import each; and per leader met, whether our trade networks connect, the most gold per turn they would pay (when gold trading is open and they will talk), and which resources they would import from us, will export, won't export, and which we do not need (a human leader, who never refuses, is sorted as the tab sorts one); and the running deals' resources they are importing from us and exporting to us, and the net gold per turn they pay us. A resource sale or swap starts here; 'price' then asks the deal's price. args: player."
+_HELP["bonustrade"] = (
+	"The Foreign Advisor's Bonuses tab:",
+	"Our resources with how many we have (spare when more than one) and who would import each.",
+	"Per leader met, whether our trade networks connect, the most gold per turn they would pay (when gold trading is open and they will talk), and which resources they would import from us, will export, won't export, and which we do not need (a human leader, who never refuses, is sorted as the tab sorts one).",
+	"The running deals' resources they are importing from us and exporting to us, and the net gold per turn they pay us.",
+	"A resource sale or swap starts here.",
+	"'price' then asks the deal's price.",
+	"args: player.",
+)
 
 
 def cmd_bonustrade(args):
@@ -120,7 +138,11 @@ def _dealItems(deal, bFirst):
 	return items
 
 
-_HELP["deals"] = "The Foreign Advisor's active deals: each running deal of ours, with the leader, the turn it began, what we give and what we get, by item as 'diplo' shows offers. A resource we export leaves our network: the capital's plot group subtracts it, so 'resources' reads it as unconnected. args: player."
+_HELP["deals"] = (
+	"The Foreign Advisor's active deals: each running deal of ours, with the leader, the turn it began, what we give and what we get, by item as 'diplo' shows offers.",
+	"A resource we export leaves our network: the capital's plot group subtracts it, so 'resources' reads it as unconnected.",
+	"args: player.",
+)
 
 
 def cmd_deals(args):
@@ -154,7 +176,11 @@ def _dealTurnsToCancel(deal, iPlayer):
 	return deal.turnsToCancel(iPlayer)
 
 
-_HELP["canceldeal"] = "Cancel one of our deals, as the Foreign Advisor's cancel button does: it raises the same confirmation popup, which 'answer' then confirms (button 0) or declines (button 1). Refused before the game allows it ('deals' gives turnsToCancel) and for deals holding a vassal item. args: deal (ID from 'deals')."
+_HELP["canceldeal"] = (
+	"Cancel one of our deals, as the Foreign Advisor's cancel button does: it raises the same confirmation popup, which 'answer' then confirms (button 0) or declines (button 1).",
+	"Refused before the game allows it ('deals' gives turnsToCancel) and for deals holding a vassal item.",
+	"args: deal (ID from 'deals').",
+)
 
 
 def cmd_canceldeal(args):
@@ -180,7 +206,11 @@ def cmd_canceldeal(args):
 	return {"deal": iDeal, "popup": "BUTTONPOPUP_DEAL_CANCELED", "next": "'popups' lists it; 'answer' button 0 cancels the deal, 1 keeps it"}
 
 
-_HELP["diplo"] = "The diplomacy screen, when an AI has contacted the player or the player has contacted an AI: open, who, the AI's line (aiComment type and text), the numbered replies the screen offers, and the deal on the table. 'reply n= screen=' answers, with this reply's screen number, which 'reply' requires. args: none."
+_HELP["diplo"] = (
+	"The diplomacy screen, when an AI has contacted the player or the player has contacted an AI: open, who, the AI's line (aiComment type and text), the numbered replies the screen offers, and the deal on the table.",
+	"'reply n= screen=' answers, with this reply's screen number, which 'reply' requires.",
+	"args: none.",
+)
 
 
 def cmd_diplo(args):
@@ -201,7 +231,14 @@ def cmd_diplo(args):
 	return result
 
 
-_HELP["contact"] = "Open the diplomacy screen with an AI player, as clicking its leader does; then 'diplo' shows its greeting and the replies, such as declaring war or asking for peace, and 'reply' answers. The screen opens on the next frames. With give= and/or take= (items as on 'propose'), it opens on the trade table with that deal on it, as Ctrl+clicking the leader and clicking the items does; 'diplo' then lists Propose and 'What would you want?'. args: with (player ID), give (list), take (list)."
+_HELP["contact"] = (
+	"Open the diplomacy screen with an AI player, as clicking its leader does.",
+	"Then 'diplo' shows its greeting and the replies, such as declaring war or asking for peace, and 'reply' answers.",
+	"The screen opens on the next frames.",
+	"With give= and/or take= (items as on 'propose'), it opens on the trade table with that deal on it, as Ctrl+clicking the leader and clicking the items does.",
+	"'diplo' then lists Propose and 'What would you want?'.",
+	"args: with (player ID), give (list), take (list).",
+)
 
 
 def cmd_contact(args):
@@ -229,7 +266,13 @@ def cmd_contact(args):
 	return {"contacted": saspilot._who(iOther), "table": True}
 
 
-_HELP["reply"] = "Answer the diplomacy screen with one of the replies 'diplo' lists, as clicking it does; returns the screen after, which may show a new AI line and replies or be closed. screen is the number 'diplo' gave: a reply to a screen that has changed since is refused. comment= names the reply instead of n (USER_DIPLOCOMMENT_ prefix optional), which is safer: the list changes with the table, such as FISH_FOR_DEAL and GIFT when only our side is filled. args: n, comment, screen."
+_HELP["reply"] = (
+	"Answer the diplomacy screen with one of the replies 'diplo' lists, as clicking it does.",
+	"Returns the screen after, which may show a new AI line and replies or be closed.",
+	"'screen' is the number 'diplo' gave: a reply to a screen that has changed since is refused.",
+	"comment= names the reply instead of n (USER_DIPLOCOMMENT_ prefix optional), which is safer: the list changes with the table, such as FISH_FOR_DEAL and GIFT when only our side is filled.",
+	"args: n, comment, screen.",
+)
 
 
 def cmd_reply(args):
@@ -280,7 +323,12 @@ def cmd_reply(args):
 	return cmd_diplo({})
 
 
-_HELP["trade"] = "The two columns of the diplomacy screen with another player: what each side could put on the table, techsNotOffered (techs they hold and we lack that are off the table, each with why: bTrade off in the XML, a prerequisite we lack, or the game's trade rules), tradeRoutes (whether a route with them can exist: a foreign trade route needs open borders or other free trade, the partner city revealed to us and our trade networks connected, so exploring finds partners; resource trades follow a stricter rule, CvPlayer::canTradeNetworkWith with advc.124, where their city must also reach their own capital, given as bonustrade's connected), and for each item the other player would not give, the game's reason (DENIAL_ type). Gold is the most each side could give. args: with (player ID), player."
+_HELP["trade"] = (
+	"The two columns of the diplomacy screen with another player: what each side could put on the table, techsNotOffered (techs they hold and we lack that are off the table, each with why: bTrade off in the XML, a prerequisite we lack, or the game's trade rules), tradeRoutes (whether a route with them can exist: a foreign trade route needs open borders or other free trade, the partner city revealed to us and our trade networks connected, so exploring finds partners), and for each item the other player would not give, the game's reason (DENIAL_ type).",
+	"Resource trades follow a stricter rule than trade routes, CvPlayer::canTradeNetworkWith with advc.124: their city must also reach their own capital, given as bonustrade's connected.",
+	"Gold is the most each side could give.",
+	"args: with (player ID), player.",
+)
 
 
 def cmd_trade(args):
@@ -374,7 +422,14 @@ def _dealRefusal(player, other, give, take):
 	return "; ".join(missing)
 
 
-_HELP["propose"] = "Propose a deal to an AI, as the diplomacy screen's Propose button does: the AI accepts or refuses, and an accepted deal is handed to the game to carry out ('accepted' is the AI's answer; the deal itself can still be refused by the game, so read the result back). Not in network games. Items as on 'trade', e.g. give=[\"TRADE_TECHNOLOGIES:TECH_METAL_CASTING\"] take=[\"TRADE_TECHNOLOGIES:TECH_MYSTICISM\",\"TRADE_OPEN_BORDERS\"]; data is a type, a city name, a team or an amount. args: with (player ID), give (list), take (list), player."
+_HELP["propose"] = (
+	"Propose a deal to an AI, as the diplomacy screen's Propose button does: the AI accepts or refuses, and an accepted deal is handed to the game to carry out.",
+	"'accepted' is the AI's answer, and the game can still refuse the deal itself, so read the result back.",
+	"Not in network games.",
+	"Items as on 'trade', e.g. give=[\"TRADE_TECHNOLOGIES:TECH_METAL_CASTING\"] take=[\"TRADE_TECHNOLOGIES:TECH_MYSTICISM\",\"TRADE_OPEN_BORDERS\"].",
+	"'data' is a type, a city name, a team or an amount.",
+	"args: with (player ID), give (list), take (list), player.",
+)
 
 
 def cmd_propose(args):
@@ -402,7 +457,11 @@ def _addRelationLink(edge, source, target):
 	edge["defensivePact"] = bool(source.isDefensivePact(iTarget))
 
 
-_HELP["relations"] ="Each player met, for weighing whom to please or anger: attitude toward the player, whether they will talk, war, peace treaty, open borders and defensive pact, the shortest distance between the two empires' cities and how many of their cities lie within 10 plots of ours, their score, their power against ours in per mille (powerRatioPerMille, 1489 is 1.489 times ours) wherever the scoreboard shows that ratio, and without fog their power. With graph=1 return player nodes and directed attitude edges, keyed by IDs. args: graph, player."
+_HELP["relations"] = (
+	"Each player met, for weighing whom to please or anger: attitude toward the player, whether they will talk, war, peace treaty, open borders and defensive pact, the shortest distance between the two empires' cities and how many of their cities lie within 10 plots of ours, their score, their power against ours in per mille (powerRatioPerMille, 1489 is 1.489 times ours) wherever the scoreboard shows that ratio, and without fog their power.",
+	"With graph=1 return player nodes and directed attitude edges, keyed by IDs.",
+	"args: graph, player.",
+)
 
 
 def cmd_relations(args):

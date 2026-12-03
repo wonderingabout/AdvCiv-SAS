@@ -21,7 +21,7 @@ from pathlib import Path
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
 GAME = _saspilot_path.SASPILOT / "game"
-# <!-- custom: SASPilotClient's command_kind and parse_value classify each command line as a read or an order, as its log does. (Claude code Opus 5.5) -->
+# <!-- custom: SASPilotClient's command_kind and parse_value classify each command line as a read or an action, as its log does. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 
 
@@ -99,13 +99,13 @@ def main():
 	parser.add_argument("--pid", type=int, help="the client to ask; required with several clients running")
 	args = parser.parse_args()
 	commands = [line.strip() for line in Path(args.commands).read_text(encoding="utf-8").splitlines() if line.strip() and not line.strip().startswith("#")]
-	# <!-- custom: Reads only: an order would run twice, once per version, so the second run would meet a changed game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	orders = []
+	# <!-- custom: Reads only: an action would run twice, once per version, so the second run would meet a changed game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	actions = []
 	for line in commands:
 		if saspilot.command_kind(*parse(line)) != "read":
-			orders.append(line)
-	if orders:
-		raise SystemExit("orders would run twice, once per version: %s" % "; ".join(orders))
+			actions.append(line)
+	if actions:
+		raise SystemExit("actions would run twice, once per version: %s" % "; ".join(actions))
 	olds = sorted(Path(args.old).glob("*.py"))
 	# <!-- custom: A backup by the core's former name is refused with the way out: the files are matched to the game folder by name, and SASPilotCommands.py became SASPilotCore.py on 2026-11-28, so such a copy would have been put beside the core rather than swapped for it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if [path for path in olds if path.name == "SASPilotCommands.py"]:

@@ -40,23 +40,23 @@ POLL_SECONDS = 0.001
 # <!-- custom: Per-client command log Logs/SASPilot_<processStartUtc>_<pid>.jsonl, one line per request: the user had nothing to watch while an agent played (replies are deleted once read), and a game reviewed later lacked the orders and their reasons to set beside SASGameRecord (2026-11-14).
 # SASPilotConsole.py follows it. (Claude code Opus 5.5) -->
 LOGS_DIR = MAILBOX_ROOT.parent / "Logs"
-# <!-- custom: READ_COMMANDS, ORDER_COMMANDS and ORDER_ARGS live in game/SASPilotCore.py since 2026-12-02, as the in-game side needs them to refuse orders a network game cannot carry; read here from that file's lines alone, as parsing the whole 137 KB file cost 11 ms a command.
+# <!-- custom: READ_COMMANDS, ACTION_COMMANDS and ACTION_ARGS live in game/SASPilotCore.py since 2026-12-02, as the in-game side needs them to refuse actions a network game cannot carry; read here from that file's lines alone, as parsing the whole 137 KB file cost 11 ms a command.
 # A file whose tables cannot be found fails loudly. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def _load_command_kinds():
 	import ast
 	path = Path(__file__).resolve().parent / "game" / "SASPilotCore.py"
 	text = path.read_text(encoding="utf-8")
 	start = text.index("\nREAD_COMMANDS = frozenset((")
-	end = text.index("\n}\n", text.index("\nORDER_ARGS = {", start)) + 3
+	end = text.index("\n}\n", text.index("\nACTION_ARGS = {", start)) + 3
 	tables = {}
 	for node in ast.parse(text[start:end]).body:
 		if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
 			value = node.value.args[0] if isinstance(node.value, ast.Call) else node.value
 			tables[node.targets[0].id] = ast.literal_eval(value)
-	return frozenset(tables["READ_COMMANDS"]), frozenset(tables["ORDER_COMMANDS"]), tables["ORDER_ARGS"]
+	return frozenset(tables["READ_COMMANDS"]), frozenset(tables["ACTION_COMMANDS"]), tables["ACTION_ARGS"]
 
 
-READ_COMMANDS, ORDER_COMMANDS, ORDER_ARGS = _load_command_kinds()
+READ_COMMANDS, ACTION_COMMANDS, ACTION_ARGS = _load_command_kinds()
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
 LOG_RESULT_CHARS = 1500
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
@@ -103,10 +103,10 @@ def log_path(pid):
 
 def command_kind(command, args):
 	if command not in READ_COMMANDS:
-		return "order"
-	for key in ORDER_ARGS.get(command, ()):
+		return "action"
+	for key in ACTION_ARGS.get(command, ()):
 		if key in (args or {}):
-			return "order"
+			return "action"
 	return "read"
 
 
@@ -172,15 +172,15 @@ def _log_request(pid, command, args, reply, error, kind=None, path=None):
 		session = _log_context["session"]
 		if session:
 			record["operatorSession"] = session
-		# <!-- custom: The note goes on the first order, or on the invoked command itself if that is a read: 'price' and 'endturn --turns' read the screen or the turn first, and the note landed on that read, which the watcher hides (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-		if _log_context["note"] and (record["kind"] == "order" or command == _log_context["command"]):
+		# <!-- custom: The note goes on the first action, or on the invoked command itself if that is a read: 'price' and 'endturn --turns' read the screen or the turn first, and the note landed on that read, which the watcher hides (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		if _log_context["note"] and (record["kind"] == "action" or command == _log_context["command"]):
 			record["note"] = _log_context["note"]
 			_log_context["note"] = None
 		if reply is not None:
 			record["turn"] = reply.get("gameTurn")
 			record["ok"] = bool(reply.get("ok"))
 			record["ms"] = round(reply.get("roundTripMs", 0.0), 3)
-			# <!-- custom: The Python errors a reply carried go in the log too, so a session's errors can be read back with the orders around them (the user's question, 2026-11-28). (Claude code Opus 5.5) -->
+			# <!-- custom: The Python errors a reply carried go in the log too, so a session's errors can be read back with the actions around them (the user's question, 2026-11-28). (Claude code Opus 5.5) -->
 			if reply.get("pythonErrors"):
 				record["pythonErrors"] = reply["pythonErrors"]
 			# <!-- custom: And what changed for the player since the previous reply, so the console shows it as it happens (the user's idea, 2026-11-28). (Claude code Opus 5.5) -->
@@ -348,10 +348,10 @@ def list_operators(pid):
 
 
 def remind(args, failed):
-	# <!-- custom: Reminders the agent gets with each command's output, so the user need not point these out every time (the user, 2026-11-14): an error, and a 'py' order, whose snippet may belong in a command (AGENTS.md); 'SASPilotClient.py review' gathers them.
+	# <!-- custom: Reminders the agent gets with each command's output, so the user need not point these out every time (the user, 2026-11-14): an error, and a 'py' action, whose snippet may belong in a command (AGENTS.md); 'SASPilotClient.py review' gathers them.
 	# Printed on stderr, which the agent's tool shows beside the reply. (Claude code Opus 5.5) -->
 	if args.command == "py":
-		print("SASPilot: reminder: a 'py' order; if a later game would ask this again, make it a command in the module of its topic in SASPilot/game, such as SASPilotCities.py or SASPilotUnits.py (SASPilot/README.md lists them), rather than writing the code again (AGENTS.md). 'SASPilotClient.py review' lists this session's snippets.", file=sys.stderr)
+		print("SASPilot: reminder: a 'py' action; if a later game would ask this again, make it a command in the module of its topic in SASPilot/game, such as SASPilotCities.py or SASPilotUnits.py (SASPilot/README.md lists them), rather than writing the code again (AGENTS.md). 'SASPilotClient.py review' lists this session's snippets.", file=sys.stderr)
 	elif failed:
 		print("SASPilot: reminder: 'SASPilotClient.py review' lists this session's errors and 'py' snippets.", file=sys.stderr)
 
@@ -440,8 +440,8 @@ def log_game_marker(pid, event, save, state):
 
 
 def log_runner_step(pid, command, args, turn=None, path=None):
-	# <!-- custom: Added for run_autoplay.py to log its start and outcome as order rows, so the console shows them; the runner sends no SASPilot command of its own, so its console had nothing to show (the user, 2026-12-01). (Claude code Opus 5.5) -->
-	return _log_request(pid, command, args, {"ok": True, "gameTurn": turn, "result": None}, None, kind="order", path=path)
+	# <!-- custom: Added for run_autoplay.py to log its start and outcome as action rows, so the console shows them; the runner sends no SASPilot command of its own, so its console had nothing to show (the user, 2026-12-01). (Claude code Opus 5.5) -->
+	return _log_request(pid, command, args, {"ok": True, "gameTurn": turn, "result": None}, None, kind="action", path=path)
 
 
 def live_mailboxes():

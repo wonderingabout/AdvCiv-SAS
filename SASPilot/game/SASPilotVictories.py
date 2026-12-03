@@ -46,7 +46,20 @@ def _victoryCultureCities(cities):
 	return [{"city": c[1].getName(), "culture": c[0], "turnsLeft": c[2]} for c in cities]
 
 
-_HELP["victory"] = "The Victory screen's Victories tab, per victory it shows, from the tab's own figures (CvVictoryScreen.collectVictoryRows): Time and Score (turns left, target, our score and the best met team's), Conquest (rivals left of those the game had, met, our vassals), Domination (the population and land shares needed, ours, the best met team's), Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the met team whose seen cities come closest), Space Race (one best team over all parts, among the met teams with the Apollo Program, as the tab picks it; each part needed, ours, ours in production, the best team's, and whether each side has the part's tech, the best team's only when its techs can be seen; and launched: each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog; 'todo' lists them too as spaceshipsLaunched), Diplomatic (who built each vote source's building, or unknown when unmet), and a religion or total-culture victory where a mod-mod has one. The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us. Vote sources' members are in 'world'. args: player."
+_HELP["victory"] = (
+	"The Victory screen's Victories tab, per victory it shows, from the tab's own figures (CvVictoryScreen.collectVictoryRows):",
+	"Time and Score (turns left, target, our score and the best met team's).",
+	"Conquest (rivals left of those the game had, met, our vassals).",
+	"Domination (the population and land shares needed, ours, the best met team's).",
+	"Cultural (Legendary cities needed and their culture, our best cities' culture and turns to it, and the met team whose seen cities come closest).",
+	"Space Race (one best team over all parts, among the met teams with the Apollo Program, as the tab picks it): each part needed, ours, ours in production, the best team's, and whether each side has the part's tech, the best team's only when its techs can be seen.",
+	"Its launched lists each met team's ship in flight, ours included, with arrivesInTurns for ours or without fog, as 'todo' does in spaceshipsLaunched.",
+	"Diplomatic (who built each vote source's building, or unknown when unmet).",
+	"A religion or total-culture victory where a mod-mod has one.",
+	"The tab's percentages divide by the whole world, unmet players included, so 'world' gives what they imply: the world's population and land plots, and the population held by everyone but us.",
+	"Vote sources' members are in 'world'.",
+	"args: player.",
+)
 
 
 def cmd_victory(args):
@@ -171,7 +184,14 @@ def _launchable(iTeam, data):
 	return data["canLaunch"] and g.getGameState() == GameStateTypes.GAMESTATE_ON and g.isVictoryValid(data["victory"]) and g.testVictory(data["victory"], iTeam)
 
 
-_HELP["spaceship"] = "The Spaceship screen for our team, read through the screen's own collector (collectSpaceshipData in CvSpaceShipScreen.py): per part in the screen's order, built of the team's maximum, the minimum needed to launch (required), how many cities are building it (inProduction), done (built reaches required, the screen's green), and canBuild (the screen greys a part whose tech or prerequisite projects are missing); then canLaunch (the screen's rule, plus a game still on and the victory's conditions met now, as the Launch button checks), with the screen's success chance (successPercent) and travel time (travelTurns) beside the Launch button, or once launched arrivesInTurns and successPercent; landed after arrival. 'launch' launches; 'victory' compares the parts with the best met team's. args: player."
+_HELP["spaceship"] = (
+	"The Spaceship screen for our team, read through the screen's own collector (collectSpaceshipData in CvSpaceShipScreen.py):",
+	"Per part in the screen's order, built of the team's maximum, the minimum needed to launch (required), how many cities are building it (inProduction), done (built reaches required, the screen's green), and canBuild (the screen greys a part whose tech or prerequisite projects are missing).",
+	"Then canLaunch (the screen's rule, plus a game still on and the victory's conditions met now, as the Launch button checks), with the screen's success chance (successPercent) and travel time (travelTurns) beside the Launch button, or once launched arrivesInTurns and successPercent, and landed after arrival.",
+	"'launch' launches.",
+	"'victory' compares the parts with the best met team's.",
+	"args: player.",
+)
 
 
 def cmd_spaceship(args):
@@ -197,7 +217,12 @@ def cmd_spaceship(args):
 	return result
 
 
-_HELP["launch"] = "Launch our spaceship, as the Spaceship screen's Launch button does: it opens the game's own confirmation (BUTTONPOPUP_LAUNCH), which SASPilot holds, and returns what that popup shows: successPercent, travelTurns, arrivalTurn and arrivalDate; 'answer id=<id> button=LAUNCH' launches, NOT_NOW declines. Refused unless 'spaceship' says canLaunch. args: none."
+_HELP["launch"] = (
+	"Launch our spaceship, as the Spaceship screen's Launch button does: it opens the game's own confirmation (BUTTONPOPUP_LAUNCH), which SASPilot holds, and returns what that popup shows: successPercent, travelTurns, arrivalTurn and arrivalDate.",
+	"'answer id=<id> button=LAUNCH' launches, NOT_NOW declines.",
+	"Refused unless 'spaceship' says canLaunch.",
+	"args: none.",
+)
 
 
 def cmd_launch(args):
@@ -217,10 +242,22 @@ def cmd_launch(args):
 	return {"popup": "BUTTONPOPUP_LAUNCH", "successPercent": data["successRate"], "travelTurns": data["travelTime"], "arrivalTurn": iArrival, "arrivalDate": CyGameTextMgr().getTimeStr(iArrival, False), "next": "'popups' lists it; 'answer button=LAUNCH' launches, NOT_NOW declines"}
 
 
-_HELP["halloffame"] = "The Hall of Fame's finished games, read through the screen's own collector (collectReplayRow in CvHallOfFameScreen.py), best normalized score first: per game the leader and civilization (XML types; civ is null for a renamed civilization, as the screen shows no icon then), names, normalized and final score, final turn and date, won with the win type the replay's victory message names, victory (the replay's own victory type, null where it holds none), handicap, world size, start era, game speed and multiplayer. Answers at the main menu too. The screen's filter boxes as arguments, each an XML type or all: leader, victory, handicap, worldsize, era, speed; multiplayer (1 or 0; both kinds without it, unless the screen is open); sort (normalized, date or score, as its Sort box). With the screen open they are set on it too, its boxes redrawn showing them and its table filtered, through its own drawDropDowns and drawContents, and the reply names the filters it shows. args: leader, victory, handicap, worldsize, era, speed, multiplayer, sort."
+_HELP["halloffame"] = (
+	"The Hall of Fame's finished games, read through the screen's own collector (collectReplayRow in CvHallOfFameScreen.py), best normalized score first: per game the leader and civilization (XML types, civ null for a renamed civilization, as the screen shows no icon then), names, normalized and final score, final turn and date, won with the win type the replay's victory message names, victory (the replay's own victory type, null where it holds none), handicap, world size, start era, game speed and multiplayer.",
+	"Answers at the main menu too.",
+	"The screen's filter boxes are arguments, each an XML type or all:",
+	"leader=, victory=, handicap=, worldsize=, era= and speed=.",
+	"multiplayer= takes 1 or 0, both kinds without it unless the screen is open.",
+	"sort= takes a column (normalized, date or score, as its Sort box).",
+	"With the screen open they are set on it too, its boxes redrawn showing them and its table filtered, through its own drawDropDowns and drawContents, and the reply names the filters it shows.",
+	"args: leader, victory, handicap, worldsize, era, speed, multiplayer, sort.",
+)
 
 
-_HELP["replayspeed"] = "The Replay screen's playback speed, 1 (slowest) to 5, as its slider sets it, with the screen open over the Hall of Fame at the main menu or at a game's end. args: speed (optional: set it, and the slider is drawn again at that stop)."
+_HELP["replayspeed"] = (
+	"The Replay screen's playback speed, 1 (slowest) to 5, as its slider sets it, with the screen open over the Hall of Fame at the main menu or at a game's end.",
+	"args: speed (optional: set it, and the slider is drawn again at that stop).",
+)
 
 
 def cmd_replayspeed(args):
@@ -272,6 +309,7 @@ def cmd_halloffame(args):
 	wanted = {}
 	for (szArg, szAttribute, szPrefix, getter, counter) in _HOF_FILTERS:
 		if szArg in args:
+			# <!-- custom: sas-ci-string-compare-exemption: a value typed on the command line. (Claude code Opus 5.5) -->
 			if str(args[szArg]).lower() == "all":
 				wanted[szAttribute] = -1
 			else:

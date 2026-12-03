@@ -152,7 +152,10 @@ def _cityAsSeen(city):
 	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "population": city.getPopulation()}
 
 
-_HELP["cities"] = "A player's cities, briefly. args: player."
+_HELP["cities"] = (
+	"A player's cities, briefly.",
+	"args: player.",
+)
 
 
 def cmd_cities(args):
@@ -164,7 +167,17 @@ def cmd_cities(args):
 	return [saspilot._cityBrief(city) for city in saspilot._cities(player)]
 
 
-_HELP["city"] = "One city in full, with what it can produce now. Its maintenance is maintenanceX100, times 100 with inflation as the city screen shows it, and its trade routes the city screen's panel: each route's yields by type and commerce, both in hundredths when tradeRoutes.fractional is true (BUG's fractional trade), and tradeCultureX100 where the panel shows trade culture. buildingEffects lists each building with the effects the city screen's list shows, and yieldBreakdown is BUG's Raw Yields view per yield, by source (tiles worked, other workable, owned and all tiles in the radius, trade, buildings, corporations, specialists) and the base and production modifiers in percent, with yieldBreakdownTiles the plot counts; resources lists each resource the city has, in the resource panel's order, with its amount and its happiness and health there; greatPeople and cultureBreakdown are the city screen's Great People and Culture Breakdown panels. All of these come from the city screen's collectCityScreen. detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero; the health lines are listed then too. args: city (ID or name), detail, player."
+_HELP["city"] = (
+	"One city in full, with what it can produce now.",
+	"Its maintenance is maintenanceX100, times 100 with inflation as the city screen shows it, and its trade routes the city screen's panel: each route's yields by type and commerce, both in hundredths when tradeRoutes.fractional is true (BUG's fractional trade), and tradeCultureX100 where the panel shows trade culture.",
+	"buildingEffects lists each building with the effects the city screen's list shows, and yieldBreakdown is BUG's Raw Yields view per yield, by source (tiles worked, other workable, owned and all tiles in the radius, trade, buildings, corporations, specialists) and the base and production modifiers in percent, with yieldBreakdownTiles the plot counts.",
+	"'resources' lists each resource the city has, in the resource panel's order, with its amount and its happiness and health there.",
+	"greatPeople and cultureBreakdown are the city screen's Great People and Culture Breakdown panels.",
+	"All of these come from the city screen's collectCityScreen.",
+	"detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero.",
+	"The health lines are listed then too.",
+	"args: city (ID or name), detail, player.",
+)
 
 
 def cmd_city(args):
@@ -203,7 +216,11 @@ def cmd_city(args):
 	return result
 
 
-_HELP["buildable"] = "The buildings a city can build now, as its build menu offers them: each with its cost, the hammers already in it and the turns at the current rate; 'trainable' is the same for units. args: city, player."
+_HELP["buildable"] = (
+	"The buildings a city can build now, as its build menu offers them: each with its cost, the hammers already in it and the turns at the current rate.",
+	"'trainable' is the same for units.",
+	"args: city, player.",
+)
 
 
 def cmd_buildable(args):
@@ -226,7 +243,11 @@ def cmd_buildable(args):
 	return {"city": city.getName(), "buildings": result}
 
 
-_HELP["trainable"] = "The units a city can train now, for choosing value per hammer: each with its turns, cost, strength, moves, strength per 100 hammers (strengthPer100Hammers, integer), and what strength alone does not show: first strikes and their chance, collateral damage and how many units it reaches, withdrawal chance, bombard rate, city attack and defense bonuses, and bonuses against unit types (versus, in percent). Military units first, sorted by strength per 100 hammers, which misleads for siege: cityAttackPer100Hammers (with the city attack bonus), combatLimit (a siege unit cannot kill) and the effects weigh as much. args: city, player."
+_HELP["trainable"] = (
+	"The units a city can train now, for choosing value per hammer: each with its turns, cost, strength, moves, strength per 100 hammers (strengthPer100Hammers, integer), and what strength alone does not show: first strikes and their chance, collateral damage and how many units it reaches, withdrawal chance, bombard rate, city attack and defense bonuses, and bonuses against unit types (versus, in percent).",
+	"Military units first, sorted by strength per 100 hammers, which misleads for siege: cityAttackPer100Hammers (with the city attack bonus), combatLimit (a siege unit cannot kill) and the effects weigh as much.",
+	"args: city, player.",
+)
 
 
 def cmd_trainable(args):
@@ -277,7 +298,12 @@ def cmd_trainable(args):
 	return {"city": city.getName(), "units": result}
 
 
-_HELP["produce"] = "Put an item in a city's build queue: a UNIT_, BUILDING_, PROJECT_ or PROCESS_ type. By default it replaces the queue; append=1 adds at the end, first=1 puts it first and keeps the rest. args: city, item, append, first, player."
+_HELP["produce"] = (
+	"Put an item in a city's build queue: a UNIT_, BUILDING_, PROJECT_ or PROCESS_ type.",
+	"By default it replaces the queue.",
+	"append=1 adds at the end, first=1 puts it first and keeps the rest.",
+	"args: city, item, append, first, player.",
+)
 
 
 def cmd_produce(args):
@@ -334,7 +360,12 @@ def cmd_produce(args):
 	return saspilot._cityBrief(city)
 
 
-_HELP["dequeue"] = "Remove one item from a city's build queue, as clicking it in the city screen's queue does; production put into it stays with the city as for any change. index is its place in the queue as 'city' lists it (0 is what is being built now). args: city, index, player."
+_HELP["dequeue"] = (
+	"Remove one item from a city's build queue, as clicking it in the city screen's queue does.",
+	"Production put into it stays with the city as for any change.",
+	"'index' is its place in the queue as 'city' lists it (0 is what is being built now).",
+	"args: city, index, player.",
+)
 
 
 def cmd_dequeue(args):
@@ -353,7 +384,11 @@ def cmd_dequeue(args):
 	return saspilot._cityBrief(city)
 
 
-_HELP["hurry"] = "Hurry a city's production. Without hurry, lists each HURRY_ type with whether the city can use it now and its gold and population cost, as the window's buttons show. args: city, hurry (HURRY_ type), player."
+_HELP["hurry"] = (
+	"Hurry a city's production.",
+	"Without hurry, lists each HURRY_ type with whether the city can use it now and its gold and population cost, as the window's buttons show.",
+	"args: city, hurry (HURRY_ type), player.",
+)
 
 
 def cmd_hurry(args):
@@ -491,7 +526,13 @@ def _tileSwaps(city, plots):
 	return result
 
 
-_HELP["citizens"] = "A city's screen: each plot in its radius with whether it is worked and can be, its specialists with their limits, whether the governor assigns citizens, and its emphasis buttons. While it builds something, swaps gives the build's turns, food surplus and turns to grow now, as the city screen counts them (overflow and chop production included), and after each single swap of a worked plot for a free one, fastest build first, so a trade such as stalling growth for a faster build is computed; compare a swap with nowSameFormula, the swaps' own estimate for the current plots, which leaves overflow and chops out. With automated=1 or 0, switch the governor first. args: city, automated, player."
+_HELP["citizens"] = (
+	"A city's screen: each plot in its radius with whether it is worked and can be, its specialists with their limits, whether the governor assigns citizens, and its emphasis buttons.",
+	"While it builds something, swaps gives the build's turns, food surplus and turns to grow now, as the city screen counts them (overflow and chop production included), and after each single swap of a worked plot for a free one, fastest build first, so a trade such as stalling growth for a faster build is computed.",
+	"Compare a swap with nowSameFormula, the swaps' own estimate for the current plots, which leaves overflow and chops out.",
+	"With automated=1 or 0, switch the governor first.",
+	"args: city, automated, player.",
+)
 
 
 def cmd_citizens(args):
@@ -507,7 +548,11 @@ def cmd_citizens(args):
 	return _citizens(city)
 
 
-_HELP["work"] = "Click a plot in a city's radius, as on the city screen: a worked plot is freed, a free one is worked (taking a citizen from elsewhere), the city's own plot switches the governor back on, and a plot of the player's that another city works is claimed for this city (claimOnly then says to click again in a new request to work it, as the game applies the click after the reply); that city's screen then comes as claimedFrom, as its freed citizen stays unassigned until its governor runs (click a plot for it, or wait for the turn). args: city, x, y, player."
+_HELP["work"] = (
+	"Click a plot in a city's radius, as on the city screen: a worked plot is freed, a free one is worked (taking a citizen from elsewhere), the city's own plot switches the governor back on, and a plot of the player's that another city works is claimed for this city (claimOnly then says to click again in a new request to work it, as the game applies the click after the reply).",
+	"That city's screen then comes as claimedFrom, as its freed citizen stays unassigned until its governor runs (click a plot for it, or wait for the turn).",
+	"args: city, x, y, player.",
+)
 
 
 def cmd_work(args):
@@ -541,7 +586,10 @@ def cmd_work(args):
 	return result
 
 
-_HELP["specialist"] = "Add or remove a city's specialists, as the plus and minus buttons do. args: city, type (SPECIALIST_ type), change (default 1; negative removes), player."
+_HELP["specialist"] = (
+	"Add or remove a city's specialists, as the plus and minus buttons do.",
+	"args: city, type (SPECIALIST_ type), change (default 1; negative removes), player.",
+)
 
 
 def cmd_specialist(args):
@@ -561,7 +609,10 @@ def cmd_specialist(args):
 	return _citizens(city)
 
 
-_HELP["emphasize"] = "Switch one of a city's emphasis buttons, such as EMPHASIZE_FOOD or EMPHASIZE_AVOID_GROWTH. args: city, type (EMPHASIZE_ type), on (default 1), player."
+_HELP["emphasize"] = (
+	"Switch one of a city's emphasis buttons, such as EMPHASIZE_FOOD or EMPHASIZE_AVOID_GROWTH.",
+	"args: city, type (EMPHASIZE_ type), on (default 1), player.",
+)
 
 
 def cmd_emphasize(args):
@@ -613,7 +664,13 @@ def _cityBorderPressure(player, city, iFogTeam):
 	return pressed
 
 
-_HELP["culture"] = "Our cities' culture as the city screen's Culture Breakdown shows it, read through the screen's own collector (collectCultureBreakdown in CvMainInterface.py): per city its culture level, the base sources (slider in hundredths, religions, corporations, buildings, traits, specialists), the culture modifier on that base, Build Culture and No Espionage's transfer added after it (hundredths), the rate, progress and next level's threshold, and the turns to it (null when it does not grow). detail=pressure adds, per city, the strong plots of its radius under a rival's culture, as the plot hover shows each civ's share (ours: the requested player owns the plot as last seen, not a teammate) (the borderPressure reminder lists the same), and the culture buildings it can build. Domestic Overview 3 ('domestic page=3') has the same totals for every city at once; 'victory' the Legendary race. args: city (ID or name, default every city), detail, player."
+_HELP["culture"] = (
+	"Our cities' culture as the city screen's Culture Breakdown shows it, read through the screen's own collector (collectCultureBreakdown in CvMainInterface.py): per city its culture level, the base sources (slider in hundredths, religions, corporations, buildings, traits, specialists), the culture modifier on that base, Build Culture and No Espionage's transfer added after it (hundredths), the rate, progress and next level's threshold, and the turns to it (null when it does not grow).",
+	"detail=pressure adds, per city, the strong plots of its radius under a rival's culture, as the plot hover shows each civ's share (ours: the requested player owns the plot as last seen, not a teammate) (the borderPressure reminder lists the same), and the culture buildings it can build.",
+	"Domestic Overview 3 ('domestic page=3') has the same totals for every city at once.",
+	"'victory' has the Legendary race.",
+	"args: city (ID or name, default every city), detail, player.",
+)
 
 
 def cmd_culture(args):

@@ -7,9 +7,11 @@
 # It answers two questions at once: where reading the UI falls short (a table read back with 0 rows while the screen shows content), and which tabs have no command yet. See KI#1110. (Claude code Opus 5.5) -->
 
 # <!-- custom: argparse and sys for the command line, json for --out; the tag stripping is SASPilotClient's plain since 2026-11-29, which took re's place. (Claude code Opus 5.5) -->
+# <!-- custom: time for closeAll's pause, as a screen returns a moment after the city screen closes (2026-12-03). (Claude code Opus 5.5) -->
 import argparse
 import json
 import sys
+import time
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
@@ -46,21 +48,37 @@ CONTROL_KINDS = {
 	"addSlider": ("slider", None),
 	"attachHSlider": ("slider", None),
 	"attachVSlider": ("slider", None)}
-DISPLAY_METHODS = ("setLabelAt", "attachSeparator", "addLeaderheadGFC", "addDDSGFC", "addPanel", "attachPanel", "setLabel", "attachLabel", "addMultilineText", "attachMultilineText", "addDrawControl", "addPlotGraphicGFC", "addStackedBarGFC", "addLineGFC", "setTableColumnHeader", "attachControlToTableCell", "addScrollPanel", "attachTextGFC", "setHelpTextArea", "addSpaceShip", "setStyle")
+DISPLAY_METHODS = ("setLabelAt", "attachSeparator", "addLeaderheadGFC", "addDDSGFC", "addPanel", "attachPanel", "setLabel", "attachLabel", "addMultilineText", "attachMultilineText", "addDrawControl", "addPlotGraphicGFC", "addStackedBarGFC", "addLineGFC", "setTableColumnHeader", "addScrollPanel", "attachTextGFC", "setHelpTextArea", "addSpaceShip", "setStyle")
 
 
 class Audit:
 	# <!-- custom: bCells added on 2026-11-28, default off as before: it keeps every table cell in the report for --compare. (Claude code Opus 5.5) -->
-	def __init__(self, pid, bCells=False, bControls=False):
+	# <!-- custom: bPress added on 2026-12-03 for --press, which needs bControls. (Claude code Opus 5.5) -->
+	def __init__(self, pid, bCells=False, bControls=False, bPress=False):
 		self.pid = pid
 		self.bCells = bCells
-		self.bControls = bControls
+		self.bControls = bControls or bPress
+		self.bPress = bPress
 
 	def call(self, command, **arguments):
 		reply = saspilot.request(self.pid, command, arguments)
 		if not reply.get("ok"):
 			raise PilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
 		return reply.get("result")
+
+	# <!-- custom: Closes until nothing is left: a pressed city row zooms to the city, and closing the city screen brought the Domestic Advisor back a moment later, so the next 'uiopen' met it half reopened and its Exit text was missing from the recorder twice in the first --press run (2026-12-03).
+	# A second 'closescreens' closed it while 'uistate' listed no screen open; on the World Advisor's BFC1 tab the second found nothing and the third closed the advisor, so two empty closes in a row, a quarter second apart, end it. (Claude code Opus 5.5) -->
+	def closeAll(self):
+		iEmpty = 0
+		for iTry in range(10):
+			if self.call("closescreens").get("closed"):
+				iEmpty = 0
+				continue
+			iEmpty += 1
+			if iEmpty == 2:
+				return
+			time.sleep(0.25)
+		raise PilotError("screens keep reopening after closescreens")
 
 	def tab(self, advisor, row):
 		self.call("uiopen", name=advisor, tab=row["key"])
@@ -89,7 +107,112 @@ class Audit:
 		result = {"tables": tables, "lists": lists, "texts": [text for text in texts if text]}
 		if self.bControls:
 			result["controls"] = self.controls()
+			if self.bPress:
+				result["presses"] = self.presses(advisor, row, result["controls"])
 		return result
+
+	# <!-- custom: --press, the pass the user agreed to on 2026-12-03 after --controls listed a way for every kind: the first visible control of each kind on the tab is pressed that way, so each listed way is shown to reach the tab's handler, not only named.
+	# The tab is reopened before each press and every screen closed after it, as a press can switch the tab, open another screen or redraw the widgets; a checkbox is pressed twice and a dropdown re-picks its selected entry, so those leave the game as they found it, while a button or a typed widget does what a click does, such as changing a slider, so the pass is for a test game. (Claude code Opus 5.5) -->
+	def presses(self, advisor, row, controls):
+		results = []
+		for entry in controls["kinds"]:
+			if entry["way"] is None:
+				continue
+			if entry["first"] is None:
+				results.append({"kind": entry["kind"], "widget": None, "skipped": "every one disabled"})
+				continue
+			self.closeAll()
+			self.call("uiopen", name=advisor, tab=row["key"])
+			widget = entry["first"]
+			kind = entry["kind"]
+			pressed = {"kind": kind, "widget": widget}
+			try:
+				before = self.fingerprint()
+				after = None
+				if kind == "dropdown":
+					choices = self.call("uiitems", widget=widget).get("choices") or []
+					selected = [choice["choice"] for choice in choices if choice.get("selected")]
+					# <!-- custom: A dropdown with no recorded selection is skipped rather than set to its first entry, which would change it (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if not selected:
+						pressed["skipped"] = "no recorded selection to re-pick"
+						results.append(pressed)
+						continue
+					reply = self.call("uipress", widget=widget, choice=selected[0])
+				elif kind == "checkbox":
+					# <!-- custom: Pressed back only when the reopened tab draws the same control still changed: reopening can reset the tab or give the name to another target, and pressing a box already reset would change it (Codex's review, 2026-12-03).
+					# The second press is tried even when reading the screen after the first fails; a box whose ticked state the screen does not set is left as pressed and reported so. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					original = self.record(widget)
+					reply = self.call("uipress", widget=widget)
+					try:
+						after = self.fingerprint()
+					finally:
+						self.call("uiopen", name=advisor, tab=row["key"])
+						reopened = self.record(widget)
+						if reopened and original and reopened[0] == original[0] and None not in (original[1], reopened[1]) and reopened[1] != original[1]:
+							self.call("uipress", widget=widget)
+							self.call("uiopen", name=advisor, tab=row["key"])
+							reopened = self.record(widget)
+						if original is None or original[1] is None or reopened != original:
+							pressed["restore"] = "not verified, left as pressed"
+				elif kind == "table":
+					# <!-- custom: The first cell the table recorded, as a row press needs one: the Battles table of a player with no battles holds one placeholder row whose only recorded cell is column 1, so row 0, column 0 was refused (2026-12-03). (Claude code Opus 5.5) -->
+					cells = self.call("uiread", widget=widget, cells=1).get("cells") or []
+					if not cells:
+						pressed["skipped"] = "no recorded cells"
+						results.append(pressed)
+						continue
+					reply = self.call("uipress", widget=widget, row=cells[0]["row"], column=cells[0]["column"])
+				elif kind in ("list box", "multi-list"):
+					if not self.call("uiitems", widget=widget).get("items"):
+						pressed["skipped"] = "no items"
+						results.append(pressed)
+						continue
+					reply = self.call("uipress", widget=widget, item=0)
+				elif kind == "text box":
+					# <!-- custom: Not pressed: 'uitype' types into the open screen wherever its focus is, not into a named box, so a letter and Backspace could reach another control and would not show this box takes typing (Codex's review, 2026-12-03); the advisors' tabs had no text box in the first run. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					pressed["skipped"] = "uitype cannot aim at one box"
+					results.append(pressed)
+					continue
+				else:
+					reply = self.call("uipress", widget=widget)
+				pressed["ok"] = True
+				dispatch = [key for key in ("screenHandled", "dllAction", "rebuilt") if reply.get(key)]
+				if dispatch:
+					pressed["dispatch"] = dispatch
+				for key in ("openedScreens", "closed"):
+					if reply.get(key):
+						pressed[key] = reply[key]
+				# <!-- custom: The effect is what the screen shows afterwards: a screen opened or closed, or the open screens' recorded widgets changed, at once or after half a second; the dispatch flags are listed beside it but prove nothing alone, as dllAction says only that the DLL action was called and rebuilt that the dropdown was redrawn before the event (Codex's review, 2026-12-03).
+				# The first run counted only the screen's return value and listed 26 of 137 presses as not reached, among them the Info screen's tab labels, whose handler switches the tab and returns 0, and the label of the tab already open, which rightly does nothing; so a press with no visible effect is listed for review, not failed. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if reply.get("openedScreens") or reply.get("closed") or (after or self.fingerprint()) != before:
+					pressed["effect"] = "changed the screen"
+				# <!-- custom: Looked at again after half a second: the Victory screen's spaceship View button marks the screen dying and adds the Spaceship screen as a popup, which opened on a later update, so right after the press nothing had changed yet (2026-12-03). (Claude code Opus 5.5) -->
+				elif not after and (time.sleep(0.5) or self.fingerprint() != before):
+					pressed["effect"] = "changed the screen after a moment"
+				elif dispatch:
+					pressed["effect"] = "dispatched, no visible change"
+				else:
+					pressed["effect"] = "no visible effect"
+			except PilotError as error:
+				pressed["ok"] = False
+				pressed["error"] = str(error)[:300]
+			results.append(pressed)
+		self.closeAll()
+		self.call("uiopen", name=advisor, tab=row["key"])
+		return results
+
+	def record(self, name):
+		# <!-- custom: A recorded widget's identity (its creating method, widget type and data), to tell the same control after a reopen, and whether it is ticked, None where the screen never sets it. (Claude code Opus 5.5) -->
+		for widget in self.call("uiwidgets", hidden=1).get("widgets", []):
+			if widget["name"] == name:
+				return ((widget.get("method"), widget.get("widget"), widget.get("data1"), widget.get("data2")), widget.get("checked"))
+		return None
+
+	def fingerprint(self):
+		# <!-- custom: What the open screens show, to tell whether a press changed anything: their names, and each recorded widget's name, text, hidden flag and ticked state. (Claude code Opus 5.5) -->
+		state = self.call("uistate")
+		widgets = self.call("uiwidgets", hidden=1).get("widgets", []) if state["openScreens"] else []
+		return (tuple(state["openScreens"]), bool(state["cityScreen"]), tuple((widget["name"], widget.get("text"), bool(widget.get("hidden")), widget.get("checked")) for widget in widgets))
 
 	def controls(self):
 		# <!-- custom: The open tab's widgets by kind, each kind with its count and the SASPilot way to act on it; a general setText counts as text, which a screen's Python may or may not handle, as the Victory screen draws both its vote controls and plain facts so (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -110,8 +233,11 @@ class Audit:
 				continue
 			else:
 				(kind, way) = CONTROL_KINDS[method]
-			entry = kinds.setdefault(kind, {"kind": kind, "way": way, "count": 0})
+			entry = kinds.setdefault(kind, {"kind": kind, "way": way, "count": 0, "first": None})
 			entry["count"] += 1
+			# <!-- custom: The first enabled one is pressed, as the first run pressed the Info screen's disabled DemoScreenWidget85, which 'uipress' refuses as a click would do nothing. (Claude code Opus 5.5) -->
+			if entry["first"] is None and not widget.get("disabled"):
+				entry["first"] = widget["name"]
 			# <!-- custom: Typed cells, which carry a DLL action or its hover; any row can still be pressed for the screen's Python, as a click selects it, so the count says what the cells carry, not what pressing them does (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			if kind == "table":
 				cells = self.call("uiread", widget=widget["name"], cells=1).get("cells") or []
@@ -147,7 +273,7 @@ class Audit:
 				except PilotError as error:
 					entry["error"] = str(error)
 				finally:
-					self.call("closescreens")
+					self.closeAll()
 				report.append(entry)
 		return report
 
@@ -171,6 +297,14 @@ def summary(report):
 			lines.append("%-17s %-15s controls: %s" % ("", "", ", ".join(parts) or "none"))
 			if controls["gaps"] or controls["unclassified"]:
 				lines.append("%-17s %-15s GAPS: %s%s" % ("", "", ", ".join(controls["gaps"]), controls["unclassified"] and " unclassified %s" % controls["unclassified"] or ""))
+		for pressed in entry.get("presses", []):
+			if pressed.get("skipped"):
+				state = "skipped, " + pressed["skipped"]
+			elif not pressed["ok"]:
+				state = "FAILED: " + pressed["error"]
+			else:
+				state = pressed["effect"] + "".join(", %s %s" % (key, pressed[key]) for key in ("dispatch", "openedScreens", "closed", "restore") if pressed.get(key))
+			lines.append("%-17s %-15s pressed %s %s: %s" % ("", "", pressed["kind"], pressed["widget"], state))
 	return "\n".join(lines)
 
 
@@ -225,11 +359,12 @@ def main():
 	parser.add_argument("--cells", action="store_true", help="keep every table cell in the report, for --compare")
 	parser.add_argument("--compare", help="a report written earlier with --cells --out: list the tables whose cells differ now; implies --cells")
 	parser.add_argument("--controls", action="store_true", help="also list each tab's controls by kind (dropdowns, checkboxes, tables and their typed cells, list boxes, buttons, text boxes, sliders) with the SASPilot way to act on each, and as GAPS the kinds with none and the methods not classified; presses nothing")
+	parser.add_argument("--press", action="store_true", help="with the --controls list, press the first control of each kind on each tab the listed way and report whether the screen changed; checkboxes are pressed back and dropdowns re-pick their entry, but buttons act as clicks do, so use a test game")
 	args = parser.parse_args()
 	pid = pick_pid(args.pid)
 	advisors = [name for name in args.advisors.split(",") if name]
 	try:
-		report = Audit(pid, args.cells or bool(args.compare), args.controls).run(advisors)
+		report = Audit(pid, args.cells or bool(args.compare), args.controls, args.press).run(advisors)
 	except PilotError as error:
 		parser.exit(1, "%s\n" % error)
 	print(summary(report))
@@ -240,8 +375,10 @@ def main():
 		with open(args.out, "w", encoding="utf-8") as handle:
 			json.dump(report, handle, ensure_ascii=False, indent=1)
 	# <!-- custom: With --controls, a gap or an unclassified method fails the run too, as the menu audit's gaps do. (Claude code Opus 5.5) -->
-	bGaps = args.controls and any(entry.get("controls") and (entry["controls"]["gaps"] or entry["controls"]["unclassified"]) for entry in report)
-	return 1 if iChanged or bGaps or any(entry.get("error") for entry in report) else 0
+	bGaps = (args.controls or args.press) and any(entry.get("controls") and (entry["controls"]["gaps"] or entry["controls"]["unclassified"]) for entry in report)
+	# <!-- custom: With --press, a press that failed fails the run too; one with no visible effect is only listed, as pressing the label of the tab already open rightly does nothing. (Claude code Opus 5.5) -->
+	bUnreached = any(not pressed.get("skipped") and not pressed["ok"] for entry in report for pressed in entry.get("presses", []))
+	return 1 if iChanged or bGaps or bUnreached or any(entry.get("error") for entry in report) else 0
 
 
 if __name__ == "__main__":

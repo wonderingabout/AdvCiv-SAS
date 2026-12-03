@@ -10,8 +10,8 @@
 # Python 2.4 has no json module, so the encoder and decoder below are our own. (Claude code Fable 5.2) -->
 
 # <!-- custom: SASPilot's API, this file and the topic modules beside it, keeps growing, with plain fact commands (what a screen shows) and strategic ones that combine them (targets, settings' leader personalities); the user's rule (2026-11-15). Add commands freely, and keep them reusable:
-# make a 'py' snippet a command once a later game would ask it again; build a new command on existing ones and shared helpers (targets calls relations and borders, settings and its possibleLeaders share _leaderFacts) rather than copying their code;
-# reuse a screen's own code where a player-visible screen already decides what is known (timeline calls CvInfoScreen.getTimelineRecords), so SASPilot and the screen cannot disagree; keep to what the player may know unless the command is meant to be omniscient.
+# make a 'py' snippet a command once a later game would ask it again; build a new command on existing ones and shared helpers (targets calls relations and borders, settings and its possibleLeaders share _leaderFacts) rather than copying their code.
+# Reuse a screen's own code where a player-visible screen already decides what is known (timeline calls CvInfoScreen.getTimelineRecords), so SASPilot and the screen cannot disagree; keep to what the player may know unless the command is meant to be omniscient.
 # Reuse data SAS already prepared for its screens too: settings ranks each leader's AI personality from the Sevopedia leader panel's predumped cache (SevoPediaLeaderCachePredumped, one of SAS's oldest additions, which CI keeps in step with the leader XML) rather than ranking the leaders again.
 # A suggestion, not a rule: what a player needs to see, SASPilot likely needs too, and the reverse. When SASPilot needed a unit's fortified state (islands replay, 2026-11-15), the player saw it only as an icon, so both may gain from showing it as text; an agent looking for a SASPilot field can ask whether a player screen deserves it as well, and a new screen feature whether SASPilot should read it.
 # The AI's own ratings, such as found values or the city governor's picks, are a reference to weigh, not the answer: they follow the AI's general rules, which may not fit the game at hand. At turn 57 of the islands replay (2026-11-15) AI_foundValue rated only one site on our island and gave 0 to every coastal corner near our cities, while the user's plan for an isolated island, claiming the coast by settling its corners with overlap accepted, favours exactly those; 'plansites legal=1' shows them beside the AI's value so the agent can choose.
@@ -48,11 +48,12 @@ _MENU_PYTHON_SCREENS = ("REPLAY_SCREEN", "HALL_OF_FAME", "PEDIA_MAIN")
 # A failed reload keeps the previous module, whose digest stays. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 SOURCE_DIGEST = getattr(sys.modules.get("SASPilot"), "_commandsDigest", None)
 
-# <!-- custom: Which commands are reads and which orders, here since 2026-12-02 rather than in SASPilotClient.py: the in-game side needs them to refuse orders a network game cannot carry (see _checkNetwork), and the client, its command log and test_saspilot_command_kinds.py read these three tables from this file, parsing only these lines, so there is one home for them (Codex's design review).
+# <!-- custom: Which commands are reads and which actions, here since 2026-12-02 rather than in SASPilotClient.py: the in-game side needs them to refuse actions a network game cannot carry (see _checkNetwork), and the client, its command log and test_saspilot_command_kinds.py read these three tables from this file, parsing only these lines, so there is one home for them (Codex's design review).
 # Keep them literal: the client parses them, it does not run this file.
-# Moving them found 'buildsteps', which queues missions, listed as a read, so the log had called its orders reads (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-# <!-- custom: Commands that never change the game; a command with one of ORDER_ARGS is an order even so, e.g. 'espionage weight=' or 'fog on='. Everything else, 'py' included, is logged as an order, since it may change the game. (Claude code Opus 5.5) -->
-# <!-- custom: The ui* commands that only read or redraw what is shown; uiopen, uipress and uiselect act as clicks do, and uiplot gives a mission with x and y. Before 2026-11-20 none was listed, so the log and SASPilotConsole called uistate or uihover orders. (Claude code Opus 5.5) -->
+# Moving them found 'buildsteps', which queues missions, listed as a read, so the log had called its actions reads (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: Commands that never change the game; a command with one of ACTION_ARGS is an action even so, e.g. 'espionage weight=' or 'fog on='. Everything else, 'py' included, is logged as an action, since it may change the game.
+# "action" covers presses and menu steps too, which give no order in the game, while "command" names every request, reads included, and is one command's own name (the user, 2026-12-03). (Claude code Opus 5.5) -->
+# <!-- custom: The ui* commands that only read or redraw what is shown; uiopen, uipress and uiselect act as clicks do, and uiplot gives a mission with x and y. Before 2026-11-20 none was listed, so the log and SASPilotConsole called uistate or uihover actions. (Claude code Opus 5.5) -->
 # <!-- custom: Sorted, one line per first letter: one line of 120 names was hard to scan for a name, the user asked (2026-11-28), and AGENTS.md lets a long uniform listing span lines. (Claude code Opus 5.5) -->
 READ_COMMANDS = frozenset((
 	# <!-- custom: python_multiline_calls.py collapses a flat list once it runs in the game, as since this table moved here from SASPilotClient.py on 2026-12-02; this note keeps the one line per first letter the user asked for (2026-11-28). (Claude code Opus 5.5) -->
@@ -77,10 +78,10 @@ READ_COMMANDS = frozenset((
 	"victory",
 	"wartargets", "workers", "world",
 ))
-# <!-- custom: The commands that change the game or what is shown, always orders; with READ_COMMANDS they name every command, which test_saspilot_command_kinds.py checks.
-# Why: READ_COMMANDS was kept by hand, and 26 commands added since, such as 'rivaltechs', 'victory', 'statistics' and 'buildable', were missing from it, so the log and SASPilotConsole called them orders (the user's screenshot of the console, 2026-11-28); a new command now fails CI until it is put in one of the two.
-# Codex's review moved bare 'resolution', which reads the size, to the reads, size= staying an order, and made 'reminders mute=' and 'unmute=' orders. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-ORDER_COMMANDS = frozenset((
+# <!-- custom: The commands that change the game or what is shown, always actions; with READ_COMMANDS they name every command, which test_saspilot_command_kinds.py checks.
+# Why: READ_COMMANDS was kept by hand, and 26 commands added since, such as 'rivaltechs', 'victory', 'statistics' and 'buildable', were missing from it, so the log and SASPilotConsole called them actions (the user's screenshot of the console, 2026-11-28); a new command now fails CI until it is put in one of the two.
+# Codex's review moved bare 'resolution', which reads the size, to the reads, size= staying an action, and made 'reminders mute=' and 'unmute=' actions. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+ACTION_COMMANDS = frozenset((
 	# <!-- custom: One line per first letter, as READ_COMMANDS above. (Claude code Opus 5.5) -->
 	"answer", "autoplay",
 	"batch", "buildsteps",
@@ -96,11 +97,11 @@ ORDER_COMMANDS = frozenset((
 	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
 	"work",
 ))
-# <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as orders. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-# <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those orders; its bare form only reads since 2026-11-28, and with= or leave= make it an order. (Claude code Opus 5.5) -->
-# <!-- custom: slots=, fill= and teams= write the setup too, so they make it an order (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as actions. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+# <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those actions; its bare form only reads since 2026-11-28, and with= or leave= make it an action. (Claude code Opus 5.5) -->
+# <!-- custom: slots=, fill= and teams= write the setup too, so they make it an action (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 # <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
-ORDER_ARGS = {
+ACTION_ARGS = {
 	"citizens": ("automated",),
 	"civics": ("set",),
 	"espionage": ("weight",),
@@ -423,11 +424,20 @@ def _compileSibling(szName, path, source):
 _siblingCommands = {}
 
 
+def _checkHelpTexts(szModule, helpTexts):
+	# <!-- custom: A help is a tuple of strings, one part per line, whose last part names the arguments, "args: ...", which _allowedArgs reads; any other value fails the file's load, as a missing _HELP does.
+	# The user found uipress's 2,000-character line bulky, and a mix of strings and lists would have drifted (2026-12-03); test_saspilot_help_format.py checks the source's layout too. (Claude code Opus 5.5) -->
+	for (szName, help) in helpTexts.items():
+		if not isinstance(help, tuple) or [part for part in help if not isinstance(part, str)] or not help[-1:] or not help[-1].startswith("args: "):
+			raise ValueError("%s's help for %s is not a tuple of strings ending with \"args: ...\"" % (szModule, szName))
+
+
 def _siblingExports(module):
 	# <!-- custom: A sibling's commands and help, checked before the module replaces the loaded one, so a file that compiles but lacks _HELP fails its own load rather than every later request (Codex reproduced it, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	helpTexts = getattr(module, "_HELP", None)
 	if not isinstance(helpTexts, dict):
 		raise ValueError("%s has no _HELP dict" % module.__name__)
+	_checkHelpTexts(module.__name__, helpTexts)
 	commands = [szName for szName in dir(module) if szName.startswith("cmd_")]
 	# <!-- custom: A command another file already has is refused: a sibling exporting cmd_endturn replaced the core's, and deleted it once the sibling dropped the export (Codex reproduced it in Python 2.4, 2026-11-28); no files clash today. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	for szCommand in commands:
@@ -659,13 +669,9 @@ _ARG_GUESSES = {"screen": ("name",), "name": ("widget", "text", "path"), "tab": 
 
 
 def _allowedArgs(name):
-	# <!-- custom: The argument names from the end of the command's help, "args: unit, x, y (default ...), player."; a help without "args:" takes none but the shared ones.
+	# <!-- custom: The argument names from the last part of the command's help, "args: unit, x, y (default ...), player."; "args: none." takes only the shared ones.
 	# The first version left such commands unchecked (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	szHelp = _HELP.get(name, "")
-	iStart = szHelp.rfind("args:")
-	szArgs = ""
-	if iStart >= 0:
-		szArgs = szHelp[iStart + len("args:"):]
+	szArgs = _HELP[name][-1][len("args:"):]
 	while re.search(r"\([^()]*\)", szArgs):
 		szArgs = re.sub(r"\([^()]*\)", "", szArgs)
 	szArgs = szArgs.split(".")[0]
@@ -1107,14 +1113,20 @@ def _playerFull(player):
 # It now says per mille, as the odds are given. (Claude code Opus 5.5) -->
 _HELP = {}
 
-_HELP["help"] = "List the commands with their one-line descriptions."
+_HELP["help"] = (
+	"List the commands, each with its description as a list of parts, its arguments last.",
+	"args: none.",
+)
 
 
 def cmd_help(args):
 	return _HELP
 
 
-_HELP["ping"] = "Bridge and game state: revision, PID, whether a game runs, turn, active player and whether it is that player's turn."
+_HELP["ping"] = (
+	"Bridge and game state: digest of the loaded SASPilotCore.py, PID, whether a game runs, turn, active player and whether it is that player's turn.",
+	"args: none.",
+)
 
 
 def _menuScreenEnum(szName):
@@ -1159,21 +1171,34 @@ def cmd_ping(args):
 	return result
 
 
-_HELP["heuristics"] = "Every value SASPilot assumes rather than reads from the game, as SASPilotHeuristics.py holds them: judgment thresholds (such as CULTURE_PRESSURE_PCT), ranges in plots, reply caps and a timeout, by name. Edit the file to change them; the next request loads it, and a failed load keeps the previous values and is named in loadError and each reply's heuristicsError. The file's comments say what each is and why. args: none."
+_HELP["heuristics"] = (
+	"Every value SASPilot assumes rather than reads from the game, as SASPilotHeuristics.py holds them: judgment thresholds (such as CULTURE_PRESSURE_PCT), ranges in plots, reply caps and a timeout, by name.",
+	"Edit the file to change them.",
+	"The next request loads it, and a failed load keeps the previous values and is named in loadError and each reply's heuristicsError.",
+	"The file's comments say what each is and why.",
+	"args: none.",
+)
 
 
 def cmd_heuristics(args):
 	return {"values": dict(_heuristics().__dict__), "loadError": _state.get("heuristicsLoadError")}
 
 
-_HELP["player"] = "One player's empire summary. args: player (default: the active player)."
+_HELP["player"] = (
+	"One player's empire summary.",
+	"args: player (default: the active player).",
+)
 
 
 def cmd_player(args):
 	return _playerFull(_player(args))
 
 
-_HELP["players"] = "Every player ever alive, as in 'player'. With fog on, the active team's players so, and other teams' players only once met, with their ID, name, civilization, team, whether alive and state religion, as the scoreboard shows them, plus civics for living major civilizations as in Foreign Diplomacy."
+_HELP["players"] = (
+	"Every player ever alive, as in 'player'.",
+	"With fog on, the active team's players so, and other teams' players only once met, with their ID, name, civilization, team, whether alive and state religion, as the scoreboard shows them, plus civics for living major civilizations as in Foreign Diplomacy.",
+	"args: none.",
+)
 
 
 def cmd_players(args):
@@ -1238,7 +1263,15 @@ def _contrastColor(player):
 	return best[1]
 
 
-_HELP["fog"] = "Without args: whether fog is on. With on=1 or 0: switch it. With fog on, 'plots', 'plot', 'units', 'unit', 'cities' and 'city' give only what the active player's team knows or sees, as a person at the window would; off (the default) gives everything, for debugging. 'players' lists other teams' players once met; most read commands follow the same rules, but 'py' is not limited. args: on."
+_HELP["fog"] = (
+	"Without args: whether fog is on.",
+	"With on=1 or 0: switch it.",
+	"With fog on, 'plots', 'plot', 'units', 'unit', 'cities' and 'city' give only what the active player's team knows or sees, as a person at the window would.",
+	"Off (the default) gives everything, for debugging.",
+	"'players' lists other teams' players once met.",
+	"Most read commands follow the same rules, but 'py' is not limited.",
+	"args: on.",
+)
 
 
 # <!-- custom: Each command's role, the user's idea (2026-11-14): play is what a player sees and does in a normal game; omniscient sees past the fog, for debugging; create changes the game beyond play, as the WorldBuilder or 'py' can; meta runs the session. A session set to 'role set=play' refuses the rest, so a playthrough stays fair by construction, "same rules as the game".
@@ -1332,65 +1365,72 @@ def _commandRole(name, args):
 _FOG_FILTERED_PLAYER_READS = ("units",)
 
 
-# <!-- custom: Network games: SASPilot's orders call the game directly, which in a LAN game changes it on one client only, so the games desync; the window's own orders go as net messages (CvMessageControl), which every client applies.
-# So in a network game an order runs only if it sends its net message (_NETWORK_SENT_ORDERS), or changes only what this client shows (_NETWORK_LOCAL_ORDERS); any other is refused, py included, as any Python can change the game (Codex's design review, 2026-12-02).
-# A sent order is applied once the message comes back, after the reply is written, so its reply says what was sent rather than the result; read again to see it.
-# Inside batch and profile only local orders pass: two dependent orders in one request, such as two slider changes, would each compute from the state before either applied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_NETWORK_SENT_ORDERS = ("citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "religion", "research", "settle", "sliders", "specialist", "work")
+# <!-- custom: Network games: SASPilot's actions call the game directly, which in a LAN game changes it on one client only, so the games desync; the window's own orders go as net messages (CvMessageControl), which every client applies.
+# So in a network game an action runs only if it sends its net message (_NETWORK_SENT_ACTIONS), or changes only what this client shows (_NETWORK_LOCAL_ACTIONS); any other is refused, py included, as any Python can change the game (Codex's design review, 2026-12-02).
+# A sent action is applied once the message comes back, after the reply is written, so its reply says what was sent rather than the result; read again to see it.
+# Inside batch and profile only local actions pass: two dependent actions in one request, such as two slider changes, would each compute from the state before either applied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_NETWORK_SENT_ACTIONS = ("citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "religion", "research", "settle", "sliders", "specialist", "work")
 # <!-- custom: 'setup' is here as it has its own network path in the Staging Room (CyGame.sendSASPilotSetupSlot); 'batch' and 'profile' as each of their commands is checked.
 # 'screen' was here too, until Codex's review found that it calls any callable of CvScreensInterface, which under the all role reaches WorldBuilderRevealAllCB, a change to plot visibility on this client only; network games open screens with 'uiopen'. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_NETWORK_LOCAL_ORDERS = ("batch", "closescreens", "fog", "popups", "profile", "pyerrors", "reminders", "role", "save", "setup", "uifont", "uiopen", "uioptions", "uiprobe", "uirecord", "uiscroll", "uisplash")
+_NETWORK_LOCAL_ACTIONS = ("batch", "closescreens", "fog", "popups", "profile", "pyerrors", "reminders", "role", "save", "setup", "uifont", "uiopen", "uioptions", "uiprobe", "uirecord", "uiscroll", "uisplash")
 
 
 def _network():
 	return gc.getGame().isNetworkMultiPlayer()
 
 
-_HELP["network"] = "Which orders a network game takes: 'sent' go as the window's net messages, so every client applies them, and reply with what was sent; 'local' change only what this client shows; any other order is refused there. networkGame says whether this is one, and activePlayer the one player this client may order. args: none."
+_HELP["network"] = (
+	"Which actions a network game takes:",
+	"'sent' go as the window's net messages, so every client applies them, and reply with what was sent.",
+	"'local' change only what this client shows.",
+	"Any other action is refused there.",
+	"networkGame says whether this is one, and activePlayer the one player this client may order.",
+	"args: none.",
+)
 
 
 def cmd_network(args):
 	# <!-- custom: The lists read from the tables _checkNetwork uses, so the SASPilot Guide names a few as examples and points here rather than copying them, which a new command would leave stale (the user's review, 2026-12-02). (Claude code Opus 5.5) -->
-	return {"networkGame": bool(_network()), "activePlayer": gc.getGame().getActivePlayer(), "sent": list(_NETWORK_SENT_ORDERS), "local": list(_NETWORK_LOCAL_ORDERS)}
+	return {"networkGame": bool(_network()), "activePlayer": gc.getGame().getActivePlayer(), "sent": list(_NETWORK_SENT_ACTIONS), "local": list(_NETWORK_LOCAL_ACTIONS)}
 
 
-def _isOrder(name, args):
+def _isAction(name, args):
 	# <!-- custom: The same rule as SASPilotClient.command_kind, on the same tables. (Claude code Opus 5.5) -->
 	if name not in READ_COMMANDS:
 		return True
-	for szKey in ORDER_ARGS.get(name, ()):
+	for szKey in ACTION_ARGS.get(name, ()):
 		if args.has_key(szKey):
 			return True
 	return False
 
 
 def _checkNetwork(name, args, bInside=False):
-	if not _network() or not _isOrder(name, args):
+	if not _network() or not _isAction(name, args):
 		return
-	if name in _NETWORK_LOCAL_ORDERS:
+	if name in _NETWORK_LOCAL_ACTIONS:
 		return
-	if name in _NETWORK_SENT_ORDERS and not bInside:
+	if name in _NETWORK_SENT_ACTIONS and not bInside:
 		return
-	if name in _NETWORK_SENT_ORDERS:
+	if name in _NETWORK_SENT_ACTIONS:
 		raise ValueError("in a network game '%s' goes in a request of its own, not in batch or profile: its net message applies after the reply, so a later command would see the state before it" % name)
-	raise ValueError("'%s' changes the game here only, which in a network game would desync the clients; 'network' lists the orders a network game takes, besides the reads" % name)
+	raise ValueError("'%s' changes the game here only, which in a network game would desync the clients; 'network' lists the actions a network game takes, besides the reads" % name)
 
 
 def _requireActivePlayer(iPlayer, szWhat):
-	# <!-- custom: A net message is sent for this client's active player, and the receiving clients look its unit or city ID up under that player, so an order for another player, a teammate included, would reach another unit or nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: A net message is sent for this client's active player, and the receiving clients look its unit or city ID up under that player, so an action for another player, a teammate included, would reach another unit or nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if iPlayer != gc.getGame().getActivePlayer():
-		raise ValueError("in a network game SASPilot orders only this client's own player, %d; %s is player %d's" % (gc.getGame().getActivePlayer(), szWhat, iPlayer))
+		raise ValueError("in a network game SASPilot acts only for this client's own player, %d; %s is player %d's" % (gc.getGame().getActivePlayer(), szWhat, iPlayer))
 
 
 def _sent(szMessage, fields):
-	# <!-- custom: The reply of an order sent as a net message: what was sent, as the result comes after the reply. (Claude code Opus 5.5) -->
+	# <!-- custom: The reply of an action sent as a net message: what was sent, as the result comes after the reply. (Claude code Opus 5.5) -->
 	sent = {"message": szMessage}
 	sent.update(fields)
 	return {"sent": sent}
 
 
 def _checkRole(name, args):
-	# <!-- custom: Under a play role, also refuse player= naming another team, which would give orders or reads for a rival, and fog=0 on a single request. Batch and profile check each command they run. (Claude code Opus 5.5) -->
+	# <!-- custom: Under a play role, also refuse player= naming another team, which would give actions or reads for a rival, and fog=0 on a single request. Batch and profile check each command they run. (Claude code Opus 5.5) -->
 	szRole = _state.get("role")
 	if not szRole:
 		return
@@ -1417,7 +1457,15 @@ def _checkRole(name, args):
 			raise ValueError("player %d is another team, which the play role does not allow" % iPlayer)
 
 
-_HELP["role"] = "The session's role: play allows what a player sees and does, facts only (fog stays on; 'py', the WorldBuilder, fog=0, other teams' player= and 'advise' are refused); assist is play plus advice ('advise', and the city AI's builds in 'workers'); all allows everything, the default. With lock=1 the role holds until Civ4 closes, as 'SASPilotClient.py start --role' sets it. Without set, the role and each command's role: play (facts), advice, omniscient, create or meta. args: set, lock."
+_HELP["role"] = (
+	"The session's role:",
+	"'play' allows what a player sees and does, facts only: fog stays on, and 'py', the WorldBuilder, fog=0, other teams' player= and 'advise' are refused.",
+	"'assist' is play plus advice ('advise', and the city AI's builds in 'workers').",
+	"'all' allows everything, the default.",
+	"With lock=1 the role holds until Civ4 closes, as 'SASPilotClient.py start --role' sets it.",
+	"Without set, the role and each command's role: play (facts), advice, omniscient, create or meta.",
+	"args: set, lock.",
+)
 
 
 def cmd_role(args):
@@ -1443,7 +1491,7 @@ def cmd_role(args):
 
 def cmd_fog(args):
 	# <!-- custom: SASPilot began with full information only, as a debugging tool; the user then asked for play as a person would, "manage the fog" included (2026-11-13).
-	# A switch rather than a second set of commands, so the same orders and reads serve both uses. (Claude code Fable 5.2) -->
+	# A switch rather than a second set of commands, so the same actions and reads serve both uses. (Claude code Fable 5.2) -->
 	if args.get("on") is not None:
 		_state["fog"] = bool(args["on"])
 	return {"fog": bool(_state.get("fog", False))}
@@ -1459,7 +1507,16 @@ def _infoTypes(getter, indices):
 	return sorted(set([getter(i).getType() for i in indices if i >= 0]))
 
 
-_HELP["graph"] = "Read a graph as structured JSON. tech: prerequisite groups, F6 grid and effects for the selected civilization. promotions: prerequisite groups, tech and eligible unit combat classes. upgrades: direct unit upgrade links for the selected civilization. relations: current F3 relationships by player ID. history: completed-turn series from the Info graphs, metric defaults to score. Use type to look up a single rules node. args: kind (tech, promotions, upgrades, relations or history), type, metric, start, end, player."
+_HELP["graph"] = (
+	"Read a graph as structured JSON.",
+	"'tech': prerequisite groups, F6 grid and effects for the selected civilization.",
+	"'promotions': prerequisite groups, tech and eligible unit combat classes.",
+	"'upgrades': direct unit upgrade links for the selected civilization.",
+	"'relations': current F3 relationships by player ID.",
+	"'history': completed-turn series from the Info graphs, metric defaults to score.",
+	"Use type to look up a single rules node.",
+	"args: kind (tech, promotions, upgrades, relations or history), type, metric, start, end, player.",
+)
 
 
 def cmd_graph(args):
@@ -1726,9 +1783,26 @@ def _openScreens():
 	# <!-- custom: Asked of the screen by its ID: CvEventManager shows it through its own throwaway instance, so CvScreensInterface.topCivs never had it up, and 'todo' missed the screen again at turn 82 of the 2026-11-19 validation run. (Claude code Opus 5.5) -->
 	if CyGInterfaceScreen("CvTopCivs", CvScreenEnums.TOP_CIVS).isActive():
 		result.append("topCivs")
+	# <!-- custom: Any other screen whose object has no getScreen, asked by its ID and named as CvScreenEnums names it: the Spaceship screen, which the Victory screen's View button opens, stayed up while 'todo' and 'closescreens' saw none, and 'uistate', which asks by ID, listed SPACE_SHIP_SCREEN (the tab audit's --press run, 2026-12-03). (Claude code Opus 5.5) -->
+	for (iScreen, screenObject) in CvScreensInterface.HandleInputMap.items():
+		if iScreen in (CvScreenEnums.MAIN_INTERFACE, CvScreenEnums.TOP_CIVS) or callable(getattr(screenObject, "getScreen", None)):
+			continue
+		if not CyGInterfaceScreen("", iScreen).isActive():
+			continue
+		szEnum = _screenEnumName(iScreen)
+		if szEnum is not None and szEnum not in result:
+			result.append(szEnum)
 	if CyInterface().isCityScreenUp():
 		result.append("cityScreen")
 	return result
+
+
+def _screenEnumName(iScreen):
+	# <!-- custom: A screen ID's CvScreenEnums name, such as SPACE_SHIP_SCREEN, for the screens _openScreens finds by ID; upper case, so it cannot clash with CvScreensInterface's lower-case object names that 'closescreens' looks up. (Claude code Opus 5.5) -->
+	for szName in dir(CvScreenEnums):
+		if szName.isupper() and getattr(CvScreenEnums, szName) == iScreen:
+			return szName
+	return None
 
 
 def _coastLaneRows(player):
@@ -1788,7 +1862,15 @@ def _revealedLandmass(player):
 	return seen
 
 
-_HELP["advise"] = "Advice: a heuristic of ours weighing facts into a recommendation, which may be wrong; each reply names its rule and shows the facts it weighed. about=scout: 'scout's steps ranked, most revealed first, then fewest enemies near, then the best defense. about=threats: each animal and barbarian we see within 4 plots of the unit, with its moves, strength against ours, distance, whether it could reach the unit this turn, and the odds if it attacked; 'avoid' where it could reach and would win more often than not, or where our odds of attacking it are under 700 per mille. The advice role: refused on the session role play, allowed on assist and all. args: about, unit, player."
+_HELP["advise"] = (
+	"Advice: a heuristic of ours weighing facts into a recommendation, which may be wrong.",
+	"Each reply names its rule and shows the facts it weighed.",
+	"about=scout: 'scout's steps ranked, most revealed first, then fewest enemies near, then the best defense.",
+	"about=threats: each animal and barbarian we see within 4 plots of the unit, with its moves, strength against ours, distance, whether it could reach the unit this turn, and the odds if it attacked.",
+	"'avoid' where it could reach and would win more often than not, or where our odds of attacking it are under 700 per mille.",
+	"The advice role: refused on the session role play, allowed on assist and all.",
+	"args: about, unit, player.",
+)
 
 
 def cmd_advise(args):
@@ -1969,7 +2051,7 @@ def _lookAt(plot):
 
 
 # <!-- custom: Orders on one of our units or cities that follow=1 looks at first. Following only 'move' left the camera on a far fog-covered city while production, missions and a spy's work went on elsewhere (the user, turn 285, 2026-11-14). (Claude code Opus 5.5) -->
-# <!-- custom: Orders only, never reads: 'spy' and 'targets' only list choices, as the action goes through 'mission', so they left the lists after a read-only 'citizens' kept pulling the user's camera back to Dublin while SASPilotWatch.py polled it (2026-11-19); 'hurry' and 'citizens' follow only in their acting forms (_followOrder). (Claude code Opus 5.5) -->
+# <!-- custom: Actions only, never reads: 'spy' and 'targets' only list choices, as the action goes through 'mission', so they left the lists after a read-only 'citizens' kept pulling the user's camera back to Dublin while SASPilotWatch.py polled it (2026-11-19); 'hurry' and 'citizens' follow only in their acting forms (_followOrder). (Claude code Opus 5.5) -->
 FOLLOW_UNIT_ORDERS = ("mission", "command", "group", "hurry")
 FOLLOW_CITY_ORDERS = ("produce", "dequeue", "hurry", "citizens", "work", "specialist", "emphasize")
 
@@ -2132,7 +2214,10 @@ def _plainText(text):
 	return u"".join(parts).strip()
 
 
-_HELP["batch"] = "Run several commands in one request, in order, stopping at the first failure. args: commands (list of {cmd, args}). From the CLI: SASPilotClient.py batch 'commands=[{\"cmd\":\"units\"},{\"cmd\":\"cities\"}]'."
+_HELP["batch"] = (
+	"Run several commands in one request, in order, stopping at the first failure.",
+	"args: commands (list of {cmd, args}). From the CLI: SASPilotClient.py batch 'commands=[{\"cmd\":\"units\"},{\"cmd\":\"cities\"}]'.",
+)
 
 
 def cmd_batch(args):
@@ -2149,7 +2234,10 @@ def cmd_batch(args):
 	return results
 
 
-_HELP["profile"] = "Run a command and time its parts: reading the game (gatherMs) and writing the JSON (encodeMs), each the best of 'repeat' runs. args: cmd, args (dict, optional), repeat (default 3)."
+_HELP["profile"] = (
+	"Run a command and time its parts: reading the game (gatherMs) and writing the JSON (encodeMs), each the best of 'repeat' runs.",
+	"args: cmd, args (dict, optional), repeat (default 3).",
+)
 
 
 def cmd_profile(args):
@@ -2180,7 +2268,13 @@ class _Capture:
 		self.parts.append(text)
 
 
-_HELP["pyerrors"] = "This client's Python error output since SASPilot started, which the game also writes to PythonErr.log: the last lines, up to 400 writes kept, and how many writes there were. Every client shares PythonErr.log, and a Civ4 stuck while exiting can keep it locked, so this is the one read that is surely this client's. Any reply also carries pythonErrors, the last 12 lines written since the previous reply, when there are any. clear=1 empties it after this read, so the next shows only what came after. args: clear, lines (default 40)."
+_HELP["pyerrors"] = (
+	"This client's Python error output since SASPilot started, which the game also writes to PythonErr.log: the last lines, up to 400 writes kept, and how many writes there were.",
+	"Every client shares PythonErr.log, and a Civ4 stuck while exiting can keep it locked, so this is the one read that is surely this client's.",
+	"Any reply also carries pythonErrors, the last 12 lines written since the previous reply, when there are any.",
+	"clear=1 empties it after this read, so the next shows only what came after.",
+	"args: clear, lines (default 40).",
+)
 
 
 def cmd_pyerrors(args):
@@ -2197,7 +2291,11 @@ def cmd_pyerrors(args):
 	return result
 
 
-_HELP["py"] = "Run Python inside the game and return what it printed, plus the value of 'result' if the code sets it, or of the code itself when it is one expression. The namespace persists between calls and has gc, game, map, interface, player (active), describe() and everything from CvPythonExtensions. args: code."
+_HELP["py"] = (
+	"Run Python inside the game and return what it printed, plus the value of 'result' if the code sets it, or of the code itself when it is one expression.",
+	"The namespace persists between calls and has gc, game, map, interface, player (active), describe() and everything from CvPythonExtensions.",
+	"args: code.",
+)
 
 
 def cmd_py(args):

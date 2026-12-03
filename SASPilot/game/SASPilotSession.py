@@ -20,7 +20,22 @@ saspilot = None
 _HELP = {}
 
 
-_HELP["setup"] = "At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options (each named, with its value and its choices by index, which mapoption= and value= take), size, climate, sea level, era, speed, game options, victories and the player slots (status, civilization and leader, null for Random; team; human; difficulty). part= gives one part: world, options, victories, players or civilizations. Writes, with Custom Game open and Launch next, as opening Custom Game reloads the setup from Civ4's INI and drops them; the screen does not show them: worldsize=, climate=, sealevel=, era=, speed= by XML type; option= or victory= with on=1 or 0; mapoption= (its index) with value=; player= with civ=, leader= (RANDOM for Random), team=, handicap=, status= (computer or closed, not the human's slot) and the slot's names leadername=, civdesc=, civshort=, civadj=; fill= the number of players, the human included, or default for the world size's (after worldsize= in the same request), opening the lowest-numbered slots other than the human's to computer players and closing the rest, as the size dropdown does; teams= every slot's team from slot 0, comma-separated, such as 0,0,1,1; slots= several slots at once, a JSON list of objects each with player and the keys player= takes, such as [{'player':1,'civ':'CIVILIZATION_CHINA'}] written with double quotes as JSON, all checked before any write. In a network game's Staging Room, player= with ready=1 or 0 sets the slot's Ready, and slot writes are sent to the other clients; world, option, victory and map option writes are the host's, taken only before anyone joins, as the host's setup goes to each client when it joins, while later writes would stay on the host. args: part, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status, leadername, civdesc, civshort, civadj, ready, fill, teams, slots."
+_HELP["setup"] = (
+	"At the main menu: the game setup the Custom Game screen holds and Launch uses, each value beside the values it may take, in one reply: map script and its own options (each named, with its value and its choices by index, which mapoption= and value= take), size, climate, sea level, era, speed, game options, victories and the player slots (status, civilization and leader, null for Random, team, human and difficulty).",
+	"part= gives one part: world, options, victories, players or civilizations.",
+	"Write with Custom Game open and Launch next, as opening Custom Game reloads the setup from Civ4's INI and drops what was written.",
+	"The screen does not show the writes.",
+	"worldsize=, climate=, sealevel=, era= and speed= take an XML type.",
+	"option= and victory= go with on=1 or 0.",
+	"mapoption= (its index) goes with value=.",
+	"player= goes with civ=, leader= (RANDOM for Random), team=, handicap=, status= (computer or closed, not the human's slot) and the slot's names leadername=, civdesc=, civshort=, civadj=.",
+	"fill= takes the number of players, the human included, or default for the world size's (after worldsize= in the same request), opening the lowest-numbered slots other than the human's to computer players and closing the rest, as the size dropdown does.",
+	"teams= takes every slot's team from slot 0, comma-separated, such as 0,0,1,1.",
+	"slots= takes several slots at once, a JSON list of objects each with player and the keys player= takes, such as [{'player':1,'civ':'CIVILIZATION_CHINA'}] written with double quotes as JSON, all checked before any write.",
+	"In a network game's Staging Room, player= with ready=1 or 0 sets the slot's Ready, and slot writes are sent to the other clients.",
+	"World, option, victory and map option writes are the host's, taken only before anyone joins, as the host's setup goes to each client when it joins, while later writes would stay on the host.",
+	"args: part, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status, leadername, civdesc, civshort, civadj, ready, fill, teams, slots.",
+)
 
 # <!-- custom: SlotStatus's values in CvEnums.h's order, for the slots' status; the enum has no Python binding. (Claude code Opus 5.5) -->
 _SLOT_STATUS = ("open", "computer", "closed", "taken")
@@ -441,7 +456,13 @@ def cmd_setup(args):
 	return result
 
 
-_HELP["meet"] ="Make our team meet other teams, as the WorldBuilder's diplomacy screen can: every living team, or the ones in team (a number or a list). For setting up tests, such as an SAS48 scoreboard that must overflow; changes the game, so the create role. Returns the teams met now. args: team."
+_HELP["meet"] = (
+	"Make our team meet other teams, as the WorldBuilder's diplomacy screen can: every living team, or the ones in team (a number or a list).",
+	"It sets up tests, such as an SAS48 scoreboard that must overflow.",
+	"It changes the game, so it needs the create role.",
+	"Returns the teams met now.",
+	"args: team.",
+)
 
 
 def cmd_meet(args):
@@ -468,7 +489,10 @@ def cmd_meet(args):
 	return {"met": met, "hasMet": team.getHasMetCivCount(True)}
 
 
-_HELP["control"] = "Run a game control, as its hotkey or menu entry would, e.g. CONTROL_QUICK_SAVE, CONTROL_DOMESTIC_SCREEN, CONTROL_WORLD_BUILDER. args: control."
+_HELP["control"] = (
+	"Run a game control, as its hotkey or menu entry would, e.g. CONTROL_QUICK_SAVE, CONTROL_DOMESTIC_SCREEN, CONTROL_WORLD_BUILDER.",
+	"args: control.",
+)
 
 
 def cmd_control(args):
@@ -477,7 +501,11 @@ def cmd_control(args):
 	return None
 
 
-_HELP["autoplay"] = "Start AI Auto Play for a number of turns; 0 stops it. args: turns."
+_HELP["autoplay"] = (
+	"Start AI Auto Play for a number of turns.",
+	"0 stops it.",
+	"args: turns.",
+)
 
 
 def cmd_autoplay(args):
@@ -496,7 +524,12 @@ def _unusedSibling(path, szTag):
 		i = i + 1
 
 
-_HELP["save"] ="Save the game; through SASPilotClient.py a bare name goes to Saves/single with the .CivBeyondSwordSave extension, else a full path. An existing file is refused unless overwrite=true. args: path, overwrite."
+_HELP["save"] = (
+	"Save the game.",
+	"Through SASPilotClient.py a bare name goes to Saves/single with the .CivBeyondSwordSave extension, else a full path.",
+	"An existing file is refused unless overwrite=true.",
+	"args: path, overwrite.",
+)
 
 
 def cmd_save(args):
@@ -533,7 +566,13 @@ def cmd_save(args):
 	return {"path": args["path"], "exists": os.path.isfile(args["path"])}
 
 
-_HELP["menu"] = "Leave the game for the main menu, where SASPilot answers its menu commands; with path, load that save instead. The reply is written first. At the main menu itself no save loads in place: 'SASPilotClient.py start --save' closes the client and launches it. args: path, held (optional, 1 or 0: hold popups or not from this load on, as 'popups held=' does)."
+_HELP["menu"] = (
+	"Leave the game for the main menu, where SASPilot answers its menu commands.",
+	"With path, load that save instead.",
+	"The reply is written first.",
+	"At the main menu itself no save loads in place: 'SASPilotClient.py start --save' closes the client and launches it.",
+	"args: path, held (optional, 1 or 0: hold popups or not from this load on, as 'popups held=' does).",
+)
 
 
 def cmd_menu(args):
@@ -566,7 +605,12 @@ def cmd_menu(args):
 	return result
 
 
-_HELP["resolution"] = "Without args: the game's screen resolution and the modes the Options screen's Graphics tab offers. size=WIDTHxHEIGHT, such as 1920x1080 or 2560x1440, switches to that mode during play, as choosing it there does; SAS's screens follow such a change (KI#123.2 to KI#123.5). args: size."
+_HELP["resolution"] = (
+	"Without args: the game's screen resolution and the modes the Options screen's Graphics tab offers.",
+	"size=WIDTHxHEIGHT, such as 1920x1080 or 2560x1440, switches to that mode during play, as choosing it there does.",
+	"SAS's screens follow such a change (KI#123.2 to KI#123.5).",
+	"args: size.",
+)
 
 
 def cmd_resolution(args):

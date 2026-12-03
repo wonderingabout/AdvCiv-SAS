@@ -87,7 +87,19 @@ def _historyGraph(args, result):
 	return result
 
 
-_HELP["world"] = "What every player can know about the world, met or not, as the Info screen's Top 5 Cities / Wonders tab shows it: each world wonder built with its year (negative BC, as the tab dates it) and turn (-1 when several turns share the year), and its owner and city only where the tab names them (our team, a player met, or a city seen; otherwise null); national and team wonders of our team and of met players in cities seen; every project built with its turn, copy number and city, its team named once met; the wonders and projects under construction the tab lists (beingBuilt: ours, and a rival's in a city we may investigate with espionage), each with its kind (world, national or project); the five top cities by the tab's own ranking with size, founding turn and world wonders, named with their owner only once seen, and from their wonders what a player can work out: the owner the Wonders list gives one of them (ownerFromWonders), the religions whose holy city it is (a shrine), and foundedAtStart (a capital, so each is another civilization); how many rivals are alive against how many we have met (the Victory screen's Rivals left); each founded religion's turn and world influence with its holy city and leader once seen, each corporation's headquarters once seen; and each vote source, whether its building stands, its builder once met, its religion and total votes. The rival averages in 'demographics' count unmet rivals too. args: player."
+_HELP["world"] = (
+	"What every player can know about the world, met or not, as the Info screen's Top 5 Cities / Wonders tab shows it:",
+	"Each world wonder built with its year (negative BC, as the tab dates it) and turn (-1 when several turns share the year), and its owner and city only where the tab names them (our team, a player met, or a city seen, otherwise null).",
+	"National and team wonders of our team and of met players in cities seen.",
+	"Every project built with its turn, copy number and city, its team named once met.",
+	"The wonders and projects under construction the tab lists (beingBuilt: ours, and a rival's in a city we may investigate with espionage), each with its kind (world, national or project).",
+	"The five top cities by the tab's own ranking with size, founding turn and world wonders, named with their owner only once seen, and from their wonders what a player can work out: the owner the Wonders list gives one of them (ownerFromWonders), the religions whose holy city it is (a shrine), and foundedAtStart (a capital, so each is another civilization).",
+	"How many rivals are alive against how many we have met (the Victory screen's Rivals left).",
+	"Each founded religion's turn and world influence with its holy city and leader once seen, each corporation's headquarters once seen.",
+	"Each vote source, whether its building stands, its builder once met, its religion and total votes.",
+	"The rival averages in 'demographics' count unmet rivals too.",
+	"args: player.",
+)
 
 
 def cmd_world(args):
@@ -278,7 +290,13 @@ def cmd_world(args):
 	return {"wonders": wonders, "beingBuilt": beingBuilt, "topCities": topCities, "rivalsAlive": len(rivals), "rivalsMet": len([p for p in rivals if team.isHasMet(p.getTeam())]), "religions": religions, "corporations": corporations, "voteSources": voteSources, "nationalWonders": nationalWonders, "projects": projects}
 
 
-_HELP["timeline"] = "The Info screen's Timeline tab as entries, newest first: the same filter, so only what the player may know: events of met players in plots revealed to us (era changes, first discoveries, Great People born, cities founded where we saw the owner, wars, wonders), plus the public announcements every player gets, religion and corporation foundings and world wonders, in their faraway-land form where the tab words them so. Each entry has its turn, date, text, kind (MAJOR_EVENT or CITY_FOUNDED), its player once met (else null) and public (a public announcement). since=<turn> keeps later turns, find=<text> entries whose text holds it (any case), public=1 only public announcements; limit (default 40) caps the list, 'total' counts every match. args: since, find, public, limit, player."
+_HELP["timeline"] = (
+	"The Info screen's Timeline tab as entries, newest first: the same filter, so only what the player may know: events of met players in plots revealed to us (era changes, first discoveries, Great People born, cities founded where we saw the owner, wars, wonders), plus the public announcements every player gets, religion and corporation foundings and world wonders, in their faraway-land form where the tab words them so.",
+	"Each entry has its turn, date, text, kind (MAJOR_EVENT or CITY_FOUNDED), its player once met (else null) and public (a public announcement).",
+	"since=<turn> keeps later turns, find=<text> entries whose text holds it (any case), public=1 only public announcements.",
+	"'limit' (default 40) caps the list, 'total' counts every match.",
+	"args: since, find, public, limit, player.",
+)
 
 
 def cmd_timeline(args):
@@ -375,7 +393,19 @@ def _settingsCiv(eLeader, eCiv):
 	return row
 
 
-_HELP["settings"] = "The Victory screen's Settings tab: the game being played. Our leader and civilization with traits, unique units and buildings, and whether we were chosen at random; difficulty (ours, the game's, and the AI's under Rise and Fall); map script, world size with the real grid, climate, sea level, non-default map options and the AI's land-heavy / naval-heavy reading of the map; players ever alive and whether all or none were random; starting era and turn, game speed; game options, disabled victories, Aggressive AI, Advanced Start points, and in multiplayer its options, turn limit and city elimination; the mod build running and the builds the save was made with. Then the other players, eliminated ones met included, where the Foreign Diplomacy Advisor's Details tab shows the living ones: those met with ID, name, leader, civilization, traits and uniques, and, when the civilizations and leaders chosen at setup are known (advc.190c), those not met that were not random, with only the leader or the civilization when the other was random (then possibleLeaders with their traits, or possibleCivilizations, the picks the known half allows unless Lead Any Civ is on), and a count of fully random ones (unknownRivals). Every leader named comes with its AI personality as the Sevopedia's leader panel ranks it: war odds (total, limited, dogpile), making peace, attitude, peace weight, respect for warmongers, wonders, units, razing, risky attacks, each victory's weight and the favorite civic, each with its raw XML value and its 0-100 rank among all leaders (higher means more of it). args: player."
+_HELP["settings"] = (
+	"The Victory screen's Settings tab: the game being played.",
+	"Our leader and civilization with traits, unique units and buildings, and whether we were chosen at random.",
+	"Difficulty (ours, the game's, and the AI's under Rise and Fall).",
+	"Map script, world size with the real grid, climate, sea level, non-default map options and the AI's land-heavy / naval-heavy reading of the map.",
+	"Players ever alive and whether all or none were random.",
+	"Starting era and turn, game speed.",
+	"Game options, disabled victories, Aggressive AI, Advanced Start points, and in multiplayer its options, turn limit and city elimination.",
+	"The mod build running and the builds the save was made with.",
+	"Then the other players, eliminated ones met included, where the Foreign Diplomacy Advisor's Details tab shows the living ones: those met with ID, name, leader, civilization, traits and uniques, and, when the civilizations and leaders chosen at setup are known (advc.190c), those not met that were not random, with only the leader or the civilization when the other was random (then possibleLeaders with their traits, or possibleCivilizations, the picks the known half allows unless Lead Any Civ is on), and a count of fully random ones (unknownRivals).",
+	"Every leader named comes with its AI personality as the Sevopedia's leader panel ranks it: war odds (total, limited, dogpile), making peace, attitude, peace weight, respect for warmongers, wonders, units, razing, risky attacks, each victory's weight and the favorite civic, each with its raw XML value and its 0-100 rank among all leaders (higher means more of it).",
+	"args: player.",
+)
 
 
 def cmd_settings(args):
@@ -468,7 +498,14 @@ def cmd_settings(args):
 
 
 # <!-- custom: 'victory' and its helpers stood here, with the GameUtil import its culture rows need; they moved to SASPilotVictories.py on 2026-11-29, beside 'spaceship' and 'launch'. (Claude code Opus 5.5) -->
-_HELP["topcivs"] = "Every Greatest Civilizations screen this player's team saw (it comes now and then, while the player has met half the teams or fewer), from the replay rows the save keeps, as the Timeline lists them: history, each with its turn, title row (category and historian) and one row per rank, met players by leader, civilization, player and team, the others unknown; latest, the newest of them; ourRank in it; and screenUp. The values behind the ranks are not shown, as on screen. args: player."
+_HELP["topcivs"] = (
+	"Every Greatest Civilizations screen this player's team saw (it comes now and then, while the player has met half the teams or fewer), from the replay rows the save keeps, as the Timeline lists them:",
+	"'history' lists each with its turn, title row (category and historian) and one row per rank, met players by leader, civilization, player and team, the others unknown.",
+	"'latest' is the newest of them, with our rank in it as ourRank.",
+	"screenUp says whether the screen is open now.",
+	"The values behind the ranks are not shown, as on screen.",
+	"args: player.",
+)
 
 
 def cmd_topcivs(args):
@@ -509,7 +546,14 @@ def cmd_topcivs(args):
 	return {"latest": history[-1], "ourRank": iOurRank, "screenUp": bUp, "history": history}
 
 
-_HELP["scores"] = "The Info screen's Score tab, read through the tab's own row collector: per player it lists, in its order, score and its change since last turn, techs known, cities seen, land share where met (in hundredths of a percent, and per mille), power and power per city where the demographics are visible, the power ratio as the tab shows it (per mille; BUG's default is theirs against ours), state religion and holy city, masters and vassals by player ID, traits, and per rival met attitude and its value, worst enemy, war, peace treaty, trade network, open borders, defensive pact, golden age, anarchy and whether we spend espionage on them, with our weight. A player not met is listed as the tab lists it, without its name. research and researchPercent where the tab shows research (research null: seen, researching nothing); our own research always. sort=<field> puts the highest first, sort=-<field> the lowest, as clicking a column header does; default score. args: sort, player."
+_HELP["scores"] = (
+	"The Info screen's Score tab, read through the tab's own row collector: per player it lists, in its order, score and its change since last turn, techs known, cities seen, land share where met (in hundredths of a percent, and per mille), power and power per city where the demographics are visible, the power ratio as the tab shows it (per mille, theirs against ours by BUG's default), state religion and holy city, masters and vassals by player ID, traits, and per rival met attitude and its value, worst enemy, war, peace treaty, trade network, open borders, defensive pact, golden age, anarchy and whether we spend espionage on them, with our weight.",
+	"A player not met is listed as the tab lists it, without its name.",
+	"It gives research and researchPercent where the tab shows research (research null: seen, researching nothing), and always our own.",
+	"sort=<field> puts the highest first, sort=-<field> the lowest, as clicking a column header does.",
+	"The default is score.",
+	"args: sort, player.",
+)
 
 
 def cmd_scores(args):
@@ -584,7 +628,14 @@ def cmd_scores(args):
 	return {"players": shown + [row for row in rows if row.get(szField) is None], "sortedBy": szSort}
 
 
-_HELP["demographics"] = "The Info screen's Demographics tab, read through the tab's own data collector: for each of its rows, soldiers (military power), land, population, economy (commerce), industry (production), agriculture (food), happiness and health (percent of faces content or healthy) and net trade (commerce exported), our value and our rank (1 is best, among the players the tab ranks: those we have met, by its default), and the rivals' best, worst and average where the tab shows them. A best or worst rival is given by player ID (null when unmet) and value, the value null where the tab shows '?', as for a rival whose demographics we cannot see; the average appears above 3 rivals, rounded to a multiple of 5 as the tab rounds it. Rivals' economy, industry and agriculture are last turn's (advc.077). rivals counts the players the tab treats as rivals, seenRivals those whose demographics we see. args: player."
+_HELP["demographics"] = (
+	"The Info screen's Demographics tab, read through the tab's own data collector: for each of its rows, soldiers (military power), land, population, economy (commerce), industry (production), agriculture (food), happiness and health (percent of faces content or healthy) and net trade (commerce exported), our value and our rank (1 is best, among the players the tab ranks: those we have met, by its default), and the rivals' best, worst and average where the tab shows them.",
+	"A best or worst rival is given by player ID (null when unmet) and value, the value null where the tab shows '?', as for a rival whose demographics we cannot see.",
+	"The average appears above 3 rivals, rounded to a multiple of 5 as the tab rounds it.",
+	"Rivals' economy, industry and agriculture are last turn's (advc.077).",
+	"'rivals' counts the players the tab treats as rivals, seenRivals those whose demographics we see.",
+	"args: player.",
+)
 
 # <!-- custom: The tab's rows in its order, each with the stem of the collector's names: iEconomy, iEconomyRank, iEconomyGameAverage and economyGameBest for 'economy'. (Claude code Opus 5.5) -->
 _DEMOGRAPHICS_ROWS = (("soldiers", "Military"), ("land", "LandArea"), ("population", "Population"), ("economy", "Economy"), ("industry", "Industry"), ("agriculture", "Agriculture"), ("happiness", "Happiness"), ("health", "Health"), ("netTrade", "NetTrade"))
@@ -630,7 +681,11 @@ def cmd_demographics(args):
 	return result
 
 
-_HELP["environment"] = "The World Advisor's Environment tab: global warming's severity (low, medium or high, as the tab's title), the player's pollution by source (population, buildings, resources, power) and in total, its offsets, impact and sustainability threshold, the world's pollution, offsets, threshold and change rate, the player's share of the responsibility, the warming index, the expected events per turn (as the tab's one-decimal text, exact with the Debug Mode values), the events so far and the player's anger from warming (from 2%, as the tab). As the tab, the severity rating, the warming chances and, before the first event, the responsibility are given in Debug Mode only. args: player."
+_HELP["environment"] = (
+	"The World Advisor's Environment tab: global warming's severity (low, medium or high, as the tab's title), the player's pollution by source (population, buildings, resources, power) and in total, its offsets, impact and sustainability threshold, the world's pollution, offsets, threshold and change rate, the player's share of the responsibility, the warming index, the expected events per turn (as the tab's one-decimal text, exact with the Debug Mode values), the events so far and the player's anger from warming (from 2%, as the tab).",
+	"As the tab, the severity rating, the warming chances and, before the first event, the responsibility are given in Debug Mode only.",
+	"args: player.",
+)
 
 
 def cmd_environment(args):
@@ -662,7 +717,11 @@ def cmd_environment(args):
 	return result
 
 
-_HELP["statistics"] = "The Info Screen's Statistics tab: minutes played, the player's cities built and razed, religions founded, and per unit type built, killed, lost and current, per building type built; zeros left out. args: player."
+_HELP["statistics"] = (
+	"The Info Screen's Statistics tab: minutes played, the player's cities built and razed, religions founded, and per unit type built, killed, lost and current, per building type built.",
+	"Zeros are left out.",
+	"args: player.",
+)
 
 
 def cmd_statistics(args):
