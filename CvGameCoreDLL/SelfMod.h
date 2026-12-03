@@ -24,8 +24,12 @@ public:
 	// isSimpleGameOptionPagePatched tells whether its bytes were written. See KI#106. (Claude code Opus 5.5) -->
 	void patchSimpleGameOptionPage();
 	bool isSimpleGameOptionPagePatched() const { return m_bSimpleGameOptionPagePatched; }
+	// <!-- custom: New: sizes and places the diplomacy screen's panels, portrait and icons to the resolution and the SAS_EXE_P_DYNAM_DIPLO_* defines, after Realism Invictus's patch; called by CvGame::setScreenDimensions and CyGlobalContext::onSASLiveDefineOverridesApplied.
+	// isDiploScreenSizePatched tells whether its bytes are written. (Claude code Opus 5.5) -->
+	void patchDiploScreenSize();
+	bool isDiploScreenSizePatched() const { return m_bDiploScreenSizePatched; }
 	Civ4BeyondSwordPatches()
-	:	m_bPlotIndicatorSizePatched(false), m_fHelpTextAreaWidth(0), m_bSetupScreenSizePatched(false), m_bSetupScreenGlobePatched(false), m_bSimpleGameOptionPagePatched(false)
+	:	m_bPlotIndicatorSizePatched(false), m_fHelpTextAreaWidth(0), m_bSetupScreenSizePatched(false), m_bSetupScreenGlobePatched(false), m_bSimpleGameOptionPagePatched(false), m_bDiploScreenSizePatched(false)
 	{}
 
 private:
@@ -34,6 +38,7 @@ private:
 	bool m_bSetupScreenSizePatched; // <!-- custom: see patchSetupScreenSize (Claude code Opus 5.5) -->
 	bool m_bSetupScreenGlobePatched; // <!-- custom: see patchSetupScreenSize (Claude code Opus 5.5) -->
 	bool m_bSimpleGameOptionPagePatched; // <!-- custom: see patchSimpleGameOptionPage (Claude code Opus 5.5) -->
+	bool m_bDiploScreenSizePatched; // <!-- custom: see patchDiploScreenSize (Claude code Opus 5.5) -->
 	void showErrorMsgToPlayer(CvWString szMsg);
 };
 

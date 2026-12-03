@@ -64,6 +64,8 @@ Some UI enhancements take on the work of other mods, such as Realism Invictus's 
 
 The same formula, applied to the box, sizes the map step's rotating globe, which now nearly fills its panel. See [Enlarged main menu setup screens](/README.md#enlarged-main-menu-setup-screens-at-any-resolution-exe-memory-patch-from-realism-invictus).
 
+The diplomacy screen likewise started from Realism Invictus's patch and grew much further: it adjusts itself to each resolution to use the most space beside the scoreboard, its size and place tunable, its header shows the leader's, civilization's and traits' buttons to hover, the attitude's smiley and exact value, and its panels no longer let the map show through the lists, with a background for each era: a plain color by default, chosen among 32, or one of a batch of newly drawn pictures. See [Diplomacy Screen](/README.md#diplomacy-screen).
+
 AdvCiv-SAS now writes EXE memory patches of its own too, such as one fixing a BtS bug in the Simple Game's map options ([KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)); see [Simple Game map options start on the first screen again](/README.md#simple-game-map-options-start-on-the-first-screen-again-exe-memory-patch-of-our-own).
 
 They change the running game in memory only, never the EXE file, at the player's own risk like the rest of the mod; see [The game's executable](/LICENSE.md#the-games-executable).
@@ -260,6 +262,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;[Hovers and Sevopedia links across advisors](/README.md#hovers-and-sevopedia-links-across-advisors)\
 &emsp;[Inverted BUG options](/README.md#inverted-bug-options)\
 &emsp;[Diplomacy Screen](/README.md#diplomacy-screen)\
+&emsp;&emsp;[Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen)\
 &emsp;[Miscellaneous screens](/README.md#miscellaneous-screens)\
 &emsp;[Debug Mode screens](/README.md#debug-mode-screens)\
 &emsp;[UI (High player counts)](/README.md#ui-high-player-counts)\
@@ -804,11 +807,41 @@ Note 2: the tech bulbing indicators may be disabled at turn 0, but should if so 
 
 ### Diplomacy Screen
 
-Beautified the Diplomacy Screen's trading rows with icons (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact, etc; also leader icons ((make peace / declare war / embargo))).
+BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map. It started from Realism Invictus's EXE patch, which zooms the whole screen, and went well beyond it:
 
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen%20(1).JPG" alt="1.970_diplomacy_screen (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen%20(2).JPG" alt="1.970_diplomacy_screen (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen%20(3).JPG" alt="1.970_diplomacy_screen (3).JPG" width="250"></img>
+- It adjusts itself to each resolution, also one changed while playing, and uses the most space beside the scoreboard, so both trade lists fit at 1920 x 1080 without scrolling. Its size, place and proportions are `SAS_EXE_P_DYNAM_DIPLO_*` settings that can be changed while playing.
+- Its header shows the leader's, civilization's and traits' buttons, which can be hovered, the leader's era, and the attitude's smiley with its exact value, such as "Cautious (-2)".
+- Its trading rows have icons (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact, etc; also leader icons ((make peace / declare war / embargo))).
+- Its panels are nearly solid, so the map no longer shows through the lists, and their background follows the leader's era, as below.
+
+See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) for the details and [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) for how it was made.
+
+#### Era backgrounds of the diplomacy screen
+
+The diplomacy screen's background follows the leader's era, seven in all, whoever the leader is, as each leader's own era art does ([EraArtDefineTags](/README.md#eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)). See every choice in game in [Diplomacy screen backgrounds](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md) and the change in [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+
+- By default it is a plain color, preferred as less distracting than a picture and easiest to read the text on: each era has its own, such as ochre for Ancient, teal for Classical and stone gray for Medieval, chosen among 32 by `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE`, also while playing.
+- `SAS_EXE_P_DYNAM_DIPLO_BG` at 2 shows a picture instead, about a dozen per era in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), such as cave paintings, a trireme or a steam engine, chosen by `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE`; at 0 it brings BtS's transparent panels back.
+- The colors and pictures were drawn for AdvCiv-SAS; see [Art drawn for AdvCiv-SAS](/_1_AdvCiv-SAS/Docs/README_References.md#art-drawn-for-advciv-sas). You can add your own with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+- [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live) can show them all in one running game, by changing a leader's era and these settings live, without a restart.
+
+Below, three eras with their default colors, the same three with their default pictures, and the palette of every choice.
+
+In the Ancient, Medieval and Modern eras, at 1920 x 1080, with each era's default color:
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient.jpg" alt="1.970_diplomacy_screen_ancient.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_medieval.jpg" alt="1.970_diplomacy_screen_medieval.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_modern.jpg" alt="1.970_diplomacy_screen_modern.jpg" width="250"></img>
+
+The same, with each era's default picture instead (`SAS_EXE_P_DYNAM_DIPLO_BG` at 2):
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient_picture.jpg" alt="1.970_diplomacy_screen_ancient_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_medieval_picture.jpg" alt="1.970_diplomacy_screen_medieval_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_modern_picture.jpg" alt="1.970_diplomacy_screen_modern_picture.jpg" width="250"></img>
+
+The palette shows every color and picture, with sample rows in the trade tables' colors:
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG" alt="1.970_diplomacy_backgrounds_palette.PNG" width="250"></img>
 
 ### Miscellaneous screens
 
@@ -1413,6 +1446,8 @@ Example of usage:
 ```
 
 Technical limitation when a leaderhead is used several times, only the era of one leader will be applied to all other players using the same leader. See also [KI#120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-120).
+
+The diplomacy screen's background follows the leader's era too, whoever the leader is; see [Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen).
 
 ## New AdvCiv-SAS World Sizes (SAS24, SAS32, SAS40, SAS48; Arena)
 

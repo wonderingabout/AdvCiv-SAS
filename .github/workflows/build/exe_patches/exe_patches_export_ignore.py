@@ -18,6 +18,7 @@ REQUIRED = (
 	"AGENTS.md",
 	"LLM_Helpers/exe_analysis/",
 	"_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md",
+	"_1_AdvCiv-SAS/Images/exe_p/exe_patch_tried_live.PNG",
 )
 
 

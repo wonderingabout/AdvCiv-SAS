@@ -50,4 +50,6 @@ include "Civ4Theme_Window.thm";
 
 // Custom interface properties
 include "Civ4Theme_Custom.thm";
+// <!-- custom: The diplomacy screen's era backgrounds, in a file of their own as make_era_backgrounds.py writes it. See KI#1082.3. (Claude code Opus 5.5) -->
+include "Civ4Theme_DiploEras.thm";
 include "Civ4Theme_HUD.thm";

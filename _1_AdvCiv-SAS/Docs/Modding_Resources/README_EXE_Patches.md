@@ -17,7 +17,9 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 [Helpers in LLM_Helpers/exe_analysis](#helpers-in-llm_helpersexe_analysis)\
 &emsp;[`dump_exe_image.py`](#dump_exe_imagepy)\
 &emsp;[`describe_exe_sites.py`](#describe_exe_sitespy)\
+&emsp;[`try_exe_patch.py`](#try_exe_patchpy)\
 [Patches in AdvCiv-SAS](#patches-in-advciv-sas)\
+&emsp;[Diplomacy screen size (KI#1082.3)](#diplomacy-screen-size-ki10823)\
 &emsp;[Scenario setup steps opened with /FXSLOAD (KI#1082.2)](#scenario-setup-steps-opened-with-fxsload-ki10822)\
 &emsp;[Simple Game option page (KI#106)](#simple-game-option-page-ki106)\
 &emsp;&emsp;[Before the patch](#before-the-patch)\
@@ -151,6 +153,21 @@ py -I LLM_Helpers/exe_analysis/describe_exe_sites.py --exe gog --refs 0x00C87650
 
 - Added with help of Claude code Opus 5.5.
 
+### `try_exe_patch.py`
+
+Writes 32-bit numbers into a running Civ4's memory, to try a patch before writing its C++: no DLL build and no restart.
+
+- Each change gives the address, the number that must be there and the new one, and nothing is written unless all match, so a wrong address or another EXE build is refused.
+- The numbers last until that Civ4 closes, and the EXE on disk stays as it is. A patch players get still needs the DLL, which applies it at each launch.
+- Written on 2026-12-03 for the diplomacy screen's sizes: its layout was settled this way in three tries, reopening the screen with SASPilot after each, while a Debug-opt build takes minutes per try.
+- Below, the header's icons grow from 20 to 40 px: the first command names a wrong number and is refused, the second writes two, and the screen opened next shows them. On the right, SASPilot opens that screen; the "Waiting" text under it is a test label of its own.
+
+<img src="/_1_AdvCiv-SAS/Images/exe_p/exe_patch_tried_live.PNG" alt="exe_patch_tried_live.PNG" width="750">
+
+```powershell
+python LLM_Helpers/exe_analysis/try_exe_patch.py --pid 1234 0x55280B=20:40 0x552C83=20:40
+```
+
 ## Patches in AdvCiv-SAS
 
 All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together with `SAS_EXE_P_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), which replaced AdvCiv's `DISABLE_EXE_RUNTIME_MODS` with the opposite polarity; `SAS_EXE_P_STEAM_ON` and `SAS_EXE_P_GOG_ON` choose which EXE builds to patch.
@@ -169,6 +186,24 @@ All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together 
   - Hooked only when the box patch was applied. Tested on Steam on 2026-11-12 at 1920 x 1080, 2560 x 1380 and 4K, on every setup step that shows the globe.
   - The globe's area is a rounded rectangle with its own starfield, centred in the step's black panel; Great_Plains' flat picture fills it entirely, so it is the check for overflow. A globe taller than a panel is clipped at the panel's frame, not drawn over it. Sizing and measurements are in [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082).
 - Simple Game option page (2026-12-02, `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON`), our own: the Simple Game opens a map's options on the first option screen again, instead of the one reached in the previous Simple Game; see [below](#simple-game-option-page-ki106) and [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106). Tested on GOG and Steam.
+- Diplomacy screen size (2026-12-03, `SAS_EXE_P_DYNAM_DIPLO_*`), after RI's `DiploScreenRescale`; see [below](#diplomacy-screen-size-ki10823) and [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3). Tested on GOG.
+
+### Diplomacy screen size (KI#1082.3)
+
+- The EXE builds the screen from ten panels, each at `x = (window width - 1024) / 2 + offset` and the same for `y` with 768, with fixed widths and heights. They sit in three functions: one for the four side panels, and the middle column's single-player and multiplayer variants.
+- RI multiplies all six numbers of a panel by one factor per axis, so the screen is zoomed and keeps BtS's proportions.
+- Ours writes only four of them: the two canvas numbers, -1024 and -768, the width and the height. With the offset left at `k`, a canvas of `W - 2 * (x - k)` puts the panel at `x` of a canvas `W` wide, so any panel can go anywhere.
+  - Some offsets are single bytes that end at 127, which limits RI's factor and does not matter here.
+  - The portrait's place in its panel is such a byte, so a jump over its three pushes lets the DLL give any number, as the wider middle column needs.
+- The sites were found by RI's byte patterns in both EXEs. Steam's are GOG's plus one constant per function, and each is compared with BtS's numbers before anything is written.
+- It runs when the resolution becomes known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes.
+- The panels' look comes from theme styles that the EXE asks for by name each time the screen opens, such as `SF_CtrlTheme_Civ4_Control_Panel_Dip_Top_Style`. The names are writable data, so writing `SAS` over `Dip` gives the panels styles of our own from [Civ4Theme_Custom.thm](/Resource/Civ4Theme_Custom.thm), and writing `Dip` back restores BtS's, while playing.
+  - Any panel whose style the EXE names can be restyled this way, as long as the new name has the same length. The theme file itself is read at startup only.
+  - The background per era works this way too: the EXE's call that makes the trade lists' panels, the screen's first, goes through the DLL, which reads the leader's player at `ESI+F8h` and writes their era's style names before the panels are made.
+  - The theme takes `.tga` pictures, from the mod's own folder too (`../Assets/Art/...`); a `.dds` there showed nothing, nor did a 24-bit `.tga`, so it must have an alpha channel.
+- The header's buttons: the EXE asks the DLL's `getTradeScreenTitleIcon` for one title button and adds it. A jump after that block sends it back to ask again, once per further button. Another jump, after the text, sends it back once more for the attitude's smiley and its own text.
+- The header's text: the EXE makes a label of plain text, the same control as `CyGInterfaceScreen.setLabel` uses. That function then gives the label a formatted text object made from a string with tags, so the patch makes the same calls on the header's label, which brings `<font>`, `<color>`, `<img>` and font symbols. `<br>` had no effect, as the label draws one row.
+  - This may serve for other plain texts of the EXE.
 
 ### Scenario setup steps opened with /FXSLOAD (KI#1082.2)
 
@@ -329,7 +364,7 @@ These are the patches most relevant to our font upscaling: they reach screens an
 | --- | --- | --- |
 | Pre-game setup window size | Simple Game (BtS's "Play Now"), multiplayer setup and scenario screens all open in the same fixed 850x569 window, too small for larger fonts; RI's comment also names Custom Game, but ours already filled the whole window in a 2026-11-12 capture. RI r5620: "Scaled the main menu as well" | `0x0059B7B0`: `MOV [EAX],0x352` and `MOV [EAX+4],0x239` |
 | World-picker globe | the rotating globe on those setup screens stays 450x320; ported in AdvCiv-SAS on 2026-11-12 | `0x004D2FE0`, the shared function RI hooks |
-| Diplomacy screen rescale | the diplomacy screen is laid out on a fixed 1024x768 canvas, whatever the resolution and font (RI r5627) | found by search |
+| Diplomacy screen rescale | the diplomacy screen is laid out on a fixed 1024x768 canvas, whatever the resolution and font (RI r5627) | found by search; ours is [above](#diplomacy-screen-size-ki10823) |
 | Popup header font | every popup title is forced to `<font=4>`, so at large fonts titles become huge | `0x00C460B4`, the template text, once in the EXE |
 | Popup content reserve | popups with a title but no body, such as production or tech choices, get a fixed empty 200px band under the title | `0x007C40A9`: `MOV EAX,0xC8` |
 | Popup right margin | popups widened for larger fonts stick out past the right edge of the screen | `0x0057C9EB`: `SUB EAX,0x14` |

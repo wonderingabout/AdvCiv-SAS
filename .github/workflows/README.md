@@ -26,6 +26,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/assets/advisor_defaults.py`](#buildassetsadvisor_defaultspy)
     - [`build/assets/art_button_paths.py`](#buildassetsart_button_pathspy)
     - [`build/assets/art_define_structure.py`](#buildassetsart_define_structurepy)
+    - [`build/assets/diplo_era_backgrounds.py`](#buildassetsdiplo_era_backgroundspy)
     - [`build/assets/fonts.py`](#buildassetsfontspy)
     - [`build/assets/leader_audio.py`](#buildassetsleader_audiopy)
     - [`build/assets/map_previews.py`](#buildassetsmap_previewspy)
@@ -372,6 +373,12 @@ Base-game art paths referenced from XML are also outside this local-asset check.
 Checks all mod-local `CIV4ArtDefines_*.xml` files for the `Civ4ArtDefines` root, exactly one recognized ArtInfos collection, the required ArtInfo wrapper around each entry, one nonempty Type per entry, and no stray collection/root text.
 
 Missing the Tipi's BuildingArtInfo wrapper caused a startup crash even though its loose child tags were valid XML; this check covers that gap alongside `xml_element_only_content.py`.
+
+#### `build/assets/diplo_era_backgrounds.py`
+
+Checks the diplomacy screen's era backgrounds: each is a 32-bit `.tga`, the only kind the theme showed, the theme file and the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG) match the pictures, each era's default exists, and the [page showing each in game](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md) has current screenshots.
+
+- [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) writes the theme file and the palette again on each run; `--refresh` does only that. The palette keeps a fingerprint of the pictures it shows, so CI needs no image library. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 #### `build/assets/fonts.py`
 

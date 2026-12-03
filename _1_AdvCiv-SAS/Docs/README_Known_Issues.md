@@ -1309,6 +1309,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1081 - (Worked around in the SAS run tools) Civ4 clients started with `multiple` share PythonErr.log, PythonDbg.log and autosaves, so one client's errors and saves show up as another's](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)\
 [KI#1082 - (Fixed with an EXE patch ported from Realism Invictus) BtS's EXE opened Simple Game in a fixed 850 x 569 box, so SAS had hidden its title to fit more maps](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082)\
 [KI#1082.2 - (Fixed AdvCiv-SAS bug) SAS's port of RI's setup-size patch measured the game window before Civ4 showed it, so a scenario launched with /FXSLOAD kept BtS's 840 x 560 on its Civilization step while Your Details grew to 904 x 984](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2)\
+[KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
@@ -12070,6 +12071,7 @@ Update (2026-11-24): five option tooltips still said a restart was needed, and n
   - The screens that follow: the Sevopedia ([KI#123.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.2)), the main interface ([KI#123.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.3)), the bonus bubbles ([KI#123.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.4)) and the Replay screen ([KI#123.5](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.5)).
   - Its first use found [KI#123.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.7), the Options screen's refresh failing when the screen was never drawn.
   - SASPilot's console now reopens at the new size, so its lines wrap rather than scroll sideways. The [Game settings](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#game-settings) section of the SASPilot guide covers both.
+Update (2026-12-03): the diplomacy screen ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) follows a resolution change too.
 
 <a id="ki-123.2"></a>
 
@@ -13245,6 +13247,8 @@ Fix applied:
 Files changed:
 
 - [Assets/Python/Screens/CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py)
+
+Update (2026-12-03): the diplomacy screen of [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) reaches the window's bottom and covers the text, which its nearly solid panels hide, so the two no longer mix.
 
 <a id="ki-136"></a>
 
@@ -39705,6 +39709,52 @@ Details: read the corresponding disclaimers first, notably as of now [this one](
 The window search now uses `IsWindowVisible(hWnd) || sasIsGameWindow(hWnd)`, so the game window can supply its dimensions while still hidden.
 
 Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
+
+<a id="ki-1082.3"></a>
+
+## KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era
+
+- What it was: the EXE lays out the screen's ten panels on a 1024 x 768 canvas in the middle of the window, so a larger window only adds map around it.
+- Changed (2026-12-03): the screen fills the window from the left edge to the commerce sliders and the scoreboard, from the top bar to its bottom, never less than 1024 x 768 unless the window is smaller. The portrait keeps its proportions, and the trade lists and the conversation get the room left, so both lists fit at 1920 x 1080 without scrolling.
+  - The first version was centred, 64% of the width and 78% of the height, and covered the commerce sliders while the left side stayed unused, as the user noted.
+  - Height is what runs short, not width, as the user put it: rows are narrow but many, and a window is wider than tall. So it also covers the unit panel and its buttons, which cannot be used during diplomacy.
+  - The map, city names and unit panel showed through the half-transparent panels, so these now have a nearly solid background, made of the same art drawn three times in [Civ4Theme_Custom.thm](/Resource/Civ4Theme_Custom.thm).
+    - `SAS_EXE_P_DYNAM_DIPLO_BG` picks the background, also while playing: 0 keeps BtS's transparent panels for players who prefer them, 1 a plain color for the leader's era and 2 a picture for it.
+      - It was 0 to 5 at first, with 1 to 4 one color for every era, blue, dark, green and red, and 5 the pictures. The user asked why only these, as a color chosen per era gives a player the whole choice in each era, so `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE` now choose among 12 distinct colors, shared by all eras in `Assets/Art/AdvCiv_SAS/Diplomacy/Colors` rather than copied into each era's folder (2026-12-03).
+      - The setting was named `SAS_EXE_P_DYNAM_DIPLO_BACKGROUND` and the pictures' `SAS_EXE_P_DYNAM_DIPLO_BG_*` before that, which the user found long and inconsistent; they became `SAS_EXE_P_DYNAM_DIPLO_BG` and `SAS_EXE_P_DYNAM_DIPLO_PIC_*`.
+      - The defaults, pictures and colors alike, follow one idea per era, the user's: Ancient the ochre of mud, dirt, desert and cave drawings; Classical the blue-green of galleys, early exploration and the first civilizations; Medieval the light gray of a sword's iron or of stone, as the first slate looked like cinders; Renaissance red, of life and a theatre's curtain; Industrial a dark gray, of coal's ash and of steel, as the first brown echoed Ancient; Modern Civ4's own blue for the color, while its picture stays the city lights the user preferred; Future purple, of space and stars, with the aurora (8) also liked as its picture.
+      - After trying both in game, the user preferred the plain colors as the default, as the text reads more easily on them; the pictures stay, chosen with 2. The colors grew to 32, a multiple of 8, with more earthy ones to try for Ancient.
+    - The era pictures (the user's idea): one per era, whoever the leader is, with about a dozen to choose from in each era's folder of [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), such as cave paintings, classical temples, stained glass or a steam engine, drawn by [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+      - Each is darkened until the trade tables' red text can be read on it. The first Future circuits were as bright as the text crossing them, and the first Classical marble looked like Modern's steel, as the user noted, so each era's default also has its own color.
+      - The first Classical ones, Greek keys, laurels and columns, were hard to recognize as the era and only Western, as the user noted, so they now show the classical world from Rome to China, such as its temples, the Silk Road and the Great Wall.
+      - The first Industrial cogs were flat and looked like a phone's settings icon, too modern for steam, so machines are now drawn as cast iron, lit from one side.
+      - `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE` choose each era's picture by the number its file starts with, also while playing; the next diplomacy screen shows it.
+        - A number with no picture gives plain grey panels, without a crash (tested with 55), so a mistake shows at once.
+        - The first version used one fixed file per era, read only when Civ4 starts, so each try took a restart, as the user noted. Now all are in the theme from the start, in [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm), and the DLL asks for one by name.
+        - To use your own, replace a file, or add one with the script's `--add`, such as `--add modern my_picture.dds`, then restart Civ4 once.
+      - The theme reads only a `.tga` with an alpha channel (32-bit): a `.dds` showed nothing, and so did 24-bit `.tga` files, tried to save space, which left the panels see-through until the user noticed. The script always writes the right kind.
+      - The EXE asks for the panels' styles by name as the screen opens, so the DLL writes the era's name just before.
+  - A thin line of map still showed at the window's left side, where the panels' outer pixels are see-through, so the screen sticks out of the window by 3 px there and at the bottom.
+  - The middle column is wider than the portrait's frame (`SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`, the user's idea): the trade lists had width to spare, and narrower rows are easier to read, while the header's buttons and the conversation get more room.
+    - It is 200 px wider, which fits Roosevelt's header, the longest seen: 4 buttons, his name, "United States", his era, his attitude and 6 more buttons.
+    - A wider portrait was tried first, but the EXE enlarged the leader to fill it and cut off heads and crowns, so the portrait keeps BtS's shape, 353 x 452.
+  - The offers take 17% of the height, 26% at first: an offer rarely holds more than 1 to 4 items, as the user noted, while a trade table lists dozens (`SAS_EXE_P_DYNAM_DIPLO_OFFERS_PCT`).
+  - The header (the user's ideas): at the left, the leader's, the civilization's and the traits' buttons; then the name and era, the attitude's smiley and its exact value, such as "Cautious (-2)"; at the right, the state religion and the civics. Hovering a button explains it.
+    - BtS showed the religion at the left, the full civilization name and the attitude's name only. The buttons are 32 px instead of 20, like the trade rows' icons (`SAS_EXE_P_DYNAM_DIPLO_ICON_SIZE`).
+    - The smiley is a button between the two texts: inside the text, a picture stood above its line, and the font's own smiley was small.
+    - The traits' and smileys' pictures are GameFont.tga's symbols, written by [`gamefont_tga.py dds`](/LLM_Helpers/README.md#gamefont_tgapy). The EXE drew the header as plain text, where `<img>` tags were written out and font symbols came out blank.
+  - Mansa Musa's header text doubled while this was made, but only on the first visit after a load, following two other leaders. The draft added up the modifiers of his attitude's hover, which refreshed his outdated stored attitude; that told the EXE to rebuild the header, inside the header's own building.
+    - A log of the EXE's calls showed it at once, and is kept commented out in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp); [`capture_diplomacy.py`](/LLM_Helpers/README.md#capture_diplomacypy) repeats the visits.
+    - Now the attitude is refreshed before the header is built, in `beginDiplomacy`, and the header only reads it.
+  - The lists stop at 600 px wide, as their text keeps its size: at 4K they had grown to about 1,100 px, mostly empty, over the map.
+  - Size, place, the conversation's and offers' shares, gaps, header and icon size are `SAS_EXE_P_DYNAM_DIPLO_*` defines in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml). They can be changed during play in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), for the next diplomacy screen opened.
+  - `SAS_EXE_P_DYNAM_DIPLO_X_PCT` and `_Y_PCT` anchor it, 0 and 100 being the bottom left corner.
+- The patch, after Realism Invictus's; read the corresponding disclaimers first, notably [this one](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md) and [this one](/LICENSE.md#the-games-executable): [Diplomacy screen size](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#diplomacy-screen-size-ki10823).
+- The turn-status text of [KI#135](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-135) is now behind the screen: the nearly solid panels hide it, and the transparent ones let it show through.
+- Tested on GOG on 2026-12-03 in single player, at 1920 x 1080, 2560 x 1440 and 3840 x 2160, with resolution changes, live changes and the patch switched off during play.
+  - A scenario launched with `/FXSLOAD`, whose setup steps had kept a stock size in [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2), gets the same size too: the DLL takes the resolution from the main interface, not from measuring the window.
+  - Not tested: the multiplayer variant of the screen, and Steam in game.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
 
 <a id="ki-1083"></a>
 

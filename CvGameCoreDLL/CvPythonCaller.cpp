@@ -472,6 +472,21 @@ bool CvPythonCaller::canTriggerEvent(CvUnit const& kUnit, EventTriggerTypes eTri
 	return (lResult != 0); // Not sure if the usual ==1 would also be OK here
 }
 
+// <!-- custom: The smileys, colors and font sizes live in Python, so the DLL asks it for the text. See KI#1082.3. (Claude code Opus 5.5) -->
+CvWString CvPythonCaller::tradeScreenHeaderText(PlayerTypes ePlayer, PlayerTypes eOtherPlayer, int iAttitude, bool bShowValue, bool bAttitudePart) const
+{
+	CvWString szResult;
+	CyArgsList argsList;
+	argsList.add(ePlayer);
+	argsList.add(eOtherPlayer);
+	argsList.add(iAttitude);
+	argsList.add(bShowValue);
+	argsList.add(bAttitudePart);
+	m_bLastCallSuccessful = m_python.callFunction(PYDiplomacyModule, "getTradeScreenHeaderText", argsList.makeFunctionArgs(), &szResult);
+	FAssert(m_bLastCallSuccessful);
+	return szResult;
+}
+
 CvWString CvPythonCaller::eventHelp(EventTypes eEvent, EventTriggeredData const* pTriggered) const
 {
 	char const* szHelp = GC.getInfo(eEvent).getPythonHelp();

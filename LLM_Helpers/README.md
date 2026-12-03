@@ -27,7 +27,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 
 | Folder | Holds |
 | --- | --- |
-| `art_viewing/` | finding, rendering and comparing art: [`nif_preview.py`](#nif_previewpy), [`civ4_assets.py`](#civ4_assetspy), [`fpk_tool.py`](#fpk_toolpy), [`gamefont_tga.py`](#gamefont_tgapy), [`regenerate_art_samples.py`](#regenerate_art_samplespy) and others |
+| `art_viewing/` | finding, rendering and comparing art: [`nif_preview.py`](#nif_previewpy), [`civ4_assets.py`](#civ4_assetspy), [`fpk_tool.py`](#fpk_toolpy), [`gamefont_tga.py`](#gamefont_tgapy), [`make_era_backgrounds.py`](#make_era_backgroundspy), [`regenerate_art_samples.py`](#regenerate_art_samplespy) and others |
 | `audits/` | reports of problems to review: [`ci_report.py`](#ci_reportpy), [`audit_define_keys.py`](#audit_define_keyspy), [`audit_unused_text_keys.py`](#audit_unused_text_keyspy), [`audit_cpp_logging_pregates.py`](#audit_cpp_logging_pregatespy) and others |
 | `balance/` | gameplay values and their tuning: [`compare_handicap_infos.py`](#compare_handicap_infospy), [`autotune_speed_from_xml.py`](#autotune_speed_from_xmlpy), [`compare_speed_summaries.py`](#compare_speed_summariespy), [`military_tree_continuity.py`](#military_tree_continuitypy) |
 | `chat_exports/` | readable transcripts of Claude Code, Codex and ChatGPT chats: [`claude_session_export_to_txt.py`](#claude_session_export_to_txtpy), [`openai_chat_export_to_txt.py`](#codex-and-chatgpt-transcript-helper), and `chat_export_paths.py`, which they share |
@@ -45,10 +45,10 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open; reading and driving a running game as JSON is the job of [`SASPilot/`](/SASPilot/README.md) at the root |
 | `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons; [`walk_menu_screens.py`](#walk_menu_screenspy) records the main-menu screens' vtables that SASPilot reads |
 | `game_runs/`: checking clicks | [`check_points.py`](#check_pointspy) clicks named Civ4 points and reports what changed; [`run_steps.py`](#run_stepspy) runs clicks, keys and hovers in order with a capture of each on one sheet |
-| `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
+| `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`capture_diplomacy.py`](#capture_diplomacypy) captures several leaders' trade screens in order; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
 | `housekeeping/` | keeping the development computer tidy: [`archive_old_files.py`](#archive_old_filespy) moves a folder's older entries into a dated subfolder; [`redact_image.py`](#redact_imagepy) covers personal details in a screenshot; [`python_versions.py`](#python_versionspy) reports when the helpers can move to a newer Python |
-| `lib/` | code several helpers, SASPilot and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are |
+| `lib/` | code several helpers, SASPilot and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are; [`era_backgrounds.py`](#era_backgroundspy) knows the diplomacy screen's era backgrounds |
 | `packaging/` | building context corpora, for a light-source ZIP or locally: [`make_light_source_zip.py`](#make_light_source_zippy), [`refresh_commit_diffs.py`](#refresh_commit_diffspy) and `light_source_python24_linux.py` |
 | `saspilot/` | tools agents built on [SASPilot](/SASPilot/README.md): the regression replays [`SASPilotReplay.py`](#saspilot) and their `sequences/`, sweeps and audits of commands and screens, scouting, site and plot helpers, `SASPilotTurns.py`, `SASPilotWatch.py` and `SASPilotSwapCompare.py` |
 
@@ -94,6 +94,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`art_viewing/`](#art_viewing)
   - [Art viewing helpers](#art-viewing-helpers)
     - [`gamefont_tga.py`](#gamefont_tgapy)
+    - [`make_era_backgrounds.py`](#make_era_backgroundspy)
     - [`art_preview.py`](#art_previewpy)
     - [`fpk_tool.py`](#fpk_toolpy)
     - [`civ4_assets.py`](#civ4_assetspy)
@@ -216,6 +217,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`check_points.py`](#check_pointspy)
     - [`run_steps.py`](#run_stepspy)
     - [`doc_screenshots.py`](#doc_screenshotspy)
+    - [`capture_diplomacy.py`](#capture_diplomacypy)
     - [`capture_screens.py`](#capture_screenspy)
     - [`map_preview_dds.py`](#map_preview_ddspy)
     - [`simple_game_scripts.py`](#simple_game_scriptspy)
@@ -233,6 +235,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`lib/`](#lib)
   - [Shared code](#shared-code)
     - [`civ4_paths.py`](#civ4_pathspy)
+    - [`era_backgrounds.py`](#era_backgroundspy)
 - [`packaging/`](#packaging)
   - [Source packaging and generated-history helpers](#source-packaging-and-generated-history-helpers)
     - [`make_light_source_zip.py`](#make_light_source_zippy)
@@ -254,11 +257,25 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 
 - Views and rearranges glyphs in Civ4's `GameFont.tga` / `GameFont_75.tga` with only Python 3's standard library, since agents' image readers cannot open `.tga` files and Pillow is not installed.
 - `preview` writes a region, enlarged, as a PNG the image reader can open; `grid` lists the magenta grid lines, to find row tops and the column pitch; `move` copies glyph cells between slots, or from another font of the same size.
+- `dds` (2026-12-03) writes one glyph as a button image, for places that take a button but draw no font symbols, such as the diplomacy screen's header.
 - Handles only the uncompressed 32-bit TGAs that Game Font Editor writes, and fails on anything else.
 - The [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#game-font-glyphs) explains the grid, the commands and the 2026-11-08 example that moved the Camel, Peat and Hit Movies glyphs into BonusInfo order.
 
 ```bash
 python LLM_Helpers/art_viewing/gamefont_tga.py preview Assets/Res/Fonts/GameFont.tga bonus_rows.png --box 0 175 560 222 --zoom 3
+```
+
+#### `make_era_backgrounds.py`
+
+Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm), which lists them for the game; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+
+- Each run also writes the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG) with their numbers, your own included, and sample text to see how each reads; `--refresh` does only that, after changing pictures by hand.
+- `--add` adds your own `.dds`, `.png`, `.jpg` or `.tga` to an era and says its number; restart Civ4 once to load it.
+- With no option it draws them all again, leaving the ones you added; `--era classical` draws only that era.
+
+```powershell
+python LLM_Helpers/art_viewing/make_era_backgrounds.py --refresh
+python LLM_Helpers/art_viewing/make_era_backgrounds.py --add modern my_picture.dds
 ```
 
 #### `art_preview.py`
@@ -2560,6 +2577,19 @@ python LLM_Helpers/game_runs/run_steps.py --pid 20608 --out steps.png --crop 0 3
   - The first check also failed every time on its own: `shot`'s Print Screen brought the window forward by clicking its title bar, which moved the pointer, so the window is now brought forward before the pointer is placed.
 - The method, and why Civ4's own JPG rather than `desktop_windows.py screenshot`, are in the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screenshots-for-the-docs).
 
+#### `capture_diplomacy.py`
+
+Meets leaders one after another, opens each one's trade screen, saves a screenshot of each, and stacks the header of each in `strips.png`.
+
+```powershell
+python LLM_Helpers/game_runs/capture_diplomacy.py 17 8 1 --save SAS_UITEST_T403_DIPLO --out "$env:TEMP/diplo"
+```
+
+- `--save` starts Civ4 first, since a fault can show only right after a load; `--pid` uses a running client. `--strip` picks another part of the screenshots for `strips.png`.
+- `--eras` captures each leader in every era, set one by one in the running game, to see the [era backgrounds](#make_era_backgroundspy) without a restart; `--backgrounds` captures each background that changed since its last screenshot, and writes the [page showing them all](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md).
+- Written on 2026-12-03 for the diplomacy screen's header, where one leader's text doubled only when met third; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+- Added with help of Claude code Opus 5.5.
+
 #### `capture_screens.py`
 
 - Launches Civ4 into a mod itself, runs `point:SCREEN.CONTROL`, `click:X,Y`, `hover:X,Y`, `key:NAME` (such as `ctrl+w`), `shot:NAME` and `wait:SECONDS` steps, saves each `shot` as a full-size PNG, then closes its own client.
@@ -2735,6 +2765,10 @@ Holds where the Civ4 install and its user folder are, for every script that need
 - Before 2026-12-02 each script worked these out itself, in five ways for the install and eight spellings of the user folder, so moving the mod from Steam to GOG would have meant finding each one; a later move needs no script change.
 - [`repository_hygiene.py`](/.github/workflows/README.md#buildhygienerepository_hygienepy) keeps Steam's folder for its path-length check, as the longer of the two standard install paths.
 - In `.github/workflows/lib/` for its first hours on 2026-12-02, where downloads, which leave `.github` out, would have left 14 shipped tools failing at start, `SASPilotClient.py` and `desktop_windows.py` among them; [`shipped_checkout_imports.py`](/.github/workflows/README.md#buildrepositoryshipped_checkout_importspy) now catches that.
+
+#### `era_backgrounds.py`
+
+Lists the diplomacy screen's era backgrounds and writes the theme file that gives them to the game, for [`make_era_backgrounds.py`](#make_era_backgroundspy) and its [CI check](/.github/workflows/README.md#buildassetsdiplo_era_backgroundspy).
 
 ## `packaging/`
 

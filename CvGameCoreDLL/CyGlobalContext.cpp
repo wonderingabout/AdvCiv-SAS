@@ -14,6 +14,7 @@
 #include "CyArtFileMgr.h"
 // <!-- custom: begin - getAudio3DScriptName uses FXml/CvDLLXmlIFaceBase to build the 3D audio script reverse lookup for Sevopedia previews. See KI#141. (GPT-5.5?) -->
 #include "CvDLLXMLIFaceBase.h"
+#include "SelfMod.h" // <!-- custom: patchDiploScreenSize, which onSASLiveDefineOverridesApplied calls. (Claude code Opus 5.5) -->
 #include "BBAILog.h" // <!-- custom: refreshSASBBAILogLevels, which onSASLiveDefineOverridesApplied calls. (Claude code Opus 5.5) -->
 // <!-- custom: end - See KI#141. (GPT-5.5?) -->
 
@@ -722,4 +723,6 @@ CvTurnTimerInfo* CyGlobalContext::getTurnTimerInfo(int i) const
 void CyGlobalContext::onSASLiveDefineOverridesApplied()
 {
 	refreshSASBBAILogLevels();
+	// <!-- custom: So the SAS_EXE_P_DYNAM_DIPLO_* sizes can be tried live, the next diplomacy screen opening with them. (Claude code Opus 5.5) -->
+	smc::BtS_EXE.patchDiploScreenSize();
 }

@@ -1071,6 +1071,11 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/saspilot/llm_saspilot_console_ui_scrollbar_probe.PNG" alt="llm_saspilot_console_ui_scrollbar_probe.PNG" width="250">
 
+Another example (2026-12-03): the diplomacy screen's background follows the leader's era, seven in all, with about a dozen pictures to choose from for each, and no single save has leaders in every era.
+
+- `py "gc.getPlayer(1).setCurrentEra(0)"` made Mansa Musa Ancient in a turn-403 game, and `contact` opened his screen again. Changing `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` in `SASLiveDefineOverrides.txt` then showed another picture, about 10 seconds later, all in the same running game.
+- The first drafts had taken a restart for each try, which the user noted was slow; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3). [`capture_diplomacy.py --eras`](/LLM_Helpers/README.md#capture_diplomacypy) now goes through the seven eras by itself.
+
 ### News since the last reply
 
 - The purpose, in the user's words (2026-11-28): an agent sees the game as a player does, acting, reading the state as text, and receiving news about what changed. [`SASPilotNews.py`](/SASPilot/game/SASPilotNews.py) builds it.

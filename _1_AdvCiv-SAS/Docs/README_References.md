@@ -12,6 +12,7 @@
 [Credits](/_1_AdvCiv-SAS/Docs/README_References.md#credits)\
 &emsp;[Game Mods](/_1_AdvCiv-SAS/Docs/README_References.md#game-mods)\
 &emsp;[Other Tools and Projects](/_1_AdvCiv-SAS/Docs/README_References.md#other-tools-and-projects)\
+&emsp;[Art drawn for AdvCiv-SAS](/_1_AdvCiv-SAS/Docs/README_References.md#art-drawn-for-advciv-sas)\
 [Starting your mod](/_1_AdvCiv-SAS/Docs/README_References.md#starting-your-mod)\
 [Some Useful tools while doing this](/_1_AdvCiv-SAS/Docs/README_References.md#some-useful-tools-while-doing-this)
 
@@ -122,6 +123,10 @@ too too, thanks,
 ### Other Tools and Projects
 
 - civ4-advisor (that i as of now found to be [seemingly on here chris-h-sg's github](https://github.com/chris-h-sg/civ4-advisor)), notably as of now for some SASGameRecord ideas in revision 81, thanks.
+
+### Art drawn for AdvCiv-SAS
+
+- The diplomacy screen's era backgrounds, about 80 pictures from cave paintings to circuits in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), and its 32 plain colors in [Assets/Art/AdvCiv_SAS/Diplomacy/Colors](/Assets/Art/AdvCiv_SAS/Diplomacy/Colors): drawn by Claude Code Opus 5.5 with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) (2026-12-03), after wonderingabout's idea of one background per era and many of its subjects, with no other artist's work in them; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 ## Starting your mod
 

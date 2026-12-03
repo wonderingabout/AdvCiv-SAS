@@ -192,6 +192,160 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_EXE_P_DYNAM_MAIN_MENU_GLOBE_HEIGHT_ADD</DefineName>
 		<iDefineIntVal>0</iDefineIntVal>
 	</Define>
+
+
+
+	<!-- custom: The diplomacy screen, sized to the window instead of BtS's fixed 1024 x 768, so the trade lists show more without scrolling.
+	The middle column is as wide as the portrait's frame, and the trade lists share the rest.
+	After Realism Invictus's patch, which scales the whole screen by one factor per axis. All of these can be changed during play in SASLiveDefineOverrides.txt; the next diplomacy screen shows it. See KI#1082.3. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_ON</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<!-- custom: Its panels' background, which follows the leader's era: 0 keeps BtS's see-through panels, 1 gives each era a plain color, chosen below, and 2 a picture, chosen below; with 1 and 2 the map and its texts do not show through the lists.
+	Was 0 to 5: 1 to 4 were one color for every era, blue, dark, green and red, and 5 the pictures; a color chosen per era gives a player the whole choice in each era (the user, 2026-12-03).
+	1 is the default: the text reads more easily on a plain color than on a picture, which the user preferred after trying both. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_BG</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<!-- custom: Each era's picture, by the number its file starts with in Assets/Art/AdvCiv_SAS/Diplomacy/Eras, such as 2 for 1_classical/02_silk_road.tga. Another number shows at the next diplomacy screen.
+	To use your own, replace one of those files, or add one with LLM_Helpers/art_viewing/make_era_backgrounds.py, and restart Civ4.
+	The defaults follow one idea per era, the same for the pictures and the colors (the user, 2026-12-03): Ancient the ochre of mud, dirt, desert and cave drawings; Classical the blue-green of galleys, early exploration and the first civilizations; Medieval the light gray of a sword's iron or of stone, not the dark of cinders, as the first slate was;
+	Renaissance red, of life and of a theatre's curtain; Industrial a dark gray, of the ash of coal and of steel, not brown, which echoed Ancient; Modern blue, Civ4's own panel color, kept as with the setup screens' patch, and for its picture the city lights, at night; Future purple, of space and stars, with the aurora (8) also liked as its picture. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL</DefineName>
+		<iDefineIntVal>5</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL</DefineName>
+		<iDefineIntVal>12</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE</DefineName>
+		<iDefineIntVal>4</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<!-- custom: Each era's plain color, for SAS_EXE_P_DYNAM_DIPLO_BG 1, by the number its file starts with in Assets/Art/AdvCiv_SAS/Diplomacy/Colors, such as 1 for 01_blue.tga, the blue of the other panels; the same color may serve several eras.
+	The defaults give each era a color of its own, by the same idea as the pictures' above. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT</DefineName>
+		<iDefineIntVal>7</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL</DefineName>
+		<iDefineIntVal>6</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_MEDIEVAL</DefineName>
+		<iDefineIntVal>14</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_RENAISSANCE</DefineName>
+		<iDefineIntVal>4</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_INDUSTRIAL</DefineName>
+		<iDefineIntVal>10</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE</DefineName>
+		<iDefineIntVal>5</iDefineIntVal>
+	</Define>
+	<!-- custom: The screen's size: window size * PCT / 100 + ADD, for width and height.
+	Never smaller than 1024 x 768, nor larger than the window. The defaults fill the space left of the scoreboard and commerce sliders, which keep their width in pixels at any resolution, from the top bar down to the window's bottom.
+	Height is what runs short, not width: a window is wider than it is tall, and trade rows are short but many, so the screen also covers the unit panel and its buttons, which cannot be used meanwhile. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_WIDTH_PCT</DefineName>
+		<iDefineIntVal>100</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_WIDTH_ADD</DefineName>
+		<iDefineIntVal>-387</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_HEIGHT_PCT</DefineName>
+		<iDefineIntVal>100</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_HEIGHT_ADD</DefineName>
+		<iDefineIntVal>-45</iDefineIntVal>
+	</Define>
+	<!-- custom: Where it sits: the percent of the free space to its left (X) and above it (Y), + ADD in pixels, so 0, 50 and 100 are left, centre and right, or top, centre and bottom.
+	An ADD can push it up to 3 pixels out of the window, which hides the panels' see-through edge there. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_X_PCT</DefineName>
+		<iDefineIntVal>0</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_X_ADD</DefineName>
+		<iDefineIntVal>-3</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_Y_PCT</DefineName>
+		<iDefineIntVal>0</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_Y_ADD</DefineName>
+		<iDefineIntVal>48</iDefineIntVal>
+	</Define>
+	<!-- custom: Within it, in percent of its height: at least this much for the conversation, below the portrait, and this much for each trade list's offers.
+	The portrait takes what the header and the conversation leave, and the trade tables what the offers leave: an offer rarely holds more than 1 to 4 items, while a table lists dozens (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_TALK_PCT</DefineName>
+		<iDefineIntVal>28</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_OFFERS_PCT</DefineName>
+		<iDefineIntVal>17</iDefineIntVal>
+	</Define>
+	<!-- custom: How much wider the middle column is than the portrait's frame, in pixels: its header holds many buttons, and the conversation gets wider lines.
+	The portrait itself is not widened, as leaders must keep their proportions.
+	The trade lists get the rest: their rows are short, and easier to read when narrower. The frame's art is drawn for 200 (its Indent in Civ4Theme_Custom.thm is half of it); another number leaves a gap or covers the portrait's edge. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD</DefineName>
+		<iDefineIntVal>200</iDefineIntVal>
+	</Define>
+	<!-- custom: In pixels: the trade lists' least width, which the portrait leaves them, and their largest, the gap between the columns (a negative one hides the panels' edges), the header's height, and its icons' size. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MIN</DefineName>
+		<iDefineIntVal>258</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MAX</DefineName>
+		<iDefineIntVal>600</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_COLUMN_GAP</DefineName>
+		<iDefineIntVal>-5</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_HEADER_HEIGHT</DefineName>
+		<iDefineIntVal>43</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_ICON_SIZE</DefineName>
+		<iDefineIntVal>32</iDefineIntVal>
+	</Define>
 	<!-- custom: Opens a Simple Game's map options on the first option screen every time; BtS kept the screen reached in the previous Simple Game, so a map with fewer options opened past its last one, with no choices, and each Esc or Go Back stepped back by one only.
 	Found by AdvCiv-SAS, not ported. See KI#106. (Claude code Opus 5.5) -->
 	<Define>

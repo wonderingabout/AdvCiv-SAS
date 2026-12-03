@@ -54,6 +54,8 @@ public:
 	// Random events ...
 	bool canTriggerEvent(CvCity const& kCity, EventTriggerTypes eTrigger) const;
 	bool canTriggerEvent(CvUnit const& kUnit, EventTriggerTypes eTrigger) const;
+	// <!-- custom: New: the diplomacy screen's formatted header text. See KI#1082.3. (Claude code Opus 5.5) -->
+	CvWString tradeScreenHeaderText(PlayerTypes ePlayer, PlayerTypes eOtherPlayer, int iAttitude, bool bShowValue, bool bAttitudePart) const;
 	CvWString eventHelp(EventTypes eEvent, EventTriggeredData const* pTriggered) const;
 	bool doEventTrigger(PlayerTypes ePlayer, EventTriggeredData const& kTriggered, CvCity*& pCity, CvPlot*& pPlot, CvUnit*& pUnit, PlayerTypes& eOtherPlayer, CvCity*& pOtherPlayerCity, ReligionTypes& eReligion, CorporationTypes& eCorporation, BuildingTypes& eBuilding) const;
 	void afterEventTriggered(EventTriggeredData const& kTriggered) const;

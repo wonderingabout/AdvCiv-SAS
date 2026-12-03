@@ -3077,6 +3077,8 @@ void CvGame::setScreenDimensions(int iWidth, int iHeight)
 		a plot indicator gets created for the initially selected units. */
 	if (m_iScreenHeight > 0)
 		smc::BtS_EXE.patchPlotIndicatorSize(); // </advc.092b>
+	// <!-- custom: The diplomacy screen's sizes follow the resolution too. (Claude code Opus 5.5) -->
+	smc::BtS_EXE.patchDiploScreenSize();
 }
 
 int CvGame::getScreenWidth() const
