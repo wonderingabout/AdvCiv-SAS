@@ -36,7 +36,7 @@ _SET_CREATORS = ("setText", "setLabel", "setTextAt", "setLabelAt", "setButtonGFC
 
 
 # <!-- custom: Methods that change a recorded widget's state rather than create one. (Claude code Opus 5.5) -->
-_STATE_METHODS = ("attachControlToTableCell", "deleteWidget", "hideScreen", "hide", "show", "enable", "setState", "appendMultiListButton", "clearMultiList", "disableMultiListButton", "addPullDownString", "clearListBoxGFC", "appendListBoxString", "appendListBoxStringNoUpdate")
+_STATE_METHODS = ("setDimensions", "attachControlToTableCell", "deleteWidget", "hideScreen", "hide", "show", "enable", "setState", "appendMultiListButton", "clearMultiList", "disableMultiListButton", "addPullDownString", "clearListBoxGFC", "appendListBoxString", "appendListBoxStringNoUpdate")
 
 
 # <!-- custom: The drop-down creators, whose arguments are kept so a choice can rebuild the box with that entry selected (see _chooseOption). (Claude code Opus 5.5) -->
@@ -135,6 +135,9 @@ def _beginPressScreenRecord(iScreen):
 		_clearScreenRecord(iScreen)
 
 
+_WHEEL_CREATORS = ("addListBoxGFC", "addMultilineText", "addScrollPanel", "addTableControlGFC", "addTableControlGFCWithHelp")
+
+
 def _note(screen, szMethod, args):
 	iScreen = screen.getPythonFileID()
 	# <!-- custom: The main interface redraws often and is not a screen SASPilotUI opens, so it is recorded only during 'uimain', which redraws it whole once. (Claude code Opus 5.5) -->
@@ -142,6 +145,11 @@ def _note(screen, szMethod, args):
 		return
 	_beginPressScreenRecord(iScreen)
 	widgets = _registry().setdefault(iScreen, {})
+	# <!-- custom: Where the screen itself lies, as its widgets' positions count from there (Codex's review of 'uiwheel'). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: sas-ci-string-compare-exemption: The recorder receives engine widget method names. (Claude code Opus 5.5) -->
+	if szMethod == "setDimensions":
+		saspilot._state.setdefault("uiOrigins", {})[iScreen] = (int(args[0]), int(args[1]))
+		return
 	# <!-- custom: attachControlToTableCell(control, table, row, column) puts a created widget into a table's cell, as the Victory screen's spaceship View button, BUG's customizable Domestic Advisor and the Hall of Fame do.
 	# Taken as a creator, its 'attach' prefix made the second argument, the table, the name: the table's record was replaced by one attached to the button, so the tab audit saw no table on the Victories tab, and deleting the table on a switch to Settings left the button listed, which 'uipress' then could not find (the --press run, 2026-12-03).
 	# Now the control becomes the table's child in that cell, so it goes when the table does. (Claude code Opus 5.5) -->
@@ -241,6 +249,10 @@ def _note(screen, szMethod, args):
 		if isinstance(value, unicode):
 			entry["text"] = value
 			break
+	# <!-- custom: Where a list, table or scroll panel lies on the screen, so the client's 'uiwheel' can send the mouse wheel over it: the screen API has no call to scroll one, such as the Technology Advisor's tree (2026-12-03).
+	# These creators all give x, y, width and height from their third argument. (Claude code Opus 5.5) -->
+	if szMethod in _WHEEL_CREATORS and len(args) > 5:
+		entry["area"] = [int(value) for value in args[2:6]]
 	# <!-- custom: An image button shows only its art, kept so 'uiscroll' finds the scroll arrows by it: the Foreign Advisor's grids name theirs with a running counter and give them no text (2026-11-20).
 	# setImageButtonAt names its parent before the art. (Claude code Opus 5.5) -->
 	if szMethod in ("setImageButton", "setImageButtonAt"):
@@ -704,6 +716,9 @@ def cmd_uiwidgets(args):
 				item["items"] = len(value)
 			elif szKey not in ("order", "unnamedChildren"):
 				item[szKey] = value
+		if item.has_key("area"):
+			(iX, iY) = saspilot._state.get("uiOrigins", {}).get(iScreen, (0, 0))
+			item["area"] = [item["area"][0] + iX, item["area"][1] + iY, item["area"][2], item["area"][3]]
 		if entry.has_key("widget"):
 			item["widgetType"] = saspilot._enumName(WidgetTypes, entry["widget"])
 			# <!-- custom: A widget whose data1 is an XML index, such as a specialist button, gets its type as about, as list items do, so a reader need not map numbers. (Claude code Opus 5.5) -->

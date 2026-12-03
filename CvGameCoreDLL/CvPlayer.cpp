@@ -20123,7 +20123,16 @@ bool CvPlayer::getItemTradeString(PlayerTypes eRecipient, bool bOffer, bool bSho
 }
 
 
+// <!-- custom: The EXE calls this with the trade table's items each time they change, so SASPilot's copy of the table is kept here; the rules moved to hideTradeItems, which the AI's counter-offers call with trial deals that are on no table. (Claude code Opus 5.5) -->
 void CvPlayer::updateTradeList(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const
+{
+	recordSASPilotTable(getID(), eOtherPlayer, kOurOffer, kTheirOffer);
+	hideTradeItems(eOtherPlayer, kOurInventory, kOurOffer, kTheirOffer);
+}
+
+
+// <!-- custom: Was the body of updateTradeList; see there. (Claude code Opus 5.5) -->
+void CvPlayer::hideTradeItems(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const
 {
 	// <!-- custom: performance optimization: cache repetitive calls -->
 	CvGame const& kGame = GC.getGame();

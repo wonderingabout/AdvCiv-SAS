@@ -223,8 +223,8 @@ def cmd_diplo(args):
 	iWho = state["who"]
 	result = {"open": True, "screen": saspilot._diploToken(state), "who": iWho, "whoName": gc.getPlayer(iWho).getName(), "aiComment": saspilot._typeOrNone(gc.getDiplomacyInfo, state["aiComment"]), "aiText": saspilot._plainText(state["aiText"]), "aiArgs": [saspilot._plainText(unicode(arg)) for arg in (state.get("aiArgs") or ())]}
 	result["replies"] = [{"n": i, "comment": gc.getDiplomacyInfo(response["comment"]).getType(), "data1": response["data1"], "data2": response["data2"], "text": saspilot._plainText(response["text"])} for (i, response) in enumerate(state["responses"])]
-	result["theyOffer"] = saspilot._diploOffer(diplo.getTheirTradeOffer)
-	result["weOffer"] = saspilot._diploOffer(diplo.getPlayerTradeOffer)
+	result["theyOffer"] = saspilot._diploOffer(False)
+	result["weOffer"] = saspilot._diploOffer(True)
 	result["atWar"] = bool(diplo.atWar())
 	# <!-- custom: Which conversation this is, counted as each begins (see CvDiplomacy.SASPilotScreen), so a client sequence such as SASPilotClient.py's 'price' can stop when another leader's screen takes over (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	result["conversation"] = state.get("conversation", 0)
@@ -321,6 +321,72 @@ def cmd_reply(args):
 	response = state["responses"][iN]
 	CvDiplomacyInterface.handleUserResponse((response["comment"], response["data1"], response["data2"]))
 	return cmd_diplo({})
+
+
+_HELP["table"] = (
+	"Change the deal on the open trade table, item by item, so it can be bargained as a player does.",
+	"Items to add to our side (give=) and theirs (take=), written as on 'propose'.",
+	"Gold already there takes the new amount.",
+	"Items to take off (remove=), from whichever side has them.",
+	"The table is opened again with the changed deal, so read 'diplo' a moment later for its replies.",
+	"args: give (list), take (list), remove (list).",
+)
+
+
+def cmd_table(args):
+	# <!-- custom: 'contact give= take=' opens a table with a whole deal on it, but changing one item of it had no command, the gap that kept an agent from bargaining as a player does (the user's list of 2026-12-03).
+	# The EXE's own toggle (CvDLLUtilityIFaceBase::sendToggleTradeMessage) was tried first, from the DLL: the item appeared on the table, but getTheirTradeOffer still did not hold it, so a deal could have left it out; one of ours did not even appear.
+	# A click in the window is read back, so the table is opened again with the changed deal, as 'contact' opens it: queued before this screen closes, it replaces it at once. (Claude code Opus 5.5) -->
+	player = gc.getPlayer(saspilot._activePlayerId())
+	state = saspilot._diploState()
+	if not state["open"]:
+		raise ValueError("no diplomacy screen is open; 'contact give= take=' opens one on its trade table")
+	# <!-- custom: Only a table we opened, which offers to clear it: closing an AI's own proposal, demand or greeting would leave it unanswered. (Claude code Opus 5.5) -->
+	if "USER_DIPLOCOMMENT_NEVERMIND" not in [gc.getDiplomacyInfo(response["comment"]).getType() for response in state["responses"]]:
+		raise ValueError("this screen is not a trade table of ours; answer it with 'reply' first")
+	other = gc.getPlayer(state["who"])
+	diplo = CyDiplomacy()
+	golds = (int(TradeableItems.TRADE_GOLD), int(TradeableItems.TRADE_GOLD_PER_TURN))
+	sides = []
+	for (giver, bOurs, added) in ((player, True, args.get("give", [])), (other, False, args.get("take", []))):
+		items = []
+		for entry in saspilot._diploOffer(bOurs):
+			if entry.has_key("truncated"):
+				raise ValueError("the deal has more items on a side than can be read; change it in the window")
+			items.append((int(saspilot._enum(TradeableItems, entry["item"])), entry["data"]))
+		sides.append([giver, items, added])
+	if not (args.get("give") or args.get("take") or args.get("remove")):
+		raise ValueError("give, take or remove is needed")
+	# <!-- custom: A city named on one side does not exist for the other player, which raised before the right side was reached, and a city ID can be on both; a name settles that (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for szItem in args.get("remove", []):
+		changed = []
+		for side in sides:
+			try:
+				(iKind, iData) = [int(x) for x in _tradeArg(szItem, side[0]).split(":")]
+			except ValueError:
+				continue
+			kept = [item for item in side[1] if item[0] != iKind or (iKind not in golds and item[1] != iData)]
+			if len(kept) < len(side[1]):
+				changed.append((side, kept, iKind))
+		if not changed:
+			raise ValueError("%s is not on the table; 'diplo' lists both sides" % szItem)
+		if len(changed) > 1 and changed[0][2] == int(TradeableItems.TRADE_CITIES):
+			raise ValueError("both sides have a city %s on the table; give its name instead of its ID" % szItem)
+		for (side, kept, iKind) in changed:
+			side[1] = kept
+	for side in sides:
+		for szItem in side[2]:
+			item = tuple([int(x) for x in _tradeArg(szItem, side[0]).split(":")])
+			side[1] = [kept for kept in side[1] if kept != item and (kept[0] != item[0] or item[0] not in golds)] + [item]
+	(szWeGive, szTheyGive) = [",".join(["%d:%d" % item for item in side[1]]) for side in sides]
+	# <!-- custom: The last item taken off leaves an empty table, which tableSASPilotDeal refuses; the screen's own reply clears it. (Claude code Opus 5.5) -->
+	if not szWeGive and not szTheyGive:
+		raise ValueError("that would empty the table; 'reply comment=NEVERMIND' clears it")
+	if not saspilot._pilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive):
+		raise ValueError("not a deal player %d can put on the table with player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, args.get("give", []), args.get("take", [])) or "check the items against 'trade'"))
+	diplo.closeScreen()
+	saspilot._state["contactPending"] = (other.getID(), True, time.clock())
+	return {"with": saspilot._who(other.getID()), "table": True}
 
 
 _HELP["trade"] = (

@@ -1212,6 +1212,7 @@ public:
 	DllExport bool getHeadingTradeString(PlayerTypes eOtherPlayer, TradeableItems eItem, CvWString& szString, CvString& szIcon) const;
 	DllExport bool getItemTradeString(PlayerTypes eRecipient, bool bOffer, bool bShowingCurrent, TradeData const& zTradeData, CvWString& szString, CvString& szIcon) const;
 	DllExport void updateTradeList(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const;
+	void hideTradeItems(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const; // <!-- custom: updateTradeList's rules alone, for the AI's own calls; see CvPlayer.cpp. (Claude code Opus 5.5) -->
 	// <K-Mod>
 	void markTradeOffers(CLinkList<TradeData>& kOurInventory, CLinkList<TradeData>& kOurOffer) const; // </K-Mod>
 	DllExport int getIntroMusicScriptId(PlayerTypes eForPlayer) const;

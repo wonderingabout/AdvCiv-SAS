@@ -55,8 +55,21 @@ def cursor_pos() -> tuple:
 # <!-- custom: One shot, refused when a person used the mouse meanwhile: the user moving it during the first run clicked a city open, so two shots showed its city screen's panels instead of the map (2026-11-21).
 # It waits until nobody has touched the keyboard or mouse for 2 seconds, puts the pointer on the shot's hover point or, without one, in the title bar where it draws no tooltip, takes the shot, then checks that the pointer has not moved and that only this screen is open, without a city screen.
 # Returns False to have it taken again. (Claude code Opus 5.5) -->
-def take_shot(pid: int, shot: dict) -> bool:
-	desktop_windows.wait_for_idle_user(2.0, 600.0)
+# <!-- custom: With background, a shot without a hover leaves the pointer and focus alone: the user working elsewhere stopped the Technology Advisor's retake after 3 attempts (2026-12-03). (Claude code Opus 5.5) -->
+def take_shot(pid: int, shot: dict, background: bool) -> bool:
+	# <!-- custom: A pointer over the game would draw a tooltip into the shot, as Assembly Line's once did, so it then waits for the user to pause and moves the pointer as usual. (Claude code Opus 5.5) -->
+	(left, top, right, bottom) = desktop_windows.window_rect(desktop_windows.find_window(pid))
+	(x, y) = cursor_pos()
+	background = background and not shot.get("hover") and not (left <= x < right and top <= y < bottom)
+	if not background:
+		desktop_windows.wait_for_idle_user(2.0, 600.0)
+	# <!-- custom: A shot can have the commerce sliders' blue background, style 2, the scoreboard's solid one, style 1, and Python settings of its own, such as SAS_TECH_UI_ERA_BG, set in the running client before the screen opens: the Technology Advisor's five screenshots differ only by these (2026-12-03). (Claude code Opus 5.5) -->
+	if shot.get("scoreboard") is not None:
+		pilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iScoreBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True); result = {}" % shot["scoreboard"])
+	if shot.get("sliders") is not None:
+		pilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iCommerceBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True); result = {}" % shot["sliders"])
+	for name, value in shot.get("session", {}).items():
+		pilot("py", "import SASSessionTunables; SASSessionTunables.%s = %d; result = {}" % (name, value))
 	pilot("uiopen", "name=%s" % shot["open"])
 	time.sleep(1.0)
 	screen = open_screens()
@@ -70,27 +83,37 @@ def take_shot(pid: int, shot: dict) -> bool:
 			else:
 				pilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(1.0)
+		# <!-- custom: Wheel notches over the screen's largest list or scroll panel, undone after the shot, as the Technology Advisor keeps its place. (Claude code Opus 5.5) -->
+		if shot.get("wheel"):
+			pilot("uiwheel", "clicks=%d" % shot["wheel"])
+			time.sleep(1.0)
 		# <!-- custom: Bring the window forward before placing the pointer: shot's Print Screen otherwise did it by clicking the title bar at 640, 12, which moved the pointer and failed the check below on every attempt. (Claude code Opus 5.5) -->
-		desktop_windows.bring_to_front(desktop_windows.find_window(pid), pid)
+		if not background:
+			desktop_windows.bring_to_front(desktop_windows.find_window(pid), pid)
 		if shot.get("hover"):
 			dx, dy = desktop_windows.client_offset(pid)
 			expected = desktop_windows.hover(pid, shot["hover"][0] + dx, shot["hover"][1] + dy)
 			time.sleep(1.5)
-		else:
+		elif not background:
 			expected = desktop_windows.hover(pid, 200, 10)
-		reply = pilot("shot", "out=%s" % (IMAGES / shot["image"]))
+		reply = pilot("shot", "out=%s" % (IMAGES / shot["image"]), "window=%d" % background)
 		state = pilot("uistate")
 		cursor = cursor_pos()
+		if background:
+			expected = cursor
 		ok = cursor == tuple(expected) and state.get("openScreens") == screen and not state.get("cityScreen")
 		if not ok:
 			print("  %s: pointer %s (put at %s), open screens %s (expected %s), city screen %s" % (shot["image"], cursor, tuple(expected), state.get("openScreens"), screen, state.get("cityScreen")))
 		if ok:
 			print("  %s <- %s" % (shot["image"], Path(reply["shot"]).name))
+		if shot.get("wheel"):
+			pilot("uiwheel", "clicks=%d" % -shot["wheel"])
 		for text in shot.get("undo", []):
 			pilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(0.5)
 	finally:
-		desktop_windows.hover(pid, 200, 10)
+		if not background:
+			desktop_windows.hover(pid, 200, 10)
 		if screen[0] in open_screens():
 			pilot("uipress", "text=exit", "screen=%s" % screen[0])
 			time.sleep(0.5)
@@ -99,22 +122,26 @@ def take_shot(pid: int, shot: dict) -> bool:
 	return ok
 
 
-def run_save(role: str, save: dict, shots: list, resolution: list, dry_run: bool) -> list:
+def run_save(role: str, save: dict, shots: list, resolution: list, dry_run: bool, background: bool, switch_only: bool) -> list:
 	done = []
 	print("save %s: %s, %d shot(s)" % (role, save["file"], len(shots)))
 	if dry_run:
 		return [shot["image"] for shot in shots]
-	# <!-- custom: Close a client left from an earlier run; with none running, close reports an error, which is fine here. (Claude code Opus 5.5) -->
-	try:
-		pilot("close", timeout=60.0)
-	except RuntimeError:
-		pass
-	pilot("--resolution", str(resolution[0]), str(resolution[1]), "--save", save["file"], "start", timeout=600.0)
-	clear_diplomacy()
+	# <!-- custom: A second resolution on the same save switches in the open client, where the first version launched Civ4 again (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	if switch_only:
+		pilot("resolution", "size=%dx%d" % tuple(resolution))
+	else:
+		# <!-- custom: Close a client left from an earlier run; with none running, close reports an error, which is fine here. (Claude code Opus 5.5) -->
+		try:
+			pilot("close", timeout=60.0)
+		except RuntimeError:
+			pass
+		pilot("--resolution", str(resolution[0]), str(resolution[1]), "--save", save["file"], "start", timeout=600.0)
+		clear_diplomacy()
 	pid = pilot("list")[0]
 	for shot in shots:
 		for attempt in range(3):
-			if take_shot(pid, shot):
+			if take_shot(pid, shot, background):
 				done.append(shot["image"])
 				break
 			print("  %s: the mouse moved or the screen changed during the shot; taking it again" % shot["image"])
@@ -123,7 +150,6 @@ def run_save(role: str, save: dict, shots: list, resolution: list, dry_run: bool
 	errors = pilot("pyerrors")
 	if errors.get("lines"):
 		raise RuntimeError("Python errors while shooting on %s: %s" % (role, errors["lines"][:5]))
-	pilot("close", timeout=60.0)
 	return done
 
 
@@ -133,6 +159,8 @@ def main() -> int:
 	parser.add_argument("--save", help="only this save role, such as t201")
 	parser.add_argument("--list", action="store_true", help="print the list, with what it does not cover yet, and exit")
 	parser.add_argument("--dry-run", action="store_true", help="say which shots would be taken on which save, without starting Civ4")
+	parser.add_argument("--background", action="store_true", help="draw the window itself, without its focus or the pointer, so you can keep working; shots with a hover still need both")
+	parser.add_argument("--reuse", action="store_true", help="use the open client, which must hold the shots' save, instead of launching Civ4 again")
 	args = parser.parse_args()
 	data = json.loads(LIST.read_text(encoding="utf-8"))
 	shots = [s for s in data["shots"] if (not args.only or fnmatch.fnmatch(s["image"], args.only)) and (not args.save or s["save"] == args.save)]
@@ -147,11 +175,21 @@ def main() -> int:
 	missing = [role for role in set(s["save"] for s in shots) if role not in data["saves"]]
 	if missing:
 		raise SystemExit("unknown save role(s): %s" % ", ".join(missing))
+	# <!-- custom: --reuse shoots the open game, so it must be the one save the shots ask for: several would have written the wrong game's pictures over the others' (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.reuse and not args.dry_run:
+		roles = set(s["save"] for s in shots)
+		if len(roles) != 1:
+			raise SystemExit("--reuse takes shots of one save, not of %s; narrow them with --save or --only" % ", ".join(sorted(roles)))
+		save = data["saves"][roles.pop()]["file"]
+		pid = pilot("list")[0]
+		if save not in dict(desktop_windows.civ4_processes()).get(pid, ""):
+			raise SystemExit("the open client %s was not started with %s" % (pid, save))
 	done = []
 	for role in data["saves"]:
+		# <!-- custom: A shot can ask for another resolution, such as 3840 x 2160, which takes a client of its own. (Claude code Opus 5.5) -->
 		group = [s for s in shots if s["save"] == role]
-		if group:
-			done += run_save(role, data["saves"][role], group, data["resolution"], args.dry_run)
+		for index, resolution in enumerate(sorted(set(tuple(s.get("resolution", data["resolution"])) for s in group))):
+			done += run_save(role, data["saves"][role], [s for s in group if tuple(s.get("resolution", data["resolution"])) == resolution], list(resolution), args.dry_run, args.background, args.reuse or index > 0)
 	print("%d screenshot(s) %s" % (len(done), "planned" if args.dry_run else "retaken"))
 	return 0
 

@@ -547,7 +547,7 @@ def cmd_topcivs(args):
 
 
 _HELP["scores"] = (
-	"The Info screen's Score tab, read through the tab's own row collector: per player it lists, in its order, score and its change since last turn, techs known, cities seen, land share where met (in hundredths of a percent, and per mille), power and power per city where the demographics are visible, the power ratio as the tab shows it (per mille, theirs against ours by BUG's default), state religion and holy city, masters and vassals by player ID, traits, and per rival met attitude and its value, worst enemy, war, peace treaty, trade network, open borders, defensive pact, golden age, anarchy and whether we spend espionage on them, with our weight.",
+	"The Info screen's Score tab, read through the tab's own row collector: per player it lists, in its order, score and its change since last turn, techs known, the era where met, cities seen, land share where met (in hundredths of a percent, and per mille), power and power per city where the demographics are visible, the power ratio as the tab shows it (per mille, theirs against ours by BUG's default), state religion and holy city, masters and vassals by player ID, traits, and per rival met attitude and its value, worst enemy, war, peace treaty, trade network, open borders, defensive pact, golden age, anarchy and whether we spend espionage on them, with our weight.",
 	"A player not met is listed as the tab lists it, without its name.",
 	"It gives research and researchPercent where the tab shows research (research null: seen, researching nothing), and always our own.",
 	"sort=<field> puts the highest first, sort=-<field> the lowest, as clicking a column header does.",
@@ -571,6 +571,10 @@ def cmd_scores(args):
 		row = {"player": iOther, "met": tab["met"], "name": None, "score": tab["score"], "scoreChange": tab["scoreDelta"], "techs": tab["techs"], "citiesSeen": tab["cities"]}
 		if tab["met"]:
 			row["name"] = other.getName()
+		# <!-- custom: The number sorts, the type names it. See KI#1082.5. (Claude code Opus 5.5) -->
+		if tab["era"] > -1:
+			row["era"] = tab["era"]
+			row["eraType"] = gc.getEraInfo(tab["era"]).getType()
 		row["traits"] = [gc.getTraitInfo(iTrait).getType() for iTrait in tab["traits"] if iTrait > -1]
 		if tab["landTimes100"] is not None:
 			row["landPerTenThousand"] = tab["landTimes100"]

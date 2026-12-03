@@ -24,7 +24,7 @@ import SASCurrentDefines
 # <!-- custom: SASLiveDefineOverridesBridge's change count tells when those colors or pictures changed, so the screen draws its backdrops again. See KI#1082.4. (Claude code Opus 5.5) -->
 import SASLiveDefineOverridesBridge
 
-# <!-- custom: The letters naming each era's picture styles in Civ4Theme_DiploEras.thm, Ancient's A to Future's G, as LLM_Helpers/lib/era_backgrounds.py writes them. See KI#1082.4. (Claude code Opus 5.5) -->
+# <!-- custom: The letters naming each era's picture styles in Civ4Theme_SASDiploEras.thm, Ancient's A to Future's G, as LLM_Helpers/lib/era_backgrounds.py writes them. See KI#1082.4. (Claude code Opus 5.5) -->
 ERA_BACKDROP_LETTERS = "ABCDEFG"
 # <!-- custom: The diplomacy screen's defines of each era's color and picture, in the same order; written out, so a grep for one finds this reader. See KI#1082.4. (Claude code Opus 5.5) -->
 ERA_BACKDROP_COLOR_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT", "SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL", "SAS_EXE_P_DYNAM_DIPLO_COLOR_MEDIEVAL", "SAS_EXE_P_DYNAM_DIPLO_COLOR_RENAISSANCE", "SAS_EXE_P_DYNAM_DIPLO_COLOR_INDUSTRIAL", "SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN", "SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE")
@@ -463,7 +463,7 @@ class CvTechChooser:
 		return (SASSessionTunables.SAS_TECH_UI_ERA_BG, SASLiveDefineOverridesBridge.getChangeCount())
 
 	def drawEraBackdrops(self, screen, sPanel):
-		# <!-- custom: A panel behind each run of columns of one era, styled with the era's color or picture from Civ4Theme_DiploEras.thm's TechEra styles.
+		# <!-- custom: A panel behind each run of columns of one era, styled with the era's color or picture from Civ4Theme_SASDiploEras.thm's TechEra styles.
 		# Inside the tech list's scroll panel, so the backdrops scroll with the techs, and the screen's proportions stay as they were.
 		# The idea is Caveman2Cosmos's tech tree, which draws a picture per era behind its columns; written anew for our layout, with our own art, and without its parallax layers (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
 		# <!-- custom: The last draw's backdrops and arrow layer go first, named alike each time, so a draw with fewer backdrops, or with none, leaves none of the old behind (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1350,6 +1350,30 @@ class CvTechChooser:
 		return
 
 # BUG - GP Tech Prefs - start
+	def collectTechPrefs(self, iPlayer):
+		# <!-- custom: What the bulbing indicators show, split from updateTechPrefs so SASPilot's 'bulbs' reads the same (the user, 2026-12-03): the TechPrefs, and per Great Person its flavor, its unit, the next tech it would give, or None, and the one after the research queue when the queue changes it, or None. See KI#85.2. (Claude code Opus 5.5) -->
+		pPlayer = gc.getPlayer(iPlayer)
+		pTeam = gc.getTeam(pPlayer.getTeam())
+		pPrefs = TechPrefs.TechPrefs()
+		for iTech in range(gc.getNumTechInfos()):
+			if pTeam.isHasTech(iTech):
+				pPrefs.removeTech(iTech)
+		sQueued = set()
+		for iTech in range(gc.getNumTechInfos()):
+			if pPlayer.isResearchingTech(iTech):
+				sQueued.add(pPrefs.getTech(iTech))
+		aRows = []
+		for i in range(len(FLAVORS)):
+			pTech = pPrefs.getNextResearchableFlavorTech(FLAVORS[i])
+			pQueuedTech = None
+			if sQueued:
+				pQueuedTech = pPrefs.getNextResearchableWithFlavorTech(FLAVORS[i], sQueued)
+				# <!-- custom: "is", as TechPrefs keeps one object per tech: comparing with != called Tech's __cmp__, which raised AttributeError on a pTech of None, when the queue makes a Great Person's first tech available (Codex's review). (GPT-6.2-Sol + Claude code Opus 5.5) -->
+				if pQueuedTech is pTech:
+					pQueuedTech = None
+			aRows.append((FLAVORS[i], gc.getUnitClassInfo(getInfoTypeOrFail(UNIT_CLASSES[i])).getDefaultUnitIndex(), pTech, pQueuedTech))
+		return (pPrefs, aRows)
+
 	def updateTechPrefs(self):
 		# <!-- custom: Rewritten to draw the bulbing indicators simply: the heading's bulb, then for each Great Person its icon, the next tech that would make it, and the one after the research queue only when it differs, all at one size, centred in the bottom bar, with a gap between Great People.
 		# The old code drew a 36 px bulb above the row, hid and showed fixed names, kept a TechPrefs from the last load or game start and trimmed it as techs came, and drew the queue's tech even when the same, which AdvCiv's advc.004a comment had doubted; the indicators had been tedious to keep working (the user, 2026-12-03).
@@ -1364,40 +1388,28 @@ class CvTechChooser:
 		# Don't show tech prefs during advanced start setup
 		if pPlayer.getAdvancedStartPoints() >= 0:
 			return
-		pTeam = gc.getTeam(pPlayer.getTeam())
-		self.pPrefs = TechPrefs.TechPrefs()
-		for iTech in range(gc.getNumTechInfos()):
-			if pTeam.isHasTech(iTech):
-				self.pPrefs.removeTech(iTech)
-		sQueued = set()
-		for iTech in range(gc.getNumTechInfos()):
-			if pPlayer.isResearchingTech(iTech):
-				sQueued.add(self.pPrefs.getTech(iTech))
+		(self.pPrefs, aRows) = self.collectTechPrefs(self.iCivSelected)
 
 		iX = self.PREF_ICON_LEFT
 		self.addTechPrefIcon(screen, SASVisuals.InterfaceArt.DISCOVER_TECHNOLOGY_BUTTON, iX, WidgetTypes.WIDGET_TECH_PREFS_HEADING, -1, -1)
 		iX += PREF_ICON_SIZE + PREF_ICON_GROUP_GAP
 		# advc.004a: This loop is based on the placeGreatPeople function of the RFC:DoC mod
-		for i in range(len(FLAVORS)):
-			iFlavor = FLAVORS[i]
-			pUnitInfo = gc.getUnitInfo(gc.getUnitClassInfo(getInfoTypeOrFail(UNIT_CLASSES[i])).getDefaultUnitIndex())
+		for i in range(len(aRows)):
+			(iFlavor, iUnit, pTech, pQueuedTech) = aRows[i]
+			pUnitInfo = gc.getUnitInfo(iUnit)
 			# <!-- custom: Passes i rather than the flavor, as advc.004a did. (Claude code Opus 5.5) -->
 			self.addTechPrefIcon(screen, pUnitInfo.getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_ALL, i, -1)
 			iX += PREF_ICON_SIZE
 			# <!-- custom: The next tech that makes this Great Person, or a cancel icon when none is left. (Claude code Opus 5.5) -->
-			pTech = self.pPrefs.getNextResearchableFlavorTech(iFlavor)
 			if pTech:
 				self.addTechPrefIcon(screen, pTech.getInfo().getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_CURRENT, iFlavor, pTech.getID())
 			else:
 				self.addTechPrefIcon(screen, SASVisuals.InterfaceArt.INTERFACE_BUTTONS_CANCEL, iX, WidgetTypes.WIDGET_TECH_PREFS_CURRENT, iFlavor, -1)
 			iX += PREF_ICON_SIZE
 			# <!-- custom: The one once the queued techs are researched, when the queue changes it (advc.004a showed it either way). (Claude code Opus 5.5) -->
-			if sQueued:
-				pQueuedTech = self.pPrefs.getNextResearchableWithFlavorTech(iFlavor, sQueued)
-				# <!-- custom: "is not", as TechPrefs keeps one object per tech: "!=" called Tech's __cmp__, which raised AttributeError on a pTech of None, when the queue makes a Great Person's first tech available (Codex's review). (GPT-6.2-Sol + Claude code Opus 5.5) -->
-				if pQueuedTech and pQueuedTech is not pTech:
-					self.addTechPrefIcon(screen, pQueuedTech.getInfo().getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_FUTURE, iFlavor, -1)
-					iX += PREF_ICON_SIZE
+			if pQueuedTech:
+				self.addTechPrefIcon(screen, pQueuedTech.getInfo().getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_FUTURE, iFlavor, -1)
+				iX += PREF_ICON_SIZE
 			iX += PREF_ICON_GROUP_GAP
 
 	def addTechPrefIcon(self, screen, szButton, iX, eWidget, iData1, iData2):

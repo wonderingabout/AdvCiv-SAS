@@ -404,6 +404,32 @@ def cmd_rivaltechs(args):
 	return result
 
 
+_HELP["bulbs"] = (
+	"The tech each Great Person would discover now, as the Technology Advisor's bulbing indicators show it (tech null when none is left).",
+	"afterQueue is given when researching the techs queued now would change it.",
+	"args: player.",
+)
+
+
+def cmd_bulbs(args):
+	# <!-- custom: The user's question at the bulbing indicators' rewrite (2026-12-03): no command gave them, though which tech a Great Scientist would give decides whether to research or keep it.
+	# Read through the Technology Advisor's own collectTechPrefs. See KI#85.2. (Claude code Opus 5.5) -->
+	import CvScreensInterface
+	player = saspilot._player(args)
+	saspilot._requireOwnTeamUnderFog(args, player, "bulbs")
+	# <!-- custom: What a teammate queued is theirs, so under fog afterQueue is the active player's alone (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bQueue = saspilot._fogTeam(args) < 0 or player.getID() == saspilot._activePlayerId()
+	rows = []
+	for (iFlavor, iUnit, pTech, pQueuedTech) in CvScreensInterface.techChooser.collectTechPrefs(player.getID())[1]:
+		row = {"unit": gc.getUnitInfo(iUnit).getType(), "tech": None}
+		if pTech:
+			row["tech"] = pTech.getInfo().getType()
+		if pQueuedTech and bQueue:
+			row["afterQueue"] = pQueuedTech.getInfo().getType()
+		rows.append(row)
+	return {"player": player.getID(), "bulbs": rows}
+
+
 _HELP["techs"] = (
 	"The tech market across the players met: each tech the player lacks that some of them have, with its research cost, whether the XML lets it be traded at all (bTrade, which SAS turns off for some techs), and per holder whether it can be traded now and the AI's answer (DENIAL_ type, or null when it would trade).",
 	"Then the techs we can research that none of them has (nobodyHas, to research and trade on), and per player met, the techs the player could give them.",

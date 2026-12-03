@@ -267,7 +267,7 @@ python LLM_Helpers/art_viewing/gamefont_tga.py preview Assets/Res/Fonts/GameFont
 
 #### `make_era_backgrounds.py`
 
-Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm), which lists them for the game; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm), which lists them for the game; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 - Each run also writes the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG) with their numbers, your own included, and sample text to see how each reads; `--refresh` does only that, after changing pictures by hand.
 - `--add` adds your own `.dds`, `.png`, `.jpg` or `.tga` to an era and says its number; restart Civ4 once to load it.
@@ -2575,6 +2575,8 @@ python LLM_Helpers/game_runs/run_steps.py --pid 20608 --out steps.png --crop 0 3
   - Each list entry names its image, save role, screen, the tabs or buttons to press, an optional point to hover in the 1920 x 1080 game area (the real pointer goes there, so the game draws the tooltip, as the Relations tab's attitude breakdown needs) and presses that undo a toggle afterwards.
   - The save roles (`t201`, `t301`, `sas48`) name local saves with a note on how to make a new one, as saves break across commits.
 - `--list` prints the list and what it does not cover yet; `--only '*military*'` and `--save t201` narrow it; `--dry-run` says what it would take.
+- `--reuse` uses the open client instead of launching Civ4 again, and `--background` draws the window itself, without its focus or the pointer, so you can keep working meanwhile; a shot with a hover, or taken while the pointer is over the game, still waits for a pause.
+- A shot can also ask for a resolution, the commerce sliders' and scoreboard's background style (`sliders`, `scoreboard`), Python settings (`session`) and a scrolled list (`wheel`), as the Technology Advisor's do (2026-12-03). The client stays open at the end.
 - Before each shot it waits until nobody has used the keyboard or mouse for 2 seconds, brings the window forward, places the pointer, then checks that the pointer stayed and that only that screen is open, without a city screen; otherwise it takes the shot again.
   - Written on 2026-11-21 by Claude Code Opus 5.5, after the user moving the mouse during the first run clicked a city open and two shots showed its city screen.
   - The first check also failed every time on its own: `shot`'s Print Screen brought the window forward by clicking its title bar, which moved the pointer, so the window is now brought forward before the pointer is placed.

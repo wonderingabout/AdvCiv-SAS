@@ -554,9 +554,11 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `group` | a unit's group; `with=` joins it to another unit's group on its plot, as selecting both does, so they move as one; `leave=1` splits it off (until 2026-11-28 a bare `group unit=` split it off, which broke a 41-unit stack meant to be looked at) |
 | `diplo`, `reply`, `contact` | the diplomacy screen as the window shows it: the AI's line, the numbered replies and the screen's number; `reply n= screen=` answers one as a click does, refused if the screen has changed since, and `comment=` names the reply instead of its number (`comment=COMPLETE_DEAL`), which is safer: at turn 128 of the turn-0 game the agent sent `n=1` meaning "What would make this deal work?", but with only our Pig on the table the list was FISH_FOR_DEAL, GIFT, and the Pig went to Gilgamesh as a gift; `contact` opens the screen with a leader, and with `give=`/`take=` on its trade table with that deal on it |
 | `freetech` | choose a free tech such as the Oracle's, while one is owed |
+| `table` | change the deal on a trade table already open, item by item: `give=` and `take=` add to our side and theirs, `remove=` takes off; gold takes the new amount. The table opens again with the changed deal |
 | `trade` | the diplomacy screen's table with another player: what each side could give, the AI's refusal reason per item (`DENIAL_` type), and its attitude, with the fields in [Trade fields](#trade-fields) |
 | `propose` | propose a deal to an AI, as the Propose button does: `give=[...] take=[...]` with items as `trade` lists them; an accepted deal is made |
 | `techs` | the tech market across the players met: each tech we lack that a rival holds, with its cost, whether SAS's XML lets it be traded at all (`bTrade`, off for 32 techs such as Bronze Working, Engineering and Chivalry), and per holder whether it can go in a deal, the AI's refusal and whether it will talk; then what we could give each, with the gold each could pay at once (`maxGoldTrade`, the tab's coin column); and `nobodyHas`, the techs we can research that none of them holds, with `unseenPlayers` counting met players whose techs the fog hides. Under fog, as the Foreign Advisor's tech tab shows it. The user pointed out at turn 139 of the turn-0 game that the agent kept researching techs every neighbour had, which trade buys far cheaper, while a tech nobody has trades to several leaders; at that turn Navigation was the only one |
+| `bulbs` | the tech each Great Person would discover now, and the one after the research queue when the queue changes it, as the Technology Advisor's bulbing indicators show |
 | `rivaltechs` | met rivals' tech trees beside ours, as the tech screen shows who knows each tech: with one rival, what they know, could research next, have that we lack and lack that we have (each with its XML trade flag), and races with our research; `layout` lays the tree out by tech-screen column with who knows each tech, overlapping several rivals with `with=8,3` or `with=all` |
 | `SASPilotClient.py price` | an AI's price, as "What do you want for this?" gives it: `price with=2 take=["TRADE_TECHNOLOGIES:TECH_MACHINERY"]` puts the items on the table, reads the counter-offer and leaves with nothing agreed; `accept=1` takes it (reported as `acceptSent`: read the result back). It stops if another leader's screen or a new conversation takes over. A client-side sequence of `contact`, `diplo` and `reply`. It leaves by Reject or Never mind before Exit and checks a second later that the screen stayed closed: Exit straight from a trade table after a refusal reported it closed, but the table came back and blocked the next call (2026-11-14) |
 | `SASPilotClient.py leave` | click through diplomacy screens that only inform (thanks, a cancelled deal, a war declaration) with their exit reply, as a person does, and stop at the first screen with a choice (a deal, peace, a demand), returned for the agent to answer. On turn 289 (2026-11-14) Kublai's declaration, a thanks and two cancelled deals queued up one after another, each needing a `diplo` and a `reply` |
@@ -577,7 +579,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `py` | run Python inside the game |
 | `profile` | run a command and split its time into reading the game (`gatherMs`) and writing the JSON (`encodeMs`) |
 | `popups` | the active player's popups held back from the window, plus any displayed or queued; see [Popups](#popups) |
-| `answer` | answer a held popup as if one of its buttons were clicked: `id=` from `popups`, `button=` by number or name (`button=RAZE`), `text=` for an edit box |
+| `answer` | answer a held popup as if one of its buttons were clicked: `id=` from `popups`, `button=` by number or name (`button=RAZE`), `text=` for an edit box; a random event's `about` gives its story and each choice's label and effects, and a Python popup's its question, with the buttons named by their text |
 | `closepopups` | drop held and queued popups, all or of one `type=` |
 | `dequeue` | remove one entry from a city's build queue by position, as clicking it in the city screen does |
 | `espionage` | the espionage screen: per team met, our points against it, our spending weight and its counterespionage against us; `team=` with `weight=` sets a weight |
@@ -1194,6 +1196,10 @@ The Esc menu and its confirmations still open, so a person at the window can lea
     - They go back through the game's usual `addPopup`, which for a civics, religion or choose-tech popup first drops a queued one of the same type, as it does whenever the game asks again. A held choice handed back beside a queued one of the same type was not tried.
   - Taking a popup from the queue lowered `killAll`'s relaunch count for every popup; it now does so only for one inside the counted front run. This was not tested, as it only affects a popup's sound.
 - Conquering a size-1 city by `py` raised no raze popup: the game destroys such a city on capture, and its owner was eliminated. Use a city of size 2 or more to raise one.
+- Random events and Python popups were tried on 2026-12-03, on the turn-201 Augustus save with each event triggered by `py`, as that game has events off:
+  - The first event, a captured fugitive, was held and answered, but showed only `EVENT_FUGITIVE_1` to `EVENT_FUGITIVE_3`, so a choice was blind. `todo` and `popups` now give its story and each choice's label and hover, such as "+500 espionage points against Cyrus" for interrogating the prisoner.
+  - A Python popup other than the advisor's tips was refused and stayed held. Its buttons are now listed by their own text: the Heroic Gesture event's peace offer was answered with `YES`, and the war with Tokugawa ended.
+  - A war declaration, the popup for entering a rival's borders, was answered with `DECLARE_WAR`.
 
 ## Screens and buttons by name (SASPilotUI)
 
@@ -1206,6 +1212,7 @@ The user's idea (2026-11-20): click what a player clicks, by name, without memor
 | `uisplash name=era item=ERA_RENAISSANCE` | Shows a screen the game shows on an event, without the event: era, dawnofman, wonder, religion, project and techsplash, the item by its XML type. It bypasses the SAS splash switches, respects the player's own options, and returns the close button for `uipress` when the preview draws. Movie previews leave the map camera in place. The create role, as it shows what the player has not reached. |
 | `uitabs` | The open advisor's footer tabs: widget name, label and the active one, as the screen last drew them. `all=1` reads the shared advisor tab registry without opening screens. It gives each tab's key, label, API command and whether the current game and advisor options show it ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)). |
 | `uiscroll dir=down` | Scrolls a list with its arrow buttons: up, down, pageup, pagedown, top, bottom, such as the Foreign Advisor's Bonuses grid; an arrow at its end is hidden, so it is refused. Without `dir`, the arrows shown. |
+| `SASPilotClient.py uiwheel clicks=-10` | Turns the mouse wheel over the open screen's largest list, table or scroll panel, or the one named by `widget=`, such as the Technology Advisor's tree, which scrolls sideways, or the Military Advisor's battles. Negative scrolls down or right. The user's pointer stays where it is. |
 | `uiwidgets [match=Tab]` | The open screen's widgets in creation order: name, text, widget type and data. Hidden ones only with `hidden=1`. |
 | `uipress widget=militaryTabBATTLES` | Clicks a widget; `text=Augustus` names it by what it shows instead; `choice=` picks a drop-down's entry; `row=` and `column=` click a table cell, `right=1` clicks with the right button. |
 | `uiread widget=MilitaryAdvisorBattleTable` | A table's rows as cell text, or a widget's text. |
@@ -1259,6 +1266,7 @@ SASPilotClient.py uipress widget=EraExit3 screen=ERA_MOVIE_SCREEN
 `SASPilotClient.py shot out=<path>` presses Print Screen on the client's window, so Civ4 saves its own screenshot to `My Games/beyond the sword/ScreenShots`, then copies it to `out`. The docs' screenshots are these; `desktop_windows.py screenshot` suits an agent's own checks instead, as it captures a covered window and crops.
 
 - Print Screen needs the game in front, and Windows refuses that while the user works in another window: on 2026-11-21 `shot` failed so while testing the city screen's red maintenance.
+  - `window=1` asks for that picture at once (2026-12-03), so a shot needs no pause of the user's; the pointer must not be over the game, or its tooltip shows.
   - It then falls back to PrintWindow, which needs no focus, cut to the game area and saved as JPG at quality 75: the same 1920 x 1080 frame, with `"method": "PrintWindow"` in the reply.
 
 | Same frame, 2026-11-21 | Civ4 Print Screen (`shot`) | `desktop_windows.py screenshot` |
@@ -1570,7 +1578,9 @@ Some of the window is drawn or read by the EXE, not by Python, so the widget rec
 - Widgets the recorder did not see can still be sent by hand with `uipress widget= widgettype= data1= data2=`, under the all role.
 - Popups are separate; see [Popups](#popups).
 - The EXE's "Python Exception" dialogs are out of Python's reach; `pyerrors` counts the writes that opened them; `desktop_windows.py dismiss`, which closed them by their OK, was removed on 2026-11-27, see [Python errors and their dialogs](#python-errors-and-their-dialogs).
-- A scroll panel's own scrollbar, such as the Technology Advisor's tree, is the EXE's: `uiscroll` presses only the arrows Python screens draw, and the screen API has no call to scroll such a panel, so SASPilot cannot scroll it without a click (asked on 2026-12-03, while testing [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)). The tree's later eras were seen at 3840 x 2160 instead, where more columns fit.
+- `CyDiplomacy`'s `getPlayerTradeOffer` and `getTheirTradeOffer` give only the first item of each side of the trade table: with Physics and Romanticism on it, `diplo` showed Physics alone, yet the gift handed over both (2026-12-03). The DLL now keeps the whole table as the EXE passes it (`getSASPilotTable`), which `diplo`, `reply`'s check, `price` and `table` read.
+- A scroll panel's own scrollbar, such as the Technology Advisor's tree, is the EXE's: `uiscroll` presses only the arrows Python screens draw, and the screen API has no call to scroll such a panel. `uiwheel` posts the mouse wheel to the window instead (2026-12-03); it cannot say how far the panel moved, so take a screenshot to see.
+  - The tree's later eras had been out of reach at 1920 x 1080 while testing [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4), and were seen at 3840 x 2160, where more columns fit.
 - A table sorts by a heading's click in the EXE itself (`enableSort`), and the screen API has no call to sort one, so SASPilot cannot reorder a table as a player does; `uiread` gives its rows to sort, and the advisors' own commands give their figures.
 - A row press selects its row in addition to those already selected, as Ctrl+click does, since Python cannot deselect a row (see the audit below); reopening the screen clears them.
 
@@ -1646,8 +1656,8 @@ Speed, the C++ versus Python question and the client's own cost are in [SASPilot
 
 ## Limits
 
-- Popups are held rather than shown (see [Popups](#popups)); `answer` was tried on the production, civics and raze popups, not on war declarations, random events or other Python popups.
-- Diplomacy goes through the screen (`contact`, `diplo`, `reply`) and `propose`. `contact give= take=` opens the trade table with a deal on it, and `price` asks an AI what it wants for one; adding or removing one item on a table already open has no command.
+- Popups are held rather than shown (see [Popups](#popups)); `answer` was tried on the production, civics, raze, war declaration, random event and Python popups. A Python popup with an edit box or other fields, which `PyPopup` builds in the window, is not held.
+- Diplomacy goes through the screen (`contact`, `diplo`, `reply`) and `propose`. `contact give= take=` opens the trade table with a deal on it, and `price` asks an AI what it wants for one; `table` adds or removes items on a table already open.
 - `messages` holds only what the game still lists; the full history of the other players' turns is in SASGameRecord (see the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md)).
 - Fog covers the map reads only; see [Playing as a person would](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md#playing-as-a-person-would).
 - A save made while popups were held writes them into the player's popup queue. Loading it with SASPilot on held them again; loading it with SASPilot off, where they should show in the window, was not tried.

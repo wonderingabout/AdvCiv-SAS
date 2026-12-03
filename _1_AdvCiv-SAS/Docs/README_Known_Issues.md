@@ -1315,6 +1315,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082.2 - (Fixed AdvCiv-SAS bug) SAS's port of RI's setup-size patch measured the game window before Civ4 showed it, so a scenario launched with /FXSLOAD kept BtS's 840 x 560 on its Civilization step while Your Details grew to 904 x 984](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2)\
 [KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)\
 [KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
+[KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.5)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
@@ -1702,6 +1703,8 @@ Update (2026-11-28): fitting the window has a cost, so no option is free. Switch
   - The console counted a game as filling its monitor when it reached either dimension; it now needs the game's own monitor's full width and work-area height, so a tall narrow game keeps its console beside it.
 
 Update (2026-12-03): the game can now do this by itself, at any resolution, with `SAS_BORDERLESS_WINDOW_ON`; see [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
+
+Update (2026-12-03): a 3840 x 2160 game started by SASPilot had kept its frame since 2026-12-01, when the fit moved before the wait for the game and measured Civ4's small loading window; a screenshot missing its last 37 rows showed it. `start` now fits the window again once the game is up.
 
 <a id="ki-7.2"></a>
 
@@ -10234,9 +10237,11 @@ It also did happen on a standard size map if i remember it correctly not just ve
   - The old code hid and showed fixed names; the icons are now named in order and deleted before each draw. AdvCiv's comment had doubted showing the queue's tech when the same; it now shows only when the queue changes it.
 - Tested on 2026-12-03 on the turn-403 save at 1920 x 1080, with each icon's hover read through SASPilot's `uihover`, and on a new Standard Pangaea game at turn 0, where the indicators showed and the client's `PythonErr2.log` held no traceback from `preGameStart`.
 - Update (2026-12-03, the same day): the user saw that the map showing through the title bar, such as a city's name beside the title, was the same issue at the top: the background started 51 px below the top. It now covers the whole screen, added before both bars; the first try added it after the top bar, which it then hid entirely.
-- Update (2026-12-03): at 24 px the icons were small for the bar and hard to read, one of their old downsides, the user found; the size is now `SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py), 36 px by default, which the user chose from 24, 30 and 36 side by side.
+- Update (2026-12-03): at 24 px the icons were small for the bar and hard to read, one of their old downsides, the user found; the size is now `SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py), first 36 px, which the user chose from 24, 30 and 36 side by side, the sizes Claude Code Opus 5.5 had offered, then 32 px.
+  - The user asked why 36 and not 32, an exact half of the 64 px buttons, as 1920 x 1080 is of 3840 x 2160, and as a texture's smaller copies (mipmaps) halve each time. Enlarged side by side in game, 32 px was sharper, each pixel being an exact half, where 36 px blurred the edges a little.
   - Centred in the bar's whole 55 px, the 36 px icons sat 5 px high, as the bar shows blue only below its frame's top edge; they now centre in that visible part, 46 px measured on a 1920 x 1080 screenshot (`TECH_BOTTOM_BAR_VISIBLE_HEIGHT`).
-  - The Technology Advisor's screenshots in the root README, `1.516_technology_advisor (1)` to `(5)`, were taken again with them, on a turn-201 game with the commerce sliders' blue background.
+  - The Technology Advisor's screenshots in the root README, `1.516_technology_advisor (1)` to `(5)`, all named `_blue_com_sliders`, were taken again with them, on a turn-201 game with the commerce sliders' blue background.
+- The indicators are now computed by `collectTechPrefs`, which the screen draws from and SASPilot's `bulbs` returns, so an agent reads what each Great Person would discover (2026-12-03).
 - Codex's review (GPT-6.2-Sol) on 2026-12-03 found two bugs, fixed the same day:
   - The draw stopped with an `AttributeError` when the research queue made a Great Person's first tech available: with no current tech, `pQueuedTech != pTech` compared a tech with `None`, which BUG's `Tech` cannot do. Confirmed fixed in game by unlearning Code of Laws and Writing on the turn-403 save and queueing Writing.
   - With another player shown through the debug dropdown, the current tech's hover still filtered its missing techs by the active player's era.
@@ -39813,7 +39818,7 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
       - The first Industrial cogs were flat and looked like a phone's settings icon, too modern for steam, so machines are now drawn as cast iron, lit from one side.
       - `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE` choose each era's picture by the number its file starts with, also while playing; the next diplomacy screen shows it in single player, while multiplayer's screen keeps the style last set, as the style is chosen on the single-player path only (Codex's review, 2026-12-03).
         - A number with no picture gives plain grey panels, without a crash (tested with 55), so a mistake shows at once.
-        - The first version used one fixed file per era, read only when Civ4 starts, so each try took a restart, as the user noted. Now all are in the theme from the start, in [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm), and the DLL asks for one by name.
+        - The first version used one fixed file per era, read only when Civ4 starts, so each try took a restart, as the user noted. Now all are in the theme from the start, in [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm), and the DLL asks for one by name.
         - To use your own, replace a file, or add one with the script's `--add`, such as `--add modern my_picture.dds`, then restart Civ4 once.
       - The theme reads only a `.tga` with an alpha channel (32-bit): a `.dds` showed nothing, and so did 24-bit `.tga` files, tried to save space, which left the panels see-through until the user noticed. The script always writes the right kind.
       - The EXE asks for the panels' styles by name as the screen opens, so the DLL writes the era's name just before.
@@ -39843,6 +39848,13 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - The portrait's frame art was indented by a fixed 100 px, half of `SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`'s 200, so another value left a gap; the generated theme now takes it from the XML, and CI checks the hand-written frames in Civ4Theme_Custom.thm. A live override still moves only the portrait, as themes are read once.
   - CI checked the pictures for duplicate numbers and 32-bit headers, but not the colors; it checks both now.
   - The next screen shows a live background change in single player only: the style is chosen on the single-player path, so multiplayer's screen keeps the last one set. The text above says so now.
+- Update (2026-12-03): new pictures, as the user found Medieval's blocks too geometric and Industrial's and Classical's reliefs drawn as on a computer:
+  - Medieval: walls after photographs the user sent, with stones of every size packed without rows and old, patchy mortar. Uneven rows, then crooked joints, still looked geometric, and an even pale mortar looked like modern cement.
+    - Castle wall (20) takes the cool grey blocks of Empire Earth's castles, whose art the user likes.
+  - Industrial: a beam engine and a locomotive in fine ink lines with hatched shading, as engraved plates of the time show them.
+  - Classical: warships as Greek potters painted them, on the teal of the era's plain color.
+  - They are the defaults now (Classical 20, Medieval 15, Industrial 14); the earlier ones keep their numbers.
+  - The theme file that lists them was `Civ4Theme_DiploEras.thm` until then, and no theme file SAS changed carried its copyright header, as the user noticed; CI now asks for it in changed theme files too.
 
 <a id="ki-1082.4"></a>
 
@@ -39852,7 +39864,7 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - Only the idea was taken, as the user asked for our own way that keeps the advisor's proportions: no code or art of C2C's is used, and its parallax layers, minimap and Python tooltip were left out.
 - [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py)'s `drawEraBackdrops` attaches one panel per run of columns of one era inside the tech list's scroll panel, so it scrolls with the techs; each starts half a gap before its first column, and the tech boxes and arrows stay where they were.
   - Each era uses the diplomacy screen's choice, `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` or `_PIC_*`, so an era's look is set in one place. `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) picks colors (1, the default), pictures (2) or none (0).
-  - [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm) has a fourth style per background for it, `TechEra`, the picture or color alone, written by [`era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+  - [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm) has a fourth style per background for it, `TechEra`, the picture or color alone, written by [`era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
   - Each column takes the era most of its techs belong to, the earlier one on a tie. The first version started each era at its first column, but our eras overlap: Classical starts in column 4 among three Ancient techs, and Medieval in column 7 among three Classical ones, so those columns took the later era's backdrop. The user asked whether convoluted trees were handled, which found it.
     - An era whose columns are apart gets a backdrop for each run, and a tech of another era, such as Classical's Water Wheel in Medieval's column 8, sits on its column's backdrop.
   - An eighth era, as a modmod could add, keeps the plain background, as the theme has styles for seven.
@@ -39866,6 +39878,16 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - The first backdrop was forced to start at 0, which would have given a tree starting in column 3 its first era's backdrop across columns 1 and 2; it now keeps its own start.
   - It also asked whether the AND-prerequisite icons on the tech boxes, drawn in the scroll panel as the arrows were, stayed visible and hoverable. They did: a real mouse hover over Meditation's Polytheism icon showed its tooltip over the backdrop.
 - Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+
+<a id="ki-1082.5"></a>
+
+## KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column
+
+- Asked for by the user on 2026-12-03, after the diplomacy screen's era backgrounds ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)).
+- The column shows the era's number, from 0 for Ancient, as a name had no room; its hover names the era, its click opens the Sevopedia's Eras chart, and BUG's era color option colors it. A player not met shows nothing.
+- The V/M column gives up the width; the cells are numbers to the table, so they sort as such. Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py).
+- SASPilot's `scores` gives the era too, as `era` and `eraType`, and sorts by it.
+- Made with the help of Claude Code Opus 5.5.
 
 <a id="ki-1083"></a>
 

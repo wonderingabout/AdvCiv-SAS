@@ -1227,6 +1227,9 @@ std::string getSASPilotCityConditionsJson(int iPlayer, int iCity); // <!-- custo
 std::string getSASPilotFinanceJson(int iPlayer); // <!-- custom: The Finance tab's tooltips by source; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 std::string getSASPilotTradeJson(int iPlayer, int iWithPlayer); // <!-- custom: Trade routes with one player, or why there are none; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 std::string proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: A deal proposed to an AI as the diplomacy screen does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+// <!-- custom: The diplomacy screen's table as the EXE last gave it, for SASPilot; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+void recordSASPilotTable(PlayerTypes eGiver, PlayerTypes eOther, CLinkList<TradeData> const& kGive, CLinkList<TradeData> const& kReceive);
+std::string getSASPilotTable(int iOther);
 bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen on its trade table with a deal on it; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 std::string joinSASPilotGroup(int iPlayer, int iUnit, int iHeadUnit); // <!-- custom: Groups units as selecting them together does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 bool chooseSASPilotFreeTech(int iTech, int iHeldId); // <!-- custom: Chooses a free tech as the tech chooser does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->

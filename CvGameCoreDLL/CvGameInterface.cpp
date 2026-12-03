@@ -4127,6 +4127,43 @@ bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::strin
 }
 
 
+// <!-- custom: The items on the diplomacy screen's table, both sides, as "kind:data,...|kind:data,...", the active player's first; empty for another partner.
+// CyDiplomacy's getPlayerTradeOffer and getTheirTradeOffer returned only the first item: with Physics and Romanticism on the table, index 1 gave None, yet the gift handed over both.
+// So 'diplo' showed one item of a deal, and 'table', which rebuilds it, would have dropped the rest (2026-12-03). (Claude code Opus 5.5) -->
+namespace
+{
+	PlayerTypes g_eSASPilotTableOther = NO_PLAYER;
+	std::string g_szSASPilotTable;
+
+	std::string joinSASPilotTradeItems(CLinkList<TradeData> const& kItems)
+	{
+		std::string szItems;
+		FOR_EACH_TRADE_ITEM(kItems)
+		{
+			szItems += CvString::format("%s%d:%d", szItems.empty() ? "" : ",", (int)pItem->m_eItemType, pItem->m_iData).c_str();
+		}
+		return szItems;
+	}
+}
+
+
+void recordSASPilotTable(PlayerTypes eGiver, PlayerTypes eOther, CLinkList<TradeData> const& kGive, CLinkList<TradeData> const& kReceive)
+{
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	if (eGiver != eActive && eOther != eActive)
+		return;
+	bool const bOurs = (eGiver == eActive);
+	g_eSASPilotTableOther = (bOurs ? eOther : eGiver);
+	g_szSASPilotTable = joinSASPilotTradeItems(bOurs ? kGive : kReceive) + "|" + joinSASPilotTradeItems(bOurs ? kReceive : kGive);
+}
+
+
+std::string getSASPilotTable(int iOther)
+{
+	return (iOther == g_eSASPilotTableOther ? g_szSASPilotTable : "");
+}
+
+
 // <!-- custom: Groups a unit with another on the same plot, as selecting both in the window does, or splits it off alone with iHeadUnit -1; for SASPilot's 'group' command.
 // Python has no joinGroup, and at turn 91 of the fog-on playthrough (2026-11-13) a Settler could not be escorted.
 // canJoinGroup is the game's own test (same owner, plot and domain, no group about to split); refused in network games, as a direct change would bypass the net messages.

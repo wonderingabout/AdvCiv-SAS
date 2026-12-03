@@ -1720,6 +1720,11 @@ def start(args):
 	# --no-watch was removed the same day: Codex started a scouting trial with it, so the user, watching, saw one console for two clients and could not follow that one. Every client now has its console, as the user asked; SAS_PILOT_CONSOLE_ON in SASSessionTunables.py replaced the SAS_PILOT_WATCH=0 environment variable on 2026-11-27 (see ensure_watcher). (Claude code Opus 5.5) -->
 	# <!-- custom: Moved into settle_client_windows on 2026-12-01, shared with run_autoplay.py, whose launched clients had neither the fit nor the console beside them. (Claude code Opus 5.5) -->
 	state.update(windows)
+	# <!-- custom: Fitted again now that the game's own window is up: the fit above, moved before the wait for the mailbox on 2026-12-01, measured Civ4's small loading window, so a 3840 x 2160 game kept its frame, ran past the screen's bottom and lost its last 37 rows in a screenshot (2026-12-03). See KI#7. (Claude code Opus 5.5) -->
+	(_x, _y, picture_width, picture_height) = desktop_windows.client_rect(desktop_windows.find_window(pid))
+	fitted = fit_screen_sized(pid, picture_width, picture_height)
+	if fitted is not None:
+		state["borderless"] = fitted
 	# <!-- custom: A second client's console opened full height in band 1 of 1 over the first one's (2026-11-15), so with --multiple and no --watch-slots every running client is laid out again, one band each. (Claude code Opus 5.5) -->
 	# <!-- custom: Also with --watch-slots given: each console laid itself out while its Civ4 window was still small, and Civ4 then grew and centred itself at (957, 520), so both games sat over the middle of both consoles (the user's screenshot, 2026-12-02); laid out again here, once the window has its size. (Claude code Opus 5.5) -->
 	if args.multiple and state["watch"]:
@@ -2151,6 +2156,28 @@ def print_window_shot(pid, out):
 	return {"shot": str(target), "bytes": target.stat().st_size, "method": "PrintWindow", "size": list(image.size)}
 
 
+# <!-- custom: The mouse wheel over a list, table or scroll panel of the open screen, named as 'uiwidgets' lists it, as a player scrolls it.
+# The screen API has no call for it, and 'uiscroll' presses only the arrows Python screens draw, so the Technology Advisor's later eras were out of SASPilot's reach at 1920 x 1080; posted to the window, the wheel scrolls its tree sideways and leaves the user's pointer alone (2026-12-03).
+# Without a name, the largest shown one is taken. (Claude code Opus 5.5) -->
+def scroll_wheel(pid, wheel_args, timeout):
+	import desktop_windows
+	unknown = set(wheel_args) - {"widget", "clicks", "screen"}
+	if unknown or "clicks" not in wheel_args or int(wheel_args["clicks"]) == 0:
+		raise PilotError("uiwheel takes clicks= (negative scrolls down or right), widget= and screen=")
+	clicks = int(wheel_args["clicks"])
+	shown = _bridge(pid, "uiwidgets", {"screen": wheel_args["screen"]} if "screen" in wheel_args else {}, timeout)
+	areas = {entry["name"]: entry["area"] for entry in shown["widgets"] if "area" in entry}
+	name = wheel_args.get("widget")
+	if name is None and areas:
+		name = max(areas, key=lambda key: areas[key][2] * areas[key][3])
+	if name not in areas:
+		raise PilotError("no list, table or scroll panel %r on %s; shown: %s" % (name, shown["screen"], ", ".join(sorted(areas)) or "none"))
+	(x, y, width, height) = areas[name]
+	(left, top) = desktop_windows.client_offset(pid)
+	desktop_windows.post_wheel(pid, left + x + width // 2, top + y + height // 2, clicks)
+	return {"screen": shown["screen"], "widget": name, "clicks": clicks}
+
+
 def leave_screens(pid, timeout, rounds=12):
 	# <!-- custom: Close diplomacy screens that only inform, as a person clicks through them: the exit reply, or the only reply of a war declaration.
 	# Stops at a screen with a choice and returns it, with the screens closed before it. (Claude code Opus 5.5) -->
@@ -2431,7 +2458,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -2495,7 +2522,11 @@ def main():
 				for item in args.arguments:
 					key, value = item.split("=", 1)
 					shot_args[key] = value
-				result = take_screenshot(pid, shot_args.get("out"), args.timeout or 20.0)
+				# <!-- custom: window=1 has the window draw itself, as when Print Screen cannot get the focus, so a shot needs neither the pointer nor the user's pause (2026-12-03). (Claude code Opus 5.5) -->
+				if shot_args.get("window") == "1":
+					result = print_window_shot(pid, shot_args.get("out"))
+				else:
+					result = take_screenshot(pid, shot_args.get("out"), args.timeout or 20.0)
 			elif args.command == "menutree":
 				tree_args = dict(item.split("=", 1) for item in args.arguments)
 				result = menu_tree(pid, tree_args.get("screen"), tree_args.get("at"))
@@ -2560,6 +2591,8 @@ def main():
 					key, value = item.split("=", 1)
 					price_args[key] = parse_value(value)
 				result = ask_price(pid, price_args, args.timeout or 60.0)
+			elif args.command == "uiwheel":
+				result = scroll_wheel(pid, dict(item.split("=", 1) for item in args.arguments), args.timeout or 60.0)
 			elif args.command == "resolution":
 				resolution_args = {}
 				for item in args.arguments:

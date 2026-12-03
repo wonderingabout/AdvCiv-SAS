@@ -58,7 +58,7 @@ SOURCE_DIGEST = getattr(sys.modules.get("SASPilot"), "_commandsDigest", None)
 READ_COMMANDS = frozenset((
 	# <!-- custom: python_multiline_calls.py collapses a flat list once it runs in the game, as since this table moved here from SASPilotClient.py on 2026-12-02; this note keeps the one line per first letter the user asked for (2026-11-28). (Claude code Opus 5.5) -->
 	"advise",
-	"battles", "bfc", "bonustrade", "borders", "buildable", "builds",
+	"battles", "bfc", "bonustrade", "borders", "buildable", "builds", "bulbs",
 	"cities", "citizens", "city", "civics", "composition", "corporations", "culture",
 	"deals", "demographics", "diplo", "directions", "domestic",
 	"environment", "espionage",
@@ -94,6 +94,7 @@ ACTION_COMMANDS = frozenset((
 	"produce", "profile", "propose", "py",
 	"reply",
 	"save", "screen", "settle", "specialist", "step",
+	"table",
 	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
 	"work",
 ))
@@ -1983,24 +1984,35 @@ def _screenContent(state):
 	# <!-- custom: Codex's round-15 review: the conversation was counted only when a SASPilot read found the screen newly open, so a close and reopen between reads was missed; CvDiplomacy.py now counts each conversation as it begins.
 	# The screen's data is compared too, as the join-war and embargo replies take their target from CyDiplomacy.getData() (CvDiplomacy.handleUserResponse), not from the reply. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	diplo = CyDiplomacy()
-	return (state.get("conversation", 0), state["who"], state["aiComment"], diplo.getData(), tuple([(r["comment"], r["data1"], r["data2"]) for r in state["responses"]]), tuple([tuple(sorted(item.items())) for item in _diploOffer(diplo.getTheirTradeOffer)]), tuple([tuple(sorted(item.items())) for item in _diploOffer(diplo.getPlayerTradeOffer)]))
+	return (state.get("conversation", 0), state["who"], state["aiComment"], diplo.getData(), tuple([(r["comment"], r["data1"], r["data2"]) for r in state["responses"]]), tuple([tuple(sorted(item.items())) for item in _diploOffer(False)]), tuple([tuple(sorted(item.items())) for item in _diploOffer(True)]))
 
 
-def _diploOffer(getter):
-	# <!-- custom: CyDiplomacy gives the offer item by item and has no length; an index past the end returns None. (Claude code Opus 5.5) -->
+def _diploOffer(bOurs):
+	# <!-- custom: Takes the side rather than its getter: CyDiplomacy's getters give only the first item, so the rest comes from the DLL's copy of the table (getSASPilotTable).
+	# The first item still comes from the screen, as a greeting shown after a deal has no table but the copy stays; when the copy does not hold it, the deal is marked as not fully read. (Claude code Opus 5.5) -->
+	diplo = CyDiplomacy()
+	if bOurs:
+		first = diplo.getPlayerTradeOffer(0)
+	else:
+		first = diplo.getTheirTradeOffer(0)
+	if first is None:
+		return []
+	pairs = []
+	szTable = _pilotGame("getSASPilotTable").getSASPilotTable(diplo.getWhoTradingWith())
+	if szTable:
+		pairs = [tuple([int(x) for x in szItem.split(":")]) for szItem in szTable.split("|")[not bOurs].split(",") if szItem]
+	bRead = (int(first.ItemType), first.iData) in pairs
+	if not bRead:
+		pairs = [(int(first.ItemType), first.iData)]
 	items = []
-	for i in range(_heuristics().DIPLO_OFFER_MAX_ITEMS + 1):
-		item = getter(i)
-		if item is None:
-			break
-		if i == _heuristics().DIPLO_OFFER_MAX_ITEMS:
-			items.append({"truncated": True})
-			break
-		entry = {"item": _enumName(TradeableItems, item.ItemType), "data": item.iData}
-		szWhat = _tradeDataName(item.ItemType, item.iData)
+	for (iKind, iData) in pairs[:_heuristics().DIPLO_OFFER_MAX_ITEMS]:
+		entry = {"item": _enumName(TradeableItems, iKind), "data": iData}
+		szWhat = _tradeDataName(iKind, iData)
 		if szWhat is not None:
 			entry["what"] = szWhat
 		items.append(entry)
+	if not bRead or len(pairs) > len(items):
+		items.append({"truncated": True})
 	return items
 
 
@@ -2159,6 +2171,12 @@ def _popupAbout(popup):
 			if szName.startswith("TEAM_") and szName[5:].isdigit():
 				iTeam = int(szName[5:])
 				button["leaders"] = [gc.getPlayer(i).getName() for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() == iTeam]
+	elif szType == "BUTTONPOPUP_EVENT":
+		# <!-- custom: The event's story and, per choice, the window's label and hover: the first event tried gave only EVENT_FUGITIVE_1 to 3, so a choice was blind (2026-12-03). (Claude code Opus 5.5) -->
+		popup["about"] = {"story": _plainText(popup["text"]), "choices": []}
+		for button in popup.get("buttons", []):
+			szHelp = _pilotGame("getSASPilotWidgetHelp").getSASPilotWidgetHelp(int(WidgetTypes.WIDGET_CHOOSE_EVENT), button["button"], popup["data1"], False)
+			popup["about"]["choices"].append({"name": button["name"], "label": _plainText(gc.getEventInfo(button["button"]).getDescription()), "help": _plainText(szHelp)})
 	elif szType in ("BUTTONPOPUP_RAZECITY", "BUTTONPOPUP_CHOOSEPRODUCTION"):
 		city = gc.getPlayer(_activePlayerId()).getCity(popup["data1"])
 		if city is not None and not city.isNone():
@@ -2175,6 +2193,9 @@ def _popupAbout(popup):
 		elif popup["data2"] == int(OrderTypes.ORDER_CREATE):
 			item = _typeOrNone(gc.getProjectInfo, popup["data3"])
 		popup["about"] = {"city": (city is not None and not city.isNone()) and city.getName() or None, "build": item}
+	elif szType == "BUTTONPOPUP_PYTHON":
+		# <!-- custom: Its question, as 'todo' lists 'about' rather than the text. (Claude code Opus 5.5) -->
+		popup["about"] = {"question": _plainText(popup["text"])}
 
 
 # <!-- custom: The advisor tip's click handler, named on the popup by CvAdvisorUtils.py. (Claude code Opus 5.5) -->

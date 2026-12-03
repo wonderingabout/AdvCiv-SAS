@@ -55,7 +55,7 @@
   - [Classical 2: silk road](#classical-2-silk-road)
   - [Classical 3: great wall](#classical-3-great-wall)
   - [Classical 4: terracotta army](#classical-4-terracotta-army)
-  - [Classical 5: trireme (default)](#classical-5-trireme-default)
+  - [Classical 5: trireme](#classical-5-trireme)
   - [Classical 6: coins](#classical-6-coins)
   - [Classical 7: lotus](#classical-7-lotus)
   - [Classical 8: scale armour](#classical-8-scale-armour)
@@ -69,6 +69,9 @@
   - [Classical 16: fresco](#classical-16-fresco)
   - [Classical 17: papyrus](#classical-17-papyrus)
   - [Classical 18: worn coins](#classical-18-worn-coins)
+  - [Classical 19: trireme teal](#classical-19-trireme-teal)
+  - [Classical 20: vase ships (default)](#classical-20-vase-ships-default)
+  - [Classical 21: vase ships terracotta](#classical-21-vase-ships-terracotta)
 - [Medieval](#medieval)
   - [Medieval 1: stone](#medieval-1-stone)
   - [Medieval 2: stained glass](#medieval-2-stained-glass)
@@ -81,9 +84,15 @@
   - [Medieval 9: stained glass amber](#medieval-9-stained-glass-amber)
   - [Medieval 10: stained glass emerald](#medieval-10-stained-glass-emerald)
   - [Medieval 11: heraldry purple](#medieval-11-heraldry-purple)
-  - [Medieval 12: stone light (default)](#medieval-12-stone-light-default)
+  - [Medieval 12: stone light](#medieval-12-stone-light)
   - [Medieval 13: stone pale](#medieval-13-stone-pale)
   - [Medieval 14: stone warm light](#medieval-14-stone-warm-light)
+  - [Medieval 15: town wall (default)](#medieval-15-town-wall-default)
+  - [Medieval 16: town wall mauve](#medieval-16-town-wall-mauve)
+  - [Medieval 17: sandstone wall](#medieval-17-sandstone-wall)
+  - [Medieval 18: small stone wall](#medieval-18-small-stone-wall)
+  - [Medieval 19: keep wall](#medieval-19-keep-wall)
+  - [Medieval 20: castle wall](#medieval-20-castle-wall)
 - [Renaissance](#renaissance)
   - [Renaissance 1: sea chart discovery](#renaissance-1-sea-chart-discovery)
   - [Renaissance 2: damask teal](#renaissance-2-damask-teal)
@@ -98,7 +107,7 @@
   - [Renaissance 11: sea chart blue](#renaissance-11-sea-chart-blue)
   - [Renaissance 12: damask gold](#renaissance-12-damask-gold)
 - [Industrial](#industrial)
-  - [Industrial 1: steam engine (default)](#industrial-1-steam-engine-default)
+  - [Industrial 1: steam engine](#industrial-1-steam-engine)
   - [Industrial 2: steam engine copper](#industrial-2-steam-engine-copper)
   - [Industrial 3: locomotive](#industrial-3-locomotive)
   - [Industrial 4: cogwheels](#industrial-4-cogwheels)
@@ -111,6 +120,9 @@
   - [Industrial 11: newspaper](#industrial-11-newspaper)
   - [Industrial 12: copper plates](#industrial-12-copper-plates)
   - [Industrial 13: pipes copper](#industrial-13-pipes-copper)
+  - [Industrial 14: engraved beam engine (default)](#industrial-14-engraved-beam-engine-default)
+  - [Industrial 15: engraved beam engine sepia](#industrial-15-engraved-beam-engine-sepia)
+  - [Industrial 16: engraved locomotive](#industrial-16-engraved-locomotive)
 - [Modern](#modern)
   - [Modern 1: city lights (default)](#modern-1-city-lights-default)
   - [Modern 2: blueprint](#modern-2-blueprint)
@@ -358,7 +370,7 @@ With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSI
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.971_classical_04_terracotta_army.jpg" alt="1.971_classical_04_terracotta_army.jpg" width="1000">
 
-### Classical 5: trireme (default)
+### Classical 5: trireme
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.971_classical_05_trireme.jpg" alt="1.971_classical_05_trireme.jpg" width="1000">
 
@@ -414,6 +426,18 @@ With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSI
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.971_classical_18_worn_coins.jpg" alt="1.971_classical_18_worn_coins.jpg" width="1000">
 
+### Classical 19: trireme teal
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.971_classical_19_trireme_teal.jpg" alt="1.971_classical_19_trireme_teal.jpg" width="1000">
+
+### Classical 20: vase ships (default)
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.971_classical_20_vase_ships.jpg" alt="1.971_classical_20_vase_ships.jpg" width="1000">
+
+### Classical 21: vase ships terracotta
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.971_classical_21_vase_ships_terracotta.jpg" alt="1.971_classical_21_vase_ships_terracotta.jpg" width="1000">
+
 ## Medieval
 
 With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL`.
@@ -462,7 +486,7 @@ With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEV
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_11_heraldry_purple.jpg" alt="1.972_medieval_11_heraldry_purple.jpg" width="1000">
 
-### Medieval 12: stone light (default)
+### Medieval 12: stone light
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_12_stone_light.jpg" alt="1.972_medieval_12_stone_light.jpg" width="1000">
 
@@ -473,6 +497,30 @@ With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEV
 ### Medieval 14: stone warm light
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_14_stone_warm_light.jpg" alt="1.972_medieval_14_stone_warm_light.jpg" width="1000">
+
+### Medieval 15: town wall (default)
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_15_town_wall.jpg" alt="1.972_medieval_15_town_wall.jpg" width="1000">
+
+### Medieval 16: town wall mauve
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_16_town_wall_mauve.jpg" alt="1.972_medieval_16_town_wall_mauve.jpg" width="1000">
+
+### Medieval 17: sandstone wall
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_17_sandstone_wall.jpg" alt="1.972_medieval_17_sandstone_wall.jpg" width="1000">
+
+### Medieval 18: small stone wall
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_18_small_stone_wall.jpg" alt="1.972_medieval_18_small_stone_wall.jpg" width="1000">
+
+### Medieval 19: keep wall
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_19_keep_wall.jpg" alt="1.972_medieval_19_keep_wall.jpg" width="1000">
+
+### Medieval 20: castle wall
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.972_medieval_20_castle_wall.jpg" alt="1.972_medieval_20_castle_wall.jpg" width="1000">
 
 ## Renaissance
 
@@ -530,7 +578,7 @@ With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_RENAIS
 
 With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL`.
 
-### Industrial 1: steam engine (default)
+### Industrial 1: steam engine
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.974_industrial_01_steam_engine.jpg" alt="1.974_industrial_01_steam_engine.jpg" width="1000">
 
@@ -581,6 +629,18 @@ With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_INDUST
 ### Industrial 13: pipes copper
 
 <img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.974_industrial_13_pipes_copper.jpg" alt="1.974_industrial_13_pipes_copper.jpg" width="1000">
+
+### Industrial 14: engraved beam engine (default)
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.974_industrial_14_engraved_beam_engine.jpg" alt="1.974_industrial_14_engraved_beam_engine.jpg" width="1000">
+
+### Industrial 15: engraved beam engine sepia
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.974_industrial_15_engraved_beam_engine_sepia.jpg" alt="1.974_industrial_15_engraved_beam_engine_sepia.jpg" width="1000">
+
+### Industrial 16: engraved locomotive
+
+<img src="/_1_AdvCiv-SAS/Images/diplo_backgrounds/pictures/1.974_industrial_16_engraved_locomotive.jpg" alt="1.974_industrial_16_engraved_locomotive.jpg" width="1000">
 
 ## Modern
 

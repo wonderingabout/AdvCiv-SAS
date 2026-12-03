@@ -990,7 +990,31 @@ std::string getSASPilotPopupButtons(CvPopupInfo const& kInfo)
 	{
 		// <!-- custom: sas-ci-string-compare-exemption: the Python callback name the popup was registered with. (Claude code Opus 5.5) -->
 		if (kInfo.getOnClickedPythonCallback() != "cityWarningOnClickedCallback" || !kInfo.getPythonModule().empty())
-			return "";
+		{
+			// <!-- custom: Any other Python popup was refused, such as the Heroic Gesture event's peace offer, which left it held for good; its buttons are now named by their own text, such as 0=YES, so it is not answered blind (2026-12-03). (Claude code Opus 5.5) -->
+			std::string szButtons;
+			for (int i = 0; i < kInfo.getNumPythonButtons(); i++)
+			{
+				// <!-- custom: std::wstring, as VC2003 found CvWString's own [] ambiguous with a size_t index (C2666). (Claude code Opus 5.5) -->
+				std::wstring const& szText = kInfo.getPythonButtonText(i);
+				std::string szName;
+				for (size_t j = 0; j < szText.length(); j++)
+				{
+					wchar const c = szText[j];
+					if ((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9'))
+						szName += (char)toupper((char)c);
+					else if (!szName.empty() && szName[szName.length() - 1] != '_')
+						szName += '_';
+				}
+				while (!szName.empty() && szName[szName.length() - 1] == '_')
+					szName.erase(szName.length() - 1);
+				// <!-- custom: Numbered when empty, as for a label without Latin letters, or already taken, so 'answer' never picks the first of two alike (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if (szName.empty() || (szButtons + ",").find("=" + szName + ",") != std::string::npos)
+					szName += CvString::format("%sBUTTON_%d", szName.empty() ? "" : "_", i).c_str();
+				szButtons += CvString::format("%s%d=%s", i > 0 ? "," : "", i, szName.c_str()).c_str();
+			}
+			return szButtons;
+		}
 		CvCity const* pCity = kActive.getCity(kInfo.getData1());
 		if (pCity == NULL)
 			return "";

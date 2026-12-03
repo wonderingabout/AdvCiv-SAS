@@ -159,6 +159,31 @@ class SourceChangeProvenanceTests(unittest.TestCase):
                 self.assertTrue(checker.modification_header_errors(path, source))
         self.assertEqual(checker.modification_header_errors("CvGameCoreDLL/Test.cpp", "int value;\n"), [])
 
+    # <!-- custom: Theme files, whose comments are C++ ones and whose inherited notice is a block of Scaleform's. (Claude code Opus 5.5) -->
+    def test_theme_modification_headers(self):
+        path = "Resource/Test.thm"
+        owner = "/****\n\nCopyright\t:\t(c) 2005 Scaleform Corp. All Rights Reserved.\n\n****/\n"
+        sas = "// AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)\n// (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)\n"
+        code = 'include "Other.thm";\n'
+        self.assertEqual(checker.modification_header_errors(path, owner + sas + code), [])
+        self.assertTrue(checker.modification_header_errors(path, owner + code))
+        self.assertTrue(checker.modification_header_errors(path, owner + code + sas))
+        self.assertEqual(checker.modification_header_order_errors(path, owner + code, owner + sas + code), [])
+        self.assertTrue(checker.modification_header_order_errors(path, owner + code, sas + owner + code))
+        # <!-- custom: Through check() too, whose file filter first left theme files out (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        with tempfile.TemporaryDirectory(prefix="sas-provenance-theme-") as folder:
+            repo = Path(folder)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            theme = repo / path
+            theme.parent.mkdir()
+            theme.write_text(owner + code, encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "Baseline"], check=True)
+            theme.write_text(owner + code + code, encoding="utf-8")
+            self.assertTrue(checker.check(repo, "HEAD")[0])
+            theme.write_text(owner + sas + code, encoding="utf-8")
+            self.assertEqual(checker.check(repo, "HEAD")[0], [])
+
     # <!-- custom: The RandomNameUtils.py case: a SAS header touching an inherited comment block is not a rewrite of that block, but changed inherited wording still is. (Claude code Opus 5.5) -->
     def test_sas_header_touching_inherited_comment(self):
         path = "Assets/Python/Test.py"

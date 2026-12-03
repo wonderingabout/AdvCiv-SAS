@@ -1849,6 +1849,13 @@ static void appendSASPilotPopupRow(CvWString& szOut, CvPopupInfo const& kInfo, w
 		if (pVoteTriggered != NULL)
 			szText = pVoteTriggered->kVoteOption.szText;
 	}
+	// <!-- custom: Likewise a random event's, whose story the window takes from the triggered event; found testing 'answer' on one (2026-12-03). (Claude code Opus 5.5) -->
+	if (kInfo.getButtonPopupType() == BUTTONPOPUP_EVENT && szText.empty())
+	{
+		EventTriggeredData const* pEventTriggered = GET_PLAYER(GC.getGame().getActivePlayer()).getEventTriggered(kInfo.getData1());
+		if (pEventTriggered != NULL)
+			szText = pEventTriggered->m_szText;
+	}
 	for (size_t i = 0; i < szText.length(); i++)
 	{
 		if (szText[i] == L'\t' || szText[i] == L'\n' || szText[i] == L'\r')
@@ -2107,6 +2114,11 @@ std::string CyGame::getSASPilotTradeJson(int iPlayer, int iWithPlayer)
 std::string CyGame::proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
 {
 	return ::proposeSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive);
+}
+
+std::string CyGame::getSASPilotTable(int iOther)
+{
+	return ::getSASPilotTable(iOther);
 }
 
 bool CyGame::tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
