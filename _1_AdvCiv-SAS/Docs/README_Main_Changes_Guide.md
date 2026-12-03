@@ -3352,6 +3352,10 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - **Boldened title** for consistency.
   - See also [KI#114](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-114).
   - Shifted the **default horizontal tech-tree start position** left so, at 1080p, the current visible Ancient-era last column renders fully and symmetrically instead of being partially cut off to the right, and without having to tediously nudge the horizontal scrollbar at game start.
+- (Requires AdvCiv-SAS 7062+) The **Technology Advisor** draws each **era's color** behind its columns, or with `SAS_TECH_UI_ERA_BG` at 2 its **picture**, the diplomacy screen's own (`SAS_EXE_P_DYNAM_DIPLO_COLOR_*` and `_PIC_*`), so an era's look is chosen in one place; 0 keeps the plain background.
+  - The idea came from **Caveman2Cosmos**'s tech tree; written anew for our layout, which keeps its proportions, with our own art. See [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
+- (Requires AdvCiv-SAS 7062+) The Technology Advisor's **bulbing indicators** show **from turn 0**, and in games started at a later turn, in **one row of larger icons centred in the bottom bar**, 36 px by default (`SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py)), where they were 24 px and hard to read: the bulb, then each Great Person with the next tech that would make it, and the one after the research queue only when it differs.
+  - The top and bottom bars no longer show the map and main interface through them, which had put a city's name beside the title, and a stray vertical line and some faint text among the indicators. See [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2).
 - **Inverted BUG Options** for the **Technology Advisor** and the **Religion Advisor** so they are more accessible.
   - They are now **enabled as a default**, and ticking their box disables them.
   - Rewrote their text for clarity (e.g. "GP Research" -> **"Hide bulbing indicators"**).

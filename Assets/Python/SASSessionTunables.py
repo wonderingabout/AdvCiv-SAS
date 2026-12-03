@@ -205,6 +205,14 @@ SAS_TECH_UI_LOW_RES_SCOREBOARD_RIGHT_SPACE = 206
 # <!-- custom: optional low-res top-space replacement paired with the low-res width swap; useful to keep map-view advisor buttons accessible when Tech Chooser is widened. (GPT-5.3-Codex) -->
 SAS_TECH_UI_LOW_RES_TECH_BAR_TOP_SPACE = 52
 
+# <!-- custom: What the Technology Advisor draws behind each era's columns: 0 the plain background, as in base AdvCiv; 1 each era's plain color; 2 each era's picture.
+# Each era's color and picture are the diplomacy screen's, SAS_EXE_P_DYNAM_DIPLO_COLOR_* and _PIC_* in GlobalDefines_advciv_sas.xml, so an era's look is chosen in one place; changed there during play through SASLiveDefineOverrides, they show at the advisor's next opening.
+# After the user saw Caveman2Cosmos's tech tree, which draws a picture per era behind its columns (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
+SAS_TECH_UI_ERA_BG = 1
+
+# <!-- custom: The size in pixels of the Technology Advisor's bulbing indicators, the bulb and each Great Person's and tech's icon, centred in its 55 px bottom bar; it was 24, with a 36 px bulb, which the user found too small for the bar (2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
+SAS_TECH_UI_PREF_ICON_SIZE = 36
+
 # <!-- custom: Foreign Advisor Glance tab: number of rival columns shown per page.
 # Page size 16 fits worldsize Huge and displays fine at 1080p, and suits worldsize SAS48 with 3 pages at 1080p. See KI#134. (Claude code Opus 4.7) -->
 SAS_FOREIGN_UI_GLANCE_MAX_PLAYERS_PER_PAGE = 16

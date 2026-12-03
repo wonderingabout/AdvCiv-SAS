@@ -1570,6 +1570,7 @@ Some of the window is drawn or read by the EXE, not by Python, so the widget rec
 - Widgets the recorder did not see can still be sent by hand with `uipress widget= widgettype= data1= data2=`, under the all role.
 - Popups are separate; see [Popups](#popups).
 - The EXE's "Python Exception" dialogs are out of Python's reach; `pyerrors` counts the writes that opened them; `desktop_windows.py dismiss`, which closed them by their OK, was removed on 2026-11-27, see [Python errors and their dialogs](#python-errors-and-their-dialogs).
+- A scroll panel's own scrollbar, such as the Technology Advisor's tree, is the EXE's: `uiscroll` presses only the arrows Python screens draw, and the screen API has no call to scroll such a panel, so SASPilot cannot scroll it without a click (asked on 2026-12-03, while testing [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)). The tree's later eras were seen at 3840 x 2160 instead, where more columns fit.
 - A table sorts by a heading's click in the EXE itself (`enableSort`), and the screen API has no call to sort one, so SASPilot cannot reorder a table as a player does; `uiread` gives its rows to sort, and the advisors' own commands give their figures.
 - A row press selects its row in addition to those already selected, as Ctrl+click does, since Python cannot deselect a row (see the audit below); reopening the screen clears them.
 
