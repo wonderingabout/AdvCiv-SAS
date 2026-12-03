@@ -414,7 +414,10 @@ def cmd_setup(args):
 		slots = []
 		# <!-- custom: A WorldBuilder scenario marks each slot playable or not (isPlayableCiv), which its Civilization step's rows follow and the DLL's setup does not keep; the scenario reader's own copy, CvWBInterface.WBDesc, holds it while the map is a WorldBuilder file. Added for 'menupick' (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		scenarioPlayers = None
-		if CyMap().getMapScriptName().lower().endswith("wbsave"):
+		# <!-- custom: Civ4's own scenarios, such as Earth18Civs, end in .Civ4WorldBuilderSave rather than WBSave, so the first check, endswith("wbsave"), gave them no scenarioPlayable (found 2026-12-03 in Hot Seat).
+		# Two endswith calls, as Python 2.4's takes no tuple, which came with 2.5; the tuple passed the 2.4 compile check and failed in the game with "coercing to Unicode: need string or buffer, tuple found". (Claude code Opus 5.5) -->
+		szMapScript = CyMap().getMapScriptName().lower()
+		if szMapScript.endswith("wbsave") or szMapScript.endswith(".civ4worldbuildersave"):
 			import CvWBInterface
 			if CvWBInterface.WBDesc.playersDesc:
 				scenarioPlayers = CvWBInterface.WBDesc.playersDesc
@@ -540,18 +543,27 @@ def cmd_menu(args):
 	# <!-- custom: Refused while a diplomacy screen is open, as the window does, its screen being modal: loaded from under an open screen, the screen stayed open over the new game with the old partner and offers, and 1 of 4 such loads crashed Civ4 with the diplomacy screen on the stack, while 8 of 8 loads with it closed worked (2026-11-13). See KI#1088. (Claude code Opus 5.5) -->
 	# <!-- custom: Refused at the main menu: exitingToMainMenu(path) loads only when leaving a game, and at the menu did nothing with either flag (2026-12-01); SASPilotClient.py menuload loads a save there through the menu's Load Game dialog instead. (Claude code Opus 5.5) -->
 	if saspilot._state.get("atMenu"):
-		raise ValueError("'menu path=' loads only when leaving a game; at the main menu, 'SASPilotClient.py menuload SAVE' loads a save from Saves/single through the Load Game dialog")
+		raise ValueError("'menu path=' loads only when leaving a game; at the main menu, 'SASPilotClient.py menuload SAVE' loads a save from any folder through the Load Game dialog")
 	if saspilot._diploState()["open"]:
 		raise ValueError("a diplomacy screen is open; close it first ('diplo', then 'reply' with its Farewell), as the window allows no load while it is open")
 	# <!-- custom: Also while a contact is queued but its screen not yet open, which would then open over the loaded game (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if saspilot._pendingContact() is not None:
 		raise ValueError("a diplomacy screen is about to open; read 'diplo' and close it first")
+	# <!-- custom: Open screens are closed first, as leaving through the game's own menu closes them: on 2026-12-03 the Foreign Advisor's Relations tab, left open, stayed drawn at the main menu with part of the map, the menu's items over it (the user spotted it).
+	# A screen that fails to close does not stop the load, as leaving the game removes it anyway; the reply names the failure (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	result = None
+	try:
+		closed = saspilot._command("closescreens")({})["closed"]
+		if closed:
+			result = {"closedScreens": closed}
+	except Exception, error:
+		result = {"closeScreensError": str(error)}
 	# <!-- custom: The popup policy for the load, set only once the refusals above have passed: run_autoplay.py first switched holding off before calling menu, so a refused load left the current game's held choices handed back to the window (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if args.get("held") is not None:
 		saspilot._popupGame().setSASPilotPopupsHeld(bool(args["held"]))
 		saspilot._state["holdPopups"] = bool(args["held"])
 	CyInterface().exitingToMainMenu(str(args.get("path", "")), False)
-	return None
+	return result
 
 
 _HELP["resolution"] = "Without args: the game's screen resolution and the modes the Options screen's Graphics tab offers. size=WIDTHxHEIGHT, such as 1920x1080 or 2560x1440, switches to that mode during play, as choosing it there does; SAS's screens follow such a change (KI#123.2 to KI#123.5). args: size."

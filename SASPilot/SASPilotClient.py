@@ -774,7 +774,8 @@ def load_game(pid, path, timeout=600.0, held=None):
 
 
 def _is_scenario(save):
-	return save.suffix.lower() == ".civbeyondswordwbsave"
+	# <!-- custom: Civ4's own scenarios end in .Civ4WorldBuilderSave, which the first check, BtS's .CivBeyondSwordWBSave alone, took for a save (2026-12-03). (Claude code Opus 5.5) -->
+	return save.suffix.lower() in (".civbeyondswordwbsave", ".civ4worldbuildersave")
 
 
 def resolve_save(name):
@@ -791,6 +792,45 @@ def resolve_save(name):
 		else:
 			save = Path(MAILBOX_ROOT).parent / "Saves" / save
 	return save.resolve()
+
+
+# <!-- custom: The folders the game saves into, under My Games\beyond the sword\Saves: Civ4 writes autosaves to an auto folder inside each. (Claude code Opus 5.5) -->
+SAVE_FOLDERS = ("single", "auto", "multi", "hotseat", "pbem", "pitboss")
+
+
+def save_folder(name):
+	# <!-- custom: A folder of saves by its short name: "auto" is the single player's autosaves (Saves\single\auto), any other name or relative path is under Saves, such as "multi/auto", and an absolute path is taken as given. (Claude code Opus 5.5) -->
+	saves = Path(MAILBOX_ROOT).parent / "Saves"
+	if name == "auto":
+		return saves / "single" / "auto"
+	folder = Path(name)
+	return folder if folder.is_absolute() else saves / folder
+
+
+def list_saves(folder_name="single", match=None):
+	# <!-- custom: A folder's saves newest first, as the Load Game dialog lists them by default (its Modified heading sorted descending), each with its row: the dialog's rows hold only a name, size and date drawn by the EXE, which SASPilot cannot read, so the list comes from the disk.
+	# Equal times are ordered by name, which the dialog may not do; the row is this list's handle for 'menuload folder= row=', which types the file's full path rather than clicking a row, so no dialog order is relied on.
+	# Added on 2026-12-03 when the user asked to browse folders such as auto and pick a save without typing its name. (Claude code Opus 5.5) -->
+	folder = save_folder(folder_name)
+	if not folder.is_dir():
+		raise PilotError("no folder of saves %s; folders: %s, a path under Saves or an absolute one" % (folder, ", ".join(SAVE_FOLDERS)))
+	files = [entry for entry in folder.iterdir() if entry.is_file() and entry.suffix.lower() == ".civbeyondswordsave"]
+	files.sort(key=lambda entry: (-entry.stat().st_mtime, entry.name.lower()))
+	rows = []
+	for row, entry in enumerate(files):
+		if match and match.lower() not in entry.name.lower():
+			continue
+		stat = entry.stat()
+		rows.append({"row": row, "name": entry.name, "kb": (stat.st_size + 1023) // 1024, "modified": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(stat.st_mtime))})
+	subfolders = sorted(entry.name for entry in folder.iterdir() if entry.is_dir())
+	return {"folder": str(folder), "count": len(files), "shown": len(rows), "subfolders": subfolders, "saves": rows}
+
+
+def save_at_row(folder_name, row):
+	listed = list_saves(folder_name)
+	if not 0 <= row < listed["count"]:
+		raise PilotError("%s holds %d saves, rows 0 to %d" % (listed["folder"], listed["count"], listed["count"] - 1))
+	return Path(listed["folder"]) / listed["saves"][row]["name"]
 
 
 def check_save_mod(path):
@@ -1209,7 +1249,8 @@ def menu_go(pid, name, timeout):
 			_menu_state_path(pid).write_text(json.dumps({"screen": screen_name}), encoding="utf-8")
 			raise PilotError("%s did not take: the menu still shows %s after 5 s" % (name, screen_name))
 	if read_after is not None and (not destination or destination in tabled):
-		reached, reached_is = _screen_from_read(read_after, destination or screen_name)
+		# <!-- custom: The control's alsoTo screens are preferred too: Hot Seat and Play by E-Mail share each screen class, and Play by E-Mail's scenario list OK, whose to is the Staging Room, opened the Civilization step, which then read as Hot Seat's, its first name, so the next walk found no way on (2026-12-03). (Claude code Opus 5.5) -->
+		reached, reached_is = _screen_from_read(read_after, *([destination or screen_name] + list(control.get("alsoTo", []))))
 		result["screen"] = reached
 		result["screenIs"] = reached_is
 		if reached == "simple_game_3_map_option":
@@ -1262,11 +1303,9 @@ def _setup_flat(value, prefix=""):
 def menu_load(pid, save, timeout):
 	# <!-- custom: Loads a save from the main menu in the same client, as a person does: walk to the Load Game dialog, type the save's name into its file name box and press OK, all posted to the window (2026-12-01).
 	# Before, no save loaded from the menu in place, as exitingToMainMenu(path) does nothing there, and 'start --save' closed the client and launched the save instead.
-	# The dialog opens on Saves/single, so only a save there can be named; one elsewhere still needs 'start --save' to relaunch. (Claude code Opus 5.5) -->
+	# <!-- custom: The save's full path is typed, so a save in any folder loads: the dialog opens on Saves/single, and the first version typed the bare name and refused a save elsewhere, as the UI map noted that typing a path did not work.
+	# On 2026-12-03 a full path did work: an autosave in Saves\single\auto loaded at its turn 403, and a copy of a Huge Highlands save in the agent's scratch folder, outside My Games, loaded as Highlands at turn 0. The folder tree is not clicked, as it lists all of My Games and opened scrolled differently twice in a row. (Claude code Opus 5.5) -->
 	import desktop_windows
-	folder = Path(MAILBOX_ROOT).parent / "Saves" / "single"
-	if save.parent.resolve() != folder.resolve():
-		raise PilotError("the Load Game dialog opens on %s, and %s is elsewhere; 'start --save' relaunches with it" % (folder, save))
 	check_save_mod(save)
 	walked = menu_walk(pid, "load_dialog", timeout)
 	# <!-- custom: Checked again here, as a walk already at the dialog takes no step and so none of menugo's checks: the menu must show, the points come through named_point's window-size check, and the screen record is dropped before the first input, as the dialog leaves once OK loads (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1284,13 +1323,19 @@ def menu_load(pid, save, timeout):
 	try:
 		desktop_windows.post_click(pid, *filename)
 		time.sleep(0.3)
-		desktop_windows.post_type(pid, save.name)
+		# <!-- custom: The box keeps what it held, such as the name a clicked file row put there, and the typed path was added after it: on 2026-12-03 a row clicked by hand before menuload left "JULIUS_..._START.Civ" before the autosave's path, and the game answered "The specified file does not exist" (the user spotted it).
+		# So the box is cleared first, End then more Backspaces than a Windows path holds, posted with a short pause as they queue in order. (Claude code Opus 5.5) -->
+		desktop_windows.post_key(pid, "end")
+		desktop_windows.post_key(pid, "backspace", count=400, pause=0.002)
+		desktop_windows.post_type(pid, str(save), pause=0.001)
 		time.sleep(0.3)
 		desktop_windows.post_click(pid, *ok)
 	except RuntimeError as error:
 		raise PilotError(str(error))
 	state = wait_for_turn(pid, timeout, after_loads=before)
 	state["menuSteps"] = walked["steps"]
+	# <!-- custom: The file loaded, as 'menuload folder= row=' picks it by its rank when it runs, which an autosave written since 'saves' can shift (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	state["save"] = str(save)
 	log_game_marker(pid, "load", str(save), state)
 	return state
 
@@ -1319,8 +1364,8 @@ def menu_type(pid, name, text, timeout):
 		time.sleep(0.3)
 		# <!-- custom: End then Backspace up to 64 times clears what the field held, such as the profile name the lobbies fill in; a field's text was not found in memory to read back, so the reply cannot show it. (Claude code Opus 5.5) -->
 		desktop_windows.post_key(pid, "end")
-		desktop_windows.post_key(pid, "backspace", count=64)
-		desktop_windows.post_type(pid, text)
+		desktop_windows.post_key(pid, "backspace", count=64, pause=0.002)
+		desktop_windows.post_type(pid, text, pause=0.001)
 	except RuntimeError as error:
 		raise PilotError(str(error))
 	# <!-- custom: A password is not echoed into the reply, only its length (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1343,6 +1388,10 @@ def _row_matches(reads, value, wanted):
 	if reads == "mapScript":
 		return wanted.lower() in (value.lower(), value.rsplit(".", 1)[0].lower())
 	return value.upper() in (wanted.upper(), "CIVILIZATION_" + wanted.upper())
+
+
+# <!-- custom: Scroll arrow clicks that surely take a list from any place to its top or end; each scrolls one row (2026-12-03). (Claude code Opus 5.5) -->
+MENU_LIST_SCROLL_MAX = 300
 
 
 def menu_pick(pid, name, wanted, timeout):
@@ -1376,10 +1425,15 @@ def menu_pick(pid, name, wanted, timeout):
 				if row >= rows["count"]:
 					raise PilotError("%s is row %d, past the %d rows shown; scrolling the list is not done" % (civilization, row, rows["count"]))
 				desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * row)
-				return {"screen": screen_name, "picked": civilization, "row": row, "player": slots[row]["player"], "checked": False, "note": "the row is the slot's place among the open slots; after OK, 'setup part=players' shows it as the human's", "steps": walked.get("steps", [])}
+				return {"screen": screen_name, "picked": civilization, "row": row, "player": slots[row]["player"], "checked": False, "note": "the row is the slot's place among the open slots; after OK, 'setup part=players' shows it as the human's in single player, and as taken in a Hot Seat or Play by E-Mail Staging Room, where every slot reads as human", "steps": walked.get("steps", [])}
 		raise PilotError("no open slot of the scenario has %r; its civilizations: %s" % (wanted, ", ".join(civilizations)))
 	# <!-- custom: Every row shown is clicked and its value kept, and only then is the first matching row clicked again and read back: the first draft stopped at the first match and after two unchanged reads, which Codex's review found could report an already selected scenario at row 0 from an ignored click, and stop early on a blank or a click not yet taken (2026-12-02).
 	# A row whose value repeats the row above is a blank or an ignored click, not a row of its own; a name without its extension can match two files, such as Earth1000AD in Civ4's maps and the mod's, so the reply lists the others. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The list is first scrolled to its top, as one already scrolled, by hand or by an earlier pick on the same screen, numbered its rows from wherever it stood (2026-12-03). (Claude code Opus 5.5) -->
+	if rows.get("scrollUp"):
+		for _ in range(MENU_LIST_SCROLL_MAX):
+			desktop_windows.post_click(pid, *rows["scrollUp"], pause=0.005)
+		time.sleep(0.5)
 	values = []
 	raw = []
 	previous = None
@@ -1390,16 +1444,69 @@ def menu_pick(pid, name, wanted, timeout):
 		raw.append(value)
 		values.append(value if value != previous else None)
 		previous = value
+	# <!-- custom: Rows past the screen: a list that fills the screen and has scrollbar arrows in the map is scrolled one row at a time, as one posted click on its down arrow scrolls one row, and its new last row clicked and read; the scan stops when a scroll brings no new value, past the list's end.
+	# Added on 2026-12-03, when the list was first made longer than the screen with 26 test scenarios; posted Down keys did not move these radio rows, and a posted wheel scrolled only at first. A file of the same name right after the last one shown would end the scan early, as the setup cannot tell the two apart. (Claude code Opus 5.5) -->
+	offset = 0
+	below_last = False
+	# <!-- custom: A repeated value is not yet the end: two files of one name, side by side, read the same, so the first draft stopped there and could miss the rows after, and miscount its scrolls; it also never scrolled when the last two rows shown read alike (Codex's review, 2026-12-03).
+	# So a repeat is followed by one more scroll, and only a second unchanged read ends the scan; otherwise both rows count, the repeat as a file of the same name. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if rows.get("scrollDown") and raw[-1] is not None:
+		last = (rows["first"][0], rows["first"][1] + rows["step"] * (rows["count"] - 1))
+		while len(raw) < 2000:
+			desktop_windows.post_click(pid, *rows["scrollDown"])
+			time.sleep(0.3)
+			desktop_windows.post_click(pid, *last)
+			time.sleep(0.4)
+			value = _row_value(pid, rows["reads"], timeout)
+			if value == raw[-1]:
+				desktop_windows.post_click(pid, *rows["scrollDown"])
+				time.sleep(0.3)
+				desktop_windows.post_click(pid, *last)
+				time.sleep(0.4)
+				following = _row_value(pid, rows["reads"], timeout)
+				if following != raw[-1]:
+					offset += 2
+					raw.extend([value, following])
+					values.extend([value, following])
+					continue
+				# <!-- custom: Scrolled to its end, the list shows one more whole row below the last one clicked, as it starts with that row cut off: zz_sas_scrolltest_26, the 43rd and last, sat there and the first draft missed it. (Claude code Opus 5.5) -->
+				desktop_windows.post_click(pid, last[0], last[1] + rows["step"])
+				time.sleep(0.4)
+				value = _row_value(pid, rows["reads"], timeout)
+				if value != raw[-1]:
+					raw.append(value)
+					values.append(value)
+					below_last = True
+				break
+			offset += 1
+			raw.append(value)
+			values.append(value)
 	matches = [row for row, value in enumerate(values) if _row_matches(rows["reads"], value, wanted)]
 	if not matches:
 		raise PilotError("no row of %s names %r; the rows read: %s" % (name, wanted, ", ".join(str(value) for value in values if value is not None)))
 	row = matches[0]
-	desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * row)
+	# <!-- custom: The row is brought into view from the scan's last scroll: up to it when above, down when below, each arrow click one row. (Claude code Opus 5.5) -->
+	if row < offset:
+		for _ in range(offset - row):
+			desktop_windows.post_click(pid, *rows["scrollUp"])
+			time.sleep(0.2)
+		offset = row
+	elif below_last and row == len(raw) - 1:
+		for _ in range(MENU_LIST_SCROLL_MAX):
+			desktop_windows.post_click(pid, *rows["scrollDown"], pause=0.005)
+		time.sleep(0.5)
+		offset = row - rows["count"]
+	elif row >= offset + rows["count"]:
+		for _ in range(row - (rows["count"] - 1) - offset):
+			desktop_windows.post_click(pid, *rows["scrollDown"])
+			time.sleep(0.2)
+		offset = row - (rows["count"] - 1)
+	desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * (row - offset))
 	time.sleep(0.4)
 	picked = _row_value(pid, rows["reads"], timeout)
 	if picked != values[row]:
 		raise PilotError("row %d of %s read %s when scanned but %s when clicked again" % (row, name, values[row], picked))
-	result = {"screen": screen_name, "picked": picked, "row": row, "steps": walked.get("steps", [])}
+	result = {"screen": screen_name, "picked": picked, "row": row, "rowsRead": len(raw), "steps": walked.get("steps", [])}
 	if len(matches) > 1:
 		result["alsoMatched"] = [values[other] for other in matches[1:]]
 	# <!-- custom: The row after the match reading the same value, with other values after it, may be a second file of the same name in another folder, which the setup cannot tell apart, rather than a blank (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1492,8 +1599,8 @@ def start(args):
 	running = desktop_windows.civ4_processes()
 	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). A new resolution or --multiple still launches. (Claude code Opus 5.5) -->
 	# <!-- custom: Leaving a Huge late game in place has crashed Civ4 inside the EXE (KI#1084), the reason agents closed and relaunched instead; so if the client dies during the load, a fresh Civ4 loads the save as before, and the reply says what happened. See KI#1084. (Claude code Opus 5.5) -->
-	# <!-- custom: A client at the main menu loads a save from Saves/single through its Load Game dialog (menu_load); one elsewhere, as CyInterface().exitingToMainMenu(path) loads only when leaving a game, closes the client and launches the save (2026-12-01). (Claude code Opus 5.5) -->
-	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]) and save.parent.resolve() == (Path(MAILBOX_ROOT).parent / "Saves" / "single").resolve() and _menu_state_path(running[0][0]).is_file():
+	# <!-- custom: A client at the main menu loads a save through its Load Game dialog (menu_load), from any folder since 2026-12-03 (was Saves/single only); one elsewhere, as CyInterface().exitingToMainMenu(path) loads only when leaving a game, closes the client and launches the save (2026-12-01). (Claude code Opus 5.5) -->
+	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]) and _menu_state_path(running[0][0]).is_file():
 		szRole = _reuse_role_fog(running[0][0], args)
 		state = menu_load(running[0][0], save, args.timeout or 600.0)
 		state["reusedClient"] = running[0][0]
@@ -2255,7 +2362,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE (load a save from Saves/single through the menu's Load Game dialog, in the same client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -2288,6 +2395,13 @@ def main():
 			return 0
 		elif args.command == "list":
 			result = live_mailboxes()
+		elif args.command == "saves":
+			# <!-- custom: Needs no client: the list is read from the disk, for the main menu's Load Game dialog and for 'menu path=' in a game alike (2026-12-03). (Claude code Opus 5.5) -->
+			saves_args = dict(item.split("=", 1) for item in args.arguments)
+			unknown = set(saves_args) - set(("folder", "match"))
+			if unknown:
+				raise PilotError("saves takes folder= (%s, a path under Saves or an absolute one) and match=TEXT; not %s" % (", ".join(SAVE_FOLDERS), ", ".join(sorted(unknown))))
+			result = list_saves(saves_args.get("folder", "single"), saves_args.get("match"))
 		elif args.command == "layout":
 			# <!-- custom: preset= picks gathered or split; without it, gathered for two clients and split otherwise. (Claude code Opus 5.5) -->
 			layout_args = dict(item.split("=", 1) for item in args.arguments)
@@ -2328,9 +2442,14 @@ def main():
 						result["optionPage"] = read["optionPage"]
 						result["option"] = _option_shown(pid, read["optionPage"], args.timeout or 20.0)
 			elif args.command == "menuload":
-				if len(args.arguments) != 1:
-					raise PilotError("menuload takes one save, such as a name in Saves/single")
-				save = resolve_save(args.arguments[0])
+				# <!-- custom: folder= row= picks a save from the 'saves' list without typing its name, as the user asked on 2026-12-03; row 0 is the newest, such as the latest autosave with folder=auto row=0. (Claude code Opus 5.5) -->
+				load_args = dict(item.split("=", 1) for item in args.arguments if "=" in item)
+				if load_args and set(load_args) == set(("folder", "row")) and len(args.arguments) == 2:
+					save = save_at_row(load_args["folder"], int(load_args["row"]))
+				elif len(args.arguments) == 1 and not load_args:
+					save = resolve_save(args.arguments[0])
+				else:
+					raise PilotError("menuload takes one save, a name in Saves/single or a path, or folder=NAME row=N from 'saves'")
 				if not save.is_file():
 					raise PilotError("save not found: %s" % save)
 				result = menu_load(pid, save, args.timeout or 600.0)

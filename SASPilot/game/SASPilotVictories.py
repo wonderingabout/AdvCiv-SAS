@@ -217,7 +217,7 @@ def cmd_launch(args):
 	return {"popup": "BUTTONPOPUP_LAUNCH", "successPercent": data["successRate"], "travelTurns": data["travelTime"], "arrivalTurn": iArrival, "arrivalDate": CyGameTextMgr().getTimeStr(iArrival, False), "next": "'popups' lists it; 'answer button=LAUNCH' launches, NOT_NOW declines"}
 
 
-_HELP["halloffame"] = "The Hall of Fame's finished games, read through the screen's own collector (collectReplayRow in CvHallOfFameScreen.py), best normalized score first: per game the leader and civilization (XML types; civ is null for a renamed civilization, as the screen shows no icon then), names, normalized and final score, final turn and date, won with the win type the replay's victory message names, victory (the replay's own victory type, null where it holds none), handicap, world size, start era, game speed and multiplayer. Answers at the main menu too. args: multiplayer (1 for the multiplayer games, as the screen's filter; all games without it)."
+_HELP["halloffame"] = "The Hall of Fame's finished games, read through the screen's own collector (collectReplayRow in CvHallOfFameScreen.py), best normalized score first: per game the leader and civilization (XML types; civ is null for a renamed civilization, as the screen shows no icon then), names, normalized and final score, final turn and date, won with the win type the replay's victory message names, victory (the replay's own victory type, null where it holds none), handicap, world size, start era, game speed and multiplayer. Answers at the main menu too. The screen's filter boxes as arguments, each an XML type or all: leader, victory, handicap, worldsize, era, speed; multiplayer (1 or 0; both kinds without it, unless the screen is open); sort (normalized, date or score, as its Sort box). With the screen open they are set on it too, its boxes redrawn showing them and its table filtered, through its own drawDropDowns and drawContents, and the reply names the filters it shows. args: leader, victory, handicap, worldsize, era, speed, multiplayer, sort."
 
 
 _HELP["replayspeed"] = "The Replay screen's playback speed, 1 (slowest) to 5, as its slider sets it, with the screen open over the Hall of Fame at the main menu or at a game's end. args: speed (optional: set it, and the slider is drawn again at that stop)."
@@ -250,24 +250,110 @@ def _halloffameType(getter, iCount, iIndex):
 	return getter(iIndex).getType()
 
 
+# <!-- custom: The Hall of Fame's filter boxes: the argument, the screen's attribute, and the info getters a type is read from (2026-12-03). (Claude code Opus 5.5) -->
+_HOF_FILTERS = (
+	("leader", "iLeaderFilter", "LEADER_", gc.getLeaderHeadInfo, gc.getNumLeaderHeadInfos),
+	("victory", "iVictoryFilter", "VICTORY_", gc.getVictoryInfo, gc.getNumVictoryInfos),
+	("handicap", "iHandicapFilter", "HANDICAP_", gc.getHandicapInfo, gc.getNumHandicapInfos),
+	("worldsize", "iWorldFilter", "WORLDSIZE_", gc.getWorldInfo, gc.getNumWorldInfos),
+	("era", "iEraFilter", "ERA_", gc.getEraInfo, gc.getNumEraInfos),
+	("speed", "iSpeedFilter", "GAMESPEED_", gc.getGameSpeedInfo, gc.getNumGameSpeedInfos))
+_HOF_SORTS = ("normalized", "date", "score")
+_HOF_ATTRIBUTES = ("iLeaderFilter", "iHandicapFilter", "iWorldFilter", "iClimateFilter", "iSeaLevelFilter", "iEraFilter", "iSpeedFilter", "iVictoryFilter", "iMultiplayerFilter", "iSortBy")
+
+
 def cmd_halloffame(args):
 	# <!-- custom: The main menu's Hall of Fame as data (the user, 2026-12-01: everything the menu offers should be reachable); before, an agent saw it only in a screenshot. (Claude code Opus 5.5) -->
+	# <!-- custom: The filter boxes as arguments, applied to the open screen too, as the user asked on 2026-12-03 to read and choose the Hall of Fame's boxes from the command line.
+	# Python cannot set a box's selection, and SASPilotUI's 'uipress choice=', which rebuilds a box, needs its UI recorder, which waits for a game; so the screen's own drawDropDowns, moved out of interfaceScreen for this, draws the boxes from the filters, and isDisplayed and sortValue filter and order the rows, as the table does. (Claude code Opus 5.5) -->
 	screen = CvScreensInterface.hallOfFameScreen
+	bOpen = screen.getScreen().isActive()
+	# <!-- custom: Every argument is checked before the screen changes: the first draft set each filter as it read it, so a bad later one left the earlier ones set, on an open screen out of step with its boxes (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	wanted = {}
+	for (szArg, szAttribute, szPrefix, getter, counter) in _HOF_FILTERS:
+		if szArg in args:
+			if str(args[szArg]).lower() == "all":
+				wanted[szAttribute] = -1
+			else:
+				wanted[szAttribute] = saspilot._typedIndex(str(args[szArg]), szPrefix, counter(), getter)
+	if "sort" in args:
+		if args["sort"] not in _HOF_SORTS:
+			raise ValueError("sort is %s" % ", ".join(_HOF_SORTS))
+		wanted["iSortBy"] = list(_HOF_SORTS).index(args["sort"])
+	# <!-- custom: Both kinds of game unless multiplayer= names one, as before, while the open screen always shows one kind, its Single/Multiplayer box. (Claude code Opus 5.5) -->
+	if "multiplayer" in args:
+		wanted["iMultiplayerFilter"] = int(bool(int(args["multiplayer"])))
+	saved = {}
+	for szAttribute in _HOF_ATTRIBUTES:
+		saved[szAttribute] = getattr(screen, szAttribute, None)
+	try:
+		if not bOpen:
+			for szAttribute in _HOF_ATTRIBUTES:
+				setattr(screen, szAttribute, -1)
+			screen.iSortBy = 0
+		for (szAttribute, iValue) in wanted.items():
+			setattr(screen, szAttribute, iValue)
+		(games, filters) = _halloffameRows(screen)
+		if bOpen:
+			screen.drawDropDowns(screen.getScreen())
+			screen.drawContents()
+			# <!-- custom: The table's own order, read back from its rows, as it breaks ties by the shown leader and civilization text, where the reply alone would use the replay's index (Codex's review); its unused rows hold an empty name. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			ranks = {}
+			for (iRank, entry) in enumerate(screen.infoList):
+				if entry[1] != "" and not ranks.has_key(entry[10]):
+					ranks[entry[10]] = iRank
+			games = [(ranks.get(iGame, len(ranks)), iGame, row) for (iSortValue, iGame, row) in games]
+	except:
+		# <!-- custom: A failure puts the screen's filters back as they were, and an open screen's boxes and table with them. (Claude code Opus 5.5) -->
+		_restoreHalloffame(screen, saved)
+		if bOpen:
+			screen.drawDropDowns(screen.getScreen())
+			screen.drawContents()
+		raise
+	# <!-- custom: A closed screen keeps what it had, as its filters are reset when it opens; an open one keeps the new ones, which its boxes now show. (Claude code Opus 5.5) -->
+	if not bOpen:
+		_restoreHalloffame(screen, saved)
+	games.sort()
+	return {"count": len(games), "screenOpen": bool(bOpen), "filters": filters, "games": [row for (iOrder, iGame, row) in games]}
+
+
+def _restoreHalloffame(screen, saved):
+	for szAttribute in _HOF_ATTRIBUTES:
+		if saved[szAttribute] is None:
+			if hasattr(screen, szAttribute):
+				delattr(screen, szAttribute)
+		else:
+			setattr(screen, szAttribute, saved[szAttribute])
+
+
+def _halloffameRows(screen):
+	# <!-- custom: The finished games the screen's filters let through, by its own isDisplayed and sortValue, with the filters as XML types; a multiplayer filter of -1 lets both kinds through, which the screen itself never does. (Claude code Opus 5.5) -->
 	hallOfFame = CyHallOfFameInfo()
 	hallOfFame.loadReplays()
 	games = []
-	for iGame in range(hallOfFame.getNumGames()):
-		replayInfo = hallOfFame.getReplayInfo(iGame)
-		if "multiplayer" in args and bool(int(args["multiplayer"])) != replayInfo.isMultiplayer():
-			continue
-		row = screen.collectReplayRow(replayInfo)
-		row["leader"] = _halloffameType(gc.getLeaderHeadInfo, gc.getNumLeaderHeadInfos(), row["leader"])
-		row["civ"] = _halloffameType(gc.getCivilizationInfo, gc.getNumCivilizationInfos(), row["civ"])
-		row["victory"] = _halloffameType(gc.getVictoryInfo, gc.getNumVictoryInfos(), row["victory"])
-		row["handicap"] = _halloffameType(gc.getHandicapInfo, gc.getNumHandicapInfos(), row["handicap"])
-		row["worldSize"] = _halloffameType(gc.getWorldInfo, gc.getNumWorldInfos(), row["worldSize"])
-		row["era"] = _halloffameType(gc.getEraInfo, gc.getNumEraInfos(), row["era"])
-		row["gameSpeed"] = _halloffameType(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos(), row["gameSpeed"])
-		games.append(row)
-	games.sort(lambda first, second: cmp(second["normalizedScore"], first["normalizedScore"]))
-	return {"count": len(games), "games": games}
+	iMultiplayer = screen.iMultiplayerFilter
+	try:
+		for iGame in range(hallOfFame.getNumGames()):
+			replayInfo = hallOfFame.getReplayInfo(iGame)
+			if iMultiplayer == -1:
+				screen.iMultiplayerFilter = int(bool(replayInfo.isMultiplayer()))
+			if not screen.isDisplayed(replayInfo):
+				continue
+			row = screen.collectReplayRow(replayInfo)
+			iSortValue = screen.sortValue(row)
+			row["leader"] = _halloffameType(gc.getLeaderHeadInfo, gc.getNumLeaderHeadInfos(), row["leader"])
+			row["civ"] = _halloffameType(gc.getCivilizationInfo, gc.getNumCivilizationInfos(), row["civ"])
+			row["victory"] = _halloffameType(gc.getVictoryInfo, gc.getNumVictoryInfos(), row["victory"])
+			row["handicap"] = _halloffameType(gc.getHandicapInfo, gc.getNumHandicapInfos(), row["handicap"])
+			row["worldSize"] = _halloffameType(gc.getWorldInfo, gc.getNumWorldInfos(), row["worldSize"])
+			row["era"] = _halloffameType(gc.getEraInfo, gc.getNumEraInfos(), row["era"])
+			row["gameSpeed"] = _halloffameType(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos(), row["gameSpeed"])
+			games.append((iSortValue, iGame, row))
+	finally:
+		screen.iMultiplayerFilter = iMultiplayer
+	filters = {"sort": _HOF_SORTS[screen.iSortBy], "multiplayer": None}
+	if iMultiplayer != -1:
+		filters["multiplayer"] = bool(iMultiplayer)
+	for (szArg, szAttribute, szPrefix, getter, counter) in _HOF_FILTERS:
+		filters[szArg] = _halloffameType(getter, counter(), getattr(screen, szAttribute)) or "all"
+	return (games, filters)

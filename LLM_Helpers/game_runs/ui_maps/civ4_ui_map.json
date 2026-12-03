@@ -245,17 +245,17 @@
         "folder": {"xy": [1000, 136], "note": "current folder, such as My Games\\beyond the sword\\Saves\\single"},
         "folder_tree": {"xy": [430, 560], "note": "folder tree, x 150-710, y 180-956"},
         "file_list": {"xy": [1250, 560], "note": "saves, newest first, x 724-1770, y 180-956; columns name, size, modified"},
-        "filename": {"xy": [980, 978], "note": "file name field", "field": true},
+        "filename": {"xy": [980, 978], "note": "file name field; a full path loads a save from any folder (2026-12-03), and a clicked file row puts its name there; it keeps its text, so clear it before typing", "field": true},
         "ok": {"xy": [1732, 978], "note": "not clicked: loads the selected save"},
         "cancel": {"xy": [1732, 1018], "to": "single_player"},
-        "autosaves": {"xy": [298, 652], "note": "the auto folder in the tree once Saves/single is expanded: this run had autosaves every 4 turns plus the initial one; typing a path into the filename box did not work here, so open the folder"}
+        "autosaves": {"xy": [298, 652], "note": "the auto folder in the tree once Saves/single is expanded: this run had autosaves every 4 turns plus the initial one; typing a path into the filename box did not work here, so open the folder. Update 2026-12-03: a full path typed into the filename box loads from any folder, auto or outside My Games, which menuload does; the tree lists all of My Games and opened scrolled differently twice in a row, so its points are not stable"}
       }
     },
     "scenario_list": {
       "reach": "single_player.play_scenario",
       "note": "the same screen class as BTS Content's list, so the EXE's screen alone does not tell them apart",
       "controls": {
-        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}},
+        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "preview": {"xy": [1290, 430], "note": "globe, name and map size, x 822-1758 since the 2026-11-12 enlarged setup screen (was x 886-1377)"},
         "ok": {"xy": [1857, 1094], "to": "scenario_civilization", "note": "starts the scenario's setup steps; or launch Civ4 with /FXSLOAD=\"<file>.CivBeyondSwordWBSave\", as SASSaveTransplanter.py does", "key": "enter"},
         "go_back": {"xy": [100, 1094], "to": "single_player", "key": "esc"}
@@ -264,7 +264,7 @@
     "custom_scenario_list": {
       "reach": "single_player.custom_scenario",
       "controls": {
-        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}},
+        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "preview": {"xy": [1290, 430], "note": "globe, name and map size, x 822-1758 since the 2026-11-12 enlarged setup screen (was x 886-1377)"},
         "ok": {"xy": [1857, 1094], "to": "custom_scenario_civilization", "note": "starts the scenario's setup steps", "key": "enter"},
         "go_back": {"xy": [100, 1094], "to": "single_player", "key": "esc"}
@@ -1292,7 +1292,7 @@
       "reach": "hot_seat.new_scenario",
       "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
       "controls": {
-        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}},
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "ok": {"xy": [1855, 1095], "to": "hot_seat_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["hot_seat_scenario_civilization"], "key": "enter"},
         "go_back": {"xy": [100, 1094], "to": "hot_seat", "key": "esc"}
       }
@@ -1330,7 +1330,7 @@
       "reach": "play_by_email.new_scenario",
       "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
       "controls": {
-        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}},
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "ok": {"xy": [1855, 1095], "to": "pbem_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["pbem_scenario_civilization"], "key": "enter"},
         "go_back": {"xy": [100, 1094], "to": "play_by_email", "key": "esc"}
       }
@@ -1368,7 +1368,7 @@
       "reach": "lan_lobby.new_scenario",
       "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
       "controls": {
-        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}},
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "ok": {"xy": [1855, 1095], "to": "lan_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["lan_scenario_civilization"], "key": "enter"},
         "go_back": {"xy": [100, 1094], "to": "lan_lobby", "key": "esc"}
       }
@@ -1414,7 +1414,7 @@
       "reach": "direct_ip.new_scenario",
       "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
       "controls": {
-        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}},
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "ok": {"xy": [1855, 1095], "to": "direct_ip_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["direct_ip_scenario_civilization"], "key": "enter"},
         "go_back": {"xy": [100, 1094], "to": "direct_ip", "key": "esc"}
       }

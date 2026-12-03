@@ -806,7 +806,7 @@ def cmd_uiscroll(args):
 	return result
 
 
-_HELP["uipress"] ="Click a widget of an open screen by name, as a mouse click does: the screen's handleInput gets what the EXE sends it (the function name and trailing number, left-button flags, the recorded widget type and data), then a typed widget's own action runs through the DLL, as it does after a click whatever the screen returned (pedia links, slider buttons, techs); an Exit (WIDGET_CLOSE_SCREEN) hides the screen, as the EXE does. right=1 clicks with the right button, whose DLL action is the alternate one. With row and column, a table cell is clicked (row as data and mouse Y, column as mouse X) with that cell's own widget; with item, a multi-list item ('uiitems' numbers them), such as a unit action or a city build. widgettype, data1, data2 and option replace the recorded values, or stand in for a widget the recorder did not see; they need the all role, as they can send what no click can. text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case; several are listed. about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete. choice= picks a drop-down's entry, by its number from 'uiitems' or by its text: the box is rebuilt with that entry selected, as Python cannot select it otherwise, then the selection is sent as a click sends it. args: widget, text, item, about, choice, row, column, right, screen (default the open one), widgettype (WidgetTypes name), data1, data2, option."
+_HELP["uipress"] ="Click a widget of an open screen by name, as a mouse click does: the screen's handleInput gets what the EXE sends it (the function name and trailing number, left-button flags, the recorded widget type and data), then a typed widget's own action runs through the DLL, as it does after a click whatever the screen returned (pedia links, slider buttons, techs); an Exit (WIDGET_CLOSE_SCREEN) hides the screen, as the EXE does. right=1 clicks with the right button, whose DLL action is the alternate one. With row and column, a table cell is clicked (row as data and mouse Y, column as mouse X) with that cell's own widget, the row selected first as a click selects it, added to any rows already selected, as Python cannot deselect one; with item, a multi-list item ('uiitems' numbers them), such as a unit action or a city build. widgettype, data1, data2 and option replace the recorded values, or stand in for a widget the recorder did not see; they need the all role, as they can send what no click can. text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case; several are listed. about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete. choice= picks a drop-down's entry, by its number from 'uiitems' or by its text: the box is rebuilt with that entry selected, as Python cannot select it otherwise, then the selection is sent as a click sends it. args: widget, text, item, about, choice, row, column, right, screen (default the open one), widgettype (WidgetTypes name), data1, data2, option, shift, ctrl, alt (1 to hold that key through the press for the screen's Python, as Shift+click adds a leader in the Foreign Advisor's Relations tab; a typed widget's DLL action still reads the real keyboard, so Shift does not append a unit to a city's queue this way)."
 
 
 # <!-- custom: Screens the play role cannot click or read, whoever opened them: WorldBuilder and debug screens change or show what a player may not (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -943,7 +943,17 @@ def cmd_uipress(args):
 	iID = 0
 	if len(szFunction) < len(szSent):
 		iID = int(szSent[len(szFunction):])
-	argsList = [eNotify, iData, iFlags, iID, iScreen, szFunction, False, False, False, iMouseX, iMouseY, iWidget, iData1, iData2, bOption]
+	# <!-- custom: shift=, ctrl= and alt= hold a modifier through the press, as Shift+click adds a leader to the Foreign Advisor's Relations web and Ctrl or Shift+click a unit type to the Military Advisor's map: the event carries the three flags (ScreenInput's bShift, bCtrl, bAlt), and the key's own down and up events go to the screen around it, as the Relations tab reads Shift from NOTIFY_CHARACTER KB_LSHIFT (2026-12-03).
+	# Only the screen's Python hears them: executeSASPilotWidget passes the DLL's widget action only the right button, and the DLL reads Shift and Ctrl from the real keyboard there, so a Shift press on a build would not append it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	modifiers = [(szKey, eKey) for (szKey, eKey) in (("shift", InputTypes.KB_LSHIFT), ("ctrl", InputTypes.KB_LCONTROL), ("alt", InputTypes.KB_LALT)) if args.get(szKey) and int(args[szKey])]
+	held = dict([(szKey, True) for (szKey, eKey) in modifiers])
+	argsList = [eNotify, iData, iFlags, iID, iScreen, szFunction, held.has_key("shift"), held.has_key("ctrl"), held.has_key("alt"), iMouseX, iMouseY, iWidget, iData1, iData2, bOption]
+	if modifiers:
+		result["modifiers"] = [szKey for (szKey, eKey) in modifiers]
+	# <!-- custom: A click on a table row selects the row before the screen hears of it, and some handlers read that selection rather than the event: the Domestic Advisor's Overview 1 takes the cities its specialist controls act on from isRowSelected (updateAppropriateCitySelection), and BUG's customizable one centres the camera on the selected row's city, so on 2026-12-03 a pressed row changed neither.
+	# The row is added to those already selected, as Ctrl+click adds it: a plain click replaces the selection, but Python cannot deselect a row, as selectRow(table, row, False) left a selected row selected and an unselected one unselected, and clearSelectedCities with updateAppropriateCitySelection kept the rows too (2026-12-03); reopening the screen clears them. (Claude code Opus 5.5) -->
+	if args.get("row") is not None and not args.get("item"):
+		CyGInterfaceScreen("", iScreen).selectRow(szWidget, iData, True)
 	# <!-- custom: Wrap the dispatch itself so a press from the HUD or another advisor captures the destination as it opens.
 	# A press that stays on the same screen keeps its previous watch. (GPT-6.2-Sol) -->
 	before = set(_activeScreens())
@@ -951,7 +961,13 @@ def cmd_uipress(args):
 		_install()
 	saspilot._state["uiPressScreens"] = before | set((CvScreenEnums.MAIN_INTERFACE,))
 	try:
-		_dispatchPress(iScreen, szWidget, argsList, target, bRight, result)
+		for (szKey, eKey) in modifiers:
+			CvScreensInterface.handleInput([NotifyCode.NOTIFY_CHARACTER, int(eKey), 0, 1, iScreen, "", held.has_key("shift"), held.has_key("ctrl"), held.has_key("alt"), 0, 0, int(WidgetTypes.WIDGET_GENERAL), 0, 0, False])
+		try:
+			_dispatchPress(iScreen, szWidget, argsList, target, bRight, result)
+		finally:
+			for (szKey, eKey) in modifiers:
+				CvScreensInterface.handleInput([NotifyCode.NOTIFY_CHARACTER, int(eKey), 0, 0, iScreen, "", False, False, False, 0, 0, int(WidgetTypes.WIDGET_GENERAL), 0, 0, False])
 	finally:
 		seen = saspilot._state.pop("uiPressScreens")
 		opened = [iOpened for iOpened in _activeScreens() if iOpened not in before]
@@ -1454,7 +1470,7 @@ def cmd_uiselect(args):
 	raise ValueError("give unit=, city= or close=1")
 
 
-_HELP["uistate"] = "Where the window is now, as one reply: active player, civilization, leader, turn and whether it is our turn; the scoreboard (visible, expanded, background style, lock, autocenter, scroll), the map toggles (grid, yields, bare map), the globe view and the commerce sliders; the interface mode (INTERFACEMODE_GO_TO waits for a map click, for example); the selected unit, its group's units and plot; the selected city and whether its screen is open; the open screens, and the diplomacy partner while the EXE's diplomacy screen is up ('diplo' reads and answers it); and the recorder's state. Read it before pressing anything."
+_HELP["uistate"] = "Where the window is now, as one reply: active player, civilization, leader, turn and whether it is our turn; the scoreboard (visible, expanded, background style, lock, autocenter, scroll), the map toggles (grid, yields, bare map), the globe view and the commerce sliders; the interface mode (INTERFACEMODE_GO_TO waits for a map click, for example); the plot the camera looks at (camera, with its world point); the selected unit, its group's units and plot; the selected city and whether its screen is open; the open screens, and the diplomacy partner while the EXE's diplomacy screen is up ('diplo' reads and answers it); and the recorder's state. Read it before pressing anything."
 
 
 def cmd_uistate(args):
@@ -1470,6 +1486,15 @@ def cmd_uistate(args):
 		result["turnActive"] = bool(player.isTurnActive())
 	ui = CyInterface()
 	result["interfaceMode"] = saspilot._enumName(InterfaceModeTypes, ui.getInterfaceMode())
+	# <!-- custom: The plot the camera looks at, so a press that moves it, such as a Wonders row's move-to-city cell, can be checked without a screenshot; added on 2026-12-03, after py snippets read it for the in-game interaction audit.
+	# GetLookAt fills an NiPoint3 in world units, turned into a plot by the map's own pointToPlot, which follows the landscape's size and the map's wrap; the first version did the arithmetic itself, (world - PLOT_SIZE / 2) / PLOT_SIZE + grid / 2, right on three 'look' tests but blind to a wrap seam (Codex's review). x and y are null off the map. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	lookAt = NiPoint3()
+	CyCamera().GetLookAt(lookAt)
+	lookPlot = CyMap().pointToPlot(lookAt.x, lookAt.y)
+	result["camera"] = {"x": None, "y": None, "worldX": lookAt.x, "worldY": lookAt.y}
+	if not lookPlot.isNone():
+		result["camera"]["x"] = lookPlot.getX()
+		result["camera"]["y"] = lookPlot.getY()
 	result["selectedUnit"] = None
 	unit = ui.getHeadSelectedUnit()
 	# <!-- custom: Another player's selected unit (a debug selection) is named, but not its group, outside the all role (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->

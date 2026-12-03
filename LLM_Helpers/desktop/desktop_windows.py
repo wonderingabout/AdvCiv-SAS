@@ -278,10 +278,11 @@ def bring_to_front(hwnd, pid, allow_click=True):
 	return USER32.GetForegroundWindow()
 
 
-def post_click(pid, x, y):
+def post_click(pid, x, y, pause=0.05):
 	# <!-- custom: A left click sent to the game window as window messages, so neither the user's pointer nor the foreground moves: the Civ4 main menu took such a click on 2026-12-01, opening Advanced while the user kept using the mouse, whose moves had made click refuse twice.
 	# x and y are window-relative like click's, turned into the client coordinates the messages carry.
 	# Only the main menu was tried; a game's own map and screens may read the mouse otherwise. (Claude code Opus 5.5) -->
+	# <!-- custom: pause is the wait after each message; a run of clicks on a list's scroll arrow can use a short one, as the messages queue in order (2026-12-03). (Claude code Opus 5.5) -->
 	hwnd = find_window(pid)
 	if hwnd is None:
 		raise RuntimeError("no window for process %d" % pid)
@@ -292,24 +293,50 @@ def post_click(pid, x, y):
 	for message, keys in ((WM_MOUSEMOVE, 0), (WM_LBUTTONDOWN, MK_LBUTTON), (WM_LBUTTONUP, 0)):
 		if not USER32.PostMessageW(hwnd, message, keys, position):
 			raise ctypes.WinError()
-		time.sleep(0.05)
+		time.sleep(pause)
 	return point.x, point.y
 
 
-def post_type(pid, text):
+WM_MOUSEWHEEL = 0x020A
+
+
+def post_wheel(pid, x, y, clicks):
+	# <!-- custom: Wheel notches posted to the game window, as post_click does for a click, so the user's pointer stays put; positive clicks scroll up, negative down, as scroll's. Unlike a click's, a wheel message carries screen coordinates.
+	# Added on 2026-12-03 to scroll the menu's long lists, such as the Load Game dialog's saves, for rows past the screen. (Claude code Opus 5.5) -->
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	left, top, _right, _bottom = window_rect(hwnd)
+	screen_x, screen_y = left + x, top + y
+	client = wt.POINT(screen_x, screen_y)
+	USER32.ScreenToClient(hwnd, ctypes.byref(client))
+	if not USER32.PostMessageW(hwnd, WM_MOUSEMOVE, 0, (client.y << 16) | (client.x & 0xFFFF)):
+		raise ctypes.WinError()
+	time.sleep(0.05)
+	step = 120 if clicks > 0 else -120
+	for _ in range(abs(clicks)):
+		if not USER32.PostMessageW(hwnd, WM_MOUSEWHEEL, (step & 0xFFFF) << 16, ((screen_y & 0xFFFF) << 16) | (screen_x & 0xFFFF)):
+			raise ctypes.WinError()
+		time.sleep(0.05)
+
+
+def post_type(pid, text, pause=0.02):
 	# <!-- custom: Text posted to the game window as WM_CHAR messages, into whatever field has Civ4's focus, moving neither the focus nor the user's keyboard: at the main menu it filled the Load Game dialog's file name box, whose OK then loaded that save (2026-12-01), where typing with real keys had failed on 2026-11-11. (Claude code Opus 5.5) -->
 	hwnd = find_window(pid)
 	if hwnd is None:
 		raise RuntimeError("no window for process %d" % pid)
+	# <!-- custom: pause is the wait after each character: 1 ms typed 132 characters into the Load Game dialog's file name box whole in 0.25 s, where 20 ms took about 2.6 s (2026-12-03).
+	# Pasting was tried first, as the user suggested: a posted WM_PASTE did nothing, and a posted Ctrl+V typed a plain "v", as posted keys carry no modifier state; a real Ctrl+V would need the user's keyboard and focus. (Claude code Opus 5.5) -->
 	for character in text:
 		if not USER32.PostMessageW(hwnd, WM_CHAR, ord(character), 1):
 			raise ctypes.WinError()
-		time.sleep(0.02)
+		time.sleep(pause)
 	return len(text)
 
 
-def post_key(pid, name, count=1):
+def post_key(pid, name, count=1, pause=0.03):
 	# <!-- custom: A key posted to the game window as WM_KEYDOWN and WM_KEYUP, with no modifier, moving neither the focus nor the user's keyboard, as post_click does for the mouse; named as key's KEYS. Added on 2026-12-02 to try Enter and Esc as a setup screen's OK and Go Back, which hold at any window size where clicks need the map's points. (Claude code Opus 5.5) -->
+	# <!-- custom: pause is the wait after each message; posted messages queue in order, so a long run such as the hundreds of Backspaces that clear the Load Game dialog's file name box can use a short one, where 0.03 s took about 30 s for 500 keys (2026-12-03). (Claude code Opus 5.5) -->
 	virtual_key, modifiers = parse_key(name)
 	if modifiers:
 		raise ValueError("post_key takes a key without modifiers, as posted messages carry no modifier state")
@@ -322,7 +349,7 @@ def post_key(pid, name, count=1):
 		for message, flags in ((WM_KEYDOWN, 1 | (scan << 16) | extended), (WM_KEYUP, 1 | (scan << 16) | extended | (1 << 30) | (1 << 31))):
 			if not USER32.PostMessageW(hwnd, message, virtual_key, ctypes.c_long(ctypes.c_uint32(flags).value).value):
 				raise ctypes.WinError()
-			time.sleep(0.03)
+			time.sleep(pause)
 
 
 def click(pid, x, y, modifiers=(), double=False, give_back=False, button="left"):

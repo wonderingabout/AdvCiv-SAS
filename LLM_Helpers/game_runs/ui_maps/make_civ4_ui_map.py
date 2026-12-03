@@ -114,7 +114,7 @@ S["load_dialog"] = {"reach": "single_player.load_game", "controls": {
 	"folder": c((1000, 136), None, "current folder, such as My Games\\beyond the sword\\Saves\\single"),
 	"folder_tree": c((430, 560), None, "folder tree, x 150-710, y 180-956"),
 	"file_list": c((1250, 560), None, "saves, newest first, x 724-1770, y 180-956; columns name, size, modified"),
-	"filename": c((980, 978), None, "file name field"),
+	"filename": c((980, 978), None, "file name field; a full path loads a save from any folder (2026-12-03), and a clicked file row puts its name there; it keeps its text, so clear it before typing"),
 	"ok": c((1732, 978), None, NC + "loads the selected save"), "cancel": c((1732, 1018), "single_player")}}
 # <!-- custom: Single Player's Play a Scenario and Custom Scenario open the same list, but SASPilot's read of the EXE's screen on GOG (2026-12-02) found each route's list and steps to be screen classes of their own, with different steps: Play a Scenario goes through Civilization, Your Details and Game Snapshot; Custom Scenario through Civilization to a Custom Game of the scenario, or into the game.
 # One chain for both had menugo expect Your Details after Custom Scenario's Civilization step, which leads to the Custom Game, so they are two chains. (Claude code Opus 5.5) -->
@@ -556,7 +556,7 @@ S["hall_of_fame"]["tests"] = [
 	["filter dropdowns", "Leaders, Difficulties (All, Rookie..Deity+), Starting Eras (All, Ancient..Future), Single/Multiplayer, Victories (All, Score, Time, Conquest, Domination, Cultural, Space Race, Diplomatic), World Sizes (All, Arena..SAS48), Game Speeds (Nitro..Very Slow), sort (Normalized Score, Finish Date, In-game Score); items 31 px apart from 32 px below the header"],
 	["click a column heading twice", "sorts ascending, then descending"],
 	["legend", "opens the Hall of Fame Legend page in the Sevopedia"]]
-S["load_dialog"]["controls"]["autosaves"] = c((298, 652), None, "the auto folder in the tree once Saves/single is expanded: this run had autosaves every 4 turns plus the initial one; typing a path into the filename box did not work here, so open the folder")
+S["load_dialog"]["controls"]["autosaves"] = c((298, 652), None, "the auto folder in the tree once Saves/single is expanded: this run had autosaves every 4 turns plus the initial one; typing a path into the filename box did not work here, so open the folder. Update 2026-12-03: a full path typed into the filename box loads from any folder, auto or outside My Games, which menuload does; the tree lists all of My Games and opened scrolled differently twice in a row, so its points are not stable")
 S["advisors"]["tests"].append(["Map tab: click a unit type row, then ctrl+click and shift+click others", "both modifiers add the type to the selection (rows turn yellow) and the map dots show all selected types; rows 32 px apart from y 218 at x 850 in this game"])
 S["tech_tree"]["tests"] += [
 	["click an already known tech (Fishing)", "clears all research, as the user said; the top bar then shows one icon per available tech instead of the research bar"],
@@ -742,8 +742,9 @@ for menu_name, prefix, new_scenario, load_game, room_back_to_list in (("hot_seat
 			"cancel": c((1732, 1018), menu_name, "not tried; as the other Load Game dialogs")}}
 
 # <!-- custom: Lists whose row click writes the DLL's setup carry "rows": the first row's point, the step between rows, how many show, and what the setup then reads, the scenario's file as mapScript, or slotOrder for a scenario's Civilization rows, which follow its open slots in order; SASPilot's 'menupick' clicks row by row until the setup names the one asked for, so a row is checked by the game rather than guessed from the files' order (2026-12-02). (Claude code Opus 5.5) -->
+# <!-- custom: scrollUp and scrollDown are the list's scrollbar arrows: a posted click on the down arrow scrolled the single player's list by one row each, found on 2026-12-03 with 26 test copies of a scenario making 43 rows, where posted Down keys moved nothing in these radio rows and a posted mouse wheel scrolled only at first; menupick so reaches rows past the screen. (Claude code Opus 5.5) -->
 for screen_name in ("scenario_list", "custom_scenario_list", "hot_seat_scenario_list", "pbem_scenario_list", "lan_scenario_list", "direct_ip_scenario_list"):
-	S[screen_name]["controls"]["list"]["rows"] = {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript"}
+	S[screen_name]["controls"]["list"]["rows"] = {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}
 for screen_name in ("scenario_civilization", "custom_scenario_civilization", "hot_seat_scenario_civilization", "pbem_scenario_civilization", "lan_scenario_civilization", "direct_ip_scenario_civilization"):
 	S[screen_name]["controls"]["civ_rows"]["rows"] = {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}
 
