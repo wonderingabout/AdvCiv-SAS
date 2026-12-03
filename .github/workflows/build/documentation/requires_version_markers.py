@@ -80,8 +80,7 @@ def transition_errors(repo, base, commit, expected):
 	return errors
 
 
-# <!-- custom: Codex's review (2026-11-22) found two landing numbers that disagreed with where a change really lands:
-# a squash lands on the target branch's current tip, which may have moved past the PR's merge base, so it is that tip's count + 1.
+# <!-- custom: Codex's review (2026-11-22) found two landing numbers that disagreed with where a change really lands: a squash lands on the target branch's current tip, which may have moved past the PR's merge base, so it is that tip's count + 1.
 # A PR merged with a merge commit lands at the merge commit's count, which the PR's own commits cannot know, so an unmarked PR is left to the push on main, which judges each first-parent commit, merge commits included. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def check(repo, default_branch_ref=None, event_name="local", event_data=None, squash=False):
 	_, default = sgr.resolve_default_branch(repo, default_branch_ref)

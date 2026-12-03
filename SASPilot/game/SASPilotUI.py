@@ -1615,7 +1615,8 @@ def cmd_uistate(args):
 	ui = CyInterface()
 	result["interfaceMode"] = saspilot._enumName(InterfaceModeTypes, ui.getInterfaceMode())
 	# <!-- custom: The plot the camera looks at, so a press that moves it, such as a Wonders row's move-to-city cell, can be checked without a screenshot; added on 2026-12-03, after py snippets read it for the in-game interaction audit.
-	# GetLookAt fills an NiPoint3 in world units, turned into a plot by the map's own pointToPlot, which follows the landscape's size and the map's wrap; the first version did the arithmetic itself, (world - PLOT_SIZE / 2) / PLOT_SIZE + grid / 2, right on three 'look' tests but blind to a wrap seam (Codex's review). x and y are null off the map. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# GetLookAt fills an NiPoint3 in world units, turned into a plot by the map's own pointToPlot, which follows the landscape's size and the map's wrap; the first version did the arithmetic itself, (world - PLOT_SIZE / 2) / PLOT_SIZE + grid / 2, right on three 'look' tests but blind to a wrap seam (Codex's review).
+	# x and y are null off the map. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	lookAt = NiPoint3()
 	CyCamera().GetLookAt(lookAt)
 	lookPlot = CyMap().pointToPlot(lookAt.x, lookAt.y)

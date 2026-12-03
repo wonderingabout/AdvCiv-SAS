@@ -65,7 +65,8 @@ def main():
 	# It replaced a restart per try while the era backgrounds were made: the live era and the live defines were enough to see them all (the user's remark, 2026-12-03). (Claude code Opus 5.5) -->
 	visits = [(player, era, None) for player in args.players for era in (range(7) if args.eras else (None,))]
 	if args.backgrounds:
-		# <!-- custom: era_backgrounds lists the pictures. One .jpg each, as the palette's small ones were hard to judge (the user, 2026-12-03). (Claude code Opus 5.5) -->
+		# <!-- custom: era_backgrounds lists the pictures.
+		# One .jpg each, as the palette's small ones were hard to judge (the user, 2026-12-03). (Claude code Opus 5.5) -->
 		sys.path.insert(0, str(ROOT / "LLM_Helpers" / "lib"))
 		import era_backgrounds
 		args.out = era_backgrounds.CAPTURES

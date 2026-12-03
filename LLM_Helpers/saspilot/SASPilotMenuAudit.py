@@ -31,7 +31,8 @@ COMMAND = "command"
 OUT = "out"
 GAP = "gap"
 
-# <!-- custom: (screen, control pattern, kind, how or why), the first match winning; a control with "to" is a menugo route and needs no row. Keep the reason beside each out or gap row, so the list reads as the menu's open questions. (Claude code Opus 5.5) -->
+# <!-- custom: (screen, control pattern, kind, how or why), the first match winning; a control with "to" is a menugo route and needs no row.
+# Keep the reason beside each out or gap row, so the list reads as the menu's open questions. (Claude code Opus 5.5) -->
 COVERAGE = [
 	("main_menu", "unload_mod", OUT, "leaves SAS for plain BtS"),
 	("main_menu", "exit_game", OUT, "closes Civ4; 'SASPilotClient.py close' does it"),

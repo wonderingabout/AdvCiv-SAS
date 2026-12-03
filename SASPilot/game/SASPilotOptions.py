@@ -189,13 +189,15 @@ def _findType(szName, iCount, getInfo):
 
 
 def _profileOnly():
-	# <!-- custom: At the main menu with no player: there a player option's message writes the profile at once. The menu alone was not enough, as a LAN Staging Room is served as the menu and has an active player, where the message was not checked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: At the main menu with no player: there a player option's message writes the profile at once.
+	# The menu alone was not enough, as a LAN Staging Room is served as the menu and has an active player, where the message was not checked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	return CyInterface().isInMainMenu() and gc.getGame().getActivePlayer() < 0
 
 
 def _setPlayer(szType, value):
 	iOption = _findType(szType, PlayerOptionTypes.NUM_PLAYEROPTION_TYPES, gc.getPlayerOptionsInfoByIndex)
-	# <!-- custom: At the main menu there is no player, and the same message writes the profile at once instead: Advisor Pop-Ups sent off there read off from CyUserProfile right after, and was sent back on (2026-12-02). So it is sent there too, as the Options screen's Game tab does, where it was refused before. (Claude code Opus 5.5) -->
+	# <!-- custom: At the main menu there is no player, and the same message writes the profile at once instead: Advisor Pop-Ups sent off there read off from CyUserProfile right after, and was sent back on (2026-12-02).
+	# So it is sent there too, as the Options screen's Game tab does, where it was refused before. (Claude code Opus 5.5) -->
 	if gc.getGame().getActivePlayer() < 0 and not _profileOnly():
 		raise ValueError("no active player yet to send player:%s to" % szType)
 	# <!-- custom: As the Game tab's checkbox does (handleGameOptionsClicked): a game message, which sets the player's flag when the game next processes its messages, so the reply reads the flag then ('options' shows it). (Claude code Opus 5.5) -->

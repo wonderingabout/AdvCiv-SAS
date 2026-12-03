@@ -1937,7 +1937,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<Type>SAS_EMOJI_ATTITUDE_FRIENDLY</Type>
 			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/friendly.dds</Path>
 		</InterfaceArtInfo>
-		<!-- custom: The traits' symbols of GameFont.tga as button images, for the diplomacy screen's header, which draws no font symbols. SASVisualUtils.py chooses the symbol of each trait.
+		<!-- custom: The traits' symbols of GameFont.tga as button images, for the diplomacy screen's header, which draws no font symbols.
+		SASVisualUtils.py chooses the symbol of each trait.
 		Written by gamefont_tga.py dds; the name is SAS_EMOJI_ and the trait's type, which the DLL builds. See KI#1082.3. (Claude code Opus 5.5) -->
 		<InterfaceArtInfo>
 			<Type>SAS_EMOJI_TRAIT_PHILOSOPHICAL</Type>

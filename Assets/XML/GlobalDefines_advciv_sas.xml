@@ -193,7 +193,8 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<iDefineIntVal>0</iDefineIntVal>
 	</Define>
 	<!-- custom: 1 makes a windowed game fill its monitor without a frame, at any resolution: it looks like fullscreen, while the Start key and other programs work as usual.
-	Needs Full Screen off in Civ4's options. A resolution below the monitor's is stretched, such as 1920 x 1080 on a 4K monitor.
+	Needs Full Screen off in Civ4's options.
+	A resolution below the monitor's is stretched, such as 1920 x 1080 on a 4K monitor.
 	It can be switched while playing in SASLiveDefineOverrides.txt. See KI#7.3. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_BORDERLESS_WINDOW_ON</DefineName>
@@ -204,13 +205,13 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 
 	<!-- custom: The diplomacy screen, sized to the window instead of BtS's fixed 1024 x 768, so the trade lists show more without scrolling.
 	The middle column is as wide as the portrait's frame, and the trade lists share the rest.
-	After Realism Invictus's patch, which scales the whole screen by one factor per axis. All of these can be changed during play in SASLiveDefineOverrides.txt; the next diplomacy screen shows it. See KI#1082.3. (Claude code Opus 5.5) -->
+	After Realism Invictus's patch, which scales the whole screen by one factor per axis.
+	All of these can be changed during play in SASLiveDefineOverrides.txt; the next diplomacy screen shows it. See KI#1082.3. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
 	</Define>
-	<!-- custom: Its panels' background, which follows the leader's era: 0 keeps BtS's see-through panels, 1 gives each era a plain color, chosen below, and 2 a picture, chosen below; with 1 and 2 the map and its texts do not show through the lists.
-	Was 0 to 5: 1 to 4 were one color for every era, blue, dark, green and red, and 5 the pictures; a color chosen per era gives a player the whole choice in each era (the user, 2026-12-03).
+	<!-- custom: Its panels' background, which follows the leader's era: 0 keeps BtS's see-through panels, 1 gives each era a plain color, chosen below, and 2 a picture, chosen below; with 1 and 2 the map and its texts do not show through the lists; was 0 to 5: 1 to 4 were one color for every era, blue, dark, green and red, and 5 the pictures; a color chosen per era gives a player the whole choice in each era (the user, 2026-12-03).
 	1 is the default: the text reads more easily on a plain color than on a picture, which the user preferred after trying both. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_BG</DefineName>
@@ -279,7 +280,8 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<iDefineIntVal>5</iDefineIntVal>
 	</Define>
 	<!-- custom: The screen's size: window size * PCT / 100 + ADD, for width and height.
-	Never smaller than 1024 x 768, nor larger than the window. The defaults fill the space left of the scoreboard and commerce sliders, which keep their width in pixels at any resolution, from the top bar down to the window's bottom.
+	Never smaller than 1024 x 768, nor larger than the window.
+	The defaults fill the space left of the scoreboard and commerce sliders, which keep their width in pixels at any resolution, from the top bar down to the window's bottom.
 	Height is what runs short, not width: a window is wider than it is tall, and trade rows are short but many, so the screen also covers the unit panel and its buttons, which cannot be used meanwhile. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_WIDTH_PCT</DefineName>
@@ -327,7 +329,8 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	</Define>
 	<!-- custom: How much wider the middle column is than the portrait's frame, in pixels: its header holds many buttons, and the conversation gets wider lines.
 	The portrait itself is not widened, as leaders must keep their proportions.
-	The trade lists get the rest: their rows are short, and easier to read when narrower. The frame's art is indented by half of this value in the themes, which Civ4 reads once at start: after changing it here, set the two Indent lines in Civ4Theme_Custom.thm to half of it and run make_era_backgrounds.py with its refresh option, as CI checks.
+	The trade lists get the rest: their rows are short, and easier to read when narrower.
+	The frame's art is indented by half of this value in the themes, which Civ4 reads once at start: after changing it here, set the two Indent lines in Civ4Theme_Custom.thm to half of it and run make_era_backgrounds.py with its refresh option, as CI checks.
 	A live override moves the portrait but not its frame, so another number leaves a gap or covers the portrait's edge until then (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD</DefineName>

@@ -310,7 +310,8 @@ WM_MOUSEWHEEL = 0x020A
 
 
 def post_wheel(pid, x, y, clicks):
-	# <!-- custom: Wheel notches posted to the game window, as post_click does for a click, so the user's pointer stays put; positive clicks scroll up, negative down, as scroll's. Unlike a click's, a wheel message carries screen coordinates.
+	# <!-- custom: Wheel notches posted to the game window, as post_click does for a click, so the user's pointer stays put; positive clicks scroll up, negative down, as scroll's.
+	# Unlike a click's, a wheel message carries screen coordinates.
 	# Added on 2026-12-03 to scroll the menu's long lists, such as the Load Game dialog's saves, for rows past the screen. (Claude code Opus 5.5) -->
 	hwnd = find_window(pid)
 	if hwnd is None:
@@ -344,7 +345,8 @@ def post_type(pid, text, pause=0.02):
 
 
 def post_key(pid, name, count=1, pause=0.03):
-	# <!-- custom: A key posted to the game window as WM_KEYDOWN and WM_KEYUP, with no modifier, moving neither the focus nor the user's keyboard, as post_click does for the mouse; named as key's KEYS. Added on 2026-12-02 to try Enter and Esc as a setup screen's OK and Go Back, which hold at any window size where clicks need the map's points. (Claude code Opus 5.5) -->
+	# <!-- custom: A key posted to the game window as WM_KEYDOWN and WM_KEYUP, with no modifier, moving neither the focus nor the user's keyboard, as post_click does for the mouse; named as key's KEYS.
+	# Added on 2026-12-02 to try Enter and Esc as a setup screen's OK and Go Back, which hold at any window size where clicks need the map's points. (Claude code Opus 5.5) -->
 	# <!-- custom: pause is the wait after each message; posted messages queue in order, so a long run such as the hundreds of Backspaces that clear the Load Game dialog's file name box can use a short one, where 0.03 s took about 30 s for 500 keys (2026-12-03). (Claude code Opus 5.5) -->
 	virtual_key, modifiers = parse_key(name)
 	if modifiers:

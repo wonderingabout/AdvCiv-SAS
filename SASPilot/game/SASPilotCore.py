@@ -669,7 +669,8 @@ _ARG_GUESSES = {"screen": ("name",), "name": ("widget", "text", "path"), "tab": 
 
 
 def _allowedArgs(name):
-	# <!-- custom: The argument names from the last part of the command's help, "args: unit, x, y (default ...), player."; "args: none." takes only the shared ones.
+	# <!-- custom: The argument names from the last part of the command's help, "args: unit, x, y (default ...), player."; "args: none."
+	# takes only the shared ones.
 	# The first version left such commands unchecked (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	szArgs = _HELP[name][-1][len("args:"):]
 	while re.search(r"\([^()]*\)", szArgs):

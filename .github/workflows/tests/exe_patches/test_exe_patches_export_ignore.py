@@ -14,14 +14,14 @@ assert _SPEC is not None and _SPEC.loader is not None
 checker = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(checker)
 
-ATTRIBUTES = "/.github/ export-ignore\n/AGENTS.md export-ignore\n/LLM_Helpers/exe_analysis/ export-ignore\n/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md export-ignore\n"
+ATTRIBUTES = "/.github/ export-ignore\n/AGENTS.md export-ignore\n/LLM_Helpers/exe_analysis/ export-ignore\n/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md export-ignore\n/_1_AdvCiv-SAS/Images/exe_p/** export-ignore\n"
 
 
 class ExePatchesExportIgnoreTests(unittest.TestCase):
 	def repository(self, folder, attributes):
 		root = Path(folder)
 		subprocess.run(["git", "init", "-q", str(root)], check=True)
-		for path in (".github/workflows/README.md", "AGENTS.md", "LLM_Helpers/exe_analysis/dump.py", "_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md"):
+		for path in (".github/workflows/README.md", "AGENTS.md", "LLM_Helpers/exe_analysis/dump.py", "_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md", "_1_AdvCiv-SAS/Images/exe_p/exe_patch_tried_live.PNG"):
 			(root / path).parent.mkdir(parents=True, exist_ok=True)
 			(root / path).write_text("", encoding="utf-8")
 		(root / ".gitattributes").write_text(attributes, encoding="utf-8")

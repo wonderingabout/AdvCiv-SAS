@@ -114,7 +114,7 @@ SAS_BILLBOARD_SCALE_PCT_FONT_3 = 140
 SAS_BILLBOARD_SCALE_PCT_FONT_4 = 160
 
 # <!-- custom: How much of the screen's height above 1080 px the city billboards follow, in percent, so they stay readable at 4K: 50 would make them 1.5 times as large at 2160, 100 twice.
-# 0 keeps one pixel size at every resolution, as in base AdvCiv. Was 100 at first, which looked too large at 4K, then 50, a little small, and 75, a little large. See KI#123.9. (Claude code Opus 5.5) -->
+# 0 keeps one pixel size at every resolution, as in base AdvCiv; was 100 at first, which looked too large at 4K, then 50, a little small, and 75, a little large. See KI#123.9. (Claude code Opus 5.5) -->
 SAS_BILLBOARD_SCALE_PCT_HEIGHT = 60
 
 

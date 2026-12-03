@@ -779,7 +779,8 @@ private:
 // Only the canvas numbers (-1024, -768), the width and the height are written: with the offset left at k, a canvas of W - 2 * (x - k) puts the panel at x of a canvas W wide.
 // That leaves out the two offsets per panel, some of which are single bytes that end at 127, RI's limit.
 // The layout was tried first by writing these numbers into a running game from a script, with no DLL build (2026-12-03).
-// RI searches the EXE for byte patterns; ours compares fixed addresses, found by that search in both EXEs, where each function's sites are shifted by one constant. See README_EXE_Patches.md. (Claude code Opus 5.5) -->
+// RI searches the EXE for byte patterns; ours compares fixed addresses, found by that search in both EXEs, where each function's sites are shifted by one constant.
+// See README_EXE_Patches.md. (Claude code Opus 5.5) -->
 enum DiploFunction { DIPLO_MIDDLE_SP, DIPLO_SIDES, DIPLO_MIDDLE_MP, NUM_DIPLO_FUNCTIONS };
 
 // <!-- custom: One panel: its function, its sites in the GOG EXE (the pair of MOV [ESP+d],imm32 holding width and height, the ADD EAX,-1024 and the LEA EAX,[r32-768]), and its stock offsets and size. (Claude code Opus 5.5) -->
@@ -834,7 +835,8 @@ __declspec(naked) void sasDiploPortraitXCave()
 }
 
 // <!-- custom: BtS's own numbers, not settings: they are compared before anything is written, so another EXE build is left alone, and written back when the patch is switched off.
-// The portrait's size also gives the proportions it keeps at any size. The settings are the SAS_EXE_P_DYNAM_DIPLO_* defines. (Claude code Opus 5.5) -->
+// The portrait's size also gives the proportions it keeps at any size.
+// The settings are the SAS_EXE_P_DYNAM_DIPLO_* defines. (Claude code Opus 5.5) -->
 int const iDIPLO_STOCK_WIDTH = 1024;
 int const iDIPLO_STOCK_HEIGHT = 768;
 int const iDIPLO_STOCK_ICON = 20;
@@ -849,7 +851,8 @@ int const iDIPLO_PANEL_EDGE = 3;
 
 // <!-- custom: Where the names of the panels' theme styles, such as SF_CtrlTheme_Civ4_Control_Panel_Dip_Top_Style, hold "Dip" in the GOG EXE.
 // Writing "SAS" there gives the panels the nearly solid styles of Civ4Theme_Custom.thm, and "Dip" brings the stock ones back, with no change to the code that uses the names.
-// Steam's are lower by one constant. The multiplayer portraits' panel already has a background and keeps its style. (Claude code Opus 5.5) -->
+// Steam's are lower by one constant.
+// The multiplayer portraits' panel already has a background and keeps its style. (Claude code Opus 5.5) -->
 uint const g_auiDiploStyleNames[] = { 0x00CA1CF8 + 32, 0x00CA1D84 + 32, 0x00CA1E3C + 32 };
 int const iDIPLO_STEAM_STYLE_SHIFT = 0x00C44D58 - 0x00CA1CF8;
 int g_iDiploStyleShift = 0;
@@ -874,7 +877,8 @@ void sasWriteDiploStyles(char const* szPrefix)
 }
 
 // <!-- custom: The EXE names the styles as it builds the screen, so just before, the era of the leader it opens for picks them (the user's idea, 2026-12-03).
-// The call replaced here makes the trade lists' panels, the first of the screen; ESI + F8h holds the leader's player. Multiplayer's screen keeps the last one used. See KI#1082.3. (Claude code Opus 5.5) -->
+// The call replaced here makes the trade lists' panels, the first of the screen; ESI + F8h holds the leader's player.
+// Multiplayer's screen keeps the last one used. See KI#1082.3. (Claude code Opus 5.5) -->
 uint const uiDIPLO_PANELS_SITE = 0x00552026;
 uint const uiDIPLO_PANELS_FUNCTION = 0x0057F3F0;
 uint g_uiDiploPanelsFunction = 0;
@@ -883,9 +887,8 @@ void __cdecl sasSetDiploEraStyle(int iPlayer)
 {
 	if (!g_bDiploEraStyles || iPlayer < 0 || iPlayer >= MAX_PLAYERS)
 		return;
-	// <!-- custom: 0 is BtS's see-through panels, 1 a plain color per era and 2 a picture per era.
-	// Was 0 to 5, with 1 to 4 one color for every era and 5 the pictures, replaced by a color chosen per era, so a player has the whole choice in each era (the user, 2026-12-03).
-	// Read here, as each screen opens, rather than when the patch is written, so gc.setDefineINT switches it too, as capture_diplomacy.py does to show each color. (Claude code Opus 5.5) -->
+	// <!-- custom: 0 is BtS's see-through panels, 1 a plain color per era and 2 a picture per era; was 0 to 5, with 1 to 4 one color for every era and 5 the pictures, replaced by a color chosen per era, so a player has the whole choice in each era (the user, 2026-12-03).
+	// ci_define_uncached: read here, as each screen opens, rather than when the patch is written, so gc.setDefineINT switches it too, as capture_diplomacy.py does to show each color. (Claude code Opus 5.5) -->
 	int const iBackground = range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_BG"), 0, 2);
 	if (iBackground == 0)
 	{
@@ -893,7 +896,8 @@ void __cdecl sasSetDiploEraStyle(int iPlayer)
 		return;
 	}
 	// <!-- custom: The style's letter is the era and its two digits the picture's number, such as C01 for the first Medieval one, as make_era_backgrounds.py names them in the theme.
-	// All are in the theme, so another number shows at the next screen, without the restart that replacing a picture took (the user's question, 2026-12-03). A modmod's eras past the last one use its pictures.
+	// All are in the theme, so another number shows at the next screen, without the restart that replacing a picture took (the user's question, 2026-12-03).
+	// A modmod's eras past the last one use its pictures.
 	// ci_define_uncached: read when a diplomacy screen opens, which is rare, and these can change during play. (Claude code Opus 5.5) -->
 	int const aiPictures[] = {
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT"),
@@ -935,7 +939,8 @@ __declspec(naked) void sasDiploPanelsCave()
 }
 
 // <!-- custom: The header's title button: the EXE asks CvGameTextMgr::getTradeScreenTitleIcon for one and adds it, then goes on to the text at uiDIPLO_TITLE_DONE, with a six-byte MOV ESI,[EBP+F8h].
-// A jump there lets the DLL send it back to uiDIPLO_TITLE_AGAIN for each further button. The stack and EBX are the same at both places, and the other registers are loaded anew.
+// A jump there lets the DLL send it back to uiDIPLO_TITLE_AGAIN for each further button.
+// The stack and EBX are the same at both places, and the other registers are loaded anew.
 // Both addresses are GOG's; Steam's bytes are the same. See KI#1082.3. (Claude code Opus 5.5) -->
 uint const uiDIPLO_TITLE_AGAIN = 0x0055274F;
 uint const uiDIPLO_TITLE_DONE = 0x00552919;
@@ -964,7 +969,8 @@ __declspec(naked) void sasDiploTitleIconCave()
 
 // <!-- custom: The header's text: the EXE makes a label of plain text in one font and color.
 // The labels of Python screens are the same control, given a formatted text object made from a string with tags (the function behind CyGInterfaceScreen.setLabel), so the same calls are made here, just before the header's label is added to its panel.
-// That gives it <font>, <color>, font symbols and several rows. The addresses are the EXE's string constructor and destructor, the parser of the tags, and the label's content and style setters, for GOG and Steam. See KI#1082.3. (Claude code Opus 5.5) -->
+// That gives it <font>, <color>, font symbols and several rows.
+// The addresses are the EXE's string constructor and destructor, the parser of the tags, and the label's content and style setters, for GOG and Steam. See KI#1082.3. (Claude code Opus 5.5) -->
 uint const uiDIPLO_TEXT_SITE = 0x00552AD3;
 byte const g_aDiploTextStock[] = { 0x8B, 0x8D, 0xD4, 0x01, 0x00, 0x00 };
 enum DiploTextFunction { DIPLO_TEXT_STRING, DIPLO_TEXT_PARSE, DIPLO_TEXT_STRING_FREE, DIPLO_TEXT_SET, DIPLO_TEXT_STYLE, NUM_DIPLO_TEXT_FUNCTIONS };
@@ -997,7 +1003,8 @@ void __cdecl sasFormatDiploHeader(int* piLabel)
 	reinterpret_cast<ReleaseFunction>((*reinterpret_cast<void***>(piText))[4])(piText, 0, 0);
 }
 
-// <!-- custom: After the text, the EXE goes on to the buttons at the right. Sent back to uiDIPLO_TITLE_AGAIN instead, it adds another button and another text: the attitude's smiley and its name.
+// <!-- custom: After the text, the EXE goes on to the buttons at the right.
+// Sent back to uiDIPLO_TITLE_AGAIN instead, it adds another button and another text: the attitude's smiley and its name.
 // A smiley inside the text sat above its line, as pictures in text stand on the baseline, and the font's own smiley was small. See KI#1082.3. (Claude code Opus 5.5) -->
 uint const uiDIPLO_PART_SITE = 0x00552AFE;
 uint g_uiDiploPartNext = 0;

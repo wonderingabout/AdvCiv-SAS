@@ -467,7 +467,8 @@ def arrange(civ_pid, console_hwnd, slot, slots, monitor, layout="split"):
 
 def arrange_checked(civ_pid, console_hwnd, slot, slots, monitor, layout):
 	# <!-- custom: Lays the windows out, then looks whether both are there, and tries again for a few seconds if not: it was done once at launch and never checked, and on 2026-12-03 the user, typing during a launch, found a window out of place.
-	# That was not reproduced, so its cause is not known. Only the named layouts are checked, and 20 px of difference is allowed for a window's invisible border. (Claude code Opus 5.5) -->
+	# That was not reproduced, so its cause is not known.
+	# Only the named layouts are checked, and 20 px of difference is allowed for a window's invisible border. (Claude code Opus 5.5) -->
 	import desktop_windows
 	for _ in range(5):
 		arrange(civ_pid, console_hwnd, slot, slots, monitor, layout)

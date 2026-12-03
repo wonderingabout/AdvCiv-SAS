@@ -16,12 +16,13 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat, PngImagePlugin
 
-# <!-- custom: era_backgrounds, shared with CI's check, knows the pictures and writes the theme file. (Claude code Opus 5.5) -->
+# <!-- custom: era_backgrounds, shared with CI's check, knows the pictures and writes the theme file; its noqa: E402 is gone, as it suppressed nothing. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
-import era_backgrounds  # noqa: E402 - the path to it is set on the line above
+import era_backgrounds
 
 SIZE = 256
-# <!-- custom: How strongly a pattern shows over its own average color, in percent: at full strength the text was harder to read than on the plain blue (the user, 2026-12-03). --strength changes it. (Claude code Opus 5.5) -->
+# <!-- custom: How strongly a pattern shows over its own average color, in percent: at full strength the text was harder to read than on the plain blue (the user, 2026-12-03).
+# --strength changes it. (Claude code Opus 5.5) -->
 STRENGTH_PCT = 55
 
 
@@ -813,7 +814,8 @@ def forest(rng, color):
 
 
 def discovery(rng, color):
-	# <!-- custom: A chart from the Age of Discovery: a compass rose and its lines, a caravel and a sea serpent. The damask flowers it replaced as the Renaissance's default looked weak in game (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	# <!-- custom: A chart from the Age of Discovery: a compass rose and its lines, a caravel and a sea serpent.
+	# The damask flowers it replaced as the Renaissance's default looked weak in game (the user, 2026-12-03). (Claude code Opus 5.5) -->
 	def shapes(draw, ox, oy):
 		(x, y) = (ox + 188, oy + 190)
 		for k in range(16):
@@ -1050,7 +1052,9 @@ def scales(rng, color):
 	return tint(add(image, noise(rng, 16, 18), noise(rng, 0, 6)), color)
 
 
-# <!-- custom: In the order of CIV4EraInfos.xml, as the theme's styles number them. Each era has several to choose from (the user's idea, 2026-12-03); the SAS_EXE_P_DYNAM_DIPLO_PIC_* settings say which is shown, chosen with the user so that each era is recognized at once. Add new ones at the end, as players choose them by number. (Claude code Opus 5.5) -->
+# <!-- custom: In the order of CIV4EraInfos.xml, as the theme's styles number them.
+# Each era has several to choose from (the user's idea, 2026-12-03); the SAS_EXE_P_DYNAM_DIPLO_PIC_* settings say which is shown, chosen with the user so that each era is recognized at once.
+# Add new ones at the end, as players choose them by number. (Claude code Opus 5.5) -->
 def cracks(rng, count, fill=100):
 	# <!-- custom: Hairline cracks wandering across the picture, wrapped so they continue over its edges. (Claude code Opus 5.5) -->
 	paths = []
@@ -1108,7 +1112,8 @@ def plain(rng, color):
 
 # <!-- custom: 32 in all, a multiple of 8, with more earthy ones to try for Ancient: sand, umber, terracotta, clay, amber and gold (the user, 2026-12-03).
 # Steel and stone are light, like a sword's iron or white stone, as the user found the slate too dark, like cinders, for Medieval (2026-12-03); as for the light stone picture, they allow less contrast for the red text.
-# The plain colors for SAS_EXE_P_DYNAM_DIPLO_BG 1, shared by all eras, each an era's SAS_EXE_P_DYNAM_DIPLO_COLOR_* default or a distinct hue beside them (the user asked for distinct colors, 2026-12-03); 1 is the blue of the other panels. New ones go at the end. (Claude code Opus 5.5) -->
+# The plain colors for SAS_EXE_P_DYNAM_DIPLO_BG 1, shared by all eras, each an era's SAS_EXE_P_DYNAM_DIPLO_COLOR_* default or a distinct hue beside them (the user asked for distinct colors, 2026-12-03); 1 is the blue of the other panels.
+# New ones go at the end. (Claude code Opus 5.5) -->
 COLORS = (("blue", (36, 50, 84)), ("slate", (54, 56, 62)), ("green", (32, 70, 44)), ("red", (96, 34, 30)), ("purple", (64, 38, 86)), ("teal", (22, 70, 74)), ("ochre", (92, 68, 28)), ("navy", (18, 26, 66)), ("olive", (66, 70, 26)), ("charcoal", (30, 30, 32)), ("brown", (72, 44, 28)), ("wine", (82, 28, 58)), ("steel", (92, 97, 104), 1.5), ("stone", (100, 98, 93), 1.5), ("sand", (100, 84, 54), 1.55), ("umber", (78, 54, 30)), ("terracotta", (104, 50, 30)), ("clay", (88, 60, 42)), ("amber", (100, 70, 18)), ("gold", (96, 82, 28)), ("forest", (22, 50, 28)), ("sea", (16, 56, 88)), ("indigo", (40, 28, 92)), ("rose", (96, 42, 62)), ("jade", (34, 82, 62)), ("aqua", (22, 80, 92)), ("plum", (58, 28, 68)), ("crimson", (112, 24, 34)), ("rust", (100, 44, 20)), ("moss", (54, 64, 28)), ("dusk", (52, 50, 84)), ("ivory", (104, 102, 96), 1.45))
 
 # <!-- custom: The numbers settings choose are the places in these lists, so new variants go at the end of their era, leaving the others' numbers as they were. (Claude code Opus 5.5) -->

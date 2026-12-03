@@ -20953,7 +20953,8 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer, EspionageMis
 }
 
 // <!-- custom: The buttons left of the diplomacy screen's header text: the leader's, the civilization's, whose hover lists its unique unit and building, and the traits' (the user's ideas, 2026-12-03).
-// BtS had the state religion's there, or nothing without one. The EXE takes a single button; SelfMod.cpp makes it ask again while isNextTradeScreenTitleIcon says so.
+// BtS had the state religion's there, or nothing without one.
+// The EXE takes a single button; SelfMod.cpp makes it ask again while isNextTradeScreenTitleIcon says so.
 // A human's screen, the multiplayer one, has no such patch and shows the leader's only. See KI#1082.3. (Claude code Opus 5.5) -->
 namespace
 {
@@ -20964,7 +20965,8 @@ namespace
 }
 
 // <!-- custom: Disabled test log, kept as it found why Mansa Musa's header text doubled (2026-12-03): called at the start of the three functions below, its lines showed the EXE building his header a second time inside the first.
-// To use it again, uncomment it and the calls, such as sasDiploHeaderLog("title", ePlayer), then meet leaders with LLM_Helpers/game_runs/capture_diplomacy.py. It writes sas_diplo_header.txt in Windows' temporary folder; this shorter form was not compiled. See KI#1082.3. (Claude code Opus 5.5) -->
+// To use it again, uncomment it and the calls, such as sasDiploHeaderLog("title", ePlayer), then meet leaders with LLM_Helpers/game_runs/capture_diplomacy.py.
+// It writes sas_diplo_header.txt in Windows' temporary folder; this shorter form was not compiled. See KI#1082.3. (Claude code Opus 5.5) -->
 //static void sasDiploHeaderLog(char const* szFunction, PlayerTypes ePlayer)
 //{
 //	char szPath[MAX_PATH];
@@ -21030,7 +21032,8 @@ void CvGameTextMgr::getTradeScreenIcons(std::vector< std::pair<CvString, CvWidge
 	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
 	//sasDiploHeaderLog("icons", ePlayer);
 	aIconInfos.clear();
-	// <!-- custom: The state religion's button before the civics, and the civilization's where it has no place at the left. See getTradeScreenTitleIcon. (Claude code Opus 5.5) -->
+	// <!-- custom: The state religion's button before the civics, and the civilization's where it has no place at the left.
+	// See getTradeScreenTitleIcon. (Claude code Opus 5.5) -->
 	CvPlayer const& kPlayer = GET_PLAYER(ePlayer);
 	if (!isTradeScreenTitleIcons(ePlayer))
 		aIconInfos.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getCivilizationType()).getButton()), CvWidgetDataStruct(kPlayer.getCivilizationType(), -1, false, WIDGET_PEDIA_JUMP_TO_CIV)));

@@ -121,8 +121,10 @@ def _setupWrites(args, game):
 	# <!-- custom: In a network game's Staging Room the game's own settings are the host's, and the EXE sends them to the other clients only from its own controls: the host's Small and Quick written here stayed on the host, and at Launch the guest's game was Small, as the host sends the map, but Normal speed, so the two games differed (2026-12-02).
 	# So world, option, victory and map option writes are refused there; slot writes and Ready are sent through the DLL, which the EXE does send on. (Claude code Opus 5.5) -->
 	# <!-- custom: Update (2026-12-02, later): they are taken while no other player has joined, as the host's setup goes to each client when it joins: the host's Small, Quick and No Barbarians, written before the guest joined, showed in the guest's setup at once, and both launched games had them.
-	# Written after the join they still stay on the host: its Epic did not reach the guest, not even with its own slot sent as player info. So once another slot is taken they are refused, and a guest, which always sees the host's slot taken, never writes them. (Claude code Opus 5.5) -->
-	# <!-- custom: "No other slot taken" alone did not prove this client hosts: a guest during its join, before the host's slot shows there, or a client with no slot of its own, would pass (Codex's review). So it must also be the host, as the EXE's network manager says (CyGame.isSASPilotNetworkHost), with its own slot taken. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# Written after the join they still stay on the host: its Epic did not reach the guest, not even with its own slot sent as player info.
+	# So once another slot is taken they are refused, and a guest, which always sees the host's slot taken, never writes them. (Claude code Opus 5.5) -->
+	# <!-- custom: "No other slot taken" alone did not prove this client hosts: a guest during its join, before the host's slot shows there, or a client with no slot of its own, would pass (Codex's review).
+	# So it must also be the host, as the EXE's network manager says (CyGame.isSASPilotNetworkHost), with its own slot taken. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if game.isNetworkMultiPlayer() and (iOption >= 0 or iVictory >= 0 or [iValue for iValue in world if iValue >= 0] or iMapOption >= 0):
 		iTaken = list(_SLOT_STATUS).index("taken")
 		if not game.isSASPilotNetworkHost():
@@ -427,7 +429,8 @@ def cmd_setup(args):
 		# <!-- custom: Every civilization slot with its status, open, computer, closed or taken (a human), which the DLL gives since 2026-12-01; the first version stopped at the world size's default count, as the status was not readable.
 		# A slot's getName raised a C++ exception at the menu, so names were left out until the DLL's getSASPilotSetupSlotName read them from the setup (2026-12-02); a closed slot's are left out, and an empty name is null. (Claude code Opus 5.5) -->
 		slots = []
-		# <!-- custom: A WorldBuilder scenario marks each slot playable or not (isPlayableCiv), which its Civilization step's rows follow and the DLL's setup does not keep; the scenario reader's own copy, CvWBInterface.WBDesc, holds it while the map is a WorldBuilder file. Added for 'menupick' (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: A WorldBuilder scenario marks each slot playable or not (isPlayableCiv), which its Civilization step's rows follow and the DLL's setup does not keep; the scenario reader's own copy, CvWBInterface.WBDesc, holds it while the map is a WorldBuilder file.
+		# Added for 'menupick' (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		scenarioPlayers = None
 		# <!-- custom: Civ4's own scenarios, such as Earth18Civs, end in .Civ4WorldBuilderSave rather than WBSave, so the first check, endswith("wbsave"), gave them no scenarioPlayable (found 2026-12-03 in Hot Seat).
 		# Two endswith calls, as Python 2.4's takes no tuple, which came with 2.5; the tuple passed the 2.4 compile check and failed in the game with "coercing to Unicode: need string or buffer, tuple found". (Claude code Opus 5.5) -->

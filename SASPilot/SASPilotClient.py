@@ -1050,7 +1050,8 @@ def menu_walk(pid, goal, timeout):
 		steps = []
 		result = {"from": start, "to": goal, "steps": steps, "screen": start, "screenIs": start_is}
 		current = start
-		# <!-- custom: A screen reached again later in the same walk, not by repeating its own control as an option screen's OK does, means the route went round: a LAN scenario list's OK can open a Civilization step, whose OK no route knows, so the replanner went back to the lobby and reopened the list (Codex's review, 2026-12-02). The walk stops there and names the screen, rather than circling until 64 steps. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: A screen reached again later in the same walk, not by repeating its own control as an option screen's OK does, means the route went round: a LAN scenario list's OK can open a Civilization step, whose OK no route knows, so the replanner went back to the lobby and reopened the list (Codex's review, 2026-12-02).
+		# The walk stops there and names the screen, rather than circling until 64 steps. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		visited = [start]
 		while current != goal:
 			if len(steps) >= 64:
@@ -1396,7 +1397,8 @@ MENU_LIST_SCROLL_MAX = 300
 
 def menu_pick(pid, name, wanted, timeout):
 	# <!-- custom: Picks a list row by name, such as a scenario in a scenario list or a civilization in a scenario's Civilization step: walks to the screen, then clicks row after row until the setup the click wrote names the one asked for.
-	# Added on 2026-12-02 for the lists SASPilotMenuAudit.py listed as gaps: a row's text is not read from the EXE, and its order follows folders and files the agent cannot see reliably, but each click writes the setup at once, as the Simple Game's choices do, so the game itself confirms the row. The list stops where a click leaves the value unchanged twice, past its last row. (Claude code Opus 5.5) -->
+	# Added on 2026-12-02 for the lists SASPilotMenuAudit.py listed as gaps: a row's text is not read from the EXE, and its order follows folders and files the agent cannot see reliably, but each click writes the setup at once, as the Simple Game's choices do, so the game itself confirms the row.
+	# The list stops where a click leaves the value unchanged twice, past its last row. (Claude code Opus 5.5) -->
 	import desktop_windows
 	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
 	if "." not in name:
@@ -1445,7 +1447,8 @@ def menu_pick(pid, name, wanted, timeout):
 		values.append(value if value != previous else None)
 		previous = value
 	# <!-- custom: Rows past the screen: a list that fills the screen and has scrollbar arrows in the map is scrolled one row at a time, as one posted click on its down arrow scrolls one row, and its new last row clicked and read; the scan stops when a scroll brings no new value, past the list's end.
-	# Added on 2026-12-03, when the list was first made longer than the screen with 26 test scenarios; posted Down keys did not move these radio rows, and a posted wheel scrolled only at first. A file of the same name right after the last one shown would end the scan early, as the setup cannot tell the two apart. (Claude code Opus 5.5) -->
+	# Added on 2026-12-03, when the list was first made longer than the screen with 26 test scenarios; posted Down keys did not move these radio rows, and a posted wheel scrolled only at first.
+	# A file of the same name right after the last one shown would end the scan early, as the setup cannot tell the two apart. (Claude code Opus 5.5) -->
 	offset = 0
 	below_last = False
 	# <!-- custom: A repeated value is not yet the end: two files of one name, side by side, read the same, so the first draft stopped there and could miss the rows after, and miscount its scrolls; it also never scrolled when the last two rows shown read alike (Codex's review, 2026-12-03).
@@ -1578,7 +1581,7 @@ def start(args):
 		save = resolve_save(args.save)
 		if not save.is_file():
 			raise PilotError("save not found: %s" % save)
-		# <!-- custom: A WorldBuilder scenario is text, not a save with a mod path in its header, so check_save_mod refused one (2026-12-02); launched with /FXSLOAD, as the save transplanter does, it opens that scenario's setup steps, which picks a scenario by name where the menu's lists cannot. (Claude code Opus 5.5) -->
+		# <!-- custom: A WorldBuilder scenario is text, not a save with a mod path in its header, so check_save_mod refused one (2026-12-02); launched with /FXSLOAD, as SASSaveTransplanter does, it opens that scenario's setup steps, which picks a scenario by name where the menu's lists cannot. (Claude code Opus 5.5) -->
 		if not _is_scenario(save):
 			check_save_mod(save)
 		settings["QuickStart"] = "0"
@@ -1678,7 +1681,8 @@ def start(args):
 		# <!-- custom: Only a ping from the menu counts, as any answer was accepted before (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not reply["result"].get("inMainMenu"):
 			raise PilotError("Civ4 %d answered but is not at the main menu: %s" % (pid, reply["result"]))
-		# <!-- custom: Where 'menugo' starts from; a recycled PID's old record is replaced. A scenario starts at its first setup step, which the EXE's screen read names. (Claude code Opus 5.5) -->
+		# <!-- custom: Where 'menugo' starts from; a recycled PID's old record is replaced.
+		# A scenario starts at its first setup step, which the EXE's screen read names. (Claude code Opus 5.5) -->
 		screen = "main_menu"
 		# <!-- custom: Waits for a scenario setup step the read names alone: accepting any single screen would have reported the plain main menu as success, had /FXSLOAD not taken (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not args.menu:
@@ -2003,7 +2007,8 @@ def set_resolution(pid, resolution_args, timeout):
 
 
 def _refit_after_failed_switch(pid, requested_at, timeout, error):
-	# <!-- custom: Waits until the EXE would have put the old size back, reads the size the game kept and fits the window to it: borderless at the monitor's size, framed below it. A failure here is added to the first error rather than hiding it. See KI#7.3. (Claude code Opus 5.5) -->
+	# <!-- custom: Waits until the EXE would have put the old size back, reads the size the game kept and fits the window to it: borderless at the monitor's size, framed below it.
+	# A failure here is added to the first error rather than hiding it. See KI#7.3. (Claude code Opus 5.5) -->
 	time.sleep(max(0.0, RESOLUTION_REVERT_SECONDS - (time.monotonic() - requested_at)))
 	try:
 		current = request(pid, "resolution", {}, timeout)["result"]["current"]

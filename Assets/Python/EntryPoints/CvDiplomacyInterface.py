@@ -22,7 +22,8 @@ def beginDiplomacy (argsList):
 	This is what gets called when you first begin diplomacy
 	The first parameter argsList[0] is the 'comment type', or how they feel about you
 	"""
-	# <!-- custom: Reading this hover refreshes an outdated stored attitude, as right after a load, before the EXE builds the header, which only reads the stored one. See getTradeScreenHeaderText. (Claude code Opus 5.5) -->
+	# <!-- custom: Reading this hover refreshes an outdated stored attitude, as right after a load, before the EXE builds the header, which only reads the stored one.
+	# See getTradeScreenHeaderText. (Claude code Opus 5.5) -->
 	CyGameTextMgr().getAttitudeString(CyDiplomacy().getWhoTradingWith(), gc.getGame().getActivePlayer())
 	eComment = argsList[0]
 	commentArgsSize = argsList[1]

@@ -4,16 +4,17 @@
 #
 # Build check: the diplomacy screen's era backgrounds are readable by the theme, listed in it, and shown on their sheet.
 
-# <!-- custom: Asked for by the user on 2026-12-03, so the palette players choose from cannot show old pictures. A 24-bit picture is caught too, as the theme showed nothing for it. See KI#1082.3. (Claude code Opus 5.5) -->
+# <!-- custom: Asked for by the user on 2026-12-03, so the palette players choose from cannot show old pictures.
+# A 24-bit picture is caught too, as the theme showed nothing for it. See KI#1082.3. (Claude code Opus 5.5) -->
 # <!-- custom: re reads the defines, struct the PNG's blocks, sys returns the result and finds the module shared with make_era_backgrounds.py, Path builds paths. (Claude code Opus 5.5) -->
 import re
 import struct
 import sys
 from pathlib import Path
 
-# <!-- custom: era_backgrounds, shared with make_era_backgrounds.py, lists the pictures and colors and writes the theme file. (Claude code Opus 5.5) -->
+# <!-- custom: era_backgrounds, shared with make_era_backgrounds.py, lists the pictures and colors and writes the theme file; its noqa: E402 is gone, as it suppressed nothing. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "LLM_Helpers" / "lib"))
-import era_backgrounds  # noqa: E402 - the path to it is set on the line above
+import era_backgrounds
 
 REFRESH = "run python LLM_Helpers/art_viewing/make_era_backgrounds.py --refresh"
 
@@ -66,7 +67,7 @@ def main():
 	frames = re.findall(r'dip_Cpanel\.tga"[^}]*?Indent\s*=\s*GRectMargin\((\d+),0,(\d+),0\)', custom)
 	if not frames or any(frame != (str(indent), str(indent)) for frame in frames):
 		failures.append("Civ4Theme_Custom.thm's portrait frames are indented by %s, not %d, half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD" % (sorted(set(frames)), indent))
-	if era_backgrounds.THEME.read_bytes() != era_backgrounds.theme_text():
+	if era_backgrounds.THEME.read_text(encoding="ascii") != era_backgrounds.theme_text().decode("ascii").replace("\r\n", "\n"):
 		failures.append("%s does not list the pictures as they are; %s" % (era_backgrounds.THEME.name, REFRESH))
 	if not era_backgrounds.PALETTE.is_file() or palette_fingerprint(era_backgrounds.PALETTE) != era_backgrounds.fingerprint():
 		failures.append("%s does not show the pictures as they are; %s" % (era_backgrounds.PALETTE.name, REFRESH))
@@ -77,7 +78,7 @@ def main():
 		failures.append("no current screenshot of %s; run python LLM_Helpers/game_runs/capture_diplomacy.py 1 --backgrounds --save YOUR_SAVE" % ", ".join(old))
 	for extra in sorted(set(era_backgrounds.CAPTURES.rglob("*.jpg")) - wanted):
 		failures.append("%s shows a background that does not exist; delete it" % extra.name)
-	if not era_backgrounds.DOC.is_file() or era_backgrounds.DOC.read_bytes() != era_backgrounds.doc_text():
+	if not era_backgrounds.DOC.is_file() or era_backgrounds.DOC.read_text(encoding="utf-8") != era_backgrounds.doc_text().decode("utf-8"):
 		failures.append("%s does not list the pictures as they are; capture_diplomacy.py --backgrounds writes it again" % era_backgrounds.DOC.name)
 	if failures:
 		print("FAIL diplomacy era backgrounds")
