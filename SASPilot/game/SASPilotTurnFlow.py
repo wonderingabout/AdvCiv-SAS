@@ -31,7 +31,7 @@ def cmd_messages(args):
 	iSince = args.get("since")
 	if iSince is None:
 		iSince = gc.getGame().getGameTurn() - 1
-	text = saspilot._pilotGame("getSASPilotMessagesJson").getSASPilotMessagesJson(saspilot._playerId(args), int(iSince))
+	text = saspilot._saspilotGame("getSASPilotMessagesJson").getSASPilotMessagesJson(saspilot._playerId(args), int(iSince))
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
 		raise ValueError("no player %s" % args.get("player"))
@@ -94,7 +94,7 @@ def cmd_todo(args):
 	# <!-- custom: Only while the game still counts a free tech as owed: after 'freetech' took one through a displayed chooser, the chooser stayed on screen, and listing it kept 'todo' waiting for good (2026-11-13). (Claude code Opus 5.5) -->
 	if player.getID() == gc.getGame().getActivePlayer() and hasattr(gc.getGame(), "getSASPilotPathJson"):
 		displayed = [popup for popup in saspilot._popups() if popup["state"] == "DISPLAYED" and popup["type"] == "BUTTONPOPUP_CHOOSETECH" and popup["data1"] > 0]
-		if displayed and saspilot._pilotGame("isSASPilotChoosingFreeTech").isSASPilotChoosingFreeTech():
+		if displayed and saspilot._saspilotGame("isSASPilotChoosingFreeTech").isSASPilotChoosingFreeTech():
 			result["freeTechOwed"] = displayed[0]["data1"]
 	# <!-- custom: One flag for a turn loop: at turn 65 of the islands replay (2026-11-15) Pericles opened first contact, and a loop that stopped only for idle cities, units, popups and research ended the turn against the open diplomacy screen six times.
 	# True while anything here waits on the player. (Claude code Opus 5.5) -->

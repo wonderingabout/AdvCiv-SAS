@@ -13,7 +13,8 @@ import sys
 import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid
 
 # <!-- custom: Each sweep: the command listing the things, the key holding them in its reply, and the command run on each with its argument. (Claude code Opus 5.5) -->
 SWEEPS = {"unit": ("units", "units", "unit"), "city": ("cities", "cities", "city")}
@@ -25,7 +26,7 @@ def listed(pid, command, key, player):
 	if isinstance(result, dict):
 		result = result.get(key)
 	if not isinstance(result, list) or [item for item in result if not isinstance(item, dict) or "id" not in item]:
-		raise PilotError(("'%s' did not return a list of things with IDs: %r" % (command, result))[:300])
+		raise SASPilotError(("'%s' did not return a list of things with IDs: %r" % (command, result))[:300])
 	return [item["id"] for item in result]
 
 
@@ -69,5 +70,5 @@ def main():
 if __name__ == "__main__":
 	try:
 		sys.exit(main())
-	except PilotError as error:
+	except SASPilotError as error:
 		sys.exit(str(error))

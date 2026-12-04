@@ -76,7 +76,7 @@ def cmd_limits(args):
 def _financeSources(player, args):
 	# <!-- custom: The Finance tab's tooltips by source, from getSASPilotFinanceJson, which runs the tooltip functions with a record list (Codex suggested it after the city conditions, 2026-11-28), and per player the trade tooltip's routes or why there are none, from getSASPilotTradeJson.
 	# Under fog, only players our team has met, as the scoreboard lists them; our own player gives the domestic routes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	game = saspilot._pilotGame("getSASPilotFinanceJson")
+	game = saspilot._saspilotGame("getSASPilotFinanceJson")
 	result = saspilot.fromJson(game.getSASPilotFinanceJson(player.getID()))
 	iTeam = saspilot._fogTeam(args)
 	trade = []

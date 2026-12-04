@@ -18,7 +18,8 @@ import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 # <!-- custom: plain, the shared tag stripping, moved to SASPilotClient on 2026-11-29 from a copy here (the user's wish to share repeated patterns). (Claude code Opus 5.5) -->
-from SASPilotClient import PilotError, pick_pid, plain
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, plain
 
 
 # <!-- custom: What a player can do with each kind of widget and the SASPilot way to do it by name, for --controls, keyed by the screen method that made it, as the recorder keeps it (2026-12-03, the user's wish for an in-game audit like SASPilotMenuAudit.py's).
@@ -63,7 +64,7 @@ class Audit:
 	def call(self, command, **arguments):
 		reply = saspilot.request(self.pid, command, arguments)
 		if not reply.get("ok"):
-			raise PilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
+			raise SASPilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
 		return reply.get("result")
 
 	# <!-- custom: Closes until nothing is left: a pressed city row zooms to the city, and closing the city screen brought the Domestic Advisor back a moment later, so the next 'uiopen' met it half reopened and its Exit text was missing from the recorder twice in the first --press run (2026-12-03).
@@ -78,7 +79,7 @@ class Audit:
 			if iEmpty == 2:
 				return
 			time.sleep(0.25)
-		raise PilotError("screens keep reopening after closescreens")
+		raise SASPilotError("screens keep reopening after closescreens")
 
 	def tab(self, advisor, row):
 		self.call("uiopen", name=advisor, tab=row["key"])
@@ -193,7 +194,7 @@ class Audit:
 					pressed["effect"] = "dispatched, no visible change"
 				else:
 					pressed["effect"] = "no visible effect"
-			except PilotError as error:
+			except SASPilotError as error:
 				pressed["ok"] = False
 				pressed["error"] = str(error)[:300]
 			results.append(pressed)
@@ -249,12 +250,12 @@ class Audit:
 		# Require a clear map so that it cannot also close a screen the player left open. (GPT-6.2-Sol) -->
 		state = self.call("uistate")
 		if state["openScreens"] or state["cityScreen"] or state["bugOptions"] or state.get("diplomacy"):
-			raise PilotError("start the tab audit from the map with no screen open")
+			raise SASPilotError("start the tab audit from the map with no screen open")
 		listing = self.call("uitabs", all=1)["advisors"]
 		# <!-- custom: A name no advisor has is refused, as a mistyped --advisors had audited nothing and passed (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		unknown = [name for name in advisors if name not in [advisor["advisor"] for advisor in listing]]
 		if unknown:
-			raise PilotError("no advisor named %s; advisors: %s" % (", ".join(unknown), ", ".join(advisor["advisor"] for advisor in listing)))
+			raise SASPilotError("no advisor named %s; advisors: %s" % (", ".join(unknown), ", ".join(advisor["advisor"] for advisor in listing)))
 		report = []
 		for advisor in listing:
 			if advisors and advisor["advisor"] not in advisors:
@@ -270,7 +271,7 @@ class Audit:
 					continue
 				try:
 					entry.update(self.tab(advisor["advisor"], row))
-				except PilotError as error:
+				except SASPilotError as error:
 					entry["error"] = str(error)
 				finally:
 					self.closeAll()
@@ -365,7 +366,7 @@ def main():
 	advisors = [name for name in args.advisors.split(",") if name]
 	try:
 		report = Audit(pid, args.cells or bool(args.compare), args.controls, args.press).run(advisors)
-	except PilotError as error:
+	except SASPilotError as error:
 		parser.exit(1, "%s\n" % error)
 	print(summary(report))
 	iChanged = 0

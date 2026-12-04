@@ -1708,14 +1708,18 @@ void CvGame::doControl(ControlTypes eControl)
 	}
 
 	case CONTROL_QUICK_LOAD:
+	{
 		if (bLogSASControl) logSASGameRecordControlRequest(eControl, !isNetworkMultiPlayer());
 		if (isNetworkMultiPlayer()) // SP only!
 			break;
+		// <!-- custom: A quick load during an Advanced Start crashed Civ4 each time, in the EXE.
+		// Leaving its WorldBuilder mode first, in which the Advanced Start runs, and loading as AdvCiv does in fullscreen ended it; leaving that mode alone did not. See KI#1084.2. (Claude code Opus 5.5) -->
+		bool const bAdvancedStart = kUI.isInAdvancedStart();
 		// <advc.003d>
 		/*  Loading works fine in windowed mode, and when a debugger is
 			attached, exitingToMainMenu can actually be quite slow.
 			(Fullscreen pretty much rules out that a debugger is attached.) */
-		if (gDLL->getGraphicOption(GRAPHICOPTION_FULLSCREEN))
+		if (bAdvancedStart || gDLL->getGraphicOption(GRAPHICOPTION_FULLSCREEN))
 		{
 			/*  On my system, it's "C:\\Users\\Administrator\\Documents\\My Games\\Beyond the Sword\\Saves\\single\\quick\\QuickSave.CivBeyondSwordSave";
 				the user directory can vary. */
@@ -1727,14 +1731,20 @@ void CvGame::doControl(ControlTypes eControl)
 				std::ifstream quickSaveFile(szQuickSavePath);
 				if (quickSaveFile.good())
 				{
+					// <!-- custom: Only with a save to load, or the Advanced Start would lose its screen for nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if (bAdvancedStart)
+						kUI.setWorldBuilder(false);
 					kUI.exitingToMainMenu(szQuickSavePath.c_str());
 					break;
 				}
 			}
 			FErrorMsg("Failed to find quicksave");
 		} // </advc.003d>
-		gDLL->QuickLoad();
+		// <!-- custom: Never during an Advanced Start, where it crashes. See KI#1084.2. (Claude code Opus 5.5) -->
+		if (!bAdvancedStart)
+			gDLL->QuickLoad();
 		break;
+	}
 
 	// <!-- custom: Revision 151 pairs the existing camera control requests with authoritative Boolean result changes for modes that expose cheap getters.
 	// Cycle-flying-mode and camera rotation remain request-only because they have no equivalent Boolean result contract. (ChatGPT-5.6-Sol) -->
@@ -3027,8 +3037,7 @@ void CvGame::handleDiplomacySetAIComment(DiploCommentTypes eComment) const
 {
 	PlayerTypes eOtherPlayer = (PlayerTypes) gDLL->getDiplomacyPlayer();
 	FAssert(eOtherPlayer != NO_PLAYER);
-	if (GC.getAIDiploCommentType("ACCEPT_ASK") == eComment ||
-		GC.getAIDiploCommentType("ACCEPT_DEMAND") == eComment)
+	if (GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ACCEPT_ASK) == eComment || GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ACCEPT_DEMAND) == eComment)
 	{
 		if (!GET_TEAM(getActiveTeam()).isAVassal() && !GET_TEAM(eOtherPlayer).isAVassal())
 		{
@@ -3041,7 +3050,7 @@ void CvGame::handleDiplomacySetAIComment(DiploCommentTypes eComment) const
 		}
 	}
 	// advc.072:
-	m_bShowingCurrentDeals = (eComment == GC.getAIDiploCommentType("CURRENT_DEALS"));
+	m_bShowingCurrentDeals = (eComment == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CURRENT_DEALS));
 }
 
 // advc.092c:
@@ -4119,7 +4128,57 @@ bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::strin
 	if (iPlayer != GC.getGame().getActivePlayer() || GET_PLAYER((PlayerTypes)iPlayer).isTurnDone())
 		return false;
 	CvDiploParameters* pDiplo = new CvDiploParameters((PlayerTypes)iOther);
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("TRADING"));
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_TRADING));
+	pDiplo->setOurOfferList(kWeGive);
+	pDiplo->setTheirOfferList(kTheyGive);
+	gDLL->UI().setDiploQueue(pDiplo, (PlayerTypes)iPlayer);
+	return true;
+}
+
+
+// <!-- custom: Opens the diplomacy screen as an AI does with a line of its own, such as DEMAND_TRIBUTE or ASK_FOR_HELP, for tests: in about 40 turns played to meet those lines, neither came up (2026-12-03).
+// Setting the line from Python, with no screen open, only raised errors in BUG's diplomacy events.
+// The lines about another leader or a civic name it in their text, as AI_contactJoinWar and AI_contactCivics pass it; iData is that team, while the civic is the AI's favorite, which accepting adopts (Codex's review).
+// Both war lines need a third team: accepting JOIN_WAR hands it to declareWar, which assumes a valid one (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive)
+{
+	if (GC.getGame().isNetworkMultiPlayer() || iPlayer < 0 || iPlayer != GC.getGame().getActivePlayer() || iOther < 0 || iOther >= MAX_CIV_PLAYERS || iPlayer == iOther)
+		return false;
+	CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+	CvPlayer const& kOther = GET_PLAYER((PlayerTypes)iOther);
+	if (kPlayer.isTurnDone() || !kOther.isAlive() || kOther.isHuman() || !kPlayer.canContact(kOther.getID()))
+		return false;
+	CLinkList<TradeData> kWeGive;
+	CLinkList<TradeData> kTheyGive;
+	if ((!szWeGive.empty() || !szTheyGive.empty()) && !readSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive, kWeGive, kTheyGive))
+		return false;
+	DiploCommentTypes const eLine = GC.getAIDiploCommentType(szLine.c_str());
+	if (eLine == NO_DIPLOCOMMENT)
+		return false;
+	CvDiploParameters* pDiplo = new CvDiploParameters((PlayerTypes)iOther);
+	if (eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_JOIN_WAR) || eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_STOP_TRADING))
+	{
+		if (iData < 0 || iData >= MAX_CIV_TEAMS || iData == kPlayer.getTeam() || iData == kOther.getTeam() || !GET_TEAM((TeamTypes)iData).isAlive())
+		{
+			delete pDiplo;
+			return false;
+		}
+		CvPlayer const& kAbout = GET_PLAYER(GET_TEAM((TeamTypes)iData).getLeaderID());
+		pDiplo->setDiploComment(eLine, kAbout.getCivilizationAdjectiveKey(), kAbout.getNameKey(), "");
+		pDiplo->setData(iData);
+	}
+	else if (eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CIVIC_PRESSURE))
+	{
+		CivicTypes const eFavCivic = kOther.getFavoriteCivic();
+		if (eFavCivic == NO_CIVIC)
+		{
+			delete pDiplo;
+			return false;
+		}
+		pDiplo->setDiploComment(eLine, GC.getInfo(eFavCivic).getTextKeyWide());
+	}
+	else pDiplo->setDiploComment(eLine);
+	pDiplo->setAIContact(true);
 	pDiplo->setOurOfferList(kWeGive);
 	pDiplo->setTheirOfferList(kTheyGive);
 	gDLL->UI().setDiploQueue(pDiplo, (PlayerTypes)iPlayer);

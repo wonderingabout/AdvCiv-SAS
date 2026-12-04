@@ -18,7 +18,8 @@ import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
 # <!-- custom: plain, the shared tag stripping, moved to SASPilotClient on 2026-11-29 from a copy here (the user's wish to share repeated patterns). (Claude code Opus 5.5) -->
-from SASPilotClient import PilotError, pick_pid, plain
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, plain
 
 # <!-- custom: The city screen's build buttons, one multi-list of the main interface; 'uiitems' marks each with the order it gives, which replaced this file's own list of the four order widgets (2026-11-28). See KI#1110.2. (Claude code Opus 5.5) -->
 BUILD_LIST = "BottomButtonList"
@@ -34,7 +35,7 @@ class CityScreenAudit:
 	def call(self, command, **arguments):
 		reply = saspilot.request(self.pid, command, arguments)
 		if not reply.get("ok"):
-			raise PilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
+			raise SASPilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
 		return reply.get("result")
 
 	def step(self, name, problem, **facts):
@@ -48,18 +49,18 @@ class CityScreenAudit:
 	def pick_city(self, szCity):
 		cities = self.call("cities")
 		if not cities:
-			raise PilotError("the active player has no city")
+			raise SASPilotError("the active player has no city")
 		if szCity is None:
 			return cities[0]
 		for city in cities:
 			if str(city["id"]) == szCity or city["name"] == szCity:
 				return city
-		raise PilotError("no city %s; ours: %s" % (szCity, ", ".join([city["name"] for city in cities])))
+		raise SASPilotError("no city %s; ours: %s" % (szCity, ", ".join([city["name"] for city in cities])))
 
 	def run(self, szCity, szItem, bKeep):
 		state = self.call("uistate")
 		if state["openScreens"] or state["cityScreen"] or state["bugOptions"] or state.get("diplomacy"):
-			raise PilotError("start the city screen audit from the map with no screen open")
+			raise SASPilotError("start the city screen audit from the map with no screen open")
 		city = self.pick_city(szCity)
 		before = self.call("city", city=city["id"])
 		pressedItem = None
@@ -92,21 +93,21 @@ class CityScreenAudit:
 				current = before["queue"][:1]
 				candidates = [item["about"] for item in buttons if not item.get("disabled") and [item["about"]] != current]
 				if not candidates:
-					raise PilotError("%s offers nothing to press" % city["name"])
+					raise SASPilotError("%s offers nothing to press" % city["name"])
 				szItem = candidates[0]
 			if szItem not in shown:
-				raise PilotError("%s is not an enabled build button of %s" % (szItem, city["name"]))
+				raise SASPilotError("%s is not an enabled build button of %s" % (szItem, city["name"]))
 			# <!-- custom: A press whose reply is lost may still have happened, so the queue is read and reconciled either way (Codex's second review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			pressError = None
 			pressedItem = szItem
 			try:
 				self.call("uipress", widget=BUILD_LIST, about=szItem, screen="MAIN_INTERFACE")
-			except PilotError as error:
+			except SASPilotError as error:
 				pressError = str(error)
 			# <!-- custom: Read again once if the first read fails: the press has happened, so giving up here would leave the changed queue in place without the restore (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			try:
 				after = self.call("city", city=city["id"])
-			except PilotError:
+			except SASPilotError:
 				after = self.call("city", city=city["id"])
 			problem = None
 			if pressError is not None:
@@ -195,7 +196,7 @@ def main():
 	pid = pick_pid(args.pid)
 	try:
 		report = CityScreenAudit(pid).run(args.city, args.item, args.keep)
-	except PilotError as error:
+	except SASPilotError as error:
 		parser.exit(1, "%s\n" % error)
 	print(summary(report))
 	if args.out:

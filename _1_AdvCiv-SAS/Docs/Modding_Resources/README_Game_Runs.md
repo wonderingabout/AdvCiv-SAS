@@ -275,7 +275,7 @@ python LLM_Helpers/desktop/desktop_windows.py list
 python LLM_Helpers/desktop/desktop_windows.py screenshot --pid 15692 --out shot.png
 python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 python LLM_Helpers/desktop/desktop_windows.py hover --pid 15692 963 809
-python LLM_Helpers/desktop/desktop_windows.py close --pid 15692
+python LLM_Helpers/desktop/desktop_windows.py close --pid 15692 --reason "the test is done"
 ```
 
 Other apps' windows, such as Codex's or Claude's, work the same way; see [README_Desktop_Windows.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md).

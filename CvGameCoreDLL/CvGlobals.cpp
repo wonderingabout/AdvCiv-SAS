@@ -1073,6 +1073,26 @@ int CvGlobals::getTypesEnum(const char* szType, bool bHideAssert, bool bFromPyth
 	return -1;
 }
 
+// <!-- custom: Fills its table on first use, which is a diplomacy line, so the XML is loaded by then; see SASAIDiploCommentTypes. (Claude code Opus 5.5) -->
+DiploCommentTypes CvGlobals::getAIDiploCommentType(SASAIDiploCommentTypes eLine) const
+{
+	static char const* const aszTypes[NUM_SAS_AI_DIPLO_COMMENTS] =
+	{
+#define SAS_AI_DIPLO_COMMENT_NAME(NAME) #NAME,
+		SAS_AI_DIPLO_COMMENT_ROWS(SAS_AI_DIPLO_COMMENT_NAME)
+#undef SAS_AI_DIPLO_COMMENT_NAME
+	};
+	static DiploCommentTypes aeComments[NUM_SAS_AI_DIPLO_COMMENTS];
+	static bool bFilled = false;
+	if (!bFilled)
+	{
+		for (int i = 0; i < NUM_SAS_AI_DIPLO_COMMENTS; i++)
+			aeComments[i] = (DiploCommentTypes)getInfoTypeForString(aszTypes[i]);
+		bFilled = true;
+	}
+	return aeComments[eLine];
+}
+
 void CvGlobals::setTypesEnum(const char* szType, int iEnum)
 {
 	FAssertMsg(szType, "null type string");

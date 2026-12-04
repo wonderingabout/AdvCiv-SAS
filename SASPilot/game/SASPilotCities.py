@@ -204,7 +204,7 @@ def cmd_city(args):
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
 		if args["detail"] != "conditions":
 			raise ValueError("detail %r: conditions is the one detail" % (args["detail"],))
-		result = saspilot.fromJson(saspilot._pilotGame("getSASPilotCityConditionsJson").getSASPilotCityConditionsJson(city.getOwner(), city.getID()))
+		result = saspilot.fromJson(saspilot._saspilotGame("getSASPilotCityConditionsJson").getSASPilotCityConditionsJson(city.getOwner(), city.getID()))
 		result["city"] = city.getName()
 		result["cityId"] = city.getID()
 		result["totals"] = {"happy": city.happyLevel(), "unhappy": city.unhappyLevel(0), "healthy": city.goodHealth(), "unhealthy": city.badHealth(False)}
@@ -212,6 +212,7 @@ def cmd_city(args):
 		result["anarchy"] = bool(gc.getPlayer(city.getOwner()).isAnarchy())
 		return result
 	result = _cityFull(city)
+	result["automatedProduction"] = city.isProductionAutomated()
 	result["options"] = _cityOptions(city)
 	return result
 
@@ -302,12 +303,26 @@ _HELP["produce"] = (
 	"Put an item in a city's build queue: a UNIT_, BUILDING_, PROJECT_ or PROCESS_ type.",
 	"By default it replaces the queue.",
 	"append=1 adds at the end, first=1 puts it first and keeps the rest.",
-	"args: city, item, append, first, player.",
+	"With automated=1 or 0 and no item, switch the city screen's production automation instead, where the AI chooses what to build.",
+	"args: city, item, append, first, automated, player.",
 )
 
 
 def cmd_produce(args):
 	city = saspilot._city(args)
+	# <!-- custom: The city screen's Automate Production button, as 'citizens' has the governor's: playing 40 early turns to meet the leaders' offers first switched it with 'py' in every city, which the user noticed (2026-12-03). (Claude code Opus 5.5) -->
+	if args.get("automated") is not None:
+		if args.get("item") is not None:
+			raise ValueError("automated= and item= are separate orders")
+		bOn = bool(args["automated"])
+		if saspilot._network():
+			saspilot._requireActivePlayer(city.getOwner(), city.getName())
+			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_AUTOMATED_PRODUCTION, -1, -1, bOn, False, False, False)
+			return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_AUTOMATED_PRODUCTION", "on": bOn})
+		city.doTask(TaskTypes.TASK_SET_AUTOMATED_PRODUCTION, -1, -1, bOn)
+		result = saspilot._cityBrief(city)
+		result["automatedProduction"] = city.isProductionAutomated()
+		return result
 	szItem = args["item"]
 	iItem = saspilot._infoIndex(szItem)
 	if szItem.startswith("UNIT_"):

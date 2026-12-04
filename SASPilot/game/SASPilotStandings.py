@@ -721,6 +721,55 @@ def cmd_environment(args):
 	return result
 
 
+_HELP["changes"] = (
+	"The World Advisor's Changes tab: what was bought in an Advanced Start and changed in WorldBuilder, newest first, with the plot, the values before and after and the Advanced Start points, gold and cost.",
+	"Lists what the tab shows: steps of one edit joined (steps), bought and returned items left out, and in ordinary play only what the active player did or can see.",
+	"args: limit (default 40).",
+)
+
+
+def cmd_changes(args):
+	# <!-- custom: The last World Advisor tab with no command (2026-12-03).
+	# The rows are the tab's own, getChangesHistoryDisplayGroups, so its rules on what may be seen hold here; a row's XML types are added only where the tab names its object. (Claude code Opus 5.5) -->
+	import copy
+	game = gc.getGame()
+	if game.isDebugMode() and saspilot._fogTeam(args) >= 0:
+		raise ValueError("Debug Mode makes this tab show every player's changes; fog is on")
+	view = copy.copy(CvScreensInterface.worldAdvisorScreen)
+	# <!-- custom: The rows' texts come from initText, which measures the tab links with the layout: before the advisor was first opened, it raised on X_EXIT (2026-12-03).
+	# The links' widths are its own list, as the copy shares the screen's. (Claude code Opus 5.5) -->
+	view.PAGE_LINK_WIDTH = []
+	view.updateRuntimeLayout(view.getScreen())
+	view.initText()
+	groups = view.getChangesHistoryDisplayGroups()
+	groups.reverse()
+	rows = []
+	for (iFirst, iEntry, iSteps, row) in groups[:int(args.get("limit", 40))]:
+		(iSequence, iTurn, iYear, szSource, szActor, szAction, szTarget, szLocation, values, iX, iY, iActor, bKnown) = row
+		entry = {"n": iSequence, "turn": iTurn, "source": game.getSASWorldChangesHistorySourceName(iEntry)}
+		if iActor >= 0:
+			entry["player"] = iActor
+		if iX >= 0 and iY >= 0:
+			entry["plot"] = [iX, iY]
+		if iSteps > 1:
+			entry["steps"] = iSteps
+		if bKnown:
+			entry["action"] = saspilot._plainText(szAction)
+			entry["what"] = saspilot._plainText(szTarget)
+			szType = game.getSASWorldChangesHistoryTarget(iEntry)
+			if szType and szType != "-":
+				entry["type"] = szType
+			for (szKey, value) in zip(("before", "after", "pointsBefore", "pointsAfter", "goldBefore", "goldAfter", "cost"), values):
+				if value is not None:
+					entry[szKey] = value
+		rows.append(entry)
+	result = {"changes": rows, "shown": len(groups)}
+	# <!-- custom: Every player's entries, so under fog the count would tell of hidden ones (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._fogTeam(args) < 0:
+		result["recorded"] = game.getNumSASWorldChangesHistoryEntries()
+	return result
+
+
 _HELP["statistics"] = (
 	"The Info Screen's Statistics tab: minutes played, the player's cities built and razed, religions founded, and per unit type built, killed, lost and current, per building type built.",
 	"Zeros are left out.",

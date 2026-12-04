@@ -1135,6 +1135,14 @@ def client_mod(cmd):
 	return ''
 
 
+# <!-- custom: What an agent reads when it closes Civ4 without saying why, here and in SASPilotClient.py's close (the user's notes, 2026-12-03). (Claude code Opus 5.5) -->
+CLOSE_NOTE = (
+	"Restarting Civ4 is usually unnecessary and wasteful: another save, the resolution, the diplomacy screen's look and SASPilot's own files and code all change in the running game. "
+	"Sometimes it is needed, as for a theme, an XML or an Assets .py edit or a new DLL, so say why. "
+	"If a setting often makes you restart, such as a font size, consider adding it to the live define overrides."
+)
+
+
 def close_clients(pid, mod, wait, force):
 	if pid is not None:
 		pids = [pid]
@@ -1771,6 +1779,7 @@ def main():
 	close = sub.add_parser("close", help="send WM_CLOSE, as the title bar's X does, to one client or to every client running --mod")
 	close.add_argument("--pid", type=int)
 	close.add_argument("--mod", help="every Civ4 client whose command line names this mod, such as AdvCiv-SAS")
+	close.add_argument("--reason", help="why it must close, for a Civ4 client; without it the command says when closing is needed")
 	close.add_argument("--wait", type=float, default=0.0, help="wait up to this many seconds for each to exit")
 	close.add_argument("--force", action="store_true", help="end a client still running after --wait")
 	keep = sub.add_parser("positions", help="save, restore or list named window layouts of the Claude app, the Codex app (ChatGPT.exe) and Civ4, found by program name; kept in layouts/window_positions.json")
@@ -1868,6 +1877,11 @@ def main():
 	elif args.command == "close":
 		if (args.pid is None) == (args.mod is None):
 			sys.exit("close needs exactly one of --pid or --mod")
+		# <!-- custom: Other apps' windows close as before. (Claude code Opus 5.5) -->
+		if not args.reason and (args.mod is not None or args.pid in dict(civ4_processes())):
+			sys.exit("close needs --reason \"...\" for a Civ4 client. " + CLOSE_NOTE)
+		if args.reason:
+			print("closing: %s" % args.reason)
 		close_clients(args.pid, args.mod, args.wait, args.force)
 	elif args.command == "button":
 		if (args.pid is None) == (args.title is None):

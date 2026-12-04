@@ -86,7 +86,7 @@ def cmd_units(args):
 		iPlayer = -1
 	else:
 		iPlayer = saspilot._playerId(args)
-	text = saspilot._pilotGame("getSASPilotPathJson").getSASPilotUnitsJson(iPlayer, saspilot._fogTeam(args))
+	text = saspilot._saspilotGame("getSASPilotPathJson").getSASPilotUnitsJson(iPlayer, saspilot._fogTeam(args))
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
 		raise ValueError("no player %d" % iPlayer)
@@ -143,7 +143,7 @@ def _healOptions(unit):
 		return {"x": plot.getX(), "y": plot.getY(), "travelTurns": iTravel, "healTurns": bHeals and iHeal or None, "totalTurns": bHeals and iTravel + iHeal or None, "defensePct": plot.defenseModifier(iTeam, False, False), "insideOurBorders": plot.getTeam() == iTeam, "hostilesWithin2": hostiles}
 
 	def travel(plot):
-		path = saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), 0))
+		path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), 0))
 		if path is None or not path.get("found"):
 			return None
 		return path["turns"]
@@ -184,7 +184,7 @@ def cmd_path(args):
 	# <!-- custom: With fog on, only the team's own units and the default movement flags, as some flags change what the search treats as known (Codex's review); with fog off any unit and flags, for debugging. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
 	if iTeam >= 0 and (gc.getPlayer(unit.getOwner()).getTeam() != iTeam or iFlags != 0):
 		raise ValueError("with fog on, 'path' takes the team's own units and no flags")
-	text = saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), iFlags)
+	text = saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), iFlags)
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
 		raise ValueError("no path query for unit %d to %d,%d" % (unit.getID(), plot.getX(), plot.getY()))
@@ -200,7 +200,7 @@ def cmd_path(args):
 	team = gc.getTeam(gc.getPlayer(unit.getOwner()).getTeam())
 	iSeer = (iTeam >= 0 and [iTeam] or [unit.getTeam()])[0]
 	seen = {}
-	for other in saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotUnitsJson(-1, iSeer)):
+	for other in saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotUnitsJson(-1, iSeer)):
 		owner = gc.getPlayer(other["owner"])
 		if owner.isBarbarian() or team.isAtWar(owner.getTeam()):
 			seen.setdefault((other["x"], other["y"]), []).append(other["type"])
@@ -372,7 +372,7 @@ def cmd_mission(args):
 	# <!-- custom: No mission AI plot or unit, as the window's own orders give none (CvNetPushMission).
 	# SASPilot first passed the plot above, which pushMission records as the group's mission AI plot while the group can move: a Work Boat sent by 'move' from (39,32) then had fishing boats appended after arriving with no moves left, and at the next turn the KI#176 stale-target guard in continueMission cancelled the build, as the boat was not at (39,32) (fog-on playthrough, turns 116-118, 2026-11-13). See KI#176.
 	# CySelectionGroup.pushMission dereferenced None until that same day's DLL, hence the binding check. (Claude code Opus 5.5) -->
-	saspilot._pilotGame("isSASPilotChoosingFreeTech")
+	saspilot._saspilotGame("isSASPilotChoosingFreeTech")
 	iUnit = unit.getID()
 	iOwner = unit.getOwner()
 	# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -481,7 +481,7 @@ def cmd_group(args):
 					raise ValueError("unit %d cannot join unit %s's group: both must be the player's, on one plot and of one domain" % (unit.getID(), args.get("with")))
 			CyMessageControl().sendJoinGroup(unit.getID(), iHead)
 			return saspilot._sent("joinGroup", {"unit": unit.getID(), "head": iHead})
-		text = saspilot._pilotGame("joinSASPilotGroup").joinSASPilotGroup(unit.getOwner(), unit.getID(), iHead)
+		text = saspilot._saspilotGame("joinSASPilotGroup").joinSASPilotGroup(unit.getOwner(), unit.getID(), iHead)
 		# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 		if text == "null":
 			raise ValueError("unit %d cannot join unit %s's group: both must be the player's, on one plot and of one domain" % (unit.getID(), args.get("with")))
@@ -528,7 +528,7 @@ def cmd_odds(args):
 			group = other.getGroup()
 			iGroup = group.getID()
 			if iGroup not in paths:
-				path = saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(other.getOwner(), other.getID(), target.getX(), target.getY(), 0))
+				path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(other.getOwner(), other.getID(), target.getX(), target.getY(), 0))
 				paths[iGroup] = path and path.get("found") and path.get("turns") or None
 			iTurns = paths[iGroup]
 			# <!-- custom: Group ETA is shared.
@@ -704,7 +704,7 @@ def cmd_workers(args):
 	bAdvice = saspilot._adviceAllowed()
 	if args.get("city") is not None:
 		city = saspilot._city(args)
-		aiRows = saspilot.fromJson(saspilot._pilotGame("getSASPilotCityBuildsJson").getSASPilotCityBuildsJson(player.getID(), city.getID()))
+		aiRows = saspilot.fromJson(saspilot._saspilotGame("getSASPilotCityBuildsJson").getSASPilotCityBuildsJson(player.getID(), city.getID()))
 		plots = []
 		for row in aiRows:
 			plot = gc.getMap().plot(row["x"], row["y"])
@@ -747,7 +747,7 @@ def cmd_workers(args):
 		workers.append(row)
 	cities = []
 	for city in saspilot._cities(player):
-		aiRows = saspilot.fromJson(saspilot._pilotGame("getSASPilotCityBuildsJson").getSASPilotCityBuildsJson(player.getID(), city.getID()))
+		aiRows = saspilot.fromJson(saspilot._saspilotGame("getSASPilotCityBuildsJson").getSASPilotCityBuildsJson(player.getID(), city.getID()))
 		# <!-- custom: Water without a resource takes no improvement, and listed coastal cities' ocean plots as "unimproved" on the first try (turn 286, 2026-11-14). (Claude code Opus 5.5) -->
 		unimproved = [[row["x"], row["y"]] for row in aiRows if row["worked"] and _improvable(gc.getMap().plot(row["x"], row["y"]), player) and not (row["x"] == city.getX() and row["y"] == city.getY())]
 		suggestions = [row for row in aiRows if row["bestBuild"] and gc.getMap().plot(row["x"], row["y"]).getOwner() == player.getID()]
@@ -801,7 +801,7 @@ def cmd_move(args):
 	plot = saspilot._plot(args)
 	# <!-- custom: Checked with Python's CyUnit.generatePath first.
 	# At turn 81 of the fog-on playthrough (2026-11-13), right after Open Borders with Ethiopia were signed, 'path' found a 7-turn route for a Warrior inside Ethiopia's borders while 'move' said it had no path; the same pathfinder as 'path', GroupPathFinder, now decides both, so they cannot disagree. (Claude code Opus 5.5) -->
-	path = saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), 0))
+	path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), 0))
 	if not path.get("found"):
 		raise ValueError("unit %d has no path to %d,%d" % (unit.getID(), plot.getX(), plot.getY()))
 	# <!-- custom: One plot unless whole=1, the user's rule (2026-11-15): any movement over several plots goes a plot at a time, reacting to what each step reveals, and a guard holds better than a habit; a Work Boat sent round Suleiman's island in one order went north into the ice. 'step' moves one plot toward a far target. (Claude code Opus 5.5) -->
@@ -826,7 +826,7 @@ def cmd_step(args):
 	if saspilot._fogTeam(args) >= 0 and iTeam != saspilot._fogTeam(args):
 		raise ValueError("with fog on, 'step' takes the team's own units")
 	target = saspilot._plot(args)
-	path = saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), target.getX(), target.getY(), 0))
+	path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), target.getX(), target.getY(), 0))
 	if not path or not path.get("found") or not path.get("steps"):
 		raise ValueError("unit %d has no path to %d,%d" % (unit.getID(), target.getX(), target.getY()))
 	first = path["steps"][0]

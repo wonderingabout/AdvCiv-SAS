@@ -13,7 +13,8 @@ import sys
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
-from SASPilotClient import PilotError, pick_pid, request
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, request
 
 PID = None
 DEFAULT_CHECKS = "cities,rivalMoods,sharedBonuses,staleMarks,waterScouting,unimproved,idleImprovements"
@@ -23,7 +24,7 @@ DEFAULT_CHECKS = "cities,rivalMoods,sharedBonuses,staleMarks,waterScouting,unimp
 def saspilot(command, **args):
 	reply = request(PID, command, args)
 	if not reply["ok"]:
-		raise PilotError("%s: %s" % (command, reply["error"]))
+		raise SASPilotError("%s: %s" % (command, reply["error"]))
 	return reply["result"]
 
 
@@ -69,7 +70,7 @@ def scout_step_by_step(explorers):
 				break
 			try:
 				step = saspilot("step", unit=iUnit, x=recommend["x"], y=recommend["y"])
-			except PilotError as error:
+			except SASPilotError as error:
 				print("  boat %d: step refused (%s); left for the next turn" % (iUnit, error))
 				break
 			print("  boat %d -> %d,%d, toward %d,%d (%s), %d newly revealed%s" % (iUnit, step["x"], step["y"], recommend["x"], recommend["y"], recommend["direction"], step["newlyRevealed"], step["foreignNear"] and ", foreign units near" or ""))
@@ -170,7 +171,7 @@ def main():
 			if todo["turn"] != iBefore:
 				print("turn %d (%d)" % (todo["turn"], todo["year"]))
 			report(checks, seen)
-	except (OSError, PilotError) as error:
+	except (OSError, SASPilotError) as error:
 		print("SASPilotTurns: %s" % error, file=sys.stderr)
 		return 1
 	return 0

@@ -366,7 +366,7 @@ def cmd_spy(args):
 	# <!-- custom: In C++, as the costs depend on the spy, which the Python bindings do not pass; see getSASPilotEspionageJson (2026-11-14). (Claude code Opus 5.5) -->
 	unit = saspilot._unit(args)
 	saspilot._requireOwnTeamUnderFog(args, gc.getPlayer(unit.getOwner()), "a spy's missions")
-	missions = saspilot.RawJson(saspilot._pilotGame("getSASPilotEspionageJson").getSASPilotEspionageJson(unit.getOwner(), unit.getID()))
+	missions = saspilot.RawJson(saspilot._saspilotGame("getSASPilotEspionageJson").getSASPilotEspionageJson(unit.getOwner(), unit.getID()))
 	# <!-- custom: A spy sent to Madrid at turn 274 of the modern baseline (2026-11-14) arrived after Kublai had captured it, and 'spy' gave a bare [] there: the 40 points held against Kublai paid for no mission, as the window's popup lists only those it could.
 	# Name the plot's owner and the points against that team, so an empty list says why. (Claude code Opus 5.5) -->
 	iOwner = unit.plot().getOwner()

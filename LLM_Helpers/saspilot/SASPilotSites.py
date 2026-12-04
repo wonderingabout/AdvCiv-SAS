@@ -12,7 +12,8 @@ import sys
 import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the grid request, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid, request
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, request
 
 FOOD = {"BONUS_CLAM", "BONUS_FISH", "BONUS_CRAB", "BONUS_BANANA", "BONUS_PIG", "BONUS_COW", "BONUS_SHEEP", "BONUS_WHEAT", "BONUS_RICE", "BONUS_CORN", "BONUS_DEER", "BONUS_CAMEL"}
 
@@ -31,7 +32,7 @@ def distance(a, b):
 def ask(pid, command, args):
     reply = request(pid, command, args)
     if not reply["ok"]:
-        raise PilotError(reply["error"])
+        raise SASPilotError(reply["error"])
     return reply["result"]
 
 
@@ -143,7 +144,7 @@ def main():
     cities = args.cities and [tuple(int(v) for v in c.split(",")) for c in args.cities.split(";")] or []
     try:
         print(json.dumps(compare(pick_pid(args.pid), cities, args.near, args.far, args.limit), indent=1))
-    except (OSError, PilotError) as error:
+    except (OSError, SASPilotError) as error:
         print("SASPilotSites: %s" % error, file=sys.stderr)
         return 1
     return 0

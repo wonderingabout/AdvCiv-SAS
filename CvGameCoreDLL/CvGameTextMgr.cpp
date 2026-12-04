@@ -20960,8 +20960,9 @@ namespace
 {
 	int s_iTradeScreenTitleIcon = 0;
 	int s_iTradeScreenTitleIcons = 1;
-	// <!-- custom: 0 for the leader's buttons and name, 1 for the attitude's smiley and name. (Claude code Opus 5.5) -->
-	int s_iTradeScreenHeaderPart = 0;
+	// <!-- custom: The leader's buttons and name, then the attitude's smiley and name; was 0 and 1 (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+	enum TradeScreenHeaderPart { HEADER_PART_LEADER, HEADER_PART_ATTITUDE };
+	TradeScreenHeaderPart s_eTradeScreenHeaderPart = HEADER_PART_LEADER;
 }
 
 // <!-- custom: Disabled test log, kept as it found why Mansa Musa's header text doubled (2026-12-03): called at the start of the three functions below, its lines showed the EXE building his header a second time inside the first.
@@ -20990,13 +20991,13 @@ void CvGameTextMgr::getTradeScreenTitleIcon(CvString& szButton, CvWidgetDataStru
 	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
 	//sasDiploHeaderLog("title", ePlayer);
 	std::vector< std::pair<CvString, CvWidgetDataStruct> > aIcons;
-	if (s_iTradeScreenHeaderPart == 1)
+	if (s_eTradeScreenHeaderPart == HEADER_PART_ATTITUDE)
 	{
 		PlayerTypes const eActivePlayer = GC.getGame().getActivePlayer();
 		aIcons.push_back(std::make_pair(CvString(ARTFILEMGR.getInterfaceArtInfo(CvString::format("SAS_EMOJI_%s", GC.getInfo(GET_PLAYER(ePlayer).AI_getAttitude(eActivePlayer)).getType()).c_str())->getPath()), CvWidgetDataStruct(ePlayer, eActivePlayer, false, WIDGET_LEADERHEAD)));
 	}
 	else aIcons.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getLeaderType()).getButton()), CvWidgetDataStruct(kPlayer.getLeaderType(), kPlayer.getCivilizationType(), false, WIDGET_PEDIA_JUMP_TO_LEADER)));
-	if (s_iTradeScreenHeaderPart == 0 && isTradeScreenTitleIcons(ePlayer))
+	if (s_eTradeScreenHeaderPart == HEADER_PART_LEADER && isTradeScreenTitleIcons(ePlayer))
 	{
 		aIcons.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getCivilizationType()).getButton()), CvWidgetDataStruct(kPlayer.getCivilizationType(), -1, false, WIDGET_PEDIA_JUMP_TO_CIV)));
 		FOR_EACH_ENUM(Trait)
@@ -21023,8 +21024,8 @@ bool CvGameTextMgr::isNextTradeScreenTitleIcon()
 
 bool CvGameTextMgr::isNextTradeScreenHeaderPart()
 {
-	s_iTradeScreenHeaderPart = ((s_iTradeScreenHeaderPart == 0 && !m_szTradeScreenHeaderText.empty()) ? 1 : 0);
-	return (s_iTradeScreenHeaderPart == 1);
+	s_eTradeScreenHeaderPart = ((s_eTradeScreenHeaderPart == HEADER_PART_LEADER && !m_szTradeScreenHeaderText.empty()) ? HEADER_PART_ATTITUDE : HEADER_PART_LEADER);
+	return (s_eTradeScreenHeaderPart == HEADER_PART_ATTITUDE);
 }
 
 void CvGameTextMgr::getTradeScreenIcons(std::vector< std::pair<CvString, CvWidgetDataStruct> >& aIconInfos, PlayerTypes ePlayer)
@@ -21068,7 +21069,7 @@ void CvGameTextMgr::getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlaye
 	{
 		static bool const bSHOW_HIDDEN_ATTITUDE = GC.getDefineBOOL("SHOW_HIDDEN_ATTITUDE");
 		bool const bShowValue = (GC.getGame().isDebugMode() || (bSHOW_HIDDEN_ATTITUDE && !GC.getGame().isOption(GAMEOPTION_RANDOM_PERSONALITIES)));
-		m_szTradeScreenHeaderText = GC.getPythonCaller()->tradeScreenHeaderText(ePlayer, eOtherPlayer, kPlayer.AI_getAttitudeVal(eOtherPlayer, false), bShowValue, s_iTradeScreenHeaderPart == 1);
+		m_szTradeScreenHeaderText = GC.getPythonCaller()->tradeScreenHeaderText(ePlayer, eOtherPlayer, kPlayer.AI_getAttitudeVal(eOtherPlayer, false), bShowValue, s_eTradeScreenHeaderPart == HEADER_PART_ATTITUDE);
 	}
 }
 // BULL - Finance Advisor - start

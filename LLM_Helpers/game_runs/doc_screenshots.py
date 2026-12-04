@@ -22,7 +22,8 @@ import desktop_windows
 IMAGES = REPO / "_1_AdvCiv-SAS" / "Images"
 
 
-def pilot(*args: str, timeout: float = 120.0) -> dict:
+# <!-- custom: Renamed on 2026-12-04 from the plain nickname; see retired_names.md. (Claude code Opus 5.5) -->
+def saspilot(*args: str, timeout: float = 120.0) -> dict:
 	result = subprocess.run([sys.executable, str(CLIENT), "--compact"] + list(args), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout)
 	lines = [line for line in result.stdout.splitlines() if line.startswith("{") or line.startswith("[")]
 	if result.returncode != 0 or not lines:
@@ -33,17 +34,17 @@ def pilot(*args: str, timeout: float = 120.0) -> dict:
 # <!-- custom: A save can open on an AI's diplomacy screen, such as Ewuare asking us to convert, which blocks the advisors: answer it as a player who declines, then leave (2026-11-21). (Claude code Opus 5.5) -->
 def clear_diplomacy() -> None:
 	for _ in range(8):
-		screen = pilot("diplo")
+		screen = saspilot("diplo")
 		if not screen.get("open"):
 			return
 		comments = [reply["comment"] for reply in screen.get("replies", [])]
 		pick = [c for c in comments if c.endswith("NO_CONVERT")] or [c for c in comments if c.endswith("EXIT")] or [c for c in comments if "NEVERMIND" in c] or comments
-		pilot("reply", "screen=%s" % screen["screen"], "comment=%s" % pick[0])
+		saspilot("reply", "screen=%s" % screen["screen"], "comment=%s" % pick[0])
 	raise RuntimeError("a diplomacy screen stayed open after 8 replies")
 
 
 def open_screens() -> list:
-	return pilot("uistate").get("openScreens", [])
+	return saspilot("uistate").get("openScreens", [])
 
 
 def cursor_pos() -> tuple:
@@ -65,12 +66,12 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		desktop_windows.wait_for_idle_user(2.0, 600.0)
 	# <!-- custom: A shot can have the commerce sliders' blue background, style 2, the scoreboard's solid one, style 1, and Python settings of its own, such as SAS_TECH_UI_ERA_BG, set in the running client before the screen opens: the Technology Advisor's five screenshots differ only by these (2026-12-03). (Claude code Opus 5.5) -->
 	if shot.get("scoreboard") is not None:
-		pilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iScoreBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True); result = {}" % shot["scoreboard"])
+		saspilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iScoreBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True); result = {}" % shot["scoreboard"])
 	if shot.get("sliders") is not None:
-		pilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iCommerceBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True); result = {}" % shot["sliders"])
+		saspilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iCommerceBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True); result = {}" % shot["sliders"])
 	for name, value in shot.get("session", {}).items():
-		pilot("py", "import SASSessionTunables; SASSessionTunables.%s = %d; result = {}" % (name, value))
-	pilot("uiopen", "name=%s" % shot["open"])
+		saspilot("py", "import SASSessionTunables; SASSessionTunables.%s = %d; result = {}" % (name, value))
+	saspilot("uiopen", "name=%s" % shot["open"])
 	time.sleep(1.0)
 	screen = open_screens()
 	if len(screen) != 1:
@@ -79,13 +80,13 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		# <!-- custom: "widget:NAME" presses a widget by name, for a button with no text, such as the Info screen Wonders tab's Projects icon (ProjectsWidget). (Claude code Opus 5.5) -->
 		for text in shot.get("press", []):
 			if text.startswith("widget:"):
-				pilot("uipress", "widget=%s" % text[len("widget:"):], "screen=%s" % screen[0])
+				saspilot("uipress", "widget=%s" % text[len("widget:"):], "screen=%s" % screen[0])
 			else:
-				pilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
+				saspilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(1.0)
 		# <!-- custom: Wheel notches over the screen's largest list or scroll panel, undone after the shot, as the Technology Advisor keeps its place. (Claude code Opus 5.5) -->
 		if shot.get("wheel"):
-			pilot("uiwheel", "clicks=%d" % shot["wheel"])
+			saspilot("uiwheel", "clicks=%d" % shot["wheel"])
 			time.sleep(1.0)
 		# <!-- custom: Bring the window forward before placing the pointer: shot's Print Screen otherwise did it by clicking the title bar at 640, 12, which moved the pointer and failed the check below on every attempt. (Claude code Opus 5.5) -->
 		if not background:
@@ -96,8 +97,8 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 			time.sleep(1.5)
 		elif not background:
 			expected = desktop_windows.hover(pid, 200, 10)
-		reply = pilot("shot", "out=%s" % (IMAGES / shot["image"]), "window=%d" % background)
-		state = pilot("uistate")
+		reply = saspilot("shot", "out=%s" % (IMAGES / shot["image"]), "window=%d" % background)
+		state = saspilot("uistate")
 		cursor = cursor_pos()
 		if background:
 			expected = cursor
@@ -107,18 +108,18 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		if ok:
 			print("  %s <- %s" % (shot["image"], Path(reply["shot"]).name))
 		if shot.get("wheel"):
-			pilot("uiwheel", "clicks=%d" % -shot["wheel"])
+			saspilot("uiwheel", "clicks=%d" % -shot["wheel"])
 		for text in shot.get("undo", []):
-			pilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
+			saspilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(0.5)
 	finally:
 		if not background:
 			desktop_windows.hover(pid, 200, 10)
 		if screen[0] in open_screens():
-			pilot("uipress", "text=exit", "screen=%s" % screen[0])
+			saspilot("uipress", "text=exit", "screen=%s" % screen[0])
 			time.sleep(0.5)
-		if pilot("uistate").get("cityScreen"):
-			pilot("uiselect", "close=1")
+		if saspilot("uistate").get("cityScreen"):
+			saspilot("uiselect", "close=1")
 	return ok
 
 
@@ -129,16 +130,12 @@ def run_save(role: str, save: dict, shots: list, resolution: list, dry_run: bool
 		return [shot["image"] for shot in shots]
 	# <!-- custom: A second resolution on the same save switches in the open client, where the first version launched Civ4 again (the user, 2026-12-03). (Claude code Opus 5.5) -->
 	if switch_only:
-		pilot("resolution", "size=%dx%d" % tuple(resolution))
+		saspilot("resolution", "size=%dx%d" % tuple(resolution))
 	else:
-		# <!-- custom: Close a client left from an earlier run; with none running, close reports an error, which is fine here. (Claude code Opus 5.5) -->
-		try:
-			pilot("close", timeout=60.0)
-		except RuntimeError:
-			pass
-		pilot("--resolution", str(resolution[0]), str(resolution[1]), "--save", save["file"], "start", timeout=600.0)
+		# <!-- custom: An open client is reused: 'start' loads the save in it and switches the resolution. (Claude code Opus 5.5) -->
+		saspilot("--resolution", str(resolution[0]), str(resolution[1]), "--save", save["file"], "start", timeout=600.0)
 		clear_diplomacy()
-	pid = pilot("list")[0]
+	pid = saspilot("list")[0]
 	for shot in shots:
 		for attempt in range(3):
 			if take_shot(pid, shot, background):
@@ -147,7 +144,7 @@ def run_save(role: str, save: dict, shots: list, resolution: list, dry_run: bool
 			print("  %s: the mouse moved or the screen changed during the shot; taking it again" % shot["image"])
 		else:
 			raise RuntimeError("%s: the mouse kept moving or the screen kept changing during 3 attempts" % shot["image"])
-	errors = pilot("pyerrors")
+	errors = saspilot("pyerrors")
 	if errors.get("lines"):
 		raise RuntimeError("Python errors while shooting on %s: %s" % (role, errors["lines"][:5]))
 	return done
@@ -181,7 +178,7 @@ def main() -> int:
 		if len(roles) != 1:
 			raise SystemExit("--reuse takes shots of one save, not of %s; narrow them with --save or --only" % ", ".join(sorted(roles)))
 		save = data["saves"][roles.pop()]["file"]
-		pid = pilot("list")[0]
+		pid = saspilot("list")[0]
 		if save not in dict(desktop_windows.civ4_processes()).get(pid, ""):
 			raise SystemExit("the open client %s was not started with %s" % (pid, save))
 	done = []

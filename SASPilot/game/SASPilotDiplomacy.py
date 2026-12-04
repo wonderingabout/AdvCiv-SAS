@@ -6,6 +6,8 @@
 # SASPilotCore.py loads it from beside itself, again whenever it changes, and adds its commands and help, so commands there that call one of these, such as 'endturn' calling 'diplo', still find it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
+# <!-- custom: getInfoTypeOrFail finds the reply that marks a trade table of ours, for 'table'. (Claude code Opus 5.5) -->
+from SASUtils import getInfoTypeOrFail
 # <!-- custom: time stamps a pending contact; SASCurrentDefines, which read PEACE_TREATY_LENGTH for a deal's turns to cancellation, went when CyDeal.turnsToCancel was exposed (2026-11-29). (Claude code Opus 5.5) -->
 import time
 # <!-- custom: CvScreensInterface reaches the Foreign Advisor, whose collectResourceDealRows 'bonustrade' reads and collectForeignDetailsRows 'foreigndetails'. (Claude code Opus 5.5) -->
@@ -228,6 +230,10 @@ def cmd_diplo(args):
 	result["atWar"] = bool(diplo.atWar())
 	# <!-- custom: Which conversation this is, counted as each begins (see CvDiplomacy.SASPilotScreen), so a client sequence such as SASPilotClient.py's 'price' can stop when another leader's screen takes over (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	result["conversation"] = state.get("conversation", 0)
+	# <!-- custom: The war reply opens the game's own "are you sure" popup and leaves the screen as it was, so it read as a reply that did nothing (first contact at turn 1, 2026-12-04). (Claude code Opus 5.5) -->
+	held = saspilot._command("todo")({}).get("heldPopups")
+	if held:
+		result["heldPopups"] = held
 	return result
 
 
@@ -237,7 +243,10 @@ _HELP["contact"] = (
 	"The screen opens on the next frames.",
 	"With give= and/or take= (items as on 'propose'), it opens on the trade table with that deal on it, as Ctrl+clicking the leader and clicking the items does.",
 	"'diplo' then lists Propose and 'What would you want?'.",
-	"args: with (player ID), give (list), take (list).",
+	"With line= it opens with one of the AI's own lines instead, such as DEMAND_TRIBUTE, ASK_FOR_HELP, GIVE_HELP, JOIN_WAR or CIVIC_PRESSURE, whose replies act as they would in play.",
+	"That is for tests, and refused in a played role.",
+	"For JOIN_WAR and STOP_TRADING, data= is the team they are about.",
+	"args: with (player ID), give (list), take (list), line, data.",
 )
 
 
@@ -253,23 +262,31 @@ def cmd_contact(args):
 		raise ValueError("a contact is already queued; read 'diplo' once its screen opens")
 	give = args.get("give", [])
 	take = args.get("take", [])
-	if not give and not take:
+	# <!-- custom: Tests of rare AI lines only, so a game played fairly never gets an offer the AI did not make. (Claude code Opus 5.5) -->
+	szLine = str(args.get("line", ""))
+	if szLine and saspilot._state.get("role") not in (None, "all"):
+		raise ValueError("line= is for tests, not for a played role")
+	if not give and not take and not szLine:
 		player.contact(iOther)
 		saspilot._state["contactPending"] = (iOther, False, time.clock())
 		return {"contacted": saspilot._who(iOther)}
 	# <!-- custom: With give= or take=, the screen opens on its trade table with those items on it, as Ctrl+clicking the leader and clicking the items does, so the screen's own replies answer the deal: Propose, and "What would you want?" with the AI's counter-offer, which 'propose' skips (2026-11-13). (Claude code Opus 5.5) -->
 	szWeGive = ",".join([_tradeArg(item, player) for item in give])
 	szTheyGive = ",".join([_tradeArg(item, gc.getPlayer(iOther)) for item in take])
-	if not saspilot._pilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), iOther, szWeGive, szTheyGive):
+	if szLine:
+		if not saspilot._saspilotGame("openSASPilotAILine").openSASPilotAILine(player.getID(), iOther, szLine, int(args.get("data", -1)), szWeGive, szTheyGive):
+			raise ValueError("player %d cannot open with %s: check the line's name, its data (a third team for JOIN_WAR and STOP_TRADING) and its items" % (iOther, szLine))
+	elif not saspilot._saspilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), iOther, szWeGive, szTheyGive):
 		raise ValueError("not a deal player %d can put on the table with player %d: %s" % (player.getID(), iOther, _dealRefusal(player, gc.getPlayer(iOther), give, take) or "check the items against 'trade'"))
-	saspilot._state["contactPending"] = (iOther, True, time.clock())
-	return {"contacted": saspilot._who(iOther), "table": True}
+	saspilot._state["contactPending"] = (iOther, not szLine, time.clock())
+	return {"contacted": saspilot._who(iOther), "table": not szLine}
 
 
 _HELP["reply"] = (
 	"Answer the diplomacy screen with one of the replies 'diplo' lists, as clicking it does.",
 	"Returns the screen after, which may show a new AI line and replies or be closed.",
 	"'screen' is the number 'diplo' gave: a reply to a screen that has changed since is refused.",
+	"The war reply first opens a popup to confirm, which 'diplo' lists in heldPopups and 'answer' takes.",
 	"comment= names the reply instead of n (USER_DIPLOCOMMENT_ prefix optional), which is safer: the list changes with the table, such as FISH_FOR_DEAL and GIFT when only our side is filled.",
 	"args: n, comment, screen.",
 )
@@ -342,7 +359,7 @@ def cmd_table(args):
 	if not state["open"]:
 		raise ValueError("no diplomacy screen is open; 'contact give= take=' opens one on its trade table")
 	# <!-- custom: Only a table we opened, which offers to clear it: closing an AI's own proposal, demand or greeting would leave it unanswered. (Claude code Opus 5.5) -->
-	if "USER_DIPLOCOMMENT_NEVERMIND" not in [gc.getDiplomacyInfo(response["comment"]).getType() for response in state["responses"]]:
+	if getInfoTypeOrFail("USER_DIPLOCOMMENT_NEVERMIND") not in [response["comment"] for response in state["responses"]]:
 		raise ValueError("this screen is not a trade table of ours; answer it with 'reply' first")
 	other = gc.getPlayer(state["who"])
 	diplo = CyDiplomacy()
@@ -382,7 +399,7 @@ def cmd_table(args):
 	# <!-- custom: The last item taken off leaves an empty table, which tableSASPilotDeal refuses; the screen's own reply clears it. (Claude code Opus 5.5) -->
 	if not szWeGive and not szTheyGive:
 		raise ValueError("that would empty the table; 'reply comment=NEVERMIND' clears it")
-	if not saspilot._pilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive):
+	if not saspilot._saspilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive):
 		raise ValueError("not a deal player %d can put on the table with player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, args.get("give", []), args.get("take", [])) or "check the items against 'trade'"))
 	diplo.closeScreen()
 	saspilot._state["contactPending"] = (other.getID(), True, time.clock())
@@ -504,7 +521,7 @@ def cmd_propose(args):
 	other = gc.getPlayer(_otherAiId(player, args["with"]))
 	szWeGive = ",".join([_tradeArg(item, player) for item in args.get("give", [])])
 	szTheyGive = ",".join([_tradeArg(item, other) for item in args.get("take", [])])
-	text = saspilot._pilotGame("proposeSASPilotDeal").proposeSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive)
+	text = saspilot._saspilotGame("proposeSASPilotDeal").proposeSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive)
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
 		raise ValueError("not a deal player %d can propose to player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, args.get("give", []), args.get("take", [])) or "check the items against 'trade'"))

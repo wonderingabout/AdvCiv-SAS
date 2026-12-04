@@ -33,7 +33,7 @@ def load_sequence(path):
 	# "afterTurn" waits until the game is past that turn and waits for orders, as the client's 'endturn' does, e.g. "steps[21].result.gameTurn" after an 'endturn'. (Claude code Opus 5.5) -->
 	sequence = json.loads(Path(path).read_text(encoding="utf-8"))
 	if not sequence.get("steps"):
-		raise saspilot.PilotError("%s has no steps" % path)
+		raise saspilot.SASPilotError("%s has no steps" % path)
 	return sequence
 
 
@@ -88,7 +88,7 @@ def lookup(results, path):
 	# <!-- custom: Reads "steps[8].result.screen" from this run's raw replies; a missing part raises, so a sequence that refers to a failed step stops there. (Claude code Opus 5.5) -->
 	match = re.match(r"steps\[(\d+)\]\.(.+)$", path)
 	if match is None:
-		raise saspilot.PilotError("cannot read %r: expected steps[N].key..." % path)
+		raise saspilot.SASPilotError("cannot read %r: expected steps[N].key..." % path)
 	value = results[int(match.group(1))]
 	for part in re.findall(r"[^.\[\]]+|\[\d+\]", match.group(2)):
 		value = value[int(part[1:-1])] if part.startswith("[") else value[part]
@@ -148,7 +148,7 @@ def main():
 		results = run_steps(pid, sequence, args.timeout)
 	finally:
 		if started and not args.keep:
-			saspilot.close(pid)
+			saspilot.close(pid, "the replay ended")
 	run = {"sequence": str(args.sequence), "save": str(save), "steps": results}
 	# <!-- custom: A step marked expectError that succeeds fails the run too: it first only excused a failure, so a refusal that stopped working could be accepted into a baseline (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	failed = [i for (i, entry) in enumerate(results) if entry["ok"] == bool(sequence["steps"][i].get("expectError"))]
@@ -186,6 +186,6 @@ def main():
 if __name__ == "__main__":
 	try:
 		sys.exit(main())
-	except saspilot.PilotError as error:
+	except saspilot.SASPilotError as error:
 		print("error: %s" % error, file=sys.stderr)
 		sys.exit(2)

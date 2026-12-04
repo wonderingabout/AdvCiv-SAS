@@ -9,6 +9,8 @@
 from CvPythonExtensions import *
 # <!-- custom: CvScreensInterface reaches the Victory and Spaceship screens, whose own collectors these commands read. (Claude code Opus 5.5) -->
 import CvScreensInterface
+# <!-- custom: The Hall of Fame's sort orders, for 'halloffame'. (Claude code Opus 5.5) -->
+import CvHallOfFameScreen
 
 gc = CyGlobalContext()
 
@@ -295,7 +297,8 @@ _HOF_FILTERS = (
 	("worldsize", "iWorldFilter", "WORLDSIZE_", gc.getWorldInfo, gc.getNumWorldInfos),
 	("era", "iEraFilter", "ERA_", gc.getEraInfo, gc.getNumEraInfos),
 	("speed", "iSpeedFilter", "GAMESPEED_", gc.getGameSpeedInfo, gc.getNumGameSpeedInfos))
-_HOF_SORTS = ("normalized", "date", "score")
+# <!-- custom: By the screen's own names; was a tuple in the same order as its values, which a reorder would have broken silently (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_HOF_SORTS = {"normalized": CvHallOfFameScreen.SORT_BY_NORMALIZED_SCORE, "date": CvHallOfFameScreen.SORT_BY_FINISH_DATE, "score": CvHallOfFameScreen.SORT_BY_GAME_SCORE}
 _HOF_ATTRIBUTES = ("iLeaderFilter", "iHandicapFilter", "iWorldFilter", "iClimateFilter", "iSeaLevelFilter", "iEraFilter", "iSpeedFilter", "iVictoryFilter", "iMultiplayerFilter", "iSortBy")
 
 
@@ -315,9 +318,9 @@ def cmd_halloffame(args):
 			else:
 				wanted[szAttribute] = saspilot._typedIndex(str(args[szArg]), szPrefix, counter(), getter)
 	if "sort" in args:
-		if args["sort"] not in _HOF_SORTS:
-			raise ValueError("sort is %s" % ", ".join(_HOF_SORTS))
-		wanted["iSortBy"] = list(_HOF_SORTS).index(args["sort"])
+		if not _HOF_SORTS.has_key(args["sort"]):
+			raise ValueError("sort is %s" % ", ".join(_HOF_SORTS.keys()))
+		wanted["iSortBy"] = _HOF_SORTS[args["sort"]]
 	# <!-- custom: Both kinds of game unless multiplayer= names one, as before, while the open screen always shows one kind, its Single/Multiplayer box. (Claude code Opus 5.5) -->
 	if "multiplayer" in args:
 		wanted["iMultiplayerFilter"] = int(bool(int(args["multiplayer"])))
@@ -328,7 +331,7 @@ def cmd_halloffame(args):
 		if not bOpen:
 			for szAttribute in _HOF_ATTRIBUTES:
 				setattr(screen, szAttribute, -1)
-			screen.iSortBy = 0
+			screen.iSortBy = CvHallOfFameScreen.SORT_BY_NORMALIZED_SCORE
 		for (szAttribute, iValue) in wanted.items():
 			setattr(screen, szAttribute, iValue)
 		(games, filters) = _halloffameRows(screen)
@@ -338,8 +341,9 @@ def cmd_halloffame(args):
 			# <!-- custom: The table's own order, read back from its rows, as it breaks ties by the shown leader and civilization text, where the reply alone would use the replay's index (Codex's review); its unused rows hold an empty name. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			ranks = {}
 			for (iRank, entry) in enumerate(screen.infoList):
-				if entry[1] != "" and not ranks.has_key(entry[10]):
-					ranks[entry[10]] = iRank
+				(szName, iReplay) = (entry[1], entry[10])
+				if szName != "" and not ranks.has_key(iReplay):
+					ranks[iReplay] = iRank
 			games = [(ranks.get(iGame, len(ranks)), iGame, row) for (iSortValue, iGame, row) in games]
 	except:
 		# <!-- custom: A failure puts the screen's filters back as they were, and an open screen's boxes and table with them. (Claude code Opus 5.5) -->
@@ -389,7 +393,7 @@ def _halloffameRows(screen):
 			games.append((iSortValue, iGame, row))
 	finally:
 		screen.iMultiplayerFilter = iMultiplayer
-	filters = {"sort": _HOF_SORTS[screen.iSortBy], "multiplayer": None}
+	filters = {"sort": [szSort for (szSort, iSort) in _HOF_SORTS.items() if iSort == screen.iSortBy][0], "multiplayer": None}
 	if iMultiplayer != -1:
 		filters["multiplayer"] = bool(iMultiplayer)
 	for (szArg, szAttribute, szPrefix, getter, counter) in _HOF_FILTERS:

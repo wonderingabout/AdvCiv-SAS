@@ -1318,6 +1318,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.5)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
+[KI#1084.2 - (Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2)\
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
 [KI#1085.2 - (Fixed inherited vanilla, untested in SAS) The Pitboss server's patch dialog would ask its question as TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC, a key vanilla's PbWizard.py uses but base-game text lacks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085.2)\
 [KI#1086 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's move of the Sevopedia colors into SASVisuals missed one reader, so Down in the Index after a search raised a Python exception](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1086)\
@@ -39826,7 +39827,8 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - The middle column is wider than the portrait's frame (`SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`, the user's idea): the trade lists had width to spare, and narrower rows are easier to read, while the header's buttons and the conversation get more room.
     - It is 200 px wider, which fits Roosevelt's header, the longest seen: 4 buttons, his name, "United States", his era, his attitude and 6 more buttons.
     - A wider portrait was tried first, but the EXE enlarged the leader to fill it and cut off heads and crowns, so the portrait keeps BtS's shape, 353 x 452.
-  - The offers take 17% of the height, 26% at first: an offer rarely holds more than 1 to 4 items, as the user noted, while a trade table lists dozens (`SAS_EXE_P_DYNAM_DIPLO_OFFERS_PCT`).
+  - The offers take 17% of the height, 26% at first: an offer rarely holds more than 1 to 4 items, as the user noted, while a trade table lists dozens.
+    - Since 2026-12-04 the setting is a number of items, 5 as in BtS (`SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS`): 17% gave 5 rows at 1080 pixels, but the "Clear Table" button covered the last one, so only 4 items showed, as the user's screenshot had it.
   - The header (the user's ideas): at the left, the leader's, the civilization's and the traits' buttons; then the name and era, the attitude's smiley and its exact value, such as "Cautious (-2)"; at the right, the state religion and the civics. Hovering a button explains it.
     - BtS showed the religion at the left, the full civilization name and the attitude's name only. The buttons are 32 px instead of 20, like the trade rows' icons (`SAS_EXE_P_DYNAM_DIPLO_ICON_SIZE`).
     - The smiley is a button between the two texts: inside the text, a picture stood above its line, and the font's own smiley was small.
@@ -39934,6 +39936,20 @@ So the crash comes from leaving this game, not from loading it, and from none of
 - Update (2026-11-28): leaving a Huge game in place worked once more, from the ASOKA Huge Pangaea game at turn 325 (Suleiman's Space Race win, 510 units in our team's sight) to its turn-301 save, through `start --save`, which since then loads in the open client and relaunches only if that client dies during the load; the user found relaunching only to load a save wasteful.
 
 Found and narrowed down by Claude code Opus 5.5 on 2026-11-13, after Codex (GPT-6.1-Sol) suggested the save-and-reload check; wonderingabout saw the first crash and asked for it to be captured and debugged.
+
+<a id="ki-1084.2"></a>
+
+## KI#1084.2 - (Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there
+
+On 2026-12-03, testing SASPilot's `advancedstart`, a save loaded in the open game while an Advanced Start was under way crashed Civ4 on each of three tries, in the EXE's main loop: a null pointer at `0x41BE2B`, with no DLL code on the stack.
+
+- Hiding the Advanced Start's screen first did not help. Going to the main menu from there worked, and so did loading the same save from the menu or in a fresh client.
+- On 2026-12-04, `CyInterface().setWorldBuilder(False)` before the load ended the crash: the Advanced Start runs in the EXE's WorldBuilder mode, which the load otherwise left on. SASPilot's `menu path=` and `start --save` now do so; six loads out of six worked, one of them from an Advanced Start into another.
+- The user asked whether it was inherited, so the game's own ways were tried the same day: a quick load during an Advanced Start crashed too, twice out of two, while one in an ordinary game and a load through the game's Load Game dialog during an Advanced Start worked.
+  - The DLL only asks the EXE to quick load (`gDLL->QuickLoad()`), and the crash is in the EXE, so it is most likely as old as BtS; base BtS and AdvCiv were not run.
+  - Leaving the WorldBuilder mode first did not help there. Loading the quick save as AdvCiv does in fullscreen (`exitingToMainMenu`, advc.003d) after leaving it did, three out of three, so `CvGame::doControl` now does both during an Advanced Start.
+
+Found and fixed by Claude code Opus 5.5; wonderingabout made the full dumps and asked whether players could meet it.
 
 <a id="ki-1085"></a>
 

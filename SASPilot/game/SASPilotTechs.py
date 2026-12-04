@@ -306,7 +306,7 @@ def cmd_freetech(args):
 	# <!-- custom: The Oracle's free tech at turn 105 of the fog-on playthrough (2026-11-13) waited in a held choose-tech popup that 'todo' hid, as it left out every choose-tech popup while research was set; 'answer' only drops it.
 	# The count of techs owed is the popup's data1. (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._activePlayerId())
-	if not saspilot._pilotGame("isSASPilotChoosingFreeTech").isSASPilotChoosingFreeTech():
+	if not saspilot._saspilotGame("isSASPilotChoosingFreeTech").isSASPilotChoosingFreeTech():
 		raise ValueError("no free tech is owed now")
 	# <!-- custom: Held choosers only: the DLL cannot close one on display, and Codex's review found that a spent displayed chooser becomes usable again with a later award.
 	# Holding starts at the load, so one on display is rare; it is then the window's to answer. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
@@ -318,7 +318,7 @@ def cmd_freetech(args):
 	iTech = saspilot._typedIndex(args["tech"], "TECH_", gc.getNumTechInfos(), gc.getTechInfo)
 	# <!-- custom: The DLL now takes the chooser's ID (-1 for the one on display), reads the count from it and removes only that one: closing choosers by type and count could discard a second award (Codex's review).
 	# Needs a DLL built after 2026-11-13's round 7. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	if not saspilot._pilotGame("chooseSASPilotFreeTech").chooseSASPilotFreeTech(iTech, held[0]["id"]):
+	if not saspilot._saspilotGame("chooseSASPilotFreeTech").chooseSASPilotFreeTech(iTech, held[0]["id"]):
 		raise ValueError("%s cannot be the free tech" % args["tech"])
 	return {"chosen": args["tech"]}
 

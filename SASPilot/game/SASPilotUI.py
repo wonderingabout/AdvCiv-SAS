@@ -1084,7 +1084,7 @@ def _dispatchPress(iScreen, szWidget, argsList, target, bRight, result):
 		# Only a left click on the control can open it through executeAction. (GPT-6.2-Sol) -->
 		if not bRight and iWidget == int(WidgetTypes.WIDGET_ACTION) and target["data1"] == gc.getControlInfo(ControlTypes.CONTROL_TECH_CHOOSER).getActionInfoIndex() and not _isOpen(CvScreenEnums.TECH_CHOOSER):
 			_prepareTechOpen()
-		result["dllHandled"] = bool(saspilot._pilotGame("executeSASPilotWidget").executeSASPilotWidget(iWidget, target["data1"], target["data2"], target["option"], bRight))
+		result["dllHandled"] = bool(saspilot._saspilotGame("executeSASPilotWidget").executeSASPilotWidget(iWidget, target["data1"], target["data2"], target["option"], bRight))
 
 
 _HELP["uiread"] = (
@@ -1809,7 +1809,7 @@ def cmd_uiplot(args):
 	# By mode, not mission: Air Strike and Rebase also give MISSION_MOVE_TO, but fly straight, and GroupPathFinder asserts against air units (Codex's review).
 	# An appended move starts where the queue ends, which this path from the unit does not see, so the mission checks it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if szMode in _GROUND_MOVE_MODES and not (args.get("append") and unit.getGroup().getLengthMissionQueue() > 0):
-		path = saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), 0))
+		path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), plot.getX(), plot.getY(), 0))
 		if not path.get("found"):
 			raise ValueError("unit %d has no path to %d,%d, so the click would do nothing" % (unit.getID(), plot.getX(), plot.getY()))
 	# <!-- custom: Go To Type and Go To All move more than the selected group: their XML sets bSelectType or bSelectAll, and pressing them already joined two Modern Infantry of separate groups into one (2026-11-20), so the mission goes to that group.
@@ -2024,7 +2024,7 @@ def cmd_uihover(args):
 	iScreen = _screenId(args.get("screen"))
 	_requirePlayable(iScreen, False)
 	target = _target(iScreen, args, False)
-	szHelp = saspilot._pilotGame("getSASPilotWidgetHelp").getSASPilotWidgetHelp(target["widget"], target["data1"], target["data2"], target["option"])
+	szHelp = saspilot._saspilotGame("getSASPilotWidgetHelp").getSASPilotWidgetHelp(target["widget"], target["data1"], target["data2"], target["option"])
 	# <!-- custom: Widgets BUG's WidgetUtil created, such as SAS's scoreboard style and lock buttons, have their tooltip in Python (WidgetUtil.setWidgetHelpFunction), so the DLL returned nothing for them (2026-11-20); asked there when the DLL has no text. (Claude code Opus 5.5) -->
 	if not szHelp:
 		import WidgetUtil
@@ -2063,9 +2063,14 @@ def cmd_hover(args):
 	return {"id": unit.getID(), "text": saspilot._plainText(CyGameTextMgr().getSpecificUnitHelp(unit, False, False))}
 
 
+# <!-- custom: WorldBuilder's screen, the Advanced Start's too, belongs to a mode the EXE keeps, so it is left alone: hiding it was the first suspect for a crash on loading a save in the middle of an Advanced Start, but the crash came without it too; see 'menu' (2026-12-03). (Claude code Opus 5.5) -->
+_EXE_MODE_SCREENS = ("WORLDBUILDER_SCREEN",)
+
+
 _HELP["closescreens"] = (
 	"Close the screens left open in the window, as Esc or their Exit button does: every advisor or other Python screen 'todo' lists in openScreens, and the city screen.",
 	"With name, closes only that one, as openScreens names it, or cityScreen.",
+	"WorldBuilder and the Advanced Start screen stay, as the EXE closes them itself ('advancedstart begin=1' ends the latter).",
 	"Returns what was closed.",
 	"args: name.",
 )
@@ -2079,6 +2084,8 @@ def cmd_closescreens(args):
 	closed = []
 	for szName in saspilot._openScreens():
 		if szOnly is not None and szName != szOnly:
+			continue
+		if szName in _EXE_MODE_SCREENS:
 			continue
 		if szName == "cityScreen":
 			CyInterface().clearSelectedCities()

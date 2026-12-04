@@ -33,7 +33,8 @@ def read_vtable(pid, screen_global):
 	return struct.unpack("<I", raw)[0]
 
 
-def pilot(pid, *args):
+# <!-- custom: Renamed on 2026-12-04 from the plain nickname; see retired_names.md. (Claude code Opus 5.5) -->
+def saspilot(pid, *args):
 	# <!-- custom: The client's JSON reply, or None when the command failed: the first version kept only the last output line and ignored the exit status, so a failed menugo could still have its screen's vtable recorded (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	env = dict(os.environ)
 	env.setdefault("SAS_PILOT_OPERATOR", "walk_menu_screens.py")
@@ -98,11 +99,11 @@ def main():
 	if not args.screens:
 		parser.error("give screen names, or --clicks")
 	# <!-- custom: A table that already names the main menu's vtable would let menugo read the screen and replan by itself; a new build's has none, so the record is set to main_menu first and menugo falls back to the map's links. (Claude code Opus 5.5) -->
-	pilot(args.pid, "menutree", "at=main_menu")
+	saspilot(args.pid, "menutree", "at=main_menu")
 	found = {"main_menu": read_vtable(args.pid, screen_global)}
 	unconfirmed = []
 	for screen in args.screens:
-		reply, error = pilot(args.pid, "menugo", "to=" + screen)
+		reply, error = saspilot(args.pid, "menugo", "to=" + screen)
 		# <!-- custom: Recorded only once menugo says it arrived on that screen; on a build the table does not know, arrival is the map's inference, so the screen is also listed as unconfirmed, to check by eye before adding it to the table (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if reply is None or reply.get("screen") != screen or not reply.get("inMainMenu"):
 			raise SystemExit("menugo to=%s did not arrive: %s" % (screen, error or json.dumps(reply)[:300]))
@@ -110,7 +111,7 @@ def main():
 		if reply.get("screenIs") != "read":
 			unconfirmed.append(screen)
 		print("%-30s 0x%08X  %s" % (screen, found[screen], reply.get("screenIs")))
-		back, error = pilot(args.pid, "menugo", "to=main_menu")
+		back, error = saspilot(args.pid, "menugo", "to=main_menu")
 		# <!-- custom: Each screen is walked from the main menu, so a failed way back would put every later reading on the wrong screen; stop instead. (Claude code Opus 5.5) -->
 		if back is None or back.get("screen") != "main_menu":
 			raise SystemExit("way back from %s failed: %s" % (screen, error or json.dumps(back)[:300]))

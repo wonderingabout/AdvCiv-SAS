@@ -44,7 +44,8 @@ _RELOAD_CHECK_TICKS = 20
 _DIGEST_EVERY_CHECKS = 10
 
 
-def _pilotSection():
+# <!-- custom: Renamed on 2026-12-04 from SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+def _saspilotSection():
 	# <!-- custom: The [SASPilot] keys of the per-run INI, lower-cased, or {} without one. (Claude code Opus 5.5) -->
 	path = SASAutoplayRequest._findRequestIni()
 	if path is None:
@@ -61,7 +62,7 @@ def _resolveEnabled():
 	# <!-- custom: An explicit On = 0 in the launch file wins over SAS_PILOT_ON, as run_autoplay.py --no-saspilot writes for before/after comparisons, which must not carry SASPilot whatever the XML says (Codex's review, 2026-12-01).
 	# HoldPopups = 0 is kept in state for onLoad and SASPilotCore's mailbox start, the two places that hold popups. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	try:
-		early = _pilotSection()
+		early = _saspilotSection()
 	except:
 		early = None
 	if early is not None and early.get("on") == "0":
@@ -75,7 +76,7 @@ def _resolveEnabled():
 		else:
 			state["session"] = None
 		return True
-	section = _pilotSection()
+	section = _saspilotSection()
 	# <!-- custom: The launch's session ID, which SASPilotClient.py start writes beside On = 1 and finds again in hello.json; requests must carry it, see SASPilotCore._serve. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	state["session"] = section.get("session")
 	return int(section.get("on", "0")) > 0

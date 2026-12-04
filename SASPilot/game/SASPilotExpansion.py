@@ -59,7 +59,7 @@ def _seaReach(unit, iCandidates):
 		plots.sort()
 		row = {"frontierPlots": len(plots), "reachable": None}
 		for (bOffLane, iDistance, x, y) in plots[:iCandidates]:
-			path = saspilot.fromJson(saspilot._pilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), x, y, 0))
+			path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), x, y, 0))
 			if path and path.get("found"):
 				row["reachable"] = {"x": x, "y": y, "turns": path.get("turns")}
 				# <!-- custom: Near the edge of a map that does not wrap north-south: at turn 78 of the islands replay (2026-11-15) the boat went round Suleiman's island by the north, where the ice cap and the map's edge end the way, as on our own island; the user pointed out it should have gone south.
@@ -306,7 +306,7 @@ _HELP["sites"] = (
 def cmd_sites(args):
 	# <!-- custom: At the first Settler of the fog-on playthrough (2026-11-13) SASPilot had plots and yields but not the green circles BtS draws for a selected Settler; this reads the same list in C++, as Python cannot reach it. (Claude code Opus 5.5) -->
 	unit = saspilot._unit(args)
-	text = saspilot._pilotGame("getSASPilotCitySitesJson").getSASPilotCitySitesJson(unit.getOwner(), unit.getID())
+	text = saspilot._saspilotGame("getSASPilotCitySitesJson").getSASPilotCitySitesJson(unit.getOwner(), unit.getID())
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
 		raise ValueError("unit %d cannot found a city" % unit.getID())

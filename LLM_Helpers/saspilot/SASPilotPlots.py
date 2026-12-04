@@ -18,7 +18,8 @@ from scipy import ndimage
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
-from SASPilotClient import PilotError, pick_pid, request
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, request
 
 PID = None
 YIELDS = ("food", "production", "commerce")
@@ -32,7 +33,7 @@ def saspilot(command, **args):
 	# <!-- custom: One SASPilot request; an error reply ends the run with SASPilot's message. (Claude code Opus 5.5) -->
 	reply = request(PID, command, args)
 	if not reply["ok"]:
-		raise PilotError("%s: %s" % (command, reply["error"]))
+		raise SASPilotError("%s: %s" % (command, reply["error"]))
 	return reply["result"]
 
 
@@ -97,10 +98,10 @@ def anchor(args):
 	if args.bonus:
 		found = [r for r in saspilot("resources")["resources"] if r["bonus"] == args.bonus]
 		if len(found) < args.nth:
-			raise PilotError("%d %s known; --nth %d is past them" % (len(found), args.bonus, args.nth))
+			raise SASPilotError("%d %s known; --nth %d is past them" % (len(found), args.bonus, args.nth))
 		return {"x": found[args.nth - 1]["x"], "y": found[args.nth - 1]["y"]}
 	if args.x is None or args.y is None:
-		raise PilotError("give an anchor: --x and --y, --unit, --city, --bonus or --camera")
+		raise SASPilotError("give an anchor: --x and --y, --unit, --city, --bonus or --camera")
 	return {"x": args.x, "y": args.y}
 
 
@@ -152,9 +153,9 @@ def fetch(args):
 	if args.potential:
 		weights = [float(w) for w in args.potential.split(",")]
 		if len(weights) != 3:
-			raise PilotError("--potential takes food,production,commerce weights, e.g. 2,1,3")
+			raise SASPilotError("--potential takes food,production,commerce weights, e.g. 2,1,3")
 		if args.radius > 15:
-			raise PilotError("--potential needs --radius 15 or less")
+			raise SASPilotError("--potential needs --radius 15 or less")
 		improve(area, weights, args.later)
 	return area
 
@@ -230,7 +231,7 @@ def main():
 	try:
 		PID = pick_pid(args.pid)
 		{"layer": cmd_layer, "regions": cmd_regions}[args.command](args)
-	except (OSError, PilotError) as error:
+	except (OSError, SASPilotError) as error:
 		print("SASPilotPlots: %s" % error, file=sys.stderr)
 		return 1
 	return 0

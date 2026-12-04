@@ -71,7 +71,7 @@ def plain(text):
 	return re.sub(r"<[^>]*>", "", str(text)).strip()
 
 
-class PilotError(Exception):
+class SASPilotError(Exception):
 	pass
 
 
@@ -303,7 +303,7 @@ def list_operators(pid):
 	# Read from the log, the record of what happened; the .seq file holds only the identities, for numbering. (Claude code Opus 5.5) -->
 	path = log_path(pid)
 	if path is None or not path.exists():
-		raise PilotError("no command log for client %d" % pid)
+		raise SASPilotError("no command log for client %d" % pid)
 	operators = {}
 	with open(path, encoding="utf-8", errors="replace") as handle:
 		for line in handle:
@@ -361,7 +361,7 @@ def review(pid):
 	# A snippet written more than once is the clearest case for a command; errors show what to fix in SASPilot or in how it is used. (Claude code Opus 5.5) -->
 	path = log_path(pid)
 	if path is None or not path.exists():
-		raise PilotError("no command log for client %d" % pid)
+		raise SASPilotError("no command log for client %d" % pid)
 	session = _log_context["session"]
 	operator = _log_context["operator"]
 	errors = []
@@ -394,7 +394,7 @@ def health(pid, timeout):
 	# "problems" lists what needs a look, empty when all is well. (Claude code Opus 5.5) -->
 	ping = request(pid, "ping", {}, timeout)
 	if not ping.get("ok"):
-		raise PilotError("ping failed: %s" % ping.get("error"))
+		raise SASPilotError("ping failed: %s" % ping.get("error"))
 	state = ping["result"]
 	role = request(pid, "role", {}, timeout)
 	fog = request(pid, "fog", {}, timeout)
@@ -534,8 +534,8 @@ def pick_pid(pid):
 	if len(pids) == 1:
 		return pids[0]
 	if not pids:
-		raise PilotError("no piloted Civ4 is running; start one with: SASPilotClient.py start")
-	raise PilotError("several piloted clients run (%s); pass --pid" % ", ".join(str(p) for p in pids))
+		raise SASPilotError("no piloted Civ4 is running; start one with: SASPilotClient.py start")
+	raise SASPilotError("several piloted clients run (%s); pass --pid" % ", ".join(str(p) for p in pids))
 
 
 def load_orjson():
@@ -559,7 +559,7 @@ def request(pid, command, args=None, timeout=60.0):
 	# <!-- custom: Every request, including those 'price', 'endturn --turns' and 'menu' send for one invocation, goes to the command log; see _log_request. (Claude code Opus 5.5) -->
 	try:
 		reply = _request(pid, command, args, timeout)
-	# <!-- custom: Any failure, not only PilotError: a raw OSError writing the request escaped the log (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	# <!-- custom: Any failure, not only SASPilotError: a raw OSError writing the request escaped the log (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	except Exception as error:
 		_log_request(pid, command, args, None, "%s: %s" % (type(error).__name__, error))
 		raise
@@ -567,7 +567,7 @@ def request(pid, command, args=None, timeout=60.0):
 	# <!-- custom: The game puts in any reply the Python errors its client wrote since the previous one, raised by the command or by code the EXE ran in between; printed here, to stderr, so every command and script shows them, whatever it prints of the result.
 	# The user's idea (2026-11-28), after seeing an error (KI#123.7) that no reply had shown while testing went on; 'pyerrors' keeps the last 400 writes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if reply.get("pythonErrors"):
-		print("Civ4 %d: %d Python error output writes since the last reply ('pyerrors' keeps the last 400):" % (pid, reply["pythonErrors"]["writes"]), file=sys.stderr)
+		print("Civ4 %d: %d Python error output writes since the last reply ('pyerrors' keeps the last 400; 'closeerrors' closes the dialogs they opened):" % (pid, reply["pythonErrors"]["writes"]), file=sys.stderr)
 		for line in reply["pythonErrors"]["lines"]:
 			print("  " + line, file=sys.stderr)
 	# <!-- custom: What changed for the player since the previous reply, one line on stderr like the errors above, so a script's stdout stays its result. (Claude code Opus 5.5) -->
@@ -637,7 +637,7 @@ def _request(pid, command, args=None, timeout=60.0):
 	# The game serves requests on its updates, every frame in game, so a reply can wait behind a long AI turn or a load. (Claude code Fable 5.2 + Claude code Opus 5.5) -->
 	mailbox = MAILBOX_ROOT / str(pid)
 	if not mailbox.is_dir():
-		raise PilotError("no mailbox %s; is SASPilot on for that client?" % mailbox)
+		raise SASPilotError("no mailbox %s; is SASPilot on for that client?" % mailbox)
 	request_id = "%d_%s" % (time.time_ns(), uuid.uuid4().hex[:8])
 	# <!-- custom: roundTripMs runs from writing the request to reading the reply; with the game's gameMs it splits a request into serving time and waiting for the game to look. (Claude code Opus 5.5) -->
 	started = time.perf_counter()
@@ -658,7 +658,7 @@ def _request(pid, command, args=None, timeout=60.0):
 			except OSError:
 				# <!-- custom: An unreadable reply restarted the loop before the deadline check, so a locked one could wait for ever (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 				if time.monotonic() > deadline:
-					raise PilotError("the reply to request %s, %s, could not be read within %g s" % (request_id, reply_path.name, timeout))
+					raise SASPilotError("the reply to request %s, %s, could not be read within %g s" % (request_id, reply_path.name, timeout))
 				time.sleep(POLL_SECONDS)
 				continue
 			# <!-- custom: Replies are renamed into place whole, so one that does not parse is a bridge bug, not a write in progress: retrying it hid an invalid reply behind a timeout.
@@ -666,21 +666,26 @@ def _request(pid, command, args=None, timeout=60.0):
 			try:
 				reply = load_reply(raw)
 			except ValueError as error:
-				raise PilotError("reply %s is not valid JSON (%s)" % (reply_path, error))
+				raise SASPilotError("reply %s is not valid JSON (%s)" % (reply_path, error))
 			reply_path.unlink()
 			reply["roundTripMs"] = (time.perf_counter() - started) * 1000.0
 			reply["replyBytes"] = len(raw)
 			return reply
-		if alive_check_at is not None and time.monotonic() > alive_check_at:
-			alive_check_at = None
+		if time.monotonic() > alive_check_at:
+			# <!-- custom: Again every 2 s, and with the failure dialogs 'wait' already looked for: after a crash every command waited its whole 60 s, then guessed that the game "may be loading" (the user asked whether SASPilot got stuck, 2026-12-04). (Claude code Opus 5.5) -->
+			alive_check_at = time.monotonic() + 2.0
 			# <!-- custom: desktop_windows tells whether the game process is still alive; imported only when a reply is late. (Claude code Opus 5.5) -->
 			import desktop_windows
-			if not desktop_windows.process_alive(pid):
+			try:
+				if not desktop_windows.process_alive(pid):
+					raise SASPilotError("Civ4 %d has exited" % pid)
+				raise_failure_dialog(pid)
+			except SASPilotError:
 				try:
 					(mailbox / request_name).unlink()
 				except OSError:
 					pass
-				raise PilotError("Civ4 %d has exited" % pid)
+				raise
 		if time.monotonic() > deadline:
 			# <!-- custom: Withdraw the unanswered request so it does not run later, out of context. (Claude code Fable 5.2) -->
 			# <!-- custom: Only a request the game has not claimed can be withdrawn: it renames req_ to run_ before running it (SASPilotCore.poll).
@@ -700,8 +705,8 @@ def _request(pid, command, args=None, timeout=60.0):
 			# <!-- custom: desktop_windows tells whether the game process is still alive, before saying the request timed out. (Claude code Opus 5.5) -->
 			import desktop_windows
 			if not desktop_windows.process_alive(pid):
-				raise PilotError("Civ4 %d has exited" % pid)
-			raise PilotError("no reply to %r within %g s (%s); Civ4 %d may be loading, in a long turn, at the main menu or showing a dialog" % (command, timeout, started_note, pid))
+				raise SASPilotError("Civ4 %d has exited" % pid)
+			raise SASPilotError("no reply to %r within %g s (%s); Civ4 %d may be loading, in a long turn, at the main menu or showing a dialog" % (command, timeout, started_note, pid))
 		time.sleep(POLL_SECONDS)
 
 
@@ -709,8 +714,11 @@ def call(pid, command, args=None, timeout=60.0):
 	# <!-- custom: The result alone, raising on a failed command; for scripts that import this module. (Claude code Fable 5.2) -->
 	reply = request(pid, command, args, timeout)
 	if not reply.get("ok"):
-		raise PilotError("%s\n%s" % (reply.get("error"), reply.get("traceback", "")))
+		raise SASPilotError("%s\n%s" % (reply.get("error"), reply.get("traceback", "")))
 	return reply.get("result")
+
+
+CRASH_PROMPT = "CIV4_CRASH_DUMP_PROMPT"
 
 
 def failure_dialog(pid):
@@ -725,9 +733,19 @@ def failure_dialog(pid):
 	except (OSError, ValueError):
 		return None
 	dialog = observation.get("failureDialog")
-	if observation.get("observerState") == "EXITED" or not dialog or not dialog.get("visible"):
+	# <!-- custom: Civ4's crash prompt counts once answered too: after a full dump the dead process stays listed (2026-12-04). (Claude code Opus 5.5) -->
+	if observation.get("observerState") == "EXITED" or not dialog or not (dialog.get("visible") or dialog.get("kind") == CRASH_PROMPT):
 		return None
 	return dialog
+
+
+def raise_failure_dialog(pid):
+	dialog = failure_dialog(pid)
+	if dialog:
+		context = dialog.get("runtimeContext") or {}
+		# <!-- custom: The title stands in for a dialog with no text, which had raised IndexError instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		lines = (dialog.get("text") or "").strip().splitlines() or [dialog.get("title") or "no text"]
+		raise SASPilotError("Civ4 %d shows a failure dialog, %s, during %s: %s" % (pid, dialog.get("kind"), context.get("activity", "?"), lines[0]))
 
 
 def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
@@ -737,23 +755,22 @@ def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
 	last = None
 	while time.monotonic() < deadline:
 		if not desktop_windows.process_alive(pid):
-			raise PilotError("Civ4 %d has exited" % pid)
-		dialog = failure_dialog(pid)
-		if dialog:
-			context = dialog.get("runtimeContext") or {}
-			# <!-- custom: The title stands in for a dialog with no text, which had raised IndexError instead (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-			lines = (dialog.get("text") or "").strip().splitlines() or [dialog.get("title") or "no text"]
-			raise PilotError("Civ4 %d shows a failure dialog, %s, during %s: %s" % (pid, dialog.get("kind"), context.get("activity", "?"), lines[0]))
+			raise SASPilotError("Civ4 %d has exited" % pid)
+		raise_failure_dialog(pid)
 		try:
 			last = call(pid, "ping", timeout=min(10.0, max(1.0, deadline - time.monotonic())))
-		except PilotError:
+		except SASPilotError:
+			raise_failure_dialog(pid)
 			continue
 		# <!-- custom: after_turn also requires a later game turn: sendTurnComplete takes effect after the reply, so a ping right after 'endturn' still showed the old turn as active. (Claude code Fable 5.2) -->
 		# <!-- custom: after_loads requires a load counted after that number; see load_game. (Claude code Opus 5.5) -->
 		if last.get("inGame") and last.get("turnActive") and not last.get("autoPlayTurns") and (after_turn is None or last.get("gameTurn", -1) > after_turn) and (after_loads is None or (last.get("loads") or 0) > after_loads):
 			return last
+		# <!-- custom: An eliminated player gets no more turns, so this asked the game every 0.2 s until the timeout, which the user saw as a non-stop "ping" in the console (2026-12-04). (Claude code Opus 5.5) -->
+		if last.get("inGame") and last.get("alive") is False and not last.get("autoPlayTurns") and (after_loads is None or (last.get("loads") or 0) > after_loads):
+			raise SASPilotError("the active player was eliminated at turn %s, so no turn will come; 'menu' leaves this game" % last.get("gameTurn"))
 		time.sleep(0.2)
-	raise PilotError("no active turn within %g s; last ping: %s" % (timeout, json.dumps(last)))
+	raise SASPilotError("no active turn within %g s; last ping: %s" % (timeout, json.dumps(last)))
 
 
 # <!-- custom: held, when given, is the popup policy SASPilot's menu sets once it accepts the load; run_autoplay.py passes False. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -763,7 +780,7 @@ def load_game(pid, path, timeout=600.0, held=None):
 	check_save_mod(Path(path))
 	before = call(pid, "ping").get("loads")
 	if before is None:
-		raise PilotError("this client's SASPilot does not count loads; restart Civ4 so its Python includes SASPilot.onLoad")
+		raise SASPilotError("this client's SASPilot does not count loads; restart Civ4 so its Python includes SASPilot.onLoad")
 	menu_args = {"path": str(path)}
 	if held is not None:
 		menu_args["held"] = held
@@ -813,7 +830,7 @@ def list_saves(folder_name="single", match=None):
 	# Added on 2026-12-03 when the user asked to browse folders such as auto and pick a save without typing its name. (Claude code Opus 5.5) -->
 	folder = save_folder(folder_name)
 	if not folder.is_dir():
-		raise PilotError("no folder of saves %s; folders: %s, a path under Saves or an absolute one" % (folder, ", ".join(SAVE_FOLDERS)))
+		raise SASPilotError("no folder of saves %s; folders: %s, a path under Saves or an absolute one" % (folder, ", ".join(SAVE_FOLDERS)))
 	files = [entry for entry in folder.iterdir() if entry.is_file() and entry.suffix.lower() == ".civbeyondswordsave"]
 	files.sort(key=lambda entry: (-entry.stat().st_mtime, entry.name.lower()))
 	rows = []
@@ -829,7 +846,7 @@ def list_saves(folder_name="single", match=None):
 def save_at_row(folder_name, row):
 	listed = list_saves(folder_name)
 	if not 0 <= row < listed["count"]:
-		raise PilotError("%s holds %d saves, rows 0 to %d" % (listed["folder"], listed["count"], listed["count"] - 1))
+		raise SASPilotError("%s holds %d saves, rows 0 to %d" % (listed["folder"], listed["count"], listed["count"] - 1))
 	return Path(listed["folder"]) / listed["saves"][row]["name"]
 
 
@@ -840,14 +857,14 @@ def check_save_mod(path):
 	# <!-- custom: The header is read by run_autoplay.save_mod_folder, which autoplay already used for the same check, rather than a second copy (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	import run_autoplay
 	if not Path(path).is_file():
-		raise PilotError("save not found: %s" % path)
+		raise SASPilotError("save not found: %s" % path)
 	expected = "Mods\\%s\\" % run_autoplay.MOD_FOLDER
 	try:
 		found = run_autoplay.save_mod_folder(path)
 	except ValueError as error:
-		raise PilotError(str(error))
+		raise SASPilotError(str(error))
 	if found.lower() != expected.lower():
-		raise PilotError("%s was saved with %s, not %s; Civ4 would ask to restart into that mod" % (path, found or "no mod", expected))
+		raise SASPilotError("%s was saved with %s, not %s; Civ4 would ask to restart into that mod" % (path, found or "no mod", expected))
 
 
 def settings_check():
@@ -941,7 +958,7 @@ def read_menu_screen(pid, timeout=None):
 			# The ping waits 5 s at most, or the caller's timeout if shorter (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			try:
 				open_screens = call(pid, "ping", {}, min(5.0, timeout or 5.0)).get("pythonScreens")
-			except PilotError:
+			except SASPilotError:
 				open_screens = None
 			if open_screens is None:
 				read["candidates"] = read["candidates"] + [overlay["screen"] for overlay in overlays]
@@ -1040,8 +1057,11 @@ def menu_walk(pid, goal, timeout):
 	# <!-- custom: 'menugo to=SCREEN' clicks the whole way there from the screen last reached, one checked 'menugo' step at a time, so an agent names where to go rather than each click (the user's idea, 2026-12-01); it stops at the first step that fails. (Claude code Opus 5.5) -->
 	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
 	if goal not in _menu_screens(ui):
-		raise PilotError("no main-menu screen %r in civ4_ui_map.json" % goal)
+		raise SASPilotError("no main-menu screen %r in civ4_ui_map.json" % goal)
 	# <!-- custom: Where the EXE's screen can be read, the way is planned again from the screen really reached after each step, up to 64 steps: a map with several option screens repeats their OK until the step after them shows, and one with none skips them, without counting its options; before, the route assumed one option screen (2026-12-02). (Claude code Opus 5.5) -->
+	# <!-- custom: A game's setup screen stays in the EXE's memory until its client is back at the main menu: right after 'menu', this read Custom Game and reported an arrival without a click (2026-12-03). (Claude code Opus 5.5) -->
+	if not _at_main_menu(pid):
+		raise SASPilotError("the client is not at the main menu; 'menu' leaves the game")
 	read = read_menu_screen(pid)
 	if read is not None:
 		record = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen") if _menu_state_path(pid).is_file() else None
@@ -1055,14 +1075,14 @@ def menu_walk(pid, goal, timeout):
 		visited = [start]
 		while current != goal:
 			if len(steps) >= 64:
-				raise PilotError("no arrival at %s after 64 steps; the last screen read was %s" % (goal, current))
+				raise SASPilotError("no arrival at %s after 64 steps; the last screen read was %s" % (goal, current))
 			route = _menu_route(ui, current, goal)
 			if route is None:
-				raise PilotError("civ4_ui_map.json has no way from %s to %s" % (current, goal))
+				raise SASPilotError("civ4_ui_map.json has no way from %s to %s" % (current, goal))
 			# <!-- custom: A route back through a screen this walk already left would go round, so the walk stops before clicking and names the screen the map knows no way on from (first found after the guard below took three steps, 2026-12-02). (Claude code Opus 5.5) -->
 			planned = [ui["screens"][part.split(".", 1)[0]]["controls"][part.split(".", 1)[1]].get("to") for part in route]
 			if any(screen in visited[:-1] for screen in planned):
-				raise PilotError("%s reached %s, from which civ4_ui_map.json knows no way on to %s but back through %s; the next step is the caller's: 'menutree screen=%s'" % (steps[-1] if steps else "the walk", current, goal, ", ".join(screen for screen in planned if screen in visited[:-1]), current))
+				raise SASPilotError("%s reached %s, from which civ4_ui_map.json knows no way on to %s but back through %s; the next step is the caller's: 'menutree screen=%s'" % (steps[-1] if steps else "the walk", current, goal, ", ".join(screen for screen in planned if screen in visited[:-1]), current))
 			step = menu_go(pid, route[0], timeout)
 			steps.append(route[0])
 			result.update(dict((key, value) for key, value in step.items() if key != "clicked"))
@@ -1070,15 +1090,15 @@ def menu_walk(pid, goal, timeout):
 				break
 			current = step.get("screen")
 			if current in visited and current != visited[-1]:
-				raise PilotError("the way to %s went round to %s again, after %s; the map knows no way on from a screen on it, so the next step is the caller's: 'menutree screen=%s'" % (goal, current, ", ".join(steps), visited[-1]))
+				raise SASPilotError("the way to %s went round to %s again, after %s; the map knows no way on from a screen on it, so the next step is the caller's: 'menutree screen=%s'" % (goal, current, ", ".join(steps), visited[-1]))
 			visited.append(current)
 		return result
 	if not _menu_state_path(pid).is_file():
-		raise PilotError("the screen shown is not known; 'menutree at=SCREEN' records it")
+		raise SASPilotError("the screen shown is not known; 'menutree at=SCREEN' records it")
 	start = json.loads(_menu_state_path(pid).read_text(encoding="utf-8")).get("screen")
 	route = _menu_route(ui, start, goal)
 	if route is None:
-		raise PilotError("civ4_ui_map.json has no way from %s to %s" % (start, goal))
+		raise SASPilotError("civ4_ui_map.json has no way from %s to %s" % (start, goal))
 	steps = []
 	result = {"from": start, "to": goal, "steps": steps}
 	for name in route:
@@ -1095,7 +1115,7 @@ def menu_tree(pid, screen=None, at=None):
 	# <!-- custom: at= records the screen after a person moved through the menu by hand, which 'menugo' cannot see; the record is otherwise only what menugo inferred (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if at is not None:
 		if at not in _menu_screens(ui):
-			raise PilotError("no main-menu screen %r in civ4_ui_map.json" % at)
+			raise SASPilotError("no main-menu screen %r in civ4_ui_map.json" % at)
 		_menu_state_path(pid).write_text(json.dumps({"screen": at}), encoding="utf-8")
 	current = None
 	if pid is not None and _menu_state_path(pid).is_file():
@@ -1109,7 +1129,7 @@ def menu_tree(pid, screen=None, at=None):
 		return {"current": current, "currentIs": current_is, "tree": _menu_nested(ui, "main_menu", set())}
 	entry = ui["screens"].get(screen)
 	if entry is None or screen not in _menu_screens(ui):
-		raise PilotError("no main-menu screen %r in civ4_ui_map.json; screens: %s" % (screen, ", ".join(sorted(_menu_screens(ui)))))
+		raise SASPilotError("no main-menu screen %r in civ4_ui_map.json; screens: %s" % (screen, ", ".join(sorted(_menu_screens(ui)))))
 	controls = dict((name, dict((key, control[key]) for key in ("to", "note") if key in control)) for name, control in entry.get("controls", {}).items())
 	return {"current": current, "currentIs": current_is, "screen": screen, "reach": entry.get("reach"), "controls": controls}
 
@@ -1132,18 +1152,18 @@ def menu_go(pid, name, timeout):
 	timeout = timeout or 60.0
 	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
 	if "." not in name:
-		raise PilotError("menugo takes SCREEN.CONTROL, such as main_menu.single_player; 'menutree' lists them")
+		raise SASPilotError("menugo takes SCREEN.CONTROL, such as main_menu.single_player; 'menutree' lists them")
 	screen_name, control_name = name.split(".", 1)
 	# <!-- custom: Only the menu's own screens, those the map's links reach from main_menu, and only while SASPilot says the menu shows: the map also holds in-game screens, whose clicks would act in a game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if screen_name not in _menu_screens(ui):
-		raise PilotError("%s is not a main-menu screen; menugo clicks only those 'menutree' lists" % screen_name)
+		raise SASPilotError("%s is not a main-menu screen; menugo clicks only those 'menutree' lists" % screen_name)
 	if not call(pid, "ping", {}, timeout).get("inMainMenu"):
 		if _menu_state_path(pid).is_file():
 			_menu_state_path(pid).unlink()
-		raise PilotError("Civ4 %d is not at the main menu" % pid)
+		raise SASPilotError("Civ4 %d is not at the main menu" % pid)
 	control = ui["screens"].get(screen_name, {}).get("controls", {}).get(control_name)
 	if control is None:
-		raise PilotError("no control %r in civ4_ui_map.json; 'menutree screen=%s' lists that screen's" % (name, screen_name))
+		raise SASPilotError("no control %r in civ4_ui_map.json; 'menutree screen=%s' lists that screen's" % (name, screen_name))
 	# <!-- custom: A control of another screen than the one last reached is refused, as its point would land on whatever this screen has there; after a manual step, or with no record, menutree's current is null and any screen goes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	current = None
 	if _menu_state_path(pid).is_file():
@@ -1154,14 +1174,14 @@ def menu_go(pid, name, timeout):
 	# <!-- custom: No click while the Python screens over this screen are unknown: every one of them is then a candidate, so a click toward one could not be told from staying, and menugo would record a screen it never saw open (Codex's review).
 	# 'menuscreen' still reads it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if read_before is not None and read_before["pythonScreen"] == "unknown":
-		raise PilotError("SASPilot could not tell which Python screen shows over %s, as its ping did not answer or the game's SASPilot predates pythonScreens; 'menuscreen' reads it again" % read_before["candidates"][0])
+		raise SASPilotError("SASPilot could not tell which Python screen shows over %s, as its ping did not answer or the game's SASPilot predates pythonScreens; 'menuscreen' reads it again" % read_before["candidates"][0])
 	# <!-- custom: A control whose point holds on some builds only, as the Multiplayer menu's lower entries, mapped on GOG's five where Steam shows four, names those builds; on another, or an EXE the table does not know, it is refused rather than clicking the entry above, which on Steam shares Hot Seat's screen class and so would pass the read (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if control.get("builds") and (read_before is None or read_before["build"] not in control["builds"]):
-		raise PilotError("%s is mapped for the %s EXE only, and this one is %s; its point there leads elsewhere" % (name, " and ".join(control["builds"]), read_before and read_before["build"] or "not in civ4_menu_screens.json"))
+		raise SASPilotError("%s is mapped for the %s EXE only, and this one is %s; its point there leads elsewhere" % (name, " and ".join(control["builds"]), read_before and read_before["build"] or "not in civ4_menu_screens.json"))
 	if read_before is not None:
 		current = _screen_from_read(read_before, current, screen_name)[0]
 	if current is not None and current != screen_name:
-		raise PilotError("the menu %s %s, not %s; 'menutree screen=%s' lists its controls" % ("shows" if read_before is not None else "was last left on", current, screen_name, current))
+		raise SASPilotError("the menu %s %s, not %s; 'menutree screen=%s' lists its controls" % ("shows" if read_before is not None else "was last left on", current, screen_name, current))
 	# <!-- custom: A control the map gives a key, Esc for a Go Back or Enter for an OK, is pressed with that key, posted as clicks are: the key needs no point measured at one window size, so it holds at any resolution, and goes through the EXE's own key handling.
 	# SASPilotMenuAudit.py --keys checked each such key against where the map says its control leads, 38 on GOG on 2026-12-02 and 16 more once the multiplayer menus' further screens were mapped, used on the 35 whose screens have no text box or chat; Credits ignored Esc and the Replay screen's Esc closed the Hall of Fame too, so those keep their clicks. (Claude code Opus 5.5) -->
 	# <!-- custom: Without a screen read before, a key's effect could not be checked, so the click is used there (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1172,7 +1192,7 @@ def menu_go(pid, name, timeout):
 		try:
 			x, y = desktop_windows.named_point(pid, name)
 		except SystemExit as error:
-			raise PilotError(str(error))
+			raise SASPilotError(str(error))
 	# <!-- custom: A choice on a setup screen is checked by the setup it wrote: Custom Game's and the Simple Game's clicks both write the DLL's setup data at once (2026-12-01), so the reply lists each value the click changed, where before it said only that a click was sent. (Claude code Opus 5.5) -->
 	setup_before = None
 	if control.get("starts") != "game" and not control.get("to") and _setup_screen(screen_name):
@@ -1193,11 +1213,11 @@ def menu_go(pid, name, timeout):
 				time.sleep(0.25)
 				read_key = read_menu_screen(pid, timeout)
 			if read_key is None or read_key["pythonScreen"] == "unknown" or not _menu_moved(read_before, read_key):
-				raise PilotError("%s's key %s was not seen to take within 5 s, so whether it did is unknown and nothing more was sent; 'menuscreen' reads the screen" % (name, control["key"]))
+				raise SASPilotError("%s's key %s was not seen to take within 5 s, so whether it did is unknown and nothing more was sent; 'menuscreen' reads the screen" % (name, control["key"]))
 		else:
 			desktop_windows.post_click(pid, x, y)
 	except RuntimeError as error:
-		raise PilotError("%s; 'menutree at=SCREEN' records the screen once known again" % error)
+		raise SASPilotError("%s; 'menutree at=SCREEN' records the screen once known again" % error)
 	# <!-- custom: A control that starts a game (the map's starts) waits for its first active turn, as 'menuload' does for a save, and marks the new game in the command log, so the agent's next command finds the game ready; before, menugo left such controls to the agent. (Claude code Opus 5.5) -->
 	if control.get("starts") == "game":
 		state = wait_for_turn(pid, start_timeout)
@@ -1243,12 +1263,12 @@ def menu_go(pid, name, timeout):
 	if expect_move and state.get("inMainMenu"):
 		# <!-- custom: A step whose arrival only the Python screens could show, onto, off or between them, stops when their probe did not answer, rather than taking the request as reached (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if read_after is not None and read_after["pythonScreen"] == "unknown" and read_after["object"] == read_before["object"]:
-			raise PilotError("after %s SASPilot could not tell which Python screen shows, as its ping did not answer; 'menuscreen' reads it again" % name)
+			raise SASPilotError("after %s SASPilot could not tell which Python screen shows, as its ping did not answer; 'menuscreen' reads it again" % name)
 		if read_after is None:
-			raise PilotError("after %s the menu's screen can no longer be read, though it could before; 'menutree at=SCREEN' records it once known" % name)
+			raise SASPilotError("after %s the menu's screen can no longer be read, though it could before; 'menutree at=SCREEN' records it once known" % name)
 		if not _menu_moved(read_before, read_after):
 			_menu_state_path(pid).write_text(json.dumps({"screen": screen_name}), encoding="utf-8")
-			raise PilotError("%s did not take: the menu still shows %s after 5 s" % (name, screen_name))
+			raise SASPilotError("%s did not take: the menu still shows %s after 5 s" % (name, screen_name))
 	if read_after is not None and (not destination or destination in tabled):
 		# <!-- custom: The control's alsoTo screens are preferred too: Hot Seat and Play by E-Mail share each screen class, and Play by E-Mail's scenario list OK, whose to is the Staging Room, opened the Civilization step, which then read as Hot Seat's, its first name, so the next walk found no way on (2026-12-03). (Claude code Opus 5.5) -->
 		reached, reached_is = _screen_from_read(read_after, *([destination or screen_name] + list(control.get("alsoTo", []))))
@@ -1313,13 +1333,13 @@ def menu_load(pid, save, timeout):
 	state = call(pid, "ping", {}, timeout)
 	if not state.get("inMainMenu"):
 		_menu_state_path(pid).unlink(missing_ok=True)
-		raise PilotError("Civ4 %d is not at the main menu" % pid)
+		raise SASPilotError("Civ4 %d is not at the main menu" % pid)
 	before = state.get("loads")
 	try:
 		filename = desktop_windows.named_point(pid, "load_dialog.filename")
 		ok = desktop_windows.named_point(pid, "load_dialog.ok")
 	except SystemExit as error:
-		raise PilotError(str(error))
+		raise SASPilotError(str(error))
 	_menu_state_path(pid).unlink(missing_ok=True)
 	try:
 		desktop_windows.post_click(pid, *filename)
@@ -1332,7 +1352,7 @@ def menu_load(pid, save, timeout):
 		time.sleep(0.3)
 		desktop_windows.post_click(pid, *ok)
 	except RuntimeError as error:
-		raise PilotError(str(error))
+		raise SASPilotError(str(error))
 	state = wait_for_turn(pid, timeout, after_loads=before)
 	state["menuSteps"] = walked["steps"]
 	# <!-- custom: The file loaded, as 'menuload folder= row=' picks it by its rank when it runs, which an autosave written since 'saves' can shift (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1347,19 +1367,19 @@ def menu_type(pid, name, text, timeout):
 	import desktop_windows
 	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
 	if "." not in name:
-		raise PilotError("menutype takes SCREEN.FIELD, such as lan_lobby.name")
+		raise SASPilotError("menutype takes SCREEN.FIELD, such as lan_lobby.name")
 	screen_name, control_name = name.split(".", 1)
 	control = ui["screens"].get(screen_name, {}).get("controls", {}).get(control_name)
 	if not control or not control.get("field"):
 		fields = sorted("%s.%s" % (screen, field) for screen in _menu_screens(ui) for field, entry in ui["screens"][screen].get("controls", {}).items() if entry.get("field"))
-		raise PilotError("%s is not a text field in civ4_ui_map.json; fields: %s" % (name, ", ".join(fields)))
+		raise SASPilotError("%s is not a text field in civ4_ui_map.json; fields: %s" % (name, ", ".join(fields)))
 	walked = menu_walk(pid, screen_name, timeout)
 	if walked.get("screen") != screen_name:
-		raise PilotError("menutype did not reach %s: %s" % (screen_name, walked.get("screen")))
+		raise SASPilotError("menutype did not reach %s: %s" % (screen_name, walked.get("screen")))
 	try:
 		point = desktop_windows.named_point(pid, name)
 	except SystemExit as error:
-		raise PilotError(str(error))
+		raise SASPilotError(str(error))
 	try:
 		desktop_windows.post_click(pid, *point)
 		time.sleep(0.3)
@@ -1368,7 +1388,7 @@ def menu_type(pid, name, text, timeout):
 		desktop_windows.post_key(pid, "backspace", count=64, pause=0.002)
 		desktop_windows.post_type(pid, text, pause=0.001)
 	except RuntimeError as error:
-		raise PilotError(str(error))
+		raise SASPilotError(str(error))
 	# <!-- custom: A password is not echoed into the reply, only its length (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if "password" in control_name:
 		return {"screen": screen_name, "field": control_name, "typedCharacters": len(text), "steps": walked.get("steps", [])}
@@ -1402,20 +1422,20 @@ def menu_pick(pid, name, wanted, timeout):
 	import desktop_windows
 	ui = json.loads(UI_MAP.read_text(encoding="utf-8"))
 	if "." not in name:
-		raise PilotError("menupick takes SCREEN.LIST, such as hot_seat_scenario_list.list")
+		raise SASPilotError("menupick takes SCREEN.LIST, such as hot_seat_scenario_list.list")
 	screen_name, control_name = name.split(".", 1)
 	control = ui["screens"].get(screen_name, {}).get("controls", {}).get(control_name)
 	if not control or not control.get("rows"):
 		lists = sorted("%s.%s" % (screen, list_name) for screen in _menu_screens(ui) for list_name, entry in ui["screens"][screen].get("controls", {}).items() if entry.get("rows"))
-		raise PilotError("%s is not a list menupick reads in civ4_ui_map.json; lists: %s" % (name, ", ".join(lists)))
+		raise SASPilotError("%s is not a list menupick reads in civ4_ui_map.json; lists: %s" % (name, ", ".join(lists)))
 	walked = menu_walk(pid, screen_name, timeout)
 	if walked.get("screen") != screen_name:
-		raise PilotError("menupick did not reach %s: %s" % (screen_name, walked.get("screen")))
+		raise SASPilotError("menupick did not reach %s: %s" % (screen_name, walked.get("screen")))
 	rows = control["rows"]
 	try:
 		desktop_windows.named_point(pid, name)
 	except SystemExit as error:
-		raise PilotError(str(error))
+		raise SASPilotError(str(error))
 	# <!-- custom: A scenario's Civilization rows write nothing to the setup until OK, where the chosen slot becomes the human's; the first try, reading the human's slot after each click, found none in single player and every slot human in Hot Seat (2026-12-02).
 	# The rows list the scenario's open slots in slot order, as the screen showed Babylon, Mali, Portugal and Benin for slots 0 to 3, so the row is found from the setup and clicked once; the step after OK shows the human's slot, which 'setup' then confirms. (Claude code Opus 5.5) -->
 	if rows["reads"] == "slotOrder":
@@ -1425,10 +1445,10 @@ def menu_pick(pid, name, wanted, timeout):
 		for row, civilization in enumerate(civilizations):
 			if _row_matches("humanCivilization", civilization, wanted):
 				if row >= rows["count"]:
-					raise PilotError("%s is row %d, past the %d rows shown; scrolling the list is not done" % (civilization, row, rows["count"]))
+					raise SASPilotError("%s is row %d, past the %d rows shown; scrolling the list is not done" % (civilization, row, rows["count"]))
 				desktop_windows.post_click(pid, rows["first"][0], rows["first"][1] + rows["step"] * row)
 				return {"screen": screen_name, "picked": civilization, "row": row, "player": slots[row]["player"], "checked": False, "note": "the row is the slot's place among the open slots; after OK, 'setup part=players' shows it as the human's in single player, and as taken in a Hot Seat or Play by E-Mail Staging Room, where every slot reads as human", "steps": walked.get("steps", [])}
-		raise PilotError("no open slot of the scenario has %r; its civilizations: %s" % (wanted, ", ".join(civilizations)))
+		raise SASPilotError("no open slot of the scenario has %r; its civilizations: %s" % (wanted, ", ".join(civilizations)))
 	# <!-- custom: Every row shown is clicked and its value kept, and only then is the first matching row clicked again and read back: the first draft stopped at the first match and after two unchanged reads, which Codex's review found could report an already selected scenario at row 0 from an ignored click, and stop early on a blank or a click not yet taken (2026-12-02).
 	# A row whose value repeats the row above is a blank or an ignored click, not a row of its own; a name without its extension can match two files, such as Earth1000AD in Civ4's maps and the mod's, so the reply lists the others. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	# <!-- custom: The list is first scrolled to its top, as one already scrolled, by hand or by an earlier pick on the same screen, numbered its rows from wherever it stood (2026-12-03). (Claude code Opus 5.5) -->
@@ -1486,7 +1506,7 @@ def menu_pick(pid, name, wanted, timeout):
 			values.append(value)
 	matches = [row for row, value in enumerate(values) if _row_matches(rows["reads"], value, wanted)]
 	if not matches:
-		raise PilotError("no row of %s names %r; the rows read: %s" % (name, wanted, ", ".join(str(value) for value in values if value is not None)))
+		raise SASPilotError("no row of %s names %r; the rows read: %s" % (name, wanted, ", ".join(str(value) for value in values if value is not None)))
 	row = matches[0]
 	# <!-- custom: The row is brought into view from the scan's last scroll: up to it when above, down when below, each arrow click one row. (Claude code Opus 5.5) -->
 	if row < offset:
@@ -1508,7 +1528,7 @@ def menu_pick(pid, name, wanted, timeout):
 	time.sleep(0.4)
 	picked = _row_value(pid, rows["reads"], timeout)
 	if picked != values[row]:
-		raise PilotError("row %d of %s read %s when scanned but %s when clicked again" % (row, name, values[row], picked))
+		raise SASPilotError("row %d of %s read %s when scanned but %s when clicked again" % (row, name, values[row], picked))
 	result = {"screen": screen_name, "picked": picked, "row": row, "rowsRead": len(raw), "steps": walked.get("steps", [])}
 	if len(matches) > 1:
 		result["alsoMatched"] = [values[other] for other in matches[1:]]
@@ -1522,7 +1542,7 @@ def _at_main_menu(pid):
 	# <!-- custom: Whether a running client sits at the main menu, where SASPilot answers since 2026-12-01; a client that does not answer counts as not, so start's usual refusal names it. (Claude code Opus 5.5) -->
 	try:
 		return bool(call(pid, "ping", {}, 30.0).get("inMainMenu"))
-	except PilotError:
+	except SASPilotError:
 		return False
 
 
@@ -1531,24 +1551,24 @@ def _reuse_role_fog(pid, args):
 	# <!-- custom: The client's role stays as it was locked at its launch, so a different --role, or one asked of a client locked to another, needs a new client: refused here rather than loading a save under a role the caller did not ask for. (Claude code Opus 5.5) -->
 	try:
 		role = call(pid, "role", {}, 60.0)
-	except PilotError as error:
-		raise PilotError("Civ4 %d is running but its SASPilot did not answer (%s); close it or pass --multiple" % (pid, error))
+	except SASPilotError as error:
+		raise SASPilotError("Civ4 %d is running but its SASPilot did not answer (%s); close it or pass --multiple" % (pid, error))
 	szRole = role.get("role") or "all"
 	# <!-- custom: Kept for start's fallback: a play client that dies during the load must not come back as a full-view client when the caller gave no --role or --fog (Codex's review, 2026-11-28); an unlocked play or assist role too, as a load in place would have kept it (Codex's third review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	bReusedFog = bool(call(pid, "fog", {}, 60.0).get("fog"))
 	args.reused_role = szRole != "all" and szRole or None
 	args.reused_fog = bReusedFog
 	if args.role and role.get("locked") and args.role != szRole:
-		raise PilotError("Civ4 %d is locked to the %s role; close it to start with --role %s" % (pid, szRole, args.role))
+		raise SASPilotError("Civ4 %d is locked to the %s role; close it to start with --role %s" % (pid, szRole, args.role))
 	# <!-- custom: Role and fog are the bridge's session state, which a load keeps, so they are set before the load and hold from the first reply on the new game; --fog is honored whatever the role, as with --role all it was skipped (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if args.role and not role.get("locked"):
 		reply = request(pid, "role", {"set": args.role, "lock": 1}, 60.0)
 		if not reply.get("ok"):
-			raise PilotError("could not set the role: %s" % reply.get("error"))
+			raise SASPilotError("could not set the role: %s" % reply.get("error"))
 	if args.fog:
 		reply = request(pid, "fog", {"on": 1}, 60.0)
 		if not reply.get("ok"):
-			raise PilotError("could not switch fog on: %s" % reply.get("error"))
+			raise SASPilotError("could not switch fog on: %s" % reply.get("error"))
 	return szRole
 
 
@@ -1562,6 +1582,11 @@ def start_in_running(pid, save, args):
 	return state
 
 
+def _switch_resolution(pid, state, args):
+	if args.resolution:
+		state["resolution"] = set_resolution(pid, {"size": "%dx%d" % tuple(args.resolution)}, args.timeout or 60.0)
+
+
 def start(args):
 	print_settings_check()
 	# <!-- custom: desktop_windows finds running clients and launches Civ4 detached, and run_autoplay writes the per-run INI; imported here as only start needs them. (Claude code Opus 5.5) -->
@@ -1572,7 +1597,7 @@ def start(args):
 	if args.resolution:
 		settings["ScreenWidth"], settings["ScreenHeight"] = (str(n) for n in args.resolution)
 	if args.menu and args.save:
-		raise PilotError("--menu starts at the main menu, so it takes no --save; 'start --save PATH' then closes the menu client and launches the save, as no save loads from the menu")
+		raise SASPilotError("--menu starts at the main menu, so it takes no --save; 'start --save PATH' then closes the menu client and launches the save, as no save loads from the menu")
 	if args.menu:
 		save = None
 		# <!-- custom: QuickStart 0 without a save stops at the main menu, where the DLL's menu timer lets SASPilot answer (added on 2026-12-01). (Claude code Opus 5.5) -->
@@ -1580,7 +1605,7 @@ def start(args):
 	elif args.save:
 		save = resolve_save(args.save)
 		if not save.is_file():
-			raise PilotError("save not found: %s" % save)
+			raise SASPilotError("save not found: %s" % save)
 		# <!-- custom: A WorldBuilder scenario is text, not a save with a mod path in its header, so check_save_mod refused one (2026-12-02); launched with /FXSLOAD, as SASSaveTransplanter does, it opens that scenario's setup steps, which picks a scenario by name where the menu's lists cannot. (Claude code Opus 5.5) -->
 		if not _is_scenario(save):
 			check_save_mod(save)
@@ -1600,61 +1625,65 @@ def start(args):
 			settings["SyncRandSeed"] = "1"
 			settings["MapRandSeed"] = "1"
 	running = desktop_windows.civ4_processes()
-	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). A new resolution or --multiple still launches. (Claude code Opus 5.5) -->
+	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). --multiple still launches. (Claude code Opus 5.5) -->
+	# <!-- custom: --resolution launched too until 2026-12-03, so each screenshot run restarted Civ4, as the user kept noticing; the open client now loads the save and then switches. (Claude code Opus 5.5) -->
 	# <!-- custom: Leaving a Huge late game in place has crashed Civ4 inside the EXE (KI#1084), the reason agents closed and relaunched instead; so if the client dies during the load, a fresh Civ4 loads the save as before, and the reply says what happened. See KI#1084. (Claude code Opus 5.5) -->
 	# <!-- custom: A client at the main menu loads a save through its Load Game dialog (menu_load), from any folder since 2026-12-03 (was Saves/single only); one elsewhere, as CyInterface().exitingToMainMenu(path) loads only when leaving a game, closes the client and launches the save (2026-12-01). (Claude code Opus 5.5) -->
-	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and not args.resolution and _at_main_menu(running[0][0]) and _menu_state_path(running[0][0]).is_file():
+	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and _at_main_menu(running[0][0]) and _menu_state_path(running[0][0]).is_file():
 		szRole = _reuse_role_fog(running[0][0], args)
 		state = menu_load(running[0][0], save, args.timeout or 600.0)
 		state["reusedClient"] = running[0][0]
 		state["role"] = args.role or szRole
 		state["fog"] = call(running[0][0], "fog", {}, 60.0).get("fog")
+		_switch_resolution(running[0][0], state, args)
 		return state
 	# <!-- custom: A WorldBuilder scenario is launched with /FXSLOAD only, so a client in a game is closed too rather than loading it in place through exitingToMainMenu, which takes saves (2026-12-02). (Claude code Opus 5.5) -->
-	if save is not None and len(running) == 1 and not args.multiple and not args.resolution and (_is_scenario(save) or _at_main_menu(running[0][0])):
+	if save is not None and len(running) == 1 and not args.multiple and (_is_scenario(save) or _at_main_menu(running[0][0])):
 		menu_pid = running[0][0]
 		# <!-- custom: Its role and fog carried to the new client, as a load in place keeps them: closed first, a 'start --menu --role play' client came back as a full-view one unless --role was repeated (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		role = call(menu_pid, "role", {}, 60.0)
 		szRole = role.get("role") or "all"
 		if args.role and role.get("locked") and args.role != szRole:
-			raise PilotError("Civ4 %d is locked to the %s role; close it to start with --role %s" % (menu_pid, szRole, args.role))
+			raise SASPilotError("Civ4 %d is locked to the %s role; close it to start with --role %s" % (menu_pid, szRole, args.role))
 		if not args.role and szRole != "all":
 			args.role = szRole
 		args.fog = args.fog or bool(call(menu_pid, "fog", {}, 60.0).get("fog"))
 		print("SASPilot: Civ4 %d cannot load this in place; closing it to launch the %s" % (menu_pid, _is_scenario(save) and "scenario" or "save"), file=sys.stderr, flush=True)
-		close(menu_pid)
+		close(menu_pid, "start needs a new client for this %s" % (_is_scenario(save) and "scenario" or "save"))
 		running = desktop_windows.civ4_processes()
 	# <!-- custom: Never a scenario: one whose client did not close above is refused below as still running, rather than loaded in place (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple and not args.resolution:
+	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple:
 		reused_pid = running[0][0]
 		try:
-			return start_in_running(reused_pid, save, args)
-		except PilotError as error:
+			state = start_in_running(reused_pid, save, args)
+			_switch_resolution(reused_pid, state, args)
+			return state
+		except SASPilotError as error:
 			if desktop_windows.process_alive(reused_pid):
 				raise
 			# <!-- custom: A client that died before its role and fog were read leaves no policy to carry over, so without an explicit one the relaunch is refused rather than started with full view (Codex's fourth review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			if not hasattr(args, "reused_role") and not args.role and not args.fog:
-				raise PilotError("Civ4 %d ended before its role and fog could be read (%s); start again with --role and --fog as needed. See KI#1084." % (reused_pid, error))
+				raise SASPilotError("Civ4 %d ended before its role and fog could be read (%s); start again with --role and --fog as needed. See KI#1084." % (reused_pid, error))
 			print("SASPilot: Civ4 %d ended while loading in place (%s); launching a new client. See KI#1084." % (reused_pid, error), file=sys.stderr, flush=True)
 			args.role = args.role or getattr(args, "reused_role", None)
 			args.fog = args.fog or getattr(args, "reused_fog", False)
 			running = desktop_windows.civ4_processes()
 	if running and not args.multiple:
-		raise PilotError("Civ4 is already running (%s); close it or pass --multiple" % ", ".join(str(p) for p, _ in running))
+		raise SASPilotError("Civ4 is already running (%s); close it or pass --multiple" % ", ".join(str(p) for p, _ in running))
 	remove_dead_mailboxes()
 	# <!-- custom: A random ID for this launch, written into the per-run INI and echoed by the game in hello.json; see the wait below. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	session = uuid.uuid4().hex
 	ini_name = "SASPilot_%s_%d.ini" % (time.strftime("%Y%m%dT%H%M%S"), os.getpid())
 	ini_path = desktop_windows.DEFAULT_CIV4_DIR / ini_name
 	# <!-- custom: The launch role goes in the per-run INI, which the bridge applies, locked, before its first request: sent as a 'role' request after the game was ready, a second client could send 'py' or lock another role in between (Codex's review, round 33). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	pilot_lines = ["[SASPilot]", "On = 1", "Session = %s" % session]
+	saspilot_lines = ["[SASPilot]", "On = 1", "Session = %s" % session]
 	if args.role:
-		pilot_lines.append("Role = %s" % args.role)
+		saspilot_lines.append("Role = %s" % args.role)
 	# <!-- custom: Fog too, so it holds from the first request; the 'fog' request below stays for an older core module (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if args.fog:
-		pilot_lines.append("Fog = 1")
+		saspilot_lines.append("Fog = 1")
 	# <!-- custom: The player's name is "SASPilot" rather than "Pilot", the tool's own name, in hovers, the scoreboard and logs alike (the user, 2026-11-21). (Claude code Opus 5.5) -->
-	run_autoplay.write_request_ini(run_autoplay.USER_DIR / "CivilizationIV.ini", ini_path, None, False, "-", "SASPilot", settings, extra_lines=pilot_lines)
+	run_autoplay.write_request_ini(run_autoplay.USER_DIR / "CivilizationIV.ini", ini_path, None, False, "-", "SASPilot", settings, extra_lines=saspilot_lines)
 	arguments = "ini=%s" % ini_name
 	if save is not None:
 		arguments = '/FXSLOAD="%s" %s' % (save, arguments)
@@ -1670,17 +1699,17 @@ def start(args):
 	hello = MAILBOX_ROOT / str(pid) / "hello.json"
 	while not _hello_session(hello) == session:
 		if not desktop_windows.process_alive(pid):
-			raise PilotError("Civ4 %d exited while starting" % pid)
+			raise SASPilotError("Civ4 %d exited while starting" % pid)
 		if time.monotonic() > deadline:
-			raise PilotError("no mailbox for pid %d within %g s; per-run INI left at %s" % (pid, args.timeout, ini_path))
+			raise SASPilotError("no mailbox for pid %d within %g s; per-run INI left at %s" % (pid, args.timeout, ini_path))
 		time.sleep(0.5)
 	if args.menu or (save is not None and _is_scenario(save)):
 		reply = request(pid, "ping", {}, max(5.0, deadline - time.monotonic()))
 		if not reply.get("ok"):
-			raise PilotError("no ping at the main menu: %s" % reply.get("error"))
+			raise SASPilotError("no ping at the main menu: %s" % reply.get("error"))
 		# <!-- custom: Only a ping from the menu counts, as any answer was accepted before (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not reply["result"].get("inMainMenu"):
-			raise PilotError("Civ4 %d answered but is not at the main menu: %s" % (pid, reply["result"]))
+			raise SASPilotError("Civ4 %d answered but is not at the main menu: %s" % (pid, reply["result"]))
 		# <!-- custom: Where 'menugo' starts from; a recycled PID's old record is replaced.
 		# A scenario starts at its first setup step, which the EXE's screen read names. (Claude code Opus 5.5) -->
 		screen = "main_menu"
@@ -1689,7 +1718,7 @@ def start(args):
 			read = read_menu_screen(pid)
 			while not (read and len(read["candidates"]) == 1 and read["candidates"][0].startswith(("scenario_", "custom_scenario_")) and not read["candidates"][0].endswith("_list")):
 				if time.monotonic() > deadline:
-					raise PilotError("Civ4 %d did not show the scenario's setup within %g s; the last screen read was %s" % (pid, args.timeout, read and read["candidates"]))
+					raise SASPilotError("Civ4 %d did not show the scenario's setup within %g s; the last screen read was %s" % (pid, args.timeout, read and read["candidates"]))
 				time.sleep(0.5)
 				read = read_menu_screen(pid)
 			screen = read["candidates"][0]
@@ -1704,14 +1733,14 @@ def start(args):
 	if args.fog:
 		reply = request(pid, "fog", {"on": 1}, 60.0)
 		if not reply.get("ok"):
-			raise PilotError("could not switch fog on: %s" % reply.get("error"))
+			raise SASPilotError("could not switch fog on: %s" % reply.get("error"))
 		state["fog"] = True
 	# <!-- custom: --role play keeps the session fair from its first command: fog on, and 'py', the WorldBuilder, fog=0 and other teams' player= refused by the bridge (the user's roles idea, 2026-11-14). (Claude code Opus 5.5) -->
 	if args.role:
 		# <!-- custom: Locked, as a later 'role set=all' from the same mailbox lifted it (Codex's review, round 32); the bridge has applied it from the INI by now, so this confirms it and gives an older core module the role too. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		reply = request(pid, "role", {"set": args.role, "lock": 1}, 60.0)
 		if not reply.get("ok"):
-			raise PilotError("could not set the role: %s" % reply.get("error"))
+			raise SASPilotError("could not set the role: %s" % reply.get("error"))
 		state["role"] = args.role
 		state["fog"] = True
 	log_game_marker(pid, args.menu and "menu" or args.save and "load" or "new", args.save and str(resolve_save(args.save)) or None, state)
@@ -1850,7 +1879,7 @@ def ensure_watcher(pid, slots=None, slot=None):
 def _bridge(pid, command, command_args, timeout):
 	reply = request(pid, command, command_args, timeout)
 	if not reply.get("ok"):
-		raise PilotError("%s: %s" % (command, reply.get("error")))
+		raise SASPilotError("%s: %s" % (command, reply.get("error")))
 	return reply["result"]
 
 
@@ -1918,7 +1947,7 @@ def set_resolution(pid, resolution_args, timeout):
 		# <!-- custom: A refused size leaves the game borderless as it was (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if framed:
 			desktop_windows.borderless(pid, True)
-		raise PilotError("resolution: %s" % reply.get("error"))
+		raise SASPilotError("resolution: %s" % reply.get("error"))
 	result = reply["result"]
 	if resolution_args.get("size") is None:
 		return result
@@ -1950,7 +1979,7 @@ def set_resolution(pid, resolution_args, timeout):
 			time.sleep(0.25)
 			(bFits, szWindow) = fits()
 		if not bFits:
-			raise PilotError("the window did not take %dx%d within 15 s; it is %s" % (width, height, szWindow))
+			raise SASPilotError("the window did not take %dx%d within 15 s; it is %s" % (width, height, szWindow))
 		# <!-- custom: The dialog also comes when the screen already had the size and only the profile changed, so it is looked for either way. (Claude code Opus 5.5) -->
 		shown = False
 		while not shown and time.monotonic() - started < 15.0:
@@ -1958,7 +1987,7 @@ def set_resolution(pid, resolution_args, timeout):
 			if not shown:
 				time.sleep(0.25)
 		if not shown:
-			raise PilotError("initiated %dx%d, but the keep dialog was not seen, so no key was pressed (Enter also ends the turn); answer it in the window within about 20 s, or it puts the old size back" % (width, height))
+			raise SASPilotError("initiated %dx%d, but the keep dialog was not seen, so no key was pressed (Enter also ends the turn); answer it in the window within about 20 s, or it puts the old size back" % (width, height))
 		# <!-- custom: The window comes to the front first and the dialog is looked for again just before the key, as key() raises the window itself: checked earlier, the dialog could close in between, by a person's answer or its timer, and Enter reach the map (Codex's third review, 2026-11-28).
 		# The key is then tapped in the same focus grab, with the window checked to be in front: desktop_windows.key() raised the window again and slept at least 150 ms after that last look, and Codex's fourth review sent Enter with the dialog gone in that gap (2026-11-28).
 		# A person answering the dialog by hand between the last look and the tap can still let Enter reach the map, so the game turn is compared afterwards, and a changed turn is reported as an error rather than a kept size. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1986,17 +2015,17 @@ def set_resolution(pid, resolution_args, timeout):
 		finally:
 			desktop_windows.give_focus_back(previous, pid)
 		if not bPressed:
-			raise PilotError("the keep dialog went, or the game did not keep the front, before Enter could be pressed, so none was; read 'resolution' to see the size the game kept")
+			raise SASPilotError("the keep dialog went, or the game did not keep the front, before Enter could be pressed, so none was; read 'resolution' to see the size the game kept")
 		if keep_dialog_shown(hwnd, width, height):
-			raise PilotError("the keep dialog is still up after Enter; answer it in the window")
+			raise SASPilotError("the keep dialog is still up after Enter; answer it in the window")
 		time.sleep(max(0.0, RESOLUTION_REVERT_SECONDS - (time.monotonic() - started)))
 		(result["kept"], result["window"]) = fits()
 		after = request(pid, "resolution", {}, timeout)
 		result["game"] = after["result"]["current"]
 		if after.get("gameTurn") != iTurnBefore:
-			raise PilotError("the game turn went from %s to %s while the keep dialog was answered: Enter, also End Turn, may have ended the turn" % (iTurnBefore, after.get("gameTurn")))
+			raise SASPilotError("the game turn went from %s to %s while the keep dialog was answered: Enter, also End Turn, may have ended the turn" % (iTurnBefore, after.get("gameTurn")))
 		if not result["kept"] or result["game"].replace(" ", "").lower() != "%dx%d" % (width, height):
-			raise PilotError("the game reverted to %s in a %s window: the keep dialog was not answered in time" % (result["game"], result["window"]))
+			raise SASPilotError("the game reverted to %s in a %s window: the keep dialog was not answered in time" % (result["game"], result["window"]))
 		borderless = _fit_after_switch(pid, width, height)
 		if borderless is not None:
 			result["borderless"] = borderless
@@ -2005,7 +2034,7 @@ def set_resolution(pid, resolution_args, timeout):
 		result["keepDialog"] = "Enter pressed (Yes)"
 		_log_request(pid, "resolution", {"size": resolution_args["size"], "step": "verified"}, {"ok": True, "result": {"kept": result["game"], "keepDialog": result["keepDialog"], "borderless": result.get("borderless")}, "gameTurn": after.get("gameTurn")}, None)
 		return result
-	except (PilotError, OSError, RuntimeError) as error:
+	except (SASPilotError, OSError, RuntimeError) as error:
 		if framed:
 			_refit_after_failed_switch(pid, requested_at, timeout, error)
 		raise
@@ -2019,16 +2048,16 @@ def _refit_after_failed_switch(pid, requested_at, timeout, error):
 		current = request(pid, "resolution", {}, timeout)["result"]["current"]
 		(width, height) = [int(part) for part in current.replace(" ", "").lower().split("x")]
 		fit_screen_sized(pid, width, height)
-	except (PilotError, OSError, RuntimeError, KeyError, ValueError) as refit_error:
+	except (SASPilotError, OSError, RuntimeError, KeyError, ValueError) as refit_error:
 		error.args = ("%s; the window could not be refitted to the size the game kept: %s" % (error, refit_error),)
 
 
 def _fit_after_switch(pid, width, height):
-	# <!-- custom: A desktop failure while fitting the window, after the game has the mode, becomes a PilotError saying so, which main logs as an error row: as a raw OSError or RuntimeError it escaped with no row (Codex's review, 2026-11-28). See KI#7. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: A desktop failure while fitting the window, after the game has the mode, becomes a SASPilotError saying so, which main logs as an error row: as a raw OSError or RuntimeError it escaped with no row (Codex's review, 2026-11-28). See KI#7. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	try:
 		return fit_screen_sized(pid, width, height)
 	except (OSError, RuntimeError) as error:
-		raise PilotError("the game has %dx%d, but fitting its window failed: %s" % (width, height, error))
+		raise SASPilotError("the game has %dx%d, but fitting its window failed: %s" % (width, height, error))
 
 
 def show_whole_screen_game(hwnd, pid):
@@ -2068,7 +2097,7 @@ def _reply_with(pid, screen, comments, timeout, bound=None):
 	# <!-- custom: bound is (partner, conversation): Codex's review mocked another leader's trade screen opening before the one 'price' asked for, and 'price' accepted that leader's counter-offer, then declined in his conversation.
 	# A screen of anyone else, or of a later conversation, is now refused before any reply. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if bound is not None and (screen.get("who"), screen.get("conversation")) != bound:
-		raise PilotError("the screen is now with player %s, conversation %s, not %s; see 'diplo'" % (screen.get("who"), screen.get("conversation"), bound))
+		raise SASPilotError("the screen is now with player %s, conversation %s, not %s; see 'diplo'" % (screen.get("who"), screen.get("conversation"), bound))
 	for comment in comments:
 		for choice in screen.get("replies", []):
 			if choice["comment"] == comment:
@@ -2135,17 +2164,17 @@ def print_window_shot(pid, out):
 	import desktop_windows
 	hwnd = desktop_windows.find_window(pid)
 	if hwnd is None:
-		raise PilotError("no visible window for process %d" % pid)
+		raise SASPilotError("no visible window for process %d" % pid)
 	if ctypes.windll.user32.IsIconic(hwnd):
-		raise PilotError("restore the Civ4 window before taking a screenshot")
+		raise SASPilotError("restore the Civ4 window before taking a screenshot")
 	left, top = desktop_windows.client_offset(pid)
 	client = wintypes.RECT()
 	if not ctypes.windll.user32.GetClientRect(hwnd, ctypes.byref(client)) or not (client.right > 0 and client.bottom > 0):
-		raise PilotError("could not read the Civ4 client rectangle")
+		raise SASPilotError("could not read the Civ4 client rectangle")
 	image = desktop_windows.print_window_image(hwnd)
 	right, bottom = left + client.right, top + client.bottom
 	if left < 0 or top < 0 or right > image.width or bottom > image.height:
-		raise PilotError("the Civ4 client rectangle fell outside the captured window")
+		raise SASPilotError("the Civ4 client rectangle fell outside the captured window")
 	image = image.crop((left, top, right, bottom)).convert("RGB")
 	if out:
 		target = Path(out)
@@ -2163,7 +2192,7 @@ def scroll_wheel(pid, wheel_args, timeout):
 	import desktop_windows
 	unknown = set(wheel_args) - {"widget", "clicks", "screen"}
 	if unknown or "clicks" not in wheel_args or int(wheel_args["clicks"]) == 0:
-		raise PilotError("uiwheel takes clicks= (negative scrolls down or right), widget= and screen=")
+		raise SASPilotError("uiwheel takes clicks= (negative scrolls down or right), widget= and screen=")
 	clicks = int(wheel_args["clicks"])
 	shown = _bridge(pid, "uiwidgets", {"screen": wheel_args["screen"]} if "screen" in wheel_args else {}, timeout)
 	areas = {entry["name"]: entry["area"] for entry in shown["widgets"] if "area" in entry}
@@ -2171,11 +2200,71 @@ def scroll_wheel(pid, wheel_args, timeout):
 	if name is None and areas:
 		name = max(areas, key=lambda key: areas[key][2] * areas[key][3])
 	if name not in areas:
-		raise PilotError("no list, table or scroll panel %r on %s; shown: %s" % (name, shown["screen"], ", ".join(sorted(areas)) or "none"))
+		raise SASPilotError("no list, table or scroll panel %r on %s; shown: %s" % (name, shown["screen"], ", ".join(sorted(areas)) or "none"))
 	(x, y, width, height) = areas[name]
 	(left, top) = desktop_windows.client_offset(pid)
 	desktop_windows.post_wheel(pid, left + x + width // 2, top + y + height // 2, clicks)
 	return {"screen": shown["screen"], "widget": name, "clicks": clicks}
+
+
+# <!-- custom: Closes the "Python Exception" dialogs that Python errors open with HidePythonExceptions = 0, by posting a click to each OK button.
+# The EXE draws them in the game's window, where Python cannot see or close them, and Enter and Esc do not reach them (2026-12-03); they were left for the user to close, who asked for this.
+# The OK button is the cream run of pixels under the dialog's dark blue, in the window's middle column: 'desktop_windows.py dismiss', removed on 2026-11-27, matched the title instead and compared two captures, which the animated map behind the see-through frame kept apart.
+# Other popups are drawn alike, so it refuses while a game popup waits. (Claude code Opus 5.5) -->
+ERROR_DIALOG_CREAM = (249, 223, 191)
+
+
+def _error_dialog(image):
+	def cream(x, y):
+		return max(abs(a - b) for a, b in zip(image.getpixel((x, y)), ERROR_DIALOG_CREAM)) <= 12
+
+	# <!-- custom: Any dark blue, as the dialogs below shine through: the flat (33, 45, 76) alone closed 2 of a stack. (Claude code Opus 5.5) -->
+	def blue(x, y):
+		pixel = image.getpixel((x, y))
+		return pixel[0] < 90 and pixel[2] > pixel[0] * 1.4
+
+	# <!-- custom: Left of the middle, beside the button's "OK". The dialog is 498 px wide and its cream lower edge lies 44 px under the button's top, which tells it from other cream buttons (Codex's review asked for a surer match). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	middle = image.width // 2
+	x = middle - 24
+	for y in range(image.height // 3, image.height * 3 // 4):
+		if cream(x, y) and blue(x, y - 4) and blue(x, y - 8):
+			for edge in range(y + 42, y + 47):
+				if cream(x, edge) and cream(middle - 200, edge) and cream(middle + 200, edge) and not cream(middle - 262, edge) and not cream(middle + 262, edge):
+					return x, y + 12
+	return None
+
+
+def close_error_dialogs(pid, timeout):
+	import desktop_windows
+	closed = 0
+	before = None
+	same = 0
+	# <!-- custom: Each click is checked by the dialog's white text, which unlike its see-through background does not move with the map: three clicks that leave it as it was stop the run, as two dialogs in a row may say the same, and so does a popup that comes up meanwhile (Codex's reviews).
+	# 'pyerrors' keeps 400 writes, so no more dialogs than that are closed at once. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	deadline = time.monotonic() + timeout
+	while True:
+		# <!-- custom: One deadline for the whole stack: --timeout bounded each query only, and a run could end with its last click unchecked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if time.monotonic() > deadline:
+			raise SASPilotError("stopped after %g s with a dialog still open (%d closed); raise --timeout for a longer stack" % (timeout, closed))
+		if call(pid, "popups", {}, max(1.0, deadline - time.monotonic()))["popups"]:
+			raise SASPilotError("a game popup waits, whose button looks the same; answer it first (%d dialogs closed)" % closed)
+		image = desktop_windows.print_window_image(desktop_windows.find_window(pid)).convert("RGB")
+		point = _error_dialog(image)
+		text = None
+		if point is not None:
+			area = image.crop((image.width // 2 - 240, point[1] - 100, image.width // 2 + 240, point[1] - 20)).convert("L")
+			text = area.point(lambda value: 255 if value > 200 else 0).tobytes()
+			same = same + 1 if text == before else 0
+			if same == 3:
+				raise SASPilotError("the dialog at %d,%d did not close (%d closed)" % (point[0], point[1], closed - 2))
+		if before is not None:
+			closed += 1
+		if point is None:
+			break
+		before = text
+		desktop_windows.post_click(pid, *point)
+		time.sleep(0.4)
+	return {"closed": closed}
 
 
 def leave_screens(pid, timeout, rounds=12):
@@ -2240,13 +2329,13 @@ def ask_price(pid, price_args, timeout):
 	# <!-- custom: Asking an AI's price took five shell steps each time: 'contact' with the items on the table, waiting for the screen, 'reply' with "What do you want for this?", reading the counter-offer and leaving; the chained one-liners broke as soon as an AI's own offer was already on screen (Water Wheel and Machinery at turns 168 and 169, 2026-11-13).
 	# 'price' does them in order and leaves the screen with nothing agreed, so a price can be compared across leaders before buying through 'contact' and 'reply'. (Claude code Opus 5.5) -->
 	if _bridge(pid, "diplo", {}, timeout).get("open"):
-		raise PilotError("a diplomacy screen is already open; answer it first ('diplo', 'reply')")
+		raise SASPilotError("a diplomacy screen is already open; answer it first ('diplo', 'reply')")
 	price_args = dict(price_args)
 	# <!-- custom: accept=1 takes the counter-offer this call read, on the screen that showed it, as clicking "We accept" right after reading it does; Machinery for 180 gold at turn 174 (2026-11-13). Without it nothing is agreed. (Claude code Opus 5.5) -->
 	# <!-- custom: Only true/1 or false/0: Codex's review mocked accept=flase, which bool() took as true and sent the acceptance. Checked before diplomacy opens. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	accept = price_args.pop("accept", False)
 	if accept not in (True, False, 1, 0):
-		raise PilotError("accept takes true/1 or false/0, not %r" % (accept,))
+		raise SASPilotError("accept takes true/1 or false/0, not %r" % (accept,))
 	bAccept = bool(accept)
 	# <!-- custom: An item the AI refuses (a denial in 'trade', such as Frederick's Corn with DENIAL_NO_GAIN at turn 303 of the ASOKA Huge save, 2026-11-22) is cleared from the table by the game once the screen shows, so the reply below met a changed screen and failed, leaving the screen open.
 	# The refusal is the answer a player gets, so it is returned without opening the screen. (Claude code Opus 5.5) -->
@@ -2265,14 +2354,14 @@ def ask_price(pid, price_args, timeout):
 	screen = {}
 	while not screen.get("open"):
 		if time.monotonic() > deadline:
-			raise PilotError("the trade screen did not open")
+			raise SASPilotError("the trade screen did not open")
 		time.sleep(0.3)
 		screen = _bridge(pid, "diplo", {}, timeout)
 	if screen.get("who") != price_args.get("with"):
-		raise PilotError("player %s's screen opened instead of player %s's; see 'diplo'" % (screen.get("who"), price_args.get("with")))
+		raise SASPilotError("player %s's screen opened instead of player %s's; see 'diplo'" % (screen.get("who"), price_args.get("with")))
 	# <!-- custom: Only the trade table this request opened: Codex's review mocked the same leader's own greeting opening before it, and 'price' bound to the greeting and dismissed it. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if screen.get("aiComment") != "AI_DIPLOCOMMENT_TRADING":
-		raise PilotError("a %s screen opened, not the trade table; see 'diplo'" % screen.get("aiComment"))
+		raise SASPilotError("a %s screen opened, not the trade table; see 'diplo'" % screen.get("aiComment"))
 	bound = (screen.get("who"), screen.get("conversation"))
 	# <!-- custom: Selling, with only our own items on the table, the screen asks "What will you give me for this?"
 	# (FISH_FOR_DEAL) instead of "What do you want for this?"
@@ -2285,7 +2374,7 @@ def ask_price(pid, price_args, timeout):
 	askStopped = None
 	try:
 		asked = _reply_with(pid, screen, ["USER_DIPLOCOMMENT_OFFER", "USER_DIPLOCOMMENT_FISH_FOR_DEAL", "USER_DIPLOCOMMENT_COMPLETE_DEAL"], timeout, bound)
-	except PilotError as error:
+	except SASPilotError as error:
 		asked = None
 		askStopped = str(error)
 	if askStopped is not None:
@@ -2316,14 +2405,14 @@ def ask_price(pid, price_args, timeout):
 					result["screenClosed"] = True
 					break
 			if _reply_with(pid, screen, ["USER_DIPLOCOMMENT_REJECT", "USER_DIPLOCOMMENT_NEVERMIND", "USER_DIPLOCOMMENT_EXIT"], timeout, bound) is None:
-				raise PilotError("could not leave the screen; see 'diplo'")
+				raise SASPilotError("could not leave the screen; see 'diplo'")
 		# <!-- custom: The last check after the fourth round sat outside this handler, so its failure could still drop acceptSent (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		# <!-- custom: The same one-second stability test as in the loop: this last probe took a momentary close as closed (Codex's review, round 36). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 		if not result["screenClosed"] and not _bridge(pid, "diplo", {}, timeout).get("open"):
 			time.sleep(1.0)
 			if not _bridge(pid, "diplo", {}, timeout).get("open"):
 				result["screenClosed"] = True
-	except PilotError as error:
+	except SASPilotError as error:
 		result["cleanupStopped"] = str(error)
 	return result
 
@@ -2336,9 +2425,13 @@ def _hello_session(path):
 		return None
 
 
-def close(pid):
+# <!-- custom: A reason is required, and goes into the command log, so a restart is a choice one can look back on: agents kept closing Civ4 for what the open game could do (the user's idea, 2026-12-03). (Claude code Opus 5.5) -->
+def close(pid, reason):
 	import desktop_windows
 	import run_autoplay
+	if not reason or len(reason.split()) < 2:
+		raise SASPilotError("close needs reason=\"...\", such as reason=\"new DLL to test\". " + desktop_windows.CLOSE_NOTE)
+	_log_request(pid, "close", {"reason": reason}, {"ok": True, "result": None}, None)
 	outcome = run_autoplay.close_civ4(pid)
 	remove_dead_mailboxes()
 	# <!-- custom: The per-run INI and the .bak Civ4 makes of it are ours; remove those no client still uses. (Claude code Fable 5.2) -->
@@ -2356,7 +2449,7 @@ def bench(pid, command, command_args, count, timeout):
 	for _ in range(count):
 		reply = request(pid, command, command_args, timeout)
 		if not reply.get("ok"):
-			raise PilotError("%s failed: %s" % (command, reply.get("error")))
+			raise SASPilotError("%s failed: %s" % (command, reply.get("error")))
 		round_trips.append(reply["roundTripMs"])
 		game_times.append(reply.get("gameMs", -1.0))
 		ticks[reply.get("tick", "-")] = ticks.get(reply.get("tick", "-"), 0) + 1
@@ -2458,7 +2551,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close, operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close reason=TEXT (ends Civ4; usually unnecessary, as a save, resolution or screen changes in the open game), operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), closeerrors (closes the Python error dialogs open in the window), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -2496,21 +2589,21 @@ def main():
 			saves_args = dict(item.split("=", 1) for item in args.arguments)
 			unknown = set(saves_args) - set(("folder", "match"))
 			if unknown:
-				raise PilotError("saves takes folder= (%s, a path under Saves or an absolute one) and match=TEXT; not %s" % (", ".join(SAVE_FOLDERS), ", ".join(sorted(unknown))))
+				raise SASPilotError("saves takes folder= (%s, a path under Saves or an absolute one) and match=TEXT; not %s" % (", ".join(SAVE_FOLDERS), ", ".join(sorted(unknown))))
 			result = list_saves(saves_args.get("folder", "single"), saves_args.get("match"))
 		elif args.command == "layout":
 			# <!-- custom: preset= picks gathered or split; without it, gathered for two clients and split otherwise. (Claude code Opus 5.5) -->
 			layout_args = dict(item.split("=", 1) for item in args.arguments)
 			import SASPilotConsole
 			if layout_args.get("preset") not in (None,) + SASPilotConsole.LAYOUTS:
-				raise PilotError("layout preset= takes %s" % ", ".join(SASPilotConsole.LAYOUTS))
+				raise SASPilotError("layout preset= takes %s" % ", ".join(SASPilotConsole.LAYOUTS))
 			result = layout_clients(layout=layout_args.get("preset"))
 		else:
 			pid = pick_pid(args.pid)
 			if args.command != "close":
 				ensure_watcher(pid)
 			if args.command == "close":
-				result = close(pid)
+				result = close(pid, dict(item.split("=", 1) for item in args.arguments).get("reason"))
 			elif args.command == "wait":
 				result = wait_for_turn(pid, args.timeout or 600.0)
 			elif args.command == "leave":
@@ -2549,21 +2642,21 @@ def main():
 				elif len(args.arguments) == 1 and not load_args:
 					save = resolve_save(args.arguments[0])
 				else:
-					raise PilotError("menuload takes one save, a name in Saves/single or a path, or folder=NAME row=N from 'saves'")
+					raise SASPilotError("menuload takes one save, a name in Saves/single or a path, or folder=NAME row=N from 'saves'")
 				if not save.is_file():
-					raise PilotError("save not found: %s" % save)
+					raise SASPilotError("save not found: %s" % save)
 				result = menu_load(pid, save, args.timeout or 600.0)
 			elif args.command == "menupick":
 				if len(args.arguments) != 2 or not args.arguments[1].startswith("name="):
-					raise PilotError("menupick takes SCREEN.LIST name=NAME, such as hot_seat_scenario_list.list name=Earth1000AD")
+					raise SASPilotError("menupick takes SCREEN.LIST name=NAME, such as hot_seat_scenario_list.list name=Earth1000AD")
 				result = menu_pick(pid, args.arguments[0], args.arguments[1][5:], args.timeout or 60.0)
 			elif args.command == "menutype":
 				if len(args.arguments) != 2 or not args.arguments[1].startswith("text="):
-					raise PilotError("menutype takes SCREEN.FIELD text=TEXT, such as lan_lobby.name text=Agent")
+					raise SASPilotError("menutype takes SCREEN.FIELD text=TEXT, such as lan_lobby.name text=Agent")
 				result = menu_type(pid, args.arguments[0], args.arguments[1][5:], args.timeout or 60.0)
 			elif args.command == "menugo":
 				if len(args.arguments) != 1:
-					raise PilotError("menugo takes one SCREEN.CONTROL, such as main_menu.single_player, or to=SCREEN")
+					raise SASPilotError("menugo takes one SCREEN.CONTROL, such as main_menu.single_player, or to=SCREEN")
 				if args.arguments[0].startswith("to="):
 					result = menu_walk(pid, args.arguments[0][3:], args.timeout)
 				else:
@@ -2578,9 +2671,9 @@ def main():
 				if event == "list":
 					result = list_operators(pid)
 				elif event not in ("joined", "left"):
-					raise PilotError("operator takes 'joined', 'left' or 'list', not %r" % event)
+					raise SASPilotError("operator takes 'joined', 'left' or 'list', not %r" % event)
 				elif not _log_context["operator"]:
-					raise PilotError("operator needs --operator \"<agent> <model>\" or SAS_PILOT_OPERATOR")
+					raise SASPilotError("operator needs --operator \"<agent> <model>\" or SAS_PILOT_OPERATOR")
 				else:
 					written = _log_request(pid, "operator", {"event": event, "operator": _log_context["operator"]}, {"ok": True, "result": None}, None, kind="operator")
 					# <!-- custom: The marker is this command's whole purpose, so say whether it reached the log; SAS_PILOT_LOG=0 or a failed write give written false (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
@@ -2591,6 +2684,8 @@ def main():
 					key, value = item.split("=", 1)
 					price_args[key] = parse_value(value)
 				result = ask_price(pid, price_args, args.timeout or 60.0)
+			elif args.command == "closeerrors":
+				result = close_error_dialogs(pid, args.timeout or 60.0)
 			elif args.command == "uiwheel":
 				result = scroll_wheel(pid, dict(item.split("=", 1) for item in args.arguments), args.timeout or 60.0)
 			elif args.command == "resolution":
@@ -2601,7 +2696,7 @@ def main():
 				result = set_resolution(pid, resolution_args, args.timeout or 60.0)
 			elif args.command == "bench":
 				if not args.arguments:
-					raise PilotError("bench needs a command, e.g. SASPilotClient.py bench ping")
+					raise SASPilotError("bench needs a command, e.g. SASPilotClient.py bench ping")
 				bench_args = {}
 				for item in args.arguments[1:]:
 					key, value = item.split("=", 1)
@@ -2619,7 +2714,7 @@ def main():
 					command_args = {}
 					for item in args.arguments:
 						if "=" not in item:
-							raise PilotError("expected key=value, got %r" % item)
+							raise SASPilotError("expected key=value, got %r" % item)
 						key, value = item.split("=", 1)
 						command_args[key] = parse_value(value)
 				# <!-- custom: Loading a save waits until that game is ready, unless --no-wait; see load_game. (Claude code Opus 5.5) -->
@@ -2647,6 +2742,14 @@ def main():
 					return 1
 				result = reply.get("result")
 				reply_bytes = reply["replyBytes"]
+				# <!-- custom: Back once the main menu is up, so a following 'menugo' finds it. (Claude code Opus 5.5) -->
+				if args.command == "menu" and not args.no_wait:
+					deadline = time.time() + (args.timeout or 60.0)
+					while not _at_main_menu(pid):
+						if time.time() > deadline:
+							raise SASPilotError("the main menu did not come up")
+						time.sleep(0.5)
+					result = {"inMainMenu": True}
 				if args.command == "endturn" and not args.no_wait:
 					# <!-- custom: endturn first printed the ping of the new turn; a person then sees the turn's events and what waits, so print the game's 'turn' digest instead, with what the ended turn skipped (fog-on playthrough, 2026-11-13). (Claude code Opus 5.5) -->
 					skipped = result.get("skipped")
@@ -2661,7 +2764,7 @@ def main():
 						print_digest(result, args.brief, True)
 						reply = request(pid, "endturn", {}, args.timeout or 60.0)
 						if not reply.get("ok"):
-							raise PilotError(reply.get("error"))
+							raise SASPilotError(reply.get("error"))
 						wait_for_turn(pid, args.timeout or 600.0, after_turn=reply["result"]["gameTurn"])
 						result = call(pid, "turn", {}, 60.0)
 				# <!-- custom: The last digest was printed indented while the earlier ones were single lines (Codex's review); print every digest of a --turns batch alike. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
@@ -2677,7 +2780,7 @@ def main():
 					result = result.get("result")
 					if result is None:
 						return 0
-	except PilotError as error:
+	except SASPilotError as error:
 		print("SASPilot: %s" % error, file=sys.stderr)
 		# <!-- custom: A failure the client raised after the game had answered, such as 'resolution' finding the keep dialog gone before it could press Enter, went to stderr only, so the console, which shows the command log, did not show it (the user, who had moved the mouse during that switch, 2026-11-28).
 		# It is logged as an error row of the command, unless a row of this invocation already holds an error. (Claude code Opus 5.5) -->

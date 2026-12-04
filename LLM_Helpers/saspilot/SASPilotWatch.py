@@ -13,13 +13,14 @@ import time
 import _saspilot_path
 # <!-- custom: SASPilotClient for the read requests; reads go into the command log as any SASPilotClient.py command does; named saspilot since 2026-11-27, so the name says which tool it is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid, request
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, request
 
 
 def ask(pid, command, args=None):
     reply = request(pid, command, args or {})
     if not reply["ok"]:
-        raise PilotError(reply["error"].strip().splitlines()[-1])
+        raise SASPilotError(reply["error"].strip().splitlines()[-1])
     return reply["result"]
 
 
@@ -137,7 +138,7 @@ def main():
         time.sleep(args.interval)
         try:
             new = snapshot(pid)
-        except (OSError, PilotError) as error:
+        except (OSError, SASPilotError) as error:
             # <!-- custom: A poll can fail while the game is busy, such as between turns or on a screen change; the next poll tries again, and only a closed game ends the watch. (Claude code Opus 5.5) -->
             if "not running" in str(error) or "no Civ4" in str(error):
                 print("watch ended: %s" % error, flush=True)
@@ -152,7 +153,7 @@ def main():
                 ask(pid, "save", {"path": name})
                 saved_turns.add(new["turn"])
                 print("saved %s" % name, flush=True)
-            except (OSError, PilotError) as error:
+            except (OSError, SASPilotError) as error:
                 print("save %s failed: %s" % (name, error), flush=True)
         old = new
 

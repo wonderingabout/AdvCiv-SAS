@@ -12,7 +12,8 @@ import sys
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path for SASPilotClient, as this helper moved to LLM_Helpers/saspilot on 2026-11-28. (Claude code Opus 5.5) -->
 import _saspilot_path
 # <!-- custom: SASPilotClient sends the requests to the running game. (Claude code Opus 5.5) -->
-from SASPilotClient import PilotError, pick_pid, request
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, request
 
 
 def neighborhood(center, radius, grid):
@@ -39,12 +40,12 @@ def compare(pid, unit, radius, limit, around=None, band=(3, 5), counterclockwise
     def ask(command, args):
         reply = request(pid, command, args)
         if not reply["ok"]:
-            raise PilotError(reply["error"])
+            raise SASPilotError(reply["error"])
         return reply["result"]
 
     role = ask("role", {})
     if role["role"] != "play" or not role["locked"]:
-        raise PilotError("start the client with --role play for a fog-on scouting trial")
+        raise SASPilotError("start the client with --role play for a fog-on scouting trial")
 
     # <!-- custom: Batch the reads and path probes separately so the desktop tool can shortlist candidates without sending the full grid to the agent. (GPT-6.1-Sol) -->
     snapshot = ask("batch", {"commands": [
@@ -54,12 +55,12 @@ def compare(pid, unit, radius, limit, around=None, band=(3, 5), counterclockwise
     ]})
     grid, scout, plots = snapshot
     if scout["domain"] != "DOMAIN_LAND" or scout["transport"] is not None:
-        raise PilotError("select a land unit off its transport")
+        raise SASPilotError("select a land unit off its transport")
     origin = scout["x"], scout["y"]
     # <!-- custom: A wounded scout heals before it scouts on: in the scouting trial (run 3, turn 33) the Scout went back out at 64% health after a Panther and a Bear killed it from the fog, 99% odds for the Bear, though Scouts get +200% against animals. (Claude code Opus 5.5) -->
     # <!-- custom: The bar is --min-health (default 80): refusing any damage at all held back an Archer at 83% beside the capital after it beat a Wolf (Continents game, turn 10). (Claude code Opus 5.5) -->
     if 100 - scout["damage"] < min_health:
-        raise PilotError("unit %d is at %d%% health, under %d%%; heal it before scouting on" % (unit, 100 - scout["damage"], min_health))
+        raise SASPilotError("unit %d is at %d%% health, under %d%%; heal it before scouting on" % (unit, 100 - scout["damage"], min_health))
 
     # <!-- custom: Use the full reveal mask so the search boundary cannot turn known tiles into apparent fog. (GPT-6.1-Sol) -->
     known = {(plot["x"], plot["y"]) for plot in grid["tiles"]}
@@ -177,7 +178,7 @@ def main():
         around = args.around and tuple(int(value) for value in args.around.split(",")) or None
         band = tuple(int(value) for value in args.band.split(","))
         print(json.dumps(compare(pick_pid(args.pid), args.unit, args.radius, args.limit, around, band, args.ccw, args.min_health), indent=2))
-    except (OSError, PilotError) as error:
+    except (OSError, SASPilotError) as error:
         print(f"SASPilotScout: {error}", file=sys.stderr)
         return 1
     return 0

@@ -65,6 +65,7 @@ The video demos cover two stages of the playtest.
 &emsp;[Main interface controls, tested on a late game](#main-interface-controls-tested-on-a-late-game)\
 &emsp;[Reading and naming, tested on a late game](#reading-and-naming-tested-on-a-late-game)\
 &emsp;[Diplomacy and names, tested on a SAS48 game](#diplomacy-and-names-tested-on-a-sas48-game)\
+&emsp;[Diplomacy, every reply of its script](#diplomacy-every-reply-of-its-script)\
 &emsp;[Map plots for unit actions, tested on a late game](#map-plots-for-unit-actions-tested-on-a-late-game)\
 &emsp;[Typing and drop-downs, tested on a late game](#typing-and-drop-downs-tested-on-a-late-game)\
 &emsp;[A turn by name, tested on a SAS48 game](#a-turn-by-name-tested-on-a-sas48-game)\
@@ -121,10 +122,14 @@ python SASPilotClient.py endturn
 ```
 
 ```bash
-python SASPilotClient.py close
+python SASPilotClient.py close reason="new DLL to test"
 ```
 
 - `SASPilotClient.py help` lists every command with its arguments, straight from the running game.
+- `close` needs a reason, which the command log keeps, as restarting Civ4 is usually unnecessary and wasteful (the user's idea, 2026-12-03).
+  - Another save (`start --save`), the resolution (`resolution size=`), the diplomacy screen's look and SASPilot's own files change in the running game, and `py` runs new code in it.
+  - A theme, an XML or an `Assets` Python edit and a new DLL do need a restart.
+  - If a setting often makes you restart, such as a font size, consider adding it to the [live define overrides](/README.md#live-define-overrides).
 - `start` first lists the recommended settings for agent runs with their values, `ok` or `WARN`, warning of any not set, such as the Dawn of Man screen or a tech splash, which make the window wait on a Continue button, SASGameRecord off, or in `CivilizationIV.ini` logging, crash dumps, windowed mode or shown Python errors off; `SASPilotClient.py check` prints the same list alone.
   - The values are the development ones from [`toggle_dev_diagnostics.py`](/LLM_Helpers/diagnostics/toggle_dev_diagnostics.py), read from the working tree, which may differ from the committed values players get (the user's suggestion, 2026-11-14).
 - Arguments are `key=value`; a value is read as JSON when it parses (`x=12`, `append=true`, `args=[3]`) and as a string otherwise (`item=UNIT_WARRIOR`).
@@ -565,7 +570,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `SASPilotClient.py park` | give every idle group the standing order a person gives once: Workers and Work Boats automated, others fortified where they can be, else asleep, each through `command` or `mission` so the log keeps it (2026-11-28, when 91 units waited at turn 302) |
 | `look` | turn the window's camera to a plot, a unit or a city; following is on by default since the user, watching the Orleans attack (turn 129 of the turn-0 game, 2026-11-14), asked for it without anyone switching it on (`follow=0` stops it): it makes each `move` and attack look at its destination first, and each order on one of our units or cities (`mission`, `command`, `produce`, `hurry`, `spy`...) look at it, so a person watching sees the action; only our own units and cities, so fog hides nothing more than in the window |
 | `command` | a unit command, such as `COMMAND_PROMOTION data1=PROMOTION_COMBAT1`, `COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE` or `COMMAND_DELETE confirm=1`. Deleting needs `confirm=1` or `true`, as the window asks: at turn 90 of the turn-0 game the agent sent `COMMAND_DELETE` to two new Workers meaning to clear their queues, and lost one (a new mission without `append=1` clears a queue) |
-| `produce`, `hurry` | set or append a city's production; hurry it, or without `hurry=` list the ways with their gold and population costs (gold needs Universal Suffrage, population Slavery) |
+| `produce`, `hurry` | set or append a city's production, or let the AI choose it (`automated=1`), as the city screen's button does; hurry it, or without `hurry=` list the ways with their gold and population costs (gold needs Universal Suffrage, population Slavery) |
 | `research` | the techs available now with turns, and the queue; or research a tech, queueing missing prerequisites first, `append=1` to add. `effects=1` adds each tech's rules and unlocks; `ahead=N` lists every tech at most N techs away, with the techs on the way, OR alternatives, unlocks and the met players seen to hold it; `rivals` gives each met player's current research when espionage shows it. Without args each available tech comes with its case, as in [Tech cases](#tech-cases) |
 | `tech` | one tech's effects and requirements, with the selected team's cost, progress and missing immediate prerequisites, and its `path`: every tech still to research, prerequisites first, in the order `research` queues them, with beakers and turns each and in total. Effects say `leadsTo` for later techs and `prerequisite` for what it unlocks |
 | `graph` | the tech tree, promotion prerequisites, unit upgrade paths, current diplomatic relations or completed-turn Info graphs as JSON. See [Graph queries](#graph-queries) |
@@ -610,6 +615,8 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `battles` | the Military Advisor's Battles tab: our battles, newest first, with the turn, our outcome (won, lost, retreated, theirRetreat), winner and loser or attacker and defender with their unit types, the plot with terrain, feature, hill or peak and city context, strengths times 100 at the start, maximum and end, a unit captured after it, and each side's experience and Great General; `since=`, `limit=`. Added after the 2026-11-22 tab audit found no command for the tab ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)) |
 | `composition` | the Military Advisor's Composition tab: our units that can fight, counted by unit type, combat type and promotion, most first; counted by the tab's own `collectCompositionData` on a new advisor object, since 2026-11-28 |
 | `bfc`, `territory` | the World Advisor's BFC 1 and BFC 2 tabs, per city: its fat cross's plot shapes (water, peak, hill, flat, river, lake, coastal land), terrains, features, resources, improvements and routes as we know them; and the Territory tab: the same counts over all our land, split into within our cities' fat crosses and outside. Counted by the tabs' own code on a copy of the screen, as `timeline` does; for `territory` the counting was split from the tab's row building on 2026-11-28 (`collectTerritoryCounts`). Debug Mode reveals all plots to the tabs, but to these commands only with `fog=0`: Codex found it counting plots the team never revealed |
+| `advancedstart` | the Advanced Start screen: the points left and what they buy here, buying and selling back (`buy=UNIT_WARRIOR x= y=`, `sell=1`), `automate=1` and `begin=1`; tested on 2026-12-03 with a city, population, a Warrior bought and sold back, each then listed by `changes` as its tab lists it |
+| `changes` | the World Advisor's Changes tab: Advanced Start purchases and WorldBuilder edits, newest first, with the plot and the values before and after; its rows and what may be seen are the tab's own (`getChangesHistoryDisplayGroups`); compared with the tab after an Advanced Start, all 13 rows were the same (2026-12-04) |
 | `environment` | the World Advisor's Environment tab: warming severity, our pollution by source, offsets, impact and threshold, the world's, our share of the responsibility, the warming index, expected events per turn, the events so far and our anger from warming from 2%, as the tab shows it, with the tab's Debug Mode-only values only in Debug Mode with `fog=0`. From `collectEnvironmentData`, split from the tab's drawing on 2026-11-28, so its formulas exist once; on the Asoka save every number matched the tab's labels |
 | `statistics` | the Info screen's Statistics tab: minutes played, cities built and razed, religions founded, units built, killed, lost and current, buildings built; from `collectStatsData`, split from the tab's drawing on 2026-11-28 |
 | `corporations` | the Policy Advisor's Corporations tab: per corporation its founding turn, the unit that founds it, the resources it consumes and produces and its output per resource scaled to the map size, in hundredths; per city of ours its headquarters, the corporations in it, active or not, with what each gives the city now, and the gold the city pays for them (`maintenanceX100`). That gold first came out about half the tab's figure (Aachen 11 against -21): `calculateCorporationMaintenance` is before inflation, and the tab adds the city's maintenance modifier and inflation, as the command now does. It is an estimate of the tab's sum, as the tab rounds each corporation's share down before adding them, and the per-corporation figures cannot be read one by one from Python |
@@ -1125,7 +1132,7 @@ saspilot.call(pid, "endturn")
 saspilot.wait_for_turn(pid, 600, after_turn=0)
 ```
 
-- `call` returns the result or raises `PilotError` with the game's traceback; `request` returns the whole reply.
+- `call` returns the result or raises `SASPilotError` with the game's traceback; `request` returns the whole reply.
 - `load_game(pid, path)` loads a save in a running client and returns once that game waits for orders; see [Loading a save](#loading-a-save).
 
 ### Replaying commands
@@ -1421,6 +1428,21 @@ On a new SAS48 Pangaea game, 2026-11-20:
 - `uistate` lists the diplomacy partner while the screen is up: it is the EXE's own screen, not a Python one, so the open screens left it out.
 - The tooltip offers "[CTRL] for trade table, [ALT] to declare war". `doContactCiv` reads the real keyboard (`GC.altKey()`, `GC.shiftKey()`), so a press cannot hold a key: war goes through diplomacy's own replies, and `contact give= take=` opens the trade table.
 
+### Diplomacy, every reply of its script
+
+On 2026-12-03 each AI line that `CvDiplomacy.determineResponses` answers with replies of its own was opened, and its replies given through `reply` with no Python error, in games at turns 69 to 112 and 201 to 210, after the user asked whether the early ones had been tried.
+
+- Met in play: first contact, greetings, trade proposals and counter-offers, AI deal offers, current deals, what a leader thinks of another, war and peace; with a vassal, its research, war plans and city targets.
+- AI lines that are rare were opened with `contact with=4 line=JOIN_WAR data=5`, whose replies act as in play: `DEMAND_TRIBUTE`, `ASK_FOR_HELP`, `GIVE_HELP`, `JOIN_WAR`, `STOP_TRADING`, `CIVIC_PRESSURE`, `RELIGION_PRESSURE`, `CANCEL_DEAL`, `DECLARE_WAR` and `NO_VASSAL`.
+  - About 40 turns played to meet them showed no tribute demand or plea for help. Setting the line from Python, with no screen open, only raised errors in BUG's events, so the DLL opens the screen as the AI does.
+  - The EXE checks an offer before showing it: `JOIN_WAR` opened only from a leader at war with that team, and `STOP_TRADING` only about the leader's worst enemy.
+  - `OFFER_PEACE` did not open that way, as the DLL has the EXE accept a peace offer only at the turn's start (advc.134a); its replies are those of a deal offer. Peace was made through "suggest peace" instead, once the leader was willing to talk.
+- The first turns, in games played from turn 0 on 2026-12-04, as the runs above began at turn 69: the first contact came on turn 1, with two replies, "There shall be peace in our time!" and war; until trade is possible, a leader can only be asked what it thinks of the others.
+  - The war reply first opens the game's "are you sure" popup, so the screen looked unchanged; `diplo` now lists that popup in `heldPopups`.
+  - The player was eliminated on turn 8, and `wait` then asked the game for its turn until the timeout, each time with an error; it now stops at once and the news says who took the city.
+- Not met: tribute from a vassal (it needs a resource the window lists for it), a teammate's demand, and the conversation between two human players.
+- A table opened with `contact give=` lists only its own items until `diplo` is read, which fills the two columns above.
+
 ### Map plots for unit actions, tested on a late game
 
 On the turn-402 save and the SAS48 game, 2026-11-20:
@@ -1490,12 +1512,14 @@ python LLM_Helpers/saspilot/SASPilotUISweep.py --dry-run
 - `PythonErr.log` is one file for every client ([KI#1081](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)), and on 2026-11-20 a Civ4 stuck while exiting, which Windows could not end, kept it locked, so no later client's traceback reached it. The sweep's first version read that file and so checked nothing: a probe error never showed.
 - SASPilot now keeps its own client's error output: `sys.stderr` passes every write on as before and keeps the last 400, which `pyerrors` reads (`clear=1` empties it after the read).
 - With `HidePythonExceptions = 0`, as SASPilot recommends, every write to `sys.stderr` opens a "Python Exception" dialog in the window. Python cannot see or close it, as it is the EXE's and not a game popup, so `popups` does not list it.
-  - A 120-line test write opened 120 of them; 122 clicks at one fixed point closed only 75, as stacked dialogs answer one at a time.
-  - Until 2026-11-27, `desktop_windows.py dismiss` found each OK button from the window's pixels, under a title matching a template of "Python Exception" cut from a real dialog, as a game popup has the same cream buttons (Codex's review), and clicked it; on 2026-11-20 it closed the remaining ones.
-  - Testing it on 2026-11-27, to bring it to main, found its title match one pixel off, and its check that two screenshots agree, added in a later Codex review, never agreeing, as the see-through dialog shows the animated map behind it. It clicked nothing, so it was removed from both branches, with the sweep's `--dismiss`.
+  - `SASPilotClient.py closeerrors` closes them all, by a posted click on each OK button: on 2026-12-03 it closed the 24 left by one test, which the user had noticed still open. Enter and Esc do not reach them.
+  - What was tried before, and how `closeerrors` differs (it looks only for the button, a cream run of pixels under dark blue, in one capture):
+    - A 120-line test write opened 120 of them; 122 clicks at one fixed point closed only 75, as stacked dialogs answer one at a time.
+    - Until 2026-11-27, `desktop_windows.py dismiss` found each OK button from the window's pixels, under a title matching a template of "Python Exception" cut from a real dialog, as a game popup has the same cream buttons (Codex's review), and clicked it; on 2026-11-20 it closed the remaining ones.
+    - Testing it on 2026-11-27, to bring it to main, found its title match one pixel off, and its check that two screenshots agree, added in a later Codex review, never agreeing, as the see-through dialog shows the animated map behind it. It clicked nothing, so it was removed from both branches, with the sweep's `--dismiss`.
 - The sweep stops at the first Python error, with its dialog open, after checking that no game popup or diplomacy is up. Errors from before the start stop it too.
   - The errors are not cleared, so a run that stopped leaves them for the next one to see.
-  - To retry in the same game, read the error, close its dialogs by hand, then run `pyerrors clear=1`: closing a dialog alone leaves the record, so the next sweep stops on it again (Codex's review, 2026-11-27).
+  - To retry in the same game, read the error, run `closeerrors`, then `pyerrors clear=1`: closing a dialog alone leaves the record, so the next sweep stops on it again (Codex's review, 2026-11-27).
   - Tested by making the main interface's update raise once: before the start, and after a few screen updates, which the sweep caught at the Military Advisor's Battles tab.
 
 ### A city's screen, audited on a late game
@@ -1664,8 +1688,6 @@ Speed, the C++ versus Python question and the client's own cost are in [SASPilot
 - A request made during a long AI turn or a load waits until the game updates again; raise `--timeout` rather than repeat it.
 - `info` and `describe` skip getters that need arguments, such as yields per type; read those with `py`.
 - Rise and Fall games, which SAS does not currently support (the root README's [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas)): the Victory screen's Rise and Fall score tab has no command, though it reads as text through `uiopen` and `uiread`.
-- Two other screens have no command: the World Advisor's Changes tab, the Advanced Start and WorldBuilder changes, empty in an ordinary game; and the Hall of Fame, which holds earlier games rather than the current one. Both read as text the same way.
-  - Update (2026-12-01): the Hall of Fame has `halloffame` since, read at the main menu; see [At the main menu](#at-the-main-menu).
 
 ## Where to take it
 

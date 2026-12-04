@@ -1041,7 +1041,7 @@ def cmd_territory(args):
 
 # <!-- custom: The call to the C++ plot writer (CyGame.getSASPilotPlotsJson) that 'plot' and 'plots' read, moved here from SASPilotCore.py on 2026-11-28: its other caller, _plotFull, was removed as unused, which left the map commands its only users (the core audit). (Claude code Opus 5.5) -->
 def _plotsJson(iX, iY, iRadius, iFogTeam=-1):
-	text = saspilot._pilotGame("getSASPilotPathJson").getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam)
+	text = saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam)
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
 		raise ValueError("radius %d is out of range: 0 to the larger map side" % iRadius)

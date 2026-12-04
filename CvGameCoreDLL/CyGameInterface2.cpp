@@ -26,5 +26,7 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("isSASPilotNetworkHost", &CyGame::isSASPilotNetworkHost, "bool () - whether this client hosts the network game, as the EXE's network manager knows it")
 		// <!-- custom: Python reads only the first item of each side of the trade table; SASPilot's 'diplo' and 'table' need them all. (Claude code Opus 5.5) -->
 		.def("getSASPilotTable", &CyGame::getSASPilotTable, "string (int iOther) - the items on the diplomacy screen's table with this player, 'kind:data,...' for our side, then '|' and theirs")
+		// <!-- custom: Python cannot open the diplomacy screen as an AI does, so tests could not reach its rare lines; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+		.def("openSASPilotAILine", &CyGame::openSASPilotAILine, "bool (int iPlayer, int iOther, string szLine, int iData, string szWeGive, string szTheyGive) - open the diplomacy screen with an AI's own line, such as DEMAND_TRIBUTE, about the team iData")
 		;
 }

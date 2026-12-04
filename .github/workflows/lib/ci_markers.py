@@ -20,3 +20,5 @@ IMPORT_CALL = "ci_import_call:"
 PURE_MODULE = "ci_pure_module:"
 # <!-- custom: A shipped tool that needs the repository checkout by design, such as one loading a CI check or reading Git history, for the reason given; shipped_checkout_imports.py fails any other shipped tool reaching into .github/, which downloads leave out (2026-12-02). (Claude code Opus 5.5) -->
 CHECKOUT_ONLY = "ci_checkout_only:"
+# <!-- custom: A bare number in new code is right as it is, for the reason given; bare_numbers.py asks for an enum or a setting otherwise. (Claude code Opus 5.5) -->
+BARE_NUMBER = "ci_bare_number:"

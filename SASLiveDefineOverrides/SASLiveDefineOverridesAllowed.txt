@@ -70,7 +70,9 @@ SAS_EXE_P_DYNAM_DIPLO_X_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
 SAS_EXE_P_DYNAM_DIPLO_Y_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
 SAS_EXE_P_DYNAM_DIPLO_Y_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
 SAS_EXE_P_DYNAM_DIPLO_TALK_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_OFFERS_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_OFFER_ROW_HEIGHT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_OFFER_REST_HEIGHT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
 SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON; the portrait's frame keeps the themes' inset, read at start, so a value other than the XML's leaves a gap until Civ4Theme_Custom.thm and the generated theme are changed
 SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MIN: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
 SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MAX: same reason as SAS_EXE_P_DYNAM_DIPLO_ON

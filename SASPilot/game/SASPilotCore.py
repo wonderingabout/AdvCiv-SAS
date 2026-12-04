@@ -57,9 +57,9 @@ SOURCE_DIGEST = getattr(sys.modules.get("SASPilot"), "_commandsDigest", None)
 # <!-- custom: Sorted, one line per first letter: one line of 120 names was hard to scan for a name, the user asked (2026-11-28), and AGENTS.md lets a long uniform listing span lines. (Claude code Opus 5.5) -->
 READ_COMMANDS = frozenset((
 	# <!-- custom: python_multiline_calls.py collapses a flat list once it runs in the game, as since this table moved here from SASPilotClient.py on 2026-12-02; this note keeps the one line per first letter the user asked for (2026-11-28). (Claude code Opus 5.5) -->
-	"advise",
+	"advancedstart", "advise",
 	"battles", "bfc", "bonustrade", "borders", "buildable", "builds", "bulbs",
-	"cities", "citizens", "city", "civics", "composition", "corporations", "culture",
+	"changes", "cities", "citizens", "city", "civics", "composition", "corporations", "culture",
 	"deals", "demographics", "diplo", "directions", "domestic",
 	"environment", "espionage",
 	"finance", "fog", "foreigndetails", "freetech",
@@ -103,6 +103,7 @@ ACTION_COMMANDS = frozenset((
 # <!-- custom: slots=, fill= and teams= write the setup too, so they make it an action (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 # <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
 ACTION_ARGS = {
+	"advancedstart": ("buy", "automate", "begin"),
 	"citizens": ("automated",),
 	"civics": ("set",),
 	"espionage": ("weight",),
@@ -696,7 +697,7 @@ def _applyLaunchRole():
 	if _state.get("launchRoleRead"):
 		return
 	import SASPilot
-	section = SASPilot._pilotSection()
+	section = SASPilot._saspilotSection()
 	szRole = section.get("role")
 	# <!-- custom: [SASPilot] Fog = 1 from 'start --fog', applied before the first request like the role: sent as a 'fog' request once the client answered, an all-role client relaunched from the main menu answered with full sight until it came (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if section.get("fog") == "1":
@@ -866,7 +867,8 @@ def _activePlayerId():
 def _checkedPlayerId(value):
 	# <!-- custom: gc.getPlayer indexes the native player array without a check, so -2 read before it in a Release DLL; 'contact' already checked its ID, while 'trade', 'propose' and every player= argument did not (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	iPlayer = int(value)
-	if iPlayer < 0 or iPlayer >= gc.getMAX_PLAYERS() or not gc.getPlayer(iPlayer).isAlive():
+	# <!-- custom: The active player passes when eliminated, as without player=: the news asks for its messages by ID, so after an elimination every reply carried an error instead of "ELIMINATED" (turn-0 game on a tiny map, 2026-12-04). (Claude code Opus 5.5) -->
+	if iPlayer < 0 or iPlayer >= gc.getMAX_PLAYERS() or (iPlayer != gc.getGame().getActivePlayer() and not gc.getPlayer(iPlayer).isAlive()):
 		raise ValueError("no living player %d" % iPlayer)
 	return iPlayer
 
@@ -954,7 +956,7 @@ def _fogOwner(unit, iFogTeam):
 	# The writer is asked for the real owner's units, which it lists by the owner the team sees: the unit is there only when it is not masked. Matching across all players picked the first of two units sharing an ID, plot and type, as IDs are per player, and 'unit player=<real owner>' answering at all confirmed a masked unit's owner (Codex's third review).
 	# None for a unit not listed, masked or out of sight, which _unit refuses as one the player does not have. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	szType = gc.getUnitInfo(unit.getUnitType()).getType()
-	for other in fromJson(_pilotGame("getSASPilotPathJson").getSASPilotUnitsJson(unit.getOwner(), iFogTeam)):
+	for other in fromJson(_saspilotGame("getSASPilotPathJson").getSASPilotUnitsJson(unit.getOwner(), iFogTeam)):
 		if other["id"] == unit.getID() and other["x"] == unit.getX() and other["y"] == unit.getY() and other["type"] == szType:
 			return other["owner"]
 	return None
@@ -1043,7 +1045,8 @@ def _cityBrief(city):
 	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "population": city.getPopulation(), "queue": queue, "productionTurnsLeft": city.getProductionTurnsLeft(), "foodTurnsLeft": city.getFoodTurnsLeft(), "starvesInTurns": _starvesInTurns(city)}
 
 
-def _pilotGame(szNewestBinding):
+# <!-- custom: Renamed on 2026-12-04 from SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+def _saspilotGame(szNewestBinding):
 	# <!-- custom: SASPilot's C++ bindings grew over several builds, and a DLL without the newest one a command needs, such as the shipped Release DLL until it is refreshed, would raise a bare AttributeError or TypeError; name the cause instead. (Claude code Fable 5.2) -->
 	game = gc.getGame()
 	if not hasattr(game, szNewestBinding):
@@ -1156,6 +1159,7 @@ def cmd_ping(args):
 		result["gameTurn"] = game.getGameTurn()
 		result["gameYear"] = game.getGameTurnYear()
 		result["turnActive"] = player.isTurnActive()
+		result["alive"] = player.isAlive()
 		result["autoPlayTurns"] = game.getAIAutoPlay()
 		result["paused"] = game.isPaused()
 		result["gameState"] = int(game.getGameState())
@@ -1371,7 +1375,7 @@ _FOG_FILTERED_PLAYER_READS = ("units",)
 # So in a network game an action runs only if it sends its net message (_NETWORK_SENT_ACTIONS), or changes only what this client shows (_NETWORK_LOCAL_ACTIONS); any other is refused, py included, as any Python can change the game (Codex's design review, 2026-12-02).
 # A sent action is applied once the message comes back, after the reply is written, so its reply says what was sent rather than the result; read again to see it.
 # Inside batch and profile only local actions pass: two dependent actions in one request, such as two slider changes, would each compute from the state before either applied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_NETWORK_SENT_ACTIONS = ("citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "religion", "research", "settle", "sliders", "specialist", "work")
+_NETWORK_SENT_ACTIONS = ("advancedstart", "citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "religion", "research", "settle", "sliders", "specialist", "work")
 # <!-- custom: 'setup' is here as it has its own network path in the Staging Room (CyGame.sendSASPilotSetupSlot); 'batch' and 'profile' as each of their commands is checked.
 # 'screen' was here too, until Codex's review found that it calls any callable of CvScreensInterface, which under the all role reaches WorldBuilderRevealAllCB, a change to plot visibility on this client only; network games open screens with 'uiopen'. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 _NETWORK_LOCAL_ACTIONS = ("batch", "closescreens", "fog", "popups", "profile", "pyerrors", "reminders", "role", "save", "setup", "uifont", "uiopen", "uioptions", "uiprobe", "uirecord", "uiscroll", "uisplash")
@@ -1998,7 +2002,7 @@ def _diploOffer(bOurs):
 	if first is None:
 		return []
 	pairs = []
-	szTable = _pilotGame("getSASPilotTable").getSASPilotTable(diplo.getWhoTradingWith())
+	szTable = _saspilotGame("getSASPilotTable").getSASPilotTable(diplo.getWhoTradingWith())
 	if szTable:
 		pairs = [tuple([int(x) for x in szItem.split(":")]) for szItem in szTable.split("|")[not bOurs].split(",") if szItem]
 	bRead = (int(first.ItemType), first.iData) in pairs
@@ -2039,7 +2043,7 @@ def _tradeDataName(eKind, iData):
 def _tradeItemsJson(giver, iReceiver, iKind=-1):
 	# <!-- custom: Written in C++ by CyGame.getSASPilotTradeItemsJson since 2026-11-13: the Python loop here, every tradeable item with canTradeItem and getTradeDenial, took 3.5 ms of game time per 'trade' at turn 176 against 0.23 ms for a bare request, the slowest list command measured, and the user prefers the faster version even for a small measured gain.
 	# Same entries, in the enum's order. (Claude code Opus 5.5) -->
-	return _pilotGame("getSASPilotTradeItemsJson").getSASPilotTradeItemsJson(giver.getID(), iReceiver, iKind)
+	return _saspilotGame("getSASPilotTradeItemsJson").getSASPilotTradeItemsJson(giver.getID(), iReceiver, iKind)
 
 
 def _tradeTechs(giver, iReceiver):
@@ -2108,7 +2112,7 @@ _POPUP_FIELDS = ("state", "id", "type", "typeId", "data1", "data2", "data3", "fl
 
 
 def _popupGame():
-	return _pilotGame("getSASPilotPathJson")
+	return _saspilotGame("getSASPilotPathJson")
 
 
 def _popups():
@@ -2175,7 +2179,7 @@ def _popupAbout(popup):
 		# <!-- custom: The event's story and, per choice, the window's label and hover: the first event tried gave only EVENT_FUGITIVE_1 to 3, so a choice was blind (2026-12-03). (Claude code Opus 5.5) -->
 		popup["about"] = {"story": _plainText(popup["text"]), "choices": []}
 		for button in popup.get("buttons", []):
-			szHelp = _pilotGame("getSASPilotWidgetHelp").getSASPilotWidgetHelp(int(WidgetTypes.WIDGET_CHOOSE_EVENT), button["button"], popup["data1"], False)
+			szHelp = _saspilotGame("getSASPilotWidgetHelp").getSASPilotWidgetHelp(int(WidgetTypes.WIDGET_CHOOSE_EVENT), button["button"], popup["data1"], False)
 			popup["about"]["choices"].append({"name": button["name"], "label": _plainText(gc.getEventInfo(button["button"]).getDescription()), "help": _plainText(szHelp)})
 	elif szType in ("BUTTONPOPUP_RAZECITY", "BUTTONPOPUP_CHOOSEPRODUCTION"):
 		city = gc.getPlayer(_activePlayerId()).getCity(popup["data1"])

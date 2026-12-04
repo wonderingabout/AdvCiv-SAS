@@ -2121,6 +2121,11 @@ std::string CyGame::getSASPilotTable(int iOther)
 	return ::getSASPilotTable(iOther);
 }
 
+bool CyGame::openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive)
+{
+	return ::openSASPilotAILine(iPlayer, iOther, szLine, iData, szWeGive, szTheyGive);
+}
+
 bool CyGame::tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
 {
 	return ::tableSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive);

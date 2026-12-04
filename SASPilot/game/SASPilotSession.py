@@ -459,6 +459,115 @@ def cmd_setup(args):
 	return result
 
 
+_HELP["advancedstart"] = (
+	"The Advanced Start screen: the points left, and what they buy with its cost, as the screen's lists: units, techs, improvements and routes, and at x= and y= also a city, sight, and the city's population, culture and buildings there.",
+	"Buy with buy= CITY, POP, CULTURE, VISIBILITY or a UNIT_, BUILDING_, IMPROVEMENT_, ROUTE_ or TECH_ type, at x= and y= except for a tech.",
+	"With sell=1 it is taken back.",
+	"The first purchase must be a city.",
+	"With automate=1 the AI spends the points.",
+	"With begin=1 the game starts, the points left becoming gold.",
+	"A purchase applies on the next frames, so read the points again after it.",
+	"args: x, y, buy, sell, automate, begin.",
+)
+
+# <!-- custom: What buy= takes that has no XML type, by the action it sends. (Claude code Opus 5.5) -->
+_ADVANCED_START_ACTIONS = {"CITY": "CITY", "POP": "POP", "CULTURE": "CULTURE", "VISIBILITY": "VISIBILITY"}
+
+
+def _advancedStartCost(player, szItem, plot, bAdd):
+	# <!-- custom: Each cost through the function the screen's own hover uses (CvWorldBuilderScreen.refreshASItemCost); -1 means not here. (Claude code Opus 5.5) -->
+	city = None
+	if plot is not None and plot.isCity():
+		city = plot.getPlotCity()
+	if szItem.startswith("TECH_"):
+		return player.getAdvancedStartTechCost(saspilot._infoIndex(szItem), bAdd)
+	if plot is None:
+		raise ValueError("%s needs x= and y=" % szItem)
+	# <!-- custom: The screen's own rule (CvWorldBuilderScreen.placeObject): an unrevealed plot takes only sight, and a revealed one everything else; the costs alone gave a hidden plot away (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if plot.isRevealed(player.getTeam(), False) == szItem.startswith("VISIBILITY"):
+		return -1
+	if szItem == "CITY":
+		return player.getAdvancedStartCityCost(bAdd, plot)
+	if szItem == "VISIBILITY":
+		return player.getAdvancedStartVisibilityCost(bAdd, plot)
+	if szItem.startswith("UNIT_"):
+		return player.getAdvancedStartUnitCost(saspilot._infoIndex(szItem), bAdd, plot)
+	if szItem.startswith("IMPROVEMENT_"):
+		return player.getAdvancedStartImprovementCost(saspilot._infoIndex(szItem), bAdd, plot)
+	if szItem.startswith("ROUTE_"):
+		return player.getAdvancedStartRouteCost(saspilot._infoIndex(szItem), bAdd, plot)
+	if city is None:
+		raise ValueError("%s needs a city at %d,%d" % (szItem, plot.getX(), plot.getY()))
+	if szItem == "POP":
+		return player.getAdvancedStartPopCost(bAdd, city)
+	if szItem == "CULTURE":
+		return player.getAdvancedStartCultureCost(bAdd, city)
+	if szItem.startswith("BUILDING_"):
+		return player.getAdvancedStartBuildingCost(saspilot._infoIndex(szItem), bAdd, city)
+	raise ValueError("%s is not CITY, POP, CULTURE, VISIBILITY or a UNIT_, BUILDING_, IMPROVEMENT_, ROUTE_ or TECH_ type" % szItem)
+
+
+def cmd_advancedstart(args):
+	# <!-- custom: SASPilot had no way to buy on this screen, a game option players choose: found on 2026-12-03 while starting such a game to test 'changes', whose tab lists the purchases.
+	# Sent as the screen sends them (CyMessageControl.sendAdvancedStartAction), so it holds in a network game too. (Claude code Opus 5.5) -->
+	player = gc.getPlayer(saspilot._activePlayerId())
+	if player.getAdvancedStartPoints() < 0:
+		raise ValueError("no Advanced Start is under way")
+	plot = None
+	if args.get("x") is not None:
+		plot = saspilot._plot(args)
+	orders = [szOrder for szOrder in ("buy", "automate", "begin") if args.get(szOrder)]
+	if len(orders) > 1:
+		raise ValueError("one of buy=, automate=1 and begin=1 at a time")
+	if orders and not args.get("buy"):
+		szAction = {"automate": "AUTOMATE", "begin": "EXIT"}[orders[0]]
+		# <!-- custom: The screen is WorldBuilder's, which the EXE's Begin button closes: ending the phase alone left its panel open over the running game, and closing it only afterwards revealed the whole map, as leaving WorldBuilder in a normal game did (2026-12-03). (Claude code Opus 5.5) -->
+		if args.get("begin"):
+			CyInterface().setWorldBuilder(False)
+		CyMessageControl().sendAdvancedStartAction(getattr(AdvancedStartActionTypes, "ADVANCEDSTARTACTION_" + szAction), player.getID(), -1, -1, -1, True)
+		return saspilot._sent("advancedStartAction", {"action": szAction})
+	if orders:
+		szItem = str(args["buy"])
+		bAdd = not args.get("sell")
+		# <!-- custom: What the screen's removeObject takes back; cities, culture and sight it keeps, as they can be exploited (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not bAdd and szItem.split("_")[0] not in ("UNIT", "POP", "BUILDING", "ROUTE", "IMPROVEMENT"):
+			raise ValueError("the screen does not take back %s" % szItem)
+		iCost = _advancedStartCost(player, szItem, plot, bAdd)
+		if iCost < 0:
+			raise ValueError("%s cannot be %s here" % (szItem, {True: "bought", False: "sold"}[bAdd]))
+		if bAdd and player.getNumCities() == 0 and szItem != "CITY":
+			raise ValueError("the first purchase must be a city")
+		# <!-- custom: The first city is founded whatever the points left (CvPlayer::doAdvancedStartAction; Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if bAdd and player.getNumCities() > 0 and iCost > player.getAdvancedStartPoints():
+			raise ValueError("%s costs %d of the %d points left" % (szItem, iCost, player.getAdvancedStartPoints()))
+		szAction = _ADVANCED_START_ACTIONS.get(szItem, szItem.split("_")[0])
+		iData = -1
+		if not _ADVANCED_START_ACTIONS.has_key(szItem):
+			iData = saspilot._infoIndex(szItem)
+		(iX, iY) = (-1, -1)
+		if plot is not None:
+			(iX, iY) = (plot.getX(), plot.getY())
+		CyMessageControl().sendAdvancedStartAction(getattr(AdvancedStartActionTypes, "ADVANCEDSTARTACTION_" + szAction), player.getID(), iX, iY, iData, bAdd)
+		return saspilot._sent("advancedStartAction", {"action": szAction, "item": szItem, "add": bAdd, "cost": iCost})
+	result = {"points": player.getAdvancedStartPoints(), "cities": player.getNumCities()}
+	start = player.getStartingPlot()
+	if not start.isNone():
+		result["startingPlot"] = [start.getX(), start.getY()]
+	lists = [("techs", [gc.getTechInfo(i).getType() for i in range(gc.getNumTechInfos())])]
+	if plot is not None:
+		lists.append(("here", ["CITY", "VISIBILITY"] + [gc.getUnitInfo(i).getType() for i in range(gc.getNumUnitInfos())] + [gc.getImprovementInfo(i).getType() for i in range(gc.getNumImprovementInfos())] + [gc.getRouteInfo(i).getType() for i in range(gc.getNumRouteInfos())]))
+		if plot.isCity() and plot.getOwner() == player.getID():
+			lists.append(("city", ["POP", "CULTURE"] + [gc.getBuildingInfo(i).getType() for i in range(gc.getNumBuildingInfos())]))
+	for (szKey, items) in lists:
+		costs = {}
+		for szItem in items:
+			iCost = _advancedStartCost(player, szItem, plot, True)
+			if iCost >= 0:
+				costs[szItem] = iCost
+		result[szKey] = costs
+	return result
+
+
 _HELP["meet"] = (
 	"Make our team meet other teams, as the WorldBuilder's diplomacy screen can: every living team, or the ones in team (a number or a list).",
 	"It sets up tests, such as an SAS48 scoreboard that must overflow.",
@@ -591,6 +700,10 @@ def cmd_menu(args):
 	# <!-- custom: Also while a contact is queued but its screen not yet open, which would then open over the loaded game (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if saspilot._pendingContact() is not None:
 		raise ValueError("a diplomacy screen is about to open; read 'diplo' and close it first")
+	# <!-- custom: Loading a save in the middle of an Advanced Start crashed Civ4 in the EXE's main loop (a null pointer at 0x41BE2B in the dump), with and without hiding its screen first (2026-12-03).
+	# Leaving the EXE's WorldBuilder mode first, in which the Advanced Start runs, ended the crash (2026-12-04). See KI#1084.2. (Claude code Opus 5.5) -->
+	if CyInterface().isInAdvancedStart():
+		CyInterface().setWorldBuilder(False)
 	# <!-- custom: Open screens are closed first, as leaving through the game's own menu closes them: on 2026-12-03 the Foreign Advisor's Relations tab, left open, stayed drawn at the main menu with part of the map, the menu's items over it (the user spotted it).
 	# A screen that fails to close does not stop the load, as leaving the game removes it anyway; the reply names the failure (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	result = None

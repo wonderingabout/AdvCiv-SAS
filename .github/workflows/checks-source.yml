@@ -92,6 +92,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/unicode_button_paths.py
 
+      - name: New bare numbers are named, made a setting or say why
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/bare_numbers.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
+
       - name: Runtime Python string comparisons say why
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/string_label_compares.py
@@ -140,9 +144,9 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_binding_targets.py
 
-      - name: Python binding files found at the debug-information limit do not grow
+      - name: Python binding files near the debug-information limit do not grow
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: python .github/workflows/build/source/python_binding_file_size.py
+        run: python .github/workflows/build/source/python_binding_file_size.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
 
       - name: The city screen's collectors are all gathered for SASPilot
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

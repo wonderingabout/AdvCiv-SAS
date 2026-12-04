@@ -16,7 +16,8 @@ import time
 import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged with each move's reason as any SASPilotClient.py command is; SASPilotScout for the choices. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid, request
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid, request
 import SASPilotScout
 
 
@@ -26,7 +27,7 @@ def ask(pid, command, args=None, note=None):
         saspilot._log_context["note"] = note
     reply = request(pid, command, args or {})
     if not reply["ok"]:
-        raise PilotError(reply["error"].strip().splitlines()[-1])
+        raise SASPilotError(reply["error"].strip().splitlines()[-1])
     return reply["result"]
 
 
@@ -85,7 +86,7 @@ def step(pid, spec, depth=0):
         for (x, y, kind) in adjacent:
             try:
                 odds.append("%s at %d,%d: our attack odds %s per mille" % (kind, x, y, ask(pid, "odds", {"unit": unit, "x": x, "y": y}).get("oddsPerMille")))
-            except PilotError as error:
+            except SASPilotError as error:
                 odds.append("%s at %d,%d: no odds (%s)" % (kind, x, y, error))
         return "hostile next to unit %d at %d,%d: %s; attack if confident and it serves the goal, else step away" % (unit, info["x"], info["y"], "; ".join(odds))
     # <!-- custom: Hostiles seen stay remembered for SEEN_TURNS turns, as a player remembers them: only those in sight were avoided, so after the Warrior stepped away from a Lion at 23,16 (Continents replay, turn 8, 2026-11-19), the loop went back toward it once it was out of sight; the user caught it. (Claude code Opus 5.5) -->
@@ -108,7 +109,7 @@ def step(pid, spec, depth=0):
                     return move(pid, spec, stop["x"], stop["y"], "goody hut at %d,%d, %d turns" % (tile["x"], tile["y"], path["turns"]), depth)
     try:
         found = SASPilotScout.compare(pid, unit, 8, 8, center, band, "ccw" in flags)
-    except PilotError as error:
+    except SASPilotError as error:
         return "unit %d: %s" % (unit, error)
     if not found["choices"]:
         _targets.pop(str(unit), None)
@@ -158,11 +159,11 @@ def move(pid, spec, x, y, why, depth):
             try:
                 result = ask(pid, "mission", {"unit": unit, "mission": "MISSION_MOVE_TO", "data1": x, "data2": y}, why)
                 break
-            except PilotError as error:
+            except SASPilotError as error:
                 if "current mission" not in str(error) or attempt == 5:
                     raise
                 time.sleep(0.4)
-    except PilotError as error:
+    except SASPilotError as error:
         # <!-- custom: The game can refuse a step the path planned, as "no path" through plots the order cannot use, or a hill that needs more moves than are left; the unit stays this turn rather than the run stopping. (Claude code Opus 5.5) -->
         print("  %d stays: %s" % (unit, error))
         return None
@@ -247,7 +248,7 @@ def main():
             print(json.dumps({"turnEnded": end.get("gameTurn"), "flags": flags}))
             if flags:
                 return 0
-    except (OSError, PilotError) as error:
+    except (OSError, SASPilotError) as error:
         print("SASPilotExplore: %s" % error, file=sys.stderr)
         return 1
     return 0

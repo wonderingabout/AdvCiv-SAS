@@ -53,13 +53,13 @@ def parse(line):
 
 def replies(commands, pid):
 	# <!-- custom: Each reply as the game gave it, through the client's own request: its result as indented JSON lines, or for a refusal the error's first line, its traceback left out as its file names and line numbers differ by design.
-	# Why: the first version compared the client's printed text and ignored how the call ended, so two identical timeouts read as the same reply (Codex reproduced it, 2026-11-28); a transport failure, which request raises as PilotError, now stops the run. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# Why: the first version compared the client's printed text and ignored how the call ended, so two identical timeouts read as the same reply (Codex reproduced it, 2026-11-28); a transport failure, which request raises as SASPilotError, now stops the run. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	result = []
 	for line in commands:
 		(command, args) = parse(line)
 		try:
 			reply = saspilot.request(pid, command, args)
-		except saspilot.PilotError as error:
+		except saspilot.SASPilotError as error:
 			raise SystemExit("'%s' got no reply from the game: %s" % (line, error))
 		if reply.get("ok"):
 			result.append(json.dumps(reply.get("result"), sort_keys=True, indent=1, ensure_ascii=False).splitlines())
@@ -72,7 +72,7 @@ def source_digest(pid):
 	# <!-- custom: A client that does not answer stops the run here: swallowing the error, the first version waited out its 30 s against a dead PID and blamed a reload. (Claude code Opus 5.5) -->
 	try:
 		return (saspilot.request(pid, "ping", {}).get("result") or {}).get("sourceDigest")
-	except saspilot.PilotError as error:
+	except saspilot.SASPilotError as error:
 		raise SystemExit("client %s gave no reply to 'ping': %s" % (pid, error))
 
 

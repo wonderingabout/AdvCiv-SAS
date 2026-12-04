@@ -48,7 +48,7 @@ class ScopeView:
         return self.scope[name]
 
 
-class PilotGraphTests(unittest.TestCase):
+class SASPilotGraphTests(unittest.TestCase):
     def setUp(self):
         extension = ModuleType("CvPythonExtensions")
         extension.CyGlobalContext = lambda: None

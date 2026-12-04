@@ -122,6 +122,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
   - [Source](#source)
     - [`build/source/advisor_scoreboard_space.py`](#buildsourceadvisor_scoreboard_spacepy)
     - [`build/source/advisor_tab_registry.py`](#buildsourceadvisor_tab_registrypy)
+    - [`build/source/bare_numbers.py`](#buildsourcebare_numberspy)
     - [`build/source/checkout_byte_compares.py`](#buildsourcecheckout_byte_comparespy)
     - [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy)
     - [`build/source/cpp_standard_conformance.py`](#buildsourcecpp_standard_conformancepy)
@@ -1496,6 +1497,17 @@ Fails when the advisors' footer tabs stop coming from one place, `ADVISOR_TABS` 
 - Each entry's command must be a `cmd_` function of a file in `SASPilot/game/` (`SASPilotCore.py` or `SASPilotUI.py` until `SASPilotCatalog.py` took the first commands out by topic, 2026-11-28), and `None` needs its note: keys alone were checked first, so `battlez` for `battles` passed and `uitabs all=1` advertised a command that does not exist (Codex's review, 2026-11-27).
 - The DLL opens the Info screen on a page by number (`py.showInfoScreen(1)` for Score in `CvDLLWidgetData.cpp`), so `DLL_INFO_PAGES` names the tab each such number means, and the check fails when the registry puts another tab there or the DLL passes a number it does not name (Codex's review, 2026-11-22).
 
+#### `build/source/bare_numbers.py`
+
+Fails when a line added to the DLL or to runtime Python holds one of two kinds of bare number, unless a `ci_bare_number:` comment on the line or right above it says why it stays:
+
+- A code compared with a number, such as `iBackground == 1`: an enum, or named constants in Python, says what the value means and cannot drift from a comment far away.
+- A value of 10 or more fixed inside a C++ function, such as `int const iOfferRow = 32;`: an SAS define lets a player or modder change it without a compile. A constant at the top of a file is left alone, as an EXE address or BtS's own size is a fact rather than a setting.
+
+Added on 2026-12-04 at the user's suggestion, after their review of the diplomacy screen found both kinds; it would have failed on each.
+
+- Older lines are not read: a scan found about 25 such comparisons, mostly inherited, such as BUG's option values explained by comments, and 57 fixed values, mostly base AdvCiv's AI weights.
+
 #### `build/source/checkout_byte_compares.py`
 
 Fails when a CI build script compares bytes (`read_bytes()` with `==` or `!=`) without a `# bytes-compare: <reason>` note on that line or the line above.
@@ -1648,10 +1660,11 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
 
 #### `build/source/python_binding_file_size.py`
 
-Fails when a Python binding file of the DLL that was found at VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+Fails when a Python binding file of the DLL near VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
 
-- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp` builds with 562. Only files found at the limit are capped, at their count then, with the next numbered file for new bindings, such as `CyCityInterface2.cpp`.
-- When another file hits C1067, add it to the script's `CAPS` with its count. Added on 2026-11-29.
+- A file binding one class counts as full from 350 `.def` calls, below the 370 of the lowest failure; new bindings go to the class's next numbered file, such as `CyCityInterface2.cpp`, which the failure names.
+- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp`, which binds many classes, builds with 562 and is left out.
+- Added on 2026-11-29 with two files listed by hand, each after its build had failed; since 2026-12-03 the check finds full files itself.
 
 #### `build/source/python_binding_targets.py`
 
@@ -2503,6 +2516,7 @@ A source marker is a token in a comment that tells one check why the line or fun
 
 | Marker | Intent | What CI still checks |
 | --- | --- | --- |
+| `ci_bare_number:` | a new bare number is right as it is, for the reason given, such as a size Civ4 fixes | every other one in new code. See [`build/source/bare_numbers.py`](#buildsourcebare_numberspy) |
 | `ci_define_uncached:` | a define read by name outside a static runs once or rarely, so it needs no cache; in Python, a define other code sets during play, so `SASCurrentDefines` would miss the change | every other read in the DLL and in runtime Python, and a read inside a loop unless the marker sits in that loop. See [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy) and [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy). |
 | `ci_import_call:` | a module-level call whose define reads cannot run at import, for the reason given, such as `CvEventInterface.py`'s `initAfterReload()`, whose reads run only once `BugInit.init()` succeeds, not while the game is still initializing | every other module-level call, and reads made at module level or in a class body. See [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy). |
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |

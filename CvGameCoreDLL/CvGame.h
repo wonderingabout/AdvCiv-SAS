@@ -1230,6 +1230,7 @@ std::string proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, s
 // <!-- custom: The diplomacy screen's table as the EXE last gave it, for SASPilot; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 void recordSASPilotTable(PlayerTypes eGiver, PlayerTypes eOther, CLinkList<TradeData> const& kGive, CLinkList<TradeData> const& kReceive);
 std::string getSASPilotTable(int iOther);
+bool openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen with a line of the AI's own; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen on its trade table with a deal on it; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 std::string joinSASPilotGroup(int iPlayer, int iUnit, int iHeadUnit); // <!-- custom: Groups units as selecting them together does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 bool chooseSASPilotFreeTech(int iTech, int iHeldId); // <!-- custom: Chooses a free tech as the tech chooser does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->

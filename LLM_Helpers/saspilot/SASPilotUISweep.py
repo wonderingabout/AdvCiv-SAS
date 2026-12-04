@@ -19,7 +19,8 @@ from pathlib import Path
 import _saspilot_path
 # <!-- custom: SASPilotClient, as saspilot, for the requests, logged as any SASPilotClient.py command is. (Claude code Opus 5.5) -->
 import SASPilotClient as saspilot
-from SASPilotClient import PilotError, pick_pid
+# <!-- custom: SASPilotError was named after SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
+from SASPilotClient import SASPilotError, pick_pid
 # <!-- custom: desktop_windows is no longer imported: --dismiss, its only use here, was removed on 2026-11-27. (Claude code Opus 5.5) -->
 
 # <!-- custom: The screens a player opens from the window, by 'uiopen''s short names; the Sevopedia browses by category rather than footer tabs, so it is left to a sweep of its own. (Claude code Opus 5.5) -->
@@ -93,7 +94,7 @@ class Sweep(object):
 	def call(self, command, **arguments):
 		reply = saspilot.request(self.pid, command, arguments)
 		if not reply.get("ok"):
-			raise PilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
+			raise SASPilotError("%s %s: %s" % (command, arguments, str(reply.get("error")).splitlines()[0]))
 		return reply.get("result")
 
 	# <!-- custom: Was (clear=True); only the removed --dismiss path cleared the errors, so it now always reads without clearing (2026-11-27). (Claude code Opus 5.5) -->
@@ -414,7 +415,7 @@ def main():
 					sweep.pedia(args.dry_run, iItems)
 				else:
 					sweep.screen(name, args.dry_run)
-			except PilotError as error:
+			except SASPilotError as error:
 				sweep.problems.append("%s: %s" % (name, error))
 				# <!-- custom: The modals are checked before the Exit is pressed to recover (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				sweep.check("%s after the failure" % name)
@@ -433,5 +434,5 @@ def main():
 if __name__ == "__main__":
 	try:
 		sys.exit(main())
-	except PilotError as error:
+	except SASPilotError as error:
 		sys.exit(str(error))

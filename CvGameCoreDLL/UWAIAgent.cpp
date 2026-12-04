@@ -1421,7 +1421,7 @@ bool UWAI::Team::tryFindingMaster(TeamTypes eEnemy)
 						CONTACT_PERMANENT_ALLIANCE,
 						kAgentPlayer.AI_getContactDelay(CONTACT_PERMANENT_ALLIANCE));
 				CvDiploParameters* pDiplo = new CvDiploParameters(kAgentPlayer.getID());
-				pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_VASSAL"));
+				pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_VASSAL));
 				pDiplo->setAIContact(true);
 				pDiplo->setOurOfferList(theirList);
 				pDiplo->setTheirOfferList(ourList);
