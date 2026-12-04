@@ -3297,6 +3297,14 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - It shows the attitude's **icon**, its name and its **score** in the attitude's colour, such as `Pleased +7`, as the Glance tab's cells do; it showed the name only, such as `Pleased`.
   - Its **hover** lists the **attitude modifiers** behind the score, with the open borders and trades between the two, as the Glance tab's cells do, such as Frederick's `+3` for a shared religion and `+1` each for resources supplied, open borders, a first impression and years of peace.
   - A click on it selects that leader, as a click on the portrait does.
+- (Requires AdvCiv-SAS 7069+) **Foreign Advisor (Relations Tab)**: the **web of relations** is now **readable**, with the leaders around an **oval**, thick colored lines and a dark background. See [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
+  - **Click a leader** to see all of its relations, and again to return.
+  - Click a **type in the legend**, such as Open Borders, to show or hide it. At first it shows wars, defensive pacts, teams and vassals.
+  - **Why**: one type can hide the others. With 48 civilizations nearly everyone has **open borders** with everyone, which buries the few wars and vassals, so it starts hidden.
+  - In **Debug Mode** it shows **every civilization**, met or not, as the Military Advisor's map shows the whole world: there one is omniscient and wants to see everything, such as to investigate an AI or take a screenshot of the whole web. See [KI#142](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142).
+- (Requires AdvCiv-SAS 7069+) **Info Screen (Graph Tab)**: a **dark background** makes every player's line easier to see, and a **click on a leader's name** hides or shows its line, so two can be compared. Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py). See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
+  - **Why**: with many civilizations the lines cover one another. Under the legend, **Show None** then a click on two names leaves only those two, and **Show All** brings everyone back.
+  - In **Debug Mode** it shows **every civilization**, met or not and without espionage, as the Relations tab above does. See [KI#142](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142).
 - **Foreign Advisor (Glance Tab)**: Added **"Willing to become vassal"** and **"Vassal"** **icons** in the Foreign Advisor's Glance tab in the human player's row, to help avoid the need to tediously check these up through other screens, in [CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), and in [CvDLLWidgetData.cpp](/CvGameCoreDLL/CvDLLWidgetData.cpp) for the corresponding **tooltip** (on hover).
   - See ["Willing to become a vassal" and "vassal" icons](/README.md#willing-to-become-a-vassal-and-vassal-icons-in-foreign-advisors-glance-tab).
   - (Requires AdvCiv-SAS 6830+) A click on an **attitude cell** opens the Info screen's **Score tab**; before, it selected the leader, which the Glance tab does not show, so it seemed to do nothing. The Score tab's attitude cells open the Glance tab back.
@@ -3623,11 +3631,8 @@ As of now, these screens adjust to many players:
 - **Info screen, Graph tab**: shrinks the legend's rows so every player fits below the dropdowns ([KI#134.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.3)).
 - **Military Advisor, Map tab**: sizes the leader buttons so the whole roster fits its panel ([KI#134.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.4)).
 - **Debug Info screen** (Debug Mode): pages its per-civilization tabs once the players outnumber a page's columns ([KI#134.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.7)).
-
-Still crowded as of now:
-
-- **Foreign Advisor, Relations tab**: its larger web overlaps less than base AdvCiv's, but the portraits and attitude labels still overlap at 48 ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
-- **UN screen**, shown after a diplomatic victory: unchanged from the base game, its ring of leaders covers its own portraits and names ([KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)).
+- **Foreign Advisor, Relations tab**: (Requires AdvCiv-SAS 7069+) places the leaders around an oval that fills the page, so 48 fit, and shows only wars, defensive pacts, teams and vassals until a leader is clicked ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
+- **UN screen**, shown after a diplomatic victory: (Requires AdvCiv-SAS 7069+) fills the game window, with its leaders around the same oval ([KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)).
 
 ## General changes
 

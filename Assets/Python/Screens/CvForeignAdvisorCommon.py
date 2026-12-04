@@ -82,7 +82,7 @@ class CvForeignAdvisorCommon:
 			if not self.DRAW_DICT.has_key(szKey):
 				raise KeyError("%s tab %s of CvScreenEnums.ADVISOR_TABS has no draw function in DRAW_DICT" % (self.SCREEN_NAME, szKey))
 
-	# <!-- custom: The hooks each advisor fills: initPages its pages' state, DRAW_DICT and TITLE_TEXT_KEY included, initPageText its pages' texts, updatePageLayout its pages' geometry, updatePageGlyphs the symbols its pages read at each opening, resetPageState what its pages reset at each opening, clearPageExtras what they draw besides widgets, handlePageInputFirst the clicks its pages handle before the shared ones (None when not handled), handlePageInputLast what it handles after them, and updatePage its per-frame refresh. (Claude code Opus 5.5) -->
+	# <!-- custom: The hooks each advisor fills: initPages its pages' state, DRAW_DICT and TITLE_TEXT_KEY included, initPageText its pages' texts, updatePageLayout its pages' geometry, updatePageGlyphs the symbols its pages read at each opening, resetPageState what its pages reset at each opening, handlePageInputFirst the clicks its pages handle before the shared ones (None when not handled), handlePageInputLast what it handles after them, and updatePage its per-frame refresh. (Claude code Opus 5.5) -->
 	def initPages(self):
 		raise NotImplementedError("%s defines no pages" % self.__class__.__name__)
 
@@ -96,9 +96,6 @@ class CvForeignAdvisorCommon:
 		pass
 
 	def resetPageState(self):
-		pass
-
-	def clearPageExtras(self):
 		pass
 
 	def handlePageInputFirst(self, inputClass):
@@ -289,7 +286,6 @@ class CvForeignAdvisorCommon:
 			i -= 1
 
 		self.nWidgetCount = 0
-		self.clearPageExtras()
 
 	def update(self, fDelta):
 		if (CyInterface().isDirty(InterfaceDirtyBits.Foreign_Screen_DIRTY_BIT) == True):

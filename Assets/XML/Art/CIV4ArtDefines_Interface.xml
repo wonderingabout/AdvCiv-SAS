@@ -1738,6 +1738,10 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 		<!-- custom: The colored lines of the Technology Advisor and the Sevopedia's trees, written by make_graph_line_art.py. See KI#1082.6. (Claude code Opus 5.5) -->
 		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_BACKGROUND</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/background.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
 			<Type>SAS_GRAPH_LINE_0</Type>
 			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_0.dds</Path>
 		</InterfaceArtInfo>

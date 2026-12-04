@@ -112,6 +112,14 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<!-- custom: Explain the restored SAS replay history without promising full historical XML remapping; distinguish stored settings from current leader traits/art. See KI#166.2 and KI#166.3. (GPT-6.1-Sol) -->
 	<!-- custom: The Timeline and Top 5 Cities / Wonders tabs' own legends, each linking the projects' entry they share on the city * and copy number; a project belongs to its team, so the city is marked rather than worded "in Cologne" (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
 	<TEXT>
+		<Tag>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND</Tag>
+		<English>Info Screen Graph Legend</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND_PEDIA</Tag>
+		<English>[H1]Graph Tab[\H1][PARAGRAPH:2]Each line follows one civilization's value over the game, such as its score, and the top menu picks another value. Espionage decides whose lines you see.[PARAGRAPH:2][ICON_BULLET]Click a leader's name to hide its line or show it again. The graph then fits the lines left.[NEWLINE][ICON_BULLET]Show All and Show None do so for everyone. To compare two leaders, take Show None, then click both names.[NEWLINE][ICON_BULLET]Ctrl + click a leader's name for its Sevopedia page.[NEWLINE][ICON_BULLET]The second menu and the arrows below the graph choose which turns it covers.</English>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND</Tag>
 		<English>Info Screen Timeline Legend</English>
 	</TEXT>
@@ -305,6 +313,14 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 
 	<!-- custom: Foreign Advisor Espionage legend explains compact target-row fields after the crowded SAS48 layout removed repeated labels/icons. (GPT-5.5-Thinking + GPT-5.5?) -->
+	<TEXT>
+		<Tag>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND</Tag>
+		<English>Foreign Advisor Relations Legend</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND_PEDIA</Tag>
+		<English>[H1]Foreign Advisor Relations Legend[\H1][PARAGRAPH:2]The leaders you have met, yours at the top and masters beside their vassals, with a line for each relation.[PARAGRAPH:2][ICON_BULLET]Click a leader to see only its relations, and everyone's attitude toward it. Click it again to return. Shift + click adds leaders.[NEWLINE][ICON_BULLET]Click a type below the leaders, such as Open Borders, to hide or show its lines. The game remembers it.[NEWLINE][ICON_BULLET]Under a name: the leader's attitude toward you, or toward the leader you clicked. Hover it for the reasons.[NEWLINE][ICON_BULLET][ICON_STRENGTH]: a vassal of yours, or of the leader you clicked. [ICON_STAR]: their master.</English>
+	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_GLANCE_LEGEND</Tag>
 		<English>Foreign Advisor Glance Legend</English>

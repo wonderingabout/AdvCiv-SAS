@@ -247,9 +247,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#134.3 - (Fixed inherited AdvCiv, SAS48) With 48 civilizations the Info screen Graph tab's legend ran up over the title, the player dropdown and the Score and Entire History dropdowns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.3)\
 [KI#134.4 - (Fixed inherited AdvCiv, SAS48) With 48 civilizations the Military Advisor's leader buttons spilled a third row below their panel, over the map's frame](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.4)\
 [KI#134.5 - (Fixed inherited AdvCiv, SAS48) With 48 civilizations the Espionage screen's two-line rows crowded each leader's weight and "per Turn" into the next row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.5)\
-[KI#134.6 - (Improved inherited AdvCiv, SAS48) With 48 civilizations the Foreign Advisor's Relations web overlaps its leaders' portraits and attitude labels, still as of now though less than in base AdvCiv](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)\
+[KI#134.6 - (Fixed inherited AdvCiv) The Foreign Advisor's Relations web was hard to read, with hundreds of thin lines on a beige background and, with 48 civilizations, leaders covering one another; they now sit around an oval, and a click on one shows its relations](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)\
 [KI#134.7 - (Fixed SAS48 enhancement, Debug Mode only) With 48 civilizations the Debug Mode screen CvDebugInfoScreen.py (Shift + F2) could show only up to 19 of the civilization columns of Team Relations and its other per-civilization tabs, even at the full-screen size that fits a Huge map's 16 on one page; it pages them, as the Glance tab does since KI#134](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.7)\
-[KI#134.8 - (Open inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, has its ring of leaders cover its own portraits and names](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)\
+[KI#134.8 - (Fixed inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, had its ring of leaders cover its own portraits and names](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)\
 [KI#135 - (Fixed) Likely Base AdvCiv issue: turn-status text collided with the diplomacy screen](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-135)\
 [KI#136 - (Fixed SAS red-circle regression; the popup was minimized by the Minimize Pop-Ups option, not missing) Choose-production popup does not re-fire when a city finishes production; city then sits idle for many turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-136)\
 [KI#137 - (Fixed) Beyond the Game mod issue: BTG Cross reused Huge grid size for every world size of Huge and below](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-137)\
@@ -13297,16 +13297,29 @@ Update (2026-11-27): `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` moved with the oth
 
 <a id="ki-134.6"></a>
 
-## KI#134.6 - (Improved inherited AdvCiv, SAS48) With 48 civilizations the Foreign Advisor's Relations web overlaps its leaders' portraits and attitude labels, still as of now though less than in base AdvCiv
+## KI#134.6 - (Fixed inherited AdvCiv) The Foreign Advisor's Relations web was hard to read, with hundreds of thin lines on a beige background and, with 48 civilizations, leaders covering one another; they now sit around an oval, and a click on one shows its relations
 
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
 - Base AdvCiv: the known leaders sit on a half-ring in a small panel, so at 48 the portraits pile up and their names and attitudes become unreadable.
 - SAS: the larger radius of [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), 64% of the screen height, spreads them more, but the portraits and labels still overlap; the user finds the tab hard to read.
 - A possible extension would be the web-style layout the user suggested, with us at the centre, reusing the UN screen's ring.
+- Update (2026-12-04): reworked after that idea, as Civ3's was easier to read; the user then preferred an oval with nobody in the middle, which uses a wide screen's space and lets no leader block the lines.
+  - It was hard to read well below 48. A turn-403 game with 24 civilizations drew about 270 lines, 1 pixel wide and most of them plain contact, as one mass; white and yellow ones hardly showed on the beige.
+  - Every leader now sits around the oval, ours at the top and each master between its vassals, on a dark background. Past 26 leaders, every other one moves inwards, so 48 fit without touching.
+  - At first only wars, defensive pacts, teams and vassals show. A click on a leader or its name shows all of its relations, a second click returns, and Shift adds leaders.
+  - A click on a type in the legend, such as Open Borders, shows or hides it, and the choice is remembered in later games, apart for the overview and for selected leaders. With every type on, a turn-200 game with 43 living civilizations draws about 900 relations, most of them open borders and contact, so they start hidden.
+  - Labels are shorter: a symbol for a vassal or master instead of the word and, with many leaders, only the attitude's icon and score.
+  - The selection had changed at each redraw rather than on a click, so a refresh of the tab by the game selected our own leader.
+  - [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) places the leaders, for the UN screen too ([KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)).
+  - Codex's review (GPT-6.2-Sol) found that the new tab failed for an eliminated player who plays on, and that a selected leader eliminated meanwhile hid every line; both are fixed.
+  - Tested with 12, 24 and 48 civilizations at 1920 x 1080.
+- Why lines can be hidden (2026-12-04): a web shows how everyone relates only while each line can be followed. With 48 civilizations nearly everyone has open borders with everyone, which buries the few wars and vassals one looks for, so each type can be hidden, and a click on a leader shows its relations alone. The Info screen's Graph tab has the same trouble with 48 lines, so a click on a name hides one there, and Show None then two names compares two leaders.
+- In Debug Mode both tabs show every civilization, met or not, and the graph needs no espionage, as the Military Advisor's map shows the whole world ([KI#142](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142)). There one is omniscient and wants to know everything, such as to find why an AI did something, or to take a screenshot of the whole web.
 
 <img src="/_0_Legacy/Images/advisors/0.400_foreign_advisor_relations_huge_48civs.JPG" alt="0.400_foreign_advisor_relations_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48.JPG" alt="1.513_foreign_advisor (1)_sas48.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48_all.JPG" alt="1.513_foreign_advisor (1)_sas48_all.JPG" width="250">
 
 <a id="ki-134.7"></a>
 
@@ -13325,7 +13338,7 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 
 <a id="ki-134.8"></a>
 
-## KI#134.8 - (Open inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, has its ring of leaders cover its own portraits and names
+## KI#134.8 - (Fixed inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, had its ring of leaders cover its own portraits and names
 
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
@@ -13334,6 +13347,7 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 - The game shows it when a United Nations or Apostolic Palace vote wins the game: `CvGame.cpp` adds the `showUnVictoryScreen` popup for a victory whose `isDiploVote()` holds, beside the victory movie's branch. It only greets the winner, with no effect on the game.
   - Debug Mode's Shift + F4 (AdvCiv's `advc.007b` keys in `BugEventManager.py`) also opens it at any time.
 - Correction (2026-11-23): Claude Code Opus 5.5 first wrote that only Debug Mode opens this screen, as the Shift + F4 key was the only caller it had looked at. Later the same day, listing which screens the DLL opens by name, while weighing which base-game Python files to carry, found the diplomatic-victory popup in `CvGame.cpp`, so a player who wins by vote sees it too.
+- Update (2026-12-04): the screen fills the game window, and its leaders sit around the same oval as the Relations tab's ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)), with the winner still in the middle.
 
 <img src="/_0_Legacy/Images/ui_other/0.988_un_screen_huge_48civs.JPG" alt="0.988_un_screen_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.988_un_screen_sas48.JPG" alt="1.988_un_screen_sas48.JPG" width="250">
@@ -13755,6 +13769,8 @@ File changed:
 - [Assets/Python/Screens/CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py)
 
 See also (2026-11-22), the other issues Debug Mode reaches or causes, each with its own cause: [KI#11](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-11), [KI#11.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-11.3), [KI#622](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-622), [KI#1067](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1067), [KI#1080](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1080), [KI#1105](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1105).
+
+See also (2026-12-04) the Foreign Advisor's Relations tab and the Info screen's Graph tab, which show every civilization in Debug Mode for the same reason: [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
 
 <a id="ki-143"></a>
 
@@ -39936,6 +39952,12 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
 - Codex's review (GPT-6.2-Sol) found that a tree with every way blocked, or a prerequisite outside it, stopped the planner with an error, and that a need without a line would have vanished; all three are fixed and tested.
 - Tested on a turn-403 game at 1920 x 1080, with and without the icons.
 - Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+- Update (2026-12-04): the beige background made other graphs hard to read too, so they got the same dark one:
+  - the Info screen's Graph tab, whose lighter players' lines hardly showed; each line now takes the player's text color, which AdvCiv lightens for dark backgrounds. A click on a leader's name now hides or shows its line, as only BUG's graphs option did before, and the graph rescales to the lines left;
+  - the Relations tab, reworked as a whole in [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
+- [`tech_tree_image.py`](/LLM_Helpers/README.md#tech_tree_imagepy) draws another mod's tech tree in the same style from its XML. For comparison, base AdvCiv's:
+
+<img src="/_0_Legacy/Images/advisors/0.612_tech_tree_advciv.png" alt="0.612_tech_tree_advciv.png" width="250">
 
 <a id="ki-1083"></a>
 

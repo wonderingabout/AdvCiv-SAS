@@ -5395,6 +5395,10 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>Would you like to install the latest updates?</English>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_RELATIONS_HINT</Tag>
+		<English>Click a leader for its relations, or a type to show or hide it</English>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ALL</Tag>
 		<English>Required</English>
 	</TEXT>

@@ -291,6 +291,7 @@ class CvInfoScreen:
 #		self.iActiveTab = self.iGraphID
 
 		self.iGraphTabID = -1
+		self.aiGraphLeaders = None
 		self.iGraph_Smoothing_1in1 = -1
 		self.iGraph_Smoothing_7in1 = -1
 		self.iGraph_Smoothing_3in1 = -1
@@ -902,8 +903,13 @@ class CvInfoScreen:
 			self.iGraphTabID = self.TOTAL_SCORE
 			self.iGraph_Smoothing_1in1 = 0
 			self.iGraph_Smoothing_7in1 = 0
-			self.bPlayerInclude = [True] * gc.getMAX_CIV_PLAYERS()
 #BUG: Change Graphs - end
+		# <!-- custom: The hidden lines were kept by player number until Civ4 closed, so another game loaded meanwhile would have hidden other leaders; the leaders tell the games apart.
+		# Not their names: getName on an unused player slot raised "unidentifiable C++ exception". (Claude code Opus 5.5) -->
+		aiLeaders = [gc.getPlayer(iPlayer).getLeaderType() for iPlayer in range(gc.getMAX_CIV_PLAYERS())]
+		if aiLeaders != self.aiGraphLeaders:
+			self.aiGraphLeaders = aiLeaders
+			self.bPlayerInclude = [True] * gc.getMAX_CIV_PLAYERS()
 
 		self.drawPermanentGraphWidgets()
 		self.drawGraphs()
@@ -1871,9 +1877,6 @@ class CvInfoScreen:
 		self.sShowAllWidget = self.getNextWidgetName()
 		self.sShowNoneWidget = self.getNextWidgetName()
 
-		if not AdvisorOpt.isGraphs():
-			self.drawLegend()
-
 		if AdvisorOpt.isGraphs():
 			iX_LEFT_BUTTON = self.X_MARGIN
 		else:
@@ -1971,6 +1974,7 @@ class CvInfoScreen:
 			screen.setText(self.sGraph7in1, "", "7/1", CvUtil.FONT_CENTER_JUSTIFY, 22, 130, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			screen.setLabel(self.getNextWidgetName(), "", self.BUG_GRAPH_HELP, CvUtil.FONT_CENTER_JUSTIFY, self.X_TITLE, self.Y_EXIT - 40, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
 		self.iNumPreDemoChartWidgets = self.nWidgetCount
 
 	def updateGraphButtons(self):
@@ -2107,6 +2111,8 @@ class CvInfoScreen:
 #BUG: Change Graphs - start
 		if not AdvisorOpt.isGraphs():
 			self.drawGraph(self.iGraphTabID)
+			# <!-- custom: Drawn with the graph, no longer once before it, as a click on a leader's name now shows or hides its line here too. (Claude code Opus 5.5) -->
+			self.drawLegend()
 		else:
 			screen = self.getScreen()
 
@@ -2222,7 +2228,8 @@ class CvInfoScreen:
 
 		# Draw the graph widget
 		zsGRAPH_CANVAS_ID = self.getNextWidgetName()
-		screen.addDrawControl(zsGRAPH_CANVAS_ID, SASVisuals.InterfaceArt.SCREEN_BG, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		# <!-- custom: Dark, as the lighter players' lines were hard to see on SCREEN_BG's beige (the user, 2026-12-04); getGraphLineColor keeps the darker ones visible. See KI#1082.6. (Claude code Opus 5.5) -->
+		screen.addDrawControl(zsGRAPH_CANVAS_ID, SASVisuals.InterfaceArt.SAS_GRAPH_BACKGROUND, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		sButton = SASVisuals.InterfaceArt.INTERFACE_BUTTON_NULL
 		screen.addCheckBoxGFC(self.sGraphBGWidget[vGraphID_Locn], sButton, sButton, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
@@ -2282,6 +2289,9 @@ class CvInfoScreen:
 			max = 1
 			min = 0
 		for p in self.aiPlayersMet:
+			# <!-- custom: A hidden leader no longer sets the scale, so those left use the whole height. (Claude code Opus 5.5) -->
+			if not self.bPlayerInclude[p]:
+				continue
 			for turn in range(firstTurn,lastTurn + 1):
 				score = self.getHistory(iGraphID, p, turn - startTurn)
 				# <advc.091>
@@ -2326,14 +2336,11 @@ class CvInfoScreen:
 		# Draw the lines
 		for p in aiLinePlayers: # advc.091: was self.aiPlayersMet
 
-#BUG: Change Graphs - start
-			if AdvisorOpt.isGraphs():
-				i = gc.getPlayer(p).getID()
-				if not self.bPlayerInclude[i]:
-					continue
-#BUG: Change Graphs - end
+			# <!-- custom: BUG's graphs option alone could hide a leader's line; the normal graph does now (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+			if not self.bPlayerInclude[p]:
+				continue
 
-			color = gc.getPlayerColorInfo(gc.getPlayer(p).getPlayerColor()).getColorTypePrimary()
+			color = self.getGraphLineColor(p)
 			oldX = -1
 			oldY = iH_GRAPH
 			turn = lastTurn
@@ -2490,13 +2497,13 @@ class CvInfoScreen:
 
 			#i = gc.getPlayer(p).getID() # advc: redundant
 			# advc.091: No line when there'll be no graph - also with the non-BUG Advisor
-			if self.bPlayerInclude[p] or (not AdvisorOpt.isGraphs() and (p in self.aiPlayersMet or (self.iGraphTabID == self.TOTAL_SCORE and p in self.aiPlayersMetNAEspionage and self.showTotalScoreGraph(p)))):
+			if self.bPlayerInclude[p] and (AdvisorOpt.isGraphs() or (p in self.aiPlayersMet or (self.iGraphTabID == self.TOTAL_SCORE and p in self.aiPlayersMetNAEspionage and self.showTotalScoreGraph(p)))):
 				textColorR = gc.getPlayer(p).getPlayerTextColorR()
 				textColorG = gc.getPlayer(p).getPlayerTextColorG()
 				textColorB = gc.getPlayer(p).getPlayerTextColorB()
 				textColorA = gc.getPlayer(p).getPlayerTextColorA()
 
-				lineColor = gc.getPlayerColorInfo(gc.getPlayer(p).getPlayerColor()).getColorTypePrimary()
+				lineColor = self.getGraphLineColor(p)
 				self.drawLine(screen, sLEGEND_CANVAS_ID, iXLegendLine, yLine, iXLegendLine + self.W_LEGEND_LINE, yLine, lineColor, True)
 			else:
 				textColorR = 175
@@ -2556,6 +2563,11 @@ class CvInfoScreen:
 			screen.setText(self.sShowAllWidget, "", self.SHOW_ALL, CvUtil.FONT_CENTER_JUSTIFY, xShow, yText, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			yText += iRowH
 			screen.setText(self.sShowNoneWidget, "", self.SHOW_NONE, CvUtil.FONT_CENTER_JUSTIFY, xShow, yText, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		else:
+			# <!-- custom: Under the legend, as 48 leaders leave no row in it (the user's remark). (Claude code Opus 5.5) -->
+			yShow = self.Y_LEGEND + self.H_LEGEND + 6
+			screen.setText(self.sShowAllWidget, "", self.SHOW_ALL, CvUtil.FONT_LEFT_JUSTIFY, self.X_LEGEND + iXLegendLine, yShow, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			screen.setText(self.sShowNoneWidget, "", self.SHOW_NONE, CvUtil.FONT_RIGHT_JUSTIFY, self.X_LEGEND + iW_LEGEND - iXLegendLine, yShow, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		if AdvisorOpt.isGraphsLogScale():
 			xShow = self.X_LEGEND + iW_LEGEND / 2
@@ -4683,6 +4695,10 @@ class CvInfoScreen:
 
 	# OTHER
 
+	# <!-- custom: A player's text color, which AdvCiv lightens for dark backgrounds, instead of the primary color; the legend's names already use it. (Claude code Opus 5.5) -->
+	def getGraphLineColor(self, iPlayer):
+		return gc.getPlayerColorInfo(gc.getPlayer(iPlayer).getPlayerColor()).getTextColorType()
+
 	def drawLine (self, screen, canvas, x0, y0, x1, y1, color, bThreeLines):
 		if bThreeLines:
 			screen.addLineGFC(canvas, self.getNextLineName(), x0, y0 + 1, x1, y1 + 1, color)
@@ -5012,6 +5028,7 @@ class CvInfoScreen:
 					self.Graph_Status_Prior = self.Graph_Status_Current
 					self.drawGraphs()
 
+			if self.iActiveTab == self.iGraphID:
 				# <!-- custom: A Ctrl+click on a legend name opens the leader's Sevopedia page instead (WIDGET_HELP_LEADER_HEAD), so it leaves the line as it is. (Claude code Opus 5.5) -->
 				for i in range(gc.getMAX_CIV_PLAYERS()):
 					if szWidgetName == self.sPlayerTextWidget[i] and not inputClass.isCtrlKeyDown():
@@ -5093,6 +5110,7 @@ class CvInfoScreen:
 			pLoopPlayer = gc.getPlayer(iLoopPlayer)
 			iLoopPlayerTeam = pLoopPlayer.getTeam()
 			if (gc.getTeam(iLoopPlayerTeam).isEverAlive()):
+				# <!-- custom: In Debug Mode bRevealAll lists everyone in the graph, met or not and without espionage; see KI#134.6 and KI#142. (Claude code Opus 5.5) -->
 				# advc.077: Replaced two iEndGame checks (the second had been added by K-Mod) with self.bRevealAll
 				if (self.pActiveTeam.isHasMet(iLoopPlayerTeam) or self.bRevealAll):
 					if self.pActivePlayer.canSeeDemographics(iLoopPlayer) or self.bRevealAll:

@@ -103,6 +103,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`art_search.py`](#art_searchpy)
     - [`plot_scene.py`](#plot_scenepy)
     - [`regenerate_art_samples.py`](#regenerate_art_samplespy)
+    - [`tech_tree_image.py`](#tech_tree_imagepy)
     - [`nif_preview.py`](#nif_previewpy)
     - [`movie_frames.py`](#movie_framespy)
 - [`audits/`](#audits)
@@ -347,6 +348,13 @@ python LLM_Helpers/art_viewing/plot_scene.py c2c_peaks.png --mod Caveman2Cosmos 
 ```bash
 python LLM_Helpers/art_viewing/regenerate_art_samples.py "*leaderhead*"
 ```
+
+#### `tech_tree_image.py`
+
+Draws any mod's tech tree from its XML in the style of our Technology Advisor, to compare it with ours: solid lines for required techs, dotted ones where one of several is enough. See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
+
+- `python LLM_Helpers/art_viewing/tech_tree_image.py AdvCiv_base_1.14_renamed --title "Base AdvCiv 1.14" --out _0_Legacy/Images/advisors/0.612_tech_tree_advciv.png`
+- No game needed. Names come from the techs' types, so they can differ slightly from the game's.
 
 #### `nif_preview.py`
 

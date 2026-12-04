@@ -6,7 +6,7 @@
 		"t200": {"file": "AUGUSTUS_T0200_HUGE_PANGAEA_NORMAL_26750489_26750489_20261203T104832Z_STOP.CivBeyondSwordSave", "note": "The Technology Advisor and the Score tab: a Huge Pangaea autoplay at turn 201 whose Rome has the sliders, techs in several eras and Great People to bulb with."},
 		"t301": {"file": "ASOKA_T0301_HUGE_PANGAEA_NORMAL_9704081_9704081_20261121T103336Z_STOP.CivBeyondSwordSave", "note": "What comes late, such as corporations, and the Battles tab, which needs varied battles: different opponents, terrain and features such as hills, on land and at sea. The same game at turn 301."},
 		"t377": {"file": "ASOKA_T0377_HUGE_PANGAEA_SPACE_RAMESSES_NORMAL_62519365_62519365_20261201T085944Z.CivBeyondSwordSave", "note": "Projects with their copies and cities: a Huge Pangaea autoplay to Ramesses II's space victory at turn 377, with SS Casings (1/5) to (5/5), SS Engines and Apollo Programs. The World Advisor's shots also set the commerce sliders' Background Style button to the blue panel first (the _blue_com_sliders suffix)."},
-		"sas48": {"file": "WILLEM_VAN_T0152_SAS48_PANGAEA_NORMAL_18828842_18828842_20261121T105456Z_STOP.CivBeyondSwordSave", "note": "SAS48 edge cases, such as the Espionage tab's compact rows: a 48-civ Pangaea autoplay at turn 101 to 151."}
+		"sas48": {"file": "JOAO_T0199_SAS48_PANGAEA_NORMAL_9011420_9011420_20261204T060032Z_STOP.CivBeyondSwordSave", "note": "SAS48 edge cases, such as the Relations tab: a 48-civ Pangaea autoplay at turn 200, with low sea level for one landmass without straits, so that all leaders have met."}
 	},
 	"shots": [
 		{"image": "advisors/1.511_domestic_advisor (1).JPG", "save": "t201", "open": "domestic", "press": ["overview 1"], "shows": "Overview 1's columns: religions, happiness, health, production and the item built with its icon"},
@@ -17,7 +17,10 @@
 		{"image": "advisors/1.512_policy_advisor (1).JPG", "save": "t301", "open": "policy", "press": ["civics"], "shows": "the Civics tab's categories, each civic's effects and upkeep"},
 		{"image": "advisors/1.512_policy_advisor (2).JPG", "save": "t301", "open": "policy", "press": ["religions"], "shows": "the Religions tab's founders, holy cities and the religions in each city"},
 		{"image": "advisors/1.512_policy_advisor (3).JPG", "save": "t301", "open": "policy", "press": ["corporations"], "shows": "the Corporations tab's founders, consumed and generated bonuses and cities, which need a late game"},
-		{"image": "advisors/1.513_foreign_advisor (1)_hover.JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["relations"], "hover": [1410, 432], "hoverNote": "Suryavarman II's attitude, whose breakdown is part of the feature", "shows": "the Relations tab's attitudes with icon and score, and one attitude's hover breakdown"},
+		{"image": "advisors/1.513_foreign_advisor (1).JPG", "save": "t200", "open": "foreigndiplomacy", "press": ["relations"], "shows": "the Relations tab's wars, defensive pacts and vassals between the leaders around the oval"},
+		{"image": "advisors/1.513_foreign_advisor (1)_selected.JPG", "save": "t200", "open": "foreigndiplomacy", "press": ["relations", "hammurabi"], "shows": "the Relations tab with one leader selected: all of its relations, and everyone's attitude toward it"},
+		{"image": "advisors/1.513_foreign_advisor (1)_sas48.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["relations"], "shows": "the Relations tab with 48 civilizations"},
+		{"image": "advisors/1.513_foreign_advisor (1)_sas48_all.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["relations", "open borders", "contact"], "undo": ["open borders", "contact"], "shows": "the same with every type of relation shown"},
 		{"image": "advisors/1.513_foreign_advisor (2).JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["glance"], "shows": "the Glance tab's attitude grid and vassal icons"},
 		{"image": "advisors/1.513_foreign_advisor (2)_sas48.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["glance"], "shows": "the Glance tab with 48 civilizations, paged, which base AdvCiv does not do"},
 		{"image": "advisors/1.513_foreign_advisor (3)_details.JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["details"], "shows": "the Details tab's table of leaders with their civilization, traits, civics and religions"},
@@ -41,7 +44,8 @@
 		{"image": "advisors/1.517_world_advisor (2)_blue_com_sliders.JPG", "save": "t377", "sliders": 2, "open": "world", "press": ["bfc 2"], "shows": "BFC 2's resources, improvements and routes"},
 		{"image": "advisors/1.517_world_advisor (3)_blue_com_sliders.JPG", "save": "t377", "sliders": 2, "open": "world", "press": ["territory"], "shows": "the Territory tab's land, Peak, Hill and River rows"},
 		{"image": "advisors/1.517_world_advisor (4)_blue_com_sliders.JPG", "save": "t377", "sliders": 2, "open": "world", "press": ["environment"], "shows": "the Environment tab's pollution and global warming, with its icons"},
-		{"image": "advisors/1.518_info_screen (1).JPG", "save": "t201", "open": "info", "press": ["graph"], "shows": "the Graph tab's lines, gridlines with years, and the leader legend"},
+		{"image": "advisors/1.518_info_screen (1)_sas48.JPG", "save": "sas48", "open": "info", "press": ["graph"], "shows": "the Graph tab's legend with 48 civilizations"},
+		{"image": "advisors/1.518_info_screen (1).JPG", "save": "t200", "open": "info", "press": ["graph"], "shows": "the Graph tab's lines, gridlines with years, and the leader legend"},
 		{"image": "advisors/1.518_info_screen (2)_solid_bg_blue_com_sliders.JPG", "save": "t200", "open": "info", "press": ["score"], "sliders": 2, "scoreboard": 1, "shows": "the Score tab's columns, its eras and power ratios"},
 		{"image": "advisors/1.518_info_screen (3).JPG", "save": "t201", "open": "info", "press": ["timeline"], "shows": "the Timeline's rows of events"},
 		{"image": "advisors/1.518_info_screen (4).JPG", "save": "t201", "open": "info", "press": ["demographics"], "shows": "the Demographics tab with its best and worst leaders"},

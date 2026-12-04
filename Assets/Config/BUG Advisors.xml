@@ -64,6 +64,14 @@
 				<choice id="Neither"/>
 			</list>
 
+			<!-- custom: The Relations tab's types of relations, one bit each in the order of RELATIONS_KINDS in CvForeignDiplomacyAdvisor.py, set by clicks on its legend; see KI#134.6. (Claude code Opus 5.5) -->
+			<option id="RelationsShown" key="Relations Shown"
+					type="int" default="15"
+					get="getRelationsShown" set="setRelationsShown"/>
+			<option id="RelationsShownSelected" key="Relations Shown Selected"
+					type="int" default="63"
+					get="getRelationsShownSelected" set="setRelationsShownSelected"/>
+
 			<!-- BUG Military Advisor (F5) by Ruff_Hi, EmperorFool, Karadoc -->
 			<option id="BugMA" key="BugMilitaryAdvisor"
 					type="boolean" default="False"
