@@ -116,6 +116,25 @@ Later the same day, the user asked why every command was not moved to C++, as th
   - What is left of `turn` is mostly the game's own C++, such as what each rival would trade, so moving the Python around it would gain little. That is why not every command moves: Python also reloads while Civ4 runs, and its errors are reported where C++'s end the game.
   - The whole map's `grid` takes 250 ms, 167 of them writing 2 MB of JSON. It stays in Python, as agents seldom read it whole; `plots`, written in C++, is the fast way to all plots.
   - The rest take 61 ms (`timeline`) or less.
+- Correction, later the same day: "What is left of `turn` is mostly the game's own C++" above was a guess, and it was wrong. [`profile_civ4.py`](/LLM_Helpers/README.md#profile_civ4py) now measures it, and `SASPilotCommandTimes.py --profile` shows the split for each command.
+  - Python is the time in Python and in its calls into C++, which a move to the DLL could save most of, though building and writing the reply stays. Game is the time in the game's own code, which it would not.
+  - The slowest commands, in milliseconds in the game, with the share of Python:
+
+    | Command | Huge map, turn 387 | Python | SAS48 map with 48 civilizations, turn 200 | Python |
+    | --- | --- | --- | --- | --- |
+    | `grid` (the whole map) | 248 | 99% | 407 | 98% |
+    | `timeline` | 62 | 88% | 67 | 89% |
+    | `turn` | 62 | 67% | 184 | 72% |
+    | `geography` | 45 | 92% | 42 | 92% |
+    | `wartargets` | 27 | 78% | 229 | 63% |
+    | `borders` | 18 | 95% | 49 | 94% |
+    | `relations` | 12 | 59% | 185 | 57% |
+    | `religion` | 11 | 56% | 175 | 53% |
+
+  - The others take less than 20 ms on the Huge map, and most less than 5 ms, which is the wait for the game's next frame.
+  - So for nearly every slow command, most of the time is Python, and C++ could save most of it. But only `turn` is slow and used at every turn; agents use the others now and then.
+  - In `turn`, no part dominates and almost nothing is worked out twice, as a log of every call inside one `turn` showed: it is the sum of about 25 reminders, of which the largest take 5 to 10 ms each on the Huge map. So moving it to the DLL would mean rewriting several reminders, each for a few milliseconds per turn.
+    - Claude Code Opus 5.5 had guessed twice that repeated work was the cause, first the resource deals, then the tech market, and the logs disproved both.
 
 #### The same question for the Timeline tab, January 2026
 
@@ -129,6 +148,11 @@ The Info Screen's Timeline tab, then called the History tab, went through the sa
 - In May 2026 the tab's real cost turned out to be elsewhere: caching the data and even the prepared rows "did not significantly help", while keeping the table widget the EXE had built made reopening almost instant (practical commit 5859; the comment is in [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py) for the Battles tab, which shared the fix).
 - SASPilot's test showed C++ faster only at the part it replaces, with most of the time elsewhere, in waiting for the game to look. The Timeline may have been the same, with its time in the EXE building table rows, but that is a reading of two separate findings: the January impressions and the May table fix. Neither measured what the January C++ changed.
 - The difference is that SASPilot's time was measured, part by part, before choosing; the Timeline's was judged by eye, which could suggest that C++ did not help much but not show why.
+- Update (2026-12-04): the tab was now measured, on a Huge map at turn 387, where 835 of the game's 8,531 messages are shown.
+  - The first opening in a turn takes about 90 ms: 60 ms to choose and reword the messages in Python, 3 ms to format them and 25 ms for the EXE to fill the table.
+  - Opening it again in the same turn takes 4 ms, as the table is kept.
+  - So keeping the tab in Python still holds: C++ could save at most those 60 ms, once per turn, which is hard to notice. But the reading above was wrong about where the time goes, as most of it is Python and not the EXE.
+  - The C++ version of January was not timed again, so whether it was really slower stays unknown.
 
 ### At scale, and the client's own cost
 

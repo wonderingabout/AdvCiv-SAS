@@ -228,7 +228,7 @@ class Sampler:
 				while not finished.is_set():
 					row = self.sample()
 					if row and (within is None or any(name.startswith(within + " ") for name in row[2])):
-						samples.append(row)
+						samples.append(row + (time.perf_counter(),))
 					time.sleep(0.0005)
 			except OSError as error:
 				errors.append(error)
@@ -255,7 +255,9 @@ class Report:
 		self.native = collections.Counter()
 		self.python = collections.Counter()
 		self.pythonSelf = collections.Counter()
-		for eip, stack, names in samples:
+		# <!-- custom: From the first sample to the last, so a short piece of work found with 'within' is timed too. (Claude code Opus 5.5) -->
+		self.seconds = samples[-1][3] - samples[0][3] if samples else 0.0
+		for eip, stack, names, clock in samples:
 			place, name = sampler.place(eip, stack)
 			self.places[place] += 1
 			if place != "python":

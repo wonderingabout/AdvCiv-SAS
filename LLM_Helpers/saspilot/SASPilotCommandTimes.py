@@ -11,12 +11,22 @@ import collections
 import json
 import re
 import statistics
+# <!-- custom: sys puts profile_civ4's folder on the import path. (Claude code Opus 5.5) -->
+import sys
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path, for SASPilotClient's log folder. (Claude code Opus 5.5) -->
 import _saspilot_path
 # <!-- custom: The whole module too, for --profile's requests. (Claude code Opus 5.5) -->
 import SASPilotClient
 from SASPilotClient import LOGS_DIR
+
+# <!-- custom: profile_civ4 tells how much of a command's time is Python, which C++ would save, and how much the game's own code, which it would not. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(_saspilot_path.HELPERS / "dll_builds"))
+import profile_civ4
+
+# <!-- custom: Below this a command costs less than the wait for the game's next frame, so its split is not worth a second of sampling. (Claude code Opus 5.5) -->
+SPLIT_MIN_MS = 3.0
+SPLIT_SECONDS = 1.0
 
 
 # <!-- custom: The logs mix small and large games and waits for the next frame, so this times each read command inside the running game: best on a late Huge save (the user's wish for an overall pass, 2026-12-04).
@@ -50,9 +60,19 @@ def profile(pid, rows):
 		else:
 			failed.append(command)
 	print("%s, turn %s: each read command's best of 3 inside the game" % (player.get("civ"), SASPilotClient.call(pid, "ping")["gameTurn"]))
-	print("%-18s %9s %9s %9s  %s" % ("command", "game ms", "JSON ms", "KB", "with"))
+	print("Python: the share in Python and its bindings, which C++ could save; game: the share in the game's own code, which it would not")
+	print("%-18s %9s %9s %9s %8s %6s  %s" % ("command", "game ms", "JSON ms", "KB", "Python", "game", "with"))
+	sampler = profile_civ4.Sampler(pid)
+	if not sampler.named:
+		print("No split between Python and game: it needs the PDB of the loaded DLL, as a Debug-opt build leaves.")
 	for gather, encode, size, command, args in sorted(results, key=lambda row: -row[0] - row[1])[:rows]:
-		print("%-18s %9.1f %9.1f %9.1f  %s" % (command, gather, encode, size / 1024.0, " ".join("%s=%s" % item for item in args.items())))
+		split = "%8s %6s" % ("-", "-")
+		if sampler.named and gather + encode >= SPLIT_MIN_MS:
+			repeat = max(2, int(SPLIT_SECONDS * 1000 / (gather + encode)))
+			report = sampler.during(lambda: SASPilotClient.call(pid, "profile", {"cmd": command, "args": args, "repeat": repeat}), within="cmd_profile")
+			if report.count:
+				split = "%7.0f%% %5.0f%%" % (report.share("python", "bindings"), report.share("dll", "exe"))
+		print("%-18s %9.1f %9.1f %9.1f %s  %s" % (command, gather, encode, size / 1024.0, split, " ".join("%s=%s" % item for item in args.items())))
 	print("not timed, as they need other arguments: %s" % " ".join(failed))
 
 
