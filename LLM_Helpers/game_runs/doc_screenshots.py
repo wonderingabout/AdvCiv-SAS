@@ -52,6 +52,8 @@ STYLES = (("scoreboard", "CvScreensInterface.mainInterface", "iScoreBgStyleLevel
 
 def set_in_game(holder: str, name: str, value):
 	# <!-- custom: Returns the value before; %r, as a style not chosen yet is None. (Claude code Opus 5.5) -->
+	if holder == "SASSessionTunables":
+		return saspilot("tunable", "name=%s" % name, "value=%s" % value)["was"]
 	code = "import %s; result = {'was': %s.%s}; %s.%s = %r" % (holder.split(".")[0], holder, name, holder, name, value)
 	if "mainInterface" in holder:
 		code += "; CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True)"
@@ -107,10 +109,15 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 			else:
 				saspilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(1.0)
-		# <!-- custom: "type" is typed after the page opens, as into the Sevopedia's search bar; the arrow keys then highlight the page's row in the found list. (Claude code Opus 5.5) -->
+		# <!-- custom: "type" is typed after the page opens, as into the Sevopedia's search bar; the arrow keys then highlight the page's row in the found list.
+		# On the last row Down stays and Up leaves it, so Down then comes back (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if shot.get("type"):
+			item = saspilot("uistate")["pedia"]["item"]
 			for keys in ("text=%s" % shot["type"], "keys=down", "keys=up"):
 				saspilot("uitype", keys)
+				time.sleep(1.0)
+			if saspilot("uistate")["pedia"]["item"] != item:
+				saspilot("uitype", "keys=down")
 				time.sleep(1.0)
 		# <!-- custom: Wheel notches over the screen's largest list or scroll panel, undone after the shot, as the Technology Advisor keeps its place. (Claude code Opus 5.5) -->
 		# <!-- custom: "arrow" clicks a table's scroll arrow instead, as the Sevopedia's tables take no posted wheel. (Claude code Opus 5.5) -->

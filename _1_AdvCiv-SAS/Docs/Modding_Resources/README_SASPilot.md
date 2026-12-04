@@ -172,7 +172,7 @@ python SASPilotClient.py look follow=1
     - Example (2026-12-04): a new game asked for the map script `C2C_Arboria`, which `CivilizationIV.ini` still named after a Caveman2Cosmos game. Each missing call showed another popup, while `start` waited for minutes and the user saw the errors first. `start` now also checks that the map script exists, and takes Pangaea when the INI's does not.
   - The game reads a request before claiming it (2026-11-27). The first claim renamed and then read, so a read failing for a moment left the request under `run_`, which the game never looks at again, and the client waited out its timeout; Codex (GPT-6.2-Sol) met it in the late-game Sevopedia sweep on the Hammurabi T403 save and swapped the order, with a test that locks the request for one tick.
 - The commands themselves are in [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py), which the loader reads from disk; it is Python 2.4, run inside Civ4.
-- Commands see everything, without fog of war, and orders are applied directly to the game objects, as a human's are in single player. Network games are untested.
+- Commands see everything, without fog of war, and orders are applied directly to the game objects, as a human's are in single player. In a network game some are sent to the other players instead and some refused; see [Actions in a network game](#actions-in-a-network-game).
 - Python 2.4 has no `json` module, so the command file carries its own small writer and reader.
 
 ### Switching it on
@@ -604,7 +604,9 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `py` | run Python inside the game |
 | `profile` | run a command and split its time into reading the game (`gatherMs`) and writing the JSON (`encodeMs`) |
 | `popups` | the active player's popups held back from the window, plus any displayed or queued; see [Popups](#popups) |
-| `answer` | answer a held popup as if one of its buttons were clicked: `id=` from `popups`, `button=` by number or name (`button=RAZE`), `text=` for an edit box; a random event's `about` gives its story and each choice's label and effects, and a Python popup's its question, with the buttons named by their text |
+| `answer` | answer a held popup as if one of its buttons were clicked: `id=` from `popups`, `button=` by number or name (`button=RAZE`), `text=` for an edit box; a random event's `about` gives its story and each choice's label and effects, and a Python popup's its question, with the buttons named by their text; a secretary's choice of resolution gives each in full, releasing a colony the cities each button gives up, and a vassal's tribute the bonuses on offer, where an AI vassal that refuses is at war with us |
+| `tunable` | read a setting of [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) in the running game, or change it until the game closes: `name=SAS_TECH_UI_ERA_BG value=2`, or `match=TECH_UI` to list some |
+| `changeplayer` | play another living civilization from now on, as ChangePlayer's Ctrl+Shift+L does, such as to see what only a vote's secretary is asked |
 | `closepopups` | drop held and queued popups, all or of one `type=` |
 | `dequeue` | remove one entry from a city's build queue by position, as clicking it in the city screen does |
 | `espionage` | the espionage screen: per team met, our points against it, our spending weight and its counterespionage against us; `team=` with `weight=` sets a weight |
@@ -640,7 +642,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `changes` | the World Advisor's Changes tab: Advanced Start purchases and WorldBuilder edits, newest first, with the plot and the values before and after; its rows and what may be seen are the tab's own (`getChangesHistoryDisplayGroups`); compared with the tab after an Advanced Start, all 13 rows were the same (2026-12-04) |
 | `wbplot` | change a plot, or every plot within `radius=`, as the WorldBuilder does: terrain, feature, resource, improvement, route, river, owner, what players know of it, landmark; with `x=` and `y=` alone, what its hover says there, as `hover`; see [WorldBuilder edits](#worldbuilder-edits) |
 | `wbunit`, `wbcity` | add, change or remove units and cities, as the WorldBuilder does |
-| `wbplayer` | a player's gold and techs, its wars, vassalage and extra attitude |
+| `wbplayer` | a player's gold and techs, its wars, vassalage and extra attitude, and a random event to start |
 | `wbgame` | the whole game: start year, knowledge of the map, every plot's kind, another map (`regenerate=1`), saving it as a scenario, and the WorldBuilder's window and modes |
 | `environment` | the World Advisor's Environment tab: warming severity, our pollution by source, offsets, impact and threshold, the world's, our share of the responsibility, the warming index, expected events per turn, the events so far and our anger from warming from 2%, as the tab shows it, with the tab's Debug Mode-only values only in Debug Mode with `fog=0`. From `collectEnvironmentData`, split from the tab's drawing on 2026-11-28, so its formulas exist once; on the Asoka save every number matched the tab's labels |
 | `statistics` | the Info screen's Statistics tab: minutes played, cities built and razed, religions founded, units built, killed, lost and current, buildings built; from `collectStatsData`, split from the tab's drawing on 2026-11-28 |
@@ -1672,11 +1674,11 @@ Some of the window is drawn or read by the EXE, not by Python, so the widget rec
 | The End Turn button | Drawn by the EXE. | `endturn`, or `control control=CONTROL_ENDTURN`, which does nothing while the city screen is open, as in the window. |
 | The city screen's exit arrow | Drawn by the EXE. | `uiselect close=1`, as Esc does, or `closescreens`. |
 | The diplomacy screen | The EXE's own screen. | `contact` or a scoreboard press (`uipress text=<leader>`) opens it; `diplo` reads it and `reply` answers. |
-| Alt+click on a leader (declare war) and Shift+clicks | `CvDLLWidgetData::doContactCiv` reads the real keyboard with `GC.altKey()`, which a press cannot set. | `contact` and `reply`, which declare war through the diplomacy screen as a player does. |
+| Alt+click on a leader (declare war, or ask a vassal for tribute) and Shift+clicks | `CvDLLWidgetData::doContactCiv` reads the real keyboard with `GC.altKey()`, which a press cannot set. | `contact` and `reply`, which declare war through the diplomacy screen as a player does, and `contact with= tribute=1`. |
 | Game popups | Popup windows, not screens. | `popups` and `answer`, with popups held from the window while SASPilot drives. |
-| "Python Exception" dialogs | The EXE's, out of Python's reach. | `pyerrors` counts them; they are closed by hand, as `desktop_windows.py dismiss` was removed on 2026-11-27 ([Python errors and their dialogs](#python-errors-and-their-dialogs)). |
+| "Python Exception" dialogs | The EXE's, out of Python's reach. | `pyerrors` counts them and `closeerrors` closes them ([Python errors and their dialogs](#python-errors-and-their-dialogs)). |
 | BUG's options dialog | A modal `CyGTabCtrl`, not a screen. | `uioptions` and `uioption`. |
-| The main menu | Before a game, where SASPilot does not run. | The click maps of [README_Game_Runs.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md). |
+| The main menu's own buttons | Drawn by the EXE. | `menu`, `setup` and the rest of [At the main menu](#at-the-main-menu), or the click maps of [README_Game_Runs.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md). |
 
 ### SASPilotUI limits
 
@@ -1686,7 +1688,7 @@ Some of the window is drawn or read by the EXE, not by Python, so the widget rec
 - Some of `desktop_windows.py`'s clicks on the city screen's build bar did not reach the game (Bomb Shelter twice, a wrapped unit once), while the next ones did, on the 2026-11-20 tests; the cause was not found. SASPilotUI does not click, so this concerns only the real-click checks.
 - Widgets the recorder did not see can still be sent by hand with `uipress widget= widgettype= data1= data2=`, under the all role.
 - Popups are separate; see [Popups](#popups).
-- The EXE's "Python Exception" dialogs are out of Python's reach; `pyerrors` counts the writes that opened them; `desktop_windows.py dismiss`, which closed them by their OK, was removed on 2026-11-27, see [Python errors and their dialogs](#python-errors-and-their-dialogs).
+- The EXE's "Python Exception" dialogs are out of Python's reach; `pyerrors` counts the writes that opened them and `closeerrors` closes them, see [Python errors and their dialogs](#python-errors-and-their-dialogs).
 - `CyDiplomacy`'s `getPlayerTradeOffer` and `getTheirTradeOffer` give only the first item of each side of the trade table: with Physics and Romanticism on it, `diplo` showed Physics alone, yet the gift handed over both (2026-12-03). The DLL now keeps the whole table as the EXE passes it (`getSASPilotTable`), which `diplo`, `reply`'s check, `price` and `table` read.
 - A scroll panel's own scrollbar, such as the Technology Advisor's tree, is the EXE's: `uiscroll` presses only the arrows Python screens draw, and the screen API has no call to scroll such a panel. `uiwheel` posts the mouse wheel to the window instead (2026-12-03); it cannot say how far the panel moved, so take a screenshot to see.
   - The tree's later eras had been out of reach at 1920 x 1080 while testing [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4), and were seen at 3840 x 2160, where more columns fit.

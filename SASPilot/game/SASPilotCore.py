@@ -75,7 +75,7 @@ READ_COMMANDS = frozenset((
 	"path", "pedia", "pediapage", "personalities", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
 	"relations", "religion", "reminders", "replayspeed", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
 	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
-	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
+	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "tunable", "turn", "types",
 	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "uniques", "unit", "units",
 	"victory",
 	"wartargets", "workers", "world",
@@ -87,7 +87,7 @@ ACTION_COMMANDS = frozenset((
 	# <!-- custom: One line per first letter, as READ_COMMANDS above. (Claude code Opus 5.5) -->
 	"answer", "autoplay",
 	"batch", "buildsteps",
-	"canceldeal", "closepopups", "closescreens", "command", "contact", "control",
+	"canceldeal", "changeplayer", "closepopups", "closescreens", "command", "contact", "control",
 	"dequeue", "detach",
 	"emphasize", "endturn",
 	"launch",
@@ -124,6 +124,7 @@ ACTION_ARGS = {
 	"role": ("set",),
 	"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapoption", "player", "slots", "fill", "teams"),
 	"sliders": ("percent",),
+	"tunable": ("value",),
 	"uifont": ("tiny", "body", "label", "title", "reset"),
 	"uiopen": ("name",),
 	"uioptions": ("open", "close"),
@@ -2174,6 +2175,8 @@ def _popups():
 				value = buttons
 			popup[_POPUP_FIELDS[i]] = value
 		_popupAbout(popup)
+		# <!-- custom: Game icons by name, such as [TRADE], after _popupAbout split the text: raw, the console drew them as boxes with a question mark (the user's screenshot, 2026-12-04). (Claude code Opus 5.5) -->
+		popup["text"] = _plainText(popup["text"])
 		result.append(popup)
 	return result
 
@@ -2211,6 +2214,28 @@ def _popupAbout(popup):
 			if szName.startswith("TEAM_") and szName[5:].isdigit():
 				iTeam = int(szName[5:])
 				button["leaders"] = [gc.getPlayer(i).getName() for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getTeam() == iTeam]
+	elif szType == "BUTTONPOPUP_CHOOSEELECTION":
+		# <!-- custom: Each resolution in full, such as whom a war would be forced on; the DLL joins them in the order of their buttons, of which the last is NONE. (Claude code Opus 5.5) -->
+		texts = popup["text"].split(u" | ")
+		for i in range(min(len(texts), len(popup["buttons"]) - 1)):
+			popup["buttons"][i]["resolution"] = _plainText(texts[i])
+		# <!-- custom: The buttons now hold it; a popup in the window has none (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if popup["buttons"]:
+			popup["text"] = u""
+	elif szType == "BUTTONPOPUP_FREE_COLONY":
+		# <!-- custom: The cities each button gives up, as the window lists them. (Claude code Opus 5.5) -->
+		player = gc.getActivePlayer()
+		for button in popup["buttons"]:
+			cities = [city for city in _cities(player) if city.getID() == -button["button"] or city.area().getID() == button["button"]]
+			if cities:
+				button["cities"] = [city.getName() for city in cities]
+				if button["button"] < 0:
+					button["to"] = _who(cities[0].getLiberationPlayer(False))
+	elif szType in ("BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE", "BUTTONPOPUP_VASSAL_GRANT_TRIBUTE"):
+		# <!-- custom: The vassal asked or the master asking, and the bonus the latter wants. (Claude code Opus 5.5) -->
+		popup["about"] = {"with": _who(popup["data1"])}
+		if szType == "BUTTONPOPUP_VASSAL_GRANT_TRIBUTE":
+			popup["about"]["bonus"] = _typeOrNone(gc.getBonusInfo, popup["data2"])
 	elif szType == "BUTTONPOPUP_EVENT":
 		# <!-- custom: The event's story and, per choice, the window's label and hover: the first event tried gave only EVENT_FUGITIVE_1 to 3, so a choice was blind (2026-12-03). (Claude code Opus 5.5) -->
 		popup["about"] = {"story": _plainText(popup["text"]), "choices": []}

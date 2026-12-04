@@ -656,6 +656,73 @@ def cmd_debugmode(args):
 	return {"debugMode": bool(game.isDebugMode())}
 
 
+_HELP["changeplayer"] = (
+	"Play another living civilization from now on, as ChangePlayer's Ctrl+Shift+L does.",
+	"The AI takes over ours.",
+	"Not in a network game or a played role.",
+	"args: player.",
+)
+
+
+# <!-- custom: Named after ChangePlayer, whose popup does the same.
+# Claude Code Opus 5.5 first named it 'playas', for "play as" run together as in 'endturn'; the user noted that it looked like a typo made while testing.
+# To see a game from another side, or test what only some player meets, such as the secretary's choice of a resolution. (Claude code Opus 5.5) -->
+def cmd_changeplayer(args):
+	game = gc.getGame()
+	iPlayer = int(args["player"])
+	if game.isNetworkMultiPlayer() or saspilot._state.get("role") not in (None, "all"):
+		raise ValueError("not in a network game or a played role")
+	if not 0 <= iPlayer < gc.getMAX_CIV_PLAYERS() or not gc.getPlayer(iPlayer).isAlive():
+		raise ValueError("player %d is not a living civilization" % iPlayer)
+	iBefore = game.getActivePlayer()
+	if iPlayer != iBefore:
+		# <!-- custom: The held popups go back to the queue of the player they ask, for its return: they had stayed held, so the new player could answer them (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		popupGame = saspilot._popupGame()
+		if popupGame.isSASPilotPopupsHeld():
+			popupGame.setSASPilotPopupsHeld(False)
+			popupGame.setSASPilotPopupsHeld(True)
+		import ChangePlayer
+		ChangePlayer.changeHuman(iPlayer, iBefore)
+	return {"player": saspilot._who(iPlayer), "before": saspilot._who(iBefore), "changed": iPlayer != iBefore}
+
+
+_HELP["tunable"] = (
+	"A setting of SASSessionTunables.py in the running game.",
+	"Without value=, what it is now.",
+	"With value=, changes it until the game closes and returns was.",
+	"match= lists every setting whose name holds that text.",
+	"The file is left as it is, and a screen that copied a setting when it was made keeps the old value.",
+	"A define of the XML is changed through SASLiveDefineOverrides.txt instead.",
+	"args: name, value (a number, text or list), match.",
+)
+
+
+# <!-- custom: About 100 'py' snippets of two days set SAS_TECH_UI_ERA_BG and its like, to try a look or take a screenshot, so the log showed code where a command would do (the user's question, 2026-12-04).
+# Only a setting that exists, as a misspelt name had silently made a new one. (Claude code Opus 5.5) -->
+def cmd_tunable(args):
+	import SASSessionTunables
+	names = [szName for szName in dir(SASSessionTunables) if szName.startswith("SAS_")]
+	if args.get("match") is not None:
+		szMatch = str(args["match"]).upper()
+		return dict([(szName, getattr(SASSessionTunables, szName)) for szName in names if szName.find(szMatch) >= 0])
+	szName = str(args["name"])
+	if szName not in names:
+		raise ValueError("no setting %s in SASSessionTunables.py; 'tunable match=' lists those holding a text" % szName)
+	was = getattr(SASSessionTunables, szName)
+	if args.get("value") is None:
+		return {szName: was}
+	# <!-- custom: A JSON value, not code: the first version evaluated it, which let a played role run Python (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._state.get("role") not in (None, "all"):
+		raise ValueError("value= is for tests, not for a played role")
+	value = args["value"]
+	if isinstance(value, list):
+		value = tuple(value)
+	elif isinstance(value, unicode):
+		value = str(value)
+	setattr(SASSessionTunables, szName, value)
+	return {szName: value, "was": was}
+
+
 _HELP["detach"] = (
 	"Switch SASPilot off in this Civ4, which goes on as if started without it.",
 	"Held popups return to the window.",

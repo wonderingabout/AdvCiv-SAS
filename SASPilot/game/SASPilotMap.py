@@ -378,7 +378,8 @@ _HELP["map"] = (
 	"With owners=1, land shows its owner instead (player IDs as 0-9, a-z, then A-Z without C, * for Barbarians and . for unowned, with the legend in 'owners'), to read border shapes.",
 	"Columns are x from 'x0', rows y from 'y1' down.",
 	"With fog on, only what the team has revealed, each owner as last seen.",
-	"args: x0, x1, y0, y1 (default the known area plus one plot), owners, player.",
+	"x= and y= with radius= (default 10) give the area around a plot.",
+	"args: x0, x1, y0, y1 (default the known area plus one plot), x, y, radius, owners, player.",
 )
 
 
@@ -401,6 +402,13 @@ def cmd_map(args):
 	x1 = int(args.get("x1", min(kMap.getGridWidth() - 1, max([x for (x, y) in known]) + 1)))
 	y0 = int(args.get("y0", max(0, min([y for (x, y) in known]) - 1)))
 	y1 = int(args.get("y1", min(kMap.getGridHeight() - 1, max([y for (x, y) in known]) + 1)))
+	# <!-- custom: As 'grid' and 'plots' take an area; refused here until 2026-12-04. (Claude code Opus 5.5) -->
+	if args.get("x") is not None or args.get("y") is not None or args.get("radius") is not None:
+		iRadius = int(args.get("radius", 10))
+		if args.get("x") is None or args.get("y") is None or iRadius < 0 or not (0 <= int(args["x"]) < kMap.getGridWidth() and 0 <= int(args["y"]) < kMap.getGridHeight()):
+			raise ValueError("x= and y= name a plot of the map, with an optional radius= of 0 or more")
+		(x0, x1) = (max(0, int(args["x"]) - iRadius), min(kMap.getGridWidth() - 1, int(args["x"]) + iRadius))
+		(y0, y1) = (max(0, int(args["y"]) - iRadius), min(kMap.getGridHeight() - 1, int(args["y"]) + iRadius))
 	iForest = getInfoTypeOrFail("FEATURE_FOREST")
 	iJungle = getInfoTypeOrFail("FEATURE_JUNGLE")
 	ours = {}

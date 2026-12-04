@@ -747,6 +747,9 @@ def cmd_uiwidgets(args):
 		if item.has_key("area"):
 			(iX, iY) = saspilot._state.get("uiOrigins", {}).get(iScreen, (0, 0))
 			item["area"] = [item["area"][0] + iX, item["area"][1] + iY, item["area"][2], item["area"][3]]
+		# <!-- custom: Without tags and with the icons named, as 'uiread' gives it; the console could not draw the icons. (Claude code Opus 5.5) -->
+		if item.get("text"):
+			item["text"] = _plainCell(item["text"], False)
 		if entry.has_key("widget"):
 			item["widgetType"] = saspilot._enumName(WidgetTypes, entry["widget"])
 			# <!-- custom: A widget whose data1 is an XML index, such as a specialist button, gets its type as about, as list items do, so a reader need not map numbers. (Claude code Opus 5.5) -->

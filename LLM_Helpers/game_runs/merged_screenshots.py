@@ -97,9 +97,11 @@ def merged(pid, sideways, box, handle):
 
 # <!-- custom: Sets the look and returns the one before, to put back: it had put back the default, whatever the game had (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def set_look(pid, look):
-	code = "import SASSessionTunables; result = {'was': [SASSessionTunables.SAS_TECH_UI_ERA_BG, SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON, SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON]}; (SASSessionTunables.SAS_TECH_UI_ERA_BG, SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON, SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON) = (%d, %d, %d)" % tuple(look)
-	reply = subprocess.run([sys.executable, str(CLIENT), "--compact", "--pid", str(pid), "py", code], check=True, stdout=subprocess.PIPE, text=True, encoding="utf-8").stdout
-	return json.loads([line for line in reply.splitlines() if line.startswith("{")][-1])["was"]
+	before = []
+	for name, value in zip(("SAS_TECH_UI_ERA_BG", "SAS_GRAPH_LINE_COLORS_ON", "SAS_TECH_UI_PREREQ_LINES_ON"), look):
+		reply = subprocess.run([sys.executable, str(CLIENT), "--compact", "--pid", str(pid), "tunable", "name=%s" % name, "value=%s" % value], check=True, stdout=subprocess.PIPE, text=True, encoding="utf-8").stdout
+		before.append(json.loads([line for line in reply.splitlines() if line.startswith("{")][-1])["was"])
+	return before
 
 
 def main():

@@ -246,7 +246,8 @@ _HELP["contact"] = (
 	"With line= it opens with one of the AI's own lines instead, such as DEMAND_TRIBUTE, ASK_FOR_HELP, GIVE_HELP, JOIN_WAR or CIVIC_PRESSURE, whose replies act as they would in play.",
 	"That is for tests, and refused in a played role.",
 	"For JOIN_WAR and STOP_TRADING, data= is the team they are about.",
-	"args: with (player ID), give (list), take (list), line, data.",
+	"With tribute=1 it asks our own vassal for a bonus instead, as Alt+clicking its leader does: 'answer' then picks one in the popup, and an AI vassal that refuses is at war with us.",
+	"args: with (player ID), give (list), take (list), line, data, tribute.",
 )
 
 
@@ -260,6 +261,15 @@ def cmd_contact(args):
 	# <!-- custom: One queued contact at a time, so a second cannot replace the first's pending record (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if saspilot._pendingContact() is not None:
 		raise ValueError("a contact is already queued; read 'diplo' once its screen opens")
+	# <!-- custom: The popup CvDLLWidgetData::doContactCiv opens for a vassal, which reads the real keyboard's Alt, out of a press's reach (2026-12-04). (Claude code Opus 5.5) -->
+	if args.get("tribute"):
+		if not gc.getTeam(gc.getPlayer(iOther).getTeam()).isVassal(player.getTeam()):
+			raise ValueError("%s is not our vassal" % gc.getPlayer(iOther).getName())
+		popupInfo = CyPopupInfo()
+		popupInfo.setButtonPopupType(ButtonPopupTypes.BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE)
+		popupInfo.setData1(iOther)
+		popupInfo.addPopup(player.getID())
+		return {"popup": "BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE", "with": saspilot._who(iOther)}
 	give = args.get("give", [])
 	take = args.get("take", [])
 	# <!-- custom: Tests of rare AI lines only, so a game played fairly never gets an offer the AI did not make. (Claude code Opus 5.5) -->

@@ -849,7 +849,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#629 - (Fixed minor SAS BBAI logging defect; repair expanded across BBAI and SASGameRecord) Distinguish process and game/load UTC identities](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-629)\
 [KI#630 - (Provisional Pending AdvCiv random-event popup regression) Revalidation creates and leaks a second randomized trigger](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-630)\
 [KI#631 - (Provisional Pending inherited BtS lead-unit popup defect) Teammate units can alias an own unit by player-local ID](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-631)\
-[KI#632 - (Provisional Pending inherited BtS election-popup defect) None can leak its selection or propose an unrelated resolution](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-632)\
+[KI#632 - (Fixed inherited BtS) As U.N. or Apostolic Palace secretary, choosing to put no resolution to the vote could propose one anyway, and left the stored proposals in the game for good](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-632)\
 [KI#633 - (Provisional Pending inherited team-vote defect) Stale ballots can elect an ineligible team](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-633)\
 [KI#634 - (Provisional Pending inherited K-Mod popup defect) Stale vassal tribute refusal can declare war after vassalage ends](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-634)\
 [KI#635 - (Provisional Pending inherited transport-popup defect) A transport ordinal can retarget after the popup opens](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-635)\
@@ -32734,7 +32734,7 @@ Found and documented provisionally during ChatGPT-5.6-Sol's C030 `CvDLLButtonPop
 
 <a id="ki-632"></a>
 
-## KI#632 - (Provisional Pending inherited BtS election-popup defect) None can leak its selection or propose an unrelated resolution
+## KI#632 - (Fixed inherited BtS) As U.N. or Apostolic Palace secretary, choosing to put no resolution to the vote could propose one anyway, and left the stored proposals in the game for good
 
 Album F309 finds the human Secretary-General's None/Early Election button encoded with `GC.getNumVoteInfos()` rather than an explicit semantic choice.
 
@@ -32747,6 +32747,17 @@ The design is inherited from BtS/Civ4CE through K-Mod and Base AdvCiv; SAS's 48-
 Pending an explicit no-choice branch that synchronizes `-1`, performs normal cleanup and range-checks ordinary indices.
 
 Found and documented provisionally during ChatGPT-5.6-Sol's C030 `CvDLLButtonPopup.cpp` audit; disposition reconciled with the help of GPT-5.6-Sol, thanks.
+
+Update (2026-12-04): fixed as prepared, when SASPilot's `answer` learned this popup. None takes the number after the last proposal, so it cannot be one, and sends `-1`, which deletes the stored proposals.
+
+- A turn-304 Huge game offered its secretary 13 proposals, with None as button 22; from 23 proposals on, as with wars between many civilizations, None would have been the 23rd.
+- It happens in real games too, not only with SASPilot: a human secretary who clicks None always leaves the stored proposals in the game, and with 23 or more proposals can put one to the vote.
+- Origin: a BtS regression, seen in Civ4CE's SDK copies.
+  - In vanilla and Warlords the popup listed one button per VoteInfo, so the number after the last one meant None safely.
+  - BtS replaced that list with one of proposals, several per VoteInfo, such as one per civilization to make peace with, and kept the old number for None; it also began to store the proposals, which None never deleted.
+  - Better BTS AI, K-Mod and AdvCiv kept it.
+
+Album F309 had found it first; it was found again on its own while testing the popup, then recognized here. Implemented with the help of Claude code Opus 5.5 and reviewed by Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-633"></a>
 

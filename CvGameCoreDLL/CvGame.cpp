@@ -32,7 +32,7 @@
 #include "CvGameCoreUtils.h" // <!-- custom: Save-checkpoint provenance reuses the shared UTC formatter so serialized checkpoint identity and diagnostics use the same stable timestamp syntax. (ChatGPT-5.6-Sol) -->
 #include "ModName.h" // <!-- custom: Persist the cached runtime version/SHA identity into each game's source-transition history. (ChatGPT-5.6-Sol) -->
 #include "CvBugOptions.h" // K-Mod
-#include "CvDLLButtonPopup.h" // <!-- custom: reset clears SASPilot's held popups. (Claude code Opus 5.5) -->
+#include "CvDLLButtonPopup.h" // <!-- custom: reset clears SASPilot's held popups, and setActivePlayer asks whether it holds them. (Claude code Opus 5.5) -->
 
 /*	<advc.007c> Use this CvGame instance instead of GC.getGame() for RNG calls.
 	(Won't matter so long as CvGame is a singleton class.) */
@@ -5700,8 +5700,15 @@ void CvGame::setActivePlayer(PlayerTypes eNewValue, bool bForceHotSeat)
 		// <!-- custom: Active-player defeat can transfer human control while AI Auto Play still has hundreds of turns remaining.
 		// The EXE's handoff/password call then displays an OK-only "it's your turn" prompt and pauses the run; skip only that no-decision prompt during automation. See KI#203. (GPT-5.6-Sol) -->
 		static const bool bSASAutoDismissAutoPlayInformationalPopups = (GC.getDefineINT("SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON") > 0);
+		// <!-- custom: Also when SASPilot changes the player (changeplayer) in a game with one human, unless the player has a password: the prompt is drawn by the EXE, which then answers no command, and a change of player left SASPilot waiting its whole 60 s (2026-12-04).
+		// Finding its OK button in a picture of the window worked too; the user asked whether the game itself could tell, and this call is what opens it.
+		// A Hot Seat or PBEM handoff between people keeps its prompt (Codex's review). See KI#203. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bSASPilotDrives = (isSASPilotPopupsHeld() && !isHotSeat() && !isPbem() && GC.getInitCore().getCivPassword(eNewValue).empty());
 		if (!bSASAutoDismissAutoPlayInformationalPopups || getAIAutoPlay() <= 0)
-			gDLL->getPassword(eNewValue);
+		{
+			if (!bSASPilotDrives)
+				gDLL->getPassword(eNewValue);
+		}
 		else if (bLogActivePlayerChange) logSASGameRecordAutoPlayPopupDismissed("PLAYER_HANDOFF_PASSWORD");
 		setHotPbemBetweenTurns(false);
 		gDLL->getInterfaceIFace()->dirtyTurnLog(eNewValue);

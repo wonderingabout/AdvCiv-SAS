@@ -1850,6 +1850,13 @@ static void appendSASPilotPopupRow(CvWString& szOut, CvPopupInfo const& kInfo, w
 		if (pVoteTriggered != NULL)
 			szText = pVoteTriggered->kVoteOption.szText;
 	}
+	// <!-- custom: Likewise the resolutions a secretary may put to the vote, in the order of their buttons. (Claude code Opus 5.5) -->
+	if (kInfo.getButtonPopupType() == BUTTONPOPUP_CHOOSEELECTION && szText.empty())
+	{
+		VoteSelectionData const* pSelection = GC.getGame().getVoteSelection(kInfo.getData1());
+		for (size_t i = 0; pSelection != NULL && i < pSelection->aVoteOptions.size(); i++)
+			szText += (i > 0 ? L" | " : L"") + pSelection->aVoteOptions[i].szText;
+	}
 	// <!-- custom: Likewise a random event's, whose story the window takes from the triggered event; found testing 'answer' on one (2026-12-03). (Claude code Opus 5.5) -->
 	if (kInfo.getButtonPopupType() == BUTTONPOPUP_EVENT && szText.empty())
 	{

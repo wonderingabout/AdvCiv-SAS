@@ -398,11 +398,12 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 	case BUTTONPOPUP_CHOOSEELECTION:
 		{
 			VoteSelectionData* pData = kGame.getVoteSelection(info.getData1());
-			if (pData != NULL &&
-				pPopupReturn->getButtonClicked() < (int)pData->aVoteOptions.size())
+			// <!-- custom: None sent nothing, so the stored proposals were never deleted; it now sends -1, for which CvGame::setVoteChosen only deletes them. See KI#632. (ChatGPT-5.6-Sol + Claude code Opus 5.5) -->
+			if (pData != NULL)
 			{
-				CvMessageControl::getInstance().sendChooseElection((VoteTypes)
-						pPopupReturn->getButtonClicked(), info.getData1());
+				int const iClicked = pPopupReturn->getButtonClicked();
+				bool const bNone = (iClicked < 0 || iClicked >= (int)pData->aVoteOptions.size());
+				CvMessageControl::getInstance().sendChooseElection(bNone ? -1 : iClicked, info.getData1());
 			}
 		}
 		break;
@@ -935,6 +936,13 @@ void pruneSASPilotHeldPopups()
 		case BUTTONPOPUP_LAUNCH:
 			bStale = (bOver || (kInfo.getData1() != NO_VICTORY && GET_TEAM(kActive.getTeam()).getVictoryCountdown((VictoryTypes)kInfo.getData1()) > 0));
 			break;
+		// <!-- custom: No button left to offer, as when the vassal broke free or the last religion was founded; their launchers then show nothing either. (Claude code Opus 5.5) -->
+		case BUTTONPOPUP_CHOOSEELECTION:
+		case BUTTONPOPUP_FOUND_RELIGION:
+		case BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE:
+		case BUTTONPOPUP_VASSAL_GRANT_TRIBUTE:
+			bStale = getSASPilotPopupButtons(kInfo).empty();
+			break;
 		default:
 			break;
 		}
@@ -1147,6 +1155,68 @@ std::string getSASPilotPopupButtons(CvPopupInfo const& kInfo)
 		}
 		return szButtons;
 	}
+	// <!-- custom: Five choices 'answer' refused, found by reading the old chats for forgotten gaps (2026-12-04): a resolution to put to the vote, a religion to found, a colony to release, and a vassal's tribute asked or owed.
+	// Same buttons and IDs as each launcher's; the names add what the window's text says, as an area's cities do not fit in a name (SASPilotCore's _popupAbout). (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_CHOOSEELECTION:
+	{
+		VoteSelectionData const* pSelection = GC.getGame().getVoteSelection(kInfo.getData1());
+		if (pSelection == NULL || GC.getGame().getGameState() == GAMESTATE_OVER)
+			return "";
+		std::string szButtons;
+		for (size_t i = 0; i < pSelection->aVoteOptions.size(); i++)
+			szButtons += CvString::format("%d=%s_%d,", (int)i, GC.getInfo(pSelection->aVoteOptions[i].eVote).getType(), (int)i).c_str();
+		return szButtons + CvString::format("%d=NONE", (int)pSelection->aVoteOptions.size()).c_str();
+	}
+	case BUTTONPOPUP_FOUND_RELIGION:
+	{
+		std::string szButtons;
+		FOR_EACH_ENUM(Religion)
+		{
+			if (!GC.getGame().isReligionFounded(eLoopReligion))
+				szButtons += CvString::format("%s%d=%s", szButtons.empty() ? "" : ",", (int)eLoopReligion, GC.getInfo(eLoopReligion).getType()).c_str();
+		}
+		return szButtons;
+	}
+	case BUTTONPOPUP_FREE_COLONY:
+	{
+		std::string szButtons = "0=NEVER_MIND";
+		if (kActive.canSplitEmpire())
+		{
+			FOR_EACH_AREA(pLoopArea)
+			{
+				if (kActive.canSplitArea(*pLoopArea))
+					szButtons += CvString::format(",%d=SPLIT_AREA_%d", pLoopArea->getID(), pLoopArea->getID()).c_str();
+			}
+		}
+		FOR_EACH_CITY(pLoopCity, kActive)
+		{
+			PlayerTypes const eLibPlayer = pLoopCity->getLiberationPlayer();
+			if (eLibPlayer != NO_PLAYER && !GET_TEAM(kActive.getTeam()).isAtWar(TEAMID(eLibPlayer)))
+				szButtons += CvString::format(",%d=LIBERATE_CITY_%d", -pLoopCity->getID(), pLoopCity->getID()).c_str();
+		}
+		return szButtons;
+	}
+	case BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE:
+	{
+		PlayerTypes const eVassal = (PlayerTypes)kInfo.getData1();
+		if (eVassal == NO_PLAYER || !GET_TEAM(eVassal).isVassal(kActive.getTeam()))
+			return "";
+		std::string szButtons;
+		if (GET_PLAYER(eVassal).canTradeNetworkWith(eActive))
+		{
+			FOR_EACH_ENUM(Bonus)
+			{
+				if (GET_PLAYER(eVassal).canTradeItem(eActive, TradeData(TRADE_RESOURCES, eLoopBonus), true))
+					szButtons += CvString::format("%d=%s,", (int)eLoopBonus, GC.getInfo(eLoopBonus).getType()).c_str();
+			}
+		}
+		return szButtons + CvString::format("%d=NEVER_MIND", GC.getNumBonusInfos()).c_str();
+	}
+	// <!-- custom: Refusing a master's demand declares war on it (OnOkClicked), which the button's name says, as the window's text does. (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_VASSAL_GRANT_TRIBUTE:
+		if (kInfo.getData1() == NO_PLAYER || kInfo.getData2() == NO_BONUS || !GET_TEAM(kActive.getTeam()).isVassal(TEAMID((PlayerTypes)kInfo.getData1())))
+			return "";
+		return "0=GRANT_TRIBUTE,1=REFUSE_AND_DECLARE_WAR";
 	default:
 		return "";
 	}
@@ -1760,7 +1830,8 @@ bool CvDLLButtonPopup::launchChooseElectionPopup(CvPopup* pPopup, CvPopupInfo &i
 	bool bEarlyElection = (GC.getGame().getSecretaryGeneralTimer(eVoteSource) > 0);
 	m_kUI.popupAddGenericButton(pPopup, gDLL->getText(
 			bEarlyElection ? "TXT_KEY_EARLY_ELECTION" : // advc.178
-			"TXT_KEY_NONE").c_str(), NULL, GC.getNumVoteInfos(), WIDGET_GENERAL);
+			// <!-- custom: None was numbered GC.getNumVoteInfos(), 22, which is also a proposal's number once there are more than 22, so clicking it proposed that one; the number after the last proposal never is. See KI#632. (ChatGPT-5.6-Sol + Claude code Opus 5.5) -->
+			"TXT_KEY_NONE").c_str(), NULL, (int)pVoteSelectionData->aVoteOptions.size(), WIDGET_GENERAL);
 	m_kUI.popupLaunch(pPopup, false, POPUPSTATE_IMMEDIATE);
 	return true;
 }

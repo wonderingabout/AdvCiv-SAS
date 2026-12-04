@@ -349,7 +349,8 @@ _HELP["wbplayer"] = (
 	"war= and peace= take player IDs, whose teams it then fights or not.",
 	"vassalof= makes its team a vassal of a player's team, after making peace, and NONE frees it.",
 	"attitude= is how much the player itself likes the player of toward=, from -100 to 100, added to its normal attitude.",
-	"args: player, gold, learn, forget, era, war, peace, vassalof, attitude, toward.",
+	"event= starts a random event by its EVENTTRIGGER_ type, if the player meets what it needs: a human then chooses in a popup.",
+	"args: player, gold, learn, forget, era, war, peace, vassalof, attitude, toward, event.",
 )
 
 
@@ -380,7 +381,15 @@ def cmd_wbplayer(args):
 	if args.get("attitude") is not None and abs(int(args["attitude"])) > 100:
 		raise ValueError("attitude is -100 to 100")
 	numbers = _numbers(args, "gold", "attitude")
+	# <!-- custom: The WorldBuilder has no events; a dozen 'py' snippets had started one to test 'answer' (2026-12-04). (Claude code Opus 5.5) -->
+	iEvent = -1
+	if args.get("event") is not None:
+		iEvent = saspilot._typedIndex(str(args["event"]), "EVENTTRIGGER_", gc.getNumEventTriggerInfos(), gc.getEventTriggerInfo)
+	fired = []
 	def edit():
+		if iEvent >= 0:
+			# <!-- custom: None when the player does not meet what the event needs, which trigger() did not tell (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			fired.append(player.initTriggeredData(iEvent, True, -1, -1, -1, -1, -1, -1, -1, -1, -1) is not None)
 		if numbers.has_key("gold"):
 			player.setGold(numbers["gold"])
 		for iTech in learned:
@@ -409,6 +418,8 @@ def cmd_wbplayer(args):
 				result["atWarWith"].append(iOther)
 			if team.isVassal(iOther):
 				result["vassalOf"].append(iOther)
+	if fired:
+		result["eventStarted"] = fired[0]
 	if toward:
 		result["attitudeExtra"] = player.AI_getAttitudeExtra(toward[0])
 	return result
