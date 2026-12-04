@@ -39962,6 +39962,15 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
 
 <img src="/_0_Legacy/Images/advisors/0.612_tech_tree_advciv.png" alt="0.612_tech_tree_advciv.png" width="250">
 
+- Update (2026-12-04): `SAS_TECH_UI_PREREQ_LINES_ON = 0` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the Technology Advisor's old arrows back, with their icons, as some players may prefer them (the user's idea).
+  - The inherited code wrote out each of its six shapes image by image. They differ only in where the arrow leaves the box, where it turns and how high it goes, so `drawOldArrows` takes these from a small table and draws the same arrows.
+  - The Sevopedia's trees keep the lines, as their old ones crossed each other and needed the old spacing too.
+- Before and after: [base AdvCiv's old arrows](/_0_Legacy/Images/advisors/0.600_technology_advisor.JPG) and [the new lines](/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png).
+  - On our tree, the old arrows leave out what a tech also needs, such as Agriculture's Pottery: it is only the small icon on Agriculture's box, and the icons cover the end of names such as Mounted Combat.
+  - They also show a choice as they show a need, such as Writing, for which Agriculture or Calendar is enough: the new lines are dotted there.
+- The image of base AdvCiv's tree above first showed the same button for every newer tech, such as Laser: their XML names `Corporation.dds` before the button's place in an atlas, and the script took that file.
+  - `tech_tree_image.py` alone worked around it at first. The reader it shares with the other art scripts, `art_preview.py`'s `resolve`, now takes the atlas first, as the game does (the user's question); see the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#button-strings-and-atlases).
+
 <a id="ki-1083"></a>
 
 ## KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix
