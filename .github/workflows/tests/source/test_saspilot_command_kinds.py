@@ -35,6 +35,33 @@ class CommandKindTests(unittest.TestCase):
         self.assertEqual([], sorted(reads & actions), "commands in both sets")
         self.assertEqual([], sorted((reads | actions) - commands), "classified commands that no file in SASPilot/game defines")
 
+    # <!-- custom: Arguments a command may go without though its code reads them plainly: 'tunable match=' lists the settings instead of naming one. (Claude code Opus 5.5) -->
+    ALTERNATIVES = {"tunable": {"name"}}
+
+    # <!-- custom: An argument a command cannot do without is in _REQUIRED_ARGS, or leaving it out fails with a bare KeyError: 'contact player=15' said only KeyError: 'with', and about 40 commands did the same (2026-12-04).
+    # An argument also read with args.get or tested with "in args" counts as optional, as its code handles a missing one. (Claude code Opus 5.5) -->
+    def test_needed_arguments_are_listed(self):
+        core = (ROOT / "SASPilot/game/SASPilotCore.py").read_text(encoding="utf-8")
+        table = re.search(r"^_REQUIRED_ARGS = (\{.*?\n\})", core, re.M | re.S).group(1)
+        required = ast.literal_eval(table)
+        wrong = []
+        for path in (ROOT / "SASPilot/game").glob("*.py"):
+            for name, body in re.findall(r"^def cmd_(\w+)\(args\):\n((?:\t.*\n|\n)+)", path.read_text(encoding="utf-8"), re.M):
+                for line in body.split("\n"):
+                    if not re.match(r"\t[^\t#]", line):
+                        continue
+                    keys = re.findall(r'args\["(\w+)"\]', line)
+                    if "_plot(args)" in line:
+                        keys += ["x", "y"]
+                    if "_city(args)" in line:
+                        keys += ["city"]
+                    for key in keys:
+                        if re.search(r'args\.(get|has_key)\("%s"|"%s" (not )?in args' % (key, key), body) or key in self.ALTERNATIVES.get(name, ()):
+                            continue
+                        if key not in required.get(name, ()):
+                            wrong.append("%s %s" % (name, key))
+        self.assertEqual([], sorted(set(wrong)), "commands that need an argument _REQUIRED_ARGS does not list")
+
 
 if __name__ == "__main__":
     unittest.main()

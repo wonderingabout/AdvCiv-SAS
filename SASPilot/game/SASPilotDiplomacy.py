@@ -289,8 +289,8 @@ def cmd_contact(args):
 		popupInfo.setData1(iOther)
 		popupInfo.addPopup(player.getID())
 		return {"popup": "BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE", "with": saspilot._who(iOther)}
-	give = args.get("give", [])
-	take = args.get("take", [])
+	give = saspilot._listOf(args.get("give"))
+	take = saspilot._listOf(args.get("take"))
 	# <!-- custom: Tests of rare AI lines only, so a game played fairly never gets an offer the AI did not make. (Claude code Opus 5.5) -->
 	szLine = str(args.get("line", ""))
 	if szLine and saspilot._state.get("role") not in (None, "all"):
@@ -394,17 +394,19 @@ def cmd_table(args):
 	diplo = CyDiplomacy()
 	golds = (int(TradeableItems.TRADE_GOLD), int(TradeableItems.TRADE_GOLD_PER_TURN))
 	sides = []
-	for (giver, bOurs, added) in ((player, True, args.get("give", [])), (other, False, args.get("take", []))):
+	give = saspilot._listOf(args.get("give"))
+	take = saspilot._listOf(args.get("take"))
+	for (giver, bOurs, added) in ((player, True, give), (other, False, take)):
 		items = []
 		for entry in saspilot._diploOffer(bOurs):
 			if entry.has_key("truncated"):
 				raise ValueError("the deal has more items on a side than can be read; change it in the window")
 			items.append((int(saspilot._enum(TradeableItems, entry["item"])), entry["data"]))
 		sides.append([giver, items, added])
-	if not (args.get("give") or args.get("take") or args.get("remove")):
+	if not (give or take or args.get("remove")):
 		raise ValueError("give, take or remove is needed")
 	# <!-- custom: A city named on one side does not exist for the other player, which raised before the right side was reached, and a city ID can be on both; a name settles that (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	for szItem in args.get("remove", []):
+	for szItem in saspilot._listOf(args.get("remove")):
 		changed = []
 		for side in sides:
 			try:
@@ -429,7 +431,7 @@ def cmd_table(args):
 	if not szWeGive and not szTheyGive:
 		raise ValueError("that would empty the table; 'reply comment=NEVERMIND' clears it")
 	if not saspilot._saspilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive):
-		raise ValueError("not a deal player %d can put on the table with player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, args.get("give", []), args.get("take", [])) or "check the items against 'trade'"))
+		raise ValueError("not a deal player %d can put on the table with player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, give, take) or "check the items against 'trade'"))
 	diplo.closeScreen()
 	saspilot._state["contactPending"] = (other.getID(), True, time.clock())
 	return {"with": saspilot._who(other.getID()), "table": True}
@@ -548,12 +550,14 @@ def cmd_propose(args):
 	# <!-- custom: The second half of trading after 'trade' (fog-on playthrough, 2026-11-13); asking the AI and making the deal need the DLL, see proposeSASPilotDeal in CvGameInterface.cpp. (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
 	other = gc.getPlayer(_otherAiId(player, args["with"]))
-	szWeGive = ",".join([_tradeArg(item, player) for item in args.get("give", [])])
-	szTheyGive = ",".join([_tradeArg(item, other) for item in args.get("take", [])])
+	give = saspilot._listOf(args.get("give"))
+	take = saspilot._listOf(args.get("take"))
+	szWeGive = ",".join([_tradeArg(item, player) for item in give])
+	szTheyGive = ",".join([_tradeArg(item, other) for item in take])
 	text = saspilot._saspilotGame("proposeSASPilotDeal").proposeSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive)
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":
-		raise ValueError("not a deal player %d can propose to player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, args.get("give", []), args.get("take", [])) or "check the items against 'trade'"))
+		raise ValueError("not a deal player %d can propose to player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, give, take) or "check the items against 'trade'"))
 	result = saspilot.fromJson(text)
 	result["with"] = saspilot._who(other.getID())
 	return result

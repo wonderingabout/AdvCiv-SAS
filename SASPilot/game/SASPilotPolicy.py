@@ -75,9 +75,7 @@ def cmd_civics(args):
 			iHammers += city.getYieldRate(YieldTypes.YIELD_PRODUCTION)
 			(city, it) = player.nextCity(it, False)
 		return {"options": options, "canRevolution": player.canRevolution(0), "revolutionTimer": player.getRevolutionTimer(), "anarchyTurns": player.getAnarchyTurns(), "candidates": candidates, "anarchyCostPerTurn": {"hammers": iHammers, "commerce": player.calculateTotalYield(YieldTypes.YIELD_COMMERCE)}}
-	wanted = args["set"]
-	if isinstance(wanted, (str, unicode)):
-		wanted = [wanted]
+	wanted = saspilot._listOf(args["set"])
 	for szCivic in wanted:
 		iCivic = saspilot._typedIndex(szCivic, "CIVIC_", gc.getNumCivicInfos(), gc.getCivicInfo)
 		# <!-- custom: canAdopt (CvPlayer::canRevolution) only checks that a revolution is possible and changes something, not that each civic is available: the first test adopted Slavery on turn 0, without its tech (2026-11-13).

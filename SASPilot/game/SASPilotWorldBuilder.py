@@ -33,11 +33,7 @@ def _recorded(function):
 
 def _names(value):
 	# <!-- custom: One type, several comma-separated, or a JSON list. (Claude code Opus 5.5) -->
-	if value is None:
-		return []
-	if isinstance(value, list):
-		return [str(name) for name in value]
-	return [szName.strip() for szName in str(value).split(",") if szName.strip()]
+	return [str(name) for name in saspilot._listOf(value)]
 
 
 def _types(value, szPrefix, iNum, getter):

@@ -699,10 +699,12 @@ _REQUIRED_ARGS = {
 	"save": ("path",),
 	"changeplayer": ("player",),
 	"buildsteps": ("steps",),
+	"move": ("unit", "x", "y"),
+	"uioption": ("id", "value"),
 	"autoplay": ("turns",),
 	"info": ("type",), "pedia": ("type",), "tech": ("type",),
 	"contact": ("with",), "propose": ("with",), "trade": ("with",),
-	"mark": ("x", "y"), "move": ("x", "y"), "odds": ("x", "y"), "path": ("x", "y"), "plot": ("x", "y"), "shore": ("x", "y"), "step": ("x", "y"), "wbplot": ("x", "y"),
+	"mark": ("x", "y"), "odds": ("x", "y"), "path": ("x", "y"), "plot": ("x", "y"), "shore": ("x", "y"), "step": ("x", "y"), "wbplot": ("x", "y"),
 }
 
 
@@ -1006,6 +1008,18 @@ def _city(args):
 		if city.getName().lower() == unicode(key).lower():
 			return city
 	raise ValueError("player %d has no city %s" % (player.getID(), key))
+
+
+# <!-- custom: Several things given as a JSON list or comma-separated, as agents type both: 'civics set=CIVIC_FREE_RELIGION,CIVIC_FREE_SPEECH' was refused as one unknown type, and 'propose give=' a text would have been read letter by letter (2026-12-04).
+# First SASPilotWorldBuilder.py's own. (Claude code Opus 5.5) -->
+def _listOf(value):
+	if value is None:
+		return []
+	if isinstance(value, list):
+		return value
+	if not isinstance(value, (str, unicode)):
+		value = str(value)
+	return [szPart.strip() for szPart in value.split(",") if szPart.strip()]
 
 
 def _plot(args):
