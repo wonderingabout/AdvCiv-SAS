@@ -60,7 +60,7 @@ READ_COMMANDS = frozenset((
 	"advancedstart", "advise",
 	"battles", "bfc", "bonustrade", "borders", "buildable", "builds", "bulbs",
 	"changes", "cities", "citizens", "city", "civics", "composition", "corporations", "culture",
-	"deals", "demographics", "diplo", "directions", "domestic",
+	"deals", "debugmode", "demographics", "diplo", "directions", "domestic",
 	"environment", "espionage",
 	"finance", "fog", "foreigndetails", "freetech",
 	"geography", "graph", "greatpeople", "grid", "group",
@@ -86,7 +86,7 @@ ACTION_COMMANDS = frozenset((
 	"answer", "autoplay",
 	"batch", "buildsteps",
 	"canceldeal", "closepopups", "closescreens", "command", "contact", "control",
-	"dequeue",
+	"dequeue", "detach",
 	"emphasize", "endturn",
 	"launch",
 	"mark", "meet", "menu", "mission", "move",
@@ -106,6 +106,7 @@ ACTION_ARGS = {
 	"advancedstart": ("buy", "automate", "begin"),
 	"citizens": ("automated",),
 	"civics": ("set",),
+	"debugmode": ("on",),
 	"espionage": ("weight",),
 	"fog": ("on",),
 	"freetech": ("tech",),
@@ -133,7 +134,7 @@ ACTION_ARGS = {
 _state = None
 
 # <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
-_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution")
+_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution", "detach")
 # <!-- custom: Those served while a game loads: the menu's, without 'menu', which would leave a game not yet set up. (Claude code Opus 5.5) -->
 _LOADING_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "types", "pedia", "info")
 
@@ -639,6 +640,10 @@ def _checkedHandler(name, args):
 	# Used by 'batch' and 'profile' too, which first called handlers directly and so skipped the check (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	handler = globals().get("cmd_" + str(name))
 	if handler is None:
+		# <!-- custom: A command file that fails to load takes its commands along, so the reply names it: 'setup' read as unknown once a help text in SASPilotSession.py had no args line (2026-12-04). (Claude code Opus 5.5) -->
+		aszFailed = [szSibling for szSibling in _COMMAND_SIBLINGS if _state.get(szSibling + "LoadError")]
+		if aszFailed:
+			raise ValueError("unknown command %r, or one of a file that failed to load: %s" % (name, _state[aszFailed[0] + "LoadError"]))
 		raise ValueError("unknown command %r; 'help' lists the commands" % name)
 	allowed = _allowedArgs(name)
 	unknown = [key for key in args.keys() if key not in allowed]
@@ -1129,7 +1134,7 @@ def cmd_help(args):
 
 
 _HELP["ping"] = (
-	"Bridge and game state: digest of the loaded SASPilotCore.py, PID, whether a game runs, turn, active player and whether it is that player's turn.",
+	"Bridge and game state: digest of the loaded SASPilotCore.py, PID, whether a game runs, turn, year (negative for BC), active player and whether it is that player's turn.",
 	"args: none.",
 )
 
@@ -1286,7 +1291,7 @@ _HELP["fog"] = (
 # So advice is a role of its own: the session role 'play' gets facts only, which shows what an agent works out by itself, and 'assist' adds advice, so the log shows which advice an agent asked for. 'sites' stays play, as the window circles those sites for any player with a Settler selected; the city AI's builds in 'workers' are advice, as no screen shows them. (Claude code Opus 5.5) -->
 # <!-- custom: settings, for 'option', changes the player's own Civ4 and BUG settings, which outlive the game and may be shared with other clients, so only the all role allows it; reading them ('options') is play (Codex's advice, 2026-11-28).
 # 'uioption' too, as it calls BUG's setter through the screen: left play, it let the play role change what 'option' refused (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_COMMAND_ROLES = {"py": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "option": "settings", "uioption": "settings"}
+_COMMAND_ROLES = {"py": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "detach": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "option": "settings", "uioption": "settings"}
 _ROLE_ALLOWED = {"play": ("play", "meta"), "assist": ("play", "meta", "advice"), "all": ("play", "meta", "advice", "omniscient", "create", "settings")}
 # <!-- custom: Controls that leave play, checked by value: the play role compared the control's name as typed, so its number passed (Codex's review, round 32). Loading a save is meta, as 'menu path=' is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 _CONTROL_ROLES = (("CONTROL_WORLD_BUILDER", "create"), ("CONTROL_ADMIN_DETAILS", "omniscient"), ("CONTROL_LOAD_GAME", "meta"), ("CONTROL_QUICK_LOAD", "meta"))
@@ -1344,6 +1349,9 @@ def _screenRole(szName, args):
 def _commandRole(name, args):
 	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 	if name == "fog" and args.get("on") is not None and not args.get("on"):
+		return "omniscient"
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+	if name == "debugmode" and args.get("on"):
 		return "omniscient"
 	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 	if name == "control" and args.get("control") is not None:
@@ -1493,7 +1501,7 @@ def cmd_role(args):
 	roles = {}
 	for name in _HELP.keys():
 		roles[name] = _COMMAND_ROLES.get(name, "play")
-	return {"role": _state.get("role") or "all", "locked": bool(_state.get("roleLocked")), "commands": roles, "byArguments": "fog on=0 and fog=0 are omniscient; control CONTROL_WORLD_BUILDER is create, CONTROL_ADMIN_DETAILS omniscient, CONTROL_LOAD_GAME and CONTROL_QUICK_LOAD meta; screen is play for the advisors and Sevopedia navigation (_PLAY_SCREENS) without args, omniscient for Debug ones, else create; workers leaves out the city AI's builds unless advice is allowed; players under fog gives other teams' players only once met, briefly; uipress with widgettype, data1, data2 or option is create"}
+	return {"role": _state.get("role") or "all", "locked": bool(_state.get("roleLocked")), "commands": roles, "byArguments": "fog on=0, fog=0 and debugmode on=1 are omniscient; control CONTROL_WORLD_BUILDER is create, CONTROL_ADMIN_DETAILS omniscient, CONTROL_LOAD_GAME and CONTROL_QUICK_LOAD meta; screen is play for the advisors and Sevopedia navigation (_PLAY_SCREENS) without args, omniscient for Debug ones, else create; workers leaves out the city AI's builds unless advice is allowed; players under fog gives other teams' players only once met, briefly; uipress with widgettype, data1, data2 or option is create"}
 
 
 def cmd_fog(args):

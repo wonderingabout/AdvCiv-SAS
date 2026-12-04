@@ -19,6 +19,9 @@ LIST = Path(__file__).resolve().parent / "doc_screenshots.json"
 # <!-- custom: desktop_windows moves the real pointer for a hover: SASPilot's uihover reads a tooltip's text, but only a pointer over the widget makes the game draw it, and the Relations tab's attitude breakdown is part of what its screenshot shows (the user, 2026-11-21). (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "desktop"))
 import desktop_windows
+# <!-- custom: SASPilotClient finds the log that names the open save. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(REPO / "SASPilot"))
+import SASPilotClient
 IMAGES = REPO / "_1_AdvCiv-SAS" / "Images"
 
 
@@ -157,7 +160,7 @@ def main() -> int:
 	parser.add_argument("--list", action="store_true", help="print the list, with what it does not cover yet, and exit")
 	parser.add_argument("--dry-run", action="store_true", help="say which shots would be taken on which save, without starting Civ4")
 	parser.add_argument("--background", action="store_true", help="draw the window itself, without its focus or the pointer, so you can keep working; shots with a hover still need both")
-	parser.add_argument("--reuse", action="store_true", help="use the open client, which must hold the shots' save, instead of launching Civ4 again")
+	parser.add_argument("--reuse", action="store_true", help="use the open client, as it is when it holds the shots' save; another is loaded in it")
 	args = parser.parse_args()
 	data = json.loads(LIST.read_text(encoding="utf-8"))
 	shots = [s for s in data["shots"] if (not args.only or fnmatch.fnmatch(s["image"], args.only)) and (not args.save or s["save"] == args.save)]
@@ -178,9 +181,13 @@ def main() -> int:
 		if len(roles) != 1:
 			raise SystemExit("--reuse takes shots of one save, not of %s; narrow them with --save or --only" % ", ".join(sorted(roles)))
 		save = data["saves"][roles.pop()]["file"]
-		pid = saspilot("list")[0]
-		if save not in dict(desktop_windows.civ4_processes()).get(pid, ""):
-			raise SystemExit("the open client %s was not started with %s" % (pid, save))
+		# <!-- custom: The last load in SASPilot's log tells which save is open, while the process's launch arguments did not know a save loaded later; a load by hand since then raises the game's count of loads (Codex's review).
+		# Another save is loaded in the open client, where this had refused and an agent then closed Civ4 for it (2026-12-04). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		log = SASPilotClient.log_path(saspilot("list")[0])
+		games = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines() if '"kind": "game"' in line]
+		if not games or save not in str(games[-1]["args"].get("save")) or games[-1]["args"].get("loads") != saspilot("ping")["loads"]:
+			print("%s is not open; loading it" % save)
+			args.reuse = False
 	done = []
 	for role in data["saves"]:
 		# <!-- custom: A shot can ask for another resolution, such as 3840 x 2160, which takes a client of its own. (Claude code Opus 5.5) -->

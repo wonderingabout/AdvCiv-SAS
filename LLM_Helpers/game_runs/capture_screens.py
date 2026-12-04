@@ -135,7 +135,7 @@ def main() -> int:
 			print("left open: pid %d; per-run INI %s (delete it and its .bak after closing)" % (pid, ini_path))
 		try:
 			if pid and not keep:
-				subprocess.run([sys.executable, TOOL, "close", "--pid", str(pid), "--reason", "the capture run ended"], capture_output=True)
+				subprocess.run([sys.executable, TOOL, "close", "--pid", str(pid), "--reason", "end: the capture run"], capture_output=True)
 				for _ in range(20):
 					time.sleep(1)
 					if pid not in [p for p, _ in d.civ4_processes()]:

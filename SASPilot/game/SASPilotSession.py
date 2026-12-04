@@ -9,6 +9,8 @@ from CvPythonExtensions import *
 # <!-- custom: os for the save folder 'save' and 'menu' read; CvScreenEnums for the main interface 'resolution' reads its size from.
 # Both stay imported in SASPilotCore.py too. (Claude code Opus 5.5) -->
 import os
+# <!-- custom: sys finds the loaded SASPilotUI, whose hooks detach removes. (Claude code Opus 5.5) -->
+import sys
 import CvScreenEnums
 
 gc = CyGlobalContext()
@@ -634,6 +636,42 @@ def _unusedSibling(path, szTag):
 		if not os.path.exists(candidate):
 			return candidate
 		i = i + 1
+
+
+_HELP["debugmode"] = (
+	"Without args: whether the game's Debug Mode is on.",
+	"With on=1 or 0: switch it.",
+	"It reveals the map and shows every civilization in the advisors, met or not, such as for a screenshot of all relations.",
+	"args: on.",
+)
+
+
+# <!-- custom: The same 'py' snippet was typed for each screenshot of a whole web or graph (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+def cmd_debugmode(args):
+	game = gc.getGame()
+	if args.get("on") is not None and bool(args["on"]) != bool(game.isDebugMode()):
+		game.toggleDebugMode()
+		if bool(args["on"]) != bool(game.isDebugMode()):
+			raise ValueError("the game did not allow Debug Mode; a network game can refuse it")
+	return {"debugMode": bool(game.isDebugMode())}
+
+
+_HELP["detach"] = (
+	"Switch SASPilot off in this Civ4, which goes on as if started without it.",
+	"Held popups return to the window.",
+	"Through SASPilotClient.py, whose 'attach' joins it again.",
+	"args: none.",
+)
+
+
+def cmd_detach(args):
+	if saspilot._state.get("gameReady"):
+		saspilot._command("popups")({"held": False})
+	ui = sys.modules.get(saspilot._UI_NAME)
+	if ui is not None and saspilot._state.get("uiInstalled"):
+		ui._uninstall()
+	saspilot._state["detach"] = True
+	return {"detached": True}
 
 
 _HELP["save"] = (

@@ -254,6 +254,10 @@ def format_record(record, width, pretty=False, max_lines=40, inline_width=140):
 	if record.get("kind") == "game":
 		args = record.get("args") or {}
 		banner = when + "=== game %s: %s (map %s, turn %s) ===" % (args.get("event"), args.get("save") or "new game", args.get("map"), args.get("gameTurn"))
+		# <!-- custom: Told apart from a game SASPilot started (the user's question, 2026-12-04). (Claude code Opus 5.5) -->
+		if args.get("event") in ("attach", "detach"):
+			what = {"attach": "attached to a Civ4 already running", "detach": "detached; Civ4 goes on without SASPilot"}[args["event"]]
+			banner = when + "=== %s (map %s, turn %s) ===" % (what, args.get("map"), args.get("gameTurn"))
 		# <!-- custom: The recommended-settings check that 'start' runs, so the console shows it too; rows from before it was added carry none. (Claude code Opus 5.5) -->
 		if args.get("settingsError"):
 			banner += "\n    " + paint("settings check failed: " + args["settingsError"], "error")

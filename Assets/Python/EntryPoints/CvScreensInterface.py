@@ -1186,7 +1186,7 @@ def handleInput (argsList):
 	return 0
 
 # <!-- custom: Called by the DLL's main-menu timer (armSASPilotMenuTimer): the EXE finds only EntryPoints modules by name, so calling SASPilot directly failed with "Can't find module SASPilot" (2026-12-01).
-# Returns 0 to stop the timer when SASPilot is off. (Claude code Opus 5.5) -->
+# Returning 0 would stop the timer for the process. (Claude code Opus 5.5) -->
 def onSASPilotMenuTick():
 	return SASPilot.onMenuTick()
 

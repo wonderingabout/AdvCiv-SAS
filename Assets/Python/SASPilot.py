@@ -3,7 +3,7 @@
 
 # <!-- custom: SASPilot lets an external agent read and drive the running game from the command line instead of through the UI: requests arrive as JSON files in a per-process mailbox folder, run inside the game's Python, and are answered as JSON files.
 # This module is only the stable loader: it decides once whether SASPilot is on, then on game updates and screen updates hands the mailbox to SASPilot/game/SASPilotCore.py, loaded from disk and reloaded when that file changes.
-# Off unless SAS_PILOT_ON is 1 or the ini= launch file has an [SASPilot] section with On = 1, so ordinary players pay one comparison per game update and per frame.
+# Off unless SAS_PILOT_ON is 1, the ini= launch file has an [SASPilot] section with On = 1 or 'SASPilotClient.py attach' asks for it, so ordinary players pay one comparison per game update and per frame.
 # See SASPilot/SASPilotClient.py and _1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md. (Claude code Fable 5.2) -->
 
 # <!-- custom: imp loads the core module from its file, os handles the mailbox folder and PID, sys and traceback report a failed reload; BugPath finds the mod and user folders; SASAutoplayRequest shares its ini= reader. (Claude code Fable 5.2) -->
@@ -34,6 +34,9 @@ _commandsStamp = None
 _commandsDigest = None
 _szReloadError = None
 _bTicking = False
+# <!-- custom: Game updates or main-menu ticks between looks for an attach request while SASPilot is off, about 5 seconds in a game and 2 at the menu; see _checkAttach. (Claude code Opus 5.5) -->
+_ATTACH_CHECK_UPDATES = 20
+_iOffUpdates = 0
 # <!-- custom: Survives hot reloads of the core module: mailbox folder, tick counters and the "py" command's namespace. (Claude code Fable 5.2) -->
 state = {"mailbox": None, "ticks": {"gameUpdate": 0, "Update": 0, "screenUpdate": 0, "menuUpdate": 0}, "py": {}, "served": 0, "loads": 0, "tickErrorCount": 0}
 
@@ -172,6 +175,41 @@ def _start():
 	CvUtil.pyPrintRecord("SAS_PILOT", "outcome=STARTED mailbox=%s" % mailbox)
 
 
+# <!-- custom: Lets SASPilot join a Civ4 started without it, in a game or at the main menu, as a debugger attaches to a process: evidence met by chance, hard to reproduce, would be lost with a restart (the user's idea, 2026-12-04).
+# 'SASPilotClient.py attach' leaves a file named by PID, removed here.
+# Popups stay in the window, as a person is playing.
+# A file found on the first update is a dead process's with the same PID, and one whose start fails stays for the next try (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _checkAttach():
+	global _bEnabled, _iOffUpdates
+	_iOffUpdates += 1
+	if _iOffUpdates != 1 and _iOffUpdates % _ATTACH_CHECK_UPDATES != 0:
+		return
+	path = os.path.join(BugPath.getRootDir(), "SASPilot", "attach_%d" % os.getpid())
+	if not os.path.isfile(path):
+		return
+	if _iOffUpdates == 1:
+		os.remove(path)
+		return
+	state["holdPopups"] = False
+	state["session"] = None
+	state["helloWritten"] = False
+	_start()
+	if _commands is None:
+		raise ImportError("SASPilotCore.py did not load: %s" % _szReloadError)
+	os.remove(path)
+	CvUtil.pyPrintRecord("SAS_PILOT", "outcome=ATTACHED")
+	_bEnabled = True
+
+
+# <!-- custom: After 'SASPilotClient.py detach': the game goes on as if started without SASPilot, and can be attached to again (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+def _detach():
+	global _bEnabled
+	state["detach"] = False
+	state["mailbox"] = None
+	CvUtil.pyPrintRecord("SAS_PILOT", "outcome=DETACHED")
+	_bEnabled = False
+
+
 def _tick(szEvent):
 	global _bEnabled
 	if _bEnabled is None:
@@ -179,6 +217,7 @@ def _tick(szEvent):
 		if _bEnabled:
 			_start()
 	if not _bEnabled:
+		_checkAttach()
 		return
 	ticks = state["ticks"]
 	ticks[szEvent] = ticks[szEvent] + 1
@@ -192,6 +231,8 @@ def _tick(szEvent):
 			pass  # <!-- custom: the file is being rewritten; the next check reads it (Claude code Fable 5.2) -->
 	if _commands is not None:
 		_commands.poll(state, _szReloadError)
+		if state.get("detach"):
+			_detach()
 
 
 def isEnabled():
@@ -275,7 +316,8 @@ def aroundMainInterfaceBuild(bBefore):
 
 def onMenuTick():
 	# <!-- custom: Added for the main menu, where nothing called SASPilot before: the DLL's menu timer (armSASPilotMenuTimer in CvGameCoreDLL/CvGameCoreUtils.cpp) calls this while no game is set up or loading.
-	# Returns 0 to stop the timer for the process when SASPilot is off, so a player pays one call; serves the mailbox only while the main menu positively shows, where SASPilotCore serves its menu commands only. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# When SASPilot is off it only looks for an attach request now and then, so it can join at the menu too; until 2026-12-04 it returned 0, which stops the timer for the process (the user's remark).
+	# It serves the mailbox only while the main menu positively shows, where SASPilotCore serves its menu commands only. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	global _bEnabled
 	try:
 		if _bEnabled is None:
@@ -283,7 +325,8 @@ def onMenuTick():
 			if _bEnabled:
 				_start()
 		if not _bEnabled:
-			return 0
+			_checkAttach()
+			return 1
 		if not CyInterface().isInMainMenu():
 			return 1
 	except:

@@ -1135,12 +1135,30 @@ def client_mod(cmd):
 	return ''
 
 
-# <!-- custom: What an agent reads when it closes Civ4 without saying why, here and in SASPilotClient.py's close (the user's notes, 2026-12-03). (Claude code Opus 5.5) -->
+# <!-- custom: What an agent reads when it closes Civ4 without a valid reason, here and in SASPilotClient.py's close (the user's notes, 2026-12-03). (Claude code Opus 5.5) -->
 CLOSE_NOTE = (
-	"Restarting Civ4 is usually unnecessary and wasteful: another save, the resolution, the diplomacy screen's look and SASPilot's own files and code all change in the running game. "
-	"Sometimes it is needed, as for a theme, an XML or an Assets .py edit or a new DLL, so say why. "
+	"Restarting Civ4 is usually unnecessary and wasteful: another save, the resolution, Debug Mode, the diplomacy screen's look and SASPilot's own files and code all change in the running game, and a game started without SASPilot takes 'SASPilotClient.py attach'. "
 	"If a setting often makes you restart, such as a font size, consider adding it to the live define overrides."
 )
+
+# <!-- custom: What does need Civ4 closed.
+# Any two words passed as a reason before, and an agent closed it just to take screenshots (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+CLOSE_REASONS = {
+	"edit": "an XML, theme or Assets .py edit, which breaks a running game",
+	"dll": "a DLL to install",
+	"git": "a Git step that rewrites files the game uses",
+	"launch": "something only a launch takes, such as an EXE patch, an INI value or a scenario",
+	"stuck": "a client that hangs, crashed or no longer answers",
+	"end": "a run that started its own client and is over",
+	"user": "the user asked for it",
+}
+
+
+def close_reason_error(reason):
+	(kind, colon, detail) = (reason or "").partition(":")
+	if kind.strip().lower() in CLOSE_REASONS and colon and detail.strip():
+		return None
+	return "close needs a reason as KIND: DETAIL, such as \"edit: CvInfoScreen.py\". The kinds:\n%s\n%s" % ("\n".join("- %s: %s" % item for item in CLOSE_REASONS.items()), CLOSE_NOTE)
 
 
 def close_clients(pid, mod, wait, force):
@@ -1779,7 +1797,7 @@ def main():
 	close = sub.add_parser("close", help="send WM_CLOSE, as the title bar's X does, to one client or to every client running --mod")
 	close.add_argument("--pid", type=int)
 	close.add_argument("--mod", help="every Civ4 client whose command line names this mod, such as AdvCiv-SAS")
-	close.add_argument("--reason", help="why it must close, for a Civ4 client; without it the command says when closing is needed")
+	close.add_argument("--reason", help="why a Civ4 client must close, as KIND: DETAIL, such as \"edit: CvInfoScreen.py\"; without it the command lists the kinds")
 	close.add_argument("--wait", type=float, default=0.0, help="wait up to this many seconds for each to exit")
 	close.add_argument("--force", action="store_true", help="end a client still running after --wait")
 	keep = sub.add_parser("positions", help="save, restore or list named window layouts of the Claude app, the Codex app (ChatGPT.exe) and Civ4, found by program name; kept in layouts/window_positions.json")
@@ -1878,8 +1896,10 @@ def main():
 		if (args.pid is None) == (args.mod is None):
 			sys.exit("close needs exactly one of --pid or --mod")
 		# <!-- custom: Other apps' windows close as before. (Claude code Opus 5.5) -->
-		if not args.reason and (args.mod is not None or args.pid in dict(civ4_processes())):
-			sys.exit("close needs --reason \"...\" for a Civ4 client. " + CLOSE_NOTE)
+		if args.mod is not None or args.pid in dict(civ4_processes()):
+			error = close_reason_error(args.reason)
+			if error:
+				sys.exit(error)
 		if args.reason:
 			print("closing: %s" % args.reason)
 		close_clients(args.pid, args.mod, args.wait, args.force)

@@ -534,7 +534,7 @@ def pick_pid(pid):
 	if len(pids) == 1:
 		return pids[0]
 	if not pids:
-		raise SASPilotError("no piloted Civ4 is running; start one with: SASPilotClient.py start")
+		raise SASPilotError("no piloted Civ4 is running; start one with: SASPilotClient.py start, or join a game already running with: SASPilotClient.py attach")
 	raise SASPilotError("several piloted clients run (%s); pass --pid" % ", ".join(str(p) for p in pids))
 
 
@@ -1701,7 +1701,7 @@ def start(args):
 			args.role = szRole
 		args.fog = args.fog or bool(call(menu_pid, "fog", {}, 60.0).get("fog"))
 		print("SASPilot: Civ4 %d cannot load this in place; closing it to launch the %s" % (menu_pid, _is_scenario(save) and "scenario" or "save"), file=sys.stderr, flush=True)
-		close(menu_pid, "start needs a new client for this %s" % (_is_scenario(save) and "scenario" or "save"))
+		close(menu_pid, "launch: start needs a new client for this %s" % (_is_scenario(save) and "scenario" or "save"))
 		running = desktop_windows.civ4_processes()
 	# <!-- custom: Never a scenario: one whose client did not close above is refused below as still running, rather than loaded in place (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if save is not None and not _is_scenario(save) and len(running) == 1 and not args.multiple:
@@ -2474,6 +2474,61 @@ def ask_price(pid, price_args, timeout):
 	return result
 
 
+# <!-- custom: Joins a Civ4 started without SASPilot, such as the user's own, without restarting it; see _checkAttach in Assets/Python/SASPilot.py.
+# Already on, it only answers and reopens the console. (Claude code Opus 5.5) -->
+def attach(pid, timeout):
+	import desktop_windows
+	if pid is None:
+		pids = [p for (p, cmd) in desktop_windows.civ4_processes() if desktop_windows.client_mod(cmd).lower() == "advciv-sas"]
+		if len(pids) != 1:
+			raise SASPilotError("%d AdvCiv-SAS clients run%s; attach joins one, so pass --pid when several do" % (len(pids), pids and " (%s)" % ", ".join(map(str, pids)) or ""))
+		pid = pids[0]
+	hello = MAILBOX_ROOT / str(pid) / "hello.json"
+	asked = MAILBOX_ROOT / ("attach_%d" % pid)
+	attached = False
+	# <!-- custom: A hello older than the process was left by another one with the same PID. (Claude code Opus 5.5) -->
+	started = _process_start_utc(pid)
+	if started is None:
+		raise SASPilotError("no process %d runs" % pid)
+	if not (hello.is_file() and time.strftime("%Y%m%dT%H%M%S", time.gmtime(hello.stat().st_mtime)) >= started):
+		hello.unlink(missing_ok=True)
+		MAILBOX_ROOT.mkdir(parents=True, exist_ok=True)
+		attached = True
+		try:
+			deadline = time.monotonic() + timeout
+			while not hello.is_file():
+				# <!-- custom: Written again when gone, as the game drops one it finds on its first update, then maybe a dead process's. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if not asked.exists():
+					asked.write_text("", encoding="ascii")
+				if time.monotonic() > deadline:
+					raise SASPilotError("Civ4 %d did not answer in %g s; it must run AdvCiv-SAS 7070 or later and not be loading; PythonDbg.log's SAS_PILOT rows say more" % (pid, timeout))
+				time.sleep(0.5)
+		finally:
+			asked.unlink(missing_ok=True)
+	state = call(pid, "ping", {}, timeout)
+	state["attached"] = attached
+	if state.get("inMainMenu") and not _menu_state_path(pid).is_file():
+		# <!-- custom: The menu's screen, as 'start --menu' records it, so 'start --save' loads in this client instead of closing it. (Claude code Opus 5.5) -->
+		read = read_menu_screen(pid)
+		if read:
+			_menu_state_path(pid).write_text(json.dumps({"screen": _screen_from_read(read, None)[0]}), encoding="utf-8")
+	if attached:
+		log_game_marker(pid, "attach", None, state)
+	state["watch"] = ensure_watcher(pid)
+	return state
+
+
+def detach(pid, timeout):
+	# <!-- custom: Only detach removes a mailbox whose process still runs. (Claude code Opus 5.5) -->
+	import shutil
+	state = call(pid, "ping", {}, timeout)
+	result = call(pid, "detach", {}, timeout)
+	log_game_marker(pid, "detach", None, state)
+	# <!-- custom: Without its mailbox the game is no longer listed as piloted. (Claude code Opus 5.5) -->
+	shutil.rmtree(MAILBOX_ROOT / str(pid), ignore_errors=True)
+	return result
+
+
 def _hello_session(path):
 	# <!-- custom: The session ID in a mailbox's hello.json, or None while it is missing or being replaced. (Claude code Opus 5.5) -->
 	try:
@@ -2486,8 +2541,9 @@ def _hello_session(path):
 def close(pid, reason):
 	import desktop_windows
 	import run_autoplay
-	if not reason or len(reason.split()) < 2:
-		raise SASPilotError("close needs reason=\"...\", such as reason=\"new DLL to test\". " + desktop_windows.CLOSE_NOTE)
+	error = desktop_windows.close_reason_error(reason)
+	if error:
+		raise SASPilotError(error)
 	_log_request(pid, "close", {"reason": reason}, {"ok": True, "result": None}, None)
 	outcome = run_autoplay.close_civ4(pid)
 	remove_dead_mailboxes()
@@ -2608,7 +2664,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close reason=TEXT (ends Civ4; usually unnecessary, as a save, resolution or screen changes in the open game), operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), closeerrors (closes the Python error dialogs open in the window), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), attach (join a game started without SASPilot; detach leaves it), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close reason=TEXT (ends Civ4; usually unnecessary, as a save, resolution or screen changes in the open game), operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), closeerrors (closes the Python error dialogs open in the window), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -2639,6 +2695,8 @@ def main():
 		elif args.command == "check":
 			print_settings_check()
 			return 0
+		elif args.command == "attach":
+			result = attach(args.pid, args.timeout or 60.0)
 		elif args.command == "list":
 			result = live_mailboxes()
 		elif args.command == "saves":
@@ -2661,6 +2719,8 @@ def main():
 				ensure_watcher(pid)
 			if args.command == "close":
 				result = close(pid, dict(item.split("=", 1) for item in args.arguments).get("reason"))
+			elif args.command == "detach":
+				result = detach(pid, args.timeout or 60.0)
 			elif args.command == "wait":
 				result = wait_for_turn(pid, args.timeout or 600.0)
 			elif args.command == "leave":

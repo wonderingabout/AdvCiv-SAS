@@ -122,7 +122,7 @@ python SASPilotClient.py endturn
 ```
 
 ```bash
-python SASPilotClient.py close reason="new DLL to test"
+python SASPilotClient.py close reason="dll: a new build to test"
 ```
 
 - `SASPilotClient.py help` lists every command with its arguments, straight from the running game.
@@ -177,7 +177,13 @@ python SASPilotClient.py look follow=1
 
 - It is off for players. `SASPilotClient.py start` switches it on for its own process by adding an `[SASPilot]` section with `On = 1` to the per-run INI it passes with `ini=`, as the autoplay runner does with `[SASAutoplay]`.
 - `SAS_PILOT_ON` in `GlobalDefines_advciv_sas.xml` switches it on for every launch, for example to pilot a game the user started by hand. Keep it at `0` in commits.
-- When off, the cost is one comparison per game update and per frame.
+- `SASPilotClient.py attach` joins a Civ4 started without SASPilot, in a game or at the main menu, such as the user's own, without restarting it, as a debugger attaches to a process (the user's idea, 2026-12-04).
+  - Why: a game can hold rare evidence, such as a bug that is hard to reproduce, which a restart would lose. It also lets an agent catch up with the game the user is playing, or take it over.
+  - It writes a file named by the process ID, which Civ4 looks for every few seconds while SASPilot is off. SASPilot then runs, with its console open, until Civ4 closes or `SASPilotClient.py detach`, after which it goes on without it and can be attached to again.
+  - The command log and the console say `attached to a Civ4 already running`, where a game SASPilot started shows its save or `new game`.
+  - Popups stay in the window, as a person may be playing; `popups held=1` holds them. Orders are applied to that game, so only read unless asked to play.
+  - The advisor, minimap and scoreboard buttons are known by name only once a game loads after it, as the game creates them then; `uiopen` opens the screens meanwhile.
+- When off, the cost is one comparison per frame and the look for that file.
 - When on, anyone who can write to the mailbox folder can run Python inside the game, which is the point of the tool; it is a local folder of the user's own account.
 
 ### At the main menu
@@ -188,7 +194,7 @@ Since 2026-12-01 SASPilot answers at the main menu too, where nothing called it 
 - How: a timer the DLL sets on the menu's thread (`armSASPilotMenuTimer` in [CvGameCoreUtils.cpp](/CvGameCoreDLL/CvGameCoreUtils.cpp)), armed when the EXE asks for the menu scene, calls `SASPilot.onMenuTick` through `CvScreensInterface.onSASPilotMenuTick` while no game is set up or loading.
   - The EXE finds only `EntryPoints` modules by name, so the first call, to `SASPilot` itself, failed with "Can't find module SASPilot".
   - BUG finds the mod folder only once a game is final-initialised, so the loader takes it from the DLL's `ModName`, as the live define bridge does.
-  - When SASPilot is off, its first tick stops the timer for the process, so a player pays one Python call. `SAS_PILOT_MENU_TICK_MS` (100) and `SAS_PILOT_MENU_PY_WAIT_MS` set its pace and how long it waits for the game's Python.
+  - When SASPilot is off, a tick only looks for an `attach` now and then; until 2026-12-04 the first one stopped the timer for the process. `SAS_PILOT_MENU_TICK_MS` (100) and `SAS_PILOT_MENU_PY_WAIT_MS` set its pace and how long it waits for the game's Python.
   - Codex's design review shaped it: no Python is called from the scene getter, a tick never runs inside another, and SASRuntimeStatus's message hooks stay observation-only.
   - Its first review found that a request opening a screen could yield to that screen's update, which then served the next request before the first had replied; one guard now covers every hook. The UI hooks and the popup hold wait for a ready game, not just for the menu to be gone.
 - A Python screen opened at the menu works: `py "import CvScreensInterface; CvScreensInterface.pediaShow()"` opened the Sevopedia, and SASPilot kept answering through its screen updates. The `ui*` commands wait for a game, as they read the main interface.
