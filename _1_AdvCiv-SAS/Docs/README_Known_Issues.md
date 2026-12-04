@@ -1373,7 +1373,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)\
 [KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)\
 [KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)\
-[KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)
+[KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)\
+[KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)
 
 <a id="ki-1"></a>
 
@@ -41516,3 +41517,24 @@ In BtS and base AdvCiv, a Musketman attacks a city as if its Walls were not ther
 - Air Bomb missions now follow `bIgnoreBuildingDefense` too, which they ignored until 2026-12-04: see [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929).
 
 Found in the Sevopedia audit the user asked for (2026-12-04), who suggested saying it on the unit pages. Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+<a id="ki-1121"></a>
+
+## KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s
+
+The Military Advisor's Battles tab (2026-05-04, `62ceac98ee`) records each battle of every player, and by default it keeps them all.
+
+- When a unit won a battle, `SASBattleHistory.py` read the history of every player, converted each value of each row to a plain number, added one row, then converted each value again to save it.
+- So with each battle, the next battle had more rows to convert. In the test save, 5,000 rows were converted at every battle, so wars became slower and slower.
+- The conversion is needed, because a save cannot hold Civ4's own number types, but only for the new row: the older rows were already converted when they were written. So now only a new or changed row is converted.
+
+Tested on an autoplay of 5 turns from turn 386 of a Huge Pangaea game, three times with each version and in alternating order, in the same running game:
+
+| | 5 turns | Battle history after them |
+| --- | --- | --- |
+| Before | 11.2 to 11.6 s | 5,020 rows |
+| After | 7.7 s | the same 5,020 rows |
+
+Found with [`profile_civ4.py`](/LLM_Helpers/README.md#profile_civ4py), which showed that 25% of the turn time went to this conversion. It was written to answer another question, whether SASPilot would be faster in the DLL, and was then tried on the AI's turns.
+
+With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.

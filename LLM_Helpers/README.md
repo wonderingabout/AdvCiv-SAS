@@ -38,7 +38,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `desktop/`: windows and agent apps | [`desktop_windows.py`](#desktop_windowspy) screenshots, clicks, types into, lays out or closes a Civ4 window or any other app's, such as another agent's; [`agent_message.py`](#agent_messagepy) sends a tagged message to the Codex or Claude app |
 | `desktop/`: records and captures | [`git_bash_history.py`](#git_bash_historypy) prints what the user did in Git Bash or VS Code's Git; [`contact_sheet.py`](#contact_sheetpy) puts the same regions of several captures on one labelled sheet; [`sound_check.py`](#sound_checkpy) records and measures what the speakers play; [`screen_record.py`](#screen_recordpy) records a monitor while a command runs and keeps the frames that changed |
 | `diagnostics/` | SASGameRecord and BBAI log analysis: [`compare_sasgamerecord_rng.py`](#compare_sasgamerecord_rngpy), [`summarize_first_city_scouting.py`](#summarize_first_city_scoutingpy) and others, and [`toggle_dev_diagnostics.py`](#toggle_dev_diagnosticspy) with its [`define_values.py`](#define_valuespy) |
-| `dll_builds/` | building, checking and debugging the DLL from an agent's shell: [`build_dll.py`](#build_dllpy) and [`debug_dll.py`](#debug_dllpy) |
+| `dll_builds/` | building, checking and debugging the DLL from an agent's shell: [`build_dll.py`](#build_dllpy) and [`debug_dll.py`](#debug_dllpy), and seeing where a running game spends its time: [`profile_civ4.py`](#profile_civ4py) |
 | `exe_analysis/` | see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#helpers-in-llm_helpersexe_analysis) |
 | `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy), [`split_saspilot_help.py`](#split_saspilot_helppy) and others |
 | `game_runs/` | running the game itself without a person at the keyboard, in the five groups below |
@@ -166,6 +166,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`dll_builds/`](#dll_builds)
   - [`build_dll.py`](#build_dllpy)
   - [`debug_dll.py`](#debug_dllpy)
+  - [`profile_civ4.py`](#profile_civ4py)
 - [`exe_analysis/`](#exe_analysis)
 - [`formatting/`](#formatting)
   - [UI-map JSON formatting](#ui-map-json-formatting)
@@ -1574,6 +1575,21 @@ python LLM_Helpers/dll_builds/debug_dll.py health --pid 1892
 - Tested on 2026-11-18: `analyze` on KI#1088's dump gave the crash in `FFreeListTrashArray<CvPlotGroup>::removeAll` at `FFreeListTrashArray.cpp` line 198. On a turn-0 Duel game, `list`, `threads` (1 of 35 threads hidden, the main one), `snapshot` and a 1.2 GB `dump` all left the game running and responding.
 - Why: the guide's recipes were PowerShell blocks, and the tests behind them ran from scratchpad scripts the next session could not see.
 - Added with help of Claude Code Opus 5.5 + GPT-6.1-Sol.
+
+### `profile_civ4.py`
+
+Shows where a running Civ4 spends its time, by Python and C++ function, such as during the AI's turns or while a screen opens:
+
+```bash
+python LLM_Helpers/dll_builds/profile_civ4.py --pid 1892 --seconds 10
+```
+
+- The first line splits the time between Python, the bindings between Python and C++, the mod's DLL and the EXE. Then come the Python functions, with all they call and alone, and the C++ functions.
+- The DLL's functions have names when the loaded DLL's PDB is in `temp_files/Debug-opt`, so test with the Debug-opt build.
+- Why: Civ4's Python 2.4 has no such profiler, so slow code was found by reasoning. On 2026-12-04 Claude Code Opus 5.5 had claimed that SASPilot's `turn` was mostly the game's own C++; this showed about 70% Python and bindings.
+  - The same day, its first look at the AI's turns found a quarter of them in one SAS function ([KI#1121](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)).
+- It pauses the game's main thread for well under a millisecond about 1,000 times a second, to read where it is, and changes nothing in the game. The game itself runs slightly slower meanwhile, so compare shares rather than times.
+- Added with the help of Claude Code Opus 5.5.
 
 ## `exe_analysis/`
 
