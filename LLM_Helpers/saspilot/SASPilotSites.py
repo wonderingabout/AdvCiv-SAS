@@ -43,7 +43,7 @@ def direction(src, dst):
 
 
 def compare(pid, cities, near, far, limit):
-    grid = ask(pid, "grid", {"network": False, "fog": True})
+    grid = ask(pid, "grid", {"all": 1, "network": False, "fog": True})
     player = grid["player"]
     if not cities:
         cities = [(t["x"], t["y"]) for t in grid["tiles"] if t.get("city") and t["owner"] == player]

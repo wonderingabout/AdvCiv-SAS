@@ -2126,6 +2126,7 @@ _EXE_MODE_SCREENS = ("WORLDBUILDER_SCREEN",)
 _HELP["closescreens"] = (
 	"Close the screens left open in the window, as Esc or their Exit button does: every advisor or other Python screen 'todo' lists in openScreens, and the city screen.",
 	"With name, closes only that one, as openScreens names it, or cityScreen.",
+	"The diplomacy screen stays, and the reply says so, as a reply such as Exit closes it.",
 	"WorldBuilder and the Advanced Start screen stay, as the EXE closes them itself ('advancedstart begin=1' ends the latter).",
 	"Returns what was closed.",
 	"args: name.",
@@ -2158,6 +2159,10 @@ def cmd_closescreens(args):
 		closed.append(szName)
 	if szOnly is not None and not closed:
 		raise ValueError("no open screen named %s; 'todo' lists the open ones" % szOnly)
+	# <!-- custom: The diplomacy screen stays, as closing it is an answer to the leader; an agent took the leader for gone (2026-12-04). (Claude code Opus 5.5) -->
+	diplo = saspilot._diploState()
+	if diplo["open"]:
+		return {"closed": closed, "stillOpen": "the diplomacy screen with %s: 'diplo' lists its replies, Exit among them" % gc.getPlayer(diplo["who"]).getName()}
 	return {"closed": closed}
 
 

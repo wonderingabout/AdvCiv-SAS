@@ -223,7 +223,7 @@ class SASPilotGraphTests(unittest.TestCase):
     def test_grid_links_wrap_and_only_join_tiles_in_the_snapshot(self):
         kmap = SimpleNamespace(getGridWidth=lambda: 6, getGridHeight=lambda: 5,
             isWrapX=lambda: True, isWrapY=lambda: False)
-        self.assertEqual((0, 0, 5, 4), self.mapFunction("_gridBounds")(kmap, {}))
+        self.assertEqual((0, 0, 5, 4), self.mapFunction("_gridBounds")(kmap, {"all": 1}))
         self.assertEqual((2, 1, 5, 4), self.mapFunction("_gridBounds")(kmap, {"box": [2, 1, 5, 4]}))
         with self.assertRaises(ValueError):
             self.mapFunction("_gridBounds")(kmap, {"box": [2, 1, 6, 4]})
@@ -258,7 +258,7 @@ class SASPilotGraphTests(unittest.TestCase):
                 getBonusInfo=info, getTerrainInfo=info, getImprovementInfo=info, getRouteInfo=info)})
         # <!-- custom: Feature and resource are given off sight too, as the window draws them on fogged plots (Claude code Opus 5.5, 2026-11-14); owner, improvement and route stay the remembered ones. (GPT-6.1-Sol + Claude code Opus 5.5) -->
         self.scope["gc"].getFeatureInfo = info
-        reply = self.mapFunction("cmd_grid")({})
+        reply = self.mapFunction("cmd_grid")({"all": 1})
         self.assertEqual([{"x": 0, "y": 0, "visible": False, "owner": -1, "feature": "SAMPLE", "bonus": None, "terrain": "SAMPLE", "hill": True,
             "peak": False, "water": False, "improvement": "SAMPLE", "route": None}], reply["tiles"])
         self.assertEqual([], reply["tradeLinks"])
@@ -282,8 +282,8 @@ class SASPilotGraphTests(unittest.TestCase):
             "_typeOrNone": lambda getter, value: None,
             "gc": SimpleNamespace(getGame=lambda: game, getMap=lambda: kmap, getBonusInfo=None,
                 getTerrainInfo=None, getImprovementInfo=None, getRouteInfo=None, getFeatureInfo=None)})
-        self.assertEqual([{"x": 1, "y": 0, "water": True}], self.mapFunction("cmd_grid")({})["fogEdge"])
-        self.assertEqual([], self.mapFunction("cmd_grid")({"edge": 0})["fogEdge"])
+        self.assertEqual([{"x": 1, "y": 0, "water": True}], self.mapFunction("cmd_grid")({"all": 1})["fogEdge"])
+        self.assertEqual([], self.mapFunction("cmd_grid")({"all": 1, "edge": 0})["fogEdge"])
 
     def test_plot_query_uses_a_unit_anchor_and_preserves_the_fog_argument(self):
         self.scope["_player"] = lambda args: "owner"

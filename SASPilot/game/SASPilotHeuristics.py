@@ -88,6 +88,10 @@ FOUND_GUARD_RADIUS = 3
 # <!-- custom: Plots from a city within which a seen rival city makes its only defender stay home. (Claude code Opus 5.5) -->
 GARRISON_RIVAL_RANGE = 8
 
+# <!-- custom: Plots around a city of ours within which enemy units in sight are listed (the enemiesNear reminder).
+# A first guess: 4 plots are two turns for most land units. (Claude code Opus 5.5) -->
+ENEMIES_NEAR_CITY_PLOTS = 4
+
 # <!-- custom: Plots around an idle garrison within which threats are counted. (Claude code Opus 5.5) -->
 IDLE_GARRISON_THREAT_PLOTS = 4
 
@@ -125,6 +129,10 @@ SWAPS_SHOWN_GROWTH = 3
 
 # <!-- custom: Cases a tech's needs list shows before counting the rest. (Claude code Opus 5.5) -->
 MEETS_NEEDS_SHOWN = 3
+
+# <!-- custom: Plots around the selected unit, the open city or the capital that 'plots' and 'grid' give when no area is named.
+# The user's choice, as radius= widens it. (Claude code Opus 5.5) -->
+NEARBY_PLOTS = 3
 
 # <!-- custom: The most messages one reply's news carries; 'messages' gives them all. (Claude code Opus 5.5) -->
 MESSAGES_SHOWN = 20

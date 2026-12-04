@@ -509,6 +509,37 @@ def cmd_hurry(args):
 	return saspilot._cityBrief(city)
 
 
+_HELP["draft"] = (
+	"Draft a unit from a city's citizens, as the city screen's draft button does.",
+	"'city' gives under draft whether it can now, the unit, the citizens it costs and the anger it adds.",
+	"args: city, player.",
+)
+
+
+# <!-- custom: 'city' told whether a city could draft, but no command drafted: found at turn 389 of the ASOKA save (2026-12-04), with 13 enemy units beside Ahmedabad and 2 of ours left in it.
+# Of the city screen's orders (TaskTypes), it was the only one without a command. (Claude code Opus 5.5) -->
+def cmd_draft(args):
+	city = saspilot._city(args)
+	player = gc.getPlayer(city.getOwner())
+	saspilot._requireOwnTeamUnderFog(args, player, "draft")
+	if not city.canConscript():
+		# <!-- custom: The usual reasons, in the order a player would look for them. (Claude code Opus 5.5) -->
+		szWhy = "it has drafted this turn, is in disorder or too much of its culture is foreign"
+		if player.getMaxConscript() == 0:
+			szWhy = "no civic of ours allows drafting"
+		elif player.getConscriptCount() >= player.getMaxConscript():
+			szWhy = "all %d draft(s) of this turn are used" % player.getMaxConscript()
+		elif city.getPopulation() < max(city.conscriptMinCityPopulation(), city.getConscriptPopulation() + 1):
+			szWhy = "it has %d citizens and needs %d" % (city.getPopulation(), max(city.conscriptMinCityPopulation(), city.getConscriptPopulation() + 1))
+		raise ValueError("%s cannot draft: %s" % (city.getName(), szWhy))
+	if saspilot._network():
+		saspilot._requireActivePlayer(city.getOwner(), city.getName())
+		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CONSCRIPT, -1, -1, False, False, False, False)
+		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_CONSCRIPT"})
+	city.doTask(TaskTypes.TASK_CONSCRIPT, -1, -1, False)
+	return saspilot._cityBrief(city)
+
+
 def _cityPlots(city):
 	plots = []
 	for i in range(gc.getNUM_CITY_PLOTS()):

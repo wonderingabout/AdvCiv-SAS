@@ -22,13 +22,32 @@ saspilot = None
 _HELP = {}
 
 
+# <!-- custom: Why CvPlayer::canContact refuses, for the refusal's text: at turn 387 of the ASOKA save (2026-12-04), 'contact' said only that player 0 cannot contact player 8, a vassal of the Bismarck we fought. (Claude code Opus 5.5) -->
+def _whyNoContact(player, other):
+	team = gc.getTeam(player.getTeam())
+	if not other.isAlive():
+		return "dead"
+	for iTeam in range(gc.getMAX_CIV_TEAMS()):
+		if gc.getTeam(iTeam).isAlive() and gc.getTeam(other.getTeam()).isVassal(TeamTypes(iTeam)):
+			if not team.isHasMet(iTeam):
+				return "at war with us as the vassal of a civilization not met yet"
+			szMaster = gc.getPlayer(gc.getTeam(iTeam).getLeaderID()).getName()
+			return "at war with us as a vassal of %s, with whom peace is made instead" % szMaster
+		if gc.getTeam(iTeam).isAlive() and team.isVassal(TeamTypes(iTeam)):
+			return "at war with us, and our master %s decides on peace" % gc.getPlayer(gc.getTeam(iTeam).getLeaderID()).getName()
+	return "at war with us, and the game's rules allow no peace with them"
+
+
 def _otherAiId(player, value):
 	# <!-- custom: The AI a diplomacy command talks to: another living civilization, not human, that the player can contact; shared by 'contact', 'trade' and 'propose'. (Claude code Opus 5.5) -->
 	iOther = saspilot._checkedPlayerId(value)
 	if iOther >= gc.getMAX_CIV_PLAYERS() or iOther == player.getID() or gc.getPlayer(iOther).isHuman():
 		raise ValueError("player %d is not an AI player the active player could contact" % iOther)
 	if not player.canContact(iOther):
-		raise ValueError("player %d cannot contact player %d" % (player.getID(), iOther))
+		# <!-- custom: Without its name, which a player does not know either (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not gc.getTeam(player.getTeam()).isHasMet(gc.getPlayer(iOther).getTeam()):
+			raise ValueError("player %d has not been met" % iOther)
+		raise ValueError("%s (player %d) cannot be contacted: %s" % (gc.getPlayer(iOther).getName(), iOther, _whyNoContact(player, gc.getPlayer(iOther))))
 	return iOther
 
 

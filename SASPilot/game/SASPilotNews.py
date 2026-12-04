@@ -122,7 +122,8 @@ def _between(old, new):
 	for message in new["messages"]:
 		if seen.get(message, 0) > 0:
 			seen[message] = seen[message] - 1
-		else:
+		# <!-- custom: Without each hit and modifier of a fight, as in 'endturn --brief', since an INFO line gives its result: at turn 387 of the ASOKA save (2026-12-04) they were 9 of the 10 messages shown. (Claude code Opus 5.5) -->
+		elif message[4] != "MESSAGE_TYPE_COMBAT_MESSAGE":
 			received.append({"text": message[1], "type": message[4][len("MESSAGE_TYPE_"):]})
 	if received:
 		# <!-- custom: Sliced from the start, as received[-0:] is the whole list, so MESSAGES_SHOWN = 0 gave every message (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->

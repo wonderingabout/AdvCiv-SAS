@@ -49,7 +49,7 @@ def compare(pid, unit, radius, limit, around=None, band=(3, 5), counterclockwise
 
     # <!-- custom: Batch the reads and path probes separately so the desktop tool can shortlist candidates without sending the full grid to the agent. (GPT-6.1-Sol) -->
     snapshot = ask("batch", {"commands": [
-        {"cmd": "grid", "args": {"network": False, "fog": True}},
+        {"cmd": "grid", "args": {"all": 1, "network": False, "fog": True}},
         {"cmd": "unit", "args": {"unit": unit, "fog": True}},
         {"cmd": "plots", "args": {"unit": unit, "radius": radius + 2, "fog": True}},
     ]})

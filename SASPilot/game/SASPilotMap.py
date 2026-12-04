@@ -41,12 +41,13 @@ _HELP["plots"] = (
 	"The plots within a radius, in full.",
 	"With fog on, only the plots the active team has revealed, each as it last saw it and with units only where it sees now.",
 	"Center it on coordinates, one of our units, a city or the plot the camera looks at (camera=1).",
+	"Without a center, it gives 3 plots around the unit selected in the window, else the open city or the capital, and radius= widens it.",
 	"args: x, y, unit, city, camera, radius (default 1; the larger map side covers the whole map), fog (optional, overrides the 'fog' switch for this request), player.",
 )
 
 
 def cmd_plots(args):
-	_cameraCenter(args)
+	_nearbyCenter(args)
 	anchors = sum([args.get(key) is not None for key in ("x", "unit", "city")])
 	if anchors != 1 or (args.get("x") is None) != (args.get("y") is None):
 		raise ValueError("give x and y, a unit, or a city as the center")
@@ -75,8 +76,10 @@ def cmd_potential(args):
 	# Each improvement build the player could make (CyPlayer.canBuild; bTestVisible=True skips its tech and gold checks, for builds a tech away), and the yields it gives: the nature yield, without the feature when the build removes it, plus CyPlot.calculateImprovementYieldChange.
 	# That binding takes a fourth argument, bOptimal, but AdvCiv's C++ has three and always counts the owner's current techs, so future tech bonuses are not counted.
 	# Under fog a build that only a hidden bonus makes valid is left out, as canBuild reads the true bonus and would reveal it. (Claude code Opus 5.5) -->
-	_cameraCenter(args)
 	player = saspilot._player(args)
+	# <!-- custom: Before the center is read: player=, a rival's, with city= gave the plots around a city we had never seen (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	saspilot._requireOwnTeamUnderFog(args, player, "what plots could yield")
+	_nearbyCenter(args, 2)
 	iTeam = player.getTeam()
 	iFogTeam = saspilot._fogTeam(args)
 	if args.get("unit") is not None:
@@ -148,8 +151,44 @@ def _cameraCenter(args):
 	args["y"] = plot.getY()
 
 
-def _gridBounds(kMap, args):
+# <!-- custom: Without a center, the area around the unit selected in the window, else the open city, the capital or the first unit, as that is usually where the next decision is (the user's idea, 2026-12-04).
+# 'grid' without one gave the whole map instead, about 2 MB on a Huge map, which an agent could ask for by a slip. (Claude code Opus 5.5) -->
+def _nearbyCenter(args, iRadius=None):
 	_cameraCenter(args)
+	for szKey in ("x", "y", "unit", "city"):
+		if args.get(szKey) is not None:
+			return
+	player = saspilot._player(args)
+	plot = None
+	if player.getID() == saspilot._activePlayerId():
+		for selected in (CyInterface().getHeadSelectedUnit(), CyInterface().getHeadSelectedCity()):
+			if plot is None and selected is not None and not selected.isNone() and selected.getOwner() == player.getID():
+				plot = selected.plot()
+	if plot is None:
+		capital = player.getCapitalCity()
+		if capital is not None and not capital.isNone():
+			plot = capital.plot()
+		else:
+			units = saspilot._units(player)
+			if not units:
+				raise ValueError("no city or unit to center on; give x and y")
+			plot = units[0].plot()
+	saspilot._requireOwnTeamUnderFog(args, player, "the map center")
+	args["x"] = plot.getX()
+	args["y"] = plot.getY()
+	if iRadius is None:
+		iRadius = saspilot._heuristics().NEARBY_PLOTS
+	args.setdefault("radius", iRadius)
+
+
+def _gridBounds(kMap, args):
+	bAll = bool(int(args.get("all", 0)))
+	if bAll and args.get("box") is not None:
+		raise ValueError("give all=1 or an area")
+	if args.get("box") is None and not bAll:
+		_nearbyCenter(args)
+	else:
+		_cameraCenter(args)
 	width = kMap.getGridWidth()
 	height = kMap.getGridHeight()
 	if args.get("box") is not None:
@@ -157,6 +196,8 @@ def _gridBounds(kMap, args):
 			raise ValueError("give box or one center with radius")
 		x0, y0, x1, y1 = [int(value) for value in args["box"]]
 	elif [key for key in ("x", "y", "city", "unit", "radius") if key in args]:
+		if bAll:
+			raise ValueError("give all=1 or an area")
 		anchors = sum([args.get(key) is not None for key in ("x", "unit", "city")])
 		if anchors != 1 or (args.get("x") is None) != (args.get("y") is None):
 			raise ValueError("give x and y, a unit, or a city as the center")
@@ -300,12 +341,13 @@ def _fogEdgeRevealedNeighbor(kMap, x, y, iFogTeam):
 
 _HELP["grid"] = (
 	"Fetch structured map tiles, river boundaries and optional trade-network links.",
-	"With no area, fetch the map.",
+	"Without a center or box, it gives 3 plots around the unit selected in the window, else the open city or the capital, and radius= widens it.",
+	"all=1 gives the whole map, about 2 MB on a Huge one.",
 	"The box is inclusive.",
 	"A center and radius clip to map bounds.",
 	"With fog on, fogEdge lists the unrevealed plots next to a revealed one, each with only water true or false, which the coastline art shows a player at the fog's edge.",
 	"edge=0 leaves it out.",
-	"args: box ([west,south,east,north]), x, y, city, unit, camera (1: the plot the main view looks at), radius, network, edge, player.",
+	"args: box ([west,south,east,north]), x, y, city, unit, camera (1: the plot the main view looks at), radius, all, network, edge, player.",
 )
 
 
@@ -378,8 +420,9 @@ _HELP["map"] = (
 	"With owners=1, land shows its owner instead (player IDs as 0-9, a-z, then A-Z without C, * for Barbarians and . for unowned, with the legend in 'owners'), to read border shapes.",
 	"Columns are x from 'x0', rows y from 'y1' down.",
 	"With fog on, only what the team has revealed, each owner as last seen.",
-	"x= and y= with radius= (default 10) give the area around a plot.",
-	"args: x0, x1, y0, y1 (default the known area plus one plot), x, y, radius, owners, player.",
+	"With x= and y=, unit=, city= or camera=1, it gives only the area around that place, 10 plots or radius=.",
+	"With radius= alone, the place is the selected unit, the open city or the capital.",
+	"args: x0, x1, y0, y1 (default the known area plus one plot), x, y, unit, city, camera, radius, owners, player.",
 )
 
 
@@ -403,6 +446,15 @@ def cmd_map(args):
 	y0 = int(args.get("y0", max(0, min([y for (x, y) in known]) - 1)))
 	y1 = int(args.get("y1", min(kMap.getGridHeight() - 1, max([y for (x, y) in known]) + 1)))
 	# <!-- custom: As 'grid' and 'plots' take an area; refused here until 2026-12-04. (Claude code Opus 5.5) -->
+	# <!-- custom: A unit, a city, the camera or only a radius too, as for 'plots'. (Claude code Opus 5.5) -->
+	if len([szKey for szKey in ("x", "unit", "city", "camera") if args.get(szKey) is not None]) > 1:
+		raise ValueError("give one center: x and y, a unit, a city or the camera")
+	if args.get("unit") is not None:
+		(args["x"], args["y"]) = (saspilot._unit(args).getX(), saspilot._unit(args).getY())
+	elif args.get("city") is not None:
+		(args["x"], args["y"]) = (saspilot._city(args).getX(), saspilot._city(args).getY())
+	elif args.get("camera") or args.get("radius") is not None:
+		_nearbyCenter(args, 10)
 	if args.get("x") is not None or args.get("y") is not None or args.get("radius") is not None:
 		iRadius = int(args.get("radius", 10))
 		if args.get("x") is None or args.get("y") is None or iRadius < 0 or not (0 <= int(args["x"]) < kMap.getGridWidth() and 0 <= int(args["y"]) < kMap.getGridHeight()):

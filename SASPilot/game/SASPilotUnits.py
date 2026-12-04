@@ -308,7 +308,7 @@ def _unmovedOthers(unit):
 	waiting = []
 	(loopUnit, iter) = player.firstUnit(False)
 	while loopUnit:
-		if loopUnit.getID() != unit.getID() and max(abs(loopUnit.getX() - unit.getX()), abs(loopUnit.getY() - unit.getY())) <= saspilot._heuristics().FOUND_GUARD_RADIUS and loopUnit.getGroupID() != unit.getGroupID() and loopUnit.canMove() and loopUnit.getMoves() == 0 and loopUnit.getGroup().getActivityType() == ActivityTypes.ACTIVITY_AWAKE and not loopUnit.isAutomated() and loopUnit.getGroup().getLengthMissionQueue() == 0:
+		if loopUnit.getID() != unit.getID() and stepDistance(loopUnit.getX(), loopUnit.getY(), unit.getX(), unit.getY()) <= saspilot._heuristics().FOUND_GUARD_RADIUS and loopUnit.getGroupID() != unit.getGroupID() and loopUnit.canMove() and loopUnit.getMoves() == 0 and loopUnit.getGroup().getActivityType() == ActivityTypes.ACTIVITY_AWAKE and not loopUnit.isAutomated() and loopUnit.getGroup().getLengthMissionQueue() == 0:
 			waiting.append(loopUnit)
 		(loopUnit, iter) = player.nextUnit(iter, False)
 	return waiting

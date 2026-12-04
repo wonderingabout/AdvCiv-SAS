@@ -205,7 +205,7 @@ def _nearestOwnCityDistance(iPlayer, iX, iY):
 	best = None
 	(city, it) = player.firstCity(False)
 	while city:
-		iDistance = max(abs(city.getX() - iX), abs(city.getY() - iY))
+		iDistance = stepDistance(city.getX(), city.getY(), iX, iY)
 		if best is None or iDistance < best:
 			best = iDistance
 		(city, it) = player.nextCity(it, False)
@@ -261,7 +261,7 @@ def cmd_scout(args):
 						iReveal += 1
 			near = []
 			for (ex, ey, szType, bAnimal) in enemies:
-				if max(abs(ex - plot.getX()), abs(ey - plot.getY())) <= saspilot._heuristics().SCOUT_ENEMY_NEAR:
+				if stepDistance(ex, ey, plot.getX(), plot.getY()) <= saspilot._heuristics().SCOUT_ENEMY_NEAR:
 					near.append({"x": ex, "y": ey, "type": szType, "animal": bAnimal})
 			step = {"x": plot.getX(), "y": plot.getY(), "reveals": iReveal, "defense": plot.defenseModifier(iTeam, False, False), "hills": plot.isHills(), "feature": saspilot._typeOrNone(gc.getFeatureInfo, plot.getFeatureType()), "enemiesNear": near}
 			# <!-- custom: Each step's distance from our nearest city and whether it goes outward, sideways or back toward it: at turn 10 of the Continents replay (2026-11-19) the user weighed a hill revealing 9 but one plot back toward Dublin against forests revealing 2 outward, and asked for it beside the reveal. (Claude code Opus 5.5) -->

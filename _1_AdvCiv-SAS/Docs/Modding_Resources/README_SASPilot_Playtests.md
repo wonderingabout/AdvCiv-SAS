@@ -16,6 +16,7 @@ What agents learned by playing through SASPilot: games played as a person would,
 [Late-game lessons, 2026-11-22](#late-game-lessons-2026-11-22)\
 [Space race lost unseen, 2026-11-28](#space-race-lost-unseen-2026-11-28)\
 &emsp;[Replay from turn 301](#replay-from-turn-301)\
+[Future era defense, 2026-12-04](#future-era-defense-2026-12-04)\
 [Where to take it](#where-to-take-it)\
 &emsp;[Modern baseline, 2026-11-14](#modern-baseline-2026-11-14)\
 &emsp;[Turn-0 game, 2026-11-14](#turn-0-game-2026-11-14)
@@ -557,6 +558,17 @@ The user suggested replaying from the turn-301 save, to see the race coming and 
   - Building Libraries with research at 0% during a race against the clock was a poor choice (the user's remark); the cities that could not build Modern Tanks, which need a Factory, were the ones building them.
   - Aachen, at 132 to 147 production a turn, lost its overflow twice, converted to gold at half value, on one-turn buildings; a city that strong wants larger items queued.
 - Stopped at turn 310 (`SASPILOT_SPACERACE_T310`) with 12 damaged units retreating to Aachen; whether Istanbul could still fall before turn 324 was not played out.
+
+## Future era defense, 2026-12-04
+
+Asoka in the turn-386 Huge Pangaea save, turns 387 to 389, at war with Ewuare and Bismarck; played by Claude Code Opus 5.5, to find what SASPilot still lacked.
+
+- The game said only "The enemy has been spotted near Mauryan!", and no command said which units, or where. The new `enemiesNear` reminder did, and its first reply showed 16 enemy units 4 plots from Ahmedabad, which Ewuare attacked during the next two turns, leaving 2 of its 5 defenders.
+- The city screen's draft button had no command, although `city` told whether a city could draft. `draft` now does it.
+- `contact` with a vassal of Bismarck said only that it was refused. It now says that peace is made with Bismarck instead.
+- A command left without a needed argument, such as `contact player=15`, crashed with `KeyError: 'with'`. It now names the missing argument, as about 40 commands do.
+- After a battle, 9 of the 10 messages in each reply were single hits and modifiers. Only the result of each fight is listed now.
+- The U.N. vote, the advisor's building suggestions and Saladin's offer of open borders were all answered without the window.
 
 ## Where to take it
 

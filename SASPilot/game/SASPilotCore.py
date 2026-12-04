@@ -88,7 +88,7 @@ ACTION_COMMANDS = frozenset((
 	"answer", "autoplay",
 	"batch", "buildsteps",
 	"canceldeal", "changeplayer", "closepopups", "closescreens", "command", "contact", "control",
-	"dequeue", "detach",
+	"dequeue", "detach", "draft",
 	"emphasize", "endturn",
 	"launch",
 	"mark", "meet", "menu", "mission", "move",
@@ -680,13 +680,37 @@ def _checkedHandler(name, args):
 
 
 # <!-- custom: Arguments a command cannot run without, as its help lists them. (Claude code Opus 5.5) -->
-_REQUIRED_ARGS = {"rename": ("name",), "specialist": ("type",), "emphasize": ("type",), "shore": ("x", "y")}
+# <!-- custom: Grew from 4 commands to all 40 that crashed with a KeyError without it, found by calling each with one argument left out: 'contact player=15' had said only KeyError: 'with' (2026-12-04). (Claude code Opus 5.5) -->
+_REQUIRED_ARGS = {
+	"buildable": ("city",), "citizens": ("city",), "city": ("city",), "draft": ("city",), "hurry": ("city",), "produce": ("city",), "rally": ("city",), "trainable": ("city",),
+	"dequeue": ("city", "index"),
+	"emphasize": ("city", "type"), "specialist": ("city", "type"),
+	"work": ("city", "x", "y"),
+	"profile": ("cmd",),
+	"py": ("code",),
+	"command": ("command",),
+	"batch": ("commands",),
+	"control": ("control",),
+	"canceldeal": ("deal",),
+	"swap": ("file",),
+	"answer": ("id",),
+	"mission": ("mission",),
+	"rename": ("name",), "screen": ("name",),
+	"save": ("path",),
+	"changeplayer": ("player",),
+	"buildsteps": ("steps",),
+	"autoplay": ("turns",),
+	"info": ("type",), "pedia": ("type",), "tech": ("type",),
+	"contact": ("with",), "propose": ("with",), "trade": ("with",),
+	"mark": ("x", "y"), "move": ("x", "y"), "odds": ("x", "y"), "path": ("x", "y"), "plot": ("x", "y"), "shore": ("x", "y"), "step": ("x", "y"), "wbplot": ("x", "y"),
+}
 
 
 # <!-- custom: The keys agents tried in place of a command's own, with what that command may take instead; used only to word the refusal above. (Claude code Opus 5.5) -->
 # <!-- custom: "name" also maps to "path": 'save name=...' was refused with no hint (save/reload test, 2026-11-22). (Claude code Opus 5.5) -->
 _COMMAND_GUESSES = {
 	"uiclose": "'closescreens'",
+	"conscript": "'draft'",
 	"status": "'ping', or 'todo' for what waits",
 	"state": "'ping', or 'todo' for what waits",
 	"game": "'ping', or 'settings' for the game's setup",
@@ -1432,7 +1456,7 @@ _FOG_FILTERED_PLAYER_READS = ("units",)
 # So in a network game an action runs only if it sends its net message (_NETWORK_SENT_ACTIONS), or changes only what this client shows (_NETWORK_LOCAL_ACTIONS); any other is refused, py included, as any Python can change the game (Codex's design review, 2026-12-02).
 # A sent action is applied once the message comes back, after the reply is written, so its reply says what was sent rather than the result; read again to see it.
 # Inside batch and profile only local actions pass: two dependent actions in one request, such as two slider changes, would each compute from the state before either applied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_NETWORK_SENT_ACTIONS = ("advancedstart", "citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "rally", "religion", "research", "settle", "sliders", "specialist", "work")
+_NETWORK_SENT_ACTIONS = ("advancedstart", "citizens", "civics", "command", "dequeue", "draft", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "rally", "religion", "research", "settle", "sliders", "specialist", "work")
 # <!-- custom: 'setup' is here as it has its own network path in the Staging Room (CyGame.sendSASPilotSetupSlot); 'batch' and 'profile' as each of their commands is checked.
 # 'screen' was here too, until Codex's review found that it calls any callable of CvScreensInterface, which under the all role reaches WorldBuilderRevealAllCB, a change to plot visibility on this client only; network games open screens with 'uiopen'. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 _NETWORK_LOCAL_ACTIONS = ("batch", "closescreens", "fog", "popups", "profile", "pyerrors", "reminders", "role", "save", "setup", "uifont", "uiopen", "uioptions", "uiprobe", "uirecord", "uiscroll", "uisplash")
@@ -2118,7 +2142,7 @@ def _lookAt(plot):
 # <!-- custom: Orders on one of our units or cities that follow=1 looks at first. Following only 'move' left the camera on a far fog-covered city while production, missions and a spy's work went on elsewhere (the user, turn 285, 2026-11-14). (Claude code Opus 5.5) -->
 # <!-- custom: Actions only, never reads: 'spy' and 'targets' only list choices, as the action goes through 'mission', so they left the lists after a read-only 'citizens' kept pulling the user's camera back to Dublin while SASPilotWatch.py polled it (2026-11-19); 'hurry' and 'citizens' follow only in their acting forms (_followOrder). (Claude code Opus 5.5) -->
 FOLLOW_UNIT_ORDERS = ("mission", "command", "group", "hurry")
-FOLLOW_CITY_ORDERS = ("produce", "dequeue", "hurry", "citizens", "work", "specialist", "emphasize", "rally")
+FOLLOW_CITY_ORDERS = ("produce", "dequeue", "draft", "hurry", "citizens", "work", "specialist", "emphasize", "rally")
 
 
 def _followOrder(name, args):

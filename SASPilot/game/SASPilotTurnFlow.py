@@ -544,7 +544,7 @@ def _remindIdleGarrison(player, args):
 		units = byCity[key]
 		near = None
 		for (x, y) in foreign:
-			iDist = max(abs(key[0] - x), abs(key[1] - y))
+			iDist = stepDistance(key[0], key[1], x, y)
 			if near is None or iDist < near:
 				near = iDist
 		szNear = near is None and "no foreign military unit in sight" or "nearest foreign military unit %d plots away" % near
@@ -582,7 +582,7 @@ def _remindHuts(player, args):
 		if plot.isRevealed(iTeam, False) and plot.getRevealedImprovementType(iTeam, False) == iHut:
 			nearest = None
 			for unit in units:
-				iDist = max(abs(unit.getX() - plot.getX()), abs(unit.getY() - plot.getY()))
+				iDist = stepDistance(unit.getX(), unit.getY(), plot.getX(), plot.getY())
 				if nearest is None or iDist < nearest[1]:
 					nearest = (unit, iDist)
 			row = {"x": plot.getX(), "y": plot.getY()}
@@ -663,6 +663,46 @@ def _remindExposed(player, args):
 				result.append({"text": "%s %d at %d,%d (%d%% health, %d moves left) is within two plots of %s" % (gc.getUnitInfo(unit.getUnitType()).getType(), unit.getID(), unit.getX(), unit.getY(), 100 - unit.getDamage(), unit.movesLeft() / gc.getMOVE_DENOMINATOR(), ", ".join(near)), "unit": unit.getID(), "x": unit.getX(), "y": unit.getY()})
 		(unit, it) = player.nextUnit(it, False)
 	return result
+
+
+# <!-- custom: Enemy units in sight near each of our cities, the closest first, with the city's own defenders, as the game only says that "the enemy has been spotted near" a city.
+# At turn 387 of the ASOKA Future era save (2026-12-04), 'turn' repeated that message for Mauryan, and no command said which units, where or how many.
+# The units come from the C++ 'units' list, as for 'path', so only what the team sees counts, and a Privateer as the Barbarian it flies as. (Claude code Opus 5.5) -->
+def _remindEnemiesNear(player, args):
+	team = gc.getTeam(player.getTeam())
+	iRange = saspilot._heuristics().ENEMIES_NEAR_CITY_PLOTS
+	cities = []
+	(city, it) = player.firstCity(False)
+	while city:
+		cities.append(city)
+		(city, it) = player.nextCity(it, False)
+	enemies = {}
+	for other in saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotUnitsJson(-1, player.getTeam())):
+		owner = gc.getPlayer(other["owner"])
+		if not (owner.isBarbarian() or team.isAtWar(owner.getTeam())) or gc.getUnitInfo(getInfoTypeOrFail(other["type"])).getCombat() <= 0:
+			continue
+		for iCity in range(len(cities)):
+			iDistance = stepDistance(other["x"], other["y"], cities[iCity].getX(), cities[iCity].getY())
+			if iDistance <= iRange:
+				types = enemies.setdefault(iCity, {}).setdefault((iDistance, other["x"], other["y"], other["owner"]), {})
+				types[other["type"]] = types.get(other["type"], 0) + 1
+	result = []
+	for (iCity, stacks) in enemies.items():
+		city = cities[iCity]
+		defenders = {}
+		for i in range(city.plot().getNumUnits()):
+			unit = city.plot().getUnit(i)
+			if unit.getTeam() == player.getTeam() and unit.canDefend(city.plot()):
+				szType = gc.getUnitInfo(unit.getUnitType()).getType()
+				defenders[szType] = defenders.get(szType, 0) + 1
+		listed = []
+		for key in sorted(stacks.keys()):
+			(iDistance, x, y, iOwner) = key
+			listed.append({"distance": iDistance, "x": x, "y": y, "owner": iOwner, "units": stacks[key]})
+		szStacks = "; ".join(["%d at %d,%d, %d plot(s) away" % (sum(stack["units"].values()), stack["x"], stack["y"], stack["distance"]) for stack in listed])
+		result.append((listed[0]["distance"], {"text": "%s has enemy units in sight: %s; %d of ours defend it" % (city.getName(), szStacks, sum(defenders.values())), "city": city.getID(), "x": city.getX(), "y": city.getY(), "defenders": defenders, "enemies": listed}))
+	result.sort()
+	return [entry for (iDistance, entry) in result]
 
 
 def _remindScoutBeforeFounding(player, args):
@@ -905,7 +945,7 @@ def _remindFogBusting(player, args):
 			iRange = 2
 		covered = [(x + dx, y + dy) for dx in range(-iRange, iRange + 1) for dy in range(-iRange, iRange + 1) if left.has_key((x + dx, y + dy))]
 		if covered:
-			views.append(((x, y), covered, iRange, min([max(abs(x - cx), abs(y - cy)) for (cx, cy) in cityPlots])))
+			views.append(((x, y), covered, iRange, min([stepDistance(x, y, cx, cy) for (cx, cy) in cityPlots])))
 	while left and len(posts) < saspilot._heuristics().FOG_POSTS_SHOWN:
 		best = None
 		for (xy, view, iRange, iDistance) in views:
@@ -1215,11 +1255,12 @@ def _remindStaleMarks(player, args):
 	return result
 
 
-_REMINDER_CHECKS = (("huts", _remindHuts), ("waterScouting", _remindWaterScouting), ("fogBusting", _remindFogBusting), ("idleGarrison", _remindIdleGarrison), ("exposed", _remindExposed), ("scoutBeforeFounding", _remindScoutBeforeFounding), ("research", _remindResearch), ("cities", _remindCities), ("wounded", _remindWounded), ("gold", _remindGold), ("trades", _remindTrades), ("screens", _remindScreens), ("losses", _remindLosses), ("unfinished", _remindUnfinished), ("exports", _remindExports), ("unimproved", _remindUnimproved), ("sleepingWorkers", _remindSleepingWorkers), ("idleImprovements", _remindIdleImprovements), ("sharedBonuses", _remindSharedBonuses), ("expansionSupport", _remindExpansionSupport), ("homeUnknown", _remindHomeUnknown), ("happyHealth", _remindHappyHealth), ("lowProduction", _remindLowProduction), ("borderPressure", _remindBorderPressure), ("sitesChanged", _remindSitesChanged), ("whip", _remindWhip), ("staleMarks", _remindStaleMarks), ("rivalMoods", _remindRivalMoods))
+_REMINDER_CHECKS = (("enemiesNear", _remindEnemiesNear), ("huts", _remindHuts), ("waterScouting", _remindWaterScouting), ("fogBusting", _remindFogBusting), ("idleGarrison", _remindIdleGarrison), ("exposed", _remindExposed), ("scoutBeforeFounding", _remindScoutBeforeFounding), ("research", _remindResearch), ("cities", _remindCities), ("wounded", _remindWounded), ("gold", _remindGold), ("trades", _remindTrades), ("screens", _remindScreens), ("losses", _remindLosses), ("unfinished", _remindUnfinished), ("exports", _remindExports), ("unimproved", _remindUnimproved), ("sleepingWorkers", _remindSleepingWorkers), ("idleImprovements", _remindIdleImprovements), ("sharedBonuses", _remindSharedBonuses), ("expansionSupport", _remindExpansionSupport), ("homeUnknown", _remindHomeUnknown), ("happyHealth", _remindHappyHealth), ("lowProduction", _remindLowProduction), ("borderPressure", _remindBorderPressure), ("sitesChanged", _remindSitesChanged), ("whip", _remindWhip), ("staleMarks", _remindStaleMarks), ("rivalMoods", _remindRivalMoods))
 
 
 _HELP["reminders"] = (
 	"What a player would want pointed out, beyond what 'todo' says must be decided before the turn ends: no ship exploring while teams are unmet and seen water borders the unknown (waterScouting), unowned land of our landmass out of sight where Barbarians can spawn, with a plot to watch it from (fogBusting), no research, an empty build queue, a starving or angry city, a city growing within 5 turns past its happy or healthy limit, a wounded unit outside our borders, gold that runs out within ten turns at the current rate, and techs we could trade to a met player now.",
+	"Enemy units in sight within 4 plots of a city of ours, where they stand, and the units that defend it (enemiesNear).",
 	"Our research when a met civ would sell it, or when it has no case: no resource of ours, no buyer, no need met (research).",
 	"A Settler queued or out while Workers number fewer than 2 per city less 1 or a city has no defender (expansionSupport).",
 	"Land still unknown within 6 plots of a city, by direction (homeUnknown).",
