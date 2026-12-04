@@ -540,13 +540,14 @@ def cmd_draft(args):
 	return saspilot._cityBrief(city)
 
 
-def _cityPlots(city):
+# <!-- custom: iFogTeam is the request's, so 'citizens fog=1' hides what that team cannot know. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _cityPlots(city, iFogTeam):
 	plots = []
 	for i in range(gc.getNUM_CITY_PLOTS()):
 		plot = city.getCityIndexPlot(i)
 		if plot is None or plot.isNone():
 			continue
-		entry = {"index": i, "x": plot.getX(), "y": plot.getY(), "worked": city.isWorkingPlot(plot), "canWork": city.canWork(plot), "yields": saspilot._yields(plot.getYield)}
+		entry = {"index": i, "x": plot.getX(), "y": plot.getY(), "worked": city.isWorkingPlot(plot), "canWork": city.canWork(plot), "yields": saspilot._plotYields(plot, iFogTeam)}
 		# <!-- custom: Match the city UI's known ownership, competing city and work requirements.
 		# A visible enemy can make a tile unsafe, but canWork also tests siege and blockades, so a generic enemy on the tile alone does not explain a refusal. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not entry["canWork"] and i != gc.getCITY_HOME_PLOT():
@@ -570,10 +571,11 @@ def _cityPlots(city):
 	return plots
 
 
-def _citizens(city):
+# <!-- custom: args is the request, whose fog _cityPlots needs. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _citizens(city, args):
 	result = {"city": city.getName(), "population": city.getPopulation(), "angry": city.angryPopulation(0), "automated": city.isCitizensAutomated(), "foodDifference": city.foodDifference(True), "yieldRate": saspilot._yields(city.getYieldRate)}
 	result.update(_foodProduction(city))
-	result["plots"] = _cityPlots(city)
+	result["plots"] = _cityPlots(city, saspilot._fogTeam(args))
 	# <!-- custom: A citizen neither on a plot nor a specialist, as the city that lost the Sheep to 'work' had in the islands replay (2026-11-15) until its governor reassigned it; a click in that moment made it a specialist instead of working the plot clicked. (Claude code Opus 5.5) -->
 	result["unassigned"] = city.getPopulation() - city.getWorkingPopulation() - city.getSpecialistPopulation()
 	specialists = {}
@@ -674,7 +676,7 @@ def cmd_citizens(args):
 			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_AUTOMATED_PRODUCTION, -1, -1, bool(args["production"]), False, False, False)
 			return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_AUTOMATED_PRODUCTION", "on": bool(args["production"])})
 		city.doTask(TaskTypes.TASK_SET_AUTOMATED_PRODUCTION, -1, -1, bool(args["production"]))
-	result = _citizens(city)
+	result = _citizens(city, args)
 	result["automatedProduction"] = bool(city.isProductionAutomated())
 	return result
 
@@ -741,11 +743,11 @@ def cmd_work(args):
 		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CHANGE_WORKING_PLOT, iIndex, -1, False, False, False, False)
 		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_CHANGE_WORKING_PLOT", "x": plot.getX(), "y": plot.getY(), "claimOnly": bClaim})
 	city.doTask(TaskTypes.TASK_CHANGE_WORKING_PLOT, iIndex, -1, False)
-	result = _citizens(city)
+	result = _citizens(city, args)
 	if bClaim:
 		result["claimOnly"] = "the click claimed %d,%d for %s; click again in a new request to work it" % (plot.getX(), plot.getY(), city.getName())
 	if other is not None and not other.isWorkingPlot(plot):
-		result["claimedFrom"] = _citizens(other)
+		result["claimedFrom"] = _citizens(other, args)
 	return result
 
 
@@ -769,7 +771,7 @@ def cmd_specialist(args):
 		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CHANGE_SPECIALIST, iSpecialist, iChange, False, False, False, False)
 		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_CHANGE_SPECIALIST", "type": args["type"], "change": iChange})
 	city.doTask(TaskTypes.TASK_CHANGE_SPECIALIST, iSpecialist, iChange, False)
-	return _citizens(city)
+	return _citizens(city, args)
 
 
 _HELP["emphasize"] = (
@@ -787,7 +789,7 @@ def cmd_emphasize(args):
 		CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_EMPHASIZE, iEmphasize, -1, bool(args.get("on", True)), False, False, False)
 		return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_EMPHASIZE", "type": args["type"], "on": bool(args.get("on", True))})
 	city.doTask(TaskTypes.TASK_SET_EMPHASIZE, iEmphasize, -1, bool(args.get("on", True)))
-	return _citizens(city)
+	return _citizens(city, args)
 
 
 def _cityBorderPressure(player, city, iFogTeam):

@@ -1034,6 +1034,25 @@ def _yields(getter):
 	return [getter(YieldTypes(i)) for i in range(YieldTypes.NUM_YIELD_TYPES)]
 
 
+# <!-- custom: A plot's yields as iFogTeam knows them, or the true ones without fog (-1) and on its own land.
+# getYield counts what the plot's owner knows, such as the hammer of an Iron the viewer cannot see yet, and an improvement built out of sight (Codex's reviews).
+# calculateYield's display mode is the figure of the plot's hover text.
+# In Debug Mode that figure is the true one again, so there the nature yield and the improvement last seen are added up instead, without the owner's other bonuses, such as a Golden Age's. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _plotYields(plot, iFogTeam):
+	if iFogTeam < 0 or plot.getTeam() == iFogTeam:
+		return _yields(plot.getYield)
+	if not gc.getGame().isDebugMode():
+		return [plot.calculateYield(YieldTypes(i), True) for i in range(YieldTypes.NUM_YIELD_TYPES)]
+	iImprovement = plot.getRevealedImprovementType(iFogTeam, False)
+	yields = []
+	for i in range(YieldTypes.NUM_YIELD_TYPES):
+		iYield = plot.calculateNatureYield(YieldTypes(i), TeamTypes(iFogTeam), False)
+		if iImprovement >= 0:
+			iYield += plot.calculateImprovementYieldChange(ImprovementTypes(iImprovement), YieldTypes(i), PlayerTypes(_activePlayerId()), False)
+		yields.append(iYield)
+	return yields
+
+
 # <!-- custom: Views (Claude code Opus 5.5) -->
 
 def _fogOwner(unit, iFogTeam):

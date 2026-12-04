@@ -403,10 +403,11 @@ def cmd_table(args):
 				raise ValueError("the deal has more items on a side than can be read; change it in the window")
 			items.append((int(saspilot._enum(TradeableItems, entry["item"])), entry["data"]))
 		sides.append([giver, items, added])
-	if not (give or take or args.get("remove")):
+	remove = saspilot._listOf(args.get("remove"))
+	if not (give or take or remove):
 		raise ValueError("give, take or remove is needed")
 	# <!-- custom: A city named on one side does not exist for the other player, which raised before the right side was reached, and a city ID can be on both; a name settles that (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	for szItem in saspilot._listOf(args.get("remove")):
+	for szItem in remove:
 		changed = []
 		for side in sides:
 			try:

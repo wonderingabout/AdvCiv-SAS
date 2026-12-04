@@ -3274,7 +3274,7 @@ namespace
 	// <!-- custom: The one writer of a plot's fields for SASPilot since it replaced the Python writer on 2026-11-13, keys in the sorted order SASPilot's JSON writer uses; it had said it mirrored _plotFull, a wrapper of this function removed as unused on 2026-11-28. (Claude code Opus 5.5) -->
 	// <!-- custom: eFogTeam added so SASPilot can also see the map as a player of that team does, to play as a person would rather than with full information (the user's request, 2026-11-13); NO_TEAM keeps the full view.
 	// With fog, a plot the team has not revealed is left out by the caller, so a big map costs only what is known; a revealed plot out of sight gives what the team last saw (owner, improvement, route) and no units; a plot in sight hides invisible units; a bonus shows only once its tech reveals it.
-	// Yields and the feature are the plot's current ones even out of sight. (Claude code Fable 5.2) -->
+	// The feature is the plot's current one even out of sight. (Claude code Fable 5.2) -->
 	void appendSASPilotPlotJson(std::string& szOut, CvPlot const& kPlot, TeamTypes eActiveTeam, TeamTypes eFogTeam)
 	{
 		bool const bFog = (eFogTeam != NO_TEAM);
@@ -3343,12 +3343,15 @@ namespace
 		appendSASPilotJsonInt(szOut, kPlot.getX());
 		szOut += ",\"y\":";
 		appendSASPilotJsonInt(szOut, kPlot.getY());
+		// <!-- custom: Under fog, another team's plot gives the yields the hover text shows: the true ones told of a resource the viewer could not see yet, such as Iron, and of improvements built out of sight (Codex's review).
+		// The team is always the active player's, which calculateYield's display mode reads. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bShownYield = (bFog && kPlot.getTeam() != eFogTeam);
 		szOut += ",\"yields\":[";
 		FOR_EACH_ENUM(Yield)
 		{
 			if (eLoopYield > 0)
 				szOut += ',';
-			appendSASPilotJsonInt(szOut, kPlot.getYield(eLoopYield));
+			appendSASPilotJsonInt(szOut, bShownYield ? kPlot.calculateYield(eLoopYield, true, false) : kPlot.getYield(eLoopYield));
 		}
 		szOut += "]}";
 	}

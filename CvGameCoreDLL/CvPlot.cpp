@@ -5840,7 +5840,8 @@ int CvPlot::calculateImprovementYieldChangeInternal(ImprovementTypes eImprovemen
 }
 
 
-int CvPlot::calculateYield(YieldTypes eYield, bool bDisplay) const
+// <!-- custom: bDebug, as for getRevealedOwner: false keeps Debug Mode from giving the true yield, for what SASPilot shows under fog. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+int CvPlot::calculateYield(YieldTypes eYield, bool bDisplay, bool bDebug) const
 {
 	if (getTerrainType() == NO_TERRAIN)  // (advc: Can happen during map initialization)
 		return 0;
@@ -5851,7 +5852,7 @@ int CvPlot::calculateYield(YieldTypes eYield, bool bDisplay) const
 	// <!-- custom: Debug Mode showed the stored yield of every plot, but an unowned plot stores its yield for NO_TEAM, which counts no bonus resource, so an unowned sheep on plains read 1 food instead of 2 (inherited from vanilla).
 	// Owned plots keep the stored yield, the true one, with the owner's techs; an unowned plot falls through to the active team's view, as without Debug Mode.
 	// So a resource the active team cannot use yet adds nothing there, on purpose: with no owner, nobody can get it yet (the user, after Codex's review). See KI#11.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if (bDisplay && GC.getGame().isDebugMode() && isOwned()) // (advc.129d: Moved down)
+	if (bDisplay && bDebug && GC.getGame().isDebugMode() && isOwned()) // (advc.129d: Moved down)
 		return getYield(eYield);
 
 	PlayerTypes ePlayer;

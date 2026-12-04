@@ -116,19 +116,8 @@ def cmd_potential(args):
 				bRemove = iFeature >= 0 and info.isFeatureRemove(iFeature)
 				yields = [plot.calculateNatureYield(YieldTypes(j), TeamTypes(iTeam), bRemove) + plot.calculateImprovementYieldChange(ImprovementTypes(iImprovement), YieldTypes(j), PlayerTypes(player.getID()), False) for j in range(YieldTypes.NUM_YIELD_TYPES)]
 				options.append({"build": info.getType(), "improvement": gc.getImprovementInfo(iImprovement).getType(), "yields": yields, "now": bool(player.canBuild(plot, iBuild, False, False))})
-			# <!-- custom: Out of sight, the yields the team would see: nature yield plus the improvement it last saw there, not the live one, which showed an improvement a rival had built out of sight (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 			bVisible = iFogTeam < 0 or plot.isVisible(iFogTeam, False)
-			if bVisible:
-				yields = saspilot._yields(plot.getYield)
-			else:
-				iSeen = plot.getRevealedImprovementType(iFogTeam, False)
-				yields = []
-				for j in range(YieldTypes.NUM_YIELD_TYPES):
-					iYield = plot.calculateNatureYield(YieldTypes(j), TeamTypes(iTeam), False)
-					if iSeen >= 0:
-						iYield += plot.calculateImprovementYieldChange(ImprovementTypes(iSeen), YieldTypes(j), PlayerTypes(player.getID()), False)
-					yields.append(iYield)
-			result.append({"x": plot.getX(), "y": plot.getY(), "yields": yields, "visible": bool(bVisible), "options": options})
+			result.append({"x": plot.getX(), "y": plot.getY(), "yields": saspilot._plotYields(plot, iFogTeam), "visible": bool(bVisible), "options": options})
 	return result
 
 
@@ -393,7 +382,7 @@ def cmd_grid(args):
 			if visible:
 				row["southRiver"] = bool(plot.isNOfRiver())
 				row["eastRiver"] = bool(plot.isWOfRiver())
-				row["yields"] = saspilot._yields(plot.getYield)
+				row["yields"] = saspilot._plotYields(plot, iFogTeam)
 				# <!-- custom: The defence a unit of ours would get here against anyone but the plot's owner, from the game's rule (CvPlot::defenseModifier, buildings left out), for scouts ending a turn on safe ground (the user, 2026-11-14).
 				# The XML alone misled: SAS forest is 0 and jungle -25, but both add iRivalDefense 25 outside the attacker's land, so forest gives +25%, jungle 0 and a hill +25 more, as the combat report at 11,15 showed. (Claude code Opus 5.5) -->
 				row["defense"] = plot.defenseModifier(iTeam, True, False)
@@ -417,13 +406,100 @@ def cmd_grid(args):
 _HELP["map"] = (
 	"A text map of the known world, row by row from the north, as the window's map shows it: C our city, c another's city, ~ water, ^ peak, h hills, f forest or jungle, x another's land, . other land, space unknown.",
 	"A 'u' marks a plot holding one of our units.",
-	"With owners=1, land shows its owner instead (player IDs as 0-9, a-z, then A-Z without C, * for Barbarians and . for unowned, with the legend in 'owners'), to read border shapes.",
+	"With layer=, the plots show one thing instead, where they have it: 'legend' says what its characters mean.",
+	"layer=resources: a letter per resource.",
+	"layer=food, production or commerce: the plot's yield, + for 10 or more.",
+	"layer=units: u ours, e enemies and Barbarians, n others.",
+	"Units show ? for plots out of sight, and yields what the team last saw there.",
+	"layer=owners: each land plot's owner, to read border shapes.",
 	"Columns are x from 'x0', rows y from 'y1' down.",
 	"With fog on, only what the team has revealed, each owner as last seen.",
 	"With x= and y=, unit=, city= or camera=1, it gives only the area around that place, 10 plots or radius=.",
 	"With radius= alone, the place is the selected unit, the open city or the capital.",
-	"args: x0, x1, y0, y1 (default the known area plus one plot), x, y, unit, city, camera, radius, owners, player.",
+	"args: x0, x1, y0, y1 (default the known area plus one plot), x, y, unit, city, camera, radius, layer (owners, resources, food, production, commerce or units), player.",
 )
+
+
+# <!-- custom: One character per resource or player: letters without c and C, the cities, then digits. (Claude code Opus 5.5) -->
+_LAYER_CHARS = "abdefghijklmnopqrstuvwxyzABDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+
+
+# <!-- custom: The layers of 'map': what one known plot shows, or None for its terrain.
+# An agent had to read 'grid' plot by plot to see where resources, yields or units lie, as a player sees at a glance (the user, 2026-12-04).
+# iOwner is the owner as the team last saw it, and iTeam -1 without fog.
+# legend is filled as characters are used. (Claude code Opus 5.5) -->
+def _layerOwners(plot, iOwner, iTeam, player, legend):
+	if plot.isWater():
+		return None
+	if iOwner < 0:
+		return "."
+	# <!-- custom: A map trade can show the land of a player not met yet, whose name the team does not know (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iTeam < 0 or iOwner == player.getID() or gc.getPlayer(iOwner).isBarbarian() or gc.getTeam(player.getTeam()).isHasMet(gc.getPlayer(iOwner).getTeam()):
+		legend[_ownerChar(iOwner)] = gc.getPlayer(iOwner).getName()
+	return _ownerChar(iOwner)
+
+
+def _layerResources(plot, iOwner, iTeam, player, legend):
+	iBonus = plot.getBonusType(iTeam)
+	if iBonus < 0:
+		return None
+	szType = gc.getBonusInfo(iBonus).getType()
+	for (szChar, szKnown) in legend.items():
+		if szKnown == szType:
+			return szChar
+	if len(legend) == len(_LAYER_CHARS):
+		raise ValueError("more resources than characters; give a smaller area")
+	szChar = _LAYER_CHARS[len(legend)]
+	legend[szChar] = szType
+	return szChar
+
+
+def _yieldChar(plot, iTeam, eYield):
+	iYield = saspilot._plotYields(plot, iTeam)[int(eYield)]
+	if iYield > 9:
+		return "+"
+	return str(iYield)
+
+
+def _layerFood(plot, iOwner, iTeam, player, legend):
+	return _yieldChar(plot, iTeam, YieldTypes.YIELD_FOOD)
+
+
+def _layerProduction(plot, iOwner, iTeam, player, legend):
+	return _yieldChar(plot, iTeam, YieldTypes.YIELD_PRODUCTION)
+
+
+def _layerCommerce(plot, iOwner, iTeam, player, legend):
+	return _yieldChar(plot, iTeam, YieldTypes.YIELD_COMMERCE)
+
+
+def _layerUnits(plot, iOwner, iTeam, player, legend):
+	# <!-- custom: Not None, or a plot out of sight would look empty. (Claude code Opus 5.5) -->
+	if iTeam >= 0 and not plot.isVisible(iTeam, False):
+		return "?"
+	szChar = None
+	for i in range(plot.getNumUnits()):
+		unit = plot.getUnit(i)
+		if iTeam >= 0 and unit.isInvisible(iTeam, False):
+			continue
+		if unit.getOwner() == player.getID():
+			return "u"
+		# <!-- custom: A Privateer looks like a Barbarian ship, except to its own team (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if gc.getPlayer(unit.getOwner()).isBarbarian() or (unit.getTeam() != player.getTeam() and gc.getUnitInfo(unit.getUnitType()).isHiddenNationality()) or gc.getTeam(player.getTeam()).isAtWar(unit.getTeam()):
+			szChar = "e"
+		elif szChar is None:
+			szChar = "n"
+	return szChar
+
+
+_MAP_LAYERS = {
+	"owners": _layerOwners,
+	"resources": _layerResources,
+	"food": _layerFood,
+	"production": _layerProduction,
+	"commerce": _layerCommerce,
+	"units": _layerUnits,
+}
 
 
 def cmd_map(args):
@@ -466,8 +542,14 @@ def cmd_map(args):
 	ours = {}
 	for unit in saspilot._units(player):
 		ours[(unit.getX(), unit.getY())] = True
-	# <!-- custom: owners=1, the user's idea at turn 200 of a Large autoplay (2026-11-15): reading a border's shape, who fronts whom and who is boxed in, needs the owner of each land plot, not one x for every rival. Land shows its owner's character from _ownerChar, cities C (ours) and c, water ~ and unowned land . as before. (Claude code Opus 5.5) -->
-	bOwners = bool(int(args.get("owners", 0)))
+	# <!-- custom: owners=1, the user's idea at turn 200 of a Large autoplay (2026-11-15): reading a border's shape, who fronts whom and who is boxed in, needs the owner of each land plot, not one x for every rival. Land shows its owner's character from _ownerChar, cities C (ours) and c, water ~ and unowned land . as before.
+	# Other layers followed on 2026-12-04, so it became layer=owners. (Claude code Opus 5.5) -->
+	layer = None
+	if args.get("layer") is not None:
+		layer = _MAP_LAYERS.get(args["layer"])
+		if layer is None:
+			raise ValueError("no layer %s; it takes %s" % (args["layer"], ", ".join(sorted(_MAP_LAYERS.keys()))))
+	legend = {}
 	rows = []
 	for y in range(y1, y0 - 1, -1):
 		line = []
@@ -489,10 +571,15 @@ def cmd_map(args):
 					line.append("C")
 				else:
 					line.append("c")
-			elif bOwners and not plot.isWater() and iOwner >= 0:
-				line.append(_ownerChar(iOwner))
-			elif bOwners and not plot.isWater():
-				line.append(".")
+			elif layer is not None:
+				szChar = layer(plot, iOwner, iTeam, player, legend)
+				if szChar is None:
+					szChar = "."
+					if plot.isWater():
+						szChar = "~"
+					elif plot.isPeak():
+						szChar = "^"
+				line.append(szChar)
 			elif ours.has_key((x, y)):
 				line.append("u")
 			elif plot.isWater():
@@ -509,15 +596,14 @@ def cmd_map(args):
 				line.append(".")
 		rows.append("%3d %s" % (y, "".join(line)))
 	result = {"x0": x0, "y1": y1, "known": len(known), "plots": kMap.numPlots(), "rows": rows}
-	if bOwners:
-		team = gc.getTeam(player.getTeam())
-		result["owners"] = dict([(_ownerChar(i), gc.getPlayer(i).getName()) for i in range(gc.getMAX_PLAYERS()) if gc.getPlayer(i).isEverAlive() and (iTeam < 0 or i == player.getID() or gc.getPlayer(i).isBarbarian() or team.isHasMet(gc.getPlayer(i).getTeam()))])
+	if layer is not None:
+		result["legend"] = legend
 	return result
 
 
-# <!-- custom: One character per player ID: digits, lowercase, then uppercase without C (our cities), so SAS's 48 players fit; base 36 alone failed on the Barbarian player's ID, past 35, on the first try (2026-11-15).
+# <!-- custom: One character per player ID: digits, lowercase, then uppercase, without c and C (the cities), so SAS's 48 players fit; base 36 alone failed on the Barbarian player's ID, past 35, on the first try (2026-11-15).
 # Barbarians are *. (Claude code Opus 5.5) -->
-_OWNER_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABDEFGHIJKLMNOPQRSTUVWXYZ"
+_OWNER_CHARS = "0123456789abdefghijklmnopqrstuvwxyzABDEFGHIJKLMNOPQRSTUVWXYZ"
 
 
 def _ownerChar(iPlayer):
@@ -529,7 +615,7 @@ def _ownerChar(iPlayer):
 _HELP["borders"] = (
 	"Land borders in numbers, to pick a front: per player met (and Barbarians) whose land we have seen, their land plots, our frontier with them (our land plots touching theirs) and theirs with us, the other players their land touches with how many plots (one boxed in by several is stretched), and their seen cities nearest ours with the distance in plots to our nearest city and whether the city is coastal.",
 	"Sorted by our frontier, longest first.",
-	"'map owners=1' draws the same.",
+	"'map layer=owners' draws the same.",
 	"With fog on, owners as the team last saw them.",
 	"args: player.",
 )
