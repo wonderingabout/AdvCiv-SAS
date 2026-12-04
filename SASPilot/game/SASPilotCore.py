@@ -95,7 +95,7 @@ ACTION_COMMANDS = frozenset((
 	"option",
 	"produce", "profile", "propose", "py",
 	"rename", "reply",
-	"save", "screen", "settle", "specialist", "step",
+	"save", "screen", "settle", "specialist", "step", "swap",
 	"table",
 	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
 	"wbcity", "wbgame", "wbplayer", "wbplot", "wbunit", "work",
@@ -138,7 +138,7 @@ ACTION_ARGS = {
 _state = None
 
 # <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
-_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "pediapage", "uniques", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution", "detach")
+_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "pediapage", "uniques", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution", "detach", "swap")
 # <!-- custom: Those served while a game loads: the menu's, without 'menu', which would leave a game not yet set up. (Claude code Opus 5.5) -->
 _LOADING_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "types", "pedia", "info")
 
@@ -1340,7 +1340,7 @@ _HELP["fog"] = (
 # So advice is a role of its own: the session role 'play' gets facts only, which shows what an agent works out by itself, and 'assist' adds advice, so the log shows which advice an agent asked for. 'sites' stays play, as the window circles those sites for any player with a Settler selected; the city AI's builds in 'workers' are advice, as no screen shows them. (Claude code Opus 5.5) -->
 # <!-- custom: settings, for 'option', changes the player's own Civ4 and BUG settings, which outlive the game and may be shared with other clients, so only the all role allows it; reading them ('options') is play (Codex's advice, 2026-11-28).
 # 'uioption' too, as it calls BUG's setter through the screen: left play, it let the play role change what 'option' refused (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_COMMAND_ROLES = {"py": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "detach": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "wbcity": "create", "wbgame": "create", "wbplayer": "create", "wbplot": "create", "wbunit": "create", "option": "settings", "uioption": "settings"}
+_COMMAND_ROLES = {"py": "create", "swap": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "detach": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "wbcity": "create", "wbgame": "create", "wbplayer": "create", "wbplot": "create", "wbunit": "create", "option": "settings", "uioption": "settings"}
 _ROLE_ALLOWED = {"play": ("play", "meta"), "assist": ("play", "meta", "advice"), "all": ("play", "meta", "advice", "omniscient", "create", "settings")}
 # <!-- custom: Controls that leave play, checked by value: the play role compared the control's name as typed, so its number passed (Codex's review, round 32). Loading a save is meta, as 'menu path=' is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 _CONTROL_ROLES = (("CONTROL_WORLD_BUILDER", "create"), ("CONTROL_ADMIN_DETAILS", "omniscient"), ("CONTROL_LOAD_GAME", "meta"), ("CONTROL_QUICK_LOAD", "meta"))

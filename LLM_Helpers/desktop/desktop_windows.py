@@ -1200,7 +1200,7 @@ CLOSE_NOTE = (
 # <!-- custom: What does need Civ4 closed.
 # Any two words passed as a reason before, and an agent closed it just to take screenshots (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
 CLOSE_REASONS = {
-	"edit": "an XML, theme or Assets .py edit, which breaks a running game",
+	"edit": "an XML, theme or Assets .py edit, which breaks a running game; name the file. To try a Python change first, SASPilot's 'swap' puts it into the running game",
 	"dll": "a DLL to install",
 	"git": "a Git step that rewrites files the game uses",
 	"launch": "something only a launch takes, such as an EXE patch, an INI value or a scenario",
@@ -1210,10 +1210,30 @@ CLOSE_REASONS = {
 }
 
 
+# <!-- custom: The folders whose files a running game uses. (Claude code Opus 5.5) -->
+RUNTIME_DIRS = ("Assets", "PrivateMaps", "Resource")
+
+
+# <!-- custom: Whether a close reason names a file or folder that the running game uses, as a SASPilot/game or C++ file can be edited while it runs. (Claude code Opus 5.5) -->
+def names_runtime_file(detail):
+	# <!-- custom: Each name is looked for in the text, not each word among the names, so a path with spaces is found too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	text = detail.replace(chr(92), "/").lower()
+	for folder in RUNTIME_DIRS:
+		for path in (civ4_paths.REPO_ROOT / folder).rglob("*"):
+			# <!-- custom: A folder counts by its path, as a plain word such as "python" names one too. (Claude code Opus 5.5) -->
+			name = (path.name if path.suffix else path.relative_to(civ4_paths.REPO_ROOT).as_posix()).lower()
+			if name in text and re.search(r"(?<!\w)%s(?!\.?\w)" % re.escape(name), text):
+				return True
+	return False
+
+
 def close_reason_error(reason):
 	(kind, colon, detail) = (reason or "").partition(":")
-	if kind.strip().lower() in CLOSE_REASONS and colon and detail.strip():
-		return None
+	kind = kind.strip().lower()
+	if kind in CLOSE_REASONS and colon and detail.strip():
+		if kind != "edit" or names_runtime_file(detail):
+			return None
+		return "%r names no file of %s, and only those need Civ4 closed to be edited. Name the file, or for a new one its folder, such as Assets/Python/Screens.\n%s" % (detail.strip(), ", ".join(RUNTIME_DIRS), CLOSE_NOTE)
 	return "close needs a reason as KIND: DETAIL, such as \"edit: CvInfoScreen.py\". The kinds:\n%s\n%s" % ("\n".join("- %s: %s" % item for item in CLOSE_REASONS.items()), CLOSE_NOTE)
 
 

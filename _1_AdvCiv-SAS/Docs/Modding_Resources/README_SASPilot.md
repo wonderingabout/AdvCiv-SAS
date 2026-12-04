@@ -130,7 +130,8 @@ python SASPilotClient.py close reason="dll: a new build to test"
 - `SASPilotClient.py help` lists every command with its arguments, straight from the running game.
 - `close` needs a reason, which the command log keeps, as restarting Civ4 is usually unnecessary and wasteful (the user's idea, 2026-12-03).
   - Another save (`start --save`), the resolution (`resolution size=`), the diplomacy screen's look and SASPilot's own files change in the running game, and `py` runs new code in it.
-  - A theme, an XML or an `Assets` Python edit and a new DLL do need a restart.
+  - To try an `Assets` Python change, copy the file outside `Assets`, edit the copy and swap its functions in with `swap file=<copy>`; only the finished change then needs Civ4 closed, to save it under `Assets`.
+  - A theme, an XML edit and a new DLL do need a restart.
   - If a setting often makes you restart, such as a font size, consider adding it to the [live define overrides](/README.md#live-define-overrides).
 - `start` first lists the recommended settings for agent runs with their values, `ok` or `WARN`, warning of any not set, such as the Dawn of Man screen or a tech splash, which make the window wait on a Continue button, SASGameRecord off, or in `CivilizationIV.ini` logging, crash dumps, windowed mode or shown Python errors off; `SASPilotClient.py check` prints the same list alone.
   - The values are the development ones from [`toggle_dev_diagnostics.py`](/LLM_Helpers/diagnostics/toggle_dev_diagnostics.py), read from the working tree, which may differ from the committed values players get (the user's suggestion, 2026-11-14).
@@ -604,6 +605,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `batch` | several commands in one request |
 | `py` | run Python inside the game |
 | `profile` | run a command and split its time into reading the game (`gatherMs`) and writing the JSON (`encodeMs`) |
+| `swap` | put the changed functions of an edited Python file into the running game, to try an `Assets` change without restarting Civ4 |
 | `popups` | the active player's popups held back from the window, plus any displayed or queued; see [Popups](#popups) |
 | `answer` | answer a held popup as if one of its buttons were clicked: `id=` from `popups`, `button=` by number or name (`button=RAZE`), `text=` for an edit box; a random event's `about` gives its story and each choice's label and effects, and a Python popup's its question, with the buttons named by their text; a secretary's choice of resolution gives each in full, releasing a colony the cities each button gives up, and a vassal's tribute the bonuses on offer, where an AI vassal that refuses is at war with us |
 | `tunable` | read a setting of [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) in the running game, or change it until the game closes: `name=SAS_TECH_UI_ERA_BG value=2`, or `match=TECH_UI` to list some |

@@ -11,6 +11,8 @@ from CvPythonExtensions import *
 import os
 # <!-- custom: sys finds the loaded SASPilotUI, whose hooks detach removes. (Claude code Opus 5.5) -->
 import sys
+# <!-- custom: types tells functions and compiled code apart for 'swap'. (Claude code Opus 5.5) -->
+import types
 import CvScreenEnums
 
 gc = CyGlobalContext()
@@ -20,6 +22,78 @@ saspilot = None
 
 # <!-- custom: This module's command help, which the loader adds to the core module's. (Claude code Opus 5.5) -->
 _HELP = {}
+
+
+_HELP["swap"] = (
+	"Put the changed functions of an edited Python file into the running game, such as a copy of CvMilitaryAdvisor.py, to try a change without restarting Civ4.",
+	"Edit a copy outside Assets, as Civ4 reinitializes its Python when a file under Assets changes.",
+	"Swap the original file to put its functions back.",
+	"Only functions and methods change: new, decorated or twice-defined ones, module-level values and default arguments need a restart, and the reply lists the new ones.",
+	"args: file, module (default the file's name).",
+)
+
+
+# <!-- custom: The functions and methods a compiled module defines, by name, without running it: a class's body is a code object too, told apart by lacking CO_OPTIMIZED (1).
+# Names such as <lambda> belong to the function around them. (Claude code Opus 5.5) -->
+def _definedFunctions(code, names=()):
+	found = []
+	for const in code.co_consts:
+		if type(const) is types.CodeType and not const.co_name.startswith("<"):
+			if const.co_flags & 1:
+				found.append((names + (const.co_name,), const))
+			else:
+				found.extend(_definedFunctions(const, names + (const.co_name,)))
+	return found
+
+
+# <!-- custom: What a function does, without its line numbers, which move with every edit above it. (Claude code Opus 5.5) -->
+def _codeShape(code):
+	consts = []
+	for const in code.co_consts:
+		if type(const) is types.CodeType:
+			consts.append(_codeShape(const))
+		else:
+			consts.append((type(const), const))
+	return (code.co_code, code.co_names, code.co_varnames, code.co_freevars, code.co_cellvars, code.co_argcount, code.co_flags, tuple(consts))
+
+
+# <!-- custom: Why: trying an Assets Python change cost a Civ4 restart and a save load each time, which the user found wasteful (2026-12-04).
+# It was first done by hand with 'py' for the "Waiting for other Civilizations..." text (KI#135) and the battle history (KI#1121). (Claude code Opus 5.5) -->
+def cmd_swap(args):
+	szFile = str(args["file"])
+	szModule = str(args.get("module") or os.path.splitext(os.path.basename(szFile))[0])
+	module = sys.modules.get(szModule)
+	if module is None:
+		raise ValueError("the game has not loaded a module named %s; pass module= with the name it is imported by" % szModule)
+	f = open(szFile, "rU")
+	try:
+		source = f.read()
+	finally:
+		f.close()
+	changed = []
+	new = []
+	defined = _definedFunctions(compile(source + "\n", szFile, "exec"))
+	# <!-- custom: A name defined twice, such as in an if and its else, is left alone, as only one of the two runs in the game (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	times = {}
+	for names, code in defined:
+		times[names] = times.get(names, 0) + 1
+	for names, code in defined:
+		target = module
+		# <!-- custom: Through __dict__, as getattr also finds a base class's method, which a new override would have replaced for every other subclass.
+		# A function whose own code has another name is a decorator's wrapper, so it is listed instead of swapped (both from Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for szName in names:
+			target = getattr(target, "__dict__", {}).get(szName)
+		if times[names] > 1 or type(target) is not types.FunctionType or target.func_code.co_name != names[-1]:
+			new.append(".".join(names))
+		elif _codeShape(target.func_code) != _codeShape(code):
+			changed.append((target, code, ".".join(names)))
+	# <!-- custom: Checked before the first swap, so a refusal leaves the module whole. (Claude code Opus 5.5) -->
+	for function, code, szName in changed:
+		if function.func_code.co_argcount != code.co_argcount or function.func_code.co_freevars != code.co_freevars:
+			raise ValueError("%s takes other arguments now, which needs a restart; nothing was swapped" % szName)
+	for function, code, szName in changed:
+		function.func_code = code
+	return {"module": szModule, "swapped": [szName for function, code, szName in changed], "newNotAdded": new}
 
 
 _HELP["setup"] = (

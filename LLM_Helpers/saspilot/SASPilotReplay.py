@@ -148,7 +148,7 @@ def main():
 		results = run_steps(pid, sequence, args.timeout)
 	finally:
 		if started and not args.keep:
-			saspilot.close(pid, "the replay ended")
+			saspilot.close(pid, "end: the replay ended")
 	run = {"sequence": str(args.sequence), "save": str(save), "steps": results}
 	# <!-- custom: A step marked expectError that succeeds fails the run too: it first only excused a failure, so a refusal that stopped working could be accepted into a baseline (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	failed = [i for (i, entry) in enumerate(results) if entry["ok"] == bool(sequence["steps"][i].get("expectError"))]
