@@ -13385,6 +13385,15 @@ Files changed:
 
 Update (2026-12-03): the diplomacy screen of [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) reaches the window's bottom and covers the text, which its nearly solid panels hide, so the two no longer mix.
 
+Update 2 (2026-12-04): the text is now at the top right, under the commerce sliders, with or without a diplomacy screen (the user's idea).
+
+- Why there: KI#1082.3's diplomacy screen fills the space from the window's left edge to the sliders and down to the bottom, so the old place above the bottom panel was hidden behind it. The screen leaves the column of the sliders and the scoreboard free.
+- In normal play the old place also ran over the units of the selected plot.
+- The first version moved the text only while the diplomacy screen was open; the user found it still at the bottom in normal play.
+- Seen in game with the scoreboard full on an SAS48 map, at 1920 x 1080, 2560 x 1440 and 3840 x 2160: it stays clear of the scoreboard's first row.
+
+With the help of Claude Code Opus 5.5, thanks.
+
 <a id="ki-136"></a>
 
 ## KI#136 - (Fixed SAS red-circle regression; the popup was minimized by the Minimize Pop-Ups option, not missing) Choose-production popup does not re-fire when a city finishes production; city then sits idle for many turns

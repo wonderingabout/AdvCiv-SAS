@@ -1586,9 +1586,9 @@ class CvMainInterface:
 		self.szTextMaintenance = localText.getText("INTERFACE_CITY_MAINTENANCE", ())
 		self.szTextDeadCiv = localText.getText("TXT_KEY_BUG_DEAD_CIV", ())
 		# <!-- custom: KI#307's live-language refresh omitted four other persistent Main Interface translations; keep their cached lookup under the same language guard; preserve the Label wrappers added for waiting-state readability. See KI#1062. (GPT-5.6-Sol) -->
-		self.szTextWaiting = SASTextScale.sasFontTagLabel + localText.getText("SYSTEM_WAITING", ()) + SASTextScale.SAS_FONT_TAG_CLOSE
+		self.szTextWaiting = localText.getText("SYSTEM_WAITING", ())
 		self.szTextEndTurn = localText.getText("SYSTEM_END_TURN", ())
-		self.szTextWaitingForYou = SASTextScale.sasFontTagLabel + localText.getText("SYSTEM_WAITING_FOR_YOU", ()) + SASTextScale.SAS_FONT_TAG_CLOSE
+		self.szTextWaitingForYou = localText.getText("SYSTEM_WAITING_FOR_YOU", ())
 		self.sFieldOfView_Text = localText.getText("TXT_KEY_BUG_OPT_MAININTERFACE__FIELDOFVIEW_TEXT", ())
 		# <!-- custom: The "waiting" word of _sasUnitsWaitingSuffix, with the other cached texts so a language change refreshes it too. (Claude code Opus 5.5) -->
 		self.szTextUnitsWaiting = localText.getText("TXT_KEY_SAS_UNITS_WAITING", ())
@@ -1845,6 +1845,9 @@ class CvMainInterface:
 		# <!-- custom: One more row for each line of the city's totals.
 		# See getCityTotalsLines. (Claude code Opus 5.5) -->
 		self.iCityTotalsRowH = iRowH
+		# <!-- custom: Where "Waiting for other Civilizations..." goes outside the city screen; see updateScreen.
+		# The map shows 3 commerce rows, so the fourth's place is free. (Claude code Opus 5.5) -->
+		gSetPoint("EndTurnTextSliders", PointLayout(gPoint("PercentText0").x(), gPoint("PercentText3").y() + VSPACE(4)))
 		gRect("CityAdjustPanel").adjustSize(0, len(self.aCityTotalsLines) * iRowH)
 
 	# <!-- custom: A function of its own, as it follows the sliders' panel when the city is shown.
@@ -2840,6 +2843,7 @@ class CvMainInterface:
 		messageControl = CyMessageControl()
 
 		bShow = False
+		# <!-- custom: The notices below take the label font size as they are drawn: built once with the interface, the waiting text kept its size after a live font change, and the paused game's and others had none (the user's remark). (Claude code Opus 5.5) -->
 
 		# Hide all interface widgets
 		#screen.hide("EndTurnText")
@@ -2849,7 +2853,7 @@ class CvMainInterface:
 				# Pause overrides other messages
 				acOutput = localText.getText("SYSTEM_GAME_PAUSED", (gc.getPlayer(gc.getGame().getPausePlayer()).getNameKey(),))
 				#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-				screen.setEndTurnState("EndTurnText", acOutput)
+				screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 				bShow = True
 			# advc.706: Side effect of switching active player
 			elif (messageControl.GetFirstBadConnection() != -1 and not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_RISE_FALL)):
@@ -2860,7 +2864,7 @@ class CvMainInterface:
 					else:
 						acOutput = localText.getText("SYSTEM_WAITING_FOR_PLAYER", (gc.getPlayer(messageControl.GetFirstBadConnection()).getNameKey(), (messageControl.GetFirstBadConnection() + 1)))
 					#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-					screen.setEndTurnState("EndTurnText", acOutput)
+					screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 					bShow = True
 				elif (messageControl.GetConnState(messageControl.GetFirstBadConnection()) == 2):
 					if (gc.getGame().isMPOption(MultiplayerOptionTypes.MPOPTION_ANONYMOUS)):
@@ -2868,7 +2872,7 @@ class CvMainInterface:
 					else:
 						acOutput = localText.getText("SYSTEM_PLAYER_JOINING", (gc.getPlayer(messageControl.GetFirstBadConnection()).getNameKey(), (messageControl.GetFirstBadConnection() + 1)))
 					#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-					screen.setEndTurnState("EndTurnText", acOutput)
+					screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 					bShow = True
 			else:
 				# Flash select messages if no popups are present
@@ -2876,13 +2880,13 @@ class CvMainInterface:
 					# advc.004t: Disable flashing "Press Esc to return"
 					acOutput = ""#localText.getText("SYSTEM_RETURN", ())
 					#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-					screen.setEndTurnState("EndTurnText", acOutput)
+					screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 					bShow = True
 				# advc.127: No "Waiting" message during Auto Play
 				elif (CyInterface().shouldDisplayWaitingOthers() and not gc.getPlayer(gc.getGame().getActivePlayer()).isHumanDisabled()):
 					acOutput = self.szTextWaiting
 					#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-					screen.setEndTurnState("EndTurnText", acOutput)
+					screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 					bShow = True
 				elif (CyInterface().shouldDisplayEndTurn()):
 # BUG - Reminders - start
@@ -2895,12 +2899,12 @@ class CvMainInterface:
 						acOutput = ""
 # BUG - Reminders - end
 					#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-					screen.setEndTurnState("EndTurnText", acOutput)
+					screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 					bShow = True
 				elif (CyInterface().shouldDisplayWaitingYou()):
 					acOutput = self.szTextWaitingForYou
 					#screen.modifyLabel("EndTurnText", acOutput, CvUtil.FONT_CENTER_JUSTIFY)
-					screen.setEndTurnState("EndTurnText", acOutput)
+					screen.setEndTurnState("EndTurnText", SASTextScale.labelText(acOutput))
 					bShow = True
 # BUG - Options - start
 				# advc.004: Option disabled
@@ -2919,7 +2923,16 @@ class CvMainInterface:
 				szTextPosKey = "EndTurnText"
 			else:
 				szTextPosKey = "EndTurnTextMin"			
-			screen.moveItem("EndTurnText", gPoint(szTextPosKey).x(), gPoint(szTextPosKey).y(), -0.1)
+			# <!-- custom: Under the commerce sliders (the user's idea, 2026-12-04): the larger diplomacy screen covered the old place above the bottom panel, where the text also ran over the plot's units.
+			# Only with the diplomacy screen open at first, which left it at the bottom in normal play.
+			# The city screen has its sliders elsewhere, and a hidden interface has none, so both keep their places. See KI#135. (Claude code Opus 5.5) -->
+			if not CyInterface().isCityScreenUp() and (szTextPosKey == "EndTurnText" or CyDiplomacy().getWhoTradingWith() >= 0):
+				# <!-- custom: The label is centered on the middle of the window plus its x, so half the text's width starts it at the sliders' left, unless it is too long for the window (the user's alignment). (Claude code Opus 5.5) -->
+				iTextWidth = CyInterface().determineWidth(SASTextScale.labelText(acOutput))
+				iTextLeft = min(gPoint("EndTurnTextSliders").x(), gRect("Top").xRight() - iTextWidth - HSPACE(8))
+				screen.moveItem("EndTurnText", iTextLeft + (iTextWidth - gRect("Top").width()) / 2, gPoint("EndTurnTextSliders").y(), -0.1)
+			else:
+				screen.moveItem("EndTurnText", gPoint(szTextPosKey).x(), gPoint(szTextPosKey).y(), -0.1)
 		else:
 			screen.hideEndTurn("EndTurnText")
 
@@ -4788,6 +4801,8 @@ class CvMainInterface:
 					iBgBottom = iContentBottom + VSPACE(2)
 				else:
 					raise ValueError("SAS_COMMERCE_SLIDERS_BG_BUTTON_POS is %d; use -1, 0, 1 or 2" % iButtonPos)
+				# <!-- custom: The waiting text goes right under what the panel shows, as the rates can take rows below the sliders (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				gSetPoint("EndTurnTextSliders", PointLayout(gPoint("PercentText0").x(), iBgBottom))
 				screen.setPanelSize("CommerceBackground", iBgX, iBgY, iBgRight - iBgX, iBgBottom - iBgY)
 				screen.show("CommerceBackground")
 				if iButtonPos >= 0:
