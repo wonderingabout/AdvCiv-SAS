@@ -23,6 +23,9 @@ import SevoPediaRouteUtils
 import SASCurrentDefines
 # <!-- custom: SASLiveDefineOverridesBridge's change count tells when those colors or pictures changed, so the screen draws its backdrops again. See KI#1082.4. (Claude code Opus 5.5) -->
 import SASLiveDefineOverridesBridge
+# <!-- custom: SASGraphPlan plans the prerequisite lines and SASGraphLines draws them. See KI#1082.6. (Claude code Opus 5.5) -->
+import SASGraphPlan
+import SASGraphLines
 
 # <!-- custom: SAS_TECH_UI_ERA_BG's values; 2 draws the pictures. (Claude code Opus 5.5) -->
 ERA_BACKDROP_NONE = 0
@@ -36,6 +39,9 @@ ERA_BACKDROP_PICTURE_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT", "SAS_EXE_P_
 ERA_BACKDROP_BOTTOM_MARGIN = 6
 # <!-- custom: What the screen's height holds besides the tech tree's panel, which the era backdrops must fit too; was 134 written in both places (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 TECH_TREE_OTHER_HEIGHT = 134
+
+# <!-- custom: The space the lines' legend leaves the Exit button at the bottom bar's right. See KI#1082.6. (Claude code Opus 5.5) -->
+ARROW_LEGEND_EXIT_SPACE = 150
 
 TEXTURE_SIZE = 24
 X_START = 6
@@ -185,10 +191,9 @@ class CvTechChooser:
 
 		# <!-- custom: parametrize properly the X starting position of the first column; value was hardcoded repeatedly. Credit: Gemini 3 Pro. (GPT-5.2-Codex (summarized)) -->
 		# <!-- custom: at 1080p, the old first tech-grid column padding 30 partially clipped the last Ancient-era column to the right on the default opening view; 0 keeps all current rows fully and symmetrically visible without having to tediously nudge the horizontal scrollbar at game start, so prefer it.
-		# Also replace the old manual 30 / 24 pair with one start value and a derived start - 6 OR-prereq value so they cannot drift. (GPT-5.5) -->
+		# One start value replaced the old manual 30 / 24 pair; the second was the old arrows'. See KI#1082.6. (GPT-5.5 + Claude code Opus 5.5) -->
 		self.iSAS_TECH_GRID_LEFT_START = 0
 		self.iX_LEFT_START = self.iSAS_TECH_GRID_LEFT_START
-		self.iX_LEFT_START_OR_PREREQS = self.iX_LEFT_START - 6
 
 		self.iSAS_TECH_UI_SCOREBOARD_SWAP_MAX_WIDTH = None
 		self.iSAS_TECH_UI_LOW_RES_SCOREBOARD_RIGHT_SPACE = None
@@ -257,7 +262,6 @@ class CvTechChooser:
 		# <!-- custom: Kept for the scoreboard, which fits leader names into this space while the Tech Advisor is open. (Claude code Opus 5.5) -->
 		self.iRightSpaceForScoreboard = iRightSpaceForScoreboard
 		self.iX_LEFT_START = self.iSAS_TECH_GRID_LEFT_START
-		self.iX_LEFT_START_OR_PREREQS = self.iX_LEFT_START - 6
 		# <!-- custom: keep GP prefs aligned with the tech grid and Exit/footer anchors at any resolution. (GPT-5.3-Codex) -->
 		self.PREF_ICON_LEFT = self.iX_LEFT_START + PREF_ICON_LEFT_OFFSET
 		self.PREF_ICON_TOP = self.H_SCREEN - TECH_BOTTOM_BAR_VISIBLE_HEIGHT + (TECH_BOTTOM_BAR_VISIBLE_HEIGHT - PREF_ICON_SIZE) / 2
@@ -345,6 +349,8 @@ class CvTechChooser:
 		screen.addPanel( "TechBottomPanel", u"", u"", True, False, 0, yPanelHeight - TECH_BOTTOM_BAR_HEIGHT, xPanelWidth, TECH_BOTTOM_BAR_HEIGHT, PanelStyles.PANEL_STYLE_BOTTOMBAR )
 		screen.setText( "TechChooserExit", "Background", self.TEXT_TECH_CHOOSER_EXIT, CvUtil.FONT_RIGHT_JUSTIFY, xPanelWidth - 30, yPanelHeight - 42, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_CLOSE_SCREEN, -1, -1 )
 		screen.setActivation( "TechChooserExit", ActivationTypes.ACTIVATE_MIMICPARENTFOCUS )
+		# <!-- custom: What solid and dotted lines mean. See KI#1082.6. (Claude code Opus 5.5) -->
+		SASGraphLines.drawLegend(screen, lambda: self.getNextWidgetName("TechLegend"), xPanelWidth - ARROW_LEGEND_EXIT_SPACE, yPanelHeight - TECH_BOTTOM_BAR_VISIBLE_HEIGHT / 2)
 
 		# Header...
 		# <!-- custom: keep Tech Chooser title styling/vertical anchor aligned with migrated advisor screens (bold title + shared screen-independent Y title constant). (GPT-5.3-Codex) -->
@@ -1255,104 +1261,49 @@ class CvTechChooser:
 
 	# Will draw the arrows
 	def drawArrows(self, screen, sPanel, bANDPreReq, bORPreReq):
-#		BugUtil.debug("cvTechChooser: drawArrows")
-
-		iLoop = 0
-
-		ARROW_X = SASVisuals.InterfaceArt.ARROW_X
-		ARROW_Y = SASVisuals.InterfaceArt.ARROW_Y
-		ARROW_MXMY = SASVisuals.InterfaceArt.ARROW_MXMY
-		ARROW_XY = SASVisuals.InterfaceArt.ARROW_XY
-		ARROW_MXY = SASVisuals.InterfaceArt.ARROW_MXY
-		ARROW_XMY = SASVisuals.InterfaceArt.ARROW_XMY
-		ARROW_HEAD = SASVisuals.InterfaceArt.ARROW_HEAD
+		# <!-- custom: The second tab, a trade page BtS never finished, stays hidden, so its arrows were drawn for nothing. (Claude code Opus 5.5) -->
+		if sPanel != self.TabPanels[0]:
+			return
 		# <!-- custom: The arrows go into the layer drawEraBackdrops adds over the era backdrops, as in the scroll panel itself the backdrops hid them: images there stayed under the panels whatever their order, and moveToFront, moveToBack or hiding and showing them again changed nothing (2026-12-03).
 		# A panel added after the backdrops is drawn over them, and the techs' panels, added after it, still over the arrows.
 		# Without backdrops the arrows stay in the scroll panel. See KI#1082.4. (Claude code Opus 5.5) -->
 		sArrowPanel = sPanel
-		if self.szArrowLayer is not None and sPanel == self.TabPanels[0]:
+		if self.szArrowLayer is not None:
 			sArrowPanel = self.szArrowLayer
 
+		# <!-- custom: A solid line for a prerequisite the tech needs, a dotted one for each of several of which one is enough (the user's idea, 2026-12-04); was an arrow for each OR prerequisite, and for each AND one only its small icon on the tech's box, which hid part of long names and left the tree's real links out; most techs have a single OR prerequisite, which is needed just as an AND one is.
+		# SASGraphPlan plans the lines, which replaced 40 lines of fixed shapes, one per distance. See KI#1082.6. (Claude code Opus 5.5) -->
+		bIcons = bANDPreReq and SASSessionTunables.SAS_TECH_UI_REQUIRED_ICONS
+		dTechs = {}
+		aEdges = []
+		aIcons = []
 		for i in range(gc.getNumTechInfos()):
-			bFirst = 1
-			fX = (self.BOX_INCREMENT_WIDTH * self.PIXEL_INCREMENT) - 8
-
-			if bANDPreReq:
-				for j in range( gc.getNUM_AND_TECH_PREREQS() ):
-					eTech = gc.getTechInfo(i).getPrereqAndTechs(j)
-					if ( eTech > -1 ):
-						fX = fX - X_INCREMENT
-						iX = self.iX_LEFT_START + ( (gc.getTechInfo(i).getGridX() - 1) * ( ( self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH ) * self.PIXEL_INCREMENT ) )
-						iY = ( gc.getTechInfo(i).getGridY() - 1 ) * ( self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT ) + 5
-
-						szTechPrereqID = "TechPrereqID" + str((i * 1000) + j)
-						screen.addDDSGFCAt( szTechPrereqID, sPanel, gc.getTechInfo(eTech).getButton(), iX + fX, iY + 6, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False )
-
-						#szTechPrereqBorderID = "TechPrereqBorderID" + str((i * 1000) + j)
-						#screen.addDDSGFCAt( szTechPrereqBorderID, sPanel, ArtFileMgr.getInterfaceArtInfo("TECH_TREE_BUTTON_BORDER").getPath(), iX + fX + 4, iY + 22, 32, 32, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False )
-
-			j = 0
-
+			kTech = gc.getTechInfo(i)
+			if kTech.getGridX() < 1:
+				continue
+			dTechs[i] = (kTech.getGridX(), kTech.getGridY())
+			aeAny = [kTech.getPrereqOrTechs(j) for j in range(gc.getNUM_OR_TECH_PREREQS()) if kTech.getPrereqOrTechs(j) > -1]
+			aeAll = [kTech.getPrereqAndTechs(j) for j in range(gc.getNUM_AND_TECH_PREREQS()) if kTech.getPrereqAndTechs(j) > -1]
 			if bORPreReq:
-				for j in range( gc.getNUM_OR_TECH_PREREQS() ):
-					eTech = gc.getTechInfo(i).getPrereqOrTechs(j)
-					if ( eTech > -1 ):
-						iX = self.iX_LEFT_START_OR_PREREQS + ( (gc.getTechInfo(eTech).getGridX() - 1) * ( ( self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH ) * self.PIXEL_INCREMENT ) )
-						iY = ( gc.getTechInfo(eTech).getGridY() - 1 ) * ( self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT ) + 5
+				aEdges += [(eTech, i, len(aeAny) > 1) for eTech in aeAny]
+			if bIcons:
+				aIcons += [(eTech, i) for eTech in aeAll]
+			elif bANDPreReq:
+				aEdges += [(eTech, i, False) for eTech in aeAll]
 
-						# j is the pre-req, i is the tech...
-						xDiff = gc.getTechInfo(i).getGridX() - gc.getTechInfo(eTech).getGridX()
-						yDiff = gc.getTechInfo(i).getGridY() - gc.getTechInfo(eTech).getGridY()
+		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
+		(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dTechs, aEdges, iColumnStep, self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT, self.getXStart() - 8, self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT - 7, SASGraphLines.ART_SIZE, SASGraphLines.COLORS)
+		# <!-- custom: Where the boxes are drawn: each starts 2 px after its column's start and shows 6 px less than its panel, as the inherited arrows assumed. (Claude code Opus 5.5) -->
+		SASGraphLines.drawLines(screen, sArrowPanel, lambda: self.getNextWidgetName("TechArrow"), aParts, aHeads, aBranches, self.iX_LEFT_START + 2, 5)
 
-						if (yDiff == 0):
-							screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(3), self.getWidth(xDiff), 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-						elif (yDiff < 0):
-							if ( yDiff == -6 ):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(1), self.getWidth(xDiff) / 2, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_XY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1) + 8 - self.getHeight(yDiff, 0), 8, self.getHeight(yDiff, 0) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_XMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1) - self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1) - self.getHeight(yDiff, 0), ( self.getWidth(xDiff) / 2 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(1) - self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							elif ( yDiff == -2 and xDiff == 2 ):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(2), self.getWidth(xDiff) * 5 / 6, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_XY, iX + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2) + 8 - self.getHeight(yDiff, 3), 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_XMY, iX + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), ( self.getWidth(xDiff) / 6 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							else:
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(2), self.getWidth(xDiff) / 2, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_XY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2) + 8 - self.getHeight(yDiff, 3), 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_XMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), ( self.getWidth(xDiff) / 2 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-						elif (yDiff > 0):
-							if ( yDiff == 2 and xDiff == 2):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(4), self.getWidth(xDiff) / 6, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_MXMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4) + 8, 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_MXY, iX + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), ( self.getWidth(xDiff) * 5 / 6 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							elif ( yDiff == 4 and xDiff == 1):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(5), self.getWidth(xDiff) / 3, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_MXMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5) + 8, 8, self.getHeight(yDiff, 0) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_MXY, iX + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5) + self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5) + self.getHeight(yDiff, 0), ( self.getWidth(xDiff) * 2 / 3 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(5) + self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							else:
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(4), self.getWidth(xDiff) / 2, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_MXMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4) + 8, 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_MXY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), ( self.getWidth(xDiff) / 2 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sArrowPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-
-		return
+		# <!-- custom: The inherited icons, for SAS_TECH_UI_REQUIRED_ICONS and for a prerequisite no line can show (Codex's review). See KI#1082.6. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		dIcons = {}
+		for (eTech, i) in aIcons + aUndrawn:
+			iIcon = dIcons.get(i, 0)
+			dIcons[i] = iIcon + 1
+			iX = self.iX_LEFT_START + (dTechs[i][0] - 1) * iColumnStep + self.getXStart() - 8 - (iIcon + 1) * X_INCREMENT
+			iY = (dTechs[i][1] - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5
+			screen.addDDSGFCAt("TechPrereqID" + str(i * 1000 + iIcon), sPanel, gc.getTechInfo(eTech).getButton(), iX, iY + 6, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False)
 
 # BUG - GP Tech Prefs - start
 	def collectTechPrefs(self, iPlayer):
@@ -1527,15 +1478,7 @@ class CvTechChooser:
 	def getXSpacing(self):
 		return ( self.BOX_INCREMENT_X_SPACING * self.PIXEL_INCREMENT )
 
-	def getYStart(self, iY):
-		return int((((self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT ) / 6.0) * iY) - self.PIXEL_INCREMENT )
-
-	def getWidth(self, xDiff):
-		return ( ( xDiff * self.getXSpacing() ) + ( ( xDiff - 1 ) * self.getXStart() ) )
-
-	def getHeight(self, yDiff, nFactor):
-		return ( ( nFactor + ( ( abs( yDiff ) - 1 ) * 6 ) ) * self.PIXEL_INCREMENT )
-
+	# <!-- custom: getYStart, getWidth and getHeight, which placed the fixed arrow shapes, went with them; SASGraphPlan plans the lines. See KI#1082.6. (Claude code Opus 5.5) -->
 	def update(self, fDelta):
 		if (CyInterface().isDirty(InterfaceDirtyBits.Advanced_Start_DIRTY_BIT)):
 			CyInterface().setDirty(InterfaceDirtyBits.Advanced_Start_DIRTY_BIT, false)

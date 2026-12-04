@@ -210,6 +210,12 @@ SAS_TECH_UI_LOW_RES_TECH_BAR_TOP_SPACE = 52
 # After the user saw Caveman2Cosmos's tech tree, which draws a picture per era behind its columns (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
 SAS_TECH_UI_ERA_BG = 1
 
+# <!-- custom: 1 gives each tech's and promotion's lines a color of their own in the Technology Advisor and the Sevopedia's trees, as on a metro map (the user's words); 0 draws them all white. See KI#1082.6. (Claude code Opus 5.5) -->
+SAS_GRAPH_LINE_COLORS_ON = 1
+
+# <!-- custom: 1 shows the techs a tech needs besides its arrows as small icons on its box, as in base AdvCiv; 0 draws a solid line from each instead. See KI#1082.6. (Claude code Opus 5.5) -->
+SAS_TECH_UI_REQUIRED_ICONS = 0
+
 # <!-- custom: The size in pixels of the Technology Advisor's bulbing indicators, the bulb and each Great Person's and tech's icon, centred in its 55 px bottom bar; it was 24, with a 36 px bulb, which the user found too small for the bar, then 36, where the 64 px buttons came out a little blurred: half their size keeps them sharp (the user, 2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
 SAS_TECH_UI_PREF_ICON_SIZE = 32
 

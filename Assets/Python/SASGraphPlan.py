@@ -1,0 +1,266 @@
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
+# <!-- custom: Plans the lines of a tree of boxes, so none runs over a box or along another: the Technology Advisor's techs and the Sevopedia's unit and promotion trees; SASGraphLines draws them.
+# The inherited arrows had a fixed shape per case, such as "2 columns right, 2 rows up", which fit the few OR prerequisites of one tree; with the AND prerequisites drawn too, about 45 more lines, they would have run over boxes and each other.
+# No game call here, so .github/workflows/tests/source/test_graph_plan.py checks the plan on the real tech tree. See KI#1082.6. (Claude code Opus 5.5) -->
+
+# <!-- custom: Two lines meeting end to end in one gap between columns would read as one, so they keep this many pixels apart or take another lane. (Claude code Opus 5.5) -->
+LANE_END_GAP = 14
+
+
+def _overlap(aFirst, aSecond):
+	return aFirst[1] <= aSecond[2] and aSecond[1] <= aFirst[2]
+
+
+def _pickBand(iColumn, iRow, iToColumn, iToRow, isClear, iBelowAll, dLoad, tNet):
+	# <!-- custom: Where a line passes the columns between its two techs: its own row or the other tech's when no box is in the way, else a gap between two rows, so it runs under no box.
+	# Our techs sit in odd rows, with a gap between two of them at the even number; a band already carrying other lines costs more. (Claude code Opus 5.5) -->
+	iLow = min(iRow, iToRow)
+	iHigh = max(iRow, iToRow)
+	aCandidates = [(0, iRow), (1, iToRow)]
+	for iBand in range(iLow + 1, iHigh):
+		aCandidates.append((3, iBand))
+	aCandidates.append((8, iLow - 1))
+	aCandidates.append((8, iHigh + 1))
+	# <!-- custom: Below the whole tree there is always room; without it, a line whose nearer ways were all blocked had none, and the planner stopped with an error (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	aCandidates.append((30, iBelowAll))
+	aBest = None
+	for (iCost, iBand) in aCandidates:
+		if iBand < 0 or not isClear(iBand, iColumn + 1, iToColumn):
+			continue
+		for iGap in range(iColumn, iToColumn):
+			if dLoad.get((iGap, iBand), tNet) != tNet:
+				iCost += 3
+		if aBest is None or iCost < aBest[0]:
+			aBest = (iCost, iBand)
+	for iGap in range(iColumn, iToColumn):
+		dLoad[(iGap, aBest[1])] = tNet
+	return aBest[1]
+
+
+def _placeRuns(dRuns, dRows, iRowStep, iBoxHeight):
+	# <!-- custom: The height of each horizontal run: runs of one row that share a gap between columns are spread over the box's side, those bound upwards first. (Claude code Opus 5.5) -->
+	dBands = {}
+	for tRun in dRuns.keys():
+		dBands.setdefault(dRuns[tRun][0], []).append(tRun)
+	dY = {}
+	for iBand in dBands.keys():
+		aLeft = [(float(dRuns[tRun][3]) / dRuns[tRun][4], dRuns[tRun][1], str(tRun), tRun) for tRun in dBands[iBand]]
+		aLeft.sort()
+		aLeft = [tSorted[3] for tSorted in aLeft]
+		while aLeft:
+			aGroup = [aLeft.pop(0)]
+			for tMember in aGroup:
+				for tRun in aLeft[:]:
+					if _overlap(dRuns[tRun], dRuns[tMember]):
+						aGroup.append(tRun)
+						aLeft.remove(tRun)
+			aOrdered = [(float(dRuns[tRun][3]) / dRuns[tRun][4], dRuns[tRun][1], str(tRun), tRun) for tRun in aGroup]
+			aOrdered.sort()
+			dTrack = {}
+			for tSorted in aOrdered:
+				iTrack = 0
+				for tPlaced in dTrack.keys():
+					if _overlap(dRuns[tSorted[3]], dRuns[tPlaced]):
+						iTrack = max(iTrack, dTrack[tPlaced] + 1)
+				dTrack[tSorted[3]] = iTrack
+			iLast = max(dTrack.values())
+			# <!-- custom: 8 px apart at a box's side, closer when many share it, and 5 px in the narrower gap between two rows. (Claude code Opus 5.5) -->
+			iPitch = 8
+			if iBand not in dRows:
+				iPitch = 5
+			elif iLast * iPitch > iBoxHeight - 8:
+				iPitch = (iBoxHeight - 8) // iLast
+			for tRun in aGroup:
+				dY[tRun] = (iBand - 1) * iRowStep + iBoxHeight // 2 + (2 * dTrack[tRun] - iLast) * iPitch // 2
+	return dY
+
+
+def _placeVerticals(dVerticals, iGapWidth):
+	# <!-- custom: The place of each vertical part inside its gap between two columns, spread over the gap; the longest first, so short ones stay near it. (Claude code Opus 5.5) -->
+	dGaps = {}
+	for tVertical in dVerticals.keys():
+		dGaps.setdefault(tVertical[0], []).append(tVertical)
+	dX = {}
+	for iGap in dGaps.keys():
+		aOrdered = [(dVerticals[tVertical][0] - dVerticals[tVertical][1], str(tVertical), tVertical) for tVertical in dGaps[iGap]]
+		aOrdered.sort()
+		aLanes = []
+		dLane = {}
+		for (iMinusLength, szKey, tVertical) in aOrdered:
+			(iTop, iBottom) = dVerticals[tVertical]
+			iLane = 0
+			while iLane < len(aLanes) and [tOther for tOther in aLanes[iLane] if tOther[0] <= iBottom + LANE_END_GAP and iTop <= tOther[1] + LANE_END_GAP]:
+				iLane += 1
+			if iLane == len(aLanes):
+				aLanes.append([])
+			aLanes[iLane].append((iTop, iBottom))
+			dLane[tVertical] = iLane
+		for tVertical in dLane.keys():
+			dX[tVertical] = (2 * dLane[tVertical] + 1) * iGapWidth // (2 * len(aLanes))
+	return dX
+
+
+def _joined(aSpans):
+	# <!-- custom: Spans of one straight line as few as possible, as a tech's lines share their first part. (Claude code Opus 5.5) -->
+	aSpans.sort()
+	aResult = []
+	for (iStart, iEnd) in aSpans:
+		if aResult and iStart <= aResult[-1][1]:
+			aResult[-1] = (aResult[-1][0], max(iEnd, aResult[-1][1]))
+		else:
+			aResult.append((iStart, iEnd))
+	return aResult
+
+
+def _pickColors(dTechs, aEdges, iColors):
+	# <!-- custom: Each box takes the color least used by the boxes whose lines pass the same gaps; numbering them in order gave Mysticism and Polytheism, one column apart, the same green. (Claude code Opus 5.5) -->
+	dLast = {}
+	for (source, target, bAny) in aEdges:
+		if source in dTechs:
+			dLast[source] = max(dLast.get(source, 0), dTechs[target][0])
+	aSources = [(dTechs[source], str(source), source) for source in dLast.keys()]
+	aSources.sort()
+	dColors = {}
+	for (tPlace, szSource, source) in aSources:
+		aiShared = [0] * iColors
+		for other in dColors.keys():
+			# <!-- custom: Gaps shared, then closeness in height, so a color comes back as far away as it can. (Claude code Opus 5.5) -->
+			iGaps = min(dLast[source], dLast[other]) - max(tPlace[0], dTechs[other][0])
+			if iGaps > 0:
+				aiShared[dColors[other]] += 100 * iGaps
+			if iGaps >= 0:
+				aiShared[dColors[other]] += 50 // (1 + abs(tPlace[1] - dTechs[other][1]))
+		dColors[source] = aiShared.index(min(aiShared))
+	return dColors
+
+
+def planLines(dTechs, aEdges, iColumnStep, iRowStep, iBoxWidth, iBoxHeight, iHeadLength, iColors):
+	# <!-- custom: dTechs gives each tech's (column, row); aEdges the (prerequisite, tech, bAny) pairs, bAny for one of several alternatives.
+	# Returns the straight parts (x, y, length, bVertical, bAny, color), the arrow heads' (x, y, color), the (x, y, color) where a line branches and the (prerequisite, tech) pairs without a line, from the first column's box corner; a part's x and y are its line's middle.
+	# The color, 0 to iColors - 1, belongs to the box a line starts from, chosen so boxes whose lines share gaps between columns differ. (Claude code Opus 5.5) -->
+	dBoxes = {}
+	dRows = {}
+	for tech in dTechs.keys():
+		dBoxes[dTechs[tech]] = tech
+		dRows[dTechs[tech][1]] = 1
+
+	def isClear(iBand, iFirst, iStop):
+		for iColumn in range(iFirst, iStop):
+			if (iColumn, iBand) in dBoxes:
+				return False
+		return True
+
+	dColors = _pickColors(dTechs, aEdges, iColors)
+
+	aOrdered = []
+	aUndrawn = []
+	for (source, target, bAny) in aEdges:
+		# <!-- custom: A prerequisite in the same column, after it or outside the tree, as a modmod's could have, has no gap to draw a line in; the caller shows it otherwise (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if source not in dTechs or dTechs[target][0] <= dTechs[source][0]:
+			aUndrawn.append((source, target))
+			continue
+		aOrdered.append((dTechs[target][0] - dTechs[source][0], abs(dTechs[target][1] - dTechs[source][1]), dTechs[source], dTechs[target], source, target, bAny))
+	aOrdered.sort()
+
+	# <!-- custom: Each run is [band, first gap, last gap, sum of the rows it leads to, count of lines]. (Claude code Opus 5.5) -->
+	dRuns = {}
+
+	def addRun(tRun, iBand, iFirst, iLast, iPull):
+		aRun = dRuns.setdefault(tRun, [iBand, iFirst, iLast, 0, 0])
+		aRun[1] = min(aRun[1], iFirst)
+		aRun[2] = max(aRun[2], iLast)
+		aRun[3] += iPull
+		aRun[4] += 1
+
+	dLoad = {}
+	aRoutes = []
+	for (iColumns, iRows, tFrom, tTo, source, target, bAny) in aOrdered:
+		(iColumn, iRow) = tFrom
+		(iToColumn, iToRow) = tTo
+		iBand = iRow
+		if iColumns > 1:
+			iBand = _pickBand(iColumn, iRow, iToColumn, iToRow, isClear, max(dRows.keys()) + 1, dLoad, (source, bAny))
+		tOut = ("out", source, bAny)
+		tIn = ("in", target, source, bAny)
+		tMiddle = tOut
+		iLastGap = iToColumn - 1
+		if iBand == iRow:
+			addRun(tOut, iRow, iColumn, iLastGap, iToRow - iRow)
+			if iToRow == iRow:
+				tIn = tOut
+			else:
+				addRun(tIn, iToRow, iLastGap, iLastGap, iRow - iToRow)
+		else:
+			addRun(tOut, iRow, iColumn, iColumn, iToRow - iRow)
+			if iBand == iToRow:
+				tMiddle = tIn
+				addRun(tIn, iToRow, iColumn, iLastGap, iRow - iToRow)
+			else:
+				tMiddle = ("gap", source, iBand, bAny)
+				addRun(tMiddle, iBand, iColumn, iLastGap, 0)
+				addRun(tIn, iToRow, iLastGap, iLastGap, iRow - iToRow)
+		aRoutes.append((source, bAny, iColumn, iToColumn, tOut, tMiddle, tIn))
+
+	dY = _placeRuns(dRuns, dRows, iRowStep, iBoxHeight)
+
+	dVerticals = {}
+
+	def addVertical(iGap, source, bAny, tFromRun, tToRun):
+		if dY[tFromRun] == dY[tToRun]:
+			return None
+		tVertical = (iGap, source, bAny, tFromRun)
+		iTop = min(dY[tFromRun], dY[tToRun])
+		iBottom = max(dY[tFromRun], dY[tToRun])
+		if tVertical in dVerticals:
+			iTop = min(iTop, dVerticals[tVertical][0])
+			iBottom = max(iBottom, dVerticals[tVertical][1])
+		dVerticals[tVertical] = (iTop, iBottom)
+		return tVertical
+
+	aSteps = []
+	for (source, bAny, iColumn, iToColumn, tOut, tMiddle, tIn) in aRoutes:
+		aSteps.append((source, bAny, iColumn, iToColumn, [(addVertical(iColumn, source, bAny, tOut, tMiddle), tOut, tMiddle), (addVertical(iToColumn - 1, source, bAny, tMiddle, tIn), tMiddle, tIn)]))
+	dX = _placeVerticals(dVerticals, iColumnStep - iBoxWidth - iHeadLength)
+
+	# <!-- custom: The straight parts of each tech's lines, joined where they share a stretch. (Claude code Opus 5.5) -->
+	dSpans = {}
+	aHeads = []
+	for (source, bAny, iColumn, iToColumn, aTurns) in aSteps:
+		iX = (iColumn - 1) * iColumnStep + iBoxWidth
+		for (tVertical, tFromRun, tToRun) in aTurns:
+			if tVertical is None:
+				continue
+			iTurnX = (tVertical[0] - 1) * iColumnStep + iBoxWidth + dX[tVertical]
+			dSpans.setdefault((source, bAny, False, dY[tFromRun]), []).append((iX, iTurnX))
+			dSpans.setdefault((source, bAny, True, iTurnX), []).append((min(dY[tFromRun], dY[tToRun]), max(dY[tFromRun], dY[tToRun])))
+			iX = iTurnX
+		iEnd = (iToColumn - 1) * iColumnStep - iHeadLength
+		iY = dY[aTurns[1][2]]
+		dSpans.setdefault((source, bAny, False, iY), []).append((iX, iEnd))
+		aHeads.append((iEnd, iY, dColors[source]))
+	aParts = []
+	dNets = {}
+	for tKey in dSpans.keys():
+		(source, bAny, bVertical, iLine) = tKey
+		for (iStart, iEnd) in _joined(dSpans[tKey]):
+			dNets.setdefault((source, bAny), []).append((bVertical, iLine, iStart, iEnd))
+			if bVertical:
+				aParts.append((iLine, iStart, iEnd - iStart, True, bAny, dColors[source]))
+			else:
+				aParts.append((iStart, iLine, iEnd - iStart, False, bAny, dColors[source]))
+
+	# <!-- custom: A line branches where a part ends on another part of the same tech's lines between its ends; a dot there tells it from two lines crossing. (Claude code Opus 5.5) -->
+	dBranches = {}
+	for tNet in dNets.keys():
+		for (bVertical, iLine, iStart, iEnd) in dNets[tNet]:
+			for (bOtherVertical, iOtherLine, iOtherStart, iOtherEnd) in dNets[tNet]:
+				if bVertical != bOtherVertical and iOtherLine in (iStart, iEnd) and iOtherStart < iLine < iOtherEnd:
+					if bVertical:
+						dBranches[(iLine, iOtherLine, dColors[tNet[0]])] = 1
+					else:
+						dBranches[(iOtherLine, iLine, dColors[tNet[0]])] = 1
+				elif bVertical and not bOtherVertical and iStart < iOtherLine < iEnd and iOtherStart < iLine < iOtherEnd:
+					dBranches[(iLine, iOtherLine, dColors[tNet[0]])] = 1
+	return (aParts, aHeads, dBranches.keys(), aUndrawn)

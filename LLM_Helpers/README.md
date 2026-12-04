@@ -95,6 +95,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
   - [Art viewing helpers](#art-viewing-helpers)
     - [`gamefont_tga.py`](#gamefont_tgapy)
     - [`make_era_backgrounds.py`](#make_era_backgroundspy)
+    - [`make_graph_line_art.py`](#make_graph_line_artpy)
     - [`art_preview.py`](#art_previewpy)
     - [`fpk_tool.py`](#fpk_toolpy)
     - [`civ4_assets.py`](#civ4_assetspy)
@@ -277,6 +278,10 @@ Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes 
 python LLM_Helpers/art_viewing/make_era_backgrounds.py --refresh
 python LLM_Helpers/art_viewing/make_era_backgrounds.py --add modern my_picture.dds
 ```
+
+#### `make_graph_line_art.py`
+
+Writes the colored lines and arrow heads of the Technology Advisor and the Sevopedia's trees; run it after changing a color in it. See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
 
 #### `art_preview.py`
 

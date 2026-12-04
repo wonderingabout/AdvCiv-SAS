@@ -1271,6 +1271,8 @@ Before going more in depth about/in the changes and how to play or such document
 
 The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or BtS's plain background with 0.
 
+It also draws a line for each tech's needs, solid when required and dotted when one of several is enough, each tech's in its own color as on a metro map, and the Sevopedia's promotion and unit trees use the same lines ([`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans them, [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them).
+
 Below, the colors and the pictures at 1920 x 1080, then the pictures at 3840 x 2160; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(3)_colors_blue_com_sliders.JPG" alt="1.516_technology_advisor (3)_colors_blue_com_sliders.JPG" width="250"></img>

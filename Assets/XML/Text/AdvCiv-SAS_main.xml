@@ -5394,4 +5394,12 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC</Tag>
 		<English>Would you like to install the latest updates?</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ALL</Tag>
+		<English>Required</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ANY</Tag>
+		<English>One of these is enough</English>
+	</TEXT>
 </Civ4GameText>

@@ -1317,6 +1317,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)\
 [KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
 [KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.5)\
+[KI#1082.6 - (Improved inherited) The tech tree drew no line for many of a tech's needs, and the Sevopedia's promotion and unit trees crossed theirs like a web; all three now read like a metro map, with solid lines for what is required and dotted ones where one of several is enough](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
 [KI#1084.2 - (Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2)\
@@ -39910,6 +39911,31 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
 - The V/M column gives up the width; the cells are numbers to the table, so they sort as such. Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py).
 - SASPilot's `scores` gives the era too, as `era` and `eraType`, and sorts by it.
 - Made with the help of Claude Code Opus 5.5.
+
+<a id="ki-1082.6"></a>
+
+## KI#1082.6 - (Improved inherited) The tech tree drew no line for many of a tech's needs, and the Sevopedia's promotion and unit trees crossed theirs like a web; all three now read like a metro map, with solid lines for what is required and dotted ones where one of several is enough
+
+- The issue, in every Civ4 version since vanilla:
+  - An arrow meant an OR prerequisite. A tech's AND prerequisites were only small icons at the top right of its box, such as Writing's on Code of Laws, whose own box had to be found by eye, columns away. So a tech could look reachable from its one arrow while it needed more, or hang with no line from what it needed, and its requirements had to be guessed. The icons also hid the end of long names, such as "Mounted Combat".
+  - Two arrows into one box, as into Writing, mean that one of the two is enough, but looked the same as a single arrow, which is simply required. Of our 87 techs with prerequisites, only 9 offer such a choice.
+- The user's idea (2026-12-04): a solid line for what a tech needs, a dotted one where one of several is enough, and no more icons.
+- [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans the lines and [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them.
+  - The old arrows had one fixed shape per distance, such as "2 columns right, 2 rows up". With about 45 more lines, some across five columns, they would have run over boxes and over each other.
+  - Each line now passes between the boxes, lines sharing a gap are spread over it, and a tech's lines share their first stretch; a dot marks where they part, to tell it from two lines crossing.
+  - Planning the 147 lines takes about a millisecond, and works for any tree, such as a modmod's; a need no line can show, such as a tech in the same column, keeps its icon.
+  - Each tech's lines have a color of their own, the one least used by the techs whose lines pass the same gaps. The seven colors are all light and none is red, as every background under them is dark and the Renaissance one red. `SAS_GRAPH_LINE_COLORS_ON` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) turns them off.
+- The Sevopedia's promotion and unit trees ([`UnitUpgradesGraph.py`](/Assets/Python/Contrib/UnitUpgradesGraph.py), inherited from BUG) were hard to read too, as the user put it:
+  - the lines were slanted and fanned out like rays, up to ten from one promotion, touching and crossing each other and other buttons like a web;
+  - nothing told "or" from "and", though some promotions need all of theirs and others one of three;
+  - they were pale lines on a beige background.
+  - They now use the same lines. Their rows and columns are further apart to leave room, and a dark panel lies under them, as white lines were hard to see on the parchment.
+- A legend says what the two kinds mean: beside Exit in the advisor, at the top right of the promotion tree.
+- `SAS_TECH_UI_REQUIRED_ICONS` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the icons back in place of their lines.
+- [`test_graph_plan.py`](/.github/workflows/tests/source/test_graph_plan.py) checks our tree: an arrow for each prerequisite, no line over a box and no two lines on each other.
+- Codex's review (GPT-6.2-Sol) found that a tree with every way blocked, or a prerequisite outside it, stopped the planner with an error, and that a need without a line would have vanished; all three are fixed and tested.
+- Tested on a turn-403 game at 1920 x 1080, with and without the icons.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
 
 <a id="ki-1083"></a>
 

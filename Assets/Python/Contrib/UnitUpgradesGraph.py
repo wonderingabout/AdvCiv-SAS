@@ -15,6 +15,10 @@ from CvPythonExtensions import *
 # <!-- custom: Route shared visual resources through the centralized SASVisualUtils namespace after retiring overlapping helper/cache imports; keep one canonical visual-resource boundary. (ChatGPT-5.6-Sol) -->
 import SASVisualUtils as SASVisuals
 
+# <!-- custom: SASGraphPlan plans the lines between the buttons and SASGraphLines draws them, as in the Technology Advisor. See KI#1082.6. (Claude code Opus 5.5) -->
+import SASGraphPlan
+import SASGraphLines
+
 import CvUtil
 
 # BUG - Mac Support - start
@@ -54,8 +58,10 @@ unitVerticalMargin = 20
 
 #Spacing refers to the space between unit icons
 # advc.004 (from MNAI): Was 40. (MNAI also doubles the v-space.)
-unitHorizontalSpacing = 80
-unitVerticalSpacing = 5
+# <!-- custom: Was 80, and the promotions' 75; wider, so the lines between two columns stay apart. See KI#1082.6. (Claude code Opus 5.5) -->
+unitHorizontalSpacing = 110
+# <!-- custom: Was 5, as was the promotions' spacing below: a line passing between two rows needs the room; even, so half a row is whole. See KI#1082.6. (Claude code Opus 5.5) -->
+unitVerticalSpacing = 16
 
 #The same concepts apply to the promotions graphs as to the unit graphs
 promotionsExceptionList = []
@@ -66,8 +72,8 @@ promotionsHorizontalMargin = 20
 promotionsVerticalMargin = 20
 #promotionsHorizontalSpacing = 50
 #promotionsVerticalSpacing = 5
-promotionsHorizontalSpacing = 75
-promotionsVerticalSpacing = 5
+promotionsHorizontalSpacing = 150
+promotionsVerticalSpacing = 16
 
 ################################### BEGIN CLASS DEFINITIONS ###########################################
 #Don't change below unless you know what you're doing
@@ -105,6 +111,8 @@ class UnitUpgradesGraph:
 
 	def __init__(self, pediaScreen):
 		self.mGraphs = []
+		# <!-- custom: Each (from, to) pair and whether it is one of several alternatives, for the lines. See KI#1082.6. (Claude code Opus 5.5) -->
+		self.dEdges = {}
 		self.horizontalMargin = unitHorizontalMargin
 		self.verticalMargin = unitVerticalMargin
 		self.horizontalSpacing = unitHorizontalSpacing
@@ -152,12 +160,14 @@ class UnitUpgradesGraph:
 
 	################## Stuff to generate Unit Upgrade Graph ##################
 
-	def addUpgradePath(self, graph, unitFrom, unitTo):
+	# <!-- custom: bAny added, for promotions: whether the first promotion is one of several of which one is enough. See KI#1082.6. (Claude code Opus 5.5) -->
+	def addUpgradePath(self, graph, unitFrom, unitTo, bAny=False):
 
 		# Check if unit numbers are valid
 		if (unitFrom >= 0 and graph.has_key(unitFrom) and unitTo >= 0 and graph.has_key(unitTo)):
 			graph[unitFrom].upgradesTo.add(unitTo)
 			graph[unitTo].upgradesFrom.add(unitFrom)
+			self.dEdges[(unitFrom, unitTo)] = bAny
 			CvUtil.pyPrint(self.unitToString(unitFrom) + " upgrades to " + self.unitToString(unitTo) + ".")			
 
 	def getActivePlayer(self):
@@ -471,8 +481,16 @@ class UnitUpgradesGraph:
 		screen = self.pediaScreen.getScreen()
 		offset = 0
 		for mGraph in self.mGraphs:
-			#draw arrows first so they'll go under the buttons if there is overlap
-			self.drawGraphArrows(mGraph, offset)
+			# <!-- custom: The lines go around the buttons, as in the Technology Advisor; they were straight slanted ones, up to ten from one promotion across the others' lines and buttons, so most could not be followed by eye (the user's suggestion, 2026-12-04).
+			# Drawn first, so the buttons stay above them. See KI#1082.6. (Claude code Opus 5.5) -->
+			dNodes = {}
+			for (unit, node) in mGraph.graph.items():
+				if unit > -1:
+					dNodes[unit] = (node.x + 1, node.y * 2 + 1)
+			aEdges = [(unitFrom, unitTo, bAny) for ((unitFrom, unitTo), bAny) in self.dEdges.items() if unitFrom in dNodes and unitTo in dNodes]
+			(iLeft, iTop) = self.getPosition(0, 0, offset)
+			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dNodes, aEdges, self.buttonSize + self.horizontalSpacing, (self.buttonSize + self.verticalSpacing) / 2, self.buttonSize, self.buttonSize, SASGraphLines.ART_SIZE, SASGraphLines.COLORS)
+			SASGraphLines.drawLines(screen, self.upgradesList, self.pediaScreen.getNextWidgetName, aParts, aHeads, aBranches, iLeft, iTop)
 			for x in range(mGraph.depth):
 				for y in range (mGraph.width):
 					unit = mGraph.matrix[x][y]
@@ -480,73 +498,6 @@ class UnitUpgradesGraph:
 					if unit != "E" and unit > -1:
 						self.placeOnScreen(screen, unit, xPos, yPos)
 			offset = self.getPosition(0, mGraph.width, offset)[1]
-
-	####################### Stuff to draw graph arrows #######################
-
-	def drawGraphArrows(self, mGraph, offset):
-		matrix = mGraph.matrix
-		for x in range(len(matrix) - 1, -1, -1):
-			for y in range(len(matrix[x])):
-				unit = matrix[x][y]
-				if unit != "E":
-					self.drawUnitArrows(mGraph, offset, unit)
-		return
-
-	def drawUnitArrows(self, mGraph, offset, unit):
-		toNode = mGraph.graph[unit]
-		for fromUnit in toNode.upgradesFrom:
-			fromNode = mGraph.graph[fromUnit]
-			posFrom = self.getPosition(fromNode.x, fromNode.y, offset)
-			posTo = self.getPosition(toNode.x, toNode.y, offset)
-			self.drawArrow(posFrom, posTo, fromUnit < 0, unit < 0)
-		return
-
-	def drawArrow(self, posFrom, posTo, dummyFrom, dummyTo):
-		screen = self.pediaScreen.getScreen()
-
-		LINE_ARROW = SASVisuals.InterfaceArt.LINE_ARROW
-		LINE_TLBR = SASVisuals.InterfaceArt.LINE_TLBR
-		LINE_BLTR = SASVisuals.InterfaceArt.LINE_BLTR
-		LINE_STRAIT = SASVisuals.InterfaceArt.LINE_STRAIT
-
-		if (dummyFrom):
-			xFrom = posFrom[0] + self.buttonSize / 2
-		else:
-			xFrom = posFrom[0] + self.buttonSize
-		if (dummyTo):
-			xTo = posTo[0] + self.buttonSize / 2
-		else:
-			xTo = posTo[0] - 8
-		yFrom = posFrom[1] + (self.buttonSize / 2)
-		yTo = posTo[1] + (self.buttonSize / 2)
-
-		if (yFrom == yTo):
-			screen.addDDSGFCAt( self.pediaScreen.getNextWidgetName(), self.upgradesList, LINE_STRAIT, xFrom, yFrom - 3, xTo - xFrom, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-		else:
-			xDiff = float(xTo - xFrom)
-			yDiff = float(yTo - yFrom)
-
-			iterations = int(max(xDiff, abs(yDiff)) / 80) + 1
-			if (abs(xDiff/yDiff) >= 2 or abs(xDiff/yDiff) < 0.5):
-				iterations = int(max(xDiff, abs(yDiff)) / 160) + 1
-
-			line = LINE_TLBR
-			if (yDiff < 0):
-				line = LINE_BLTR
-			for i in range(iterations):
-				xF = int((xDiff / iterations) * max(i-0.1, 0)) + xFrom
-				yF = int((yDiff / iterations) * max(i-0.1, 0)) + yFrom
-				xT = int((xDiff / iterations) * (i + 1)) + xFrom
-				yT = int((yDiff / iterations) * (i + 1)) + yFrom
-				if (yT < yF):
-					temp = yT
-					yT = yF
-					yF = temp
-				screen.addDDSGFCAt(self.pediaScreen.getNextWidgetName(), self.upgradesList, line, xF, yF, xT-xF, yT-yF, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
-
-		if not dummyTo:
-			screen.addDDSGFCAt( self.pediaScreen.getNextWidgetName(), self.upgradesList, LINE_ARROW, xTo, yTo - 6, 12, 12, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-		return
 
 ########################### PROMOTION GRAPH IMPLEMENTATION #############################
 
@@ -559,6 +510,8 @@ class PromotionsGraph(UnitUpgradesGraph):
 
 	def __init__(self, pediaScreen):
 		self.mGraphs = []
+		# <!-- custom: Each (from, to) pair and whether it is one of several alternatives, for the lines. See KI#1082.6. (Claude code Opus 5.5) -->
+		self.dEdges = {}
 		self.horizontalMargin = promotionsHorizontalMargin
 		self.verticalMargin = promotionsVerticalMargin
 		self.horizontalSpacing = promotionsHorizontalSpacing
@@ -585,15 +538,12 @@ class PromotionsGraph(UnitUpgradesGraph):
 
 	def getGraphEdges(self, graph):
 		for unitA in graph.iterkeys():
-			unitD = gc.getPromotionInfo(unitA).getPrereqPromotion()
-			self.addUpgradePath(graph, unitD, unitA)
-			unitB = gc.getPromotionInfo(unitA).getPrereqOrPromotion1()
-			self.addUpgradePath(graph, unitB, unitA)
-			unitC = gc.getPromotionInfo(unitA).getPrereqOrPromotion2()
-			self.addUpgradePath(graph, unitC, unitA)
-			# K-Mod, extra prereq
-			unitE = gc.getPromotionInfo(unitA).getPrereqOrPromotion3()
-			self.addUpgradePath(graph, unitE, unitA)
+			# <!-- custom: The first promotion is always needed; of the next three, K-Mod's third included, one is enough. See KI#1082.6. (Claude code Opus 5.5) -->
+			kPromotion = gc.getPromotionInfo(unitA)
+			self.addUpgradePath(graph, kPromotion.getPrereqPromotion(), unitA)
+			aeAny = [eAny for eAny in (kPromotion.getPrereqOrPromotion1(), kPromotion.getPrereqOrPromotion2(), kPromotion.getPrereqOrPromotion3()) if eAny > -1]
+			for eAny in aeAny:
+				self.addUpgradePath(graph, eAny, unitA, len(aeAny) > 1)
 
 	def unitToString(self, unit):
 		return gc.getPromotionInfo(unit).getDescription() + ":%d"%(unit, )
