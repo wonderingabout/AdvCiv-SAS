@@ -6,8 +6,9 @@
 # The tech tree's image was merged by hand from screenshots, tedious at each change; the user asked for a tool, as the map previews have (2026-12-04).
 # It drags the page's scrollbar, captures each part and joins them where they match. (Claude code Opus 5.5) -->
 
-# <!-- custom: argparse reads the options, subprocess asks SASPilot to open the page, time lets it draw, and sys and Path find the shared tools. (Claude code Opus 5.5) -->
+# <!-- custom: argparse reads the options, json SASPilot's reply, subprocess asks SASPilot to open the page, time lets it draw, and sys and Path find the shared tools. (Claude code Opus 5.5) -->
 import argparse
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -25,10 +26,13 @@ import desktop_windows
 IMAGES = REPO / "_1_AdvCiv-SAS" / "Images"
 # <!-- custom: Per page: SASPilot's 'uiopen' arguments, whether it scrolls sideways, the page inside a 1920 x 1080 game's window (left, top, right, bottom), a point on the scrollbar's handle at its start, and the image it replaces. (Claude code Opus 5.5) -->
 PAGES = {
-	"tech": (("name=tech",), True, (11, 155, 1709, 1041), (270, 1053), "advisors/1.5160_tech_tree_merged.png"),
+	**{page: (("name=tech",), True, (11, 155, 1709, 1041), (270, 1053), "advisors/1.5160_tech_tree_merged%s" % image) for page, image in (("tech", "_era_colors.png"), ("tech-white", "_era_colors_white_lines.jpg"), ("tech-old", "_era_colors_old_arrows.jpg"), ("tech-flat", "_flat.jpg"), ("tech-pics", "_era_pics.jpg"))},
 	"units": (("name=pedia", "category=PEDIA_UNIT_UPGRADES"), False, (130, 96, 1896, 1058), (1907, 300), "sevopedia/1.731_sevopedia_unit_tree_merged.jpg"),
 	"promotions": (("name=pedia", "category=PEDIA_PROMOTION_TREE"), False, (130, 96, 1896, 1058), (1907, 300), "sevopedia/1.732_sevopedia_promotion_tree_merged.jpg"),
 }
+# <!-- custom: The tech tree's looks, set in the running game as doc_screenshots does: SAS_TECH_UI_ERA_BG's background, SAS_GRAPH_LINE_COLORS_ON and SAS_TECH_UI_PREREQ_LINES_ON (the user's idea, 2026-12-04).
+# Not on the inherited beige: it does not scroll with the tree, so the parts joined with seams. (Claude code Opus 5.5) -->
+LOOKS = {"tech": (1, 1, 1), "tech-white": (1, 0, 1), "tech-old": (1, 1, 0), "tech-flat": (0, 1, 1), "tech-pics": (2, 1, 1)}
 # <!-- custom: The handle moves this far per part, short enough that two parts overlap by over half. (Claude code Opus 5.5) -->
 STEP = 200
 # <!-- custom: The middle of the screen's title. (Claude code Opus 5.5) -->
@@ -91,6 +95,13 @@ def merged(pid, sideways, box, handle):
 	return result
 
 
+# <!-- custom: Sets the look and returns the one before, to put back: it had put back the default, whatever the game had (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def set_look(pid, look):
+	code = "import SASSessionTunables; result = {'was': [SASSessionTunables.SAS_TECH_UI_ERA_BG, SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON, SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON]}; (SASSessionTunables.SAS_TECH_UI_ERA_BG, SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON, SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON) = (%d, %d, %d)" % tuple(look)
+	reply = subprocess.run([sys.executable, str(CLIENT), "--compact", "--pid", str(pid), "py", code], check=True, stdout=subprocess.PIPE, text=True, encoding="utf-8").stdout
+	return json.loads([line for line in reply.splitlines() if line.startswith("{")][-1])["was"]
+
+
 def main():
 	parser = argparse.ArgumentParser(description="Take a whole scrolling page of a running 1920 x 1080 game as one image. For the tech tree, start a new game, so no tech is known: SASPilotClient.py start --map Pangaea --resolution 1920 1080")
 	parser.add_argument("pages", nargs="+", choices=sorted(PAGES))
@@ -104,14 +115,19 @@ def main():
 		subprocess.run([sys.executable, str(CLIENT), "--pid", str(args.pid), "py", NO_TECHS], check=True, stdout=subprocess.DEVNULL)
 	for name in args.pages:
 		opened, sideways, box, handle, image = PAGES[name]
-		subprocess.run([sys.executable, str(CLIENT), "--pid", str(args.pid), "uiopen", *opened], check=True, stdout=subprocess.DEVNULL)
-		time.sleep(2.0)
-		out = args.out or IMAGES / image
-		result = merged(args.pid, sideways, box, handle)
-		# <!-- custom: Full color: 256 colors changed the lines' own, which tell them apart.
-		# quality and subsampling keep a .jpg's thin lines sharp; a .png ignores both. (Claude code Opus 5.5) -->
-		result.save(out, optimize=True, quality=93, subsampling=0)
-		print("%s: %d x %d, %s" % (name, *result.size, out))
+		before = set_look(args.pid, LOOKS[name]) if name in LOOKS else None
+		try:
+			subprocess.run([sys.executable, str(CLIENT), "--pid", str(args.pid), "uiopen", *opened], check=True, stdout=subprocess.DEVNULL)
+			time.sleep(2.0)
+			out = args.out or IMAGES / image
+			result = merged(args.pid, sideways, box, handle)
+			# <!-- custom: Full color: 256 colors changed the lines' own, which tell them apart.
+			# quality and subsampling keep a .jpg's thin lines sharp; a .png ignores both. (Claude code Opus 5.5) -->
+			result.save(out, optimize=True, quality=93, subsampling=0)
+			print("%s: %d x %d, %s" % (name, *result.size, out))
+		finally:
+			if before:
+				set_look(args.pid, before)
 
 
 if __name__ == "__main__":

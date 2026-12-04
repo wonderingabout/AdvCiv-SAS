@@ -2228,7 +2228,7 @@ class CvInfoScreen:
 
 		# Draw the graph widget
 		zsGRAPH_CANVAS_ID = self.getNextWidgetName()
-		# <!-- custom: Dark, as the lighter players' lines were hard to see on SCREEN_BG's beige (the user, 2026-12-04); getGraphLineColor keeps the darker ones visible. See KI#1082.6. (Claude code Opus 5.5) -->
+		# <!-- custom: Dark, as the lighter players' lines were hard to see on SCREEN_BG's beige (the user, 2026-12-04); getGraphLineColor keeps the darker ones visible. See KI#1082.7. (Claude code Opus 5.5) -->
 		screen.addDrawControl(zsGRAPH_CANVAS_ID, SASVisuals.InterfaceArt.SAS_GRAPH_BACKGROUND, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		sButton = SASVisuals.InterfaceArt.INTERFACE_BUTTON_NULL

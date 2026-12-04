@@ -11,6 +11,10 @@ import math
 # <!-- custom: Two lines meeting end to end in one gap between columns would read as one, so they keep this many pixels apart or take another lane. (Claude code Opus 5.5) -->
 LANE_END_GAP = 14
 
+# <!-- custom: How strongly two lines of one color push each other apart, falling with the square of their distance, so that 1,000 px count for nothing, and how often the colors are gone over again. (Claude code Opus 5.5) -->
+COLOR_NEARNESS = 1000000
+COLOR_ROUNDS = 10
+
 
 def _overlap(aFirst, aSecond):
 	return aFirst[1] <= aSecond[2] and aSecond[1] <= aFirst[2]
@@ -117,32 +121,61 @@ def _joined(aSpans):
 	return aResult
 
 
-def _pickColors(dTechs, aEdges, iColors):
-	# <!-- custom: Each box takes the color least used by the boxes whose lines pass the same gaps; numbering them in order gave Mysticism and Polytheism, one column apart, the same green. (Claude code Opus 5.5) -->
-	dLast = {}
-	for (source, target, bAny) in aEdges:
-		if source in dTechs:
-			dLast[source] = max(dLast.get(source, 0), dTechs[target][0])
-	aSources = [(dTechs[source], str(source), source) for source in dLast.keys()]
+def _getDistance(aFirst, aSecond):
+	# <!-- custom: How far apart two boxes' lines, as (left, top, right, bottom) parts, come to each other. (Claude code Opus 5.5) -->
+	iNearest = None
+	for (iLeft, iTop, iRight, iBottom) in aFirst:
+		for (iLeft2, iTop2, iRight2, iBottom2) in aSecond:
+			iDistance = max(iLeft2 - iRight, iLeft - iRight2, iTop2 - iBottom, iTop - iBottom2, 0)
+			if iNearest is None or iDistance < iNearest:
+				iNearest = iDistance
+	return iNearest
+
+
+def _pickColors(dTechs, dLines, iColors, aEarlier=()):
+	# <!-- custom: Each box's lines take the color whose other lines are the furthest away, in pixels.
+	# Two earlier ways confused the eye: numbering the boxes in order gave Mysticism and Polytheism, one column apart, the same green.
+	# Counting the gaps between columns that two boxes' lines share then missed lines a box apart: a green line entered Polytheism and another left Metal Casting just below, as if it went on (the user's remark, 2026-12-04), and two techs' lines that touched had one color. See KI#1082.6. (Claude code Opus 5.5) -->
+	if iColors == 1:
+		return dict([(source, 0) for source in dLines.keys()])
+	aSources = [(dTechs[source], str(source), source) for source in dLines.keys()]
 	aSources.sort()
+	aSources = [tSorted[2] for tSorted in aSources]
+	dNear = {}
+	for i in range(len(aSources)):
+		for j in range(i):
+			iNear = COLOR_NEARNESS // (_getDistance(dLines[aSources[i]], dLines[aSources[j]]) + 30) ** 2
+			if iNear > 0:
+				dNear.setdefault(aSources[i], []).append((aSources[j], iNear))
+				dNear.setdefault(aSources[j], []).append((aSources[i], iNear))
+	# <!-- custom: The trees above count too: each of the Sevopedia's separate trees had been colored alone, so all of them started with white, then yellow (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+	dEarlier = {}
+	for source in aSources:
+		dEarlier[source] = [0] * iColors
+		for (iColor, aLines) in aEarlier:
+			dEarlier[source][iColor] += COLOR_NEARNESS // (_getDistance(dLines[source], aLines) + 30) ** 2
 	dColors = {}
-	for (tPlace, szSource, source) in aSources:
-		aiShared = [0] * iColors
-		for other in dColors.keys():
-			# <!-- custom: Gaps shared, then closeness in height, so a color comes back as far away as it can. (Claude code Opus 5.5) -->
-			iGaps = min(dLast[source], dLast[other]) - max(tPlace[0], dTechs[other][0])
-			if iGaps > 0:
-				aiShared[dColors[other]] += 100 * iGaps
-			if iGaps >= 0:
-				aiShared[dColors[other]] += 50 // (1 + abs(tPlace[1] - dTechs[other][1]))
-		dColors[source] = aiShared.index(min(aiShared))
+	# <!-- custom: The first round colors each box after those before it, the next ones again after all others, until nothing changes. (Claude code Opus 5.5) -->
+	for iRound in range(COLOR_ROUNDS):
+		bChanged = False
+		for source in aSources:
+			aiNear = dEarlier[source][:]
+			for (other, iNear) in dNear.get(source, []):
+				if other in dColors:
+					aiNear[dColors[other]] += iNear
+			if source not in dColors or min(aiNear) < aiNear[dColors[source]]:
+				dColors[source] = aiNear.index(min(aiNear))
+				bChanged = True
+		if not bChanged:
+			break
 	return dColors
 
 
-def planLines(dTechs, aEdges, iColumnStep, iRowStep, iBoxWidth, iBoxHeight, iHeadLength, iColors):
+def planLines(dTechs, aEdges, iColumnStep, iRowStep, iBoxWidth, iBoxHeight, iHeadLength, iColors, aEarlier=None, iPageTop=0):
 	# <!-- custom: dTechs gives each tech's (column, row); aEdges the (prerequisite, tech, bAny) pairs, bAny for one of several alternatives.
 	# Returns the straight parts (x, y, length, bVertical, bAny, color), the arrow heads' (x, y, color), the (x, y, color) where a line branches and the (prerequisite, tech) pairs without a line, from the first column's box corner; a part's x and y are its line's middle.
-	# The color, 0 to iColors - 1, belongs to the box a line starts from, chosen so boxes whose lines share gaps between columns differ. (Claude code Opus 5.5) -->
+	# aEarlier holds the lines of the trees drawn above on the same page, as (color, parts), and iPageTop this tree's top there; this tree's lines are added to it.
+	# The color, 0 to iColors - 1, belongs to the box a line starts from, chosen so lines near each other differ. (Claude code Opus 5.5) -->
 	dBoxes = {}
 	dRows = {}
 	for tech in dTechs.keys():
@@ -154,8 +187,6 @@ def planLines(dTechs, aEdges, iColumnStep, iRowStep, iBoxWidth, iBoxHeight, iHea
 			if (iColumn, iBand) in dBoxes:
 				return False
 		return True
-
-	dColors = _pickColors(dTechs, aEdges, iColors)
 
 	aOrdered = []
 	aUndrawn = []
@@ -242,17 +273,32 @@ def planLines(dTechs, aEdges, iColumnStep, iRowStep, iBoxWidth, iBoxHeight, iHea
 		iEnd = (iToColumn - 1) * iColumnStep - iHeadLength
 		iY = dY[aTurns[1][2]]
 		dSpans.setdefault((source, bAny, False, iY), []).append((iX, iEnd))
-		aHeads.append((iEnd, iY, dColors[source]))
+		aHeads.append((iEnd, iY, source))
 	aParts = []
 	dNets = {}
+	dLines = {}
 	for tKey in dSpans.keys():
 		(source, bAny, bVertical, iLine) = tKey
 		for (iStart, iEnd) in _joined(dSpans[tKey]):
 			dNets.setdefault((source, bAny), []).append((bVertical, iLine, iStart, iEnd))
 			if bVertical:
-				aParts.append((iLine, iStart, iEnd - iStart, True, bAny, dColors[source]))
+				aParts.append((iLine, iStart, iEnd - iStart, True, bAny, source))
+				dLines.setdefault(source, []).append((iLine, iPageTop + iStart, iLine, iPageTop + iEnd))
 			else:
-				aParts.append((iStart, iLine, iEnd - iStart, False, bAny, dColors[source]))
+				aParts.append((iStart, iLine, iEnd - iStart, False, bAny, source))
+				dLines.setdefault(source, []).append((iStart, iPageTop + iLine, iEnd, iPageTop + iLine))
+
+	# <!-- custom: The arrow heads count too, as they come closer to the next box's lines than the lines do (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for (iX, iY, source) in aHeads:
+		dLines[source].append((iX, iPageTop + iY, iX + iHeadLength, iPageTop + iY))
+	# <!-- custom: The colors come last, as they need the lines' places; until then a part names its box. (Claude code Opus 5.5) -->
+	if aEarlier is None:
+		aEarlier = []
+	dColors = _pickColors(dTechs, dLines, iColors, aEarlier)
+	for source in dLines.keys():
+		aEarlier.append((dColors[source], dLines[source]))
+	aParts = [(iX, iY, iLength, bVertical, bAny, dColors[source]) for (iX, iY, iLength, bVertical, bAny, source) in aParts]
+	aHeads = [(iX, iY, dColors[source]) for (iX, iY, source) in aHeads]
 
 	# <!-- custom: A line branches where a part ends on another part of the same tech's lines between its ends; a dot there tells it from two lines crossing. (Claude code Opus 5.5) -->
 	dBranches = {}

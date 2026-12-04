@@ -480,6 +480,8 @@ class UnitUpgradesGraph:
 	def drawGraph(self):
 		screen = self.pediaScreen.getScreen()
 		offset = 0
+		# <!-- custom: The lines drawn so far, so the next tree's get other colors. See KI#1082.6. (Claude code Opus 5.5) -->
+		aEarlier = []
 		for mGraph in self.mGraphs:
 			# <!-- custom: The lines go around the buttons, as in the Technology Advisor; they were straight slanted ones, up to ten from one promotion across the others' lines and buttons, so most could not be followed by eye (the user's suggestion, 2026-12-04).
 			# Drawn first, so the buttons stay above them. See KI#1082.6. (Claude code Opus 5.5) -->
@@ -489,7 +491,7 @@ class UnitUpgradesGraph:
 					dNodes[unit] = (node.x + 1, node.y * 2 + 1)
 			aEdges = [(unitFrom, unitTo, bAny) for ((unitFrom, unitTo), bAny) in self.dEdges.items() if unitFrom in dNodes and unitTo in dNodes]
 			(iLeft, iTop) = self.getPosition(0, 0, offset)
-			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dNodes, aEdges, self.buttonSize + self.horizontalSpacing, (self.buttonSize + self.verticalSpacing) / 2, self.buttonSize, self.buttonSize, SASGraphLines.ART_SIZE, SASGraphLines.COLORS)
+			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dNodes, aEdges, self.buttonSize + self.horizontalSpacing, (self.buttonSize + self.verticalSpacing) / 2, self.buttonSize, self.buttonSize, SASGraphLines.ART_SIZE, SASGraphLines.getNumColors(), aEarlier, iTop)
 			SASGraphLines.drawLines(screen, self.upgradesList, self.pediaScreen.getNextWidgetName, aParts, aHeads, aBranches, iLeft, iTop)
 			for x in range(mGraph.depth):
 				for y in range (mGraph.width):

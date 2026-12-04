@@ -1318,6 +1318,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
 [KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.5)\
 [KI#1082.6 - (Improved inherited) The tech tree drew no line for many of a tech's needs, and the Sevopedia's promotion and unit trees crossed theirs like a web; all three now read like a metro map, with solid lines for what is required and dotted ones where one of several is enough](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)\
+[KI#1082.7 - (Fixed inherited) Graphs drew light lines on a beige background, where they could hardly be seen; the tech tree, the Graph and Relations tabs and the Sevopedia's trees now have dark ones](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.7)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
 [KI#1084.2 - (Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2)\
@@ -10247,6 +10248,7 @@ It also did happen on a standard size map if i remember it correctly not just ve
   - The user asked why 36 and not 32, an exact half of the 64 px buttons, as 1920 x 1080 is of 3840 x 2160, and as a texture's smaller copies (mipmaps) halve each time. Enlarged side by side in game, 32 px was sharper, each pixel being an exact half, where 36 px blurred the edges a little.
   - Centred in the bar's whole 55 px, the 36 px icons sat 5 px high, as the bar shows blue only below its frame's top edge; they now centre in that visible part, 46 px measured on a 1920 x 1080 screenshot (`TECH_BOTTOM_BAR_VISIBLE_HEIGHT`).
   - The Technology Advisor's screenshots in the root README, `1.516_technology_advisor (1)` to `(5)`, all named `_blue_com_sliders`, were taken again with them, on a turn-201 game with the commerce sliders' blue background.
+    - Update (2026-12-04): one remains, `1.516_technology_advisor_era_colors_blue_com_sliders.JPG`, as images of the whole tree now show its looks.
 - The indicators are now computed by `collectTechPrefs`, which the screen draws from and SASPilot's `bulbs` returns, so an agent reads what each Great Person would discover (2026-12-03).
 - Codex's review (GPT-6.2-Sol) on 2026-12-03 found two bugs, fixed the same day:
   - The draw stopped with an `AttributeError` when the research queue made a Great Person's first tech available: with no current tech, `pQueuedTech != pTech` compared a tech with `None`, which BUG's `Tech` cannot do. Confirmed fixed in game by unlearning Code of Laws and Writing on the turn-403 save and queueing Writing.
@@ -39965,11 +39967,47 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
 - Update (2026-12-04): `SAS_TECH_UI_PREREQ_LINES_ON = 0` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the Technology Advisor's old arrows back, with their icons, as some players may prefer them (the user's idea).
   - The inherited code wrote out each of its six shapes image by image. They differ only in where the arrow leaves the box, where it turns and how high it goes, so `drawOldArrows` takes these from a small table and draws the same arrows.
   - The Sevopedia's trees keep the lines, as their old ones crossed each other and needed the old spacing too.
-- Before and after: [base AdvCiv's old arrows](/_0_Legacy/Images/advisors/0.600_technology_advisor.JPG) and [the new lines](/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png).
+- Before and after: [base AdvCiv's old arrows](/_0_Legacy/Images/advisors/0.600_technology_advisor.JPG) and [the new lines](/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png).
   - On our tree, the old arrows leave out what a tech also needs, such as Agriculture's Pottery: it is only the small icon on Agriculture's box, and the icons cover the end of names such as Mounted Combat.
   - They also show a choice as they show a need, such as Writing, for which Agriculture or Calendar is enough: the new lines are dotted there.
 - The image of base AdvCiv's tree above first showed the same button for every newer tech, such as Laser: their XML names `Corporation.dds` before the button's place in an atlas, and the script took that file.
   - `tech_tree_image.py` alone worked around it at first. The reader it shares with the other art scripts, `art_preview.py`'s `resolve`, now takes the atlas first, as the game does (the user's question); see the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#button-strings-and-atlases).
+- Update (2026-12-04): the lines' colors now follow how far apart the lines really run, and there are 9 of them instead of 7.
+  - What confused: Mysticism's green line entered Polytheism, and Metal Casting's green one left its box a little below and to the right, so Polytheism seemed to go on there (the user's remark). Chivalry's and Medicine's lines even touched in one color.
+  - Why: a color was chosen by the gaps between columns that two techs' lines share, which says nothing of a line that starts where another has just ended, past a box.
+  - Tried on our tree, pairs of lines in one color that come closer than 200 px, about a box:
+
+    | Colors | Chosen by | Pairs |
+    | --- | --- | --- |
+    | 7 | shared gaps (before) | 31 |
+    | 7 | distance | 15 |
+    | 9 | distance (now) | 4 |
+    | 12 | distance | 1 |
+
+  - 12 would be hard to tell apart on lines 2 px wide. The 9 were picked to differ as much as possible to the eye, with none red, as the Renaissance background is.
+  - The Sevopedia's separate trees also take the colors of those above into account: each had been colored alone, so the promotions' last two trees both went white, then yellow (the user's remark).
+  - Planning takes about 27 ms in Civ4's Python, when the screen opens, where it took about 1; nearly all of it chooses the colors, so `SAS_GRAPH_LINE_COLORS_ON = 0`, all lines white, skips that.
+  - Codex's review (GPT-6.2-Sol) had the arrow heads counted in the distances, and the colors skipped when they are off.
+  - The tech tree reads like the other graphs: light lines on a dark background. Without era backdrops (`SAS_TECH_UI_ERA_BG = 0`) it still had the inherited beige, where the lines hardly showed, so it now has one plain dark background; the old arrows keep the beige.
+  - See [KI#1082.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.7) for the beige backgrounds.
+
+<a id="ki-1082.7"></a>
+
+## KI#1082.7 - (Fixed inherited) Graphs drew light lines on a beige background, where they could hardly be seen; the tech tree, the Graph and Relations tabs and the Sevopedia's trees now have dark ones
+
+- Inherited: the tech tree's beige and white arrows from vanilla, the Graph and Relations tabs' beige backgrounds, and the Sevopedia trees' pale lines on parchment, which BUG drew.
+- Colored or white, thin light lines need a dark background. On the beige, our colored lines are worse than the old white arrows: in the picture below, Agriculture's dotted line to Writing can hardly be seen.
+- Every graph had it, and to some extent the advisors whose text sits on that beige too (the user's remark).
+- Fixed one screen at a time, then seen as one issue (the user, 2026-12-04):
+  - the tech tree has each era's color, its picture, or with `SAS_TECH_UI_ERA_BG = 0` one plain dark color ([KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4), [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)); the old arrows keep the beige they were made for;
+  - the Info screen's Graph tab and the Sevopedia's promotion and unit trees have a dark background ([KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6));
+  - so has the Foreign Advisor's Relations tab ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
+- For reference, the new lines on the old beige, colored, then white:
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor_old_bg.JPG" alt="1.516_technology_advisor_old_bg.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor_old_bg_white_lines.JPG" alt="1.516_technology_advisor_old_bg_white_lines.JPG" width="250">
+
+- Made with the help of Claude Code Opus 5.5.
 
 <a id="ki-1083"></a>
 

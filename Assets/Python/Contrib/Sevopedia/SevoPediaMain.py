@@ -1299,7 +1299,7 @@ class SevoPediaMain(CvPediaScreen.CvPediaScreen):
 		screen = self.getScreen()
 		self.SAS_prepareSpecialPageDeletingItemList(screen)
 		self.UPGRADES_GRAPH_ID = self.getNextWidgetName()
-		# <!-- custom: A dark panel under the tree: its thin white lines were hard to see on the parchment, and the scroll panel itself ignores a darker style. See KI#1082.6. (Claude code Opus 5.5) -->
+		# <!-- custom: A dark panel under the tree: its thin white lines were hard to see on the parchment, and the scroll panel itself ignores a darker style. See KI#1082.7. (Claude code Opus 5.5) -->
 		screen.addPanel(self.getNextWidgetName(), u"", u"", False, False, self.X_ITEMS, self.Y_PEDIA_PAGE - 13, self.W_SCREEN - self.X_ITEMS, self.H_PEDIA_PAGE + 24, PanelStyles.PANEL_STYLE_BLUE50)
 		screen.addScrollPanel(self.UPGRADES_GRAPH_ID, u"", self.X_ITEMS, self.Y_PEDIA_PAGE - 13, self.W_SCREEN - self.X_ITEMS, self.H_PEDIA_PAGE + 2, PanelStyles.PANEL_STYLE_STANDARD)
 		# <!-- custom: Unit Upgrade graph used ACTIVATE_NORMAL so Up/Down could scroll it, but that swallowed Left/Right before Sevopedia Back/Next handling.
@@ -1354,7 +1354,7 @@ class SevoPediaMain(CvPediaScreen.CvPediaScreen):
 		screen = self.getScreen()
 		self.SAS_prepareSpecialPageDeletingItemList(screen)
 		self.UPGRADES_GRAPH_ID = self.getNextWidgetName()
-		# <!-- custom: A dark panel under the tree: its thin white lines were hard to see on the parchment, and the scroll panel itself ignores a darker style. See KI#1082.6. (Claude code Opus 5.5) -->
+		# <!-- custom: A dark panel under the tree: its thin white lines were hard to see on the parchment, and the scroll panel itself ignores a darker style. See KI#1082.7. (Claude code Opus 5.5) -->
 		screen.addPanel(self.getNextWidgetName(), u"", u"", False, False, self.X_ITEMS, self.Y_PEDIA_PAGE - 13, self.W_SCREEN - self.X_ITEMS, self.H_PEDIA_PAGE + 24, PanelStyles.PANEL_STYLE_BLUE50)
 		screen.addScrollPanel(self.UPGRADES_GRAPH_ID, u"", self.X_ITEMS, self.Y_PEDIA_PAGE - 13, self.W_SCREEN - self.X_ITEMS, self.H_PEDIA_PAGE + 2, PanelStyles.PANEL_STYLE_STANDARD)
 		# <!-- custom: Promotion Tree graph used ACTIVATE_NORMAL so Up/Down could scroll it, but that swallowed Left/Right before Sevopedia Back/Next handling.

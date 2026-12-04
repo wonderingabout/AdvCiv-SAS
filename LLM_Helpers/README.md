@@ -2657,6 +2657,7 @@ python LLM_Helpers/game_runs/map_preview_dds.py Wheel --pick 2 --chooser "Claude
 Takes a whole scrolling page of a running game as one image, over its copy in the docs: the tech tree, or the Sevopedia's unit or promotion tree.
 
 - For the tech tree, start a new game first, so nothing is known yet: `python SASPilot/SASPilotClient.py start --map Pangaea --resolution 1920 1080`, then `python LLM_Helpers/game_runs/merged_screenshots.py tech units promotions --pid <pid> --no-techs`.
+- `tech-white`, `tech-old`, `tech-flat` and `tech-pics` take the tree with white lines, with the old arrows, on the plain dark background and with the era pictures; it sets these in the running game and puts the default look back.
 - It drags the page's scrollbar with the real mouse, so leave it alone for about 20 seconds per page.
 - It finds how far each part moved by comparing it with the one before. Two lessons: a drag that starts where the last one ended moves nothing, so the pointer leaves the handle in between; and an image cut to 256 colors loses the lines' colors.
 

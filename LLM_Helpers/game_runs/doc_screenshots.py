@@ -46,6 +46,18 @@ def clear_diplomacy() -> None:
 	raise RuntimeError("a diplomacy screen stayed open after 8 replies")
 
 
+# <!-- custom: A shot's "sliders" and "scoreboard" keys set the main interface's background styles, whose widgets redraw on these dirty bits. (Claude code Opus 5.5) -->
+STYLES = (("scoreboard", "CvScreensInterface.mainInterface", "iScoreBgStyleLevel"), ("sliders", "CvScreensInterface.mainInterface", "iCommerceBgStyleLevel"))
+
+
+def set_in_game(holder: str, name: str, value):
+	# <!-- custom: Returns the value before; %r, as a style not chosen yet is None. (Claude code Opus 5.5) -->
+	code = "import %s; result = {'was': %s.%s}; %s.%s = %r" % (holder.split(".")[0], holder, name, holder, name, value)
+	if "mainInterface" in holder:
+		code += "; CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True)"
+	return saspilot("py", code)["was"]
+
+
 def open_screens() -> list:
 	return saspilot("uistate").get("openScreens", [])
 
@@ -68,22 +80,25 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 	if not background:
 		desktop_windows.wait_for_idle_user(2.0, 600.0)
 	# <!-- custom: A shot can have the commerce sliders' blue background, style 2, the scoreboard's solid one, style 1, and Python settings of its own, such as SAS_TECH_UI_ERA_BG, set in the running client before the screen opens: the Technology Advisor's five screenshots differ only by these (2026-12-03). (Claude code Opus 5.5) -->
-	if shot.get("scoreboard") is not None:
-		saspilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iScoreBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.Score_DIRTY_BIT, True); result = {}" % shot["scoreboard"])
-	if shot.get("sliders") is not None:
-		saspilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iCommerceBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True); result = {}" % shot["sliders"])
-	for name, value in shot.get("session", {}).items():
-		saspilot("py", "import SASSessionTunables; SASSessionTunables.%s = %d; result = {}" % (name, value))
-	# <!-- custom: "city" opens a city's screen, which is not one uiopen opens, so the two city screenshots were taken by hand until 2026-12-04. (Claude code Opus 5.5) -->
-	if shot.get("city"):
-		saspilot("uiselect", "city=%s" % shot["city"])
-	else:
-		saspilot("uiopen", "name=%s" % shot["open"])
-	time.sleep(1.0)
-	screen = open_screens()
-	if len(screen) != 1 and not shot.get("city"):
-		raise RuntimeError("%s: expected one open screen after uiopen %s, found %s" % (shot["image"], shot["open"], screen))
+	# <!-- custom: The settings as they were, put back after the shot: the Technology Advisor's plain mode stayed on in the open game, and the user thought the era colors were gone (2026-12-04).
+	# Opening the screen is inside the try, so a failure there puts them back too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	before = []
+	screen = []
 	try:
+		for key, holder, name in STYLES:
+			if shot.get(key) is not None:
+				before.append((holder, name, set_in_game(holder, name, shot[key])))
+		for name, value in shot.get("session", {}).items():
+			before.append(("SASSessionTunables", name, set_in_game("SASSessionTunables", name, value)))
+		# <!-- custom: "city" opens a city's screen, which is not one uiopen opens, so the two city screenshots were taken by hand until 2026-12-04. (Claude code Opus 5.5) -->
+		if shot.get("city"):
+			saspilot("uiselect", "city=%s" % shot["city"])
+		else:
+			saspilot("uiopen", "name=%s" % shot["open"])
+		time.sleep(1.0)
+		screen = open_screens()
+		if len(screen) != 1 and not shot.get("city"):
+			raise RuntimeError("%s: expected one open screen after uiopen %s, found %s" % (shot["image"], shot["open"], screen))
 		# <!-- custom: "widget:NAME" presses a widget by name, for a button with no text, such as the Info screen Wonders tab's Projects icon (ProjectsWidget). (Claude code Opus 5.5) -->
 		for text in shot.get("press", []):
 			if text.startswith("widget:"):
@@ -120,6 +135,8 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 			saspilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(0.5)
 	finally:
+		for holder, name, value in before:
+			set_in_game(holder, name, value)
 		if not background:
 			desktop_windows.hover(pid, 200, 10)
 		if screen and screen[0] in open_screens():

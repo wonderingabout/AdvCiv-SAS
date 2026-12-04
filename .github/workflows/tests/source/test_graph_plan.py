@@ -16,6 +16,8 @@ import SASGraphPlan
 
 # <!-- custom: The Technology Advisor's sizes, as CvTechChooser.drawArrows passes them. (Claude code Opus 5.5) -->
 COLUMN_STEP, ROW_STEP, BOX_WIDTH, BOX_HEIGHT, HEAD = 252, 42, 181, 56, 8
+# <!-- custom: SASGraphLines.COLORS, whose module needs the game. (Claude code Opus 5.5) -->
+COLORS = 9
 
 
 def tech_tree():
@@ -37,7 +39,7 @@ class GraphPlanTests(unittest.TestCase):
 	# <!-- custom: A change to the tech tree that the planner cannot lay out cleanly fails here rather than being noticed in game. (Claude code Opus 5.5) -->
 	def setUp(self):
 		self.techs, self.edges = tech_tree()
-		self.parts, self.heads, self.branches, self.undrawn = SASGraphPlan.planLines(self.techs, self.edges, COLUMN_STEP, ROW_STEP, BOX_WIDTH, BOX_HEIGHT, HEAD, 7)
+		self.parts, self.heads, self.branches, self.undrawn = SASGraphPlan.planLines(self.techs, self.edges, COLUMN_STEP, ROW_STEP, BOX_WIDTH, BOX_HEIGHT, HEAD, COLORS)
 
 	def test_every_prerequisite_has_an_arrow(self):
 		self.assertGreater(len(self.edges), 100)
@@ -60,11 +62,29 @@ class GraphPlanTests(unittest.TestCase):
 				apart, start, start2 = (x - x2, y, y2) if vertical else (y - y2, x, x2)
 				self.assertFalse(abs(apart) < 4 and start < start2 + length2 and start2 < start + length, (x, y, length, x2, y2, length2, vertical))
 
+	def test_lines_of_one_color_stay_apart(self):
+		# <!-- custom: Two touching techs' lines had one color, and others seemed to go on past a box; a box is 181 px wide.
+		# Joined parts of one tech's lines share their color and touch, so only lines of different techs are compared. (Claude code Opus 5.5) -->
+		lines = {}
+		pick = SASGraphPlan._pickColors
+		self.addCleanup(setattr, SASGraphPlan, "_pickColors", pick)
+		SASGraphPlan._pickColors = lambda techs, tech_lines, colors, earlier: lines.update(tech_lines) or pick(techs, tech_lines, colors, earlier)
+		SASGraphPlan.planLines(self.techs, self.edges, COLUMN_STEP, ROW_STEP, BOX_WIDTH, BOX_HEIGHT, HEAD, COLORS)
+		colors = pick(self.techs, lines, COLORS)
+		distances = [SASGraphPlan._getDistance(lines[first], lines[second]) for first in lines for second in lines if first < second and colors[first] == colors[second]]
+		self.assertGreaterEqual(min(distances), BOX_WIDTH)
+		self.assertLess(len([distance for distance in distances if distance < BOX_WIDTH + 20]), 8)
+
+	def test_trees_on_one_page_differ(self):
+		# <!-- custom: Two like trees one under the other, as the Sevopedia's promotions have. (Claude code Opus 5.5) -->
+		techs, edges, earlier = {"A": (1, 1), "B": (2, 1), "C": (3, 1)}, [("A", "B", False), ("B", "C", False)], []
+		colors = [{color for *_, color in SASGraphPlan.planLines(techs, edges, 150, 40, 64, 64, HEAD, COLORS, earlier, top)[0]} for top in (0, 80, 160)]
+		self.assertEqual(len(set.union(*colors)), 6)
 
 	def test_trees_of_modmods(self):
 		# <!-- custom: Codex's cases, which stopped the first planner: every way blocked by boxes, and a prerequisite outside the tree or after its tech. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		techs = {"A": (1, 3), "B": (3, 3), "C": (2, 2), "D": (2, 3), "E": (2, 4)}
-		plan = SASGraphPlan.planLines(techs, [("A", "B", False), ("X", "B", False), ("B", "A", False)], COLUMN_STEP, ROW_STEP, BOX_WIDTH, BOX_HEIGHT, HEAD, 7)
+		plan = SASGraphPlan.planLines(techs, [("A", "B", False), ("X", "B", False), ("B", "A", False)], COLUMN_STEP, ROW_STEP, BOX_WIDTH, BOX_HEIGHT, HEAD, COLORS)
 		self.assertEqual(len(plan[1]), 1)
 		self.assertEqual(plan[3], [("X", "B"), ("B", "A")])
 
