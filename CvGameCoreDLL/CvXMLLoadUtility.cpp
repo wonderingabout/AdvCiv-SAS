@@ -13,8 +13,13 @@ static const int kBufSize = 2048;
 
 /*	advc.006g: Prefer a failed assertion over a message box when debugging.
 	I've redirected all MessageBox calls to this function. */
+// <!-- custom: Also writes the message to a log of this Civ4's own, made only when there is one: the box's text was lost once someone clicked OK (the user asked for a durable trace, 2026-12-04).
+// Not in xml.log, as each Civ4 start empties it and a restart follows such an error; the exit observer starts after most XML is read. (Claude code Opus 5.5) -->
 void CvXMLLoadUtility::errorMessage(char const* szMessage, XMLErrorTypes eErrType)
 {
+	CvString szLine(szMessage);
+	std::replace(szLine.begin(), szLine.end(), '\n', ' ');
+	logSASCiv4LegacyLogRow(CvString::format("SASXMLErrors_%s_%lu.log", getSASProcessUtcTimestamp().GetCString(), GetCurrentProcessId()).GetCString(), eErrType == XML_LOAD_ERROR ? "XML_LOAD_ERROR" : "XML_ERROR", szLine.GetCString(), false);
 	#ifdef _DEBUG
 		FErrorMsg(szMessage);
 	#else

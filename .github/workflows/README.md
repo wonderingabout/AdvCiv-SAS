@@ -631,6 +631,7 @@ python .github/workflows/build/documentation/ci_markers_listed.py
 Requires explicit generated diagnostic paths in the root README's relevant sections and Logging Inventory, so a reader can find a file without guessing what "companion JSON" means.
 
 - Reads fixed/formatted `SASRuntime*.json` / `SASRuntime*.jsonl` names from `SASRuntimeStatus.cpp` and all top-level shipped PowerShell/C# companions under `Assets/`, normalizing process suffixes to `*`. Also checks the concrete Release and installed DLL build-report locations, rather than requiring invented path tokens such as a configuration placeholder.
+- Also the logs named by process, by the DLL, SASPilot or the helpers, such as `SASXMLErrors_*.log`, which the README had missed until 2026-12-04. The Main Changes Guide names them too, each in a short line that links to the inventory. The inventory also says why no log that exists could hold a new one's rows; that part is for the reader to judge.
 - Requires a visible inline-code path such as `Logs/SASRuntimeExit_*.json`; mentions only inside fenced samples or hidden comments do not count. Documents explain the base directory instead of hardcoding the user's Windows profile.
 - The small publisher set is audited each run, including documentation-only edits. This is a scoped discoverability guard, not an arbitrary-language path parser or a requirement to list unrelated JSON settings/captures; update the scope if a new publisher uses another naming/path construction.
 

@@ -711,6 +711,7 @@ def _request(pid, command, args=None, timeout=60.0):
 					raise SASPilotError("Civ4 %d has exited" % pid)
 				raise_failure_dialog(pid)
 				raise_python_errors(pid, errors_before, sent_at)
+				picture_silence(pid, sent_at, 15.0)
 			except SASPilotError:
 				try:
 					(mailbox / request_name).unlink()
@@ -773,9 +774,9 @@ def failure_dialog(pid):
 def raise_failure_dialog(pid):
 	# <!-- custom: A Python error while Civ4 loads stopped it behind a dialog that the runtime exit observer, which starts later, does not see; 'start' then waited out its timeout (the user's screenshot, 2026-12-04). (Claude code Opus 5.5) -->
 	import desktop_windows
-	error = desktop_windows.python_exception_text(pid)
+	error = desktop_windows.loading_error(pid)
 	if error:
-		raise SASPilotError("Civ4 %d met a Python error while loading:\n%s" % (pid, error))
+		raise SASPilotError("Civ4 %d shows a box titled '%s':\n%s" % ((pid,) + error))
 	dialog = failure_dialog(pid)
 	if dialog:
 		context = dialog.get("runtimeContext") or {}
@@ -796,6 +797,29 @@ def python_error_log_size():
 		return PYTHON_ERROR_LOG.stat().st_size
 	except OSError:
 		return 0
+
+
+# <!-- custom: Whatever else holds the game, such as a prompt the EXE draws in its own window, shows in a picture of it: the agent is told where one is while the wait goes on, instead of guessing after the timeout.
+# A hot-seat prompt had been waited out for 60 s, and the user asked for a general way (2026-12-04).
+# One per silence, as a long AI turn is silent too. (Claude code Opus 5.5) -->
+_pictured_silences = set()
+
+
+def picture_silence(pid, silent_since, seconds):
+	if silent_since in _pictured_silences or time.monotonic() - silent_since < seconds:
+		return
+	_pictured_silences.add(silent_since)
+	# <!-- custom: On a thread of its own, and any failure only leaves the picture out: a hung window could hold the capture past the wait's own deadline (Codex's reviews). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	import threading
+
+	def capture():
+		try:
+			shot = print_window_shot(pid, SCREENSHOT_DIR / ("SASPilotSilent_%d.JPG" % pid))["shot"]
+		except Exception:
+			return
+		print("Civ4 %d has not answered for %d s, in a long turn or behind a box in its window; a picture of it: %s" % (pid, seconds, shot), file=sys.stderr)
+
+	threading.Thread(target=capture, daemon=True).start()
 
 
 def raise_python_errors(pid, size_before, silent_since):
@@ -826,6 +850,7 @@ def wait_for_turn(pid, timeout, after_turn=None, after_loads=None, errors_before
 		except SASPilotError:
 			raise_failure_dialog(pid)
 			raise_python_errors(pid, errors_before, answered_at)
+			picture_silence(pid, answered_at, 30.0)
 			continue
 		answered_at = time.monotonic()
 		# <!-- custom: after_turn also requires a later game turn: sendTurnComplete takes effect after the reply, so a ping right after 'endturn' still showed the old turn as active. (Claude code Fable 5.2) -->

@@ -687,7 +687,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
 
 #### Runtime status and history
 
-- (Requires AdvCiv-SAS 6642+) **Optional external-agent runtime status:** lets agents check the latest reported game/session/autoplay state without searching historical logs. `SAS_RUNTIME_STATUS_ON=1` maintains `Logs/SASRuntimeStatus.json` independently from BBAI/SASGameRecord logging; the shipped default is 0.
+- (Requires AdvCiv-SAS 6642+) **Optional external-agent runtime status:** lets agents check the latest reported game/session/autoplay state without searching historical logs. `SAS_RUNTIME_STATUS_ON=1` maintains `Logs/SASRuntimeStatus.json`, and `SASRuntimeStatus_*.json` for each open Civ4, independently from BBAI/SASGameRecord logging; the shipped default is 0.
   - [`SASRuntimeStatus.cpp`](/CvGameCoreDLL/SASRuntimeStatus.cpp) maintains the current snapshot and history; [`SASRuntimeStatusReasons.h`](/CvGameCoreDLL/SASRuntimeStatusReasons.h) supplies the shared update-reason enum and its names.
   - Both runtime files report one compiled recorder revision, independent of SASGameRecord; its [revision history](/_1_AdvCiv-SAS/Docs/revisions/SASRuntime.md) explains the implementation changes.
   - (Requires AdvCiv-SAS 6690+) `SAS_RUNTIME_SOURCE_WATCH_ON=1` optionally launches an external event-driven mod-source/configuration disk-edit observer while Runtime diagnostics are enabled; shipped default is 0.
@@ -775,6 +775,9 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
 
 #### Python and engine diagnostic logs
 
+- (Requires AdvCiv-SAS 7076+) **The text of the boxes Civ4 opens for a mistake in an XML file is kept** in `SASXMLErrors_*.log`; it was lost once someone clicked OK.
+  - `xml.log` could hold it, but Civ4 empties that file at each start, and one restarts right after an XML error.
+  - See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#xml-errors).
 - (Requires AdvCiv-SAS 6647+) **UTC Python diagnostic timestamps:** ordinary Python prints and module-loading messages often had no timestamp, while BUG messages used only local `HH:MM:SS`. Shared stdout/stderr formatting adds the UTC date and milliseconds so output can be correlated with game/runtime activity across runs and time zones.
   - The shared stream formatter is [`SASPythonLogging.py`](/Assets/Python/SASPythonLogging.py).
   - This covers Python-written rows in files such as `PythonDbg.log` and `PythonErr2.log`, including multiline error text passing through these streams. The DLL supplies the Windows clock because the embedded Python wall-clock readings stayed fixed during a measured game trial.
@@ -812,6 +815,7 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
     - Since 2026-11-28 it also holds the Python errors a reply reported and the client's own failures.
     - [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes it; [`SASPilot.py`](/Assets/Python/SASPilot.py) answers in the game.
   - `SASPilotConsole_<start>_<pid>.log`: what [`SASPilotConsole.py`](/SASPilot/SASPilotConsole.py), the window that shows that log to a person watching, printed, with its own notices and warnings. Its crashes go to `SASPilotConsole_errors.log`.
+  - `SASPilotReplay_<sequence>.json`: the accepted replies a regression replay compares with.
   - See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#saspilot-command-log) for the fields and why each file exists.
 
 #### Logging (Common)

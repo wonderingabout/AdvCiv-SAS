@@ -794,12 +794,17 @@ def find_button(pid, label, title_prefix=None):
 	return found[0] if found else None
 
 
-# <!-- custom: The whole error behind Civ4's "Python Exception" dialogs, or None without one.
+# <!-- custom: The titles of the error boxes Civ4 opens as it loads: Python's, and the XML ones of CvXMLLoadUtility's errorMessage and its caching, which 'start' had waited out unseen (2026-12-04). (Claude code Opus 5.5) -->
+LOADING_ERROR_TITLES = ("Python Exception", "XML Load Error", "XML Error", "XML Caching Error")
+
+
+# <!-- custom: The whole error behind Civ4's loading error boxes as (title, text), or None without one.
 # While Civ4's Python loads, each line of an error is a Windows dialog of its own, so PythonErr.log held only "Traceback (most recent call last):" until each was clicked away (the user's screenshot, 2026-12-04).
 # Read and closed one after another until none comes back for a second.
 # In a game they are drawn in its window instead; see SASPilotClient.py's closeerrors. (Claude code Opus 5.5) -->
-def python_exception_text(pid, limit=200):
+def loading_error(pid, limit=200):
 	lines = []
+	title = None
 	quiet_since = time.monotonic()
 	while len(lines) < limit:
 		dialogs = []
@@ -807,7 +812,7 @@ def python_exception_text(pid, limit=200):
 		def top(hwnd, _lparam):
 			owner = wt.DWORD()
 			USER32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
-			if owner.value == pid and USER32.IsWindowVisible(hwnd) and window_title(hwnd) == "Python Exception":
+			if owner.value == pid and USER32.IsWindowVisible(hwnd) and window_title(hwnd) in LOADING_ERROR_TITLES:
 				dialogs.append(hwnd)
 			return True
 
@@ -829,7 +834,9 @@ def python_exception_text(pid, limit=200):
 
 		USER32.EnumChildWindows(dialogs[0], proc_type(child), 0)
 		lines.extend(texts or [""])
-		button = find_button(pid, "OK", "Python Exception")
+		shown = window_title(dialogs[0])
+		title = title or shown
+		button = find_button(pid, "OK", shown)
 		if button is None:
 			break
 		USER32.PostMessageW(button, 0x00F5, 0, 0)
@@ -840,7 +847,7 @@ def python_exception_text(pid, limit=200):
 		if USER32.IsWindow(dialogs[0]):
 			break
 		quiet_since = time.monotonic()
-	return "\n".join(lines) or None
+	return (title, "\n".join(lines)) if lines else None
 
 
 def visible_windows(predicate):

@@ -34,6 +34,7 @@ The EXE is closed source, mods can supply arbitrary filenames, and some outputs 
     - [Startup example](#startup-example)
     - [Gameplay example](#gameplay-example)
   - [Historical comparison](#historical-comparison)
+- [XML errors](#xml-errors)
 - [SAS AI and game-record diagnostics](#sas-ai-and-game-record-diagnostics)
   - [Session headers and provenance](#session-headers-and-provenance)
     - [File names per process](#file-names-per-process)
@@ -175,6 +176,7 @@ Inventory snapshot: **2026-10-20 08:34:07 UTC**. The Python captures were taken 
 | `audio.log` | Yes | 2026-10-20 08:16:03 | Audio-manager initialization and asset loading. |
 | `resmgr.log` | Yes | 2026-10-20 08:16:31 | Resource-loading diagnostics; current sample includes texture-load failures. |
 | `xml.log` | Yes | 2026-10-20 08:16:26 | XML loading and related errors; current DLL also explicitly writes this file. |
+| `SASXMLErrors_<UTC>_<pid>.log` | Only after an XML error | 2026-12-04 13:08:28 | The text of the XML error boxes; see [XML errors](#xml-errors). |
 | `LSystem.log` | Yes | 2026-10-20 08:16:32 | City/plot LSystem diagnostics; current sample begins with the city LSystem XML. |
 | `network-2056.txt` | Yes | 2026-10-20 08:30:49 | Network diagnostics with the configured port in its filename. Other ports/instances may produce other names. |
 | `BBAI_*.log` | Yes, 28 files | 2026-10-18 14:08:54 | Timestamped detailed AI diagnostics, including older runs. |
@@ -380,6 +382,21 @@ These sources support the comparison that persistent paired assertion/action row
 - [Civ4 DLL build/debugging discussion of FAssert and Assert builds (CivFanatics)](https://forums.civfanatics.com/threads/cvgamecoredll-build-error-boost-python-list-hpp.648072/page-2)
 - [Civ4 modding discussion explaining Ignore Always / Release behavior (CivFanatics)](https://forums.civfanatics.com/threads/ai-founding-city-behavior.657249/)
 - [Recent Civ4Col/We the People assertion discussion (CivFanatics)](https://forums.civfanatics.com/threads/assertive-assert.699650/)
+
+## XML errors
+
+When XML fails to load, Civ4 opens boxes titled "XML Load Error" or "XML Error" and waits behind each. Their text was lost once someone clicked OK, so the DLL also writes it to `SASXMLErrors_<UTC>_<pid>.log`, made only when there is an error (`CvXMLLoadUtility::errorMessage`).
+
+- Why it is kept: an agent can read what went wrong and fix it by itself, with no one at the screen, and SASPilot's `start` closes the boxes and reports their text.
+- Why not in `xml.log`, which the DLL also writes to: each Civ4 start empties it, and restarting is what one does after such an error. SASRuntime's observer and SASGameRecord start after most XML is read.
+- The boxes titled "XML Caching Error" do not write to it.
+
+The first rows after a closing tag was misspelt on purpose in `CIV4VictoryInfo.xml`, verbatim:
+
+```text
+utc=20261204T120828.056Z record=XML_LOAD_ERROR LoadXML call failed for GameInfo/CIV4VictoryInfo.xml.
+utc=20261204T120828.864Z record=XML_ERROR Tag: VICTORY_SPACE_RACE in Info class was incorrect   Current XML file is: xml\GameInfo/CIV4ProjectInfo.xml
+```
 
 ## SAS AI and game-record diagnostics
 
@@ -1329,7 +1346,7 @@ The complete report from the 2026-11-11 one-turn save-load test, `SASAutoplay_20
 
 `Logs/SASPilot_<processStartUtc>_<pid>.jsonl` holds every request an agent sent to one piloted Civ4 client through [`SASPilotClient.py`](/SASPilot/SASPilotClient.py), one JSON object per line: the time to the millisecond, the command and its arguments, `kind` (`read`, `action` or `game`), the agent's reason (`note`), the game turn, the result or error, and two counters, `n` within the turn and `seq` within the log.
 
-See [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole) for the commands.
+See [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole) for the commands. `Logs/SASPilotReplay_<sequence>.json` is not a log of a run: it holds the accepted replies of one sequence, which [`SASPilotReplay.py`](/LLM_Helpers/README.md#saspilot) compares a later run with.
 
 - Why it exists: SASPilot's request and reply files are deleted once read, so before 2026-11-14 the user had nothing to watch while an agent played, and a game reviewed later had no record of the actions and the reasons for them to set beside SASGameRecord, which records what then happened.
 - Why the client writes it, not the game: the game pays nothing, and the client spends about 0.2 ms a line against about 7 ms for the request itself (measured 2026-11-14). `SAS_PILOT_LOG=0` in the environment switches it off.
@@ -2233,7 +2250,7 @@ return u"
 2026-12-04T06:57:19.187Z SyntaxError
 ```
 
-- The jump from 06:54 to 06:57 is `python_exception_text` in [desktop_windows.py](/LLM_Helpers/desktop/desktop_windows.py) closing the dialogs one after another, which SASPilot's `start` now does by itself.
+- The jump from 06:54 to 06:57 is `loading_error` in [desktop_windows.py](/LLM_Helpers/desktop/desktop_windows.py) closing the dialogs one after another, which SASPilot's `start` now does by itself.
 - SASRuntime does not see such an error: its exit observer starts only after Civ4's Python has loaded.
 
 ### `PythonErr2.log`
