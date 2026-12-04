@@ -386,7 +386,7 @@ void RiseFall::atTurnEnd(PlayerTypes civId) {
 		abandonPlans(currentCh.getCiv());
 		CvWString replayText = gDLL->getText("TXT_KEY_RF_INTERLUDE_STARTED");
 		g.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getActivePlayer(),
-				replayText, GC.getColorType("HIGHLIGHT_TEXT"));
+				replayText, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 	}
 }
 
@@ -558,7 +558,7 @@ void RiseFall::setPlayerName() {
 		CvWString replayText = gDLL->getText("TXT_KEY_RF_REPLAY_NEXT_CHAPTER",
 				pos + 1, GET_PLAYER(activeCiv).getReplayName());
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, activeCiv, replayText,
-				GC.getColorType("HIGHLIGHT_TEXT"));
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 	}
 }
 
@@ -648,7 +648,7 @@ void RiseFall::showDoW() {
 		if(!enemy.isAlive() || enemy.isMinorCiv() || !activeTeam.isAtWar(enemy.getTeam()))
 			continue;
 		gDLL->UI().addMessage(getActivePlayer(), true, -1, gDLL->getText("TXT_KEY_YOU_AT_WAR",
-				enemy.getName()), NULL, MESSAGE_TYPE_INFO, NULL, GC.getColorType("WARNING_TEXT"),
+				enemy.getName()), NULL, MESSAGE_TYPE_INFO, NULL, GC.getColorType(COLOR_WARNING_TEXT),
 				// advc.127b:
 				enemy.getCapitalX(activeTeam.getID(), true), enemy.getCapitalY(activeTeam.getID(), true));
 	}
@@ -1562,5 +1562,5 @@ void RiseFall::shutOff(CvWString errorMsg) {
 void RiseFall::showError(CvWString errorMsg) {
 
 	gDLL->UI().addMessage(getActivePlayer(), true, 1, errorMsg,
-			NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL, GC.getColorType("RED"));
+			NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL, GC.getColorType(COLOR_RED));
 }

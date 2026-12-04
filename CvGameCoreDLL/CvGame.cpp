@@ -5864,14 +5864,12 @@ void CvGame::setWinner(TeamTypes eNewWinner, VictoryTypes eNewVictory)
 	{
 		if (getWinner() != NO_TEAM)
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
 			CvWString szBuffer(gDLL->getText("TXT_KEY_GAME_WON",
 					GET_TEAM(getWinner()).getReplayName().GetCString(),
 					GC.getInfo(getVictory()).getTextKeyWide()));
 			addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
 					GET_TEAM(getWinner()).getLeaderID(), szBuffer,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 		}
 		if ((getAIAutoPlay() > 0 || gDLL->GetAutorun()) &&
 			!isOption(GAMEOPTION_RISE_FALL)) // advc.707
@@ -6274,15 +6272,13 @@ void CvGame::makeSpecialBuildingValid(SpecialBuildingTypes eSpecialBuilding, boo
 	m_abSpecialBuildingValid.set(eSpecialBuilding, true);
 	if (bAnnounce)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
 		CvWString szBuffer = gDLL->getText("TXT_KEY_SPECIAL_BUILDING_VALID",
 				GC.getInfo(eSpecialBuilding).getTextKeyWide());
 		for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
 		{
 			gDLL->UI().addMessage(itObs->getID(), false, -1, szBuffer,
 					"AS2D_PROJECT_COMPLETED", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 		}
 	}
 }
@@ -6357,9 +6353,6 @@ void CvGame::setHolyCity(ReligionTypes eReligion, CvCity* pCity, bool bAnnounce)
 	if (!bAnnounce || !isFinalInitialized() || gDLL->GetWorldBuilderMode())
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 	CvWString szMsgRevealed(gDLL->getText("TXT_KEY_MISC_REL_FOUNDED",
 			GC.getInfo(eReligion).getTextKeyWide(), pHolyCity->getNameKey()));
 	CvWString szMsgUnknown(gDLL->getText("TXT_KEY_MISC_REL_FOUNDED_UNKNOWN",
@@ -6377,7 +6370,7 @@ void CvGame::setHolyCity(ReligionTypes eReligion, CvCity* pCity, bool bAnnounce)
 				bRevealed ? szMsgRevealed : szMsgUnknown,
 				GC.getInfo(eReligion).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
 				GC.getInfo(eReligion).getButton(),
-				eColorHighlightText,
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 				bRevealed ? pHolyCity->getX() : -1, bRevealed ? pHolyCity->getY() : -1,
 				false, bRevealed);
 	}
@@ -6405,9 +6398,6 @@ void CvGame::setHeadquarters(CorporationTypes eCorp, CvCity* pCity, bool bAnnoun
 	if (!bAnnounce || !isFinalInitialized() || gDLL->GetWorldBuilderMode())
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 	CvWString szMsgRevealed(gDLL->getText("TXT_KEY_MISC_CORPORATION_FOUNDED",
 			GC.getInfo(eCorp).getTextKeyWide(), pHeadquarters->getNameKey()));
 	CvWString szMsgUnknown(gDLL->getText("TXT_KEY_MISC_CORPORATION_FOUNDED_UNKNOWN",
@@ -6425,7 +6415,7 @@ void CvGame::setHeadquarters(CorporationTypes eCorp, CvCity* pCity, bool bAnnoun
 				bRevealed ? szMsgRevealed : szMsgUnknown,
 				GC.getInfo(eCorp).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
 				GC.getInfo(eCorp).getButton(),
-				eColorHighlightText,
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 				bRevealed ? pHeadquarters->getX() : -1,
 				bRevealed ? pHeadquarters->getY() : -1,
 				false, bRevealed);
@@ -6791,22 +6781,19 @@ void CvGame::doGlobalWarming()
 	{
 		setGwEventTally(0);
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		// Send a message saying that the threshold has been passed
 		CvWString szBuffer;
 
 		szBuffer = gDLL->getText("TXT_KEY_MISC_GLOBAL_WARMING_ACTIVE");
 		// add the message to the replay
 		addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, NO_PLAYER, szBuffer,
-				eColorHighlightText);
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 
 		for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
 		{
 			gDLL->UI().addMessage(itObs->getID(), false, -1, szBuffer,
 					"AS2D_GLOBALWARMING", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 			// Tell human players that the threshold has been reached
 			if (itObs->isHuman() && !isNetworkMultiPlayer())
 			{
@@ -9404,15 +9391,12 @@ void CvGame::doFPCheck(int iChecksum, PlayerTypes ePlayer)
 	if (iChecksum == FPChecksum())
 		return; // Active player is able to reproduce checksum received over the net
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-
 	gDLL->UI().addMessage(getActivePlayer(), true, -1,
 			CvWString::format(L"Your machine's FP test computation has yielded a"
 			L" different result than that of %s. The game may frequently go"
 			L" out of sync due to floating point calculations in the AdvCiv mod.",
 			GET_PLAYER(ePlayer).getName()), NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL,
-			eColorWarningText);
+			GC.getColorType(COLOR_WARNING_TEXT));
 } // </advc.003g
 
 // advc.003r:
@@ -9464,9 +9448,7 @@ void CvGame::addReplayMessage(ReplayMessageTypes eType, PlayerTypes ePlayer, CvW
 	pMessage->setText(szText);
 	if (NO_COLOR == eColor)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-		eColor = eColorWhite;
+		eColor = GC.getColorType(COLOR_WHITE);
 	}
 	pMessage->setColor(eColor);
 	m_listReplayMessages.push_back(pMessage);
@@ -10989,9 +10971,6 @@ void CvGame::setVoteSourceReligion(VoteSourceTypes eVoteSource, ReligionTypes eR
 	m_aeVoteSourceReligion.set(eVoteSource, eReligion);
 	if (bAnnounce && eReligion != NO_RELIGION)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		CvWString szBuffer = gDLL->getText("TXT_KEY_VOTE_SOURCE_RELIGION",
 				GC.getInfo(eReligion).getTextKeyWide(),
 				GC.getInfo(eReligion).getAdjectiveKey(),
@@ -11003,7 +10982,7 @@ void CvGame::setVoteSourceReligion(VoteSourceTypes eVoteSource, ReligionTypes eR
 					itPlayer->getTeam(), true); // </advc.127>
 			gDLL->UI().addMessage(itPlayer->getID(), false, -1, szBuffer,
 					GC.getInfo(eReligion).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
-					NULL, eColorHighlightText,
+					NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 					iiXY.first, iiXY.second); // advc.127b
 		}
 	}
@@ -11341,9 +11320,6 @@ void CvGame::doVoteResults()
 		qword uiDefiers = 0;
 		qword uiEndorsers = 0;
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		if (!canDoResolution(eVoteSource, subdata))
 		{
 			// <!-- custom: A triggered vote can become invalid before resolution; preserve that cancellation instead of silently deleting its history. (ChatGPT-5.6-Sol) -->
@@ -11360,7 +11336,7 @@ void CvGame::doVoteResults()
 				std::pair<int,int> xy = getVoteSourceXY(eVoteSource, itObs->getTeam());
 				gDLL->UI().addMessage(itObs->getID(), false, -1, szMessage,
 						"AS2D_NEW_ERA", MESSAGE_TYPE_INFO, NULL,
-						eColorHighlightText,
+						GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 						xy.first, xy.second); // advc.127b
 			}
 		}
@@ -11626,7 +11602,7 @@ void CvGame::doVoteResults()
 						uiReplayVisibility |= ((qword)1 << itObs->getID());
 				}
 				addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, NO_PLAYER, szMessage,
-						eColorHighlightText, INVALID_PLOT_COORD, INVALID_PLOT_COORD,
+						GC.getColorType(COLOR_HIGHLIGHT_TEXT), INVALID_PLOT_COORD, INVALID_PLOT_COORD,
 						uiReplayVisibility);
 			} // </advc.150b>
 			for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
@@ -11676,7 +11652,7 @@ void CvGame::doVoteResults()
 							// <advc.127b>
 							eVSBuilding == NO_BUILDING ? NULL :
 							GC.getInfo(eVSBuilding).getButton(), // </advc.127b>
-							eColorHighlightText,
+							GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 							iiXY.first, iiXY.second); // advc.127b
 				}
 			}

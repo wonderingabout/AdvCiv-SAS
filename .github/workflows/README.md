@@ -126,6 +126,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/checkout_byte_compares.py`](#buildsourcecheckout_byte_comparespy)
     - [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy)
     - [`build/source/cpp_standard_conformance.py`](#buildsourcecpp_standard_conformancepy)
+    - [`build/source/cpp_type_catalogs.py`](#buildsourcecpp_type_catalogspy)
     - [`build/source/custom_comment_closing.py`](#buildsourcecustom_comment_closingpy)
     - [`build/source/custom_comment_indentation.py`](#buildsourcecustom_comment_indentationpy)
     - [`build/source/define_mentions.py`](#buildsourcedefine_mentionspy)
@@ -1558,6 +1559,12 @@ Fails when the DLL source brings back one of the non-standard C++ forms that Adv
 - An `#include` path with a backslash, such as `".\cvreplaymessage.h"`.
 - Varargs read through the address after a named parameter, `(char*)(&format+1)`, instead of `va_start`.
 - It scans every tracked C/C++ file under `CvGameCoreDLL/`, skipping comments and string literals. It does not cover the other cases that commit fixed, such as narrow `"+"` passed to a wide `%s` format or a `void*` parameter that should be `void const*`.
+
+#### `build/source/cpp_type_catalogs.py`
+
+Fails when the DLL looks up a color or an AI diplomacy line by text, such as `getInfoTypeForString("COLOR_RED")`, instead of by its enum in [`CvEnums.h`](/CvGameCoreDLL/CvEnums.h), such as `GC.getColorType(COLOR_RED)`.
+
+- Added on 2026-12-04, when the enums replaced 116 `static const` copies of the same color lookups in 13 files; a new type goes into the enum's list, whose names are the XML's. See [KI#128.12](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12).
 
 #### `build/source/custom_comment_closing.py`
 

@@ -419,16 +419,13 @@ void CvReplayInfo::addSettingsMsg()
 	if(ePlayer == NO_PLAYER)
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-
 	CvReplayMessage* pSettingsMsg = new CvReplayMessage(0,
 			REPLAY_MESSAGE_MAJOR_EVENT, ePlayer);
 	CvWString szSettings(gDLL->getText("TXT_KEY_MISC_RELOAD", 1) + L". " +
 			gDLL->getText("TXT_KEY_MAIN_MENU_SETTINGS") + L":\n");
 	appendSettingsMsg(szSettings, ePlayer);
 	pSettingsMsg->setText(szSettings);
-	pSettingsMsg->setColor(eColorWhite);
+	pSettingsMsg->setColor(GC.getColorType(COLOR_WHITE));
 	FAssert(m_listReplayMessages.empty());
 	m_listReplayMessages.push_back(pSettingsMsg);
 }

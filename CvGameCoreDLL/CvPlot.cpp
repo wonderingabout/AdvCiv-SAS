@@ -1403,10 +1403,10 @@ void CvPlot::nukeExplosion(int iRange, CvUnit* pNukeUnit, bool bBomb)
 		// Drop final separator
 		szMsg.append(szEffects.substr(0, szEffects.length() - 1));
 		ColorTypes eMsgColor = GC.getColorType(
-				bTeamCityAffected || (bTeamUnitAffected && !bEnemyCityAffected) ? "RED" :
+				bTeamCityAffected || (bTeamUnitAffected && !bEnemyCityAffected) ? COLOR_RED :
 				/*	A bit distasteful to use green color here?
 					But it looks strange to show a positive combat outcome in white ... */
-				(bEnemyCityAffected || bEnemyUnitAffected ? "GREEN" : "WHITE"));
+				(bEnemyCityAffected || bEnemyUnitAffected ? COLOR_GREEN : COLOR_WHITE));
 		gDLL->UI().addMessage(itPlayer->getID(),
 				bTeamCityAffected || bTeamUnitAffected ||
 				bEnemyCityAffected || bEnemyUnitAffected,
@@ -4301,11 +4301,6 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 	if (bLogSASPlotOwnerChange) prepareSASGameRecordPlotOwnerChange();
 	if (pOldCity != NULL)  // advc: Removed some assertions and NULL/NO_... checks in this block
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		// <!-- custom: code/performance optimization: hoist -->
-		static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-		static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-
 		/*  advc.101: Include pre-revolt owner in messages (sometimes not easy
 			to tell once the city has flipped, and in replays). */
 		wchar const* szOldOwnerDescr = GET_PLAYER(pOldCity->getOwner()).
@@ -4316,12 +4311,12 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 		gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, *this,
 				"AS2D_CULTUREFLIP", MESSAGE_TYPE_MAJOR_EVENT, 
 				ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-				eColorRed);
+				GC.getColorType(COLOR_RED));
 		gDLL->UI().addMessage(eNewValue, false, -1, szBuffer, *this,
 				"AS2D_CULTUREFLIP",
 				MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 				ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-				eColorGreen);
+				GC.getColorType(COLOR_GREEN));
 		// <advc.101> Tell other civs about it (akin to code in CvCity::doRevolt)
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{
@@ -4334,9 +4329,9 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 			ColorTypes eColor = NO_COLOR;
 			InterfaceMessageTypes eMsgType = MESSAGE_TYPE_MAJOR_EVENT;
 			if (GET_TEAM(eNewValue).isVassal(kObs.getTeam()))
-				eColor = eColorGreen;
+				eColor = GC.getColorType(COLOR_GREEN);
 			else if (GET_TEAM(pOldCity->getTeam()).isVassal(kObs.getTeam()))
-				eColor = eColorRed;
+				eColor = GC.getColorType(COLOR_RED);
 			else eMsgType = MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY; // advc.106b
 			gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer, *this,
 					0, eMsgType, ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
@@ -4347,8 +4342,9 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 				szOldOwnerDescr); // advc.101
 		GC.getGame().addReplayMessage(*this, REPLAY_MESSAGE_MAJOR_EVENT,
 				getOwner(), szBuffer);
+				// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				// advc.106: Use ALT_HIGHLIGHT for research-related stuff now
-				//,GC.getColorType("ALT_HIGHLIGHT_TEXT")
+				//,GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT)
 		FAssert(pOldCity->getOwner() != eNewValue);
 		GET_PLAYER(eNewValue).acquireCity(pOldCity, false, false, bUpdatePlotGroup); // will delete the pointer
 		pOldCity = NULL;
@@ -7756,16 +7752,15 @@ void CvPlot::processArea(CvArea& kArea, int iChange)
 ColorTypes CvPlot::plotMinimapColor()
 {
 	// <advc.opt> (Probably quite unnecessary)
-	static ColorTypes const eColorClear = GC.getColorType("CLEAR");
-	static ColorTypes const eColorWhite = GC.getColorType("WHITE");
+	// <!-- custom: The static const colors advc.opt kept here are in SASColorTypes now. See KI#128.12. (Claude code Opus 5.5) -->
 	// </advc.opt>
 	if (getActivePlayer() == NO_PLAYER)
-		return eColorClear;
+		return GC.getColorType(COLOR_CLEAR);
 
 	CvCity* pCity = getPlotCity();
 	TeamTypes eActiveTeam = getActiveTeam();
 	if (pCity != NULL && pCity->isRevealed(eActiveTeam, true))
-		return eColorWhite;
+		return GC.getColorType(COLOR_WHITE);
 
 	if (isActiveVisible(true) &&
 		GC.getMap().getMinimapSettings().isShowUnits()) // advc.002a
@@ -7783,7 +7778,7 @@ ColorTypes CvPlot::plotMinimapColor()
 		return GC.getInfo(GET_PLAYER(getRevealedOwner(eActiveTeam, true)).
 				getKnownPlayerColor()).getColorTypePrimary();
 	}
-	return eColorClear;
+	return GC.getColorType(COLOR_CLEAR);
 }
 
 // read object from a stream. used during load.

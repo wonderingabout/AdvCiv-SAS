@@ -92,6 +92,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/unicode_button_paths.py
 
+      - name: The DLL names its colors and diplomacy lines by enum
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/cpp_type_catalogs.py
+
       - name: New bare numbers are named, made a setting or say why
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/bare_numbers.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"

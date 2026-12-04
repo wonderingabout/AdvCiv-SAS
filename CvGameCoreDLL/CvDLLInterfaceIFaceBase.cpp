@@ -35,9 +35,7 @@ void CvDLLInterfaceIFaceBase::addMessage(PlayerTypes ePlayer, bool bForce, int i
 	// Perhaps the EXE does that anyway; let's make sure.
 	if (eFlashColor == NO_COLOR)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-		eFlashColor = eColorWhite; // </advc>
+		eFlashColor = GC.getColorType(COLOR_WHITE); // </advc>
 	}
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
 	// <advc.700>

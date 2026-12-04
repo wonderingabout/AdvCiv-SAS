@@ -1979,7 +1979,7 @@ enum DiploCommentTypes
 
 // <!-- custom: The AI's diplomacy lines the DLL names, spelled as in CIV4DiplomacyInfos.xml, for getAIDiploCommentType in CvGlobals.
 // They were strings such as "OFFER_DEAL", in 5 files: a misspelt one compiled and then showed no line, and each use searched the XML's types by text (the user's remark, 2026-12-04).
-// Not the XML's row numbers, so its rows can be reordered; a new line used by the DLL goes here too. See KI#269. (Claude code Opus 5.5) -->
+// Not the XML's row numbers, so its rows can be reordered; a new line used by the DLL goes here too. See KI#269 and KI#128.12. (Claude code Opus 5.5) -->
 #define SAS_AI_DIPLO_COMMENT_ROWS(DO) \
 	DO(AI_DIPLOCOMMENT_ACCEPT_ASK) \
 	DO(AI_DIPLOCOMMENT_ACCEPT_DEMAND) \
@@ -2012,6 +2012,37 @@ enum SASAIDiploCommentTypes
 	SAS_AI_DIPLO_COMMENT_ROWS(SAS_AI_DIPLO_COMMENT_ENUM)
 #undef SAS_AI_DIPLO_COMMENT_ENUM
 	NUM_SAS_AI_DIPLO_COMMENTS
+};
+
+// <!-- custom: The colors the DLL names, spelled as in CIV4ColorVals.xml, for getColorType in CvGlobals, as SASAIDiploCommentTypes does for diplomacy lines.
+// They were looked up as text, "RED"; SAS first hoisted each into a static const per function, 116 times the same few lines in 13 files, and still missed some (the user's remark, 2026-12-04).
+// A misspelt color now does not compile, and each is looked up in the XML once. See KI#128.12. (Claude code Opus 5.5) -->
+#define SAS_COLOR_ROWS(DO) \
+	DO(COLOR_ALT_HIGHLIGHT_TEXT) \
+	DO(COLOR_BLACK) \
+	DO(COLOR_BUILDING_TEXT) \
+	DO(COLOR_CITY_BLUE) \
+	DO(COLOR_CLEAR) \
+	DO(COLOR_DARK_GREY) \
+	DO(COLOR_EMPTY) \
+	DO(COLOR_GREEN) \
+	DO(COLOR_HIGHLIGHT_TEXT) \
+	DO(COLOR_LIGHT_GREY) \
+	DO(COLOR_NEGATIVE_RATE) \
+	DO(COLOR_RED) \
+	DO(COLOR_TECH_TEXT) \
+	DO(COLOR_UNIT_TEXT) \
+	DO(COLOR_WARNING_TEXT) \
+	DO(COLOR_WAR_TRADE_ALERT) \
+	DO(COLOR_WHITE) \
+	DO(COLOR_YELLOW)
+
+enum SASColorTypes
+{
+#define SAS_COLOR_ENUM(NAME) NAME,
+	SAS_COLOR_ROWS(SAS_COLOR_ENUM)
+#undef SAS_COLOR_ENUM
+	NUM_SAS_COLORS
 };
 
 enum SymbolTypes

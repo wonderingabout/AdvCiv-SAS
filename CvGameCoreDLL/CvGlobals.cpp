@@ -1073,25 +1073,32 @@ int CvGlobals::getTypesEnum(const char* szType, bool bHideAssert, bool bFromPyth
 	return -1;
 }
 
-// <!-- custom: Fills its table on first use, which is a diplomacy line, so the XML is loaded by then; see SASAIDiploCommentTypes. (Claude code Opus 5.5) -->
+// <!-- custom: The XML index of a type in one of the DLL's own catalogs, such as SASColorTypes, kept after its first use, by which the XML is loaded.
+// Kept plus 1, as 0 marks one not looked up yet. See KI#128.12. (Claude code Opus 5.5) -->
+static int getSASCatalogType(char const* szType, int& iKept)
+{
+	if (iKept == 0)
+		iKept = GC.getInfoTypeForString(szType) + 1;
+	return iKept - 1;
+}
+
+#define SAS_CATALOG_NAME(NAME) #NAME,
+
+ColorTypes CvGlobals::getColorType(SASColorTypes eColor) const
+{
+	static char const* const aszTypes[NUM_SAS_COLORS] = { SAS_COLOR_ROWS(SAS_CATALOG_NAME) };
+	static int aiKept[NUM_SAS_COLORS];
+	return (ColorTypes)getSASCatalogType(aszTypes[eColor], aiKept[eColor]);
+}
+
 DiploCommentTypes CvGlobals::getAIDiploCommentType(SASAIDiploCommentTypes eLine) const
 {
-	static char const* const aszTypes[NUM_SAS_AI_DIPLO_COMMENTS] =
-	{
-#define SAS_AI_DIPLO_COMMENT_NAME(NAME) #NAME,
-		SAS_AI_DIPLO_COMMENT_ROWS(SAS_AI_DIPLO_COMMENT_NAME)
-#undef SAS_AI_DIPLO_COMMENT_NAME
-	};
-	static DiploCommentTypes aeComments[NUM_SAS_AI_DIPLO_COMMENTS];
-	static bool bFilled = false;
-	if (!bFilled)
-	{
-		for (int i = 0; i < NUM_SAS_AI_DIPLO_COMMENTS; i++)
-			aeComments[i] = (DiploCommentTypes)getInfoTypeForString(aszTypes[i]);
-		bFilled = true;
-	}
-	return aeComments[eLine];
+	static char const* const aszTypes[NUM_SAS_AI_DIPLO_COMMENTS] = { SAS_AI_DIPLO_COMMENT_ROWS(SAS_CATALOG_NAME) };
+	static int aiKept[NUM_SAS_AI_DIPLO_COMMENTS];
+	return (DiploCommentTypes)getSASCatalogType(aszTypes[eLine], aiKept[eLine]);
 }
+
+#undef SAS_CATALOG_NAME
 
 void CvGlobals::setTypesEnum(const char* szType, int iEnum)
 {

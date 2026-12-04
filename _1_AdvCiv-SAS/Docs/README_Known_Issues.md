@@ -236,6 +236,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#128.9 - (Improved SAS and inherited, guarded by CI) Python read defines by name with no caching rule, unlike the DLL: a read through gc cost 279 ns, and five ran once per leader or per tech inside a loop; they now go through a cache, SASCurrentDefines' reads went from 167 ns to about 80 ns, while a kept self.x, at 18 ns, stays the faster choice for a hot path, and CI requires a cache or a stated reason for each read, as in C++](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.9)\
 [KI#128.10 - (Improved SAS and inherited, guarded by CI) Python looked the same fixed text up again at each pass of a loop, 93 times in 20 files, such as the Victory screen's "Unknown" team name once per vote source: a fixed-key getText cost about 0.8 microseconds in game against 0.02 for a kept local, and each is now read once before its loop](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.10)\
 [KI#128.11 - (AdvCiv-SAS design, guarded by CI) The 152 SAS settings only Python reads, such as SAS_MAIN_UI_UNITS_WAITING_ON, SAS_SEVO_TECHS_GROUP_BY_ERA or SAS_MAPGEN_STANDARD_MARSH_PCT, moved from GlobalDefines_advciv_sas.xml, whose about 770 defines made a setting slow to find, to one plain Python file, SASSessionTunables.py](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.11)\
+[KI#128.12 - (Improved inherited and SAS, guarded by CI) The DLL has looked its colors up by name since vanilla, such as "COLOR_RED", in 183 places by BtS; AdvCiv cached two and SAS 116, each in its own function, and one list now names each color once](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12)\
 [KI#129 - (Fixed) Military Advisor Map tab minimap disappeared after switching tabs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129)\
 [KI#130 - (Fixed) Base AdvCiv bug of unit rows showing build player name instead of improvement text (Military Advisor Map tab)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-130)\
 [KI#131 - (Fixed) Base AdvCiv bug of live unit build action text not being space-separated from its turn timer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-131)\
@@ -12977,6 +12978,25 @@ The user's idea; implemented with the help of Claude Code Opus 5.5 and Codex (GP
 
 - Update (2026-11-27): [`toggle_dev_diagnostics.py`](/LLM_Helpers/README.md#toggle_dev_diagnosticspy) now switches a setting in whichever file holds it, the XML or `SASSessionTunables.py`, so the seven informing screens' switches, `SAS_UI_DAWN_OF_MAN_ON`, `SAS_UI_TECH_SPLASH_ON`, `SAS_UI_ERA_MOVIE_ON`, `SAS_UI_WONDER_MOVIE_ON`, `SAS_UI_RELIGION_MOVIE_ON`, `SAS_UI_PROJECT_MOVIE_ON` and `SAS_UI_TOP_CIVS_ON`, moved there too, with [`move_defines_to_tunables.py`](/LLM_Helpers/README.md#move_defines_to_tunablespy); four settings only Python reads stay in the XML, the three font sizes and `SAS_LIVE_DEFINE_OVERRIDES_ON`, which the live overrides need there.
   - `CvScreensInterface.py` looks five of them up by a name it is given, which the helper reports rather than rewrites, so it reads them with `getattr(SASSessionTunables, szDefine)`.
+
+<a id="ki-128.12"></a>
+
+## KI#128.12 - (Improved inherited and SAS, guarded by CI) The DLL has looked its colors up by name since vanilla, such as "COLOR_RED", in 183 places by BtS; AdvCiv cached two and SAS 116, each in its own function, and one list now names each color once
+
+Screenshots/files for this issue: none, as nothing changes on screen.
+
+- The issue: each color a message, a border or a tooltip uses was searched for by its XML name every time, and a misspelt name showed only when its line ran.
+  - Vanilla: 122 lookups such as `GC.getInfoTypeForString("COLOR_RED")`, none of them cached. Warlords had 126, BtS 183 and K-Mod 192, as new messages were written the same way.
+  - AdvCiv: a shorter form, `GC.getColorType("RED")` (`e56a410158`, 2020-03-14), which still searched by name, and a `static const` for the minimap's two colors (`c4fb85431e`, 2020-12-28).
+  - SAS: a `static const` for most of the others (from `00866a0741`, 2025-08-14). It was as fast, but repeated the same few lines 116 times in 13 files, and some lookups were missed.
+- The fix (2026-12-04): `SASColorTypes` in [`CvEnums.h`](/CvGameCoreDLL/CvEnums.h) names the 18 colors the DLL uses, and the code asks for `GC.getColorType(COLOR_RED)`.
+  - `CvGlobals` looks each color up once and keeps it, as the statics did; the DLL is 260 lines shorter, and a misspelt color no longer compiles.
+  - AI diplomacy lines, such as `AI_DIPLOCOMMENT_OFFER_DEAL`, work the same way through `SASAIDiploCommentTypes`, and both share one lookup function.
+  - A static is safe here, unlike in [KI#128.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.2) and [KI#128.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.4), as a color's place in the XML cannot change while Civ4 runs.
+- Was it worth it? Barely for speed: asked from Python in game, 200,000 times each, one lookup by name took 0.12 to 0.27 microseconds, Python's own cost included, and the colors used most were already cached. The gain is mostly simpler code, at little cost and no risk for gameplay, as a color only changes how something looks.
+- [`cpp_type_catalogs.py`](/.github/workflows/README.md#buildsourcecpp_type_catalogspy) fails on a color or diplomacy line looked up by name again.
+
+The user's idea, on seeing the same lines repeated in so many functions; implemented with the help of Claude Code Opus 5.5.
 
 <a id="ki-129"></a>
 
