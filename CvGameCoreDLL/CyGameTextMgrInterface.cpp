@@ -25,6 +25,8 @@ void CyGameTextMgrInterface()
 		// advc.069:
 		.def("getBasicUnitHelp", &CyGameTextMgr::getBasicUnitHelp, "wstring (int iUnit, bool bCivilopediaText)")
 		.def("getSpecificUnitHelp", &CyGameTextMgr::getSpecificUnitHelp, "wstring (CyUnit* pUnit, bool bOneLine, bool bShort)")
+		// <!-- custom: SASPilot reads the map hover as data; nothing gave Python that text. (Claude code Opus 5.5) -->
+		.def("getPlotHelp", &CyGameTextMgr::getPlotHelp, "wstring (CyPlot* pPlot)")
 		// <!-- custom: Python needs the omit-owner unit-help wrapper for Military Advisor Map-tab rows; see KI#130. (GPT-5.5) -->
 		// <!-- custom: Expose promotion icon size too so callers can control DLL-generated image markup directly. (GPT-5.5) -->
 		.def("getSpecificUnitHelpOmitOwner", &CyGameTextMgr::getSpecificUnitHelpOmitOwner, "wstring (CyUnit* pUnit, bool bOneLine, bool bShort, int iPromotionIconSize)")

@@ -30,6 +30,8 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("openSASPilotAILine", &CyGame::openSASPilotAILine, "bool (int iPlayer, int iOther, string szLine, int iData, string szWeGive, string szTheyGive) - open the diplomacy screen with an AI's own line, such as DEMAND_TRIBUTE, about the team iData")
 		// <!-- custom: Python needs it for SASPilot's WorldBuilder edits; see CyGame.h. (Claude code Opus 5.5) -->
 		.def("setSASPilotWorldBuilderEdits", &CyGame::setSASPilotWorldBuilderEdits, "bool (bool bRecorded) - have the Changes tab record edits as if the WorldBuilder showed; returns the value it replaces")
+		// <!-- custom: Python needs it for SASPilot's walks over the player's landmass; see CyGame.cpp. (Claude code Opus 5.5) -->
+		.def("getSASPilotLandmass", &CyGame::getSASPilotLandmass, "tuple (int iPlayer) - the revealed landmass as {(x, y): bits}, its unowned shelf and unrevealed neighbours")
 		// <!-- custom: Python needs it for SASPilot's Regenerate Map; see CyGame.h. (Claude code Opus 5.5) -->
 		.def("regenerateSASPilotMap", &CyGame::regenerateSASPilotMap, "bool () - replace the map as the main menu's Regenerate Map does; false when it would not be offered")
 		;

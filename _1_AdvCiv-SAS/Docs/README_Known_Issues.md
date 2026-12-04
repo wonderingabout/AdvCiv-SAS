@@ -12147,6 +12147,8 @@ Update (2026-11-24): five option tooltips still said a restart was needed, and n
   - SASPilot's console now reopens at the new size, so its lines wrap rather than scroll sideways. The [Game settings](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#game-settings) section of the SASPilot guide covers both.
 Update (2026-12-03): the map's view ([KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8)), the city billboards ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)) and the diplomacy screen ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) follow a resolution change too.
 
+Update (2026-12-04): a screen already open keeps its old size until it is reopened, such as the Military Advisor, over which Ctrl+O opens the Options. Left as it is, as reopening the screen is enough (found with SASPilot).
+
 <a id="ki-123.2"></a>
 
 ## KI#123.2 - (Fixed incomplete inherited AdvCiv solution) BUG's Sevopedia stays at 1024 x 768 at any resolution, even after a restart; AdvCiv made the Sevopedia scale with the resolution, but only once per session: after 1920 x 1080 to 2560 x 1440 in game, the reopened Sevopedia stayed at 1920 x 1080 until a tedious Civ4 restart
@@ -40025,6 +40027,7 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - Classical: warships as Greek potters painted them, on the teal of the era's plain color.
   - They are the defaults now (Classical 20, Medieval 15, Industrial 14); the earlier ones keep their numbers.
   - The theme file that lists them was `Civ4Theme_DiploEras.thm` until then, and no theme file SAS changed carried its copyright header, as the user noticed; CI now asks for it in changed theme files too.
+- Update (2026-12-04): a resolution change resizes the next diplomacy screen, not one already open, as the EXE lays it out only while opening it (the user's finding). Reopening it is enough. A player cannot change the resolution during diplomacy, as Ctrl+O does nothing there and Esc closes it; SASPilot could, and its `resolution` now asks to close it first.
 
 <a id="ki-1082.4"></a>
 

@@ -14,7 +14,46 @@ import statistics
 
 # <!-- custom: _saspilot_path puts SASPilot/ on the import path, for SASPilotClient's log folder. (Claude code Opus 5.5) -->
 import _saspilot_path
+# <!-- custom: The whole module too, for --profile's requests. (Claude code Opus 5.5) -->
+import SASPilotClient
 from SASPilotClient import LOGS_DIR
+
+
+# <!-- custom: The logs mix small and large games and waits for the next frame, so this times each read command inside the running game: best on a late Huge save (the user's wish for an overall pass, 2026-12-04).
+# A command that needs an argument gets the first that it takes of a city, a unit, a plot and a rival. (Claude code Opus 5.5) -->
+def profile(pid, rows):
+	player = SASPilotClient.call(pid, "player")
+	guesses = [{}]
+	cities = SASPilotClient.call(pid, "cities")
+	units = SASPilotClient.call(pid, "units")
+	rivals = SASPilotClient.call(pid, "relations")["players"]
+	if cities:
+		guesses += [{"city": cities[0]["name"]}, {"x": cities[0]["x"], "y": cities[0]["y"]}]
+	if units:
+		guesses.append({"unit": units[0]["id"]})
+	if rivals:
+		guesses.append({"with": rivals[0]["player"]})
+	if cities and units:
+		guesses.append({"unit": units[0]["id"], "x": cities[0]["x"], "y": cities[0]["y"]})
+	results = []
+	failed = []
+	for command in sorted(SASPilotClient.READ_COMMANDS - {"look", "popups", "menu", "setup", "ping", "screen"}):
+		if command.startswith("ui"):
+			continue
+		for args in guesses:
+			try:
+				row = SASPilotClient.call(pid, "profile", {"cmd": command, "args": args})
+			except SASPilotClient.SASPilotError:
+				continue
+			results.append((row["gatherMs"], row["encodeMs"], row["bytes"], command, args))
+			break
+		else:
+			failed.append(command)
+	print("%s, turn %s: each read command's best of 3 inside the game" % (player.get("civ"), SASPilotClient.call(pid, "ping")["gameTurn"]))
+	print("%-18s %9s %9s %9s  %s" % ("command", "game ms", "JSON ms", "KB", "with"))
+	for gather, encode, size, command, args in sorted(results, key=lambda row: -row[0] - row[1])[:rows]:
+		print("%-18s %9.1f %9.1f %9.1f  %s" % (command, gather, encode, size / 1024.0, " ".join("%s=%s" % item for item in args.items())))
+	print("not timed, as they need other arguments: %s" % " ".join(failed))
 
 
 def main():
@@ -22,7 +61,12 @@ def main():
 	parser.add_argument("--logs", type=int, default=150, help="how many of the newest clients' logs to read (default 150)")
 	parser.add_argument("--rows", type=int, default=20, help="how many commands to list, by total time (default 20)")
 	parser.add_argument("--failures", action="store_true", help="list the requests that failed instead, most frequent first: a command or argument agents keep trying is one worth adding or hinting at")
+	parser.add_argument("--profile", action="store_true", help="time every read command inside the running game instead, without the wait for its next frame")
+	parser.add_argument("--pid", type=int, help="with --profile, the Civ4 client, when several run")
 	args = parser.parse_args()
+	if args.profile:
+		profile(SASPilotClient.pick_pid(args.pid), args.rows)
+		return
 	files = sorted(list(LOGS_DIR.glob("SASPilot_*.jsonl")) + list(LOGS_DIR.glob("old_*/SASPilot_*.jsonl")), key=lambda path: path.stat().st_mtime)[-args.logs:]
 	times = collections.defaultdict(list)
 	failures = collections.defaultdict(list)

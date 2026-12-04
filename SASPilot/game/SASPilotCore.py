@@ -73,7 +73,7 @@ READ_COMMANDS = frozenset((
 	"network",
 	"obsolete", "odds", "options",
 	"path", "pedia", "pediapage", "personalities", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
-	"relations", "religion", "reminders", "replayspeed", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
+	"rally", "relations", "religion", "reminders", "replayspeed", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
 	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
 	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "tunable", "turn", "types",
 	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "uniques", "unit", "units",
@@ -116,6 +116,7 @@ ACTION_ARGS = {
 	"hurry": ("hurry",),
 	"popups": ("held",),
 	"pyerrors": ("clear",),
+	"rally": ("x", "clear"),
 	"religion": ("convert",),
 	"reminders": ("mute", "unmute"),
 	"replayspeed": ("speed",),
@@ -891,8 +892,27 @@ def _activePlayerId():
 	return iPlayer
 
 
+# <!-- custom: A leader's or civilization's name, such as 'contact with=Cyrus': the replies name leaders, so each order had cost a look for the player's number (2026-12-04).
+# Under a play role or fog it finds only those we have met, as a name would otherwise tell who else plays; two players of the same name need their number (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _playerNamed(szName):
+	team = gc.getTeam(gc.getPlayer(_activePlayerId()).getTeam())
+	bAll = _state.get("role") in (None, "all") and not _state.get("fog", False)
+	found = []
+	for iPlayer in range(gc.getMAX_PLAYERS()):
+		player = gc.getPlayer(iPlayer)
+		if player.isAlive() and (bAll or team.isHasMet(player.getTeam())) and szName.lower() in (player.getName().lower(), player.getCivilizationShortDescription(0).lower()):
+			found.append(iPlayer)
+	if len(found) > 1:
+		raise ValueError("players %s are all named %s; give the number" % (", ".join([str(iPlayer) for iPlayer in found]), szName))
+	if not found:
+		raise ValueError("no living player named %s" % szName)
+	return found[0]
+
+
 def _checkedPlayerId(value):
 	# <!-- custom: gc.getPlayer indexes the native player array without a check, so -2 read before it in a Release DLL; 'contact' already checked its ID, while 'trade', 'propose' and every player= argument did not (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	if isinstance(value, basestring) and not value.strip().lstrip("-").isdigit():
+		return _playerNamed(value)
 	iPlayer = int(value)
 	# <!-- custom: The active player passes when eliminated, as without player=: the news asks for its messages by ID, so after an elimination every reply carried an error instead of "ELIMINATED" (turn-0 game on a tiny map, 2026-12-04). (Claude code Opus 5.5) -->
 	if iPlayer < 0 or iPlayer >= gc.getMAX_PLAYERS() or (iPlayer != gc.getGame().getActivePlayer() and not gc.getPlayer(iPlayer).isAlive()):
@@ -1412,7 +1432,7 @@ _FOG_FILTERED_PLAYER_READS = ("units",)
 # So in a network game an action runs only if it sends its net message (_NETWORK_SENT_ACTIONS), or changes only what this client shows (_NETWORK_LOCAL_ACTIONS); any other is refused, py included, as any Python can change the game (Codex's design review, 2026-12-02).
 # A sent action is applied once the message comes back, after the reply is written, so its reply says what was sent rather than the result; read again to see it.
 # Inside batch and profile only local actions pass: two dependent actions in one request, such as two slider changes, would each compute from the state before either applied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_NETWORK_SENT_ACTIONS = ("advancedstart", "citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "religion", "research", "settle", "sliders", "specialist", "work")
+_NETWORK_SENT_ACTIONS = ("advancedstart", "citizens", "civics", "command", "dequeue", "emphasize", "endturn", "espionage", "group", "hurry", "mission", "move", "option", "produce", "rally", "religion", "research", "settle", "sliders", "specialist", "work")
 # <!-- custom: 'setup' is here as it has its own network path in the Staging Room (CyGame.sendSASPilotSetupSlot); 'batch' and 'profile' as each of their commands is checked.
 # 'screen' was here too, until Codex's review found that it calls any callable of CvScreensInterface, which under the all role reaches WorldBuilderRevealAllCB, a change to plot visibility on this client only; network games open screens with 'uiopen'. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 _NETWORK_LOCAL_ACTIONS = ("batch", "closescreens", "fog", "popups", "profile", "pyerrors", "reminders", "role", "save", "setup", "uifont", "uiopen", "uioptions", "uiprobe", "uirecord", "uiscroll", "uisplash")
@@ -1882,28 +1902,18 @@ def _mapOptionsAll(szScript):
 		return None
 
 
+# <!-- custom: The facts the DLL gives per landmass plot, as bits; the same as in CyGame::getSASPilotLandmass. (Claude code Opus 5.5) -->
+_LAND_IMPASSABLE = 1
+_LAND_UNOWNED = 2
+_LAND_IN_SIGHT = 4
+_LAND_HIGH_GROUND = 8
+
+
 def _revealedLandmass(player):
 	# <!-- custom: Our landmass as the team knows it: revealed land connected to our cities (diagonals connect, as units move), or to our land units before the first city.
 	# The game's area IDs come from the true map, so grouping revealed plots by them told whether two explored patches connect through fog (Codex's review, 2026-11-15). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	iTeam = player.getTeam()
-	starts = [(city.getX(), city.getY()) for city in _cities(player)]
-	if not starts:
-		starts = [(unit.getX(), unit.getY()) for unit in _units(player) if unit.getDomainType() == DomainTypes.DOMAIN_LAND and not unit.plot().isWater()]
-	seen = {}
-	todo = list(starts)
-	for xy in starts:
-		seen[xy] = True
-	while todo:
-		(x, y) = todo.pop()
-		for iDirection in range(DirectionTypes.NUM_DIRECTION_TYPES):
-			adjacent = plotDirection(x, y, DirectionTypes(iDirection))
-			if adjacent is None or adjacent.isNone() or adjacent.isWater() or not adjacent.isRevealed(iTeam, False):
-				continue
-			xy = (adjacent.getX(), adjacent.getY())
-			if not seen.has_key(xy):
-				seen[xy] = True
-				todo.append(xy)
-	return seen
+	# <!-- custom: Walked by the DLL since 2026-12-04, as the Python walk asked the map about each plot and its neighbours each turn; see README_SASPilot_Performance.md. (Claude code Opus 5.5) -->
+	return _saspilotGame("getSASPilotLandmass").getSASPilotLandmass(player.getID())[0]
 
 
 _HELP["advise"] = (
@@ -2108,7 +2118,7 @@ def _lookAt(plot):
 # <!-- custom: Orders on one of our units or cities that follow=1 looks at first. Following only 'move' left the camera on a far fog-covered city while production, missions and a spy's work went on elsewhere (the user, turn 285, 2026-11-14). (Claude code Opus 5.5) -->
 # <!-- custom: Actions only, never reads: 'spy' and 'targets' only list choices, as the action goes through 'mission', so they left the lists after a read-only 'citizens' kept pulling the user's camera back to Dublin while SASPilotWatch.py polled it (2026-11-19); 'hurry' and 'citizens' follow only in their acting forms (_followOrder). (Claude code Opus 5.5) -->
 FOLLOW_UNIT_ORDERS = ("mission", "command", "group", "hurry")
-FOLLOW_CITY_ORDERS = ("produce", "dequeue", "hurry", "citizens", "work", "specialist", "emphasize")
+FOLLOW_CITY_ORDERS = ("produce", "dequeue", "hurry", "citizens", "work", "specialist", "emphasize", "rally")
 
 
 def _followOrder(name, args):

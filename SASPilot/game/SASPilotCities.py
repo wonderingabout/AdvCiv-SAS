@@ -341,8 +341,9 @@ _HELP["produce"] = (
 	"Put an item in a city's build queue: a UNIT_, BUILDING_, PROJECT_ or PROCESS_ type.",
 	"By default it replaces the queue.",
 	"append=1 adds at the end, first=1 puts it first and keeps the rest.",
+	"repeat=1 trains a unit again and again, as Alt+clicking it does.",
 	"With automated=1 or 0 and no item, switch the city screen's production automation instead, where the AI chooses what to build.",
-	"args: city, item, append, first, automated, player.",
+	"args: city, item, append, first, repeat, automated, player.",
 )
 
 
@@ -394,6 +395,10 @@ def cmd_produce(args):
 			raise ValueError("%s cannot produce %s now; the window's hover text: %s" % (city.getName(), szItem, saspilot._plainText(szHelp).replace(u"\n", u" | ")))
 		# <!-- custom: An item the window does not list at all has no hover text: Kerkouane's Archer at turn 129 of the fog-on playthrough (2026-11-13) was refused with no more said, as the Longbowman had made it obsolete. (Claude code Opus 5.5) -->
 		raise ValueError("%s cannot produce %s now: the window does not offer it, for instance obsolete or missing its tech or resource; 'city' lists what it offers" % (city.getName(), szItem))
+	# <!-- custom: Alt+click's "produce indefinitely", from the Sevopedia's Shortcuts, which the user suggested reading for what SASPilot lacked (2026-12-04). (Claude code Opus 5.5) -->
+	bRepeat = bool(args.get("repeat", False))
+	if bRepeat and eOrder != OrderTypes.ORDER_TRAIN:
+		raise ValueError("repeat=1 is for units")
 	bAppend = bool(args.get("append", False))
 	# <!-- custom: Putting a Galley ahead of a half-built Library at turn 105 of the fog-on playthrough (2026-11-13) meant replacing the queue or appending; first=1 inserts at the front and keeps the rest, as the city screen's ctrl-click does. CyCity.pushOrder with bAppend false inserts at position 0. (Claude code Opus 5.5) -->
 	bFirst = bool(args.get("first", False))
@@ -405,12 +410,41 @@ def cmd_produce(args):
 			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_CLEAR_ORDERS, -1, -1, False, False, False, False)
 		# <!-- custom: append=1 wins over first=1, as in the direct path below, where pushOrder's bAppend decides: ctrl was first set from first=1 alone, so 'append=1 first=1' put the item at the front in a network game only (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		bCtrl = bFirst and not bAppend
-		CyMessageControl().sendPushOrder(city.getID(), eOrder, iItem, False, not bCtrl, bCtrl)
-		return saspilot._sent("pushOrder", {"city": city.getName(), "item": szItem, "append": bAppend, "first": bFirst})
+		CyMessageControl().sendPushOrder(city.getID(), eOrder, iItem, bRepeat, not bCtrl, bCtrl)
+		return saspilot._sent("pushOrder", {"city": city.getName(), "item": szItem, "append": bAppend, "first": bFirst, "repeat": bRepeat})
 	if not bAppend and not bFirst:
 		city.clearOrderQueue()
-	city.pushOrder(eOrder, iItem, -1, False, False, bAppend, False)
+	city.pushOrder(eOrder, iItem, -1, bRepeat, False, bAppend, False)
 	return saspilot._cityBrief(city)
+
+
+_HELP["rally"] = (
+	"A city's rally point, where the units it trains go by themselves, as Shift+right-clicking the map sets it for the selected city.",
+	"Without x and y, where it is now, or none.",
+	"clear=1 removes it.",
+	"args: city, x, y, clear, player.",
+)
+
+
+# <!-- custom: Also from the Shortcuts page: each unit trained for a front had been sent there by hand. (Claude code Opus 5.5) -->
+def cmd_rally(args):
+	city = saspilot._city(args)
+	saspilot._requireOwnTeamUnderFog(args, gc.getPlayer(city.getOwner()), "a rally point")
+	if args.get("clear") or args.get("x") is not None:
+		if args.get("clear"):
+			(eTask, iX, iY) = (TaskTypes.TASK_CLEAR_RALLY_PLOT, -1, -1)
+		else:
+			plot = saspilot._plot(args)
+			(eTask, iX, iY) = (TaskTypes.TASK_RALLY_PLOT, plot.getX(), plot.getY())
+		if saspilot._network():
+			saspilot._requireActivePlayer(city.getOwner(), city.getName())
+			CyMessageControl().sendDoTask(city.getID(), eTask, iX, iY, False, False, False, False)
+			return saspilot._sent("doTask", {"city": city.getName(), "task": saspilot._enumName(TaskTypes, eTask), "x": iX, "y": iY})
+		city.doTask(eTask, iX, iY, False)
+	plot = city.getRallyPlot()
+	if plot is None or plot.isNone():
+		return {"city": city.getName(), "rally": None}
+	return {"city": city.getName(), "rally": {"x": plot.getX(), "y": plot.getY()}}
 
 
 _HELP["dequeue"] = (

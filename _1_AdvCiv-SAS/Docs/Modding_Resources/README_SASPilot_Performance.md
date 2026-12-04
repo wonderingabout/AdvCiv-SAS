@@ -99,6 +99,23 @@ Later the same day, the user asked why every command was not moved to C++, as th
   - Most commands took about 5 ms, the wait for the game's next frame, which C++ would not shorten.
   - The slow ones wait for Civ4 itself: `setup` 101 ms, as the main menu answers every 100 ms, and `uiopen` 35 ms, as a screen is drawn.
   - `turn` was the one candidate, at 27 ms once a turn, too little to matter beside an agent's own thinking. So nothing moved.
+- That answer was wrong for late games, and the user was right to keep asking:
+  - Claude Code Opus 5.5, that morning: "a general move to the DLL isn't worth it now. Most requests take about 5 ms, mostly waiting for the game's next frame."
+  - Again that day, after a Python-only speedup: "`turn` takes about 90 ms in the game instead of 203, with the same replies. This didn't need the DLL: the fog-busting reminder was repeating the same work. The other slow commands are rarely used, so I left them in Python."
+  - The user: "cool that you found nice perf opt, but my question remains, no dll move then?", and then "the more on dll the faster no? so my question remains why not all in dll?"
+  - The figures below are what timing it showed. The median of past requests, most from small or early games, had hidden the slow cases, so time the heaviest game before saying that a move is not worth it.
+- `SASPilotCommandTimes.py --profile` timed every read command inside a running game: a Huge Pangaea at turn 379, 1,891 land plots. `turn` took 203 ms there, 122 of them the fog-busting reminder; the replies stayed identical through both steps:
+
+  | | Fog-busting reminder | `turn` |
+  | --- | --- | --- |
+  | At first | 122 ms | 203 ms |
+  | Better Python: each plot's view worked out once, inland plots skipped where only coasts matter | 37 ms | 90 ms |
+  | The walk over the landmass in C++ (`CyGame::getSASPilotLandmass`), which `plansites` and `scout` use too | 5 ms | 65 ms |
+
+  - The larger gain came from the algorithm, the rest from C++: the DLL is faster at what Python itself does, here asking the map about each plot and its neighbours.
+  - What is left of `turn` is mostly the game's own C++, such as what each rival would trade, so moving the Python around it would gain little. That is why not every command moves: Python also reloads while Civ4 runs, and its errors are reported where C++'s end the game.
+  - The whole map's `grid` takes 250 ms, 167 of them writing 2 MB of JSON. It stays in Python, as agents seldom read it whole; `plots`, written in C++, is the fast way to all plots.
+  - The rest take 61 ms (`timeline`) or less.
 
 #### The same question for the Timeline tab, January 2026
 

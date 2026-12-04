@@ -16,6 +16,7 @@
 #include "CvPlayer.h" // <!-- custom: The SASPilot popup wrappers call CvPlayer through GET_PLAYER; without this include the first build failed with C3861 "'GET_PLAYER': identifier not found", as CvGameAI.h only forward-declares the player classes. (Claude code Fable 5.2) -->
 #include "CvTeam.h" // <!-- custom: regenerateSASPilotMap asks which teams have met; without this include the syntax check failed with C3861 "'GET_TEAM': identifier not found". (Claude code Opus 5.5) -->
 #include "CvDLLButtonPopup.h" // <!-- custom: The held-popup list SASPilot reads and switches lives with the popup launcher. (Claude code Fable 5.2) -->
+#include "CvUnit.h" // <!-- custom: getSASPilotLandmass reads units' domain and plot, which needs the complete type. (Claude code Opus 5.5) -->
 #include "CvPopupInfo.h" // <!-- custom: getSASPilotPopups reads each popup's type, data and text, which needs the complete CvPopupInfo type. (Claude code Fable 5.2) -->
 #include "CvDLLWidgetData.h" // <!-- custom: executeSASPilotWidget runs a widget's click action through CvDLLWidgetData::getInstance; without this include the syntax check failed with C3861 "'getInstance': identifier not found". (Claude code Opus 5.5) -->
 #include "CvGameCoreUtils.h" // <!-- custom: Python supplies BUG's resolved user root and can request a live shared BBAI/SASGameRecord buffer flush without going through the EXE logger. (ChatGPT-5.6-Sol) -->
@@ -2086,6 +2087,92 @@ bool CyGame::setSASPilotSetupSlotName(int iPlayer, int iField, std::wstring szNa
 	case 3: kInitCore.setCivAdjective(ePlayer, szValue); return true;
 	}
 	return false;
+}
+
+// <!-- custom: The landmass as the team knows it: revealed land connected to the player's cities, or to its land units before the first city, diagonals included.
+// Returns a dictionary of its plots with their facts as bits, so Python asks nothing per plot, then its unowned revealed shelf and the number of unrevealed neighbours (advc.300's rule, for the fog-busting reminder).
+// Plots enter it in the order SASPilot's Python walk had, so ties between equal watch posts are settled as before. (Claude code Opus 5.5) -->
+boost::python::tuple CyGame::getSASPilotLandmass(int iPlayer)
+{
+	enum { IMPASSABLE = 1, UNOWNED = 2, IN_SIGHT = 4, HIGH_GROUND = 8 }; // <!-- custom: Named in SASPilotCore.py too, as _LAND_... (Claude code Opus 5.5) -->
+	boost::python::handle<> kPlots(PyDict_New());
+	int iShelf = 0;
+	int iUnrevealed = 0;
+	if (iPlayer >= 0 && iPlayer < MAX_PLAYERS)
+	{
+		CvMap const& kMap = GC.getMap();
+		CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+		TeamTypes const eTeam = kPlayer.getTeam();
+		std::vector<bool> abSeen(kMap.numPlots(), false);
+		std::vector<bool> abShelf(kMap.numPlots(), false);
+		std::vector<CvPlot*> apTodo;
+		FOR_EACH_CITY(pCity, kPlayer)
+			apTodo.push_back(pCity->plot());
+		if (apTodo.empty())
+		{
+			FOR_EACH_UNIT(pUnit, kPlayer)
+			{
+				if (pUnit->getDomainType() == DOMAIN_LAND && pUnit->plot() != NULL && !pUnit->plot()->isWater()) // <!-- custom: A dying unit has no plot while Python hears of it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					apTodo.push_back(pUnit->plot());
+			}
+		}
+		std::vector<CvPlot*> apLand;
+		for (size_t i = 0; i < apTodo.size(); i++)
+		{
+			if (!abSeen[apTodo[i]->plotNum()])
+			{
+				abSeen[apTodo[i]->plotNum()] = true;
+				apLand.push_back(apTodo[i]);
+			}
+		}
+		while (!apTodo.empty())
+		{
+			CvPlot const& kPlot = *apTodo.back();
+			apTodo.pop_back();
+			for (int i = 0; i < NUM_DIRECTION_TYPES; i++)
+			{
+				CvPlot* pAdjacent = plotDirection(kPlot.getX(), kPlot.getY(), (DirectionTypes)i);
+				if (pAdjacent == NULL || pAdjacent->isWater() || !pAdjacent->isRevealed(eTeam) || abSeen[pAdjacent->plotNum()])
+					continue;
+				abSeen[pAdjacent->plotNum()] = true;
+				apLand.push_back(pAdjacent);
+				apTodo.push_back(pAdjacent);
+			}
+		}
+		TerrainTypes const eCoast = GC.getWATER_TERRAIN(true);
+		for (size_t i = 0; i < apLand.size(); i++)
+		{
+			CvPlot const& kPlot = *apLand[i];
+			int iFacts = 0;
+			if (kPlot.isImpassable())
+				iFacts |= IMPASSABLE;
+			if (kPlot.getRevealedOwner(eTeam) == NO_PLAYER)
+				iFacts |= UNOWNED;
+			if (kPlot.isVisible(eTeam))
+				iFacts |= IN_SIGHT;
+			if (kPlot.isHills() || kPlot.isPeak())
+				iFacts |= HIGH_GROUND;
+			boost::python::handle<> kKey(Py_BuildValue("(ii)", kPlot.getX(), kPlot.getY()));
+			boost::python::handle<> kFacts(PyInt_FromLong(iFacts));
+			PyDict_SetItem(kPlots.get(), kKey.get(), kFacts.get());
+			for (int j = 0; j < NUM_DIRECTION_TYPES; j++)
+			{
+				CvPlot const* pAdjacent = plotDirection(kPlot.getX(), kPlot.getY(), (DirectionTypes)j);
+				if (pAdjacent == NULL)
+					continue;
+				if (!pAdjacent->isRevealed(eTeam))
+				{
+					iUnrevealed++;
+					continue;
+				}
+				if (abShelf[pAdjacent->plotNum()] || pAdjacent->getTerrainType() != eCoast || pAdjacent->isImpassable() || pAdjacent->isLake() || pAdjacent->getRevealedOwner(eTeam) != NO_PLAYER || pAdjacent->getYield(YIELD_FOOD) <= 0)
+					continue;
+				abShelf[pAdjacent->plotNum()] = true;
+				iShelf++;
+			}
+		}
+	}
+	return boost::python::make_tuple(boost::python::object(kPlots), iShelf, iUnrevealed);
 }
 
 std::string CyGame::getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)

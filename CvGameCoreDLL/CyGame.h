@@ -408,6 +408,8 @@ public:
 	bool setSASPilotWorldBuilderEdits(bool bRecorded);
 	// <!-- custom: SASPilot's 'wbgame regenerate=1' needs it, as Python could not reach Regenerate Map. (Claude code Opus 5.5) -->
 	bool regenerateSASPilotMap();
+	// <!-- custom: SASPilot's reminders and site searches walk the player's whole landmass each turn, which Python did plot by plot. (Claude code Opus 5.5) -->
+	boost::python::tuple getSASPilotLandmass(int iPlayer);
 	// <!-- custom: SASPilot's 'setup' reads a player slot's status and writes the setup the Custom Game screen holds, through CvInitCore's setters, which Python had no access to; every write is refused once a game is set up, so none can change a game in play. (Claude code Opus 5.5) -->
 	int getSASPilotSlotStatus(int iPlayer);
 	bool setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed);

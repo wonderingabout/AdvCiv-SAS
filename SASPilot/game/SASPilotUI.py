@@ -1625,7 +1625,7 @@ _HELP["uiselect"] = (
 def cmd_uiselect(args):
 	# <!-- custom: A unit's actions and a city's builds appear in the main interface only for the selection, which in the window is a map click; this makes that step by name. (Claude code Opus 5.5) -->
 	# <!-- custom: Our own player only outside the all role: the shared player= check allows a teammate, whom a player cannot select (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if saspilot._state.get("role") not in (None, "all") and args.get("player") is not None and int(args["player"]) != gc.getGame().getActivePlayer():
+	if saspilot._state.get("role") not in (None, "all") and args.get("player") is not None and saspilot._checkedPlayerId(args["player"]) != gc.getGame().getActivePlayer():
 		raise ValueError("only our own units and cities can be selected; the all role allows player=")
 	if args.get("unit") is not None:
 		unit = saspilot._unit(args)
@@ -2082,14 +2082,24 @@ def cmd_uihover(args):
 _HELP["hover"] = (
 	"The hover text a player reads for units, as plain text: without unit, each of the player's units in one line, as the plot hover lists them.",
 	"With unit, that unit's full hover, as the plot list shows it.",
+	"With x and y, the map's hover for that plot, with its units, yields, terrain and the rest, as the active player reads it.",
 	"Under fog, another player's unit only while the active team sees it.",
-	"args: unit, player.",
+	"args: unit, player, x, y.",
 )
 
 
 def cmd_hover(args):
 	# <!-- custom: Checking the unit-state hover text (2026-11-15) took a 'py' call to CyGameTextMgr().getSpecificUnitHelp; any later change to that text, or a question about what a player sees, asks it again. (Claude code Opus 5.5) -->
 	iTeam = saspilot._fogTeam(args)
+	# <!-- custom: 'plot' gives the same facts by name; this is the player's own text, such as the combat or culture lines only it words (the user's question whether a plot can be hovered, 2026-12-04). (Claude code Opus 5.5) -->
+	if args.get("x") is not None or args.get("y") is not None:
+		if gc.getGame().isDebugMode():
+			raise ValueError("Debug Mode adds its own lines to the map's hover; turn it off")
+		# <!-- custom: While choosing a target, the hover previews the attack, and Air Bomb's preview reads a fogged city's live defense (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if iTeam >= 0 and CyInterface().getInterfaceMode() != InterfaceModeTypes.INTERFACEMODE_SELECTION:
+			raise ValueError("the window is choosing a target, whose preview could show what fog hides; cancel it first")
+		plot = saspilot._plot(args)
+		return {"x": plot.getX(), "y": plot.getY(), "text": saspilot._plainText(CyGameTextMgr().getPlotHelp(plot))}
 	if args.get("unit") is None:
 		player = saspilot._player(args)
 		# <!-- custom: The list too keeps to what the team sees under fog: the first version filtered only one unit, so 'hover player=<rival>' listed the rival's every unit (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->

@@ -669,7 +669,7 @@ _HELP["changeplayer"] = (
 # To see a game from another side, or test what only some player meets, such as the secretary's choice of a resolution. (Claude code Opus 5.5) -->
 def cmd_changeplayer(args):
 	game = gc.getGame()
-	iPlayer = int(args["player"])
+	iPlayer = saspilot._checkedPlayerId(args["player"])
 	if game.isNetworkMultiPlayer() or saspilot._state.get("role") not in (None, "all"):
 		raise ValueError("not in a network game or a played role")
 	if not 0 <= iPlayer < gc.getMAX_CIV_PLAYERS() or not gc.getPlayer(iPlayer).isAlive():
@@ -858,10 +858,17 @@ def cmd_resolution(args):
 	if bScreenFits and matches[0] == iProfile:
 		result["unchanged"] = True
 		return result
+	# <!-- custom: The EXE sizes the diplomacy screen only as it opens, so one left open kept its old size, too small or past the window's edge. See KI#1082.3. (Claude code Opus 5.5) -->
+	if CyDiplomacy().getWhoTradingWith() >= 0:
+		raise ValueError("close the diplomacy screen first ('diplo' lists its replies): it would keep its size for the old resolution")
 	# <!-- custom: Setting the mode the profile already names does nothing, so when an earlier revert left the profile on the wanted mode and the screen elsewhere, say so rather than reply as if it switched.
 	# Switching to the screen's own size realigns the profile (it shows the keep dialog too), after which the wanted size switches. (Claude code Opus 5.5) -->
 	if matches[0] == iProfile:
 		raise ValueError("the profile already names %s while the screen is %s, after an unanswered keep dialog; switch to %s first" % (modes[iProfile], szCurrent, szCurrent))
+	# <!-- custom: An advisor left open keeps the old size until it is reopened, as in the Options screen, which a player can open over it with Ctrl+O. (Claude code Opus 5.5) -->
+	openScreens = saspilot._openScreens()
+	if openScreens:
+		result["reopenToResize"] = openScreens
 	profile.setResolution(matches[0])
 	# <!-- custom: "initiated", not "switched": the EXE then asks whether to keep the mode and puts the old one back unless answered, so the switch is not done when this replies; SASPilotClient.py logs the verified outcome in a row of its own (the user, 2026-11-28).
 	# The name came from the user's review: "requested", the first one, read as asking permission, and of "attempted" and "initiated" the user chose "initiated", as the switch has begun but awaits its answer. (Claude code Opus 5.5) -->

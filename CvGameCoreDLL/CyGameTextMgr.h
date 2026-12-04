@@ -10,6 +10,7 @@
 class CvGameTextMgr;
 class CyCity;
 class CyUnit;
+class CyPlot; // <!-- custom: getPlotHelp takes a plot. (Claude code Opus 5.5) -->
 class CyDeal;
 struct TradeData;
 
@@ -37,6 +38,7 @@ public:
 	// <!-- custom: Expose the existing omit-owner setUnitHelp path to Python for Military Advisor Map-tab unit rows; see KI#130. (GPT-5.5) -->
 	// <!-- custom: Also pass promotion icon size through to avoid hardcoded DLL image sizing when an advisor needs larger inline icons. (GPT-5.5) -->
 	std::wstring getSpecificUnitHelpOmitOwner(CyUnit* pUnit, bool bOneLine, bool bShort, int iPromotionIconSize);
+	std::wstring getPlotHelp(CyPlot* pPlot); // <!-- custom: The text a player reads when pointing at a plot, for SASPilot's 'hover x= y='. (Claude code Opus 5.5) -->
 	std::wstring getHurtUnitStrength(CyUnit* pUnit); // advc.004
 	std::wstring getBuildingHelp(int iBuilding, bool bCivilopediaText, bool bStrategyText, bool bTechChooserText, CyCity* pCity);
 	std::wstring getProjectHelp(int iProject, bool bCivilopediaText, CyCity* pCity);

@@ -111,7 +111,7 @@ def _remindResearch(player, args):
 		return [{"text": "no research chosen"}]
 	# <!-- custom: The user's rule at turn 74 of the islands replay (2026-11-15): being ahead lets a player sell each new tech to several rivals, while researching what everyone sells wastes the turns.
 	# So current research that a met rival would trade us now is pointed out, with what no met rival has, to research and sell instead (from 'techs'). (Claude code Opus 5.5) -->
-	market = saspilot._command("techs")({"player": player.getID(), "fog": args.get("fog")})
+	market = _techMarket(player, args)
 	iTech = player.getCurrentResearch()
 	szTech = gc.getTechInfo(iTech).getType()
 	sellers = []
@@ -250,11 +250,23 @@ def _remindGold(player, args):
 	return []
 
 
+# <!-- custom: The techs market that three reminders read, asked once per pass: it took about 15 ms each time with 43 leaders met.
+# cmd_reminders empties it before each pass, as a turn or a trade changes it. (Claude code Opus 5.5) -->
+_techMarketOfPass = {}
+
+
+def _techMarket(player, args):
+	key = (player.getID(), args.get("fog"))
+	if not _techMarketOfPass.has_key(key):
+		_techMarketOfPass[key] = saspilot._command("techs")({"player": player.getID(), "fog": args.get("fog")})
+	return _techMarketOfPass[key]
+
+
 def _remindTrades(player, args):
 	# <!-- custom: Seafaring, 2 turns of research that no neighbour had, bought Construction and Metal Casting at turn 59 of the turn-0 game (2026-11-14); a tech we could give is worth a look each turn.
 	# Taken from 'techs', which applies the fog rules. (Claude code Opus 5.5) -->
 	result = []
-	market = saspilot._command("techs")({"player": player.getID(), "fog": args.get("fog")})
+	market = _techMarket(player, args)
 	# <!-- custom: Which of those another met civ also knows, the user's point at turn 41 of the 2026-11-19 validation run: that civ can sell it to the buyer first, so holding it gains nothing and a sale now is the chance; a unique one keeps its value. (Claude code Opus 5.5) -->
 	team = gc.getTeam(player.getTeam())
 	for entry in market["weCouldGive"]:
@@ -297,7 +309,7 @@ def _remindRivalMoods(player, args):
 	# Our offers include last copies, marked lastCopy with what they give: the user's point that a last spare copy is worth selling for gold or a tech when no city would drop below its limit.
 	# Kept with string keys and lists, as the session state goes through JSON: the first version keyed by the player number and stored tuples, which came back as "8" and lists, so a change at turn 74 (Pericles now trading Polytheism) was never seen. (Claude code Opus 5.5) -->
 	seen = saspilot._state.setdefault("rivalMoods", {})
-	market = saspilot._command("techs")({"player": player.getID(), "fog": args.get("fog")})
+	market = _techMarket(player, args)
 	gives = {}
 	# <!-- custom: How many met civs know each tech we lack, the user's point at turn 39 of the 2026-11-19 validation run: a tech everyone knows is cheap and soon offered by all, so paying a unique tech or gold for it is bad, while the one who has met the most civs can broker unique techs between them. (Claude code Opus 5.5) -->
 	spread = {}
@@ -800,18 +812,17 @@ def _remindFogBusting(player, args):
 	kMap = gc.getMap()
 	if not saspilot._cities(player):
 		return []
-	ourLand = saspilot._revealedLandmass(player)
+	(ourLand, iShelf, iUnknownEdge) = saspilot._saspilotGame("getSASPilotLandmass").getSASPilotLandmass(player.getID())
 	target = {}
 	iExposed = 0
 	candidates = []
-	for (x, y) in ourLand.keys():
-		plot = kMap.plot(x, y)
-		if plot.isImpassable():
+	for (xy, iFacts) in ourLand.items():
+		if iFacts & saspilot._LAND_IMPASSABLE:
 			continue
-		candidates.append(plot)
-		if plot.getRevealedOwner(iTeam, False) == -1:
-			target[(plot.getX(), plot.getY())] = True
-			if not plot.isVisible(iTeam, False):
+		candidates.append((xy, iFacts))
+		if iFacts & saspilot._LAND_UNOWNED:
+			target[xy] = True
+			if not iFacts & saspilot._LAND_IN_SIGHT:
 				iExposed += 1
 	# <!-- custom: Posts that no longer watch anything: at turn 61 of the islands replay a Warrior still sat fortified at (96,25) after Utrecht, next to it, had taken in and lit that land; the user asked for a wake-up.
 	# A fortified or sleeping land unit of ours outside a city whose sight covers no unowned land is listed as free; the activity is the group's, as CyUnit has no getActivityType (the first run failed on it), and a fortified unit shows as ACTIVITY_SLEEP, the binding having no ACTIVITY_FORTIFY. (Claude code Opus 5.5) -->
@@ -835,25 +846,10 @@ def _remindFogBusting(player, args):
 	# <!-- custom: Whether Barbarian land units can spawn on our landmass at all: AdvCiv spawns them in a settled land area only while its unowned land plus half its unowned shelf (passable, habitable shallow coast next to it, not lake or ice) is at least half the handicap's iUnownedTilesPerBarbarianUnit (advc.300, CvGame::createBarbarianUnits and CvMap::computeShelves).
 	# At turn 57 of the islands replay (2026-11-15) the user called the north post a mistake: on Noble (55 tiles per unit, so 27) the island had 24 unowned land plots, and scouting the rest of it came first.
 	# Counted from what the team has revealed, so it is an estimate. (Claude code Opus 5.5) -->
-	iCoast = getInfoTypeOrFail("TERRAIN_COAST")
 	iThreshold = gc.getHandicapInfo(gc.getGame().getHandicapType()).getUnownedTilesPerBarbarianUnit() / 2
 	# <!-- custom: Counted over what the team knows, so a known count under the cutoff is not proof: the engine counts all the area's unowned land, and unrevealed land of the landmass may lift it over.
 	# The first wording said "cannot spawn" outright (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	iLand = len(target)
-	iUnknownEdge = 0
-	shelf = {}
-	for (x, y) in ourLand.keys():
-		for iDirection in range(DirectionTypes.NUM_DIRECTION_TYPES):
-			adjacent = plotDirection(x, y, DirectionTypes(iDirection))
-			if adjacent is None or adjacent.isNone():
-				continue
-			if not adjacent.isRevealed(iTeam, False):
-				iUnknownEdge += 1
-				continue
-			if adjacent.getTerrainType() != iCoast or adjacent.isImpassable() or adjacent.isLake() or adjacent.getRevealedOwner(iTeam, False) != -1 or adjacent.getYield(YieldTypes.YIELD_FOOD) <= 0:
-				continue
-			shelf[(adjacent.getX(), adjacent.getY())] = True
-	iShelf = len(shelf)
 	iEstimate = iLand + iShelf / 2
 	row = {"unownedLand": iLand, "unownedShelf": iShelf, "estimate": iEstimate, "threshold": iThreshold, "unrevealedNextToOurLand": iUnknownEdge}
 	if iEstimate >= iThreshold:
@@ -900,19 +896,28 @@ def _remindFogBusting(player, args):
 	cityPlots = [(c.getX(), c.getY()) for c in saspilot._cities(player)]
 	posts = []
 	left = target.copy()
+	# <!-- custom: Each candidate's view is worked out once, and only those that watch something stay: redoing it for every land plot at each pick took most of the 122 ms this reminder cost on a Huge turn-379 map, over half of 'turn' (2026-12-04).
+	# High ground sees 2 plots, as in _fogPostSight. (Claude code Opus 5.5) -->
+	views = []
+	for ((x, y), iFacts) in candidates:
+		iRange = 1
+		if iFacts & saspilot._LAND_HIGH_GROUND:
+			iRange = 2
+		covered = [(x + dx, y + dy) for dx in range(-iRange, iRange + 1) for dy in range(-iRange, iRange + 1) if left.has_key((x + dx, y + dy))]
+		if covered:
+			views.append(((x, y), covered, iRange, min([max(abs(x - cx), abs(y - cy)) for (cx, cy) in cityPlots])))
 	while left and len(posts) < saspilot._heuristics().FOG_POSTS_SHOWN:
 		best = None
-		for plot in candidates:
-			iRange = _fogPostSight(plot)
-			covered = [(plot.getX() + dx, plot.getY() + dy) for dx in range(-iRange, iRange + 1) for dy in range(-iRange, iRange + 1) if left.has_key((plot.getX() + dx, plot.getY() + dy))]
-			key = (len(covered), iRange, min([max(abs(plot.getX() - cx), abs(plot.getY() - cy)) for (cx, cy) in cityPlots]))
+		for (xy, view, iRange, iDistance) in views:
+			covered = [seen for seen in view if left.has_key(seen)]
+			key = (len(covered), iRange, iDistance)
 			if best is None or key > best[2]:
-				best = (plot, covered, key)
+				best = (xy, covered, key)
 		if best is None or not best[1]:
 			break
 		for xy in best[1]:
 			del left[xy]
-		post = {"x": best[0].getX(), "y": best[0].getY(), "hills": _fogPostSight(best[0]) == 2, "covers": len(best[1]), "heldBy": held.get((best[0].getX(), best[0].getY()))}
+		post = {"x": best[0][0], "y": best[0][1], "hills": best[2][1] == 2, "covers": len(best[1]), "heldBy": held.get(best[0])}
 		posts.append(post)
 	szPosts = ", ".join(["%d,%d%s" % (p["x"], p["y"], (p["hills"] and " (hills)") or "") for p in posts])
 	row = {"exposedNow": iExposed, "unownedLand": len(target), "posts": posts, "uncoveredByPosts": len(left)}
@@ -1249,6 +1254,7 @@ def cmd_reminders(args):
 			del muted[str(args["unmute"])]
 	result = []
 	iMuted = 0
+	_techMarketOfPass.clear()
 	for (szCheck, check) in _REMINDER_CHECKS:
 		if muted.has_key(szCheck):
 			continue

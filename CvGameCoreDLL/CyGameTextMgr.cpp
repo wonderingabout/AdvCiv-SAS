@@ -5,6 +5,7 @@
 #include "CvGameTextMgr.h"
 #include "CyGameTextMgr.h"
 #include "CyDeal.h"
+#include "CyPlot.h" // <!-- custom: getPlotHelp unwraps the plot, which needs the complete type. (Claude code Opus 5.5) -->
 
 CyGameTextMgr::CyGameTextMgr() :
 m_pGameTextMgr(NULL)
@@ -100,6 +101,15 @@ std::wstring CyGameTextMgr::getSpecificUnitHelp(CyUnit* pUnit, bool bOneLine, bo
 	{
 		GAMETEXT.setUnitHelp(szBuffer, pUnit->getUnit(), bOneLine, bShort);
 	}
+	return szBuffer.getCString();
+}
+
+// <!-- custom: The EXE's own call for the map hover, so the text is the one on screen: the units first, then the plot. (Claude code Opus 5.5) -->
+std::wstring CyGameTextMgr::getPlotHelp(CyPlot* pPlot)
+{
+	CvWStringBuffer szBuffer;
+	if (pPlot != NULL && pPlot->getPlot() != NULL)
+		GAMETEXT.getPlotHelp(pPlot->getPlot(), NULL, NULL, false, szBuffer);
 	return szBuffer.getCString();
 }
 

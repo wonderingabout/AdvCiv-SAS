@@ -70,6 +70,9 @@ def _realEnum(enumClass, szName):
 def _playerIds(value):
 	ids = []
 	for szPlayer in _names(value):
+		if not szPlayer.strip().lstrip("-").isdigit():
+			ids.append(saspilot._playerNamed(szPlayer))
+			continue
 		iPlayer = int(szPlayer)
 		if iPlayer < 0 or iPlayer >= gc.getMAX_PLAYERS() or not gc.getPlayer(iPlayer).isEverAlive():
 			raise ValueError("no player %d in this game; 'players' lists them" % iPlayer)
