@@ -94,7 +94,8 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		if shot.get("city"):
 			saspilot("uiselect", "city=%s" % shot["city"])
 		else:
-			saspilot("uiopen", "name=%s" % shot["open"])
+			# <!-- custom: "page" names what to open on that screen, such as item=PROJECT_SS_ENGINE in the Sevopedia. (Claude code Opus 5.5) -->
+			saspilot("uiopen", "name=%s" % shot["open"], *shot.get("page", []))
 		time.sleep(1.0)
 		screen = open_screens()
 		if len(screen) != 1 and not shot.get("city"):
@@ -106,9 +107,16 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 			else:
 				saspilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(1.0)
+		# <!-- custom: "type" is typed after the page opens, as into the Sevopedia's search bar; the arrow keys then highlight the page's row in the found list. (Claude code Opus 5.5) -->
+		if shot.get("type"):
+			for keys in ("text=%s" % shot["type"], "keys=down", "keys=up"):
+				saspilot("uitype", keys)
+				time.sleep(1.0)
 		# <!-- custom: Wheel notches over the screen's largest list or scroll panel, undone after the shot, as the Technology Advisor keeps its place. (Claude code Opus 5.5) -->
+		# <!-- custom: "arrow" clicks a table's scroll arrow instead, as the Sevopedia's tables take no posted wheel. (Claude code Opus 5.5) -->
+		arrow = ["arrow=1"] if shot.get("arrow") else []
 		if shot.get("wheel"):
-			saspilot("uiwheel", "clicks=%d" % shot["wheel"])
+			saspilot("uiwheel", "clicks=%d" % shot["wheel"], *arrow)
 			time.sleep(1.0)
 		# <!-- custom: Bring the window forward before placing the pointer: shot's Print Screen otherwise did it by clicking the title bar at 640, 12, which moved the pointer and failed the check below on every attempt. (Claude code Opus 5.5) -->
 		if not background:
@@ -130,7 +138,7 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		if ok:
 			print("  %s <- %s" % (shot["image"], Path(reply["shot"]).name))
 		if shot.get("wheel"):
-			saspilot("uiwheel", "clicks=%d" % -shot["wheel"])
+			saspilot("uiwheel", "clicks=%d" % -shot["wheel"], *arrow)
 		for text in shot.get("undo", []):
 			saspilot("uipress", "text=%s" % text, "screen=%s" % screen[0])
 			time.sleep(0.5)

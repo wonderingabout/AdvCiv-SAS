@@ -56,12 +56,20 @@
 		{"image": "advisors/1.519_victory_screen (1)_built_active.JPG", "save": "t201", "open": "victory", "press": ["victories"], "shows": "the Victories tab's progress toward each victory"},
 		{"image": "advisors/1.519_victory_screen (2).JPG", "save": "t201", "open": "victory", "press": ["settings"], "shows": "the Settings tab's game settings and options"},
 		{"image": "ui_other/1.400_city_screen (1)_totals_hover_relig_gp_bldg.JPG", "save": "t200", "city": "Rome", "hover": [230, 208], "hoverNote": "the totals under Maintenance", "shows": "what trade routes, bonuses, buildings and specialists give a strong city, with specialists, a religion's and Great Person buildings"},
-		{"image": "ui_other/1.400_city_screen (2)_breakdown_hover_corp.JPG", "save": "t379", "city": "Delhi", "hover": [1600, 696], "hoverNote": "the Great Person and culture breakdown", "shows": "a late city with three corporations, specialists and many buildings"}
+		{"image": "ui_other/1.400_city_screen (2)_breakdown_hover_corp.JPG", "save": "t379", "city": "Delhi", "hover": [1600, 696], "hoverNote": "the Great Person and culture breakdown", "shows": "a late city with three corporations, specialists and and buildings"},
+		{"image": "sevopedia/1.680_sevopedia_units (1)_search_ha.JPG", "save": "t200", "open": "pedia", "page": ["item=UNIT_ARABIA_HAJJAN"], "type": "ha", "shows": "a civilization-specific unit with a terrain bonus, with the search bar filled on purpose, to show it"},
+		{"image": "sevopedia/1.680_sevopedia_units (2)_search_ca.JPG", "save": "t200", "open": "pedia", "page": ["item=UNIT_CATAPULT"], "type": "ca", "shows": "a siege unit, which defensive buildings also weaken"},
+		{"image": "sevopedia/1.680_sevopedia_units (3)_search_sc.JPG", "save": "t200", "open": "pedia", "page": ["item=UNIT_GREAT_SCIENTIST"], "type": "sc", "shows": "a Great Person and its unique names"},
+		{"image": "sevopedia/1.750_sevopedia_projects (1).JPG", "save": "t200", "open": "pedia", "page": ["item=PROJECT_MANHATTAN_PROJECT"], "shows": "a world project and what needs it"},
+		{"image": "sevopedia/1.750_sevopedia_projects (2).JPG", "save": "t200", "open": "pedia", "page": ["item=PROJECT_APOLLO_PROGRAM"], "shows": "a team project every spaceship part needs"},
+		{"image": "sevopedia/1.750_sevopedia_projects (3).JPG", "save": "t200", "open": "pedia", "page": ["item=PROJECT_SS_THRUSTERS"], "shows": "a spaceship part and what launching without it costs"},
+		{"image": "sevopedia/1.626_sevopedia_game_speeds_chart (1).JPG", "save": "t200", "open": "pedia", "page": ["category=PEDIA_GAME_SPEED_CHART"], "shows": "the game speeds, from the top"},
+		{"image": "sevopedia/1.626_sevopedia_game_speeds_chart (2).JPG", "save": "t200", "open": "pedia", "page": ["category=PEDIA_GAME_SPEED_CHART"], "wheel": -150, "arrow": true, "shows": "the calendar of each game speed, at the chart's end"}
 	],
 	"notCovered": [
 		"advisors/1.519_victory_screen (3)_active.JPG and (4)_active.JPG: the Resolutions and Members tabs, which need a save with an active vote source, such as the United Nations on t301.",
 		"advisors/1.517_world_advisor (5)_top_WB.JPG and (5)_bottom_AS.JPG: the Changes tab, which needs a game with WorldBuilder edits and Advanced Start buys.",
-		"The main interface, the Sevopedia, the main menu and setup screens, the splash screens (SASPilotUI uisplash can open them), and the Hall of Fame.",
+		"The main interface, most Sevopedia pages, the main menu and setup screens, the splash screens (SASPilotUI uisplash can open them), and the Hall of Fame.",
 		"Hovers on other screens: give a shot a hover point, read off one of its screenshots."
 	]
 }

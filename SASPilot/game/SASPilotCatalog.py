@@ -211,7 +211,8 @@ def cmd_types(args):
 
 _HELP["pedia"] = (
 	"A type's Sevopedia entry as text: its name, the effects text the Sevopedia shows beside it, and its help and strategy texts, with markup removed.",
-	"'info' gives the same type's raw getters, and 'pediapage' everything its page shows.",
+	"A unit's modifiers by terrain, city and opponent are not in it, as the Sevopedia shows them as icons: 'pediapage' gives them, with everything else its page shows.",
+	"'info' gives the same type's raw getters.",
 	"args: type (e.g. UNIT_WARRIOR), long (1 to include the Civilopedia text, default 0).",
 )
 

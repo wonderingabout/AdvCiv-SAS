@@ -351,8 +351,13 @@ _PERSONALITY_FIELDS = (("totalWar", "getMaxWarRand"), ("limitedWar", "getLimited
 def _personality(eLeader):
 	# <!-- custom: raw is the live XML value; rank is the panel's own 0-100 standing among all leaders from its predumped cache (SevoPediaLeaderCachePredumped), already inverted where a lower raw value means more of it, e.g. a lower iMaxWarRand means total war more often, so a higher rank always means more of what the field names.
 	# The cache is keyed by leader index; CI's aip_predump_values.py checks it against the leader XML, and on 2026-11-15 all 4290 values matched the live game. (Claude code Opus 5.5) -->
-	import SevoPediaLeaderCachePredumped
+	# <!-- custom: With Random Personalities, a leader plays with another's character, which the game hides, so naming its usual one would mislead: Gandhi may then be Montezuma inside (the user, 2026-12-04: do not just assume Gandhi is kind).
+	# The favorites stay, as they go with the visible leader (CvPlayer::getFavoriteCivic) and the Details tab shows them (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	leaderInfo = gc.getLeaderHeadInfo(eLeader)
+	favorites = {"favoriteCivic": saspilot._typeOrNone(gc.getCivicInfo, leaderInfo.getFavoriteCivic()), "favoriteReligion": saspilot._typeOrNone(gc.getReligionInfo, leaderInfo.getFavoriteReligion())}
+	if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_RANDOM_PERSONALITIES):
+		return favorites
+	import SevoPediaLeaderCachePredumped
 	cached = SevoPediaLeaderCachePredumped.LEADERS_INFO_CACHED.get(eLeader, {})
 	row = {}
 	for szName, szGetter in _PERSONALITY_FIELDS:
@@ -360,9 +365,7 @@ def _personality(eLeader):
 		if cached.has_key(szGetter):
 			iRank = cached[szGetter][1]
 		row[szName] = {"raw": getattr(leaderInfo, szGetter)(), "rank": iRank}
-	row["favoriteCivic"] = None
-	if leaderInfo.getFavoriteCivic() != -1:
-		row["favoriteCivic"] = gc.getCivicInfo(leaderInfo.getFavoriteCivic()).getType()
+	row.update(favorites)
 	return row
 
 
@@ -393,6 +396,31 @@ def _settingsCiv(eLeader, eCiv):
 	return row
 
 
+_HELP["personalities"] = (
+	"The leaders of this game side by side, ours first, then those met and alive: state religion, favorite religion and civic, and how each ranks among all leaders (0-100, higher means more of it).",
+	"War odds, making peace, attitude, wonders, units, razing, risky attacks and each victory's weight, as 'settings' gives them with their raw values.",
+	"With the Random Personalities option the ranks are null, as the game then hides who has whose character.",
+	"args: player.",
+)
+
+
+def cmd_personalities(args):
+	# <!-- custom: 'settings' holds the same values, one leader after another among all the game's settings, so comparing them took a script; a table reads at a glance. (Claude code Opus 5.5) -->
+	import CvScreensInterface
+	player = saspilot._player(args)
+	saspilot._requireOwnTeamUnderFog(args, player, "the leaders met")
+	met = CvScreensInterface.victoryScreen.collectSettingsPlayers(player.getID(), saspilot._revealDebug(args))["met"]
+	fields = [szName for (szName, szGetter) in _PERSONALITY_FIELDS]
+	rows = []
+	for i in [player.getID()] + [i for i in met if gc.getPlayer(i).isAlive()]:
+		p = gc.getPlayer(i)
+		row = [i, gc.getLeaderHeadInfo(p.getLeaderType()).getType(), saspilot._typeOrNone(gc.getReligionInfo, p.getStateReligion())]
+		personality = _personality(p.getLeaderType())
+		row.extend([personality["favoriteReligion"], personality["favoriteCivic"]] + [personality.get(szName, {}).get("rank") for szName in fields])
+		rows.append(row)
+	return {"columns": ["id", "leader", "stateReligion", "favoriteReligion", "favoriteCivic"] + fields, "rows": rows, "randomPersonalities": bool(gc.getGame().isOption(GameOptionTypes.GAMEOPTION_RANDOM_PERSONALITIES))}
+
+
 _HELP["settings"] = (
 	"The Victory screen's Settings tab: the game being played.",
 	"Our leader and civilization with traits, unique units and buildings, and whether we were chosen at random.",
@@ -403,7 +431,9 @@ _HELP["settings"] = (
 	"Game options, disabled victories, Aggressive AI, Advanced Start points, and in multiplayer its options, turn limit and city elimination.",
 	"The mod build running and the builds the save was made with.",
 	"Then the other players, eliminated ones met included, where the Foreign Diplomacy Advisor's Details tab shows the living ones: those met with ID, name, leader, civilization, traits and uniques, and, when the civilizations and leaders chosen at setup are known (advc.190c), those not met that were not random, with only the leader or the civilization when the other was random (then possibleLeaders with their traits, or possibleCivilizations, the picks the known half allows unless Lead Any Civ is on), and a count of fully random ones (unknownRivals).",
-	"Every leader named comes with its AI personality as the Sevopedia's leader panel ranks it: war odds (total, limited, dogpile), making peace, attitude, peace weight, respect for warmongers, wonders, units, razing, risky attacks, each victory's weight and the favorite civic, each with its raw XML value and its 0-100 rank among all leaders (higher means more of it).",
+	"Every leader named comes with its AI personality as the Sevopedia's leader panel ranks it: war odds (total, limited, dogpile), making peace, attitude, peace weight, respect for warmongers, wonders, units, razing, risky attacks, each victory's weight, each with its raw XML value and its 0-100 rank among all leaders (higher means more of it), and the favorite civic and religion.",
+	"With the Random Personalities option, which hides the rest, it holds the favorites alone.",
+	"'personalities' gives the living leaders side by side.",
 	"args: player.",
 )
 

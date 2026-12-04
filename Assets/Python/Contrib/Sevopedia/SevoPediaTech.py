@@ -466,13 +466,10 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 		obsoleteSpecialBuildings = []
 		obsoleteUnits = []
 
-		# Obsolete Buildings (iterate by building class to get civ-specific buildings)
-		for iBuildingClass in range(gc.getNumBuildingClassInfos()):
-			iBuilding = gc.getBuildingClassInfo(iBuildingClass).getDefaultBuildingIndex()
-			if iBuilding != -1:
-				buildingInfo = gc.getBuildingInfo(iBuilding)
-				if buildingInfo.getObsoleteTech() == self.iTech:
-					obsoleteBuildings.append(iBuilding)
+		# <!-- custom: Every building, as for the units below; the classes' default buildings alone left out civ-specific ones, such as the Aztec Sacrificial Altar, the Egyptian Obelisk and the Sumerian Ziggurat for Liberalism. (Claude code Sonnet 4.5 + Claude code Opus 5.5) -->
+		for iBuilding in range(gc.getNumBuildingInfos()):
+			if gc.getBuildingInfo(iBuilding).getObsoleteTech() == self.iTech:
+				obsoleteBuildings.append(iBuilding)
 
 		# Obsolete Bonuses
 		for iBonus in range(gc.getNumBonusInfos()):

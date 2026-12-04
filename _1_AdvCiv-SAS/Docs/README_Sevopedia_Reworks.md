@@ -614,9 +614,9 @@ Much later, while adding the generic/Barbarian City Center split, the missing ex
 - The Unit page audit likewise added previously omitted player-facing XML booleans to the shared unit help used by `placeSpecial`: Animal movement restrictions (`bAnimal`), food-based production (`bFoodProduction`), military-garrison happiness eligibility (`bMilitaryHappiness`), military-production modifiers (`bMilitaryProduction`), pillaging (`bPillage`), Spy mission capability (`bSpy`), all-terrain movement (`bCanMoveAllTerrain`), nuclear immunity (`bNukeImmune`), suicide behavior (`bSuicide`), and the special area-resource prerequisite used by Work Boats (`bPrereqBonuses`).
 - Internal/rendering or AI-only flags are intentionally not dumped into player-facing help. (ChatGPT-5.6-Sol + Claude code Opus 5.5)
 
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1).JPG" alt="1.680_sevopedia_units (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(2).JPG" alt="1.680_sevopedia_units (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(3).JPG" alt="1.680_sevopedia_units (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1)_search_ha.JPG" alt="1.680_sevopedia_units (1)_search_ha.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(2)_search_ca.JPG" alt="1.680_sevopedia_units (2)_search_ca.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(3)_search_sc.JPG" alt="1.680_sevopedia_units (3)_search_sc.JPG" width="250"></img>
 
 ### example 8: buildings category
 
@@ -745,6 +745,11 @@ Update (2026-11-29): project pages now show Requires and Required For side by si
 - The numTxt labels went through `1 per team`, too wide under one button, `1 / team`, which read like the Victories tab's have / target counts, and `Any` and `1/W`, which read like an amount and like one per win, before `1/T` and `1/All`.
 
 The base AdvCiv Thrusters page beside the Apollo Program in the [legacy images](/_0_Legacy/Images/README.md#projects) shows the red "Requires Apollo Program (1)" this replaced.
+
+Update (2026-12-04): a spaceship part's page tells what launching without it costs, such as "Launching with 1/2/3/4 missing delays the arrival by 20/40/60/80%" for the Thruster.
+
+- The rule comes from BtS, but players saw its effect only when launching: each missing Thruster or Engine delays the arrival, and each missing Casing lowers the chance of success.
+- With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
 
 ### example 15: corporations category
 

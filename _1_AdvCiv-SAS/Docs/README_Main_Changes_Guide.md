@@ -3053,6 +3053,8 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
   - Note: Tree category pages (e.g., Promotions Tree, Units Tree) no longer use UP/DOWN arrow-key scrolling so LEFT/RIGHT Back/Next works correctly there too.
   - The code is in [SevoPediaMain.py](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py).
   - See [Sevopedia_reworks: keyboard (UP/DOWN and LEFT/RIGHT) navigation support](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-02-added-keyboard-arrow-updown-and-leftright-navigation-support-used-in-several-sevopedia-pages).
+- (Requires AdvCiv-SAS 7075+) **Spaceship parts** tell what **launching without some of them** costs: each missing **Thruster** or **Engine** makes the ship arrive later, and each missing **Casing** lowers its chance of success.
+  - See [Sevopedia reworks: projects](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-14-projects-category).
 - **Fix empty pages** in Sevopedia **category opening flow:**
   - opening a category now jumps **directly to the first real entry (if any)** instead of landing on a **blank header/spacer** row first; this makes **navigation easier** and avoids **needless and disruptive BACK/NEXT history pollution**.
   - See [KI#119](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-119).
@@ -4191,7 +4193,12 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
   - Some civ-specific units shift types accordingly (e.g., **Ballista Elephant** is mounted-ranged while **War Elephant** is mounted-melee).
   - **Airship** becomes **Recon** (no longer sees subs; later recon can).
 - **Reassignments:** e.g., **Mechanized Infantry** counts as **Armored** (not "Gun") for counter logic.
-- **City defenses** affect all units, including gunpowder and later. See `bIgnoreBuildingDefense` in `CIV4UnitInfos.xml`.
+- **Defensive buildings**, such as **Walls** and **Castles**, reduce the attack of **all land units and ships**: none is exempt any more (`bIgnoreBuildingDefense` in `CIV4UnitInfos.xml`).
+  - In base AdvCiv, gunpowder units and most later ones are exempt: Walls reduce a **Swordsman**'s attack, but not a **Musketman**'s.
+  - Likewise, Walls and Castles now slow the bombardment of a **Cannon** as they do a **Catapult**'s, so they stay useful all game long.
+  - A city uses the higher of its buildings' and its culture's defense; they do not add up.
+  - Each unit's **Sevopedia page** says whether defensive buildings reduce its attack, and the **legend** explains it.
+  - See [KI#1120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120).
 - **Collateral** values normalized (fixed cases like **Stealth Bomber** having higher base collateral than its limit).
   - Most units now show a **collateral damage limit** (starting at 0 for many) (hidden for civilian units since they don't use it).
   - **Collateral promotions 1/2** are broadly available where eligible; (Requires AdvCiv-SAS 6202+) zero-base-damage military units can now acquire them when their nonzero limit/max values and UnitCombat eligibility support collateral, instead of being rejected by the inherited base-damage gate.

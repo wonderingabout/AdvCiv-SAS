@@ -116,6 +116,12 @@ def _about(args):
 	# <!-- custom: The type a widget jumps to, such as UNIT_ARCHER. (Claude code Opus 5.5) -->
 	for i in range(len(args) - 1):
 		if isinstance(args[i], WidgetTypes):
+			# <!-- custom: A concept's link holds its page kind, then its number; without its name, a unit's city modifier had no label. (Claude code Opus 5.5) -->
+			if args[i] == WidgetTypes.WIDGET_PEDIA_DESCRIPTION and args[i + 2] >= 0:
+				if args[i + 1] == CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT:
+					return gc.getConceptInfo(args[i + 2]).getType()
+				if args[i + 1] == CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT_NEW:
+					return gc.getNewConceptInfo(args[i + 2]).getType()
 			szAbout = saspilot._catalog().linkedType(int(args[i]), args[i + 1])
 			# <!-- custom: What a tech's page shows by icon alone, such as WIDGET_HELP_OPEN_BORDERS. (Claude code Opus 5.5) -->
 			if szAbout is None and str(args[i]).find("WIDGET_HELP_") >= 0:
@@ -137,6 +143,14 @@ def _emoji(szArt):
 	if szArt.find("/Emojis/") < 0 or szArt.find("Play_Button") >= 0:
 		return u""
 	return unicode(szArt.split("/Emojis/")[1].split("/")[0])
+
+
+def _pictured(szArt):
+	# <!-- custom: An icon without a link is named by its picture: a kind of religious building, such as SPECIALBUILDING_TEMPLE, else the picture's file. (Claude code Opus 5.5) -->
+	for iSpecial in range(gc.getNumSpecialBuildingInfos()):
+		if gc.getSpecialBuildingInfo(iSpecial).getButton() == szArt:
+			return gc.getSpecialBuildingInfo(iSpecial).getType()
+	return unicode(szArt)
 
 
 def _clean(text):
@@ -243,24 +257,31 @@ class _Reader(object):
 		elif szMethod == "attachListBoxGFC":
 			self.byWidget[args[1]] = self.panelFor(args[0], None)
 		elif szMethod == "appendMultiListButton":
-			self.add(self.panelFor(args[0], None), u"", _about(args))
+			self.add(self.panelFor(args[0], None), u"", _about(args) or _pictured(args[1]))
 		elif szMethod in ("appendListBoxString", "appendListBoxStringNoUpdate"):
 			self.add(self.panelFor(args[0], None), args[1], _about(args))
 		elif szMethod in ("attachLabel", "attachMultilineText"):
 			self.add(self.panelFor(args[0], None), args[2], None)
 		elif szMethod == "attachImageButton":
-			self.add(self.panelFor(args[0], None), u"", _about(args))
+			self.add(self.panelFor(args[0], None), u"", _about(args) or _pictured(args[2]))
 		elif szMethod in ("setText", "setLabel"):
 			# <!-- custom: Name, background, text, justification, then the place. (Claude code Opus 5.5) -->
 			if not _isControl(args):
 				self.addAt(self.panelFor(None, args[4:6]), args[4:6], args[2], _about(args))
 		elif szMethod in ("addMultilineText", "setButtonGFC"):
 			if not _isControl(args):
-				self.add(self.panelFor(None, _position(args)), args[1], _about(args))
+				# <!-- custom: Placed by its box's middle: the value under a list's first icon is centered in a box that starts left of the panel.
+				# By the box's left edge it went to the panel beside: the War Elephant's +10 attack on plains stood under "Against Classes", as if for Mounted (Melee), whose +50% was elsewhere too (the user's doubt, 2026-12-04). (Claude code Opus 5.5) -->
+				area = _numbers(args)
+				self.add(self.panelFor(None, (area[0] + area[2] / 2, area[1])), args[1], _about(args))
 		elif szMethod in ("setImageButton", "addDDSGFC"):
 			self.add(self.panelFor(None, _position(args)), _emoji(args[1]), _about(args))
 		elif szMethod in ("setImageButtonAt", "addDDSGFCAt"):
-			self.add(self.panelFor(args[1], None), _emoji(args[2]), _about(args))
+			panel = self.panelFor(args[1], None)
+			szAbout = _about(args)
+			# <!-- custom: Not the red X drawn over an icon already noted, which listed a tech's obsolete buildings twice. (Claude code Opus 5.5) -->
+			if szAbout is None or {"type": szAbout} not in panel["content"]:
+				self.add(panel, _emoji(args[2]), szAbout)
 
 	def result(self):
 		rows = []
@@ -369,3 +390,70 @@ def cmd_pediapage(args):
 	if reader.iLeftOut > 0:
 		result["historyLeftOut"] = reader.iLeftOut
 	return result
+
+
+def _facts(szType):
+	# <!-- custom: A page's facts by panel, each value joined to the icon before it, such as "TERRAIN_PLAINS +20/+10", and a text by its lines. (Claude code Opus 5.5) -->
+	facts = {}
+	for panel in cmd_pediapage({"type": szType})["panels"]:
+		rows = facts.setdefault(panel["title"], [])
+		# <!-- custom: Requirements joined by "and" or "or" are one fact, or copper and (iron or horse) would equal iron and (copper or horse) (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if [item for item in panel["content"] if isinstance(item, unicode) and item.strip(u"() ") in (u"and", u"or")]:
+			rows.append(u" ".join([unicode((isinstance(item, dict) and [item.get("type")] or [item])[0]) for item in panel["content"]]))
+			continue
+		bValue = False
+		for item in panel["content"]:
+			if isinstance(item, dict):
+				rows.append(item.get("text") or item.get("type"))
+				bValue = True
+			elif isinstance(item, list):
+				rows.append(u" ".join([unicode(part) for part in item]))
+			elif bValue and item and item[0] in u"+-_":
+				rows[-1] = u"%s %s" % (rows[-1], item)
+				bValue = False
+			else:
+				rows.extend([szLine.strip() for szLine in unicode(item).split(u"\n") if szLine.strip()])
+	return facts
+
+
+# <!-- custom: Panels that tell who builds the one or the other, rather than what it does; their titles come from these text keys. (Claude code Opus 5.5) -->
+_NOT_COMPARED = ("TXT_KEY_PEDIA_REPLACE_REPLACES_CUSTOM", "TXT_KEY_PEDIA_REPLACE_REPLACED_BY_CUSTOM", "TXT_KEY_PEDIA_CIVILIZATIONS")
+
+
+_HELP["uniques"] = (
+	"What a civilization has that others do not: its unique units and buildings, each with what it replaces and how its Sevopedia page differs, panel by panel ('adds' and 'lacks').",
+	"args: civ (such as CIVILIZATION_ROME; ours by default).",
+)
+
+
+def cmd_uniques(args):
+	# <!-- custom: Compares the two pages' facts, so every effect counts, also those a modmod adds, with no list of fields here (the user's wish: no XML trips and nothing hardcoded, 2026-12-04). (Claude code Opus 5.5) -->
+	if args.get("civ") is not None:
+		iCiv = saspilot._typedIndex(str(args["civ"]), "CIVILIZATION_", gc.getNumCivilizationInfos(), gc.getCivilizationInfo)
+	else:
+		iCiv = gc.getGame().getActiveCivilizationType()
+		if iCiv < 0:
+			raise ValueError("no game is open, so name a civilization with civ=")
+	civ = gc.getCivilizationInfo(iCiv)
+	skipped = [_clean(CyTranslator().getText(szKey, ())) for szKey in _NOT_COMPARED]
+	rows = []
+	for (iClasses, getAsset, getClass, getInfo, szDefault) in ((gc.getNumUnitClassInfos(), civ.getCivilizationUnits, gc.getUnitClassInfo, gc.getUnitInfo, "getDefaultUnitIndex"), (gc.getNumBuildingClassInfos(), civ.getCivilizationBuildings, gc.getBuildingClassInfo, gc.getBuildingInfo, "getDefaultBuildingIndex")):
+		for iClass in range(iClasses):
+			iOwn = getAsset(iClass)
+			iDefault = getattr(getClass(iClass), szDefault)()
+			if iOwn < 0 or iOwn == iDefault:
+				continue
+			row = {"type": getInfo(iOwn).getType(), "replaces": None, "differs": {}}
+			own = _facts(row["type"])
+			other = {}
+			if iDefault >= 0:
+				row["replaces"] = getInfo(iDefault).getType()
+				other = _facts(row["replaces"])
+			titles = [szTitle for szTitle in own.keys() + [szTitle for szTitle in other.keys() if not own.has_key(szTitle)] if szTitle not in skipped]
+			for szTitle in titles:
+				adds = [fact for fact in own.get(szTitle, []) if fact not in other.get(szTitle, [])]
+				lacks = [fact for fact in other.get(szTitle, []) if fact not in own.get(szTitle, [])]
+				if adds or lacks:
+					row["differs"][szTitle] = {"adds": adds, "lacks": lacks}
+			rows.append(row)
+	return {"civilization": civ.getType(), "uniques": rows}

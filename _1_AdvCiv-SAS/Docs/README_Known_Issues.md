@@ -1372,7 +1372,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)\
 [KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)\
 [KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)\
-[KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)
+[KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)\
+[KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)
 
 <a id="ki-1"></a>
 
@@ -11997,6 +11998,11 @@ Fix applied:
 Files changed:
 
 - [Assets/Python/Contrib/Sevopedia/SevoPediaMain.py](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py)
+
+Update (2026-12-04): a category without an item list, which the fix above leaves out, emptied when clicked while it was open: the Eras, Handicaps, Speeds and World Sizes charts, the Hints, the Unit and Promotion Trees and the Index.
+
+- `showContents` clears the page, then skipped drawing a category already shown; for these, its list generator draws the whole page.
+- Found as the screenshot runner opened the Speeds chart twice and took a blank picture, which the user also noticed. It now draws them again: all 36 categories stayed filled on a second click, and BACK, NEXT and the search bar work as before. A second click on the Index clears its search, where it had emptied the page.
 
 <a id="ki-120"></a>
 
@@ -37114,6 +37120,14 @@ AdvC air-bomb damage unconditionally applies an IgnoreBuildingDefense compensati
 
 Found as F606 during ChatGPT-5.6-Sol's C031-WIP424 audit; reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
 
+Update (2026-12-04): how it came about, noted while clarifying SAS's building defense rule, [KI#1120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120). It is still pending.
+
+- In BtS, an air bombing lowers a city's defense by the aircraft's bomb rate.
+- AdvCiv scaled it up where buildings add to the defense (`c01c07e94b`, 2017-06-20), which was right there, as all its aircraft ignore buildings' defense.
+- SAS then let no unit ignore it (`bf2f1f4367`, 2025-04-12), but the scaling stayed, so Walls and Castles now make air bombing more effective.
+
+With the help of Claude Code Opus 5.5, thanks.
+
 <a id="ki-930"></a>
 
 ## KI#930 - (Provisional Pending inherited BtS/K-Mod combat-state defect) Paratrooper interceptors receive no experience
@@ -41374,3 +41388,16 @@ Found on 2026-12-04, while adding to the city screen what the city's trade route
 - The right panel was not changed. BUG's Raw Yields view keeps its known limits ([KI#1112.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)).
 
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), 2026-12-04.
+
+<a id="ki-1120"></a>
+
+## KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"
+
+In BtS and base AdvCiv, a Musketman attacks a city as if its Walls were not there. In SAS the Walls work against it too, but their page still doubted it: "against pre-Renaissance Units (only? Not sure.)".
+
+- The rule: `bIgnoreBuildingDefense` in `CIV4UnitInfos.xml` says which units ignore buildings' defense. 48 units have it in BtS, K-Mod and base AdvCiv 1.14, and none in SAS since 2025-04-12 (`bf2f1f4367`).
+- The text: vanilla's said "Except vs. Gunpowder-based Units", and AdvCiv reworded it to "against pre-Renaissance Units" on 2019-10-30 (`c0439987e0`). SAS added the "Not sure" on 2025-05-21 (`e82115dc5a`), after its rule had changed.
+- The building pages now name no units. Instead, each land unit that can attack, and each ship that can bombard, says on its own page whether defensive buildings reduce its attack, with `bIgnoreBuildingDefense` and its value. The Sevopedia's legend explains the rule too.
+- Air bombing does not follow this rule: see [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929).
+
+Found in the Sevopedia audit the user asked for (2026-12-04), who suggested saying it on the unit pages. Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.

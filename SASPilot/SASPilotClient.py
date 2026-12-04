@@ -2326,12 +2326,13 @@ def print_window_shot(pid, out):
 # Without a name, the largest shown one is taken. (Claude code Opus 5.5) -->
 def scroll_wheel(pid, wheel_args, timeout):
 	import desktop_windows
-	unknown = set(wheel_args) - {"widget", "clicks", "screen"}
+	unknown = set(wheel_args) - {"widget", "clicks", "screen", "arrow"}
 	if unknown or "clicks" not in wheel_args or int(wheel_args["clicks"]) == 0:
-		raise SASPilotError("uiwheel takes clicks= (negative scrolls down or right), widget= and screen=")
+		raise SASPilotError("uiwheel takes clicks= (negative scrolls down or right), widget=, screen= and arrow=1 (a table's own scroll arrow)")
 	clicks = int(wheel_args["clicks"])
 	shown = _bridge(pid, "uiwidgets", {"screen": wheel_args["screen"]} if "screen" in wheel_args else {}, timeout)
-	areas = {entry["name"]: entry["area"] for entry in shown["widgets"] if "area" in entry}
+	arrow = int(wheel_args.get("arrow", 0))
+	areas = {entry["name"]: entry["area"] for entry in shown["widgets"] if "area" in entry and (not arrow or entry["method"].startswith("addTable"))}
 	name = wheel_args.get("widget")
 	if name is None and areas:
 		name = max(areas, key=lambda key: areas[key][2] * areas[key][3])
@@ -2339,7 +2340,17 @@ def scroll_wheel(pid, wheel_args, timeout):
 		raise SASPilotError("no list, table or scroll panel %r on %s; shown: %s" % (name, shown["screen"], ", ".join(sorted(areas)) or "none"))
 	(x, y, width, height) = areas[name]
 	(left, top) = desktop_windows.client_offset(pid)
-	desktop_windows.post_wheel(pid, left + x + width // 2, top + y + height // 2, clicks)
+	# <!-- custom: The Sevopedia's tables took no posted wheel; their scroll arrows, in the right edge's corners with the upper one under the headings, take posted clicks, one row each (2026-12-04). (Claude code Opus 5.5) -->
+	# <!-- custom: Only a table, and only where the tan arrow shows: without a scrollbar the click would land on a row (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if arrow:
+		(arrow_x, arrow_y) = (left + x + width - 9, top + (y + height - 9 if clicks < 0 else y + 30))
+		(red, _green, blue) = desktop_windows.print_window_image(desktop_windows.find_window(pid)).convert("RGB").getpixel((arrow_x - 5, arrow_y))
+		if not (red > 110 and red > blue + 15):
+			raise SASPilotError("%s has no scroll arrow there; it may fit without scrolling" % name)
+		for _ in range(abs(clicks)):
+			desktop_windows.post_click(pid, arrow_x, arrow_y, pause=0.01)
+	else:
+		desktop_windows.post_wheel(pid, left + x + width // 2, top + y + height // 2, clicks)
 	return {"screen": shown["screen"], "widget": name, "clicks": clicks}
 
 

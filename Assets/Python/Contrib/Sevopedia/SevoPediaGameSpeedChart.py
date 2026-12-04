@@ -301,7 +301,8 @@ class SevoPediaGameSpeedChart:
 		speed_labels = []
 		for i in xrange(gc.getNumGameSpeedInfos()):
 			info = gc.getGameSpeedInfo(i)
-			szName = chart_get_info_display_name(info)
+			# <!-- custom: A game speed's name, such as "Normal (500 / 100%)", already shows its turns, for the setup screen, so the headers showed them twice and were cut off: keep the name alone, and the turns computed here. (Claude code Opus 5.5) -->
+			szName = chart_get_info_display_name(info).split(u" (")[0]
 			iNumInc = info.getNumTurnIncrements()
 			iTurns = 0
 			for iInc in xrange(iNumInc):

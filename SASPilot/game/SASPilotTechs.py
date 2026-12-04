@@ -515,3 +515,50 @@ def _prerequisites(info, allCount, anyCount):
 		"all": saspilot._infoTypes(gc.getTechInfo, [info.getPrereqAndTechs(i) for i in range(allCount)]),
 		"any": saspilot._infoTypes(gc.getTechInfo, [info.getPrereqOrTechs(i) for i in range(anyCount)]),
 	}
+
+
+_HELP["obsolete"] = (
+	"What our techs made obsolete: units and buildings of our civilization, each with the tech and how many we still have.",
+	"'next' lists what each tech we could research now would make obsolete.",
+	"A unit can also leave the production window because all its upgrades can be built.",
+	"'city' lists what a city offers.",
+	"args: player.",
+)
+
+
+def cmd_obsolete(args):
+	# <!-- custom: Before, each unit's page gave its tech, to be compared with ours one by one (the user's question, 2026-12-04). (Claude code Opus 5.5) -->
+	player = saspilot._player(args)
+	saspilot._requireOwnTeamUnderFog(args, player, "what is obsolete")
+	team = gc.getTeam(player.getTeam())
+	civ = gc.getCivilizationInfo(player.getCivilizationType())
+	now = []
+	soon = {}
+	# <!-- custom: Counted by type, with those we own but could not build, such as a gifted Ballista Elephant, which a count by class gave as a War Elephant (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	units = {}
+	for unit in saspilot._units(player):
+		units[unit.getUnitType()] = units.get(unit.getUnitType(), 0) + 1
+	buildings = dict([(i, player.countNumBuildings(i)) for i in range(gc.getNumBuildingInfos())])
+	ownUnits = [civ.getCivilizationUnits(i) for i in range(gc.getNumUnitClassInfos())]
+	ownBuildings = [civ.getCivilizationBuildings(i) for i in range(gc.getNumBuildingClassInfos())]
+	for (iAssets, own, counts, getInfo) in ((gc.getNumUnitInfos(), ownUnits, units, gc.getUnitInfo), (gc.getNumBuildingInfos(), ownBuildings, buildings, gc.getBuildingInfo)):
+		for iAsset in range(iAssets):
+			iCount = counts.get(iAsset, 0)
+			if iCount == 0 and iAsset not in own:
+				continue
+			info = getInfo(iAsset)
+			techs = [info.getObsoleteTech()]
+			# <!-- custom: A Temple or Monastery also goes with its kind's tech, as in CvTeam::processTech. (Claude code Opus 5.5) -->
+			if hasattr(info, "getSpecialBuildingType") and info.getSpecialBuildingType() >= 0:
+				techs.append(gc.getSpecialBuildingInfo(info.getSpecialBuildingType()).getObsoleteTech())
+			techs = [iTech for iTech in techs if iTech >= 0]
+			known = [iTech for iTech in techs if team.isHasTech(iTech)]
+			row = {"type": info.getType(), "have": iCount}
+			if known:
+				row["tech"] = gc.getTechInfo(known[0]).getType()
+				now.append(row)
+				continue
+			for iTech in techs:
+				if player.canResearch(iTech, False):
+					soon.setdefault(gc.getTechInfo(iTech).getType(), []).append(row)
+	return {"now": now, "next": soon}

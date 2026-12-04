@@ -1712,7 +1712,8 @@ def cmd_uistate(args):
 	# Read from iCategory and iItem: SAS_lastPediaJump, read first, stayed at PEDIA_MAIN for the index, the hints and the charts, which do not go through pediaJump. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	pedia = CvScreensInterface.pediaMainScreen
 	if pedia is not None and _isOpen(CvScreenEnums.SevoScreenEnums.PEDIA_MAIN):
-		result["pedia"] = {"category": _screenNames().get(pedia.iCategory, str(pedia.iCategory)), "item": pedia.iItem}
+		# <!-- custom: search is what the search bar holds, to check what 'uitype' typed. (Claude code Opus 5.5) -->
+		result["pedia"] = {"category": _screenNames().get(pedia.iCategory, str(pedia.iCategory)), "item": pedia.iItem, "search": pedia.SAS_szSearchString}
 	# <!-- custom: Diplomacy is the EXE's own screen, not a Python one, so openScreens left it out after a scoreboard press opened it (2026-11-20); its partner comes from the state 'diplo' reads. (Claude code Opus 5.5) -->
 	diplo = saspilot._diploState()
 	if diplo["open"]:
@@ -1742,15 +1743,16 @@ _PLOT_CHECKED_MODES = ("INTERFACEMODE_AIRLIFT", "INTERFACEMODE_NUKE", "INTERFACE
 
 _HELP["uitype"] = (
 	"Type into the open screen as the keyboard does, such as the Sevopedia's search: each key reaches the screen's handleInput as NOTIFY_CHARACTER, key down then key up, as real keys were logged.",
-	"text= types letters (capitals with Shift), digits, spaces and - . , ' /.",
+	"text= types what a US keyboard does: letters, digits, spaces and signs such as ( + or &.",
 	"keys= sends named keys, comma-separated InputTypes names with or without KB_, such as BACKSPACE, RETURN, LEFT.",
 	"Python screens only: the main interface's hotkeys are the EXE's.",
 	"args: text, keys, screen (default the open one).",
 )
 
 
-# <!-- custom: Characters text= can type, beyond letters and digits, by their InputTypes key. (Claude code Opus 5.5) -->
-_TYPED_KEYS = {u" ": "KB_SPACE", u"-": "KB_MINUS", u".": "KB_PERIOD", u",": "KB_COMMA", u"'": "KB_APOSTROPHE", u"/": "KB_SLASH"}
+# <!-- custom: Characters text= can type, beyond letters and digits, by their InputTypes key, then those typed with Shift, on the US keyboard the Sevopedia's search assumes; "(" and "+" were refused, which its search accepts (the user's question, 2026-12-04). (Claude code Opus 5.5) -->
+_TYPED_KEYS = {u" ": "KB_SPACE", u"-": "KB_MINUS", u"=": "KB_EQUALS", u"[": "KB_LBRACKET", u"]": "KB_RBRACKET", u";": "KB_SEMICOLON", u"'": "KB_APOSTROPHE", u"`": "KB_GRAVE", u"\\": "KB_BACKSLASH", u",": "KB_COMMA", u".": "KB_PERIOD", u"/": "KB_SLASH"}
+_SHIFTED_KEYS = {u"!": "KB_1", u"@": "KB_2", u"#": "KB_3", u"$": "KB_4", u"%": "KB_5", u"^": "KB_6", u"&": "KB_7", u"*": "KB_8", u"(": "KB_9", u")": "KB_0", u"_": "KB_MINUS", u"+": "KB_EQUALS", u"{": "KB_LBRACKET", u"}": "KB_RBRACKET", u":": "KB_SEMICOLON", u"\"": "KB_APOSTROPHE", u"~": "KB_GRAVE", u"|": "KB_BACKSLASH", u"<": "KB_COMMA", u">": "KB_PERIOD", u"?": "KB_SLASH"}
 
 
 def cmd_uitype(args):
@@ -1768,8 +1770,10 @@ def cmd_uitype(args):
 			keys.append((int(InputTypes.KB_0) + ord(ch) - ord(u"0"), False))
 		elif _TYPED_KEYS.has_key(ch):
 			keys.append((int(getattr(InputTypes, _TYPED_KEYS[ch])), False))
+		elif _SHIFTED_KEYS.has_key(ch):
+			keys.append((int(getattr(InputTypes, _SHIFTED_KEYS[ch])), True))
 		else:
-			raise ValueError("cannot type %r; text= takes letters, digits, spaces and - . , ' /, and keys= named keys" % ch)
+			raise ValueError("cannot type %r; text= takes what a US keyboard types, and keys= named keys" % ch)
 	if args.get("keys"):
 		for szKey in str(args["keys"]).split(","):
 			szName = szKey.strip().upper()

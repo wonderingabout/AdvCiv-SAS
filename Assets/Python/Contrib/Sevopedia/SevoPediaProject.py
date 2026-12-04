@@ -220,8 +220,24 @@ class SevoPediaProject:
 		panelName = self.top.getNextWidgetName()
 		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_EFFECTS", ()), "", True, False, self.X_SPECIAL, self.Y_SPECIAL, self.W_SPECIAL, self.H_SPECIAL, PanelStyles.PANEL_STYLE_BLUE50)
 		listName = self.top.getNextWidgetName()
-		szSpecialText = CyGameTextMgr().getProjectHelp(self.iProject, True, None)[1:]
+		szSpecialText = CyGameTextMgr().getProjectHelp(self.iProject, True, None)[1:] + self.getLaunchText()
 		screen.addMultilineText(listName, SASTextScale.labelText(szSpecialText), self.X_SPECIAL+5, self.Y_SPECIAL+30, self.W_SPECIAL-10, self.H_SPECIAL-35, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+	def getLaunchText(self):
+		# <!-- custom: What a spaceship launched without one of the optional parts loses, as CvTeam::getVictoryDelay and getLaunchSuccessRate work it out; nothing told it before the launch. (Claude code Opus 5.5) -->
+		info = gc.getProjectInfo(self.iProject)
+		szText = u""
+		for iVictory in range(gc.getNumVictoryInfos()):
+			iThreshold = info.getVictoryThreshold(iVictory)
+			# <!-- custom: Each number of missing parts with what it costs: "25% each" would be off by rounding for some thresholds, as the DLL divides last (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			missing = range(1, iThreshold - info.getVictoryMinThreshold(iVictory) + 1)
+			if missing:
+				szMissing = u"/".join([unicode(i) for i in missing])
+				if info.getVictoryDelayPercent() > 0:
+					szText += u"\n" + localText.getText("TXT_KEY_PEDIA_SAS_PROJECT_MISSING_DELAY", (szMissing, u"/".join([unicode(i * info.getVictoryDelayPercent() / iThreshold) for i in missing])))
+				if info.getSuccessRate() > 0:
+					szText += u"\n" + localText.getText("TXT_KEY_PEDIA_SAS_PROJECT_MISSING_SUCCESS", (szMissing, u"/".join([unicode(i * info.getSuccessRate()) for i in missing])))
+		return szText
 
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded
