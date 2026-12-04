@@ -122,6 +122,18 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
+### Revision 227 - SAS practical 7072 (SASPilot branch)
+
+- **Date:** 2026-12-04
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** `GAME_RECORD_WORLD_BUILDER_EDIT` rows for `SET_NAME` record the name, such as `target="NovaRoma (was Rome)" content=RECORDED`, where they always said `WITHHELD`.
+  - The World Advisor's Changes tab, which shares the text, showed "Name: Withheld" for every rename, with no setting to show it (the user's remark).
+  - `SAS_WORLD_CHANGES_SCRIPT_TEXT_ON=0` withholds names and scripts alike.
+  - New `GAME_RECORD_CITY_TOTALS`, at level 3 with each city's other rows: the base yields, commerce and Great Person points its buildings and its specialists each give, as the city screen's totals show them ([KI#1119](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)).
+    - A reader could only rebuild them from the XML, civics and traits. Trade, bonuses, corporations, and the happiness and health of buildings were recorded already.
+    - Base contributions, before the city's percentage modifiers: a city in disorder keeps them here while its real commerce and Great Person rates are 0.
+
 ### Revision 226 - SAS practical 7048 (SASPilot branch)
 
 - **Date:** 2026-12-02

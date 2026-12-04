@@ -6,6 +6,10 @@
 		"t200": {"file": "AUGUSTUS_T0200_HUGE_PANGAEA_NORMAL_26750489_26750489_20261203T104832Z_STOP.CivBeyondSwordSave", "note": "The Technology Advisor and the Score tab: a Huge Pangaea autoplay at turn 201 whose Rome has the sliders, techs in several eras and Great People to bulb with."},
 		"t301": {"file": "ASOKA_T0301_HUGE_PANGAEA_NORMAL_9704081_9704081_20261121T103336Z_STOP.CivBeyondSwordSave", "note": "What comes late, such as corporations, and the Battles tab, which needs varied battles: different opponents, terrain and features such as hills, on land and at sea. The same game at turn 301."},
 		"t377": {"file": "ASOKA_T0377_HUGE_PANGAEA_SPACE_RAMESSES_NORMAL_62519365_62519365_20261201T085944Z.CivBeyondSwordSave", "note": "Projects with their copies and cities: a Huge Pangaea autoplay to Ramesses II's space victory at turn 377, with SS Casings (1/5) to (5/5), SS Engines and Apollo Programs. The World Advisor's shots also set the commerce sliders' Background Style button to the blue panel first (the _blue_com_sliders suffix)."},
+		"t379": {
+			"file": "ASOKA_T0379_HUGE_PANGAEA_NORMAL_62519365_62519365_20261201T184208Z_STOP.CivBeyondSwordSave",
+			"note": "The late city screen: a Huge Pangaea autoplay at turn 380, in the future era, whose Delhi has three corporations and religions."
+		},
 		"sas48": {"file": "JOAO_T0199_SAS48_PANGAEA_NORMAL_9011420_9011420_20261204T060032Z_STOP.CivBeyondSwordSave", "note": "SAS48 edge cases, such as the Relations tab: a 48-civ Pangaea autoplay at turn 200, with low sea level for one landmass without straits, so that all leaders have met."}
 	},
 	"shots": [
@@ -54,12 +58,13 @@
 		{"image": "advisors/1.518_info_screen (5)_projects.JPG", "save": "t377", "open": "info", "press": ["top 5 cities", "widget:ProjectsWidget"], "shows": "the projects with their turn, copy such as SS Casing (2/5) and city such as Mutal*"},
 		{"image": "advisors/1.518_info_screen (6).JPG", "save": "t201", "open": "info", "press": ["statistics"], "shows": "the Statistics tab's leader, units and buildings"},
 		{"image": "advisors/1.519_victory_screen (1)_built_active.JPG", "save": "t201", "open": "victory", "press": ["victories"], "shows": "the Victories tab's progress toward each victory"},
-		{"image": "advisors/1.519_victory_screen (2).JPG", "save": "t201", "open": "victory", "press": ["settings"], "shows": "the Settings tab's game settings and options"}
+		{"image": "advisors/1.519_victory_screen (2).JPG", "save": "t201", "open": "victory", "press": ["settings"], "shows": "the Settings tab's game settings and options"},
+		{"image": "ui_other/1.400_city_screen (1)_totals_hover_relig_gp_bldg.JPG", "save": "t200", "city": "Rome", "hover": [230, 208], "hoverNote": "the totals under Maintenance", "shows": "what trade routes, bonuses, buildings and specialists give a strong city, with specialists, a religion's and Great Person buildings"},
+		{"image": "ui_other/1.400_city_screen (2)_breakdown_hover_corp.JPG", "save": "t379", "city": "Delhi", "hover": [1600, 696], "hoverNote": "the Great Person and culture breakdown", "shows": "a late city with three corporations, specialists and many buildings"}
 	],
 	"notCovered": [
 		"advisors/1.519_victory_screen (3)_active.JPG and (4)_active.JPG: the Resolutions and Members tabs, which need a save with an active vote source, such as the United Nations on t301.",
 		"advisors/1.517_world_advisor (5)_top_WB.JPG and (5)_bottom_AS.JPG: the Changes tab, which needs a game with WorldBuilder edits and Advanced Start buys.",
-		"ui_other/1.400_city_screen (1)_spec_break_relig_gp_bldg.JPG and (2)_spec_break_corp.JPG: the city screen with its Great Person and culture breakdown hovered, values other than 0 in both: (1) Great Person points from buildings and a religion's culture on t201, (2) specialists and corporations' culture with four full production chooser rows on t301; criteria in _1_AdvCiv-SAS/Images/README.md.",
 		"The main interface, the Sevopedia, the main menu and setup screens, the splash screens (SASPilotUI uisplash can open them), and the Hall of Fame.",
 		"Hovers on other screens: give a shot a hover point, read off one of its screenshots."
 	]

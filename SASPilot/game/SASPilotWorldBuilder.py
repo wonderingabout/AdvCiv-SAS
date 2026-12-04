@@ -261,7 +261,8 @@ _HELP["wbcity"] = (
 	"holy= and headquarters= make the city a religion's holy city or a corporation's headquarters, and unholy= and unheadquarters= undo it.",
 	"culture= is the owner's total there.",
 	"With city= alone, shows it and its script.",
-	"args: add, city, player, x, y, name, population, culture, food, build, unbuild, religion, unreligion, holy, unholy, corporation, uncorporation, headquarters, unheadquarters, script, remove.",
+	"The reply gives the city in brief unless detail=full.",
+	"args: add, city, player, x, y, name, population, culture, food, build, unbuild, religion, unreligion, holy, unholy, corporation, uncorporation, headquarters, unheadquarters, script, remove, detail.",
 )
 
 
@@ -271,6 +272,10 @@ def cmd_wbcity(args):
 		raise ValueError("wbcity takes add=1 with x= and y=, or city= to change one")
 	if args.get("add") and args.get("remove"):
 		raise ValueError("remove=1 goes with city=")
+	# <!-- custom: Checked before the edit, which had been made when 'city' refused the detail (Codex's review).
+	# sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.get("detail", "brief") not in ("brief", "full", "conditions"):
+		raise ValueError("detail %r: brief, full or conditions" % (args["detail"],))
 	numbers = _numbers(args, "population", "culture", "food")
 	buildings = [(i, 1) for i in _types(args.get("build"), "BUILDING_", gc.getNumBuildingInfos(), gc.getBuildingInfo)]
 	buildings.extend([(i, 0) for i in _types(args.get("unbuild"), "BUILDING_", gc.getNumBuildingInfos(), gc.getBuildingInfo)])
@@ -334,7 +339,8 @@ def cmd_wbcity(args):
 	_recorded(edit)
 	if args.get("remove"):
 		return {"removed": args["city"]}
-	return {"script": cities[0].getScriptData(), "city": saspilot._command("city")({"city": cities[0].getID(), "player": player.getID(), "fog": 0})}
+	# <!-- custom: The city in brief unless asked: renaming one answered with 8,000 characters, each building's effects among them (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+	return {"script": cities[0].getScriptData(), "city": saspilot._command("city")({"city": cities[0].getID(), "player": player.getID(), "fog": 0, "detail": args.get("detail", "brief")})}
 
 
 _HELP["wbplayer"] = (

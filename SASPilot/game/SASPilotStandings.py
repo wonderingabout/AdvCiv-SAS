@@ -757,7 +757,8 @@ def cmd_changes(args):
 			entry["action"] = saspilot._plainText(szAction)
 			entry["what"] = saspilot._plainText(szTarget)
 			szType = game.getSASWorldChangesHistoryTarget(iEntry)
-			if szType and szType != "-":
+			# <!-- custom: A name is in what already, as text; its target is the UTF-8 bytes it was read from. (Claude code Opus 5.5) -->
+			if szType and szType != "-" and game.getSASWorldChangesHistoryTargetKind(iEntry) not in ("NAME",):
 				entry["type"] = szType
 			for (szKey, value) in zip(("before", "after", "pointsBefore", "pointsAfter", "goldBefore", "goldAfter", "cost"), values):
 				if value is not None:

@@ -1370,7 +1370,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1115 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)\
 [KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)\
 [KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)\
-[KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)
+[KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)\
+[KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)
 
 <a id="ki-1"></a>
 
@@ -41302,3 +41303,27 @@ Codex's review of SASPilot's WorldBuilder commands (2026-12-04) found that `wbpl
 - Python's `setOwner` and `setOwnerNoUnitCheck` now leave a city's plot as it is for `NO_PLAYER` ([CyPlot.cpp](/CvGameCoreDLL/CyPlot.cpp)); `wbplot` refuses it and says why.
 
 Found by Codex (GPT-6.2-Sol); fixed with the help of Claude Code Opus 5.5, 2026-12-04.
+
+<a id="ki-1119"></a>
+
+## KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind
+
+Found on 2026-12-04, while adding to the city screen what the city's trade routes, bonuses, buildings and specialists each give it. The first version of those lines appeared on the wrong side of the screen.
+
+- The totals began as a short city reply for SASPilot: the buildings, and one total of what they give instead of each one's effects. The user then noticed that players had no such total either, and it is as handy for them.
+  - Both read `collectCityTotals`, so they cannot differ, and the rows' hover lists the amounts it adds up (`listCityEffects`).
+  - The first hover named every building and ran off the top of the screen at 1920 x 1080, so buildings are now added up by kind. Civ4's hovers have a fixed width.
+  - Bonuses were then icons alone and specialists names alone. They now have both, as the small icons had to be deciphered, and a Great Artist was hard to tell from an Artist at a glance.
+- AdvCiv's layout (advc.092) places each part relative to another, but reckons it once, for the map view. SAS then gave the city screen its own slider position and raised its bottom panels, which that layout did not know:
+  - The totals copied the Maintenance line's position, which in the map view is at the right, beside the sliders.
+  - Raising the sliders by 12 pixels left their background, the trade routes and the buildings where they were.
+  - The building list ended about 50 pixels lower than it could be seen, under the raised corner panel, and on a sliver of a row, as it reckoned with rows of 26 pixels where they are 24.
+- `layoutCityLeftPanel` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) now lays the panel out for the city shown: the background, the totals, the trade routes and the buildings each follow the part above.
+  - The trade routes had room for 5 and now take the rows they need, which is most of what the totals use.
+  - Codex's review found that BUG's Raw Yields buttons stayed behind, so they move with their table, and that the trade total could differ from the city's by 1 under a trade modifier.
+- Why under the sliders: the totals make up the rates listed there. A row in the building list would not fit, as the list already cuts the Palace's effects, and the free strip over the production queue is far from the other figures.
+- Why this order: trade routes come first, as their food and production read on from the food and production bars beside the panel, then the bonuses, which are short, then the long buildings and specialists.
+- The text keeps the label size (the user's rule): a line too long for the panel drops its commas, then its spaces, then goes on in a second row, which the building list gives up. Checked at 1920 x 1080 and 2560 x 1440, and at `SAS_UI_FONT_LABEL` 3 and 4.
+- The right panel was not changed. BUG's Raw Yields view keeps its known limits ([KI#1112.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)).
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), 2026-12-04.

@@ -1333,7 +1333,7 @@ See [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#s
 
 - Why it exists: SASPilot's request and reply files are deleted once read, so before 2026-11-14 the user had nothing to watch while an agent played, and a game reviewed later had no record of the actions and the reasons for them to set beside SASGameRecord, which records what then happened.
 - Why the client writes it, not the game: the game pays nothing, and the client spends about 0.2 ms a line against about 7 ms for the request itself (measured 2026-11-14). `SAS_PILOT_LOG=0` in the environment switches it off.
-- Why one line per request: agents are its main readers and grep or parse it line by line. A result longer than 1,500 characters is cut, with its full size in `bytes`; the same command gives it again. `SASPilotConsole.py` shows it in SASPilotConsole, one line per command, or `--pretty` for indented results.
+- Why one line per request: agents are its main readers and grep or parse it line by line. A result longer than 50,000 characters keeps its first items, with its full size in `bytes`; the same command gives it again. `SASPilotConsole.py` shows it in SASPilotConsole, one line per item, or `--one-line`.
 - Why per process, named like the Runtime files: Windows reuses process IDs, so `<processStartUtc>_<pid>` keeps two clients, or one PID reused later, apart ([KI#1081](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)).
 - Unlike SASGameRecord and BBAI, which the DLL splits per load, one SASPilot client often plays dozens of games in a session, as each replay and each `menu path=` loads one.
   - A row of kind `game` therefore marks each `start` and load with the save (or the new game's map), the turn and the client's load count: `grep '"kind": "game"'` splits the log by game, and the watcher prints it as a banner. A file per game was not chosen, as a session of short replays would leave dozens of small files.
@@ -1357,7 +1357,7 @@ See [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#s
   | Yellow | a game or operator banner | `"kind": "game"`, `"kind": "operator"` |
   | Bold orchid | the agent's reason | `note` |
   | Light green | code sent through `py` | `args.code` on `"cmd": "py"` |
-  | Sky blue | a result | `result` (cut at 1,500 characters, `truncated` then true) |
+  | Sky blue | a result | `result` (shortened past 50,000 characters, `truncated` then true) |
   | Console color | the command line | `cmd`, `kind` (`read` or `action`), `args`, `turn`, `n`, `seq` |
 
   - `SASPilotConsole.py --html <file>` writes the whole log as the console shows it, colors included, as a page for documentation; the palette is shared through [`console_colors.py`](/LLM_Helpers/README.md#console_colorspy).

@@ -74,10 +74,14 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		saspilot("py", "import CvScreensInterface; CvScreensInterface.mainInterface.iCommerceBgStyleLevel = %d; CyInterface().setDirty(InterfaceDirtyBits.GameData_DIRTY_BIT, True); CyInterface().setDirty(InterfaceDirtyBits.PercentButtons_DIRTY_BIT, True); result = {}" % shot["sliders"])
 	for name, value in shot.get("session", {}).items():
 		saspilot("py", "import SASSessionTunables; SASSessionTunables.%s = %d; result = {}" % (name, value))
-	saspilot("uiopen", "name=%s" % shot["open"])
+	# <!-- custom: "city" opens a city's screen, which is not one uiopen opens, so the two city screenshots were taken by hand until 2026-12-04. (Claude code Opus 5.5) -->
+	if shot.get("city"):
+		saspilot("uiselect", "city=%s" % shot["city"])
+	else:
+		saspilot("uiopen", "name=%s" % shot["open"])
 	time.sleep(1.0)
 	screen = open_screens()
-	if len(screen) != 1:
+	if len(screen) != 1 and not shot.get("city"):
 		raise RuntimeError("%s: expected one open screen after uiopen %s, found %s" % (shot["image"], shot["open"], screen))
 	try:
 		# <!-- custom: "widget:NAME" presses a widget by name, for a button with no text, such as the Info screen Wonders tab's Projects icon (ProjectsWidget). (Claude code Opus 5.5) -->
@@ -105,7 +109,7 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 		cursor = cursor_pos()
 		if background:
 			expected = cursor
-		ok = cursor == tuple(expected) and state.get("openScreens") == screen and not state.get("cityScreen")
+		ok = cursor == tuple(expected) and state.get("openScreens") == screen and bool(state.get("cityScreen")) == bool(shot.get("city"))
 		if not ok:
 			print("  %s: pointer %s (put at %s), open screens %s (expected %s), city screen %s" % (shot["image"], cursor, tuple(expected), state.get("openScreens"), screen, state.get("cityScreen")))
 		if ok:
@@ -118,7 +122,7 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 	finally:
 		if not background:
 			desktop_windows.hover(pid, 200, 10)
-		if screen[0] in open_screens():
+		if screen and screen[0] in open_screens():
 			saspilot("uipress", "text=exit", "screen=%s" % screen[0])
 			time.sleep(0.5)
 		if saspilot("uistate").get("cityScreen"):
@@ -166,7 +170,7 @@ def main() -> int:
 	shots = [s for s in data["shots"] if (not args.only or fnmatch.fnmatch(s["image"], args.only)) and (not args.save or s["save"] == args.save)]
 	if args.list:
 		for shot in shots:
-			print("%-6s %-18s %-44s %s" % (shot["save"], shot["open"], shot["image"], " > ".join(shot.get("press", []))))
+			print("%-6s %-18s %-44s %s" % (shot["save"], shot.get("open") or "city", shot["image"], " > ".join(shot.get("press", []))))
 			print("       shows %s" % shot.get("shows", "?"))
 		print("\nnot covered yet:")
 		for line in data.get("notCovered", []):

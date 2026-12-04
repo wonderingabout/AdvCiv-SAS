@@ -1585,6 +1585,11 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_MISC_TOTAL_MAINT_FLOAT</Tag>
 		<English>%s1_Num [ICON_BAD_GOLD] Total Maintenance</English>
 	</TEXT>
+	<!-- custom: The buildings that are not wonders, in the hover of the city screen's totals. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_CITY_TOTALS_REGULAR</Tag>
+		<English>Regular</English>
+	</TEXT>
 	<!-- custom: The Resolutions and Members tabs' headings and note for a vote source that votes now or no longer does. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_SOURCE_ACTIVE</Tag>

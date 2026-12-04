@@ -58,7 +58,10 @@ def _load_command_kinds():
 
 READ_COMMANDS, ACTION_COMMANDS, ACTION_ARGS = _load_command_kinds()
 # <!-- custom: A logged result longer than this is cut, so a 1.6 MB plot reply does not flood the log; its size is still recorded. (Claude code Opus 5.5) -->
-LOG_RESULT_CHARS = 1500
+# <!-- custom: Whole for 99 in 100 replies since 2026-12-04, as the log should not lose data to save space (the user's remark); was 1,500, which cut a fifth of them. (Claude code Opus 5.5) -->
+LOG_RESULT_CHARS = 50000
+# <!-- custom: A printed reply keeps a row on one line when it fits this many characters, so a list reads as a table: 'units' took 2,145 lines, one per field, on turn 201, where a unit is about 270 characters. (Claude code Opus 5.5) -->
+REPLY_LINE_CHARS = 450
 # <!-- custom: Set by main for this invocation: the top-level command, so wait_for_turn's pings are not logged under 'endturn', and its note=, written on the first logged request only. (Claude code Opus 5.5) -->
 _log_context = {"command": None, "note": None, "operator": None, "session": None}
 
@@ -112,6 +115,53 @@ def command_kind(command, args):
 
 # <!-- custom: Result fields that are text drawn one line per item: a map's rows ('map', 'routes'), and the tech tree's columns ('rivaltechs' layout), which the console printed as one long cut line (the user, 2026-11-28). (Claude code Opus 5.5) -->
 ROW_FIELDS = ("rows", "layout")
+
+
+def shortened(value, budget):
+	# <!-- custom: value within about budget characters and still the same kind of value, for the command log: a list keeps its first items and says how many are left out, a dict shares what its short fields leave among the long ones.
+	# So a text map, such as the 70x40 one Codex found cut to nothing in 2026-11, keeps its first rows beside its other fields, without a case of its own. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	def size(item):
+		return len(json.dumps(item, ensure_ascii=False, separators=(",", ":"))) + 1
+	if size(value) <= budget:
+		return value
+	if isinstance(value, str):
+		return value[:max(budget, 20)] + " ..."
+	if isinstance(value, list):
+		kept = []
+		for item in value:
+			cost = size(item)
+			if cost > budget:
+				# <!-- custom: A single long item is shortened itself rather than leaving the list empty. (Claude code Opus 5.5) -->
+				if not kept:
+					kept.append(shortened(item, budget))
+				break
+			budget -= cost
+			kept.append(item)
+		if len(kept) < len(value):
+			kept.append("... %d more" % (len(value) - len(kept)))
+		return kept
+	if isinstance(value, dict):
+		kept = {}
+		left = len(value)
+		for key in sorted(value, key=lambda key: size(value[key])):
+			# <!-- custom: A dict of 2,500 entries kept them all, past the budget (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if budget <= 0:
+				return dict([(key, kept[key]) for key in value if key in kept] + [("...", "%d more" % (len(value) - len(kept)))])
+			kept[key] = shortened(value[key], max(budget // left - len(key) - 3, 20))
+			budget -= size(kept[key]) + len(key) + 3
+			left -= 1
+		return dict((key, kept[key]) for key in value)
+	return value
+
+
+def error_text(reply):
+	# <!-- custom: A refusal, such as a misspelt command, says all in its message; the traceback under it repeated it three times over (2026-12-04).
+	# A bug keeps its traceback. (Claude code Opus 5.5) -->
+	trace = reply.get("traceback") or ""
+	lines = trace.rstrip().splitlines()
+	if any(line.strip().startswith("raise ValueError(") for line in lines[-2:]):
+		return str(reply.get("error"))
+	return "%s\n%s" % (reply.get("error"), trace)
 
 
 def row_field(result):
@@ -190,34 +240,12 @@ def _log_request(pid, command, args, reply, error, kind=None, path=None):
 			if reply.get("ok"):
 				text = json.dumps(reply.get("result"), ensure_ascii=False, separators=(",", ":"))
 				record["bytes"] = reply.get("replyBytes")
-				# <!-- custom: A text map ('map', 'routes') keeps whole rows within the budget, with how many were left out, so the watcher can still draw it: cut as a string, a 70x40 map lost its rows (Codex reproduced it, 2026-11-14). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-				result = reply.get("result")
-				rowKey = row_field(result)
-				if len(text) > LOG_RESULT_CHARS and rowKey:
-					kept = dict((key, value) for (key, value) in result.items() if key != rowKey)
-					# <!-- custom: The other fields get at most a third of the budget, cut to one string when they need more, and a row longer than what is left is cut rather than dropped: rivaltechs' player lists took the whole budget, so its log kept 2,486 characters of them and no tech column (Codex reproduced it, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-					szRest = json.dumps(kept, ensure_ascii=False)
-					if len(szRest) > LOG_RESULT_CHARS // 3:
-						kept = {"otherFieldsCut": szRest[:LOG_RESULT_CHARS // 3]}
-					budget = LOG_RESULT_CHARS - len(json.dumps(kept, ensure_ascii=False))
-					rows = []
-					for row in result[rowKey]:
-						cost = len(json.dumps(row, ensure_ascii=False)) + 1
-						if cost > budget:
-							if budget > 80:
-								rows.append(row[:budget - 10] + " ...")
-							break
-						budget -= cost
-						rows.append(row)
-					kept[rowKey] = rows
-					kept[rowKey + "Omitted"] = len(result[rowKey]) - len(rows)
-					record["result"] = kept
+				# <!-- custom: Cut by whole rows rather than in the middle of a string, which the console could only show as one clipped line (the user's remark, 2026-12-04).
+				# See shortened. (Claude code Opus 5.5) -->
+				record["result"] = reply.get("result")
+				if len(text) > LOG_RESULT_CHARS:
+					record["result"] = shortened(reply.get("result"), LOG_RESULT_CHARS)
 					record["truncated"] = True
-				elif len(text) > LOG_RESULT_CHARS:
-					record["result"] = text[:LOG_RESULT_CHARS]
-					record["truncated"] = True
-				else:
-					record["result"] = reply.get("result")
 			else:
 				record["error"] = reply.get("error")
 		else:
@@ -717,7 +745,7 @@ def call(pid, command, args=None, timeout=60.0):
 	# <!-- custom: The result alone, raising on a failed command; for scripts that import this module. (Claude code Fable 5.2) -->
 	reply = request(pid, command, args, timeout)
 	if not reply.get("ok"):
-		raise SASPilotError("%s\n%s" % (reply.get("error"), reply.get("traceback", "")))
+		raise SASPilotError(error_text(reply))
 	return reply.get("result")
 
 
@@ -2628,6 +2656,8 @@ def bench(pid, command, command_args, count, timeout):
 
 def parse_value(text):
 	# <!-- custom: key=value arguments are JSON when they parse (numbers, true, lists), plain strings otherwise, so x=12 and item=UNIT_WARRIOR both work unquoted. (Claude code Fable 5.2) -->
+	# <!-- custom: A command file saved with Windows line endings left a carriage return on each last value, and the game refused "MISSION_SLEEP\r" 56 times (2026-11-28). (Claude code Opus 5.5) -->
+	text = text.rstrip("\r")
 	try:
 		return json.loads(text)
 	except ValueError:
@@ -2917,8 +2947,7 @@ def main():
 				if args.timing:
 					print("roundTripMs=%f gameMs=%s servedOn=%s" % (reply["roundTripMs"], reply.get("gameMs"), reply.get("tick")), file=sys.stderr)
 				if not reply.get("ok"):
-					print(reply.get("error"), file=sys.stderr)
-					print(reply.get("traceback", ""), file=sys.stderr)
+					print(error_text(reply), file=sys.stderr)
 					return 1
 				result = reply.get("result")
 				reply_bytes = reply["replyBytes"]
@@ -2977,7 +3006,13 @@ def main():
 		sys.stdout.flush()
 		sys.stdout.buffer.write(orjson.dumps(result, option=0 if args.compact else orjson.OPT_INDENT_2) + b"\n")
 		return 0
-	print(json.dumps(result, indent=None if args.compact else 1, ensure_ascii=False))
+	if args.compact:
+		print(json.dumps(result, ensure_ascii=False))
+	else:
+		# <!-- custom: format_json, as the console uses, gives one item per line. (Claude code Opus 5.5) -->
+		sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "formatting"))
+		from json_format import format_json
+		print(format_json(result, 1, REPLY_LINE_CHARS))
 	return 0
 
 

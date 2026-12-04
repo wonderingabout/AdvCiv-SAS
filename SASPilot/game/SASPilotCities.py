@@ -56,6 +56,14 @@ def _hurryOptions(city):
 _RAW_YIELD_KEYS = (("workedTiles", RawYields.WORKED_TILES), ("cityTiles", RawYields.CITY_TILES), ("ownedTiles", RawYields.OWNED_TILES), ("allTiles", RawYields.ALL_TILES), ("domesticTrade", RawYields.DOMESTIC_TRADE), ("foreignTrade", RawYields.FOREIGN_TRADE), ("buildings", RawYields.BUILDINGS), ("corporations", RawYields.CORPORATIONS), ("specialists", RawYields.SPECIALISTS), ("baseModifierPercent", RawYields.BASE_MODIFIER), ("productionModifierPercent", RawYields.PRODUCTION_MODIFIER))
 
 
+def _namedRates(rates):
+	# <!-- custom: Yields and commerce by name, as 'domestic' gives them: a bare [31, 49, 97] leaves the reader to know the order. (Claude code Opus 5.5) -->
+	result = dict(rates)
+	result["yields"] = dict([(gc.getYieldInfo(i).getType()[len("YIELD_"):], rates["yields"][i]) for i in range(YieldTypes.NUM_YIELD_TYPES)])
+	result["commerce"] = dict([(gc.getCommerceInfo(i).getType()[len("COMMERCE_"):], rates["commerce"][i]) for i in range(CommerceTypes.NUM_COMMERCE_TYPES)])
+	return result
+
+
 def _cityFull(city):
 	result = saspilot._cityBrief(city)
 	iOwner = city.getOwner()
@@ -112,6 +120,24 @@ def _cityFull(city):
 	result["tradeRoutes"] = {"slots": city.getTradeRoutes(), "fractional": bool(CvMainInterface.TradeUtil.isFractionalTrade()), "routes": routes}
 	# <!-- custom: The city screen's building list, each building with the effects the list shows, and BUG's Raw Yields breakdown per yield, from the screen's own collectBuildingRows and fillRawYieldTracker (the collector audit, 2026-11-29; see KI#1112), which 'city' had neither of: tiles worked, the city's other workable tiles, its owned and all tiles in its radius (each with its plot count), trade, buildings, corporations, specialists, and the base and production modifiers in percent. (Claude code Opus 5.5) -->
 	result["buildingEffects"] = [{"building": gc.getBuildingInfo(row["building"]).getType(), "count": row["count"], "active": row["active"], "happiness": row["happiness"], "health": row["health"], "yields": row["yields"], "greatPeopleRate": row["greatPeopleRate"], "commerce": row["commerce"]} for row in cityScreen["buildings"]]
+	# <!-- custom: What buildings, specialists, trade routes and resources give, from the city screen's own totals: in the brief reply, the buildings' effects one by one are left out (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+	result["totals"] = dict([(szSource, _namedRates(effects)) for (szSource, effects) in cityScreen["totals"].items()])
+	# <!-- custom: The same total before it is rounded down, and what each total is made of, as the screen's hover shows (the user's idea, 2026-12-04).
+	# Trade is in hundredths there, as the screen counts it: Civ4's Python made 15.6 of them 15.600000381469727. (Claude code Opus 5.5) -->
+	trade = result["totals"]["tradeRoutes"]
+	trade["exactYieldsX100"] = _namedRates({"yields": trade.pop("exactYields"), "commerce": [0] * CommerceTypes.NUM_COMMERCE_TYPES})["yields"]
+	result["totalsBy"] = {}
+	for (szSource, rows) in cityScreen["totalsSources"].items():
+		result["totalsBy"][szSource] = []
+		for (szName, effects) in rows:
+			row = _namedRates(effects)
+			row["name"] = saspilot._plainText(szName)
+			for szKey in ("yields", "commerce"):
+				row[szKey] = dict([(szType, amount) for (szType, amount) in row[szKey].items() if amount])
+			# <!-- custom: sas-ci-string-compare-exemption: The screen's own source keys. (Claude code Opus 5.5) -->
+			if szSource == "tradeRoutes":
+				row["yieldsX100"] = row.pop("yields")
+			result["totalsBy"][szSource].append(dict([(szKey, value) for (szKey, value) in row.items() if value]))
 	tracker = cityScreen["rawYields"]
 	breakdown = {}
 	for eYield in RawYields.YIELDS:
@@ -170,13 +196,19 @@ _HELP["city"] = (
 	"One city in full, with what it can produce now.",
 	"Its maintenance is maintenanceX100, times 100 with inflation as the city screen shows it, and its trade routes the city screen's panel: each route's yields by type and commerce, both in hundredths when tradeRoutes.fractional is true (BUG's fractional trade), and tradeCultureX100 where the panel shows trade culture.",
 	"buildingEffects lists each building with the effects the city screen's list shows, and yieldBreakdown is BUG's Raw Yields view per yield, by source (tiles worked, other workable, owned and all tiles in the radius, trade, buildings, corporations, specialists) and the base and production modifiers in percent, with yieldBreakdownTiles the plot counts.",
+	"Its totals are what its trade routes, resources, buildings and specialists each give it before its percentage bonuses, and totalsBy what each total is made of, trade in hundredths.",
 	"'resources' lists each resource the city has, in the resource panel's order, with its amount and its happiness and health there.",
 	"greatPeople and cultureBreakdown are the city screen's Great People and Culture Breakdown panels.",
 	"All of these come from the city screen's collectCityScreen.",
 	"detail=conditions instead gives why the city is unhappy, happy, unhealthy and healthy, as the city screen's tooltips list it: each source (such as OVERCROWDING, HURRY with its turns left, CIVIC with the civic, WAR_WEARINESS, BUILDINGS, BONUSES, POPULATION) and its amount, from the tooltips' own code, and whether the city is in resistance or its owner in anarchy, when the happiness and unhappiness tooltips list no sources though the totals can be nonzero.",
 	"The health lines are listed then too.",
-	"args: city (ID or name), detail, player.",
+	"detail=brief gives the buildings, what they, the specialists, the trade routes and the resources give in total (totals), the city's yields and commerce, growth, production, happiness, health and specialists alone, about an eighth of the whole.",
+	"args: city (ID or name), detail (full by default), player.",
 )
+
+
+# <!-- custom: The whole city is about 8,000 characters, most of it each building's effects and where each yield comes from (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+_CITY_BRIEF = ("id", "name", "population", "food", "foodDifference", "growthThreshold", "foodTurnsLeft", "queue", "productionTurnsLeft", "happy", "unhappy", "health", "unhealth", "culture", "specialists", "religions", "corporations", "buildings", "totals")
 
 
 def cmd_city(args):
@@ -197,12 +229,19 @@ def cmd_city(args):
 			# <!-- custom: Its defence bonus while in sight, as the window's city bar shows it beside the size, so a siege can be planned without a 'py' call (Gondar at turn 118 of the fog-on playthrough, 2026-11-13). (Claude code Opus 5.5) -->
 			result["defenseModifier"] = city.getDefenseModifier(False)
 		return result
-	if args.get("detail") is not None:
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+	if args.get("detail", "full") != "full":
 		# <!-- custom: The user asked on 2026-11-28 whether advisors' hover details were covered: 'uihover' reads any tooltip as text, but no command gave its facts.
 		# Codex suggested a city's conditions first; the DLL runs the tooltips with a record list, so the lines are the tooltips' own (getSASPilotCityConditionsJson). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+		if args["detail"] == "brief":
+			full = _cityFull(city)
+			result = dict([(szKey, full[szKey]) for szKey in _CITY_BRIEF])
+			result.update(_namedRates({"yields": full["yieldRate"], "commerce": full["commerceRate"]}))
+			return result
+		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
 		if args["detail"] != "conditions":
-			raise ValueError("detail %r: conditions is the one detail" % (args["detail"],))
+			raise ValueError("detail %r: full, brief or conditions" % (args["detail"],))
 		result = saspilot.fromJson(saspilot._saspilotGame("getSASPilotCityConditionsJson").getSASPilotCityConditionsJson(city.getOwner(), city.getID()))
 		result["city"] = city.getName()
 		result["cityId"] = city.getID()
@@ -545,13 +584,17 @@ _HELP["citizens"] = (
 	"While it builds something, swaps gives the build's turns, food surplus and turns to grow now, as the city screen counts them (overflow and chop production included), and after each single swap of a worked plot for a free one, fastest build first, so a trade such as stalling growth for a faster build is computed.",
 	"Compare a swap with nowSameFormula, the swaps' own estimate for the current plots, which leaves overflow and chops out.",
 	"With automated=1 or 0, switch the governor first.",
-	"args: city, automated, player.",
+	"With production=1 or 0, switch the city screen's Automate Production, which chooses what the city builds.",
+	"args: city, automated, production, player.",
 )
 
 
 def cmd_citizens(args):
 	# <!-- custom: The city screen's controls go through CvCity::doTask, as its buttons do, so the governor reacts as it would for a person: a hand-picked plot is kept as an override, and freed citizens are reassigned. (Claude code Fable 5.2) -->
 	city = saspilot._city(args)
+	# <!-- custom: In a network game the first change sent is the reply, so the second was dropped (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.get("automated") is not None and args.get("production") is not None and saspilot._network():
+		raise ValueError("in a network game, send automated= and production= in two requests")
 	if args.get("automated") is not None:
 		# <!-- custom: In a network game, sent as the window sends it, so every client applies it (see SASPilotCore._checkNetwork); the reply says what was sent. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if saspilot._network():
@@ -559,7 +602,48 @@ def cmd_citizens(args):
 			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_AUTOMATED_CITIZENS, -1, -1, bool(args["automated"]), False, False, False)
 			return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_AUTOMATED_CITIZENS", "on": bool(args["automated"])})
 		city.doTask(TaskTypes.TASK_SET_AUTOMATED_CITIZENS, -1, -1, bool(args["automated"]))
-	return _citizens(city)
+	if args.get("production") is not None:
+		# <!-- custom: The city screen's other automation box, which no command had until the user asked (2026-12-04). (Claude code Opus 5.5) -->
+		if saspilot._network():
+			saspilot._requireActivePlayer(city.getOwner(), city.getName())
+			CyMessageControl().sendDoTask(city.getID(), TaskTypes.TASK_SET_AUTOMATED_PRODUCTION, -1, -1, bool(args["production"]), False, False, False)
+			return saspilot._sent("doTask", {"city": city.getName(), "task": "TASK_SET_AUTOMATED_PRODUCTION", "on": bool(args["production"])})
+		city.doTask(TaskTypes.TASK_SET_AUTOMATED_PRODUCTION, -1, -1, bool(args["production"]))
+	result = _citizens(city)
+	result["automatedProduction"] = bool(city.isProductionAutomated())
+	return result
+
+
+_HELP["rename"] = (
+	"Rename one of your cities or units, as a click on its name does.",
+	"args: city, unit, name, player.",
+)
+
+
+def cmd_rename(args):
+	# <!-- custom: The game's own rename popups cut a city's name at 30 characters and a unit's at 25 (CvEventManager.py); a longer one is refused here instead. (Claude code Opus 5.5) -->
+	if (args.get("city") is None) == (args.get("unit") is None):
+		raise ValueError("rename takes city= or unit=")
+	name = unicode(args["name"]).strip()
+	iMax = 30
+	if args.get("unit") is not None:
+		iMax = 25
+	if not name or len(name) > iMax:
+		raise ValueError("name is 1 to %d characters" % iMax)
+	# <!-- custom: The game's popups open for the player's own only; a role that plays as a person could rename a teammate's (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.get("unit") is not None:
+		target = saspilot._unit(args)
+	else:
+		target = saspilot._city(args)
+	if saspilot._state.get("role") and target.getOwner() != gc.getGame().getActivePlayer():
+		raise ValueError("only your own cities and units can be renamed")
+	if args.get("unit") is not None:
+		unit = target
+		unit.setName(name)
+		return {"unit": unit.getID(), "name": unit.getName()}
+	city = target
+	city.setName(name, False)
+	return {"city": city.getID(), "name": city.getName()}
 
 
 _HELP["work"] = (

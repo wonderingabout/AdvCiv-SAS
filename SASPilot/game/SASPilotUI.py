@@ -453,7 +453,7 @@ def _prepareTechOpen():
 
 _HELP["uiopen"] = (
 	"Open a screen as its button in the window does, by short name ('uiscreens' lists them: tech, military, domestic, foreigntrade, foreigndiplomacy, ...).",
-	"Returns the screen and its recorded widget count.",
+	"Returns the screen, its recorded widget count and an advisor's tabs, with the active one as tab.",
 	"Without a name lists the screen shortcuts.",
 	"With tab=, switches to that footer tab by registry key, label (any case), or widget name, as 'uitabs' lists them.",
 	"With name=pedia item=<XML type>, such as UNIT_WARRIOR or TECH_WRITING, opens that Sevopedia page, as a link does, and returns the category and item shown.",
@@ -606,9 +606,24 @@ def _openScreen(szName, bRecord):
 	else:
 		saspilot._state["uiWatched"] = None
 	iWatched = saspilot._state["uiWatched"]
+	# <!-- custom: A screen a person opened while nothing recorded has no widgets on record, and asking for it again did not redraw it, so its tabs and tables could not be pressed (2026-12-04); closed and opened once more, it is drawn whole. (Claude code Opus 5.5) -->
+	# <!-- custom: Only the screen asked for, so another one a person has open is never closed: its opener's words, such as Foreign and Advisor, are in its name, FOREIGN_DIPLOMACY_ADVISOR (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	aszWords = [szWord.upper() for szWord in re.findall("[A-Z][a-z]+", szShow) if szWord != "Screen"]
+	bAsked = len([szWord for szWord in aszWords if _screenNames().get(iWatched, "").find(szWord) < 0]) == 0
+	if bRecord and bAsked and not opened and iWatched is not None and not _registry().get(iWatched):
+		CyGInterfaceScreen("", iWatched).hideScreen()
+		if iWatched not in _activeScreens():
+			return _openScreen(szName, bRecord)
 	result = {"opened": args["name"], "called": szShow, "control": szControl, "screen": _screenNames().get(iWatched)}
 	if bRecord:
 		result["widgets"] = len(_registry().get(iWatched, {}))
+		# <!-- custom: An advisor's tabs come with it, so the next request can name one without 'uitabs' first (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+		record = saspilot._state.get("uiTabs", {}).get(iWatched)
+		if record is not None:
+			result["tabs"] = [_plainCell(tab["label"], False) for tab in record["tabs"]]
+			for tab in record["tabs"]:
+				if tab["page"] == record["active"]:
+					result["tab"] = _plainCell(tab["label"], False)
 	return result
 
 
@@ -897,11 +912,12 @@ _HELP["uipress"] = (
 	"They need the all role, as they can send what no click can.",
 	"text= names the widget by what it shows instead of widget=, such as text=Augustus for his scoreboard row: an exact match, else the one widget containing it, without case.",
 	"When several match, they are listed.",
+	"tab= names a footer tab by its label, as 'uitabs' lists them.",
 	"about= names a multi-list item by what it does, such as about=INTERFACEMODE_GO_TO or about=UNIT_WARRIOR, rather than by number: the list changes as the unit moves, and a stale number once pressed Delete.",
 	"choice= picks a drop-down's entry, by its number from 'uiitems' or by its text: the box is rebuilt with that entry selected, as Python cannot select it otherwise, then the selection is sent as a click sends it.",
 	"shift=1, ctrl=1 and alt=1 hold that key through the press for the screen's Python, as Shift+click adds a leader in the Foreign Advisor's Relations tab.",
 	"A typed widget's DLL action still reads the real keyboard, so Shift does not append a unit to a city's queue this way.",
-	"args: widget, text, item, about, choice, row, column, right, screen (default the open one), widgettype (WidgetTypes name), data1, data2, option, shift, ctrl, alt.",
+	"args: widget, text, tab, item, about, choice, row, column, right, screen (default the open one), widgettype (WidgetTypes name), data1, data2, option, shift, ctrl, alt.",
 )
 
 
@@ -1009,6 +1025,15 @@ def _target(iScreen, args, bPress):
 
 
 def cmd_uipress(args):
+	if args.get("tab") is not None:
+		# <!-- custom: An agent that had just listed the tabs tried it (2026-12-04). (Claude code Opus 5.5) -->
+		tabs = cmd_uitabs({"screen": args.get("screen")})["tabs"]
+		names = [tab["widget"] for tab in tabs if tab["label"].lower() == unicode(args["tab"]).lower()]
+		if not names:
+			raise ValueError("no tab %s; the tabs: %s" % (args["tab"], ", ".join([tab["label"] for tab in tabs]) or "none"))
+		args = dict(args)
+		del args["tab"]
+		args["widget"] = names[0]
 	iScreen = _screenId(args.get("screen"))
 	_requirePlayable(iScreen, True)
 	target = _target(iScreen, args, True)

@@ -18,7 +18,7 @@ import sys
 import time
 from pathlib import Path
 
-# <!-- custom: format_json from the formatting helpers lays out --pretty results as the UI map files are. (Claude code Opus 5.5) -->
+# <!-- custom: format_json from the formatting helpers lays out results as the UI map files are. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers"))
 # <!-- custom: desktop_windows for --window, from LLM_Helpers/desktop since 2026-11-15. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "LLM_Helpers" / "desktop"))
@@ -339,8 +339,8 @@ def format_record(record, width, pretty=False, max_lines=40, inline_width=140):
 		lines[0] = paint(lines[0], "error")
 		lines.append(paint("    ERROR %s: %s" % (_count(record, "errors"), short(record.get("error") or "", width)), "error"))
 	elif "result" in record:
-		# <!-- custom: --pretty prints a result as indented JSON, cut at max_lines: a nested result such as 'workers city=Hippo' read as one long line (the user, 2026-11-14). A result the log cut at 1,500 characters is a string and prints as it is.
-		# The log itself stays one JSON object per line, as agents are its main readers and grep or parse it line by line; the console is the human view, one line per command unless --pretty. (Claude code Opus 5.5) -->
+		# <!-- custom: Unless --one-line, a result prints as indented JSON, cut at max_lines: a nested result such as 'workers city=Hippo' read as one long line (the user, 2026-11-14). A result the log shortened says how many items it left out.
+		# The log itself stays one JSON object per line, as agents are its main readers and grep or parse it line by line; the console is the human view. (Claude code Opus 5.5) -->
 		result = record["result"]
 		# <!-- custom: A text map ('map', 'routes') prints as the picture it is, one map row per line: in one JSON line its rows ran together, unreadable (2026-11-14).
 		# The other fields stay on the first line. (Claude code Opus 5.5) -->
@@ -638,9 +638,10 @@ def main():
 	parser.add_argument("--all", action="store_true", help="show reads too, not only actions")
 	parser.add_argument("--from-start", action="store_true", help="print the log from its beginning instead of only new lines")
 	parser.add_argument("--once", action="store_true", help="print what the log holds and exit, without following it")
-	parser.add_argument("--pretty", action="store_true", help="print results as indented JSON instead of one line")
-	parser.add_argument("--inline-width", type=int, default=140, help="--pretty: keep a collection on one line when it fits this many characters (default 140)")
-	parser.add_argument("--max-lines", type=int, default=40, help="--pretty: cut a result after this many lines (default 40; 0 for no limit)")
+	# <!-- custom: Replaces --pretty, whose layout is the default now: a long result on one line was hard to read (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+	parser.add_argument("--one-line", action="store_true", help="print each result on one line, however long, instead of one item per line")
+	parser.add_argument("--inline-width", type=int, default=450, help="keep a collection on one line when it fits this many characters (default 450, a whole unit or building list, wrapped; was 140 until 2026-12-04)")
+	parser.add_argument("--max-lines", type=int, default=0, help="cut a result after this many lines (default 0, no limit; was 40 until 2026-12-04)")
 	parser.add_argument("--width", type=int, default=0, help="cut results and errors to this many characters, and arguments to 40; default 0 shows them whole")
 	parser.add_argument("--window", action="store_true", help="open the watcher in a console of its own and lay it out with --pid's Civ4: Civ4 at its size top-left in its band, the console filling the rest")
 	parser.add_argument("--slot", type=int, default=1, help="--window: this client's band, from the top (default 1)")
@@ -649,7 +650,7 @@ def main():
 	parser.add_argument("--layout", choices=LAYOUTS + (FALLBACK_LAYOUT,), default="split", help="--window: gathered (two clients on one monitor: the games next to each other at the top, each console under its game) or split (one client per monitor: the game top-left, its console on the right, the agent's app under the game; the default); a layout the monitors do not fit falls back to one band per client, top to bottom")
 	parser.add_argument("--no-color", action="store_true", help="plain text, without the colors a console otherwise gets (errors red, banners yellow, results sky blue, notes bold orchid, code light green)")
 	parser.add_argument("--short-code", action="store_true", help="cut 'py' code: a multi-line one to its first line, a long line to 100 characters; by default the whole code is shown, multi-line code as a block")
-	parser.add_argument("--html", help="write the whole log, as the console shows it with colors, to this HTML file and exit, e.g. for documentation; takes --all, --pretty and --width")
+	parser.add_argument("--html", help="write the whole log, as the console shows it with colors, to this HTML file and exit, e.g. for documentation; takes --all, --one-line and --width")
 	parser.add_argument("--font-scale", type=int, default=135, help="--window: the console's font in percent of the size Windows starts it at (default 135, the user's choice; 100 leaves it)")
 	parser.add_argument("--arrange-self", action="store_true", help=argparse.SUPPRESS)
 	parser.add_argument("--relayout-id", help=argparse.SUPPRESS)
@@ -864,7 +865,7 @@ def main():
 					# <!-- custom: Named like the other banners (=== game, === operator), so grep '=== date' finds the day changes; it was the one unnamed === line (the user, 2026-11-14). (Claude code Opus 5.5) -->
 					emit("=== date %s (UTC) ===" % date)
 					last_date = date
-				emit(format_record(record, args.width, args.pretty, args.max_lines, args.inline_width))
+				emit(format_record(record, args.width, not args.one_line, args.max_lines, args.inline_width))
 
 
 def log_failure():

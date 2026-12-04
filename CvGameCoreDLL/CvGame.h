@@ -269,6 +269,8 @@ public:
 	bool isSASWorldBuilderBulkEdit() const { return m_bSASWorldBuilderBulkEdit; }
 	// <!-- custom: Store applied editor script text in the existing target field when enabled; the cached XML policy does not alter save layout or execute that text. (GPT-6.1-Sol) -->
 	void recordSASWorldBuilderScriptEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, std::string const& szAppliedScript);
+	// <!-- custom: A name edit keeps the name, as a script edit keeps its text, and under the same setting; it was always withheld. (Claude code Opus 5.5) -->
+	void recordSASWorldBuilderNameEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, CvWString const& szOldName, CvWString const& szNewName);
 	void recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, char const* szTargetKind, char const* szTarget, int iOldValue, int iNewValue, bool bContentWithheld = false, bool bOldValueValid = true, bool bNewValueValid = true, TeamTypes eTargetTeam = NO_TEAM);
 	// <!-- custom: Expose only the persisted checkpoint loaded from the current save; live saves are logged directly while serializing and do not mutate synchronized game state merely to remember diagnostic wall-clock metadata. (ChatGPT-5.6-Sol) -->
 	bool hasSASLoadedSaveCheckpoint() const { return m_iSASLoadedSaveCheckpointTurn >= 0; }

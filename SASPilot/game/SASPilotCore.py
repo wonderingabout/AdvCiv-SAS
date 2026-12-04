@@ -19,6 +19,8 @@
 
 # <!-- custom: os handles mailbox files, sys and traceback capture output and errors of a request; CvScreensInterface opens advisors and Sevopedia pages. (Claude code Fable 5.2) -->
 from CvPythonExtensions import *
+# <!-- custom: difflib finds the command closest to a misspelt one. (Claude code Opus 5.5) -->
+import difflib
 import os
 # <!-- custom: re finds strings that need escaping for the JSON fast path. (Claude code Opus 5.5) -->
 import re
@@ -92,7 +94,7 @@ ACTION_COMMANDS = frozenset((
 	"mark", "meet", "menu", "mission", "move",
 	"option",
 	"produce", "profile", "propose", "py",
-	"reply",
+	"rename", "reply",
 	"save", "screen", "settle", "specialist", "step",
 	"table",
 	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
@@ -104,7 +106,7 @@ ACTION_COMMANDS = frozenset((
 # <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
 ACTION_ARGS = {
 	"advancedstart": ("buy", "automate", "begin"),
-	"citizens": ("automated",),
+	"citizens": ("automated", "production"),
 	"civics": ("set",),
 	"debugmode": ("on",),
 	"espionage": ("weight",),
@@ -644,7 +646,16 @@ def _checkedHandler(name, args):
 		aszFailed = [szSibling for szSibling in _COMMAND_SIBLINGS if _state.get(szSibling + "LoadError")]
 		if aszFailed:
 			raise ValueError("unknown command %r, or one of a file that failed to load: %s" % (name, _state[aszFailed[0] + "LoadError"]))
-		raise ValueError("unknown command %r; 'help' lists the commands" % name)
+		# <!-- custom: The commands agents tried most that do not exist, from 733 command logs (2026-12-04), each with the one that does it, else those whose name is closest.
+		# 'wait', 'park' and others are the client's: a script that sends its requests itself calls the client's function instead. (Claude code Opus 5.5) -->
+		szHint = ""
+		if _COMMAND_GUESSES.has_key(name):
+			szHint = "; use " + _COMMAND_GUESSES[name]
+		else:
+			near = difflib.get_close_matches(name, _HELP.keys(), 3, 0.7)
+			if near:
+				szHint = "; did you mean %s?" % " or ".join(near)
+		raise ValueError("unknown command %r%s; 'help' lists the commands" % (name, szHint))
 	allowed = _allowedArgs(name)
 	unknown = [key for key in args.keys() if key not in allowed]
 	if unknown:
@@ -667,12 +678,22 @@ def _checkedHandler(name, args):
 
 
 # <!-- custom: Arguments a command cannot run without, as its help lists them. (Claude code Opus 5.5) -->
-_REQUIRED_ARGS = {"specialist": ("type",), "emphasize": ("type",), "shore": ("x", "y")}
+_REQUIRED_ARGS = {"rename": ("name",), "specialist": ("type",), "emphasize": ("type",), "shore": ("x", "y")}
 
 
 # <!-- custom: The keys agents tried in place of a command's own, with what that command may take instead; used only to word the refusal above. (Claude code Opus 5.5) -->
 # <!-- custom: "name" also maps to "path": 'save name=...' was refused with no hint (save/reload test, 2026-11-22). (Claude code Opus 5.5) -->
-_ARG_GUESSES = {"screen": ("name",), "name": ("widget", "text", "path"), "tab": ("widget", "text"), "button": ("widget", "text"), "file": ("out", "save"), "path": ("out", "save")}
+_COMMAND_GUESSES = {
+	"uiclose": "'closescreens'",
+	"status": "'ping', or 'todo' for what waits",
+	"state": "'ping', or 'todo' for what waits",
+	"game": "'ping', or 'settings' for the game's setup",
+	"load": "'menu path=SAVE', or 'start --save SAVE' from the client",
+	"wait": "the client's command: 'SASPilotClient.py wait'",
+	"park": "the client's command: 'SASPilotClient.py park'",
+	"health": "the client's command: 'SASPilotClient.py health'",
+}
+_ARG_GUESSES = {"screen": ("name",), "name": ("widget", "text", "path"), "tab": ("widget", "text"), "button": ("widget", "text"), "file": ("out", "save"), "path": ("out", "save"), "type": ("item",), "unit": ("item",), "id": ("city", "unit"), "count": ("last", "limit")}
 
 
 def _allowedArgs(name):
@@ -1125,12 +1146,19 @@ _HELP = {}
 
 _HELP["help"] = (
 	"List the commands, each with its description as a list of parts, its arguments last.",
-	"args: none.",
+	"With command= (or name=), that one alone.",
+	"args: command, name.",
 )
 
 
 def cmd_help(args):
-	return _HELP
+	# <!-- custom: One command's help, which agents asked for under both names, 26 times (2026-12-04): the whole help is long. (Claude code Opus 5.5) -->
+	szName = args.get("command", args.get("name"))
+	if szName is None:
+		return _HELP
+	if not _HELP.has_key(szName):
+		_checkedHandler(szName, {})
+	return {szName: _HELP[szName]}
 
 
 _HELP["ping"] = (
@@ -2099,7 +2127,7 @@ def _followOrder(name, args):
 				plot = unit.plot()
 		# <!-- custom: 'citizens' without automated= only reads the city screen, so it moves no camera: SASPilotWatch.py read each city's citizens every 2 seconds while the user played in the window, and the camera kept jumping back to Dublin (Continents replay, 2026-11-19). (Claude code Opus 5.5) -->
 		# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
-		elif name in FOLLOW_CITY_ORDERS and args.get("city") is not None and not (name == "citizens" and args.get("automated") is None):
+		elif name in FOLLOW_CITY_ORDERS and args.get("city") is not None and not (name == "citizens" and args.get("automated") is None and args.get("production") is None):
 			city = _city(args)
 			if city.getOwner() == gc.getGame().getActivePlayer():
 				plot = city.plot()

@@ -79,6 +79,7 @@ WIDGET_SCORE_SCROLL_CENTER_ACTIVE_PLAYER = WidgetUtil.createWidget("WIDGET_SCORE
 WIDGET_SCORE_SCROLL_AUTOCENTER_ACTIVE_PLAYER_TOGGLE = WidgetUtil.createWidget("WIDGET_SCORE_SCROLL_AUTOCENTER_ACTIVE_PLAYER_TOGGLE")
 WIDGET_ANNOTATIONS_TOGGLE = WidgetUtil.createWidget("WIDGET_ANNOTATIONS_TOGGLE")
 WIDGET_CITY_BREAKDOWNS = WidgetUtil.createWidget("WIDGET_CITY_BREAKDOWNS")
+WIDGET_CITY_TOTALS = WidgetUtil.createWidget("WIDGET_CITY_TOTALS")
 g_szCityBreakdownsHelp = u""
 def _scoreHelp(szText):
 	return lambda *_: SASTextScale.sasFontTagLabel + szText + SASTextScale.SAS_FONT_TAG_CLOSE
@@ -138,6 +139,11 @@ WidgetUtil.setWidgetHelpFunction(WIDGET_SCORE_SCROLL_CENTER_ACTIVE_PLAYER, _scor
 WidgetUtil.setWidgetHelpFunction(WIDGET_SCORE_SCROLL_AUTOCENTER_ACTIVE_PLAYER_TOGGLE, _scoreAutocenterToggleHelp)
 WidgetUtil.setWidgetHelpFunction(WIDGET_ANNOTATIONS_TOGGLE, _annotationsToggleHelp)
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_BREAKDOWNS, _cityBreakdownsHelp)
+# <!-- custom: One hover for all the totals, as for the breakdowns (the user's rule), written as the city is drawn.
+# See getCityTotalsHelp. (Claude code Opus 5.5) -->
+def _cityTotalsHelp(*_):
+	return _getMainInterface().szCityTotalsHelp
+WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_TOTALS, _cityTotalsHelp)
 # <advc.090>
 import math
 # <!-- custom: The city screen's building list, one row per building the city has, in the list's order (advc.097: active first, free and obsolete ones last), whatever the list's filter: its count, whether active, and as the list shows each instance, happiness, health, yield changes per copy (the XML change plus the class change, as CvCity counts each active copy) and, active or not, Great People points (only with a unit for the class, KI#101) and commerce per instance.
@@ -166,6 +172,107 @@ def collectBuildingRows(pCity):
 			row["commerce"][iCommerce] = pCity.getBuildingCommerceByBuilding(iCommerce, iBuilding) / iCount
 		rows.append(row)
 	return rows
+
+
+# <!-- custom: What gives the city something, before its percentage bonuses: each trade route and specialist type, and the resources and buildings by kind, by name, in the fields of a building's row.
+# The city screen's totals add these up and their hover names them, so the two cannot disagree; SASPilot's 'city' takes the totals.
+# They began as a short city reply for SASPilot: the player could only add them up from the lists (the user's idea, 2026-12-04). See KI#1119. (Claude code Opus 5.5) -->
+def newCityEffects():
+	return {"happiness": 0, "health": 0, "yields": [0] * YieldTypes.NUM_YIELD_TYPES, "greatPeopleRate": 0, "commerce": [0] * CommerceTypes.NUM_COMMERCE_TYPES}
+def listCityEffects(pCity, buildingRows, tradeRows, bonusRows):
+	pPlayer = gc.getPlayer(pCity.getOwner())
+	sources = {"tradeRoutes": [], "resources": [], "buildings": [], "specialists": []}
+	# <!-- custom: In hundredths, as a trade modifier gives parts of a point: an Imperialist leader's route of 4 gives 0.40 food. (Claude code Opus 5.5) -->
+	for tradeRow in tradeRows:
+		effects = newCityEffects()
+		iProfit = pCity.calculateTradeProfit(tradeRow["city"])
+		for iYield in range(YieldTypes.NUM_YIELD_TYPES):
+			# <!-- custom: As CvCity::calculateTradeYield, which gives nothing for a negative modifier, where this gave a loss (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			effects["yields"][iYield] = max(0, iProfit) * max(0, pPlayer.getTradeYieldModifier(YieldTypes(iYield)))
+		sources["tradeRoutes"].append((tradeRow["city"].getName(), effects))
+	# <!-- custom: By kind rather than one by one, as the lists show each; the first hover named every building and ran off the screen's top (the user's idea). (Claude code Opus 5.5) -->
+	for szKey in ("happiness", "health"):
+		givers = [bonusRow for bonusRow in bonusRows if bonusRow[szKey] != 0]
+		if givers:
+			effects = newCityEffects()
+			effects[szKey] = sum([bonusRow[szKey] for bonusRow in givers])
+			# <!-- custom: Icon and name, as the small icons alone had to be deciphered (the user's idea). (Claude code Opus 5.5) -->
+			sources["resources"].append((u" ".join([u"%s%s" % (SASVisuals.Bonus.char(bonusRow["bonus"]), gc.getBonusInfo(bonusRow["bonus"]).getDescription()) for bonusRow in givers]), effects))
+	# <!-- custom: The kinds the building list's filter has. (Claude code Opus 5.5) -->
+	pMainInterface = _getMainInterface()
+	for (szName, isKind) in ((localText.getText("TXT_KEY_SAS_CITY_TOTALS_REGULAR", ()), pMainInterface.isRegularBuildingClass), (localText.getText("TXT_KEY_TOP_CITIES_SCREEN_NATIONAL_WONDERS", ()), pMainInterface.isNationalWonderClass), (localText.getText("TXT_KEY_TOP_CITIES_SCREEN_WORLD_WONDERS", ()), pMainInterface.isWorldWonderClass)):
+		effects = newCityEffects()
+		iCount = 0
+		# <!-- custom: The rows are per copy, and only active copies give happiness, health and yields. (Claude code Opus 5.5) -->
+		for buildingRow in buildingRows:
+			if not isKind(gc.getBuildingInfo(buildingRow["building"]).getBuildingClassType()):
+				continue
+			iCount += buildingRow["count"]
+			effects["happiness"] += buildingRow["happiness"] * buildingRow["activeCount"]
+			effects["health"] += buildingRow["health"] * buildingRow["activeCount"]
+			effects["greatPeopleRate"] += buildingRow["greatPeopleRate"] * buildingRow["count"]
+			effects["yields"] = [effects["yields"][k] + buildingRow["yields"][k] * buildingRow["activeCount"] for k in range(YieldTypes.NUM_YIELD_TYPES)]
+			effects["commerce"] = [effects["commerce"][k] + buildingRow["commerce"][k] * buildingRow["count"] for k in range(CommerceTypes.NUM_COMMERCE_TYPES)]
+		if iCount > 0:
+			sources["buildings"].append((u"%s (%d)" % (szName, iCount), effects))
+	pCivilization = gc.getCivilizationInfo(pCity.getCivilizationType())
+	for iSpecialist in range(gc.getNumSpecialistInfos()):
+		iCount = pCity.getSpecialistCount(iSpecialist) + pCity.getFreeSpecialistCount(iSpecialist)
+		if iCount > 0:
+			specialist = gc.getSpecialistInfo(iSpecialist)
+			effects = newCityEffects()
+			# <!-- custom: As collectGreatPeopleBreakdown counts them. (Claude code Opus 5.5) -->
+			if specialist.getGreatPeopleUnitClass() >= 0 and pCivilization.getCivilizationUnits(specialist.getGreatPeopleUnitClass()) >= 0:
+				effects["greatPeopleRate"] = specialist.getGreatPeopleRateChange() * iCount
+			effects["yields"] = [pPlayer.specialistYield(iSpecialist, iYield) * iCount for iYield in range(YieldTypes.NUM_YIELD_TYPES)]
+			effects["commerce"] = [pPlayer.specialistCommerce(iSpecialist, iCommerce) * iCount for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES)]
+			# <!-- custom: The portrait finds the specialist at a glance, and the name tells a Great Artist from an Artist (the user's idea). (Claude code Opus 5.5) -->
+			sources["specialists"].append((SASTextScale.imageText(SASVisuals.Specialist.getButton(iSpecialist), 20, u"%s (%d)" % (specialist.getDescription(), iCount)), effects))
+	return sources
+
+
+def collectCityTotals(pCity, sources):
+	totals = {}
+	for szSource in sources.keys():
+		total = newCityEffects()
+		for (szName, effects) in sources[szSource]:
+			for szKey in ("happiness", "health", "greatPeopleRate"):
+				total[szKey] += effects[szKey]
+			for szKey in ("yields", "commerce"):
+				total[szKey] = [total[szKey][k] + effects[szKey][k] for k in range(len(total[szKey]))]
+		totals[szSource] = total
+	# <!-- custom: The city's own total, as the DLL rounds the routes' sum down once: two routes of 2 at 130% give 5, where each shows 2 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	totals["tradeRoutes"]["exactYields"] = totals["tradeRoutes"]["yields"]
+	totals["tradeRoutes"]["yields"] = [pCity.getTradeYield(iYield) for iYield in range(YieldTypes.NUM_YIELD_TYPES)]
+	return totals
+
+
+# <!-- custom: The kinds of effects in the order the building list shows them, as (amount, icon, icon of a loss), for the list, the totals and their hover. (Claude code Opus 5.5) -->
+def cityEffectSlots(effects):
+	# K-Mod. I've just swapped the order of health / happiness, to match the DLL hover-text.
+	slots = [(effects["happiness"], SASVisuals.Font.HAPPY_CHAR, SASVisuals.Font.UNHAPPY_CHAR), (effects["health"], SASVisuals.Font.HEALTHY_CHAR, SASVisuals.Font.UNHEALTHY_CHAR)]
+	# K-Mod end
+	for iYield in range(YieldTypes.NUM_YIELD_TYPES):
+		slots.append((effects["yields"][iYield], SASVisuals.Yield.char(iYield), None))
+	# <!-- custom: add the +1 great person icon in buildings list as it is handy to have and tedious to check every time, with the help of gemini 3 pro thanks.
+	# Update: also show GPP from buildings even if obsolete (e.g., Oracle) to fix this information being missing, since it is accounted by total it seems. See KI#101. (GPT-5.2-Codex) -->
+	# <!-- custom: Only when the city's civilization has a unit for the building's Great Person class, as the DLL adds the points only then and collectGreatPeopleBreakdown counts them (2026-11-29); a modmod giving points without such a unit would have shown them here though the city never earns them. See KI#101. (Claude code Opus 5.5) -->
+	slots.append((effects["greatPeopleRate"], SASVisuals.Font.GREAT_PEOPLE_CHAR, None))
+	for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
+		slots.append((effects["commerce"][iCommerce], SASVisuals.Commerce.char(iCommerce), None))
+	return slots
+def cityEffectParts(effects, bHundredths=False):
+	parts = []
+	for (iAmount, szIcon, szLossIcon) in cityEffectSlots(effects):
+		if iAmount == 0:
+			continue
+		if iAmount < 0 and szLossIcon is not None:
+			parts.append(u"+%d%s" % (-iAmount, szLossIcon))
+		elif bHundredths:
+			parts.append(u"+%s%s" % (formatExactHundredths(iAmount), szIcon))
+		else:
+			parts.append(u"%+d%s" % (iAmount, szIcon))
+	return parts
 
 
 # <!-- custom: BUG's Raw Yields tracker for a city from the city screen's own rows: buildings' yield changes, added once per active copy as CvCity counts them, and domestic or foreign trade commerce, then the tracker's own tiles, specialists, corporations and modifiers (processCity).
@@ -342,6 +449,8 @@ def collectCityScreen(pCity, iMaxTradeRoutes, bKModTradeCulture):
 	screen["buildings"] = collectBuildingRows(pCity)
 	screen["resources"] = collectCityBonusRows(pCity)
 	screen["tradeRoutes"] = collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture)
+	screen["totalsSources"] = listCityEffects(pCity, screen["buildings"], screen["tradeRoutes"], screen["resources"])
+	screen["totals"] = collectCityTotals(pCity, screen["totalsSources"])
 	screen["maintenanceTimes100"] = collectMaintenanceTimes100(pCity)
 	screen["culture"] = collectCultureBreakdown(pCity)
 	screen["greatPeople"] = collectGreatPeopleBreakdown(pCity)
@@ -946,6 +1055,9 @@ class CvMainInterface:
 		self.iCityBuildBarPinnedRow = None
 		# <!-- custom: building list filter state (0=All, 1=Buildings, 2=National, 3=World). (GPT-5.2-Codex) -->
 		self.iBuildingFilter = 0
+		self.iCityTradeRows = None
+		self.aCityTotalsLines = []
+		self.szCityTotalsHelp = u""
 		self.buildFilterBtnAll = "BuildFilter0"
 		self.buildFilterBtnBuildings = "BuildFilter1"
 		self.buildFilterBtnNational = "BuildFilter2"
@@ -1399,7 +1511,7 @@ class CvMainInterface:
 		# <!-- custom: Was +VSPACE(35), which grows more slowly than the top bar above it: logged at 39 and 42 px against the bar's bottom at 47 and 53 px in 1920 x 1080 and 2560 x 1440, so the first bonus row touched the bar's gold edge at 1440 and ran under it at 4K.
 		# Measured from the bar's bottom instead, the row keeps its 1080 place at every resolution. (Claude code Opus 5.5) -->
 		hMoveBonusesDownTooHigh = gRect("CityScreenTopWidget").yBottom() - gRect("CityRightPanel").y() - VSPACE(7)
-		gSetRect("CityLeftPanelContents", "CityLeftPanel", RectLayout.CENTER, gRect("CityAdjustPanel").yBottom(), -HSPACE(9), gRect("LowerLeftCornerPanel").y() - gRect("LowerLeftCorner").y() + 4)
+		self.setCityLeftPanelContentsRect()
 		gSetRect("CityRightPanelContents", "CityRightPanel", RectLayout.CENTER, hMoveBonusesDownTooHigh, -HSPACE(9), gRect("LowerRightCornerPanel").y() - gRect("LowerRightCorner").y() + 4)
 		# <!-- custom: move culture bars to the right panel under Great People. (GPT-5.2-Codex) -->
 		iBarH = self.stackBarDefaultHeight()
@@ -1486,6 +1598,7 @@ class CvMainInterface:
 		self.szTextSpecialists = localText.getText("TXT_KEY_CONCEPT_SPECIALISTS", ())
 		self.szTextTradeRouteList = localText.getText("TXT_KEY_HEADING_TRADEROUTE_LIST", ())
 		self.szTextBuildings = localText.getText("TXT_KEY_CONCEPT_BUILDINGS", ())
+		self.szTextBonuses = localText.getText("TXT_KEY_PEDIA_CATEGORY_BONUS", ())
 
 	def setMiniMapRects(self):
 		# <advc.137>
@@ -1729,6 +1842,15 @@ class CvMainInterface:
 		# The panel, which only appears on the city screen, needs to encompass all the widgets above - and be centered on the left city panel.
 		iVSpace = VSPACE(5)
 		gSetRect("CityAdjustPanel", "CityLeftPanel", RectLayout.CENTER, gPoint("PercentText0").y() - gRect("CityLeftPanel").y() - iVSpace, -1, gPoint("MaintenanceText").y() + iBtnSize + 1 - gPoint("PercentText0").y() + 2 * iVSpace)
+		# <!-- custom: One more row for each line of the city's totals.
+		# See getCityTotalsLines. (Claude code Opus 5.5) -->
+		self.iCityTotalsRowH = iRowH
+		gRect("CityAdjustPanel").adjustSize(0, len(self.aCityTotalsLines) * iRowH)
+
+	# <!-- custom: A function of its own, as it follows the sliders' panel when the city is shown.
+	# See layoutCityLeftPanel. (Claude code Opus 5.5) -->
+	def setCityLeftPanelContentsRect(self):
+		gSetRect("CityLeftPanelContents", "CityLeftPanel", RectLayout.CENTER, gRect("CityAdjustPanel").yBottom(), -HSPACE(9), gRect("LowerLeftCornerPanel").y() - gRect("LowerLeftCorner").y() + 4)
 
 	def setTradeRouteRects(self):
 		gSetRect("TradeRouteListBackground", "CityLeftPanelContents", 0, gRect("CityAdjustPanel").yBottom() - gRect("CityLeftPanelContents").y() + VSPACE(4), RectLayout.MAX, self.cityScreenHeadingBackgrHeight())
@@ -1739,6 +1861,9 @@ class CvMainInterface:
 		# At the lowest resolution, showing 5 would indeed leave too little room for buildings, but, if we scale up, we should aim at at least 5 rows.
 		iRowH = 24
 		iHeightForRows = VLEN(4 * iRowH, 2)
+		# <!-- custom: See layoutCityLeftPanel. (Claude code Opus 5.5) -->
+		if self.iCityTradeRows is not None:
+			iHeightForRows = self.iCityTradeRows * iRowH
 
 		# <!-- custom: remove the 3 gray bars ("Trade Routes", "Buildings", "Specialists") as they take a lot of room and are unneeded, and we don't have a "Bonuses" bar for example so no reason to have these as well either.
 		# Change with the help of gemini 3 pro thanks -->
@@ -1778,10 +1903,12 @@ class CvMainInterface:
 		gOffSetPoint("BuildingListLabel", "BuildingListBackground", RectLayout.CENTER, self.cityScreenHeadingOffset())
 
 		iTopAbs = gRect("BuildingListBackground").y() + VSPACE(5)
-		iBottomAbs = gRect("LowerLeftCornerPanel").y()
-		iRowH = BTNSZ(26)
-		iAvailH = max(0, iBottomAbs - iTopAbs)
-		iTableH = iAvailH - (iAvailH % iRowH) - VSPACE(3)
+		# <!-- custom: The corner's own top: LowerLeftCornerPanel is 50 px lower until a city has been open, so the list ran under it. (Claude code Opus 5.5) -->
+		iBottomAbs = gRect("LowerLeftCorner").y() - VSPACE(6)
+		# <!-- custom: 24 pixels a row, as the trade routes have at every resolution, plus the 2 of the table's edge: the list reckoned with 26 and up, and ended on a sliver of a row. (Claude code Opus 5.5) -->
+		iRowH = 24
+		iAvailH = max(0, iBottomAbs - iTopAbs - 2)
+		iTableH = iAvailH - (iAvailH % iRowH) + 2
 		gSetRect("BuildingListTable", "CityLeftPanelContents", RectLayout.CENTER, iTopAbs - gRect("CityLeftPanelContents").y(), -1, iTableH)
 		gRect("BuildingListTable").adjustSize(HSPACE(self.iCityScreenYieldTableRightExtra), 0)
 
@@ -5124,6 +5251,9 @@ class CvMainInterface:
 
 		screen.hide("TradeRouteTable")
 		screen.hide("BuildingListTable")
+		for i in range(len(self.aCityTotalsLines)):
+			screen.hide("CityTotalsText" + str(i))
+			screen.hide("CityTotalsAmount" + str(i))
 		screen.hide("BuildingListBackground")
 		screen.hide("TradeRouteListBackground")
 		screen.hide("BuildingListLabel")
@@ -5511,6 +5641,21 @@ class CvMainInterface:
 			self.bldgFontTag = SASTextScale.sasFontTagTiny
 			self.trFontTag = SASTextScale.sasFontTagTiny
 			iBldgBtnSize = None
+		if self.iMAX_TRADE_ROUTES is None:
+			self.iMAX_TRADE_ROUTES = gc.getDefineINT("MAX_TRADE_ROUTES")
+			self.IS_USE_KMOD_TRADE_CULTURE = (gc.getDefineINT("USE_KMOD_TRADE_CULTURE") != 0)
+		# <!-- custom: The routes and their figures from collectTradeRouteRows, which SASPilot's 'city' reads too; the loop below only draws them. (Claude code Opus 5.5) -->
+		tradeRows = collectTradeRouteRows(pHeadSelectedCity, self.iMAX_TRADE_ROUTES, self.IS_USE_KMOD_TRADE_CULTURE)
+		iTradeRows = len(tradeRows)
+		if CityScreenOpt.isShowRawYields():
+			# <!-- custom: Only the Raw Yields view needs its full height; the routes keep a row for its buttons (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if g_bYieldView:
+				iTradeRows = None
+			else:
+				iTradeRows = max(1, iTradeRows)
+		buildingRows = collectBuildingRows(pHeadSelectedCity)
+		bonusRows = collectCityBonusRows(pHeadSelectedCity)
+		self.layoutCityLeftPanel(iTradeRows, self.getCityTotalsLines(pHeadSelectedCity, buildingRows, tradeRows, bonusRows))
 		self.addTable("BuildingListTable", 3, "Table_City_Style", iBldgBtnSize)
 # BUG - Raw Yields - start
 		bShowRawYields = g_bYieldView and CityScreenOpt.isShowRawYields()
@@ -5592,7 +5737,6 @@ class CvMainInterface:
 		iNumBuildings = 0
 		# <!-- custom: Every building's figures from collectBuildingRows, in the list's order (advc.097's sort, which moved there), which SASPilot's 'city' reads too; the filter below picks only what the list draws.
 		# The Raw Yields tracker takes the buildings and trade routes from the rows (fillRawYieldTracker), every building whatever the filter: the tracker had been filled inside this drawing loop, so with the list filtered to wonders the Buildings line of the yield breakdown left out every regular building (SAS's filter, 5384). See KI#1112. (Claude code Opus 5.5) -->
-		buildingRows = collectBuildingRows(pHeadSelectedCity)
 # BUG - Raw Yields - start
 		self.yields = RawYields.Tracker()
 # BUG - Raw Yields - end
@@ -5622,78 +5766,13 @@ class CvMainInterface:
 				else:
 					szLeftBuffer = gc.getBuildingInfo(iBuilding).getDescription()
 				# </advc.097>
-				szRightBuffer = u""
-				bFirst = True
-				if buildingRow["active"]:
-					# K-Mod. I've just swapped the order of health / happiness, to match the DLL hover-text.
-					iHappiness = buildingRow["happiness"]
-					if iHappiness != 0:
-						if not bFirst:
-							szRightBuffer = szRightBuffer + ", "
-						else:
-							bFirst = False
-						if iHappiness > 0:
-							szTempBuffer = u"+%d%s" %(iHappiness, SASVisuals.Font.HAPPY_CHAR)
-							szRightBuffer = szRightBuffer + szTempBuffer
-						else:
-							szTempBuffer = u"+%d%s" %(-iHappiness, SASVisuals.Font.UNHAPPY_CHAR)
-							szRightBuffer = szRightBuffer + szTempBuffer
-					iHealth = buildingRow["health"]
-					if iHealth != 0:
-						if not bFirst:
-							szRightBuffer = szRightBuffer + ", "
-						else:
-							bFirst = False
-						if iHealth > 0:
-							szTempBuffer = u"+%d%s" %(iHealth, SASVisuals.Font.HEALTHY_CHAR)
-							szRightBuffer = szRightBuffer + szTempBuffer
-						else:
-							szTempBuffer = u"+%d%s" %(-iHealth, SASVisuals.Font.UNHEALTHY_CHAR)
-							szRightBuffer = szRightBuffer + szTempBuffer
-					# K-Mod end
-					for iYield in range(YieldTypes.NUM_YIELD_TYPES):
-						iChange = buildingRow["yields"][iYield]
-						if iChange == 0:
-							continue
-						if (not bFirst):
-							szRightBuffer = szRightBuffer + ", "
-						else:
-							bFirst = False
-						if iChange > 0:
-							szTempBuffer = u"%s%d%s" %("+", iChange, SASVisuals.Yield.char(iYield))
-							szRightBuffer = szRightBuffer + szTempBuffer
-						else:
-							szTempBuffer = u"%s%d%s" %("", iChange, SASVisuals.Yield.char(iYield))
-							szRightBuffer = szRightBuffer + szTempBuffer
-
+				# <!-- custom: The effects' text was written out here; it is cityEffectParts above, which the total line uses too. (Claude code Opus 5.5) -->
+				szRightBuffer = u", ".join(cityEffectParts(buildingRow))
 				# <advc.097> Gray out names of obsolete buildings
-				else:
+				if not buildingRow["active"]:
 					szLeftBuffer = u"<color=%d,%d,%d,%d>%s</color>" %(160, 160, 160, 255, szLeftBuffer)
 				# </advc.097>
-				# <!-- custom: add the +1 great person icon in buildings list as it is handy to have and tedious to check every time, with the help of gemini 3 pro thanks.
-				# Update: also show GPP from buildings even if obsolete (e.g., Oracle) to fix this information being missing, since it is accounted by total it seems. See KI#101. (GPT-5.2-Codex) -->
-				# <!-- custom: Only when the city's civilization has a unit for the building's Great Person class, as the DLL adds the points only then and collectGreatPeopleBreakdown counts them (2026-11-29); a modmod giving points without such a unit would have shown them here though the city never earns them. See KI#101. (Claude code Opus 5.5) -->
-				iGPRate = buildingRow["greatPeopleRate"]
-				if iGPRate > 0:
-					if not bFirst:
-						szRightBuffer = szRightBuffer + ", "
-					else:
-						bFirst = False
-					szRightBuffer = szRightBuffer + u"+%d%s" % (iGPRate, SASVisuals.Font.GREAT_PEOPLE_CHAR)
-				for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
-					iChange = buildingRow["commerce"][iCommerce]
-					if iChange == 0:
-						continue
-					if not bFirst:
-						szRightBuffer = szRightBuffer + ", "
-					else:
-						bFirst = False
-					if iChange > 0:
-						szTempBuffer = u"%s%d%s" %("+", iChange, SASVisuals.Commerce.char(iCommerce))
-						szRightBuffer = szRightBuffer + szTempBuffer
-					else:
-						szTempBuffer = u"%s%d%s" %("", iChange, SASVisuals.Commerce.char(iCommerce))
-						szRightBuffer = szRightBuffer + szTempBuffer
+
 				#szBuffer = szLeftBuffer + "  " + szRightBuffer # advc: unused
 				# <advc.097>
 				if CityScreenOpt.isBuildings_TextOnly():
@@ -5710,11 +5789,6 @@ class CvMainInterface:
 		#if (iNumBuildings > g_iNumBuildings):
 		#	g_iNumBuildings = iNumBuildings
 		iNumTradeRoutes = 0
-		if self.iMAX_TRADE_ROUTES is None:
-			self.iMAX_TRADE_ROUTES = gc.getDefineINT("MAX_TRADE_ROUTES")
-			self.IS_USE_KMOD_TRADE_CULTURE = (gc.getDefineINT("USE_KMOD_TRADE_CULTURE") != 0)
-		# <!-- custom: The routes and their figures from collectTradeRouteRows, which SASPilot's 'city' reads too; the loop below only draws them. (Claude code Opus 5.5) -->
-		tradeRows = collectTradeRouteRows(pHeadSelectedCity, self.iMAX_TRADE_ROUTES, self.IS_USE_KMOD_TRADE_CULTURE)
 		for tradeRow in tradeRows:
 			i = tradeRow["route"]
 			pLoopCity = tradeRow["city"]
@@ -5760,7 +5834,6 @@ class CvMainInterface:
 		#	g_iNumTradeRoutes = iNumTradeRoutes
 		# <advc.004> Sort the resources by effect, amount, id
 		# <!-- custom: That sort now runs in collectCityBonusRows, which gives the resources, their order and columns, and which SASPilot's 'city' reads too; the loops below only size and draw them. (Claude code Opus 5.5) -->
-		bonusRows = collectCityBonusRows(pHeadSelectedCity)
 		aCityBonusColumnCounts = [0, 0, 0]
 		for bonusRow in bonusRows:
 			aCityBonusColumnCounts[bonusRow["column"]] += 1
@@ -6285,6 +6358,90 @@ class CvMainInterface:
 				screen.setLabel("CultureBreakdownLabel2", "Background", szRow2, CvUtil.FONT_LEFT_JUSTIFY, iXRight, iY2, -0.1, FontTypes.SMALL_FONT, WIDGET_CITY_BREAKDOWNS, -1, -1)
 
 		return 0
+
+	# <!-- custom: What trade routes, bonuses, buildings and specialists each give the city, in the sliders' panel under Maintenance, as these make up the rates there (the user's idea, 2026-12-04).
+	# Trade routes come first, as their food and production read on from the food and production bars beside the panel, then the bonuses, which are short, then the two long rows (the user's order).
+	# Always at the panel's own text size, a row for each source: with two to a row, only the smallest font fitted. (Claude code Opus 5.5) -->
+	def getCityTotalsLines(self, pCity, buildingRows, tradeRows, bonusRows):
+		sources = listCityEffects(pCity, buildingRows, tradeRows, bonusRows)
+		totals = collectCityTotals(pCity, sources)
+		self.szCityTotalsHelp = self.getCityTotalsHelp(totals, sources)
+		iWidth = gPoint("MaintenanceAmountText").x() - gPoint("MaintenanceText").x()
+		lines = []
+		for (bOn, szName, szSource) in ((SASSessionTunables.SAS_MAIN_UI_CITY_TOTALS_TRADE_ON, self.szTextTradeRouteList, "tradeRoutes"), (SASSessionTunables.SAS_MAIN_UI_CITY_TOTALS_BONUS_ON, self.szTextBonuses, "resources"), (SASSessionTunables.SAS_MAIN_UI_CITY_TOTALS_BLDG_ON, self.szTextBuildings, "buildings"), (SASSessionTunables.SAS_MAIN_UI_CITY_TOTALS_SPEC_ON, self.szTextSpecialists, "specialists")):
+			if not bOn:
+				continue
+			szName = SASTextScale.labelText(szName + u":")
+			iAvailable = iWidth - CyInterface().determineWidth(szName) - HSPACE(4)
+			parts = cityEffectParts(totals[szSource])
+			for szSeparator in (u", ", u" ", u""):
+				szEffects = SASTextScale.labelText(szSeparator.join(parts))
+				if CyInterface().determineWidth(szEffects) <= iAvailable:
+					parts = []
+					break
+			if not parts:
+				lines.append((szName, szEffects))
+				continue
+			# <!-- custom: Too long even so, as with many effects of 3 digits or at SAS_UI_FONT_LABEL 4: it goes on in a second row, which the building list gives up (the user asked what happens then, 2026-12-04).
+			# Before, an icon replaced the name, and a longer line would have run into it. (Claude code Opus 5.5) -->
+			while parts:
+				iNumParts = len(parts)
+				# <!-- custom: A first line may hold the name alone, as one effect beside a long translated name ran into it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				while iNumParts > (szName == u"") and CyInterface().determineWidth(SASTextScale.labelText(u" ".join(parts[:iNumParts]))) > iAvailable:
+					iNumParts -= 1
+				lines.append((szName, SASTextScale.labelText(u" ".join(parts[:iNumParts]))))
+				parts = parts[iNumParts:]
+				szName = u""
+				iAvailable = iWidth
+		return lines
+
+	# <!-- custom: The totals' hover: what each total is made of, such as "2 World Wonders: +4 Great People points, +20 culture".
+	# The trade routes show hundredths, which tell why Rome's 0.40 + 0.40 + 0.40 = 1.20 food gives +1 and Antium's 0.90 gives none, as SAS's Imperialist trait makes trade give food (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+	def getCityTotalsHelp(self, totals, sources):
+		sections = []
+		for (szTitle, szSource) in ((self.szTextTradeRouteList, "tradeRoutes"), (self.szTextBonuses, "resources"), (self.szTextBuildings, "buildings"), (self.szTextSpecialists, "specialists")):
+			lines = []
+			for (szName, effects) in sources[szSource]:
+				parts = cityEffectParts(effects, szSource == "tradeRoutes")
+				if parts:
+					lines.append(szName + u": " + u" ".join(parts))
+			if szSource == "tradeRoutes" and len(lines) > 1:
+				exact = newCityEffects()
+				exact["yields"] = totals[szSource]["exactYields"]
+				lines.append(u"= " + u" ".join(cityEffectParts(exact, True)))
+			if lines:
+				sections.append(localText.changeTextColor(szTitle, SASVisuals.Color.YELLOW) + u"\n" + u"\n".join(lines))
+		return SASTextScale.labelText((u"\n\n").join(sections))
+
+	def drawCityTotals(self):
+		iY = gPoint("MaintenanceText").y()
+		for i in range(len(self.aCityTotalsLines)):
+			iY += self.iCityTotalsRowH
+			(szName, szEffects) = self.aCityTotalsLines[i]
+			self.screen.setLabel("CityTotalsText" + str(i), "Background", szName, CvUtil.FONT_LEFT_JUSTIFY, gPoint("MaintenanceText").x(), iY, -0.3, FontTypes.SMALL_FONT, WIDGET_CITY_TOTALS, -1, -1)
+			self.screen.setLabel("CityTotalsAmount" + str(i), "Background", szEffects, CvUtil.FONT_RIGHT_JUSTIFY, gPoint("MaintenanceAmountText").x(), iY, -0.3, FontTypes.SMALL_FONT, WIDGET_CITY_TOTALS, -1, -1)
+			self.screen.show("CityTotalsText" + str(i))
+			self.screen.show("CityTotalsAmount" + str(i))
+
+	# <!-- custom: The left panel's lists, laid out for the city shown: the trade routes take the rows they need, which makes room for the totals above them.
+	# Both lists were laid out once, before any city was open, with room for 5 routes, and the building list ran under the corner panel.
+	# iTradeRows None keeps that height, as BUG's Raw Yields table needs it. (Claude code Opus 5.5) -->
+	def layoutCityLeftPanel(self, iTradeRows, totalsLines):
+		for i in range(len(totalsLines), len(self.aCityTotalsLines)):
+			self.screen.hide("CityTotalsText" + str(i))
+			self.screen.hide("CityTotalsAmount" + str(i))
+		gRect("CityAdjustPanel").adjustSize(0, (len(totalsLines) - len(self.aCityTotalsLines)) * self.iCityTotalsRowH)
+		self.aCityTotalsLines = totalsLines
+		self.drawCityTotals()
+		self.iCityTradeRows = iTradeRows
+		self.setCityLeftPanelContentsRect()
+		self.setTradeRouteRects()
+		self.setBuildingListRects()
+		self._setPanelSizeFromRect("CityAdjustPanel")
+		# <!-- custom: BUG's Raw Yields buttons are drawn once, so they are moved along with their table (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if CityScreenOpt.isShowRawYields():
+			for szName in ("RawYieldsTrade0", "RawYieldsFood1", "RawYieldsProduction2", "RawYieldsCommerce3", "RawYieldsWorkedTiles4", "RawYieldsCityTiles5", "RawYieldsOwnedTiles6"):
+				self.screen.moveItem(szName, gRect(szName).x(), gRect(szName).y(), -0.3)
 
 	def fillCityBonusRow(self, iColumn, iRow, iBonus, iAmount, szEffect = None):
 		szIndex = str(iColumn) + "_" + str(iRow)

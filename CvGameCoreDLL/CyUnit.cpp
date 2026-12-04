@@ -1627,11 +1627,12 @@ void CyUnit::setName(std::wstring szNewValue)
 	{
 		bool const bWorldBuilderEdit = isSASWorldBuilderUnitEditContext();
 		CvWString szOldName;
-		if (bWorldBuilderEdit) szOldName = m_pUnit->getName();
+		// <!-- custom: Without the unit's type, which getName adds, as the row names the unit already. (Claude code Opus 5.5) -->
+		if (bWorldBuilderEdit) szOldName = m_pUnit->getNameNoDesc();
 		m_pUnit->setName(szNewValue);
-		if (bWorldBuilderEdit && szOldName != m_pUnit->getName())
+		if (bWorldBuilderEdit && szOldName != m_pUnit->getNameNoDesc())
 		{
-			GC.getGame().recordSASWorldBuilderEdit(SAS_WORLD_CHANGES_HISTORY_UNIT, "SET_NAME", m_pUnit->getX(), m_pUnit->getY(), m_pUnit->getOwner(), m_pUnit->getID(), "NAME", "-", -1, -1, true, false, false);
+			GC.getGame().recordSASWorldBuilderNameEdit(SAS_WORLD_CHANGES_HISTORY_UNIT, m_pUnit->getX(), m_pUnit->getY(), m_pUnit->getOwner(), m_pUnit->getID(), szOldName, m_pUnit->getNameNoDesc());
 		}
 	}
 }

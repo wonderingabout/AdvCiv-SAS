@@ -10550,8 +10550,23 @@ void CvGame::recordSASWorldBuilderScriptEdit(SASWorldChangesHistoryCategory eCat
 	recordSASWorldBuilderEdit(eCategory, "SET_SCRIPT", iX, iY, eTargetPlayer, iObjectId, "SCRIPT", bRecordText ? szAppliedScript.c_str() : "-", -1, -1, !bRecordText, false, false);
 }
 
+// <!-- custom: The Changes tab showed "Name: Withheld" for each rename, with no setting to show it, while a script's text was shown by default (the user's remark, 2026-12-04).
+// The old name is kept beside the new one, such as "NovaRoma (was Rome)", as names are short. (Claude code Opus 5.5) -->
+void CvGame::recordSASWorldBuilderNameEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, CvWString const& szOldName, CvWString const& szNewName)
+{
+	static bool const bRecordText = GC.getDefineBOOL("SAS_WORLD_CHANGES_SCRIPT_TEXT_ON");
+	CvWString szWideName(szNewName);
+	if (!szOldName.empty())
+		szWideName += L" (was " + szOldName + L")";
+	// <!-- custom: As UTF-8, which the Changes tab reads back: CvString lost letters outside Windows' own code page (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	std::vector<char> aBuffer(szWideName.length() * 3 + 1, '\0');
+	WideCharToMultiByte(CP_UTF8, 0, szWideName.c_str(), -1, &aBuffer[0], (int)aBuffer.size(), NULL, NULL);
+	CvString szName(&aBuffer[0]);
+	recordSASWorldBuilderEdit(eCategory, "SET_NAME", iX, iY, eTargetPlayer, iObjectId, "NAME", bRecordText ? szName.c_str() : "-", -1, -1, !bRecordText, false, false);
+}
+
 // <!-- custom: Persist one ordered WorldBuilder event for each actual changed wrapper result, independently of SGR settings.
-// Stable target tokens and optionally applied script text are saved; free-form names remain withheld. (GPT-6.1-Sol)
+// Stable target tokens and optionally applied script text and names are saved. (GPT-6.1-Sol + Claude code Opus 5.5)
 // Optional SGR projection adds wall-clock/session context without becoming the source of truth. (ChatGPT-5.6-Sol) -->
 void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, char const* szTargetKind, char const* szTarget, int iOldValue, int iNewValue, bool bContentWithheld, bool bOldValueValid, bool bNewValueValid, TeamTypes eTargetTeam)
 {

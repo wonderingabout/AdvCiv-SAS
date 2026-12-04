@@ -12053,6 +12053,40 @@ static void logSASGameRecordCityDetail(CvCity const& kCity, int iGameTurn, SASGa
 			iGameTurn, kCity.getOwner(), kCity.getID(), iSlot, pPartner->getOwner(), pPartner->getID(), getSASGameRecordQuotedCityName(pPartner).GetCString(),
 			pPartner->getOwner() != kCity.getOwner() ? 1 : 0, iProfitTimes100, kCity.calculateTradeYield(YIELD_COMMERCE, iProfitTimes100 / 100));
 	}
+	// <!-- custom: What the city's buildings and specialists give it in all, before its percentage modifiers, as the city screen's totals show: the rows above named them, but a reader had to rebuild their worth from the XML, civics and traits.
+	// The city's other sources are recorded already: tradeFood and the like, the bonus entries of happySources and healthySources, and CITY_CORPORATION (the user's question, 2026-12-04). See KI#1119. (Claude code Opus 5.5) -->
+	int aiBuildingYields[NUM_YIELD_TYPES] = {0}, aiSpecialistYields[NUM_YIELD_TYPES] = {0}, aiSpecialistCommerces[NUM_COMMERCE_TYPES] = {0};
+	int iBuildingGreatPeople = 0, iSpecialistGreatPeople = 0;
+	FOR_EACH_ENUM(Building)
+	{
+		int const iCopies = kCity.getNumBuilding(eLoopBuilding);
+		if (iCopies <= 0)
+			continue;
+		CvBuildingInfo const& kBuilding = GC.getInfo(eLoopBuilding);
+		// <!-- custom: Only where the civilization has the Great Person's unit, as processBuilding and processSpecialist count them: a Barbarian city earns none from a wonder (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		UnitClassTypes const eBuildingGPClass = (UnitClassTypes)kBuilding.getGreatPeopleUnitClass();
+		if (eBuildingGPClass != NO_UNITCLASS && kCity.getCivilization().getUnit(eBuildingGPClass) != NO_UNIT)
+			iBuildingGreatPeople += iCopies * kBuilding.getGreatPeopleRateChange();
+		FOR_EACH_ENUM(Yield)
+			aiBuildingYields[eLoopYield] += kCity.getNumActiveBuilding(eLoopBuilding) * (kBuilding.getYieldChange(eLoopYield) + kCity.getBuildingYieldChange(kBuilding.getBuildingClassType(), eLoopYield));
+	}
+	FOR_EACH_ENUM(Specialist)
+	{
+		int const iSpecialists = kCity.getSpecialistCount(eLoopSpecialist) + kCity.getFreeSpecialistCount(eLoopSpecialist);
+		UnitClassTypes const eSpecialistGPClass = (UnitClassTypes)GC.getInfo(eLoopSpecialist).getGreatPeopleUnitClass();
+		if (eSpecialistGPClass != NO_UNITCLASS && kCity.getCivilization().getUnit(eSpecialistGPClass) != NO_UNIT)
+			iSpecialistGreatPeople += iSpecialists * GC.getInfo(eLoopSpecialist).getGreatPeopleRateChange();
+		FOR_EACH_ENUM(Yield)
+			aiSpecialistYields[eLoopYield] += iSpecialists * kOwner.specialistYield(eLoopSpecialist, eLoopYield);
+		// <!-- custom: The draft read kCity.getSpecialistCommerce, which leaves out what civics and buildings add per specialist: Rome's specialists gave 12 research there and 30 in the city. (Claude code Opus 5.5) -->
+		FOR_EACH_ENUM(Commerce)
+			aiSpecialistCommerces[eLoopCommerce] += iSpecialists * kOwner.specialistCommerce(eLoopSpecialist, eLoopCommerce);
+	}
+	logSASGameRecord("GAME_RECORD_CITY_TOTALS turn=%d player=%d cityId=%d buildingFood=%d buildingProduction=%d buildingCommerce=%d buildingGold=%d buildingResearch=%d buildingCulture=%d buildingEspionage=%d buildingGreatPeople=%d specialistFood=%d specialistProduction=%d specialistCommerce=%d specialistGold=%d specialistResearch=%d specialistCulture=%d specialistEspionage=%d specialistGreatPeople=%d",
+		iGameTurn, kCity.getOwner(), kCity.getID(), aiBuildingYields[YIELD_FOOD], aiBuildingYields[YIELD_PRODUCTION], aiBuildingYields[YIELD_COMMERCE],
+		kCity.getBuildingCommerce(COMMERCE_GOLD), kCity.getBuildingCommerce(COMMERCE_RESEARCH), kCity.getBuildingCommerce(COMMERCE_CULTURE), kCity.getBuildingCommerce(COMMERCE_ESPIONAGE), iBuildingGreatPeople,
+		aiSpecialistYields[YIELD_FOOD], aiSpecialistYields[YIELD_PRODUCTION], aiSpecialistYields[YIELD_COMMERCE],
+		aiSpecialistCommerces[COMMERCE_GOLD], aiSpecialistCommerces[COMMERCE_RESEARCH], aiSpecialistCommerces[COMMERCE_CULTURE], aiSpecialistCommerces[COMMERCE_ESPIONAGE], iSpecialistGreatPeople);
 	// <!-- custom: One typed row per corporation in the city, its payoff beside the membership, spread and total maintenance already recorded: whether it is active and the headquarters, its yields and commerce here, and its maintenance as the corporation hover shows it, scaled by the city's modifier and inflation, so not a share to sum into the city's own maintenance (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	FOR_EACH_ENUM(Corporation)
 	{

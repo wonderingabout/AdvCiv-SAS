@@ -2060,16 +2060,16 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	Keep the newest Docs/revisions/SASGameRecord.md entry synchronized; build/source/DLL provenance separately describes whether a particular compiled binary is stale or came from another source state. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	<Define>
 		<DefineName>SAS_SGR_REVISION</DefineName>
-		<iDefineIntVal>226</iDefineIntVal>
+		<iDefineIntVal>227</iDefineIntVal>
 	</Define>
 
 
 
-	<!-- custom: WorldBuilder script edits retain the applied script data as their Changes-history target when 1 (default); 0 retains a WITHHELD marker instead.
-	This is script data, not a script filename, and is never executed by the history viewer.
+	<!-- custom: WorldBuilder script and name edits retain the applied text as their Changes-history target when 1 (default); 0 retains a WITHHELD marker instead.
+	A script's is script data, not a script filename, and is never executed by the history viewer.
 	The existing string field stores only the new applied text, independently of SGR logging; old withheld entries cannot recover it.
-	Names remain withheld.
-	Cached on the first editor script edit after GlobalDefines load, so change before restarting the DLL. (GPT-6.1-Sol) -->
+	Names were always withheld until SGR227.
+	Cached on the first editor script or name edit after GlobalDefines load, so change before restarting the DLL. (GPT-6.1-Sol) -->
 	<Define>
 		<DefineName>SAS_WORLD_CHANGES_SCRIPT_TEXT_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
