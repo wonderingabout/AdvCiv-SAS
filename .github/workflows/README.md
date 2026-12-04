@@ -91,6 +91,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/repository/future_dates.py`](#buildrepositoryfuture_datespy)
     - [`build/repository/ki_commit_titles.py`](#buildrepositoryki_commit_titlespy)
     - [`build/repository/makefile_windows_tools.py`](#buildrepositorymakefile_windows_toolspy)
+    - [`build/repository/prerequisites_listed.py`](#buildrepositoryprerequisites_listedpy)
     - [`build/repository/project_sources.py`](#buildrepositoryproject_sourcespy)
     - [`build/repository/release_upstream.py`](#buildrepositoryrelease_upstreampy)
     - [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy)
@@ -1264,6 +1265,12 @@ Fails when the DLL Makefiles call a tool that both Windows and Git ship under th
 - Added on 2026-11-13: a bare `FIND` in the build provenance step resolved to Git's Unix `find` when a build inherited Git Bash's `PATH`, and crawled all of C: while the build waited.
   - It happened on 2026-11-11 and again on 2026-11-13 despite the [DLL Compilation Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Compilation.md)'s rule against Git Bash, so the Makefile now names `%SystemRoot%\System32\find.exe` and this check keeps it so. See [KI#38.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.7).
 - The control-character test came from the fix itself: written through a shell, `\find.exe` became a form feed and `ind.exe`, which the name test could not see. Writing this README entry through the same shell then did it again; the Edit tool, which no shell touches, put it right.
+
+#### `build/repository/prerequisites_listed.py`
+
+Fails when an import statement of the desktop Python names a third-party package that [`prerequisites.py`](/LLM_Helpers/README.md#prerequisitespy) does not list, when the list holds one nothing imports, or when Python 2.4's path is spelled out elsewhere.
+
+- Added on 2026-12-04 at the user's suggestion: SASPilot's `start` names missing packages from that list, so one left out could go missing unseen.
 
 #### `build/repository/project_sources.py`
 

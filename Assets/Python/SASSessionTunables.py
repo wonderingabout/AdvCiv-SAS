@@ -672,3 +672,8 @@ SAS_UI_TOP_CIVS_ON = 1
 # Read only by SASPilotClient.py, outside the game. It replaced the SAS_PILOT_WATCH=0 environment variable, which agents set by hand in interactive tests while the user watched (2026-11-20, then 2026-11-27, eleven times past its warning), and the user found no console.
 # Here, turning it off is an edit the user sees in git status, and hands_free_defaults.py keeps it at 1 in commits. (Claude code Opus 5.5) -->
 SAS_PILOT_CONSOLE_ON = 1
+
+# <!-- custom: 1 places each Civ4 that SASPilot starts or attaches to beside its console; 0 leaves both windows where they are, such as a game filling its screen or windows arranged by hand.
+# 'SASPilotClient.py layout' places them either way.
+# Read by SASPilotClient.py, outside the game. (Claude code Opus 5.5) -->
+SAS_PILOT_PLACE_WINDOWS_ON = 1

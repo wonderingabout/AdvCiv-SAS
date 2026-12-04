@@ -86,6 +86,7 @@ The EXE is closed source, mods can supply arbitrary filenames, and some outputs 
   - [`PythonErr.log`](#pythonerrlog)
     - [Before: PythonErr.log](#before-pythonerrlog)
     - [After: PythonErr.log](#after-pythonerrlog)
+    - [PythonErr.log during loading](#pythonerrlog-during-loading)
   - [`PythonErr2.log`](#pythonerr2log)
     - [Before: PythonErr2.log](#before-pythonerr2log)
     - [After: PythonErr2.log](#after-pythonerr2log)
@@ -2200,6 +2201,40 @@ ERR: Call function onEvent failed. Can't find module CvEventInterface
 'module' object has no attribute 'Handler'
 Failed to load python module CvEventInterface.
 ```
+
+#### PythonErr.log during loading
+
+While Civ4's Python loads, before a game exists, each line of an error is a Windows dialog titled "Python Exception", and Civ4 waits until it is closed. `PythonErr.log` gets a line only once the dialog before it is closed, so it held `Traceback (most recent call last):` alone for three minutes here, with the cause still unwritten.
+
+Real rows, captured on 2026-12-04 from a string broken over two lines in `CvWorldBuilderScreen.py`; several blank lines between `return u"` and `^` are left out:
+
+```log
+2026-12-04T06:54:04.170Z Traceback (most recent call last):
+2026-12-04T06:57:18.556Z   File "<string>", line 1, in ?
+2026-12-04T06:57:18.576Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.600Z   File "CvEventInterface", line 20, in ?
+2026-12-04T06:57:18.620Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.643Z   File "BugEventManager", line 112, in ?
+2026-12-04T06:57:18.666Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.688Z   File "CvEventManager", line 18, in ?
+2026-12-04T06:57:18.711Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.731Z   File "CvScreensInterface", line 35, in ?
+2026-12-04T06:57:18.754Z   File "<string>", line 35, in load_module
+2026-12-04T06:57:18.775Z   File "<string>", line 13, in _get_code
+2026-12-04T06:57:18.799Z   File "
+CvWorldBuilderScreen
+", line
+306
+
+2026-12-04T06:57:18.914Z
+return u"
+2026-12-04T06:57:18.961Z
+^
+2026-12-04T06:57:19.187Z SyntaxError
+```
+
+- The jump from 06:54 to 06:57 is `python_exception_text` in [desktop_windows.py](/LLM_Helpers/desktop/desktop_windows.py) closing the dialogs one after another, which SASPilot's `start` now does by itself.
+- SASRuntime does not see such an error: its exit observer starts only after Civ4's Python has loaded.
 
 ### `PythonErr2.log`
 

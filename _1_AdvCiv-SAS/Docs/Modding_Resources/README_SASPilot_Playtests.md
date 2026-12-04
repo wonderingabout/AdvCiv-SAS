@@ -791,7 +791,7 @@ Possible extensions, in the order they seemed useful on 2026-11-13:
 - Choosing which unit of a stack attacks; loading, sailing and landing were tried with a Galley (see the table), and grouping is covered by `group`.
 - A turn digest: one command giving what changed since the last call, beyond `messages`.
 - Advisor data as commands, where a screen computes something the XML and the other commands do not give.
-- WorldBuilder changes as commands, such as placing a unit or changing a plot, for setting up test cases.
+- WorldBuilder changes as commands, such as placing a unit or changing a plot, for setting up test cases: done on 2026-12-04, see [WorldBuilder edits](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#worldbuilder-edits).
 - Serving the main menu needs a hook that runs there, which Python does not have; a DLL-side poll would be the place to look.
 - Game journals apart from this technical guide, the user's idea on 2026-11-14: one journal per game (setup, turn ranges with decisions and reasons, the user's advice, mistakes, saves, power over time) and one lessons file distilled from them, which an agent reads before playing; this guide would keep commands, limits and fixes.
   - Deferred until SASPilot is nearly final, as prose costs tokens and the harness still changes; the play notes stay in the handoff sections until then.

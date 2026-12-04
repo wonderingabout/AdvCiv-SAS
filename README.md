@@ -12,6 +12,10 @@ It also helps debugging: its `py` command runs Python live inside the running ga
 
 It can test limits live too, with no XML edit or restart: raising a city's commerce past 400,000 in one call showed its research turning negative, an inherited 32-bit limit far above what SAS games reach ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2), [example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)).
 
+It can set up a test case too, such as a wounded stack beside a rival's city, as every WorldBuilder edit is a command ([`SASPilotWorldBuilder.py`](/SASPilot/game/SASPilotWorldBuilder.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#worldbuilder-edits)).
+
+It reads every Sevopedia page and chart as data, without opening one ([`SASPilotSevopedia.py`](/SASPilot/game/SASPilotSevopedia.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#sevopedia-pages)).
+
 It can try a layout live as well, much like a Python patch applied to the running game: one call drew a throwaway table on the Domestic Advisor's Overview 4 tab without changing any file, which showed where Civ4 draws a table's scrollbar, so a column's width could be settled before editing the screen ([example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live)).
 
 It also tests what play rarely reaches: its commands ask the game about every unit and mission, in combinations a player's clicks never send. On 2026-11-20 its `unit` command found an inherited vanilla bug, an airlift check that read past the map for a unit in a city ([KI#1091.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)).
@@ -702,7 +706,7 @@ AdvCiv-SAS now **saves each project completion** with the game: the project, the
   - A copy given without a completion, such as by WorldBuilder or a team merge, shows no city or year in the Projects list; one announced without a city, such as a copy given through Python, has a message without one.
   - The Replay screen after the game shows every city.
 - The record is **saved with the game**, whether or not SASGameRecord logging is on, as the Battles and Changes tabs' histories are; saves from before it no longer load.
-- Each tab's **Legend** link opens its own legend, which links the shared Info Screen Projects Legend; SASPilot's `world` gives each copy's year, city, copy number and whether the city was lost.
+- Each tab's **Legend** link opens its own legend, which links the shared Info Screen Projects Legend.
 - Each copy also gives its **turn**, in BUG's table's Turn column and as "T376 (2016 AD)" in the plain list, as the tab's wonders and the Top 5 Cities' "Founded in T43 (3875 BC)" do.
 
 The record lives in [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) (`addSASProjectCompletion`), the message in [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp) (`changeProjectCount`), and the tab and the Timeline in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py); see [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3) for the design and its reviews.
@@ -899,6 +903,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 - The **GameFont Display screen**, listing every game font glyph (`Ctrl + Shift + F1`, [GameFontDisplay.py](/Assets/Python/Contrib/GameFontDisplay.py)):
   - It shows the game font's glyphs again, after an empty table in base AdvCiv too ([KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107)).
   - It fills the screen, with one glyph column per font size 1 to 4, each naming the SAS font types that use it, instead of a vague "Small" and "Big".
+- The **WorldBuilder** (`Ctrl + W`) names what stands on the plot under the mouse, such as every unit of a stack, which no version showed ([KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)).
 - The Sevopedia's **Cheats** shortcuts page lists the Debug Mode keys it lacked: `Shift + F1` to `F4`, `Ctrl + Shift + F1` and `Shift + [` and `]`, as of now, as base AdvCiv's `advc.007b` block in [BugEventManager.py](/Assets/Python/BUG/BugEventManager.py) binds them.
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1).JPG" alt="1.986_debug_info_screen (1).JPG" width="250"></img>
@@ -909,6 +914,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(3).JPG" alt="1.987_game_font_display (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(4).JPG" alt="1.987_game_font_display (4).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(5).JPG" alt="1.987_game_font_display (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.992_worldbuilder_plot_info.JPG" alt="1.992_worldbuilder_plot_info.JPG" width="250"></img>
 
 ### UI (High player counts)
 
@@ -2530,7 +2536,7 @@ Non-exhaustive list below:
 - **Resolutions below 1920 x 1080**: these are old resolutions, too small for the information many SAS screens show, to name just two, the AI Personality Panel's wide table of leaders' AI values and the Military Advisor's Battles tab with its many columns; and I don't play at them myself.
   - The screens are laid out dynamically, from the window size and the text size, so they may happen to work, or work well enough, on a smaller window, but this is unsupported, whatever the result looks like.
 - **Rise and Fall**, AdvCiv's single-player game option where the human player plays a civilization per chapter: the inherited code stays, so it may work, but it is not tested and later changes are not checked against it, so they may break it.
-  - The user, having seen little of it, did not find it worth supporting for now (2026-11-29), which may change; SASPilot likewise has no command for its Victory screen score tab.
+  - The user, having seen little of it, did not find it worth supporting for now (2026-11-29), which may change.
 - **The Steam version of the game**, from 2026-12-02: development moved to the GOG version then, so the Steam one is no longer tested. It is likely to still work, as it did until then, but a Steam-only issue may go unnoticed; see the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#install-civilization-4-beyond-the-sword-skip-if-already-done) for why GOG.
 - **Multiplayer gameplay** is unsupported and may have issues. The [two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) shows how we adapted the base AdvCiv instructions to run two Steam clients on the same Windows computer and join the same LAN game.
 - Base AdvCiv previous behaviour and now an issue in AdvCiv-SAS of trying to support reading mod (e.g., AdvCiv/AdvCiv-SAS) replay/Hall of Fame data in unmodded BTS, or unmodded BTS replay/Hall of Fame data in the mod (e.g., AdvCiv/AdvCiv-SAS): AdvCiv-SAS changes raw XML ids for game speeds, world sizes, handicaps, and other modded data; we also do not want AdvCiv-SAS data to tediously and needlessly be supported in unmodded BTS or vice-versa (launch from AdvCiv-SAS or unmodded BTS depending on data rather than make them tediously/needlessly vanilla BtS-compatible).

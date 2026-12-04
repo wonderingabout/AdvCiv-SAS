@@ -95,6 +95,10 @@ Later the same day, the user asked why every command was not moved to C++, as th
 - The others add nothing measurable to a bare request, whose time is the wait for the game's next frame, so they stay in Python, which reloads while Civ4 runs and reports its errors instead of crashing the game. AGENTS.md's rule applies: prefer the faster version for a measured gain, the simpler one when there is none.
 - Some cannot move: the diplomacy screen's text and replies exist only in `CvDiplomacy.py`, which the EXE calls; `look` uses the EXE's camera, not the DLL's; `SASPilotClient.py price` waits across frames for a screen, which no single game-side call can.
 - `units` and `cities` grow with the map, so a Huge late game is worth timing again before deciding they stay.
+- Asked again by the user on 2026-12-04, and answered from real use: [`SASPilotCommandTimes.py`](/LLM_Helpers/saspilot/SASPilotCommandTimes.py) read 16,092 requests from the last 150 clients.
+  - Most commands took about 5 ms, the wait for the game's next frame, which C++ would not shorten.
+  - The slow ones wait for Civ4 itself: `setup` 101 ms, as the main menu answers every 100 ms, and `uiopen` 35 ms, as a screen is drawn.
+  - `turn` was the one candidate, at 27 ms once a turn, too little to matter beside an agent's own thinking. So nothing moved.
 
 #### The same question for the Timeline tab, January 2026
 

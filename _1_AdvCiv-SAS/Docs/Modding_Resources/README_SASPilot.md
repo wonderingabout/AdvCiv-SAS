@@ -42,6 +42,8 @@ The video demos cover two stages of the playtest.
 &emsp;[Tech cases](#tech-cases)\
 &emsp;[Reminders](#reminders)\
 &emsp;[Greatest Civilizations](#greatest-civilizations)\
+&emsp;[WorldBuilder edits](#worldbuilder-edits)\
+&emsp;[Sevopedia pages](#sevopedia-pages)\
 &emsp;[Dot-map colours](#dot-map-colours)\
 &emsp;[Graph queries](#graph-queries)\
 &emsp;[Plot grid and trade network](#plot-grid-and-trade-network)\
@@ -183,6 +185,11 @@ python SASPilotClient.py look follow=1
   - The command log and the console say `attached to a Civ4 already running`, where a game SASPilot started shows its save or `new game`.
   - Popups stay in the window, as a person may be playing; `popups held=1` holds them. Orders are applied to that game, so only read unless asked to play.
   - The advisor, minimap and scoreboard buttons are known by name only once a game loads after it, as the game creates them then; `uiopen` opens the screens meanwhile.
+- `start` and `attach` place the game and its console side by side.
+  - Before 2026-12-04 the game could cover its console until `SASPilotClient.py layout` was run.
+  - `SAS_PILOT_PLACE_WINDOWS_ON = 0` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) leaves both where they are, for a game filling its screen or windows arranged by hand; `layout` still places them.
+- A Python error while Civ4 loads shows as a series of Windows dialogs, one per line of the error. `start` reads and closes them and reports the whole error; see [its log](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#pythonerrlog-during-loading).
+  - It also compiles the mod's Python first, where Python 2.4 is installed, and does not launch on a syntax error.
 - When off, the cost is one comparison per frame and the look for that file.
 - When on, anyone who can write to the mailbox folder can run Python inside the game, which is the point of the tool; it is a local folder of the user's own account.
 
@@ -553,6 +560,7 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `citizens`, `work`, `specialist`, `emphasize` | the city screen: worked plots, specialists, citizens left unassigned, governor and emphasis buttons, and the clicks that change them; a plot claimed from another city brings that city's screen too (`claimedFrom`), as its freed citizen waits unassigned until its governor runs |
 | `civics`, `sliders`, `religion` | the civic options with what can be adopted, the commerce percentages, the state religion; each also makes the change. `religion` gives each candidate faith with our cities that have it (where its happiness applies), our holy city of it, and the met civs whose state religion it is (`sharedWith`) or who follow another (`otherFaithOf`, a diplomatic cost of about -3 to -4 the user recalled), as a state religion trades happiness against diplomacy. Added when the validation run chose Paganism over Hinduism, founded in Cork, for Cyrus, the strongest neighbour, who went to Pleased (+4) |
 | `types`, `pedia` | the XML types of one kind, and a type's Sevopedia text: its name and the effects text the DLL composes |
+| `pediapage` | everything a Sevopedia page or chart shows, panel by panel, without opening it; see [Sevopedia pages](#sevopedia-pages) |
 | `info` | any XML info by type, such as `type=UNIT_WARRIOR` or `type=BUILDINGCLASS_PALACE`: every simple getter of its info object, which is the data the Sevopedia shows |
 | `mission`, `move` | give a unit's group a mission (`MISSION_FOUND`, `MISSION_FORTIFY`, `MISSION_BUILD data1=BUILD_FARM`...); `move` is `MISSION_MOVE_TO` after a path check; with `append=1` the mission is checked where the queue ends; a unit with no moves left takes a new order too, starting next turn, as in the window (a Worker's replacement queue was refused as "moves left 0", 2026-11-14) |
 | `builds` | what a unit could build on a plot, with turns, the improvement or route, and the improvement's yield change; with `refused=1`, also each build the plot refuses and why, in `CvPlayer::canBuild`'s order: the plot's own check first (an improvement the plot cannot have, a feature that unclaimed land cannot have removed (advc.119; in SAS a road drains Marsh, which is why a road at 26,28 of the turn-0 game was refused), or another team's land), then a missing tech, a missing feature tech, and gold with inflation, nothing for a build already begun. The first version asked the tech first and took the XML gold cost (Codex's review, round 32) |
@@ -625,6 +633,10 @@ Pitfalls found while splitting collectors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_
 | `bfc`, `territory` | the World Advisor's BFC 1 and BFC 2 tabs, per city: its fat cross's plot shapes (water, peak, hill, flat, river, lake, coastal land), terrains, features, resources, improvements and routes as we know them; and the Territory tab: the same counts over all our land, split into within our cities' fat crosses and outside. Counted by the tabs' own code on a copy of the screen, as `timeline` does; for `territory` the counting was split from the tab's row building on 2026-11-28 (`collectTerritoryCounts`). Debug Mode reveals all plots to the tabs, but to these commands only with `fog=0`: Codex found it counting plots the team never revealed |
 | `advancedstart` | the Advanced Start screen: the points left and what they buy here, buying and selling back (`buy=UNIT_WARRIOR x= y=`, `sell=1`), `automate=1` and `begin=1`; tested on 2026-12-03 with a city, population, a Warrior bought and sold back, each then listed by `changes` as its tab lists it |
 | `changes` | the World Advisor's Changes tab: Advanced Start purchases and WorldBuilder edits, newest first, with the plot and the values before and after; its rows and what may be seen are the tab's own (`getChangesHistoryDisplayGroups`); compared with the tab after an Advanced Start, all 13 rows were the same (2026-12-04) |
+| `wbplot` | change a plot, or every plot within `radius=`, as the WorldBuilder does: terrain, feature, resource, improvement, route, river, owner, what players know of it, landmark; with `x=` and `y=` alone, what its hover says there, as `hover`; see [WorldBuilder edits](#worldbuilder-edits) |
+| `wbunit`, `wbcity` | add, change or remove units and cities, as the WorldBuilder does |
+| `wbplayer` | a player's gold and techs, its wars, vassalage and extra attitude |
+| `wbgame` | the whole game: start year, knowledge of the map, every plot's kind, another map (`regenerate=1`), saving it as a scenario, and the WorldBuilder's window and modes |
 | `environment` | the World Advisor's Environment tab: warming severity, our pollution by source, offsets, impact and threshold, the world's, our share of the responsibility, the warming index, expected events per turn, the events so far and our anger from warming from 2%, as the tab shows it, with the tab's Debug Mode-only values only in Debug Mode with `fog=0`. From `collectEnvironmentData`, split from the tab's drawing on 2026-11-28, so its formulas exist once; on the Asoka save every number matched the tab's labels |
 | `statistics` | the Info screen's Statistics tab: minutes played, cities built and razed, religions founded, units built, killed, lost and current, buildings built; from `collectStatsData`, split from the tab's drawing on 2026-11-28 |
 | `corporations` | the Policy Advisor's Corporations tab: per corporation its founding turn, the unit that founds it, the resources it consumes and produces and its output per resource scaled to the map size, in hundredths; per city of ours its headquarters, the corporations in it, active or not, with what each gives the city now, and the gold the city pays for them (`maintenanceX100`). That gold first came out about half the tab's figure (Aachen 11 against -21): `calculateCorporationMaintenance` is before inflation, and the tab adds the city's maintenance modifier and inflation, as the command now does. It is an estimate of the tab's sum, as the tab rounds each corporation's share down before adding them, and the per-corporation figures cannot be read one by one from Python |
@@ -758,6 +770,55 @@ The Greatest Civilizations screen ranks the civilizations by one category, now a
 - `SAS_INFO_UI_TIMELINE_TOP_CIVS_ON=0` hides the rows from the Timeline only, and SASGameRecord level 1 adds rows with the values behind every rank for all players (`GAME_RECORD_TOP_CIVS` and `GAME_RECORD_TOP_CIVS_RANK`; see the [SASGameRecord revision history](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md)).
 - `todo` and `closescreens` ask the screen by its ID.
 - `screen name=showTopCivs` needs the `all` role: a player has no button for this screen, so calling it under play gave a fresh ranking of unmet civs at will, and each call uses a draw of the synchronized random number. Tests show it once, then reload the save to undo that draw.
+
+### WorldBuilder edits
+
+Everything the WorldBuilder does is a command, so a test case, such as a wounded stack beside a rival's city, takes a few requests instead of `py` code or a save made by hand (the user's idea, 2026-12-04).
+
+```powershell
+python SASPilot/SASPilotClient.py wbunit add=UNIT_ARCHER player=0 x=40 y=30 count=3 damage=50
+```
+
+- The commands make the calls the screen's buttons make, without opening it, and change the game at once. Each needs the create role.
+- The World Advisor's Changes tab records them as it does a person's edits. It records only while the WorldBuilder shows, so the DLL is told so for the edit's duration (`setSASPilotWorldBuilderEdits`).
+- The screen's modes and their commands, from the [UI map](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json)'s `worldbuilder` entry:
+
+| In the window | Command |
+| --- | --- |
+| Player Mode: units, buildings, technologies, Add Techs by Era | `wbunit add=`, `wbcity build=`, `wbplayer learn=` or `era=` |
+| Map Mode: improvements, resources, terrains, territory, brush size | `wbplot` with `improvement=`, `bonus=`, `terrain=`, `owner=`, `radius=` |
+| Regenerate Map | `wbgame regenerate=1` |
+| Edit Unit, Edit City, with their scripts | `wbunit unit=`, `wbcity city=` with `script=` |
+| Reveal Tile Mode | `wbplot reveal=` or `hide=`; `wbgame` for the whole map |
+| Diplomacy Mode | `wbplayer` with `war=`, `peace=`, `vassalof=`, `attitude=` |
+| Landmark, Erase, Change All Plots | `wbplot landmark=`, `wbplot erase=1`, `wbgame allplots=` |
+| Save, Load | `wbgame save=`, `start --save` |
+| the plot under the mouse ([KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)) | `wbplot x= y=` |
+
+- What failed first:
+  - Loading a scenario over a running turn-201 game through `CvWBInterface.readAndApplyDesc` crashed Civ4. The screen's Load button leaves the game for the scenario's setup instead, as `start --save` does.
+  - `uipress` has no effect on the screen's own buttons, as the EXE handles them; `wbgame mode=` calls what the EXE calls for each.
+  - Regenerate Map had no Python binding either: `regenerateSASPilotMap` makes it, under the conditions the main menu offers it.
+
+### Sevopedia pages
+
+`pediapage` reads any Sevopedia page as data with no window open (the user's wish, 2026-12-04).
+
+```powershell
+python SASPilot/SASPilotClient.py pediapage type=LEADER_GANDHI
+```
+
+- It runs the page's own drawing code on a copy of the page, against a recording screen that notes each call, then sorts the calls into panels. A Sevopedia a person has open keeps its own state.
+- Why not a collector per page, as for the advisors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)): both keep one source for the figures, but the Sevopedia has about 30 pages, each of which would have to be split, while the recording screen covers them all, new ones included.
+  - The cost is that values come as shown, such as `["Max Gold Tr% (11)", "33", "+++"]`, not under names of their own. `info` gives an entry's raw values.
+- Charts come as tables, such as `category=PEDIA_HANDICAP_CHART`, and lists by entry, such as `category=PEDIA_SHORTCUTS` and then `item=31`.
+- The history text is left out unless `long=1`, with its length as `historyLeftOut`, as it fills most of a page without a fact to act on.
+- Left out: movies and music, which play as they are drawn, the index, which `types` covers, and the unit upgrades and promotion tree, which `graph` gives with their links.
+- [`SASPilotSevopediaAudit.py`](/LLM_Helpers/README.md#saspilot) reads every entry and category: 1,095 pages in about 16 seconds, with no error and none empty (2026-12-04).
+- What failed first:
+  - Leaders raised `KeyError`: the leader list fills the cache their pages read, so the list is drawn first, as in the Sevopedia.
+  - Concepts took the wrong table, as their page reads the open category from the Sevopedia.
+  - The index and the Era chart were drawn over the running game, as their objects still drew on the real Sevopedia. Its screen is the recording one too during a read.
 
 ### Dot-map colours
 

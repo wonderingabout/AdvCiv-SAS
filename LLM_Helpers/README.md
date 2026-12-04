@@ -48,7 +48,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`capture_diplomacy.py`](#capture_diplomacypy) captures several leaders' trade screens in order; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
 | `housekeeping/` | keeping the development computer tidy: [`archive_old_files.py`](#archive_old_filespy) moves a folder's older entries into a dated subfolder; [`redact_image.py`](#redact_imagepy) covers personal details in a screenshot; [`python_versions.py`](#python_versionspy) reports when the helpers can move to a newer Python |
-| `lib/` | code several helpers, SASPilot and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are; [`era_backgrounds.py`](#era_backgroundspy) knows the diplomacy screen's era backgrounds |
+| `lib/` | code several helpers, SASPilot and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are; [`era_backgrounds.py`](#era_backgroundspy) knows the diplomacy screen's era backgrounds; [`prerequisites.py`](#prerequisitespy) lists the libraries and programs they use |
 | `packaging/` | building context corpora, for a light-source ZIP or locally: [`make_light_source_zip.py`](#make_light_source_zippy), [`refresh_commit_diffs.py`](#refresh_commit_diffspy) and `light_source_python24_linux.py` |
 | `saspilot/` | tools agents built on [SASPilot](/SASPilot/README.md): the regression replays [`SASPilotReplay.py`](#saspilot) and their `sequences/`, sweeps and audits of commands and screens, scouting, site and plot helpers, `SASPilotTurns.py`, `SASPilotWatch.py` and `SASPilotSwapCompare.py` |
 
@@ -238,6 +238,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`lib/`](#lib)
   - [Shared code](#shared-code)
     - [`civ4_paths.py`](#civ4_pathspy)
+    - [`prerequisites.py`](#prerequisitespy)
     - [`era_backgrounds.py`](#era_backgroundspy)
 - [`packaging/`](#packaging)
   - [Source packaging and generated-history helpers](#source-packaging-and-generated-history-helpers)
@@ -2793,6 +2794,14 @@ Holds where the Civ4 install and its user folder are, for every script that need
 - [`repository_hygiene.py`](/.github/workflows/README.md#buildhygienerepository_hygienepy) keeps Steam's folder for its path-length check, as the longer of the two standard install paths.
 - In `.github/workflows/lib/` for its first hours on 2026-12-02, where downloads, which leave `.github` out, would have left 14 shipped tools failing at start, `SASPilotClient.py` and `desktop_windows.py` among them; [`shipped_checkout_imports.py`](/.github/workflows/README.md#buildrepositoryshipped_checkout_importspy) now catches that.
 
+#### `prerequisites.py`
+
+Lists what SASPilot and the tools around it use beyond Python 3, such as `orjson`, Pillow, ffmpeg and Python 2.4, each with what needs it and how to install it. Run it to see what is missing; SASPilot's `start` names it too.
+
+- `SASPilotClient.py` itself needs only Python 3: the rest makes it faster or adds a check.
+- [`prerequisites_listed.py`](/.github/workflows/README.md#buildrepositoryprerequisites_listedpy) keeps the list complete.
+- On its first run (2026-12-04) it found `orjson` lost in a Python upgrade, which had made large replies slower with no sign of it.
+
 #### `era_backgrounds.py`
 
 Lists the diplomacy screen's era backgrounds and writes the theme file that gives them to the game, for [`make_era_backgrounds.py`](#make_era_backgroundspy) and its [CI check](/.github/workflows/README.md#buildassetsdiplo_era_backgroundspy).
@@ -3210,6 +3219,8 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
 - [`SASPilotCollectorAudit.py`](/LLM_Helpers/saspilot/SASPilotCollectorAudit.py) lists the leads for a collector audit, without a game: the SASPilot commands whose help says they give what a screen, tab, tooltip or advisor shows but whose code reaches none of the screen's own code (a collector, a screen object, a shared BUG helper or a DLL record), as such a command likely computes the figures a second time; `--all` lists every command.
   - Commands checked by hand and found to read nothing a screen computes sit in its `REVIEWED` list with why, so they stop showing; after Codex's triage of its 22 leads on 2026-11-29 it reports none (KI#1113).
   - Written on 2026-11-29 after a subagent's reading of every command beside its screen found `greatpeople`, `military` and others doing so; on its first run it named the same leads where the two overlap, plus some that read the DLL's own data and pass on a closer look, so it says where to read, not what is wrong.
+- [`SASPilotCommandTimes.py`](/LLM_Helpers/saspilot/SASPilotCommandTimes.py) lists which SASPilot commands take the time, from the command logs of past clients, so a move to the DLL is weighed on real use; see [Which other commands to move](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#which-other-commands-to-move).
+- [`SASPilotSevopediaAudit.py`](/LLM_Helpers/saspilot/SASPilotSevopediaAudit.py) reads every Sevopedia page and chart through `pediapage` in a running game, in about 16 seconds, and names those that fail or are empty; rerun it after changing a page.
 - [`SASPilotSwapCompare.py`](/LLM_Helpers/saspilot/SASPilotSwapCompare.py) checks that a refactor of the game files left every reply as it was: it runs a list of read commands in a running client, swaps in the old copies of the files, which the game reloads without a restart, runs them again, puts the current files back and diffs the replies, tracebacks left out.
   - Written for the `SASPilotTechs.py` move on 2026-11-28: 18 commands, the play role's refusals under fog included, gave identical replies, while each traceback named its own file, so both versions had run. A field renamed in the old copy was reported, from just before the change.
   - It waits until `ping`'s `sourceDigest`, the MD5 of the `SASPilotCore.py` the game runs, shows the swap: `Assets/Python/SASPilot.py` checks that file only every 20 ticks, so the first request after a swap could still meet the replaced version.

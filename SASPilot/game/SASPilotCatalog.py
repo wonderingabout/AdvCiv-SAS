@@ -129,6 +129,44 @@ def _pediaEffects(szPrefix, iType):
 _PEDIA_KINDS = CvScreenEnums.PEDIA_ITEM_KINDS
 
 
+# <!-- custom: The widgets that open a Sevopedia page, for SASPilotUI and 'pediapage'.
+# Here rather than in SASPilotUI, which the main menu may not have loaded (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_PEDIA_LINKS = (
+	("WIDGET_PEDIA_JUMP_TO_TECH", "getTechInfo", "getNumTechInfos"),
+	("WIDGET_PEDIA_JUMP_TO_REQUIRED_TECH", "getTechInfo", "getNumTechInfos"),
+	("WIDGET_PEDIA_JUMP_TO_DERIVED_TECH", "getTechInfo", "getNumTechInfos"),
+	("WIDGET_PEDIA_JUMP_TO_UNIT", "getUnitInfo", "getNumUnitInfos"),
+	("WIDGET_PEDIA_JUMP_TO_UNIT_COMBAT", "getUnitCombatInfo", "getNumUnitCombatInfos"),
+	("WIDGET_PEDIA_JUMP_TO_PROMOTION", "getPromotionInfo", "getNumPromotionInfos"),
+	("WIDGET_PEDIA_JUMP_TO_BUILDING", "getBuildingInfo", "getNumBuildingInfos"),
+	("WIDGET_PEDIA_JUMP_TO_PROJECT", "getProjectInfo", "getNumProjectInfos"),
+	("WIDGET_PEDIA_JUMP_TO_SPECIALIST", "getSpecialistInfo", "getNumSpecialistInfos"),
+	("WIDGET_PEDIA_JUMP_TO_TERRAIN", "getTerrainInfo", "getNumTerrainInfos"),
+	("WIDGET_PEDIA_JUMP_TO_FEATURE", "getFeatureInfo", "getNumFeatureInfos"),
+	("WIDGET_PEDIA_JUMP_TO_BONUS", "getBonusInfo", "getNumBonusInfos"),
+	("WIDGET_PEDIA_JUMP_TO_IMPROVEMENT", "getImprovementInfo", "getNumImprovementInfos"),
+	("WIDGET_PEDIA_JUMP_TO_ROUTE", "getRouteInfo", "getNumRouteInfos"),
+	("WIDGET_PEDIA_JUMP_TO_BUILD", "getBuildInfo", "getNumBuildInfos"),
+	("WIDGET_PEDIA_JUMP_TO_CIV", "getCivilizationInfo", "getNumCivilizationInfos"),
+	("WIDGET_PEDIA_JUMP_TO_LEADER", "getLeaderHeadInfo", "getNumLeaderHeadInfos"),
+	("WIDGET_PEDIA_JUMP_TO_TRAIT", "getTraitInfo", "getNumTraitInfos"),
+	("WIDGET_PEDIA_JUMP_TO_CIVIC", "getCivicInfo", "getNumCivicInfos"),
+	("WIDGET_PEDIA_JUMP_TO_RELIGION", "getReligionInfo", "getNumReligionInfos"),
+	("WIDGET_PEDIA_JUMP_TO_CORPORATION", "getCorporationInfo", "getNumCorporationInfos"),
+	("WIDGET_PEDIA_JUMP_TO_VOTE", "getVoteInfo", "getNumVoteInfos"),
+	("WIDGET_PEDIA_JUMP_TO_EVENT_TRIGGER", "getEventTriggerInfo", "getNumEventTriggerInfos"),
+	("WIDGET_PEDIA_JUMP_TO_ERA", "getEraInfo", "getNumEraInfos"),
+	("WIDGET_PEDIA_JUMP_TO_GAME_SPEED", "getGameSpeedInfo", "getNumGameSpeedInfos"),
+)
+
+
+def linkedType(iWidget, iData):
+	for (szWidget, szGetter, szCount) in _PEDIA_LINKS:
+		if iWidget == int(getattr(WidgetTypes, szWidget)) and 0 <= iData < getattr(gc, szCount)():
+			return getattr(gc, szGetter)(iData).getType()
+	return None
+
+
 def _pediaPrefixes():
 	prefixes = []
 	for kind in _PEDIA_KINDS:
@@ -173,7 +211,7 @@ def cmd_types(args):
 
 _HELP["pedia"] = (
 	"A type's Sevopedia entry as text: its name, the effects text the Sevopedia shows beside it, and its help and strategy texts, with markup removed.",
-	"'info' gives the same type's raw getters.",
+	"'info' gives the same type's raw getters, and 'pediapage' everything its page shows.",
 	"args: type (e.g. UNIT_WARRIOR), long (1 to include the Civilopedia text, default 0).",
 )
 
@@ -183,12 +221,15 @@ def cmd_pedia(args):
 	kind = _pediaKind(szType)
 	iType = saspilot._infoIndex(szType)
 	info = getattr(gc, kind[2])(iType)
-	result = {"type": szType, "name": info.getDescription(), "effects": None}
+	result = {"type": szType, "name": saspilot._plainText(info.getDescription()), "effects": None}
 	szEffects = _pediaEffects(kind[0], iType)
 	if szEffects is not None:
 		result["effects"] = saspilot._plainText(szEffects)
 	result["help"] = saspilot._plainText(info.getHelp())
 	result["strategy"] = saspilot._plainText(info.getStrategy())
+	# <!-- custom: A key without a text comes back as itself, such as TXT_KEY_SPECIALIST_PRIEST_STRATEGY. (Claude code Opus 5.5) -->
+	if result["strategy"].startswith("TXT_KEY_"):
+		result["strategy"] = u""
 	if args.get("long"):
 		result["civilopedia"] = saspilot._plainText(info.getCivilopedia())
 	return result

@@ -70,7 +70,7 @@ READ_COMMANDS = frozenset((
 	"map", "messages", "military",
 	"network",
 	"odds", "options",
-	"path", "pedia", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
+	"path", "pedia", "pediapage", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
 	"relations", "religion", "reminders", "replayspeed", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
 	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
 	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "turn", "types",
@@ -96,7 +96,7 @@ ACTION_COMMANDS = frozenset((
 	"save", "screen", "settle", "specialist", "step",
 	"table",
 	"uioption", "uipress", "uiscroll", "uiselect", "uisplash", "uitype",
-	"work",
+	"wbcity", "wbgame", "wbplayer", "wbplot", "wbunit", "work",
 ))
 # <!-- custom: Codex's review found 'popups held=' (it switches holding) and 'profile' (it can run any command repeatedly) logged as reads, and the query forms of 'research', 'hurry' and 'freetech' as actions. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 # <!-- custom: 'group' was listed as a read while both its forms regrouped units, so the log lost those actions; its bare form only reads since 2026-11-28, and with= or leave= make it an action. (Claude code Opus 5.5) -->
@@ -134,7 +134,7 @@ ACTION_ARGS = {
 _state = None
 
 # <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
-_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution", "detach")
+_MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "pediapage", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution", "detach")
 # <!-- custom: Those served while a game loads: the menu's, without 'menu', which would leave a game not yet set up. (Claude code Opus 5.5) -->
 _LOADING_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "types", "pedia", "info")
 
@@ -383,7 +383,7 @@ _CATALOG_NAME = "SASPilotCatalog"
 _TECHS_NAME = "SASPilotTechs"
 _CITIES_NAME = "SASPilotCities"
 _STANDINGS_NAME = "SASPilotStandings"
-_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", _CITIES_NAME, _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotEconomy", _STANDINGS_NAME, "SASPilotVictories", "SASPilotTurnFlow", "SASPilotSession", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions")
+_COMMAND_SIBLINGS = (_CATALOG_NAME, "SASPilotDiplomacy", _CITIES_NAME, _TECHS_NAME, "SASPilotUnits", "SASPilotMilitary", "SASPilotPolicy", "SASPilotEconomy", _STANDINGS_NAME, "SASPilotVictories", "SASPilotTurnFlow", "SASPilotSession", "SASPilotMap", "SASPilotExpansion", "SASPilotOptions", "SASPilotWorldBuilder", "SASPilotSevopedia")
 # <!-- custom: Each sibling file's (size, modification time) when it was last read; this was _uiStamp, the UI's alone, before SASPilotNews.py shared the loader. (Claude code Opus 5.5) -->
 _siblingStamps = {}
 
@@ -1047,7 +1047,7 @@ def _starvesInTurns(city):
 
 def _cityBrief(city):
 	queue = [_orderData(city.getOrderFromQueue(i)) for i in range(city.getOrderQueueLength())]
-	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "population": city.getPopulation(), "queue": queue, "productionTurnsLeft": city.getProductionTurnsLeft(), "foodTurnsLeft": city.getFoodTurnsLeft(), "starvesInTurns": _starvesInTurns(city)}
+	return {"id": city.getID(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "owner": city.getOwner(), "isCapital": city.isCapital(), "population": city.getPopulation(), "queue": queue, "productionTurnsLeft": city.getProductionTurnsLeft(), "foodTurnsLeft": city.getFoodTurnsLeft(), "starvesInTurns": _starvesInTurns(city)}
 
 
 # <!-- custom: Renamed on 2026-12-04 from SASPilot's old nickname; see retired_names.md. (Claude code Opus 5.5) -->
@@ -1291,7 +1291,7 @@ _HELP["fog"] = (
 # So advice is a role of its own: the session role 'play' gets facts only, which shows what an agent works out by itself, and 'assist' adds advice, so the log shows which advice an agent asked for. 'sites' stays play, as the window circles those sites for any player with a Settler selected; the city AI's builds in 'workers' are advice, as no screen shows them. (Claude code Opus 5.5) -->
 # <!-- custom: settings, for 'option', changes the player's own Civ4 and BUG settings, which outlive the game and may be shared with other clients, so only the all role allows it; reading them ('options') is play (Codex's advice, 2026-11-28).
 # 'uioption' too, as it calls BUG's setter through the screen: left play, it let the play role change what 'option' refused (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_COMMAND_ROLES = {"py": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "detach": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "option": "settings", "uioption": "settings"}
+_COMMAND_ROLES = {"py": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "detach": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "wbcity": "create", "wbgame": "create", "wbplayer": "create", "wbplot": "create", "wbunit": "create", "option": "settings", "uioption": "settings"}
 _ROLE_ALLOWED = {"play": ("play", "meta"), "assist": ("play", "meta", "advice"), "all": ("play", "meta", "advice", "omniscient", "create", "settings")}
 # <!-- custom: Controls that leave play, checked by value: the play role compared the control's name as typed, so its number passed (Codex's review, round 32). Loading a save is meta, as 'menu path=' is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 _CONTROL_ROLES = (("CONTROL_WORLD_BUILDER", "create"), ("CONTROL_ADMIN_DETAILS", "omniscient"), ("CONTROL_LOAD_GAME", "meta"), ("CONTROL_QUICK_LOAD", "meta"))

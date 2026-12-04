@@ -1368,7 +1368,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1113 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
 [KI#1114 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)\
 [KI#1115 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)\
-[KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)
+[KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)\
+[KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)\
+[KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)
 
 <a id="ki-1"></a>
 
@@ -41269,3 +41271,34 @@ When the Foreign Diplomacy Advisor's Details tab first showed each leader's trai
 - The Details tab shows the characters, and the buttons, with `getButton`, `buttons()` and the unused `GENERIC_BUTTON`, were removed, so a new caller fails loudly rather than showing a promotion.
 
 Suggested by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1117"></a>
+
+## KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner
+
+The user asked (2026-12-04) whether WorldBuilder can show on hover how many and which units stand on a plot, while its edits were becoming SASPilot commands. It could not.
+
+- The game draws one unit per stack, and the plot hover that names the others belongs to the main interface, which is hidden there. One had to leave WorldBuilder, or open Edit Unit mode's dropdown, before placing or erasing more.
+- Origin: vanilla's, Warlords' and BtS's `CvWorldBuilderScreen.py` follow the plot under the mouse only to highlight it and place on it, and none writes a text for it. SAS carried BtS's file ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)).
+- [`CvWorldBuilderScreen.py`](/Assets/Python/Screens/CvWorldBuilderScreen.py) now writes it at the bottom left (`updatePlotInfo`, `getPlotInfo`): the coordinates, terrain, feature, resource, improvement and route, the city, then one line per owner with each unit type's number and, when wounded, its health, such as `SASPilot: Cannon, Trebuchet`.
+  - It is off in an Advanced Start, which uses the same screen and would show plots the player does not know.
+  - Owner names are plain text: in their player colors, a purple one was unreadable on the dark background.
+- SASPilot's `wbplot` gives the same lines as data, from `getPlotInfo` itself.
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.992_worldbuilder_plot_info.JPG" alt="1.992_worldbuilder_plot_info.JPG" width="250">
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-12-04.
+
+<a id="ki-1118"></a>
+
+## KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner
+
+Codex's review of SASPilot's WorldBuilder commands (2026-12-04) found that `wbplot owner=NONE` on a city would crash.
+
+- Reproduced on a turn-201 game with Rome's plot: `RuntimeError: unidentifiable C++ exception`.
+- `CvPlot::setOwner` hands a city on the plot to the new owner through `GET_PLAYER(eNewValue)`, which `NO_PLAYER` sent to index -1.
+- WorldBuilder's [`CvWorldBuilderScreen.py`](/Assets/Python/Screens/CvWorldBuilderScreen.py) makes the same call, `setOwner(-1)`, for a right-click in the Territory tab, whatever stands on the plot. The click itself was not tried.
+- Origin: vanilla, with the same lines in Warlords, BtS, K-Mod and AdvCiv.
+- Python's `setOwner` and `setOwnerNoUnitCheck` now leave a city's plot as it is for `NO_PLAYER` ([CyPlot.cpp](/CvGameCoreDLL/CyPlot.cpp)); `wbplot` refuses it and says why.
+
+Found by Codex (GPT-6.2-Sol); fixed with the help of Claude Code Opus 5.5, 2026-12-04.

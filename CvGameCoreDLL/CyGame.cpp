@@ -14,6 +14,7 @@
 #include "CvDLLPythonIFaceBase.h" // <!-- custom: Needed for the concrete Python-interface method used by the rejected-offer bridge; CvDLLUtilityIFaceBase only forward-declares this type. (ChatGPT-5.6-Sol) -->
 #include "SASGameRecordLog.h" // <!-- custom: Bridge resolved Python diplomacy-UI events and post-handler session diagnostics into the factual game record; AI valuation remains elsewhere. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 #include "CvPlayer.h" // <!-- custom: The SASPilot popup wrappers call CvPlayer through GET_PLAYER; without this include the first build failed with C3861 "'GET_PLAYER': identifier not found", as CvGameAI.h only forward-declares the player classes. (Claude code Fable 5.2) -->
+#include "CvTeam.h" // <!-- custom: regenerateSASPilotMap asks which teams have met; without this include the syntax check failed with C3861 "'GET_TEAM': identifier not found". (Claude code Opus 5.5) -->
 #include "CvDLLButtonPopup.h" // <!-- custom: The held-popup list SASPilot reads and switches lives with the popup launcher. (Claude code Fable 5.2) -->
 #include "CvPopupInfo.h" // <!-- custom: getSASPilotPopups reads each popup's type, data and text, which needs the complete CvPopupInfo type. (Claude code Fable 5.2) -->
 #include "CvDLLWidgetData.h" // <!-- custom: executeSASPilotWidget runs a widget's click action through CvDLLWidgetData::getInstance; without this include the syntax check failed with C3861 "'getInstance': identifier not found". (Claude code Opus 5.5) -->
@@ -1905,6 +1906,33 @@ bool CyGame::answerSASPilotPopup(int iHeldId, int iButton, std::wstring szEditBo
 void CyGame::setSASPilotPopupsHeld(bool bHeld)
 {
 	::setSASPilotPopupsHeld(bHeld);
+}
+
+// <!-- custom: Apart from the WorldBuilder screen's own notice, which also tells the status file that the screen shows; here none does.
+// Returns the value it replaces, so the caller can restore it. (Claude code Opus 5.5) -->
+bool CyGame::setSASPilotWorldBuilderEdits(bool bRecorded)
+{
+	bool const bWas = m_kGame.isSASWorldBuilderScreenVisible();
+	m_kGame.setSASWorldBuilderScreenVisible(bRecorded);
+	return bWas;
+}
+
+// <!-- custom: The main menu's Regenerate Map without its confirmation, under the conditions its popup offers it.
+// The WorldBuilder's own button is handled by the EXE, so Python had no way to press it. (Claude code Opus 5.5) -->
+bool CyGame::regenerateSASPilotMap()
+{
+	if (m_kGame.getElapsedGameTurns() != 0 || m_kGame.isGameMultiPlayer() || m_kGame.isInAdvancedStart() || GC.getInitCore().getWBMapScript())
+		return false;
+	for (int i = 0; i < MAX_CIV_TEAMS; i++)
+	{
+		for (int j = i + 1; j < MAX_CIV_TEAMS; j++)
+		{
+			if (GET_TEAM((TeamTypes)i).isHasMet((TeamTypes)j))
+				return false;
+		}
+	}
+	m_kGame.regenerateMap();
+	return true;
 }
 
 bool CyGame::isSASPilotPopupsHeld()

@@ -688,9 +688,11 @@ def main():
 		try:
 			# <!-- custom: The console is resolved before Civ4 is moved, so a console that cannot be placed leaves Civ4 where it was (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 			hwnd = console_window()
+			# <!-- custom: SASPilotClient reads the switch; a relayout, which 'layout' asks for, places the windows whatever it says. (Claude code Opus 5.5) -->
+			import SASPilotClient
 			if hwnd is None:
 				print("no visible console window; the windows were left as they were", file=sys.stderr)
-			else:
+			elif args.relayout_id or SASPilotClient.place_windows_on():
 				arrange_checked(args.pid, hwnd, args.slot - 1, args.slots, args.monitor, args.layout)
 				# <!-- custom: desktop_windows for the game window's size after this layout, which follow compares against. (Claude code Opus 5.5) -->
 				import desktop_windows

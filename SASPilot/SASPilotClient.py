@@ -743,6 +743,11 @@ def failure_dialog(pid):
 
 
 def raise_failure_dialog(pid):
+	# <!-- custom: A Python error while Civ4 loads stopped it behind a dialog that the runtime exit observer, which starts later, does not see; 'start' then waited out its timeout (the user's screenshot, 2026-12-04). (Claude code Opus 5.5) -->
+	import desktop_windows
+	error = desktop_windows.python_exception_text(pid)
+	if error:
+		raise SASPilotError("Civ4 %d met a Python error while loading:\n%s" % (pid, error))
 	dialog = failure_dialog(pid)
 	if dialog:
 		context = dialog.get("runtimeContext") or {}
@@ -944,6 +949,10 @@ def print_settings_check():
 		print("  %-4s %s %s = %s (recommended %s)" % (row["ok"] and "ok" or "WARN", row["file"], row["name"], row["current"], row["recommended"]), file=sys.stderr)
 	if unset:
 		print("  'python LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on' sets the GlobalDefines ones; edit with Civ4 closed.", file=sys.stderr)
+	# <!-- custom: Missing libraries and programs are named with how to install each, as some only made a tool slower or skip a check (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+	import prerequisites
+	for row in prerequisites.missing(saspilot_only=True):
+		print("  WARN %s is not installed, for %s: %s" % (row["name"], row["use"], row["install"]), file=sys.stderr)
 
 
 # <!-- custom: The map of Civ4's screens outside a game, which desktop_windows.py's named points read too: each screen, its controls, where each leads. (Claude code Opus 5.5) -->
@@ -1638,6 +1647,34 @@ def check_map_script(settings, given):
 	settings["Map"] = "Pangaea"
 
 
+# <!-- custom: Compiles the mod's Python as Civ4 does before launching it, in under a second, as a syntax error otherwise stops Civ4 behind a dialog per line.
+# An agent's own slip met the user that way on 2026-12-04.
+# Skipped without Python 2.4 installed. (Claude code Opus 5.5) -->
+PYTHON24_CHECK = """import os, sys
+for root in sys.argv[1:]:
+	for folder, names, files in os.walk(root):
+		for name in files:
+			if name.endswith('.py'):
+				path = os.path.join(folder, name)
+				try:
+					compile(open(path, 'rU').read() + '\\n', path, 'exec')
+				except SyntaxError, error:
+					print '%s line %s: %s' % (path, error.lineno, error.msg)
+"""
+
+
+def check_mod_python():
+	# <!-- custom: prerequisites holds where Python 2.4 is. (Claude code Opus 5.5) -->
+	import prerequisites
+	if not prerequisites.PYTHON24.is_file():
+		return
+	import subprocess
+	repo = Path(__file__).resolve().parents[1]
+	result = subprocess.run([str(prerequisites.PYTHON24), "-c", PYTHON24_CHECK, str(repo / "Assets" / "Python"), str(repo / "SASPilot" / "game")], capture_output=True, text=True, errors="replace", timeout=60)
+	if result.stdout.strip():
+		raise SASPilotError("not launched, as Civ4 could not load this Python:\n%s" % result.stdout.strip())
+
+
 def start(args):
 	print_settings_check()
 	# <!-- custom: desktop_windows finds running clients and launches Civ4 detached, and run_autoplay writes the per-run INI; imported here as only start needs them. (Claude code Opus 5.5) -->
@@ -1743,18 +1780,21 @@ def start(args):
 		arguments += " multiple"
 	# <!-- custom: The mailbox is named by PID, which Windows recycles, so a folder left by a dead client could already hold a hello.json and end this wait before the new game had started (ChatGPT's review, 2026-11-14).
 	# A first fix accepted a hello written after the launch, with two seconds of slack, which Codex's review noted could still take a recent stale file; only a hello carrying this launch's session ID counts now. (Claude code Opus 5.5 + ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
+	check_mod_python()
+	# <!-- custom: Taken before the launch: taken once the window was up, it was later than an error met by then, which the test below so ignored (2026-12-04). (Claude code Opus 5.5) -->
+	launched_at = time.monotonic()
+	launched_clock = time.time()
 	pid = desktop_windows.launch_detached(arguments)
 	print("launched pid %d: %s" % (pid, arguments), file=sys.stderr, flush=True)
 	# <!-- custom: The window is fitted and the console opened as soon as the game has a window, before the wait for its mailbox: opened after it, a start that failed there left no console, so the user, watching a --menu launch fail, saw none (2026-12-01). (Claude code Opus 5.5) -->
 	windows = settle_client_windows(pid, args.watch_slots, args.watch_slot)
 	deadline = time.monotonic() + args.timeout
 	# <!-- custom: Civ4 empties PythonErr.log as it starts, so all of it is this launch's. (Claude code Opus 5.5) -->
-	launched_at = time.monotonic()
-	launched_clock = time.time()
 	hello = MAILBOX_ROOT / str(pid) / "hello.json"
 	while not _hello_session(hello) == session:
 		if not desktop_windows.process_alive(pid):
 			raise SASPilotError("Civ4 %d exited while starting" % pid)
+		raise_failure_dialog(pid)
 		if time.monotonic() > deadline:
 			raise SASPilotError("no mailbox for pid %d within %g s; per-run INI left at %s" % (pid, args.timeout, ini_path))
 		if not args.multiple and PYTHON_ERROR_LOG.is_file() and PYTHON_ERROR_LOG.stat().st_mtime > launched_clock:
@@ -1813,7 +1853,8 @@ def start(args):
 		state["borderless"] = fitted
 	# <!-- custom: A second client's console opened full height in band 1 of 1 over the first one's (2026-11-15), so with --multiple and no --watch-slots every running client is laid out again, one band each. (Claude code Opus 5.5) -->
 	# <!-- custom: Also with --watch-slots given: each console laid itself out while its Civ4 window was still small, and Civ4 then grew and centred itself at (957, 520), so both games sat over the middle of both consoles (the user's screenshot, 2026-12-02); laid out again here, once the window has its size. (Claude code Opus 5.5) -->
-	if args.multiple and state["watch"]:
+	# <!-- custom: For a single client too since 2026-12-04, whose game then lay over its console the same way (the user's screenshot). (Claude code Opus 5.5) -->
+	if state["watch"] and place_windows_on():
 		state["layout"] = layout_clients(wait=15.0, layout=args.layout)
 	return state
 
@@ -1866,15 +1907,25 @@ def _import_toggle():
 
 
 def console_on():
+	return _pilot_switch("SAS_PILOT_CONSOLE_ON", "the console opens")
+
+
+# <!-- custom: Whether the game and its console are placed side by side by themselves; 'layout' places them either way.
+# For a game meant to fill its screen, or windows arranged by hand (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+def place_windows_on():
+	return _pilot_switch("SAS_PILOT_PLACE_WINDOWS_ON", "the windows are placed")
+
+
+def _pilot_switch(name, fallback):
 	# <!-- custom: SAS_PILOT_CONSOLE_ON through toggle_dev_diagnostics.py's own parser of SASSessionTunables.py, reading that file alone.
 	# The first version read the XML too, so an unreadable GlobalDefines_advciv_sas.xml stopped even 'ping' before it was sent (Codex's review, 2026-11-27).
 	# An unreadable or malformed line is reported on stderr and the console opens, as the console is what lets the user see the command at all. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	try:
 		toggle = _import_toggle()
 		text = (Path(__file__).resolve().parents[1] / toggle.TUNABLES_RELATIVE).read_bytes().decode("utf-8")
-		return toggle.tunable_assignment(text, "SAS_PILOT_CONSOLE_ON")[0] == 1
+		return toggle.tunable_assignment(text, name)[0] == 1
 	except (OSError, UnicodeDecodeError, SyntaxError, ValueError, SystemExit) as error:
-		print("SASPilot: SAS_PILOT_CONSOLE_ON could not be read (%s); the console opens" % (error,), file=sys.stderr)
+		print("SASPilot: %s could not be read (%s); %s" % (name, error, fallback), file=sys.stderr)
 		return True
 
 
@@ -2514,7 +2565,10 @@ def attach(pid, timeout):
 			_menu_state_path(pid).write_text(json.dumps({"screen": _screen_from_read(read, None)[0]}), encoding="utf-8")
 	if attached:
 		log_game_marker(pid, "attach", None, state)
-	state["watch"] = ensure_watcher(pid)
+	# <!-- custom: Placed beside its console as 'start' places a new game, only when the console opens, so a later attach leaves the windows where they are (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+	state["watch"] = settle_client_windows(pid, wait=5.0)["watch"]
+	if state["watch"] and place_windows_on():
+		state["layout"] = layout_clients(wait=15.0)
 	return state
 
 
@@ -2838,6 +2892,15 @@ def main():
 				# <!-- custom: 'save' too, so a bare name saves where 'start --save' and 'menu path=' find it; it took only a full path (2026-11-13). (Claude code Opus 5.5) -->
 				if args.command in ("menu", "save") and command_args.get("path"):
 					command_args["path"] = str(resolve_save(command_args["path"]))
+				if args.command == "wbgame":
+					# <!-- custom: A bare name is a scenario in Saves/WorldBuilder, where the game's own menu looks for them. (Claude code Opus 5.5) -->
+					if command_args.get("save"):
+						path = Path(str(command_args["save"]))
+						if not path.suffix:
+							path = path.with_suffix(".CivBeyondSwordWBSave")
+						if path.parent == Path("."):
+							path = Path(MAILBOX_ROOT).parent / "Saves" / "WorldBuilder" / path
+						command_args["save"] = str(path)
 				if args.command == "menu" and command_args.get("path") and not args.no_wait:
 					result = load_game(pid, command_args["path"], args.timeout or 600.0)
 					print(json.dumps(result, indent=None if args.compact else 1, ensure_ascii=False))

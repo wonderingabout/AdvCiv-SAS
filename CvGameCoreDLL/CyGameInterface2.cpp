@@ -28,5 +28,9 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("getSASPilotTable", &CyGame::getSASPilotTable, "string (int iOther) - the items on the diplomacy screen's table with this player, 'kind:data,...' for our side, then '|' and theirs")
 		// <!-- custom: Python cannot open the diplomacy screen as an AI does, so tests could not reach its rare lines; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 		.def("openSASPilotAILine", &CyGame::openSASPilotAILine, "bool (int iPlayer, int iOther, string szLine, int iData, string szWeGive, string szTheyGive) - open the diplomacy screen with an AI's own line, such as DEMAND_TRIBUTE, about the team iData")
+		// <!-- custom: Python needs it for SASPilot's WorldBuilder edits; see CyGame.h. (Claude code Opus 5.5) -->
+		.def("setSASPilotWorldBuilderEdits", &CyGame::setSASPilotWorldBuilderEdits, "bool (bool bRecorded) - have the Changes tab record edits as if the WorldBuilder showed; returns the value it replaces")
+		// <!-- custom: Python needs it for SASPilot's Regenerate Map; see CyGame.h. (Claude code Opus 5.5) -->
+		.def("regenerateSASPilotMap", &CyGame::regenerateSASPilotMap, "bool () - replace the map as the main menu's Regenerate Map does; false when it would not be offered")
 		;
 }

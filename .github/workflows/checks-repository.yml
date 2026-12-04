@@ -61,6 +61,11 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/repository/makefile_windows_tools.py
 
+      # <!-- custom: SASPilot's start warns of what is missing from this list, so each package a script imports belongs in it. (Claude code Opus 5.5) -->
+      - name: Third-party packages are listed in prerequisites.py
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/repository/prerequisites_listed.py
+
       - name: Shipped tools do not reach into .github
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/repository/shipped_checkout_imports.py

@@ -404,6 +404,10 @@ public:
 	bool answerSASPilotPopup(int iHeldId, int iButton, std::wstring szEditBox);
 	void setSASPilotPopupsHeld(bool bHeld);
 	bool isSASPilotPopupsHeld();
+	// <!-- custom: SASPilot's WorldBuilder edits ('wbplot' and others) need the Changes tab to record them without its screen open. (Claude code Opus 5.5) -->
+	bool setSASPilotWorldBuilderEdits(bool bRecorded);
+	// <!-- custom: SASPilot's 'wbgame regenerate=1' needs it, as Python could not reach Regenerate Map. (Claude code Opus 5.5) -->
+	bool regenerateSASPilotMap();
 	// <!-- custom: SASPilot's 'setup' reads a player slot's status and writes the setup the Custom Game screen holds, through CvInitCore's setters, which Python had no access to; every write is refused once a game is set up, so none can change a game in play. (Claude code Opus 5.5) -->
 	int getSASPilotSlotStatus(int iPlayer);
 	bool setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed);

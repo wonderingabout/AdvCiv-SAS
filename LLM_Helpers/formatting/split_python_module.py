@@ -345,7 +345,10 @@ def main():
 	step.add_argument("--prefix", default="saspilot", help="the name the new module reaches the old one by, default saspilot")
 	step.add_argument("--help-dict", default="_HELP", help="the dict holding each command's help, default _HELP")
 	step.add_argument("--dry-run", action="store_true")
-	step.add_argument("--python", default="C:/Python24/python.exe", help="the Python that compiles the results, default Civ4's 2.4 at C:/Python24; without it, this one")
+	# <!-- custom: prerequisites holds where Python 2.4 is. (Claude code Opus 5.5) -->
+	sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+	import prerequisites
+	step.add_argument("--python", default=str(prerequisites.PYTHON24), help="the Python that compiles the results, default Civ4's 2.4; without it, this one")
 	step = sub.add_parser("check", help="compare a copy of the module before the move with the two files after")
 	step.add_argument("before")
 	step.add_argument("file")

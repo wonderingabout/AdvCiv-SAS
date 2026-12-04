@@ -794,6 +794,55 @@ def find_button(pid, label, title_prefix=None):
 	return found[0] if found else None
 
 
+# <!-- custom: The whole error behind Civ4's "Python Exception" dialogs, or None without one.
+# While Civ4's Python loads, each line of an error is a Windows dialog of its own, so PythonErr.log held only "Traceback (most recent call last):" until each was clicked away (the user's screenshot, 2026-12-04).
+# Read and closed one after another until none comes back for a second.
+# In a game they are drawn in its window instead; see SASPilotClient.py's closeerrors. (Claude code Opus 5.5) -->
+def python_exception_text(pid, limit=200):
+	lines = []
+	quiet_since = time.monotonic()
+	while len(lines) < limit:
+		dialogs = []
+
+		def top(hwnd, _lparam):
+			owner = wt.DWORD()
+			USER32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+			if owner.value == pid and USER32.IsWindowVisible(hwnd) and window_title(hwnd) == "Python Exception":
+				dialogs.append(hwnd)
+			return True
+
+		proc_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+		USER32.EnumWindows(proc_type(top), 0)
+		if not dialogs:
+			if not lines or time.monotonic() - quiet_since > 1.0:
+				break
+			time.sleep(0.05)
+			continue
+		texts = []
+
+		def child(hwnd, _lparam):
+			buffer = ctypes.create_unicode_buffer(4096)
+			result = ctypes.c_size_t()
+			if USER32.SendMessageTimeoutW(hwnd, 0x000D, 4096, buffer, 0x0002, 1000, ctypes.byref(result)) and buffer.value not in ("", "OK"):
+				texts.append(buffer.value.rstrip())
+			return True
+
+		USER32.EnumChildWindows(dialogs[0], proc_type(child), 0)
+		lines.extend(texts or [""])
+		button = find_button(pid, "OK", "Python Exception")
+		if button is None:
+			break
+		USER32.PostMessageW(button, 0x00F5, 0, 0)
+		closing = time.monotonic() + 2.0
+		while USER32.IsWindow(dialogs[0]) and time.monotonic() < closing:
+			time.sleep(0.02)
+		# <!-- custom: A dialog that stays open would be read again up to the limit, two seconds each (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if USER32.IsWindow(dialogs[0]):
+			break
+		quiet_since = time.monotonic()
+	return "\n".join(lines) or None
+
+
 def visible_windows(predicate):
 	found = []
 	proc_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)

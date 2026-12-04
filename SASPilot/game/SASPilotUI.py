@@ -1579,7 +1579,8 @@ def _itemAbout(item):
 			if szWidget == "WIDGET_ACTION":
 				return _actionAbout(info)
 			return info.getType()
-	return None
+	# <!-- custom: The Sevopedia's links, whose targets were numbers until 2026-12-04. (Claude code Opus 5.5) -->
+	return saspilot._catalog().linkedType(item["widget"], item["data1"])
 
 
 _HELP["uiselect"] = (

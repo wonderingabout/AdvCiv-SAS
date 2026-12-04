@@ -486,7 +486,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Vanilla Civilopedia and Sevopedia reuse some numbers for different pages, so their definitions stay distinct within the shared catalog; a reusable name lookup selects the active encyclopedia.
 - **Centralized advisor tabs:** CvScreenEnums.py's `ADVISOR_TABS` lists every tabbed advisor in hotkey order (F1 to F9) with each of its footer tabs, and the advisors draw their tab labels and take their page numbers from it ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
   - Before, each advisor kept its tabs in its own shape (ID lists, text keys built while drawing, English literals for the Domestic Overview tabs, a Rise and Fall tab added in the Victory screen) and repeated their order as page numbers, so code that needed every tab had to open each screen. A new or renamed tab now changes one entry.
-  - SASPilot reads it to list every tab without opening a screen, and a CI check ([`advisor_tab_registry.py`](/.github/workflows/README.md#buildsourceadvisor_tab_registrypy)) fails on a screen with its own list, a stale hotkey comment or a missing label text key.
+  - A CI check ([`advisor_tab_registry.py`](/.github/workflows/README.md#buildsourceadvisor_tab_registrypy)) fails on a screen with its own list, a stale hotkey comment or a missing label text key.
 - (Requires AdvCiv-SAS 6629+) **Centralized save-stream writer markers** in [SASSaveStreamFormat.h](/CvGameCoreDLL/SASSaveStreamFormat.h) replace scattered numeric constants (for example, values assigned to `uiFlag`, `iSaveVersion`, `savegameVersion` and replay's `REPLAY_VERSION`) with named definitions shared by serialization and diagnostics.
   - This covers core/AI records (for example `CvGame`, `CvCity`, `CvPlayer` and their AI counterparts), statistics, `UWAICache` and its city records, `MilitaryBranch`, Rise & Fall records and `CvReplayInfo`.
   - For example, `CvCity` now assigns `uiFlag = SASSaveStreamFormat::CV_CITY` instead of `17`, and replay's `REPLAY_VERSION` uses `SASSaveStreamFormat::CV_REPLAY_INFO` instead of `6`; the shared definitions retain those values.
@@ -808,7 +808,9 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
 #### SASPilot command and console logs
 
 - (Requires AdvCiv-SAS 6892+) **What agents did through SASPilot is logged, as SASGameRecord logs the game:** each piloted Civ4 client gets its own files in `Logs`, named by its start time and process ID.
-  - `SASPilot_<start>_<pid>.jsonl`, the command log: one row per request an agent sent, with its arguments, the agent's note on why, the operator, the turn, and the result or error. Since 2026-11-28 it also holds the Python errors a reply reported and the client's own failures. [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes it.
+  - `SASPilot_<start>_<pid>.jsonl`, the command log: one row per request an agent sent, with its arguments, the agent's note on why, the operator, the turn, and the result or error.
+    - Since 2026-11-28 it also holds the Python errors a reply reported and the client's own failures.
+    - [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes it; [`SASPilot.py`](/Assets/Python/SASPilot.py) answers in the game.
   - `SASPilotConsole_<start>_<pid>.log`: what [`SASPilotConsole.py`](/SASPilot/SASPilotConsole.py), the window that shows that log to a person watching, printed, with its own notices and warnings. Its crashes go to `SASPilotConsole_errors.log`.
   - See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#saspilot-command-log) for the fields and why each file exists.
 
@@ -3279,7 +3281,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - (Requires AdvCiv-SAS 6892+) The **players moved there from the Victory screen's Settings tab** ([CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)): each row shows after its leader its **civilization flag and traits**, each hovering and opening its Sevopedia page.
     - Why the panel moved, and why the tab is named Details, is in the root README's [Advisors adjustments](/README.md#advisors-adjustments).
     - The traits are the Score tab's characters, beside the attitude and religion glyphs; the traits' buttons, borrowed from a promotion, a tech or a building, read as other things and were removed ([KI#1116](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)).
-    - A player not met shows what the setup reveals: its leader and traits, or its civilization, when that pick was not random. As before, the tab lists living players only; eliminated ones the Other Players panel listed are now in SASPilot's `settings` alone.
+    - A player not met shows what the setup reveals: its leader and traits, or its civilization, when that pick was not random. As before, the tab lists living players only.
     - The Settings tab keeps the setup, in two panels sharing the freed width, more room for their sometimes long rows, such as the version and commit lines.
   - (Requires AdvCiv-SAS 6892+) Each row ends with the player's **name and civilization** as text, which `SAS_FOREIGN_UI_DETAILS_NAMES_ON` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) can turn off; the favorites have fixed columns, so the names line up, except on a row whose favorite civic BUG is still guessing, which lists its candidates; a **legend** explains every column.
     - **Fav.R** follows **R#**, where religion earns attitude, and **C#** precedes **Fav.C**: each attitude column then separates a favorite from what it compares with, the state religion or the current civics, so BUG's blank spacer before the favorite civic, an unnamed empty column, is gone.
@@ -3573,7 +3575,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - This helps discuss screenshots, review, or compare directly with BBAI logs and DLL diagnostics.
   - (Requires AdvCiv-SAS 6750+) Optionally show **our units' state as text** in their hover help, in the plot hover and the plot list alike (`SAS_PLOT_HELP_UNIT_STATE_ON`, on by default): automation, then the activity or the mission underway, then a ready promotion, for example `Work Boat, 0/2, Exploring (automated)`, `Ancient Maceman, 3, 1/1, Fortified 5 turns, Promotion ready` or `Swift Worker, 0/3, Moving to 98,24` (a destination city is named after its coordinates, as in `Moving to 94,25 (Utrecht)`).
     - Without it the state showed only as small marks in the plot list or through the selected unit's buttons, so finding which units were fortified, asleep or on their way meant selecting each one.
-    - Rivals' units show none of it, as the game shows their states nowhere. SASPilot's `units` command gives the same state as data ([SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md); its in-game side is [`SASPilot.py`](/Assets/Python/SASPilot.py)).
+    - Rivals' units show none of it, as the game shows their states nowhere.
 - **Main Interface ((Map View) Scoreboard)**: do **not draw beyond** bottom of commerce sliders (previously it would overflow beyond top of the screen), add **+** (up, fast up) and **-** (down, fast down) **scroll buttons** (e.g., 1 by 1, 5 by 5) to choose **first and last leader shown** when the **number of leaders is high** (e.g., if there are 48 leaders to display and the scoreboard can only show ~30 leaders max).
   - Note: the Info screen's score tab allows to see all leaders so this is a fine trade-off to avoid vertical overflow.
   - With 48 civilizations, base AdvCiv's scoreboard runs up over the turn counter; see [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2), and [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) for the other screens adjusted for many players.
@@ -3614,6 +3616,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - It showed an empty table, in base AdvCiv 1.14 too, as its row count assumed symbol codes near 8193 while the game starts them at 450. See [KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107) and [KI#1107.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107.2).
   - It is enhanced too: it fills the screen with larger cells, and one glyph column per font size 1 to 4 replaces a vague "Small" and "Big"; then each glyph's button and XML type, its text in the shared font scale.
     - Each size's header names the SAS font types set to it, read from the `SAS_UI_FONT_*` defines; with the shipped values, as of now, they read "1 (Tiny)", "2 (Body)", "3 (Label, Hover)" and "4 (Title)", so the screen shows which glyphs each kind of SAS text draws.
+- (Requires AdvCiv-SAS 7071+) **WorldBuilder** ([CvWorldBuilderScreen.py](/Assets/Python/Screens/CvWorldBuilderScreen.py)) describes the **plot under the mouse** at the bottom left: its terrain and improvements, its city, and **how many of which units** each player has there. It showed nothing before. See [KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117).
 
 ### UI (High player counts)
 
@@ -4147,7 +4150,6 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 - **Build timing** tweaks for some units for historical pacing; see the Technology Advisor.
 - (Requires AdvCiv-SAS 6892+) The **damage a unit heals when it takes a promotion** is now the SAS define `SAS_PROMOTION_HEAL_PCT` (50, as before) in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), so a rule change or modmod can set it without a DLL compile; leader promotions (a Great General joining) still heal nothing.
   - It was written into the DLL, in [CvUnit.cpp](/CvGameCoreDLL/CvUnit.cpp)'s `promotionHeal`, and the promotion XML has no field for it (its heal changes are per turn).
-  - Found while SASPilot's `unit` stopped copying the 50% and asked the game instead (`CyUnit.promotionHeal`).
   - A sibling of `SAS_UPGRADE_PRICE_PCT`, the unit upgrade price's modifier, under [Handicaps](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#handicaps).
 - Some units have additional explicit technology requirements when an alternate path would otherwise make their displayed unlock too permissive. For example, **Chariots require both The Wheel and Animal Husbandry**, so the Masonry path to The Wheel is not sufficient without first developing animal domestication.
 - Detailed civ-specific unit documentation now lives in [Assets rebalancing: Civ-specific units rework](/_1_AdvCiv-SAS/Docs/README_Assets_Rebalancing.md#civ-specific-units-rework), covering civilian and military civ-specific units with before/after/rationale rows for the current rework pass.
