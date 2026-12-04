@@ -889,7 +889,8 @@ class CvMilitaryAdvisor:
 			screen.moveToFront(self.BATTLE_TABLE_ID)
 			return
 		screen.deleteWidget(self.BATTLE_TABLE_ID)
-		self.BATTLE_TABLE_CACHE_KEY = battleTableCacheKey
+		# <!-- custom: The key is set once the table is filled, so a table left half-filled by an error is built again (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		self.BATTLE_TABLE_CACHE_KEY = None
 		self.BATTLE_ROW_PLOTS = {}
 		screen.addTableControlGFC(self.BATTLE_TABLE_ID, self.BATTLE_NUM_COLS, iTableX, iTableY, iTableW, iTableH, True, True, 24, 24, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(self.BATTLE_TABLE_ID)
@@ -969,9 +970,16 @@ class CvMilitaryAdvisor:
 		if not aEntries:
 			iRow = screen.appendTableRow(self.BATTLE_TABLE_ID)
 			SASTextScale.setTableTextLabel(screen, self.BATTLE_TABLE_ID, 1, iRow, self.TEXT_BATTLES_EMPTY, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: The table is complete here too, with its one "no battles" row, so it can be reused. (Claude code Opus 5.5) -->
+			self.BATTLE_TABLE_CACHE_KEY = battleTableCacheKey
 			return
+		# <!-- custom: Hidden only while its rows are added, then shown again, as the EXE takes more than twice as long to fill a table that is shown.
+		# This is not the setPersistent(True) described above, which kept the whole advisor alive after closing and broke the Map tab's minimap: the advisor still closes normally. See KI#129.2. (Claude code Opus 5.5) -->
+		screen.hide(self.BATTLE_TABLE_ID)
 		for entry in reversed(aEntries):
 			self.addBattleHistoryTableRow(screen, entry)
+		screen.show(self.BATTLE_TABLE_ID)
+		self.BATTLE_TABLE_CACHE_KEY = battleTableCacheKey
 
 	def addBattleHistoryTableRow(self, screen, entry):
 		tColumns = self.getBattlePerspectiveColumns(entry)

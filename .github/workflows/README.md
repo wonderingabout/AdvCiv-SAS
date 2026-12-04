@@ -143,6 +143,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy)
     - [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy)
     - [`build/source/python_engine_callbacks.py`](#buildsourcepython_engine_callbackspy)
+    - [`build/source/python_history_tables.py`](#buildsourcepython_history_tablespy)
     - [`build/source/python_message_font.py`](#buildsourcepython_message_fontpy)
     - [`build/source/python_multiline_calls.py`](#buildsourcepython_multiline_callspy)
     - [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy)
@@ -1761,6 +1762,15 @@ Fails when a base-game entry point SAS carries loses a top-level function the en
 ```bash
 python .github/workflows/build/source/python_engine_callbacks.py
 ```
+
+#### `build/source/python_history_tables.py`
+
+Fails when runtime Python:
+
+- fills a table from the game's history, such as battles, changes or replay messages, without hiding it while its rows are added and showing it after, as the EXE takes about twice as long to fill a table that is shown;
+- makes a screen with its own minimap persistent, which left the Military Advisor's minimap blank after reopening.
+
+See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
 
 #### `build/source/python_message_font.py`
 

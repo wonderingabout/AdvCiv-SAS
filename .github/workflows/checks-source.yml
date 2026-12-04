@@ -108,6 +108,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/float_format_int_division.py
 
+      - name: History tables are hidden while they fill, and minimap screens are not persistent
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_history_tables.py
+
       - name: Runtime Python writes each call on one line
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_multiline_calls.py

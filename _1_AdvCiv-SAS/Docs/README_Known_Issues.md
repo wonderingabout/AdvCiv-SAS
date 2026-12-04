@@ -238,6 +238,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#128.11 - (AdvCiv-SAS design, guarded by CI) The 152 SAS settings only Python reads, such as SAS_MAIN_UI_UNITS_WAITING_ON, SAS_SEVO_TECHS_GROUP_BY_ERA or SAS_MAPGEN_STANDARD_MARSH_PCT, moved from GlobalDefines_advciv_sas.xml, whose about 770 defines made a setting slow to find, to one plain Python file, SASSessionTunables.py](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.11)\
 [KI#128.12 - (Improved inherited and SAS, guarded by CI) The DLL has looked its colors up by name since vanilla, such as "COLOR_RED", in 183 places by BtS; AdvCiv cached two and SAS 116, each in its own function, and one list now names each color once](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12)\
 [KI#129 - (Fixed) Military Advisor Map tab minimap disappeared after switching tabs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129)\
+[KI#129.2 - (Improved SAS) Late in a game, the Battles, Timeline and Changes tabs opened slowly, up to 2.4 s: their tables are now hidden while they fill, so they open about twice as fast](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2)\
 [KI#130 - (Fixed) Base AdvCiv bug of unit rows showing build player name instead of improvement text (Military Advisor Map tab)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-130)\
 [KI#131 - (Fixed) Base AdvCiv bug of live unit build action text not being space-separated from its turn timer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-131)\
 [KI#132 - (Enhanced) Base AdvCiv issue of not showing rival gold-per-turn on Foreign Trade Advisor Bonuses tab when not connected to their trade network](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-132)\
@@ -13061,6 +13062,38 @@ Update 2:
 File changed:
 
 - [Assets/Python/Screens/CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py)
+
+Update 3 (2026-12-04): the Battles tab is faster again, without keeping the advisor alive this time. See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
+
+<a id="ki-129.2"></a>
+
+## KI#129.2 - (Improved SAS) Late in a game, the Battles, Timeline and Changes tabs opened slowly, up to 2.4 s: their tables are now hidden while they fill, so they open about twice as fast
+
+Follow-up to [KI#129](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129), where an earlier way to speed up the Battles tab had broken the minimap.
+
+| Tab | Before | After |
+| --- | --- | --- |
+| World Advisor's Changes, 1,299 changes (an Advanced Start in the Modern era on SAS24) | 2,436 ms | 1,345 ms |
+| Military Advisor's Battles, 270 battles | 850 ms | 420 ms |
+| Info screen's Timeline, 835 events (its first opening in a turn, turn 387 of a Huge game) | 90 ms | 48 ms |
+
+- The EXE takes 2.3 to 2.8 times as long to fill a wide table that is shown, at 30, 270 and 1,080 rows alike. So each table is now hidden while its rows are added, then shown again.
+- Sorting, icons, font tags and setting the number of rows first made no clear difference.
+- The Timeline gained most from its Python.
+  - For each of the game's 8,531 messages, it worked out whether to hide it, although 7,636 have no text and were dropped right after. They are now skipped first.
+  - It also compared each text with 120 phrases one by one, such as "completes the Parthenon". It now looks up how the text ends instead.
+  - Its entries were the same before and after, for three players and with everything revealed.
+
+Why it does not bring the minimap bug back:
+
+- The earlier way, `screen.setPersistent(True)`, kept the whole advisor alive after closing, which broke the minimap. It came with practical 5859 (`f2ca08ee13`, 2026-05-22) and was set back to `False` in practical 5860 (`1548510c78`, 2026-05-24).
+- Here only the table is hidden, for less than a second, and the advisor still closes normally.
+- The steps that broke it before were repeated, as the user worried they might return: switching tabs, closing and reopening the advisor, and Debug Mode on and off. The minimap was right in all 24 runs of 8 sequences. The tabs were pressed through SASPilot, not with the mouse.
+  - [`SASPilotMinimapCheck.py`](/LLM_Helpers/README.md#saspilot) repeats them.
+  - The minimap was blank only when SASPilot reopened the advisor in the same instant it had closed it, with the old code too.
+- [`python_history_tables.py`](/.github/workflows/README.md#buildsourcepython_history_tablespy) now fails in CI when a table built from the game's history is not hidden while it fills, or a screen with its own minimap is made persistent (the user's idea).
+
+With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-130"></a>
 

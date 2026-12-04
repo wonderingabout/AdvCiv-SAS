@@ -153,6 +153,7 @@ The Info Screen's Timeline tab, then called the History tab, went through the sa
   - Opening it again in the same turn takes 4 ms, as the table is kept.
   - So keeping the tab in Python still holds: C++ could save at most those 60 ms, once per turn, which is hard to notice. But the reading above was wrong about where the time goes, as most of it is Python and not the EXE.
   - The C++ version of January was not timed again, so whether it was really slower stays unknown.
+  - Later the same day, the tab's Python was made faster instead, from 90 to 48 ms. See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
 
 ### At scale, and the client's own cost
 
