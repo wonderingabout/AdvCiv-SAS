@@ -1790,6 +1790,11 @@ These tools were built with Claude code Opus 5.5 and Codex (GPT-6.1-Sol), taking
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_gamefont_tga_preview (2).PNG" alt="llm_gamefont_tga_preview (2).PNG" width="250">
 
+**Whole pages as one image**: [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy) scrolls the tech tree, or the Sevopedia's unit or promotion tree, captures each part and joins them in about 20 seconds per page. Merging the tech tree by hand was tedious enough that its image stayed outdated for a long time.
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.731_sevopedia_unit_tree_merged.jpg" alt="1.731_sevopedia_unit_tree_merged.jpg" width="250">
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.732_sevopedia_promotion_tree_merged.jpg" alt="1.732_sevopedia_promotion_tree_merged.jpg" width="250">
+
 **`.dds` buttons and textures**: [`art_preview.py`](/LLM_Helpers/README.md#art_previewpy) puts art side by side from file paths or XML `<Button>` strings, including cells of BtS's packed button atlases. It chose Peat Works' button among Caveman2Cosmos's peat art.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_peat_works_button_candidates.PNG" alt="llm_peat_works_button_candidates.PNG" width="250">

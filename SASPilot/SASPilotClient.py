@@ -651,6 +651,8 @@ def _request(pid, command, args=None, timeout=60.0):
 	deadline = time.monotonic() + timeout
 	# <!-- custom: Without the liveness check in pick_pid, a mailbox left by a crashed Civ4 waited out the whole timeout; checking once a late reply passes 1 s reports it then, and costs nothing when the reply is quick (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	alive_check_at = time.monotonic() + 1.0
+	sent_at = time.monotonic()
+	errors_before = python_error_log_size()
 	while True:
 		if reply_path.exists():
 			try:
@@ -680,6 +682,7 @@ def _request(pid, command, args=None, timeout=60.0):
 				if not desktop_windows.process_alive(pid):
 					raise SASPilotError("Civ4 %d has exited" % pid)
 				raise_failure_dialog(pid)
+				raise_python_errors(pid, errors_before, sent_at)
 			except SASPilotError:
 				try:
 					(mailbox / request_name).unlink()
@@ -748,11 +751,39 @@ def raise_failure_dialog(pid):
 		raise SASPilotError("Civ4 %d shows a failure dialog, %s, during %s: %s" % (pid, dialog.get("kind"), context.get("activity", "?"), lines[0]))
 
 
-def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
+# <!-- custom: A new game whose map script was missing showed one Python error popup after another and answered nothing, while 'start' waited its whole 15 minutes; the user saw it first (2026-12-04).
+# Errors alone do not stop a wait, as the game often goes on after one: it must also have stopped answering for a while.
+# PythonErr.log is shared by every client (KI#1081), so another client's errors could show here, but only while this one is silent. (Claude code Opus 5.5) -->
+PYTHON_ERROR_LOG = LOGS_DIR / "PythonErr.log"
+SILENT_SECONDS = 8.0
+
+
+def python_error_log_size():
+	try:
+		return PYTHON_ERROR_LOG.stat().st_size
+	except OSError:
+		return 0
+
+
+def raise_python_errors(pid, size_before, silent_since):
+	if time.monotonic() - silent_since < SILENT_SECONDS or python_error_log_size() <= size_before:
+		return
+	with PYTHON_ERROR_LOG.open("rb") as log:
+		log.seek(size_before)
+		lines = [line.strip() for line in log.read(4000).decode("utf-8", "replace").splitlines() if line.strip()]
+	named = [line for line in lines if "Error:" in line or line.startswith(("Failed", "ERR:"))] or lines
+	raise SASPilotError("Civ4 %d stopped answering after a Python error, probably behind its error popup: %s (more in %s)" % (pid, " / ".join(named[:3]), PYTHON_ERROR_LOG))
+
+
+# <!-- custom: errors_before is the size PythonErr.log had before the awaited step; 0 from 'start', whose errors can come before the first ping, so a size taken here had counted them as old. (Claude code Opus 5.5) -->
+def wait_for_turn(pid, timeout, after_turn=None, after_loads=None, errors_before=None):
 	# <!-- custom: Until a game runs and it is the active player's turn with no autoplay left: after start, endturn, autoplay or a load. (Claude code Fable 5.2) -->
 	import desktop_windows
 	deadline = time.monotonic() + timeout
 	last = None
+	answered_at = time.monotonic()
+	if errors_before is None:
+		errors_before = python_error_log_size()
 	while time.monotonic() < deadline:
 		if not desktop_windows.process_alive(pid):
 			raise SASPilotError("Civ4 %d has exited" % pid)
@@ -761,7 +792,9 @@ def wait_for_turn(pid, timeout, after_turn=None, after_loads=None):
 			last = call(pid, "ping", timeout=min(10.0, max(1.0, deadline - time.monotonic())))
 		except SASPilotError:
 			raise_failure_dialog(pid)
+			raise_python_errors(pid, errors_before, answered_at)
 			continue
+		answered_at = time.monotonic()
 		# <!-- custom: after_turn also requires a later game turn: sendTurnComplete takes effect after the reply, so a ping right after 'endturn' still showed the old turn as active. (Claude code Fable 5.2) -->
 		# <!-- custom: after_loads requires a load counted after that number; see load_game. (Claude code Opus 5.5) -->
 		if last.get("inGame") and last.get("turnActive") and not last.get("autoPlayTurns") and (after_turn is None or last.get("gameTurn", -1) > after_turn) and (after_loads is None or (last.get("loads") or 0) > after_loads):
@@ -1587,6 +1620,24 @@ def _switch_resolution(pid, state, args):
 		state["resolution"] = set_resolution(pid, {"size": "%dx%d" % tuple(args.resolution)}, args.timeout or 60.0)
 
 
+# <!-- custom: The user's own INI keeps the last map script played, whichever the mod: after a Caveman2Cosmos game, a SAS game asked for C2C_Arboria and never started (2026-12-04).
+# A name given here must exist; one taken from that INI is replaced. (Claude code Opus 5.5) -->
+def check_map_script(settings, given):
+	name = settings.get("Map")
+	if not name:
+		found = re.search(r"(?m)^Map\s*=\s*(\S+)", (civ4_paths.USER_DIR / "CivilizationIV.ini").read_text(encoding="cp1252"))
+		name = found and found.group(1) or "Pangaea"
+	mod = Path(__file__).resolve().parents[1]
+	game = mod.parents[1]
+	folders = (mod / "PrivateMaps", game / "PublicMaps", game.parent / "PublicMaps", civ4_paths.USER_DIR / "PublicMaps")
+	if any((folder / (name + ".py")).is_file() for folder in folders):
+		return
+	if given:
+		raise SASPilotError("no map script %s.py in %s" % (name, ", ".join(str(folder) for folder in folders)))
+	print("SASPilot: CivilizationIV.ini names the map script %s, which this mod lacks; starting on Pangaea" % name, file=sys.stderr, flush=True)
+	settings["Map"] = "Pangaea"
+
+
 def start(args):
 	print_settings_check()
 	# <!-- custom: desktop_windows finds running clients and launches Civ4 detached, and run_autoplay writes the per-run INI; imported here as only start needs them. (Claude code Opus 5.5) -->
@@ -1624,6 +1675,7 @@ def start(args):
 		if args.fixed_seeds:
 			settings["SyncRandSeed"] = "1"
 			settings["MapRandSeed"] = "1"
+		check_map_script(settings, args.map is not None)
 	running = desktop_windows.civ4_processes()
 	# <!-- custom: With one client open, start --save loads the save in it, as a person loads a game from the menu: on 2026-11-28 an agent closed the client and relaunched Civ4 to go from turn 325 back to the turn-301 save, about a minute of start-up, although 'menu path=' loads in place in seconds (the user's remark). --multiple still launches. (Claude code Opus 5.5) -->
 	# <!-- custom: --resolution launched too until 2026-12-03, so each screenshot run restarted Civ4, as the user kept noticing; the open client now loads the save and then switches. (Claude code Opus 5.5) -->
@@ -1696,12 +1748,17 @@ def start(args):
 	# <!-- custom: The window is fitted and the console opened as soon as the game has a window, before the wait for its mailbox: opened after it, a start that failed there left no console, so the user, watching a --menu launch fail, saw none (2026-12-01). (Claude code Opus 5.5) -->
 	windows = settle_client_windows(pid, args.watch_slots, args.watch_slot)
 	deadline = time.monotonic() + args.timeout
+	# <!-- custom: Civ4 empties PythonErr.log as it starts, so all of it is this launch's. (Claude code Opus 5.5) -->
+	launched_at = time.monotonic()
+	launched_clock = time.time()
 	hello = MAILBOX_ROOT / str(pid) / "hello.json"
 	while not _hello_session(hello) == session:
 		if not desktop_windows.process_alive(pid):
 			raise SASPilotError("Civ4 %d exited while starting" % pid)
 		if time.monotonic() > deadline:
 			raise SASPilotError("no mailbox for pid %d within %g s; per-run INI left at %s" % (pid, args.timeout, ini_path))
+		if not args.multiple and PYTHON_ERROR_LOG.is_file() and PYTHON_ERROR_LOG.stat().st_mtime > launched_clock:
+			raise_python_errors(pid, 0, launched_at)
 		time.sleep(0.5)
 	if args.menu or (save is not None and _is_scenario(save)):
 		reply = request(pid, "ping", {}, max(5.0, deadline - time.monotonic()))
@@ -1726,7 +1783,7 @@ def start(args):
 		state = reply["result"]
 		state["screen"] = screen
 	else:
-		state = wait_for_turn(pid, max(5.0, deadline - time.monotonic()))
+		state = wait_for_turn(pid, max(5.0, deadline - time.monotonic()), errors_before=0)
 	state["iniFile"] = str(ini_path)
 	# <!-- custom: Fog is the game-side session's switch and starts off, so relaunching the fog-on playthrough at turn 156 silently gave full sight until a reply showed "fog": false three turns later (2026-11-13).
 	# --fog switches it on before the first command. (Claude code Opus 5.5) -->

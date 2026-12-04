@@ -221,6 +221,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`capture_diplomacy.py`](#capture_diplomacypy)
     - [`capture_screens.py`](#capture_screenspy)
     - [`map_preview_dds.py`](#map_preview_ddspy)
+    - [`merged_screenshots.py`](#merged_screenshotspy)
     - [`simple_game_scripts.py`](#simple_game_scriptspy)
     - [`start_game.py`](#start_gamepy)
     - [`map_sevopedia.py`](#map_sevopediapy)
@@ -2641,6 +2642,14 @@ python LLM_Helpers/game_runs/map_preview_dds.py Fractal --pick 2
 python LLM_Helpers/game_runs/map_preview_dds.py --handmade --variants 3
 python LLM_Helpers/game_runs/map_preview_dds.py Wheel --pick 2 --chooser "Claude code Opus 5.5" --reason "the most distinct spokes"
 ```
+
+#### `merged_screenshots.py`
+
+Takes a whole scrolling page of a running game as one image, over its copy in the docs: the tech tree, or the Sevopedia's unit or promotion tree.
+
+- For the tech tree, start a new game first, so nothing is known yet: `python SASPilot/SASPilotClient.py start --map Pangaea --resolution 1920 1080`, then `python LLM_Helpers/game_runs/merged_screenshots.py tech units promotions --pid <pid> --no-techs`.
+- It drags the page's scrollbar with the real mouse, so leave it alone for about 20 seconds per page.
+- It finds how far each part moved by comparing it with the one before. Two lessons: a drag that starts where the last one ended moves nothing, so the pointer leaves the handle in between; and an image cut to 256 colors loses the lines' colors.
 
 #### `simple_game_scripts.py`
 

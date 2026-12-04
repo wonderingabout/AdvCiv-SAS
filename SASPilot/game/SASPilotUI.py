@@ -457,7 +457,8 @@ _HELP["uiopen"] = (
 	"Without a name lists the screen shortcuts.",
 	"With tab=, switches to that footer tab by registry key, label (any case), or widget name, as 'uitabs' lists them.",
 	"With name=pedia item=<XML type>, such as UNIT_WARRIOR or TECH_WRITING, opens that Sevopedia page, as a link does, and returns the category and item shown.",
-	"args: name, tab, item.",
+	"With name=pedia category=<its name in CvScreenEnums.SevoScreenEnums>, such as PEDIA_PROMOTION_TREE, opens that category.",
+	"args: name, tab, item, category.",
 )
 
 
@@ -473,6 +474,18 @@ def cmd_uiopen(args):
 	# Before (2026-11-28) a page was reached only by pressing the category list and then the item list, two presses and a lookup of the right row; the reply says which category and item the Sevopedia then shows. (Claude code Opus 5.5) -->
 	if args.get("item") is not None:
 		return _openPediaItem(args["name"], args["item"])
+	# <!-- custom: category= opens a Sevopedia category, such as the promotion tree, which has no items to open by; it took a 'py' call before (2026-12-04). (Claude code Opus 5.5) -->
+	if args.get("category") is not None:
+		# <!-- custom: sas-ci-string-compare-exemption: The UI command accepts stable keys independent of displayed text. (Claude code Opus 5.5) -->
+		if args["name"] != "pedia":
+			raise ValueError("category= opens a Sevopedia category, so it needs name=pedia")
+		iCategory = getattr(CvScreenEnums.SevoScreenEnums, args["category"], None)
+		if iCategory is None or not CvScreensInterface.bUsingSevopedia:
+			raise ValueError("no Sevopedia category %s in CvScreenEnums.SevoScreenEnums" % args["category"])
+		result = _openScreen(args["name"], True)
+		CvScreensInterface.pediaMainScreen.pediaJump(CvScreenEnums.SevoScreenEnums.PEDIA_MAIN, iCategory, True, False)
+		result["category"] = args["category"]
+		return result
 	result = _openScreen(args["name"], True)
 	# <!-- custom: tab= switches to a footer tab by its label (or widget name) in the same call: reading the Victory screen's Members tab at the turn-305 U.N. election (2026-11-22) took uiopen, uitabs and uipress, three round trips, and the user recalled agents guessing tab numbers before uitabs existed. (Claude code Opus 5.5) -->
 	if args.get("tab") is not None:
