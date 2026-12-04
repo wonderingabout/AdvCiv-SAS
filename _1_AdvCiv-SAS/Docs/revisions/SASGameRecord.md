@@ -122,6 +122,13 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
+### Revision 228 - SAS practical 7078 (SASPilot branch)
+
+- **Date:** 2026-12-04
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** `AIR` rows of city bombardment say whether the aircraft ignores buildings' defense from its own XML, where they always said that it does, which no SAS unit has ([KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929)).
+
 ### Revision 227 - SAS practical 7072 (SASPilot branch)
 
 - **Date:** 2026-12-04

@@ -4281,6 +4281,9 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 ## Military - Air
 
 - **Air** unit costs generally increased.
+- (Requires AdvCiv-SAS 7078+) **Air Bomb** missions no longer lower city defense too much: for example, a **Bomber** lowers 50% defense from **Walls/Castle** to 34%, as intended, instead of 10%.
+  - AdvCiv made Air Bomb missions stronger, because its **Musketmen** and later units ignore Walls/Castle. In AdvCiv-SAS, they do not, so the stronger missions are not needed.
+  - See [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929) for a step-by-step explanation.
 
 ## Fixes
 

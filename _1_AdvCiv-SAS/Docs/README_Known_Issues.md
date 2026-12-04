@@ -1151,7 +1151,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#926 - (Provisional Pending AdvCiv-SAS activation of inherited withdrawal semantics) Gunship loses withdrawal on water](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-926)\
 [KI#927 - (Provisional Pending AdvCiv-SAS content/engine contradiction) Defensive recon units advertise unusable withdrawal](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-927)\
 [KI#928 - (Provisional Pending AdvCiv-SAS content/engine contradiction) Flat-movement recon units receive useless Mobility Cost](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-928)\
-[KI#929 - (Provisional Pending inherited AdvC air-bomb assumption invalidated by SAS) Building defense amplifies bombardment](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929)\
+[KI#929 - (Fixed AdvCiv mod-mod incompatibility) AdvCiv's DLL assumed that air units always ignore Walls/Castle defense (`bIgnoreBuildingDefense` 1). But AdvCiv-SAS changed `bIgnoreBuildingDefense` to 0, which the DLL did not check, so a Bomber's Air Bomb mission incorrectly caused an 80% depreciation of a city's defense, instead of the correct 32%](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929)\
 [KI#930 - (Provisional Pending inherited BtS/K-Mod combat-state defect) Paratrooper interceptors receive no experience](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-930)\
 [KI#931 - (Provisional Pending AdvCiv-SAS Fast Save defect) Victory save records GAMESTATE_ON](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-931)\
 [KI#932 - (Provisional Pending AdvC terrain-reveal regression) Advanced Start skips requested plot-group refresh](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-932)\
@@ -37125,7 +37125,7 @@ Found as F605 during ChatGPT-5.6-Sol's C031-WIP423 audit; reconciled into Known 
 
 <a id="ki-929"></a>
 
-## KI#929 - (Provisional Pending inherited AdvC air-bomb assumption invalidated by SAS) Building defense amplifies bombardment
+## KI#929 - (Fixed AdvCiv mod-mod incompatibility) AdvCiv's DLL assumed that air units always ignore Walls/Castle defense (`bIgnoreBuildingDefense` 1). But AdvCiv-SAS changed `bIgnoreBuildingDefense` to 0, which the DLL did not check, so a Bomber's Air Bomb mission incorrectly caused an 80% depreciation of a city's defense, instead of the correct 32%
 
 AdvC air-bomb damage unconditionally applies an IgnoreBuildingDefense compensation ratio, but SAS removed that capability from every current unit. Ordinary air bombardment can therefore be amplified by defensive buildings and reaches a zero-denominator boundary.
 
@@ -37138,6 +37138,98 @@ Update (2026-12-04): how it came about, noted while clarifying SAS's building de
 - SAS then let no unit ignore it (`bf2f1f4367`, 2025-04-12), but the scaling stayed, so Walls and Castles now make air bombing more effective.
 
 With the help of Claude Code Opus 5.5, thanks.
+
+Update 2 (2026-12-04): fixed. The rules come first, then the bug.
+
+### How Walls/Castle defense works
+
+A city's defense makes the units inside it stronger. It comes from buildings such as Walls/Castle, or from culture, but the two do not add up: only the higher one counts.
+
+However, in BtS, K-Mod and AdvCiv, Walls/Castle only work against pre-Renaissance units. So, for example, if a city has 50% defense from Walls/Castle and 20% from culture:
+
+| Attacker | In BtS, K-Mod and AdvCiv | In AdvCiv-SAS |
+| --- | --- | --- |
+| Axeman (Ancient) | faces 50% | faces 50% |
+| Musketman (Renaissance) | faces 20%, because only culture counts | faces 50% |
+
+This is because each unit has a `bIgnoreBuildingDefense` value in `CIV4UnitInfos.xml`: with 0, Walls/Castle work against the unit, but with 1, the unit ignores them.
+
+But since the value is set for each unit, and not for a whole era, a later unit can also have 0:
+
+- By mistake: for example, a mod-mod adds a new Renaissance unit, but its author forgets to set 1. So Walls/Castle work against that unit, but not against Musketmen.
+- On purpose: for example, AdvCiv-SAS sets 0 for every unit. This is meant to represent that units can still hide behind Walls, which would still somewhat protect them against guns. But the actual reason is balance: otherwise, late-game wars were too one-sided, a boring stomp.
+
+Anyway, in AdvCiv, as in K-Mod and BtS, `bIgnoreBuildingDefense` is 1 for land units from the Renaissance on, and for air units and later ships. This is why AdvCiv's text for Walls says that their defense works "against pre-Renaissance Units".
+
+Attackers can also lower a city's defense before they attack: for example, Cannons with Bombard missions, or Bombers with Air Bomb missions, which is where the bug was.
+
+### What went wrong in Air Bomb missions
+
+In `CvUnit::airBombDefenseDamage` (`CvUnit.cpp`), which calculates how much an Air Bomb mission lowers a city's defense, AdvCiv's comment said that `IgnoreBuildingDefense` "doesn't have to be checked here b/c all air units have that". This is the `bIgnoreBuildingDefense` value of the bombing unit, such as a Bomber, in `CIV4UnitInfos.xml`.
+
+The problem is that this is brittle. Even though BtS, K-Mod and AdvCiv all set `bIgnoreBuildingDefense` to 1 for air units, no one can say that a mod-mod, or a later rule change in AdvCiv itself, would not set it to 0.
+
+For example, AdvCiv-SAS set it to 0 for every unit, so that units can hide behind Walls against guns too. Air units, such as Bombers, are units too, so they also got 0.
+
+But air units do not march into a city like Musketmen, who fight its defenders and win or die. They stay at their base and fly missions from there. So there are two different missions that lower a city's defense, one for land units and ships and one for air units:
+
+| Mission | Used by | `bIgnoreBuildingDefense` in AdvCiv | Did AdvCiv's DLL check it? |
+| --- | --- | --- | --- |
+| "Bombard" (`MISSION_BOMBARD`) | Catapult, Cannon | Catapult 0, Cannon 1 | Yes, because they differ |
+| "Air Bomb" (`MISSION_AIRBOMB`) | Fighter, Bomber | 1 for all | No, because they were all the same |
+
+So when AdvCiv-SAS set 0 for every unit, Cannons followed, but Bomber units did not. This is because, when Bomber units did Air Bomb missions, the DLL did not check their `bIgnoreBuildingDefense` in the XML. It assumed that the value would always be 1. But a mod-mod, such as AdvCiv-SAS, may want to change it to 0, and then the DLL ignores that change.
+
+- In AdvCiv, the XML says 1, so the assumption happened to be right, and the bug did not show.
+- In AdvCiv-SAS, the XML says 0, so the assumption was wrong, and the bug showed.
+
+So in AdvCiv-SAS, Bomber units still did Air Bomb missions as if they ignored Walls/Castle: one mission lowered the defense of the city above from 50% to 10%, instead of 34%. This is how both are calculated, with a Bomber's `iBombRate` of 16. The city starts at 50%, because its Walls/Castle give 50% and its culture gives 20%, and only the higher one counts:
+
+- With 0, as AdvCiv-SAS wants it to be: the mission should have lowered the defense by 16, so 50 - 16 = 34%.
+- With 1, because of the DLL's hardcoded assumption that `bIgnoreBuildingDefense` is always 1:
+  - First, we generally want to weaken a city before attacking it. A Bomber can do that with an Air Bomb mission. Then Musketmen can do the actual fight.
+  - An Air Bomb mission subtracts 16 from Walls/Castle defense: 50 - 16 = 34%. The DLL saves this as 16 x 100 / 50 = 32 defense damage, which means that the 50% Walls/Castle defense has lost 32% of its former value (i.e. depreciation of 32%).
+  - This resulting 32 defense damage value is also applied to culture defense: 32% of 20 is 6.4, so 20 - 6.4 = 13.6%, which the DLL rounds down to 13%.
+  - So the depreciation is the same 32%, but what it removes depends on the defense at the start:
+    - Walls/Castle defense starts at 50%, so it loses 32% of 50, which is 16.
+    - Culture defense starts at 20%, so it only loses 32% of 20, which is 6.4.
+  - Then, Musketmen attack the city. In AdvCiv, Musketmen have `bIgnoreBuildingDefense` 1, so they ignore Walls/Castle's higher 34% defense and instead only face the 13% culture defense. So the Air Bomb mission effectively only helped Musketmen by 7, not by 16.
+  - The bug was introduced here, because AdvCiv seemingly wanted the Air Bomb mission to help Musketmen by 16 instead of merely 7, so AdvCiv made the Air Bomb mission stronger.
+  - To help Musketmen by 16, the 20% culture defense must lose 16, so only 4% is left: 20 - 16 = 4%. Losing 16 out of 20 is a depreciation of 16 / 20 = 80%, as losing 16 out of 50 was a depreciation of 16 / 50 = 32% above.
+  - But the depreciation is always the same for Walls/Castle defense and culture defense, so the 50% Walls/Castle defense must lose 80% too, and 80% of 50 is 40. The DLL calculates this 40 directly: 16 x 50 / 20 = 40.
+  - So the Air Bomb mission lowered Walls/Castle defense by 40 instead of 16: 50 - 40 = 10%, instead of the expected 50 - 16 = 34%.
+  - Where the bug was no longer latent like in base AdvCiv, but became active, was once a mod-mod, such as AdvCiv-SAS, changed the `bIgnoreBuildingDefense` of units that are not pre-Renaissance, such as Musketmen and Bombers, from 1 to 0.
+    - Before, with 1, Musketmen faced the 20% culture defense, which a normal Air Bomb mission lowers to 20 - 7 = 13%. So the mission helped Musketmen by 7.
+    - Now, with 0, Musketmen face the 50% Walls/Castle defense instead, which the same normal Air Bomb mission lowers to 50 - 16 = 34%. So the mission helps Musketmen by 16, which is already what AdvCiv wanted.
+    - But the DLL does not know that Musketmen now have `bIgnoreBuildingDefense` 0, because an Air Bomb mission only involves the Bomber. The DLL could have known it from the Bomber's own `bIgnoreBuildingDefense`, which is now 0 too. However, the DLL did not check the Bomber's `bIgnoreBuildingDefense`, since AdvCiv assumed that "all air units have that". This is the bug.
+    - As a result of ignoring the Bomber's actual `bIgnoreBuildingDefense` value, which is 0, the DLL mistakenly made the Air Bomb mission stronger (16 x 50 / 20 = 40, instead of the Bomber's normal `iBombRate` of 16), even though the mission should have stayed normal with 0. So the mission helped Musketmen by 40, which is too much.
+
+In short, for one Air Bomb mission of a Bomber on this city:
+
+| | Musketmen face | Before the mission | After the mission | The mission helped Musketmen by |
+| --- | --- | --- | --- | --- |
+| BtS and K-Mod | culture defense | 20% | 13% | 7 |
+| AdvCiv, stronger mission | culture defense | 20% | 4% | 16 |
+| AdvCiv-SAS, with the bug | Walls/Castle defense | 50% | 10% | 40 |
+| AdvCiv-SAS, fixed | Walls/Castle defense | 50% | 34% | 16 |
+
+The stronger mission is advc.004c in [AdvCiv's manual](/_0_Legacy/Docs/AdvCiv/manual.txt).
+
+### The fix
+
+The DLL now checks the `bIgnoreBuildingDefense` of the air unit that does the Air Bomb mission, instead of assuming 1. So now, whether the value is 0 or 1, both work:
+
+- With 0, as in AdvCiv-SAS, the Air Bomb mission is normal: a Bomber lowers the defense of the city above by 16.
+- With 1, as in AdvCiv, the Air Bomb mission is stronger: a Bomber lowers the defense of the city above by 16 x 50 / 20 = 40.
+
+So a mod-mod can choose either value in the XML, with no DLL change. For example, in AdvCiv-SAS, a Bomber lowered Tokyo's defense from 100% to 84%, so by 16, while the old formula would have lowered it by 27.
+
+Two related issues were fixed too:
+
+- If a city has Walls/Castle defense but no culture defense, the old formula divided by 0: 16 x 50 / 0. The mission is now normal there, even with 1.
+- For such a city, the preview shown when choosing the target said that a Bomber would do no damage, because it only counted culture defense. The preview now counts Walls/Castle defense too (found by Codex's review).
+
+With the help of ChatGPT-5.6-Sol, whose audit had found it, Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-930"></a>
 
@@ -41409,6 +41501,6 @@ In BtS and base AdvCiv, a Musketman attacks a city as if its Walls were not ther
 - The rule: `bIgnoreBuildingDefense` in `CIV4UnitInfos.xml` says which units ignore buildings' defense. 48 units have it in BtS, K-Mod and base AdvCiv 1.14, and none in SAS since 2025-04-12 (`bf2f1f4367`).
 - The text: vanilla's said "Except vs. Gunpowder-based Units", and AdvCiv reworded it to "against pre-Renaissance Units" on 2019-10-30 (`c0439987e0`). SAS added the "Not sure" on 2025-05-21 (`e82115dc5a`), after its rule had changed.
 - The building pages now name no units. Instead, each land unit that can attack, and each ship that can bombard, says on its own page whether defensive buildings reduce its attack, with `bIgnoreBuildingDefense` and its value. The Sevopedia's legend explains the rule too.
-- Air bombing does not follow this rule: see [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929).
+- Air Bomb missions now follow `bIgnoreBuildingDefense` too, which they ignored until 2026-12-04: see [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929).
 
 Found in the Sevopedia audit the user asked for (2026-12-04), who suggested saying it on the unit pages. Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
