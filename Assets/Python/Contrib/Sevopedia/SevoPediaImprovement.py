@@ -201,6 +201,8 @@ class SevoPediaImprovement:
 		self.placeTerrainMakesValids()
 		self.placeFeatureMakesValids()
 		self.placeHistory()
+		# <!-- custom: The legend explains what the TerrainMakesValids and FeatureMakesValids panels mean, None in them included. See KI#327.2. (Claude code Opus 5.5) -->
+		place_new_concept_legend_link(self.top, "CONCEPT_SAS_SEVOPEDIA_IMPROVEMENTS_LEGEND")
 
 	def placeImprovementPane(self):
 		screen = self.top.getScreen()
@@ -261,9 +263,9 @@ class SevoPediaImprovement:
 
 	def placeBonusYields(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		rows = []
 		# <!-- custom: prettier and clearer without the/a header, also gives a bit extra room in case we have many effects to place, and matches sevopedia terrain and feature display as well or more closely -->
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_SAS_BONUSS_YIELDS", ()), "", True, True, self.X_BONUS_YIELDS, self.Y_BONUS_YIELDS, self.W_BONUS_YIELDS, self.H_BONUS_YIELDS, PanelStyles.PANEL_STYLE_BLUE50 )
 		info = gc.getImprovementInfo(self.iImprovement)
 		for j in range(gc.getNumBonusInfos()):
 			bFirst = True
@@ -285,55 +287,42 @@ class SevoPediaImprovement:
 						sign = u""
 					szYield += (u"%s%i%s" % (sign, iYieldChange, SASVisuals.Yield.char(k)))
 			if bEffect:
-				childPanelName = self.top.getNextWidgetName()
-				screen.attachPanel(panelName, childPanelName, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
-				screen.attachLabel(childPanelName, "", "  ")
-				screen.attachImageButton( childPanelName, "", gc.getBonusInfo(j).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, j, 1, False )
-				screen.attachLabel(childPanelName, "", SASTextScale.titleText(szYield))
+				rows.append((gc.getBonusInfo(j).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, j, 1, szYield))
+		place_button_label_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_BONUSS_YIELDS", ()), self.X_BONUS_YIELDS, self.Y_BONUS_YIELDS, self.W_BONUS_YIELDS, self.H_BONUS_YIELDS, rows, False, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeImprovementAnimation(self):
 		screen = self.top.getScreen()
 		iAnimX, iAnimY, iAnimW, iAnimH = draw_expandable_content_panel_container(screen, self.top, u"", self.X_IMPROVEMENT_ANIMATION, self.Y_IMPROVEMENT_ANIMATION, self.W_IMPROVEMENT_ANIMATION, self.H_IMPROVEMENT_ANIMATION, self.bContentExpanded, SAS_MAGIC_PEDIA_PYTHON_CONTENT_EXPAND, SAS_MAGIC_PEDIA_PYTHON_CONTENT_RELOAD)
 		screen.addImprovementGraphicGFC(self.top.getNextWidgetName(), self.iImprovement, iAnimX, iAnimY, iAnimW, iAnimH, WidgetTypes.WIDGET_GENERAL, -1, -1, X_ROTATION_ANIMATION, Z_ROTATION_ANIMATION, self.SCALE_ANIMATION, True)
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and a bButtonFound flag chose the "None" text, which the helper draws when no button is attached (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeBuilds(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_BUILD", ()), "", False, True, self.X_BUILD_PANEL, self.Y_BUILD_PANEL, self.W_BUILD_PANEL, self.H_BUILD_PANEL, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
 
-		bButtonFound = False
+		entries = []
 		for iBuild in range(gc.getNumBuildInfos()):
 			if gc.getBuildInfo(iBuild).getImprovement() == self.iImprovement:
 				buildInfo = gc.getBuildInfo(iBuild)
 				# <!-- custom: The native Build widget gives the hover and opens the Build page; it replaced WIDGET_HELP_IMPROVEMENT plus a Python click reroute. See KI#113. (GPT-5.3-Codex + Claude code Opus 5.5) -->
-				screen.attachImageButton(panelName, "", buildInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILD, iBuild, -1, False)
-				bButtonFound = True
+				entries.append((buildInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILD, iBuild, -1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_BUILD", ()), self.X_BUILD_PANEL, self.Y_BUILD_PANEL, self.W_BUILD_PANEL, self.H_BUILD_PANEL, entries)
 
-		if not bButtonFound:
-			draw_none_text(screen, self.top, self.X_BUILD_PANEL, self.Y_BUILD_PANEL, self.W_BUILD_PANEL, self.H_BUILD_PANEL)
-
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and a bButtonFound flag chose the "None" text, which the helper draws when no button is attached (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeRequires(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
-		bButtonFound = False
+		entries = []
 		for iBuild in range(gc.getNumBuildInfos()):
 			if gc.getBuildInfo(iBuild).getImprovement() == self.iImprovement:
 				iTech = gc.getBuildInfo(iBuild).getTechPrereq()
 				if iTech > -1:
-					screen.attachImageButton( panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False )
-					bButtonFound = True
-
-		if not bButtonFound:
-			draw_none_text(screen, self.top, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES)
+					entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries)
 
 	# <!-- custom: use the bonus-yields row template for consistency with placeBonusYields above. (Claude code Opus 4.7) -->
 	def placeMostYields(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SEVOPEDIA_IMPROVEMENT_MOST_TILE_YIELD_CHANGES", ()), "", True, True, self.X_MOST_YIELDS, self.Y_MOST_YIELDS, self.W_MOST_YIELDS, self.H_MOST_YIELDS, PanelStyles.PANEL_STYLE_BLUE50)
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		rows = []
 
 		Info = gc.getImprovementInfo(self.iImprovement)
 
@@ -344,7 +333,7 @@ class SevoPediaImprovement:
 			if iYieldChange != 0:
 				sText += u"%+d%s" % (iYieldChange, SASVisuals.Yield.char(k))
 		if len(sText) > 0:
-			attach_button_label_row(screen, self.top, panelName, SASVisuals.InterfaceArt.INTERFACE_TECH_IRRIGATION, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, self.I_CONCEPT_IRRIGATION, sText)
+			rows.append((SASVisuals.InterfaceArt.INTERFACE_TECH_IRRIGATION, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, self.I_CONCEPT_IRRIGATION, sText))
 
 		# Hills yield changes
 		sText = ""
@@ -354,7 +343,7 @@ class SevoPediaImprovement:
 				sText += u"%+d%s" % (iYieldChange, SASVisuals.Yield.char(k))
 		if len(sText) > 0:
 			iHill = self.I_TERRAIN_HILL
-			attach_button_label_row(screen, self.top, panelName, gc.getTerrainInfo(iHill).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iHill, 1, sText)
+			rows.append((gc.getTerrainInfo(iHill).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iHill, 1, sText))
 
 		# River yield changes
 		sText = ""
@@ -369,7 +358,7 @@ class SevoPediaImprovement:
 			# Ensure 'CONCEPT_RIVERS' is defined in your Civilopedia XML.
 			riversConceptID = get_concept_id("CONCEPT_RIVERS")
 			widgetType, widgetID1, widgetID2 = get_concept_widgetType_widgetID1_widgetID2(riversConceptID, WidgetTypes, CivilopediaPageTypes)
-			attach_button_label_row(screen, self.top, panelName, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, widgetType, widgetID1, widgetID2, sText)
+			rows.append((SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, widgetType, widgetID1, widgetID2, sText))
 
 		# Tech yield changes
 		for item in xrange(gc.getNumTechInfos()):
@@ -379,7 +368,7 @@ class SevoPediaImprovement:
 				if iYieldChange != 0:
 					sText += u"%+d%s" % (iYieldChange, SASVisuals.Yield.char(k))
 			if len(sText):
-				attach_button_label_row(screen, self.top, panelName, gc.getTechInfo(item).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, item, 1, sText)
+				rows.append((gc.getTechInfo(item).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, item, 1, sText))
 
 		# Civic yield changes
 		for item in xrange(gc.getNumCivicInfos()):
@@ -389,7 +378,7 @@ class SevoPediaImprovement:
 				if iYieldChange != 0:
 					sText += u"%+d%s" % (iYieldChange, SASVisuals.Yield.char(k))
 			if len(sText):
-				attach_button_label_row(screen, self.top, panelName, gc.getCivicInfo(item).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, item, 1, sText)
+				rows.append((gc.getCivicInfo(item).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, item, 1, sText))
 
 		# Route yield changes
 		for item in xrange(gc.getNumRouteInfos()):
@@ -401,7 +390,8 @@ class SevoPediaImprovement:
 			if len(sText):
 				# <!-- custom: Link route yield changes to the RouteInfo page, replacing the earlier Build-page redirect. (Claude Opus 4.5 + GPT-5.2-Codex + GPT-6.1-Sol) -->
 				routeInfo = gc.getRouteInfo(item)
-				attach_button_label_row(screen, self.top, panelName, routeInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_ROUTE, item, 1, sText)
+				rows.append((routeInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_ROUTE, item, 1, sText))
+		place_button_label_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SEVOPEDIA_IMPROVEMENT_MOST_TILE_YIELD_CHANGES", ()), self.X_MOST_YIELDS, self.Y_MOST_YIELDS, self.W_MOST_YIELDS, self.H_MOST_YIELDS, rows, False, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeImprovementLeaderTable(self):
 		screen = self.top.getScreen()
@@ -457,6 +447,10 @@ class SevoPediaImprovement:
 	# <!-- custom: _setLeaderIconCells removed - now uses centralized inchart_set_icon_cells from _sevopedia_helpers -->
 
 	# <!-- custom: new addition thanks to chatgpt; as for logic this is how it works-functions based on chatgpt's explanation as well as my own research/findings in (translate to english using web browser or such) https://gforestshade.github.io/kujira/post/civ4improvementinfos/#terrainmakesvalids: if some terrains are specified then the improvement is only allowed on these terrains, else improvement is allowed on all terrains; not sure i got it all right (in particular in the case of irrigation or such conditions seemingly allowing the improvement on a terrain even if not listed here), so i am not sure it is all accurate but maybe is, check to be sure, and adjust this if needed; i implemented it as such and also added an explicative text that maybe the restriction could be elsewhere if not in improvementinfos. -->
+	# <!-- custom: Checked against CvPlot::canHaveImprovement (2026-12-05): a plot is valid when its terrain or feature is listed, or hills, fresh water or a river side make the improvement valid, so an empty list is not a lack of restriction: no terrain alone allows it, as for a Mine, valid on hills.
+	# A bonus the improvement improves makes it valid regardless, and other rules can still forbid a plot; the Sevopedia Improvements Legend says so in place of the never-drawn "No Restriction" texts. See KI#327.2. (Claude code Opus 5.5) -->
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and an isButtonFound flag chose the "None" text, which the helper draws when no button is attached (2026-12-05).
+	# The old empty case also set txtKeyNoButtonFound to TXT_KEY_PEDIA_TERRAIN_MAKES_VALIDS_NO_RESTRICTION but never passed it to draw_none_text, so the panel showed the default "None"; the assignment and its text key went, and the Sevopedia Improvements Legend explains None instead. See KI#327.2. (Claude code Opus 5.5) -->
 	def placeTerrainMakesValids(self):
 		xPanel = self.X_TERRAIN_MAKES_VALIDS
 		yPanel = self.Y_TERRAIN_MAKES_VALIDS
@@ -464,21 +458,15 @@ class SevoPediaImprovement:
 		hPanel = self.H_TERRAIN_MAKES_VALIDS
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_TERRAIN_MAKES_VALIDS", ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
-
-		isButtonFound = False
+		entries = []
 
 		for iTerrain in xrange(gc.getNumTerrainInfos()):
 			if gc.getImprovementInfo(self.iImprovement).getTerrainMakesValid(iTerrain):
-				isButtonFound = True
-				screen.attachImageButton(panelName, "", gc.getTerrainInfo(iTerrain).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, 1, False)
+				entries.append((gc.getTerrainInfo(iTerrain).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_TERRAIN_MAKES_VALIDS", ()), xPanel, yPanel, wPanel, hPanel, entries)
 
-		if not isButtonFound:
-			txtKeyNoButtonFound = "TXT_KEY_PEDIA_TERRAIN_MAKES_VALIDS_NO_RESTRICTION"
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
-
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and an isButtonFound flag chose the "None" text, which the helper draws when no button is attached (2026-12-05).
+	# The old empty case also set txtKeyNoButtonFound to TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS_NO_RESTRICTION but never passed it to draw_none_text, so the panel showed the default "None"; the assignment and its text key went, and the Sevopedia Improvements Legend explains None instead. See KI#327.2. (Claude code Opus 5.5) -->
 	def placeFeatureMakesValids(self):
 		xPanel = self.X_FEATURE_MAKES_VALIDS
 		yPanel = self.Y_FEATURE_MAKES_VALIDS
@@ -486,20 +474,12 @@ class SevoPediaImprovement:
 		hPanel = self.H_FEATURE_MAKES_VALIDS
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS", ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
-
-		isButtonFound = False
+		entries = []
 
 		for iFeature in xrange(gc.getNumFeatureInfos()):
 			if gc.getImprovementInfo(self.iImprovement).getFeatureMakesValid(iFeature):
-				isButtonFound = True
-				screen.attachImageButton(panelName, "", gc.getFeatureInfo(iFeature).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1, False)
-
-		if not isButtonFound:
-			txtKeyNoButtonFound = "TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS_NO_RESTRICTION"
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+				entries.append((gc.getFeatureInfo(iFeature).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS", ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded

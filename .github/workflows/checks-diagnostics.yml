@@ -37,9 +37,17 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/diagnostics/bbai_log.py
 
+      - name: Diagnostic missing values use the shared dash helpers
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/diagnostics/diagnostic_dash_fallbacks.py
+
       - name: BBAI and SASGameRecord greppable record format
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/diagnostics/diagnostic_record_format.py
+
+      - name: SASGameRecord fields pack no grammar of their own
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/diagnostics/sgr_packed_fields.py
 
       - name: SASGameRecord defaults and revision
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

@@ -5,13 +5,15 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: Copied from BtS's C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\Python\PyHelpers.py (the newest of the vanilla Civ4, Warlords and BtS copies), the copy SAS ran before (2026-11-22). See KI#1104. (Claude code Opus 5.5) -->
+# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 from CvPythonExtensions import *
 # <!-- custom: SASCurrentDefines reads the defines this module reads by name: one cache for every module, emptied on a live override, about 80 ns a read under Python 2.4, against 279 ns through gc in game. See KI#128.9. (Claude code Opus 5.5) -->
 import SASCurrentDefines
 #import Info as PyInfo
 import CvUtil
-# <!-- custom: SASVisualUtils for the cached religion glyph below. BugEventManager loads it before PyHelpers, as the startup log shows, so importing it here at the top costs nothing and adds no cycle;
-# a first draft imported it inside the function, which Python resolves from sys.modules on each call, needlessly. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: SASVisualUtils for the cached religion glyph below.
+# BugEventManager loads it before PyHelpers, as the startup log shows, so importing it here at the top costs nothing and adds no cycle.
+# A first draft imported it inside the function, which Python resolves from sys.modules on each call, needlessly. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 import SASVisualUtils as SASVisuals
 gc = CyGlobalContext()
 
@@ -508,6 +510,10 @@ class PyCity:
 		
 	def getBuildingOriginalTime(self, iBuildingID):
 		return self.city.getBuildingOriginalTime(iBuildingID)
+
+	# <!-- custom: The Info screen's Wonders lists read their cities through PyPlayer.getCityList, so this wrapper needs CyCity.hasBuildingOriginalTime too: without it, SASPilot's 'world' raised AttributeError on a turn-308 save. See KI#915. (Claude code Opus 5.5) -->
+	def hasBuildingOriginalTime(self, iBuildingID):
+		return self.city.hasBuildingOriginalTime(iBuildingID)
 		
 	def getProjectProductionTurnsLeft (self, iProject, iNum):
 		return self.city.getProjectProductionTurnsLeft( iProject, iNum )

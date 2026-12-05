@@ -975,6 +975,12 @@ int CyCity::calculateCorporationMaintenanceTimes100()	const
 	return m_pCity ? m_pCity->calculateCorporationMaintenanceTimes100() : -1;
 }
 
+// <!-- custom: For SASPilot's 'corporations'; see the declaration. (Claude code Opus 5.5) -->
+int CyCity::calculateShownCorporationMaintenanceTimes100(int /*CorporationTypes*/ eCorporation) const
+{
+	return m_pCity ? m_pCity->calculateShownCorporationMaintenanceTimes100((CorporationTypes)eCorporation) : -1;
+}
+
 int CyCity::calculateCorporationMaintenance()	const
 {
 	return m_pCity ? m_pCity->calculateCorporationMaintenance() : -1;
@@ -1886,7 +1892,7 @@ void CyCity::setName(std::wstring szNewValue, bool bFound)
 				!GC.IsGraphicsInitialized());
 		if (bWorldBuilderEdit && szOldName != m_pCity->getName())
 		{
-			GC.getGame().recordSASWorldBuilderEdit(SAS_WORLD_CHANGES_HISTORY_CITY, "SET_NAME", m_pCity->getX(), m_pCity->getY(), m_pCity->getOwner(), m_pCity->getID(), "NAME", "-", -1, -1, true, false, false);
+			GC.getGame().recordSASWorldBuilderNameEdit(SAS_WORLD_CHANGES_HISTORY_CITY, m_pCity->getX(), m_pCity->getY(), m_pCity->getOwner(), m_pCity->getID(), szOldName, m_pCity->getName());
 		}
 	}
 }
@@ -1965,6 +1971,12 @@ int CyCity::getBuildingOriginalOwner(int /*BuildingTypes*/ iIndex)
 int CyCity::getBuildingOriginalTime(int /*BuildingTypes*/ iIndex)
 {
 	return m_pCity ? m_pCity->getBuildingOriginalTime((BuildingTypes) iIndex) : -1;
+}
+
+// <!-- custom: See CvCity::hasBuildingOriginalTime. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyCity::hasBuildingOriginalTime(int /*BuildingTypes*/ iIndex)
+{
+	return m_pCity ? m_pCity->hasBuildingOriginalTime((BuildingTypes)iIndex) : false;
 }
 
 int CyCity::getUnitProduction(int iIndex)

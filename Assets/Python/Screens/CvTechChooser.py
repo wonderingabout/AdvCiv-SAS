@@ -19,6 +19,39 @@ from SASMagicNumbers import *
 import CvScreensInterface
 # <!-- custom: Finds the route a tech's movement icon refers to, shared with the Sevopedia Tech page. (Claude code Opus 5.5) -->
 import SevoPediaRouteUtils
+# <!-- custom: SASCurrentDefines reads each era's color and picture, the diplomacy screen's defines, which can change during play. See KI#1082.4. (Claude code Opus 5.5) -->
+import SASCurrentDefines
+# <!-- custom: SASLiveDefineOverridesBridge's change count tells when those colors or pictures changed, so the screen draws its backdrops again. See KI#1082.4. (Claude code Opus 5.5) -->
+import SASLiveDefineOverridesBridge
+# <!-- custom: SASGraphPlan plans the prerequisite lines and SASGraphLines draws them. See KI#1082.6. (Claude code Opus 5.5) -->
+import SASGraphPlan
+import SASGraphLines
+
+# <!-- custom: SAS_TECH_UI_ERA_BG's values; 2 draws the pictures. (Claude code Opus 5.5) -->
+ERA_BACKDROP_NONE = 0
+ERA_BACKDROP_COLOR = 1
+# <!-- custom: The letters naming each era's picture styles in Civ4Theme_SASDiploEras.thm, Ancient's A to Future's G, as LLM_Helpers/lib/era_backgrounds.py writes them. See KI#1082.4. (Claude code Opus 5.5) -->
+ERA_BACKDROP_LETTERS = "ABCDEFG"
+# <!-- custom: The diplomacy screen's defines of each era's color and picture, in the same order; written out, so a grep for one finds this reader. See KI#1082.4. (Claude code Opus 5.5) -->
+ERA_BACKDROP_COLOR_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT", "SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL", "SAS_EXE_P_DYNAM_DIPLO_COLOR_MEDIEVAL", "SAS_EXE_P_DYNAM_DIPLO_COLOR_RENAISSANCE", "SAS_EXE_P_DYNAM_DIPLO_COLOR_INDUSTRIAL", "SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN", "SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE")
+ERA_BACKDROP_PICTURE_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT", "SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE", "SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN", "SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE")
+# <!-- custom: Pixels between the backdrops' bottom and the scroll panel's, which fills its view without a vertical scrollbar. See KI#1082.4. (Claude code Opus 5.5) -->
+ERA_BACKDROP_BOTTOM_MARGIN = 6
+# <!-- custom: The slate of the era colors, under the whole tree without era backdrops: on the inherited beige the lines hardly showed, as in the other graphs (2026-12-04). See KI#1082.7. (Claude code Opus 5.5) -->
+ERA_BACKDROP_PLAIN_STYLE = "Panel_P02_TechEra_Style"
+# <!-- custom: What the screen's height holds besides the tech tree's panel, which the era backdrops must fit too; was 134 written in both places (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+TECH_TREE_OTHER_HEIGHT = 134
+
+# <!-- custom: The space the lines' legend leaves the Exit button at the bottom bar's right. See KI#1082.6. (Claude code Opus 5.5) -->
+ARROW_LEGEND_EXIT_SPACE = 150
+
+# <!-- custom: Where the old arrows leave the box, in sixths of its height, the fraction of the way at which they turn, and what their height adds to whole rows, by (columns, rows) to the tech; any other distance takes the shape of its direction.
+# The inherited code wrote out each shape's six images, 40 lines in all. See KI#1082.6. (Claude code Opus 5.5) -->
+OLD_ARROW_SHAPES = {(2, -2): (2, 5, 6, 3), (2, 2): (4, 1, 6, 3), (1, 4): (5, 1, 3, 0)}
+OLD_ARROW_UP = (2, 1, 2, 3)
+OLD_ARROW_DOWN = (4, 1, 2, 3)
+OLD_ARROW_UP_6_ROWS = (1, 1, 2, 0)
+OLD_ARROW_SIZE = 8
 
 TEXTURE_SIZE = 24
 X_START = 6
@@ -43,13 +76,17 @@ ClockOpt = BugCore.game.NJAGC
 
 import BugUtil
 
-PREF_ICON_SIZE = 24
-#PREF_ICON_TOP = 168
+# <!-- custom: Read from SASSessionTunables, as the user asked for a setting when the icons looked too small for the bottom bar; was 24. See KI#85.2. (Claude code Opus 5.5) -->
+PREF_ICON_SIZE = SASSessionTunables.SAS_TECH_UI_PREF_ICON_SIZE
 # <advc.004a>
-# <!-- custom: GP pref icon anchor is runtime-derived from the Exit baseline; keep only a screen-independent offset here for fast tuning. (GPT-5.3-Codex) -->
-PREF_ICON_BOTTOM_FROM_EXIT_OFFSET = 10
+# <!-- custom: The bulbing indicators now sit centred in the bottom bar, rather than 10 px below the Exit text's baseline, which left them low in the bar; the gap between one Great Person's icons and the next's is PREF_ICON_GROUP_GAP. See KI#85.2. (GPT-5.3-Codex + Claude code Opus 5.5) -->
 PREF_ICON_LEFT_OFFSET = 10
+PREF_ICON_GROUP_GAP = 12
 # </advc.004a>
+# <!-- custom: The bottom bar's height, which interfaceScreen wrote as 55 twice; the bulbing indicators (advc.004a) centre in it. (Claude code Opus 5.5) -->
+TECH_BOTTOM_BAR_HEIGHT = 55
+# <!-- custom: The part of the bottom bar that shows blue, below its frame's top edge, measured on a 1920 x 1080 screenshot; centred in the whole 55 px, the 36 px icons sat 5 px high (the user, 2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
+TECH_BOTTOM_BAR_VISIBLE_HEIGHT = 46
 FLAVORS = [TechPrefs.FLAVOR_PRODUCTION, TechPrefs.FLAVOR_GOLD, TechPrefs.FLAVOR_SCIENCE, TechPrefs.FLAVOR_CULTURE, TechPrefs.FLAVOR_RELIGION]
 UNIT_CLASSES = ["UNITCLASS_GREAT_ENGINEER", "UNITCLASS_GREAT_MERCHANT", "UNITCLASS_GREAT_SCIENTIST", "UNITCLASS_GREAT_ARTIST", "UNITCLASS_GREAT_PROPHET"]
 # BUG - GP Tech Prefs - end
@@ -68,9 +105,7 @@ def getEraDescription(eWidgetType, iData1, iData2, bOption):
 # BUG - Tech Era Colors - end
 
 # BUG - GP Tech Prefs - start
-def resetTechPrefs(args=[]):
-	CvScreensInterface.techChooser.resetTechPrefs()
-
+# <!-- custom: resetTechPrefs, which init.xml's OnLoad and GameStart events called, is gone: updateTechPrefs builds the TechPrefs anew on each draw. See KI#85.2. (Claude code Opus 5.5) -->
 def getAllTechPrefsHover(widgetType, iData1, iData2, bOption):
 	#return buildTechPrefsHover("TXT_KEY_BUG_TECH_PREFS_ALL", CvScreensInterface.techChooser.pPrefs.getAllFlavorTechs(iData1))
 	# <advc.004a> Use slightly different text and name the GP
@@ -90,7 +125,8 @@ def getCurrentTechPrefsHover(widgetType, iData1, iData2, bOption):
 			if pTech.getID() == iData2:
 				bCurrentTechFound = True
 				break # RemainingFlavorTechs is sorted by flavor
-			if pTech.getInfo().getEra() <= gc.getPlayer(gc.getGame().getActivePlayer()).getCurrentEra() + 1 and not CvScreensInterface.techChooser.pPrefs.getTech(iData2).isInevitableReq(pTech):
+			# <!-- custom: The era of the shown player, whose techs the TechPrefs holds, rather than the active player's, as the debug dropdown can show another (Codex's review). See KI#85.2. (GPT-6.2-Sol + Claude code Opus 5.5) -->
+			if pTech.getInfo().getEra() <= gc.getPlayer(CvScreensInterface.techChooser.iCivSelected).getCurrentEra() + 1 and not CvScreensInterface.techChooser.pPrefs.getTech(iData2).isInevitableReq(pTech):
 				bValid = True
 				for pAlreadyAdded in sTechs:
 					if pAlreadyAdded.isInevitableReq(pTech):
@@ -138,6 +174,12 @@ class CvTechChooser:
 
 	def __init__(self):
 		self.nWidgetCount = 0
+		# <!-- custom: The panel drawArrows draws into while era backdrops are shown, None otherwise. See KI#1082.4. (Claude code Opus 5.5) -->
+		self.szArrowLayer = None
+		# <!-- custom: How many backdrops the last draw added, deleted before the next, and the settings they were drawn with. See KI#1082.4. (Claude code Opus 5.5) -->
+		self.iEraBackdropCount = 0
+		self.tEraBackdropKey = None
+		self.aszLegendWidgets = []
 		self.iCivSelected = -1
 		self.aiCurrentState = []
 
@@ -147,8 +189,9 @@ class CvTechChooser:
 		self.m_bTechRecordsDirty = false
 
 # BUG - GP Tech Prefs - start
-		self.bPrefsShowing = False
-		self.resetTechPrefs()
+		# <!-- custom: The TechPrefs updateTechPrefs last built, which the hovers read, and the names of the icons it drew, deleted before each draw. See KI#85.2. (Claude code Opus 5.5) -->
+		self.pPrefs = None
+		self.lPrefWidgets = []
 # BUG - GP Tech Prefs - end
 
 		self.PIXEL_INCREMENT = 7
@@ -159,16 +202,15 @@ class CvTechChooser:
 
 		# <!-- custom: parametrize properly the X starting position of the first column; value was hardcoded repeatedly. Credit: Gemini 3 Pro. (GPT-5.2-Codex (summarized)) -->
 		# <!-- custom: at 1080p, the old first tech-grid column padding 30 partially clipped the last Ancient-era column to the right on the default opening view; 0 keeps all current rows fully and symmetrically visible without having to tediously nudge the horizontal scrollbar at game start, so prefer it.
-		# Also replace the old manual 30 / 24 pair with one start value and a derived start - 6 OR-prereq value so they cannot drift. (GPT-5.5) -->
+		# One start value replaced the old manual 30 / 24 pair; the second was the old arrows'. See KI#1082.6. (GPT-5.5 + Claude code Opus 5.5) -->
 		self.iSAS_TECH_GRID_LEFT_START = 0
 		self.iX_LEFT_START = self.iSAS_TECH_GRID_LEFT_START
-		self.iX_LEFT_START_OR_PREREQS = self.iX_LEFT_START - 6
 
 		self.iSAS_TECH_UI_SCOREBOARD_SWAP_MAX_WIDTH = None
 		self.iSAS_TECH_UI_LOW_RES_SCOREBOARD_RIGHT_SPACE = None
 		self.iSAS_TECH_UI_LOW_RES_TECH_BAR_TOP_SPACE = None
 		self.PREF_ICON_LEFT = self.iX_LEFT_START + PREF_ICON_LEFT_OFFSET
-		self.PREF_ICON_BOTTOM = 0
+		self.PREF_ICON_TOP = 0
 		self.iLanguageLoaded = -1
 		self.bTechChooserArtCached = False
 		# <!-- custom: cached vanilla engine define; looked up techs x terrains times during tech tree draw. (Claude code Sonnet 4.6) -->
@@ -231,10 +273,9 @@ class CvTechChooser:
 		# <!-- custom: Kept for the scoreboard, which fits leader names into this space while the Tech Advisor is open. (Claude code Opus 5.5) -->
 		self.iRightSpaceForScoreboard = iRightSpaceForScoreboard
 		self.iX_LEFT_START = self.iSAS_TECH_GRID_LEFT_START
-		self.iX_LEFT_START_OR_PREREQS = self.iX_LEFT_START - 6
 		# <!-- custom: keep GP prefs aligned with the tech grid and Exit/footer anchors at any resolution. (GPT-5.3-Codex) -->
 		self.PREF_ICON_LEFT = self.iX_LEFT_START + PREF_ICON_LEFT_OFFSET
-		self.PREF_ICON_BOTTOM = self.H_SCREEN - SAS_ADVISOR_EXIT_Y_OFFSET + PREF_ICON_BOTTOM_FROM_EXIT_OFFSET
+		self.PREF_ICON_TOP = self.H_SCREEN - TECH_BOTTOM_BAR_VISIBLE_HEIGHT + (TECH_BOTTOM_BAR_VISIBLE_HEIGHT - PREF_ICON_SIZE) / 2
 
 	# Screen construction function
 	def interfaceScreen(self):
@@ -268,7 +309,8 @@ class CvTechChooser:
 			screen.hide( "CivDropDown" )
 
 		# advc.068: Dirty-bit check added
-		if screen.isPersistent() and not CyInterface().isDirty(InterfaceDirtyBits.Tech_Screen_DIRTY_BIT):
+		# <!-- custom: Or when the era backdrops' settings changed: the diplomacy screen's era colors and pictures, which the backdrops share, may change during play through SASLiveDefineOverrides, and the shortcut kept the old ones (Codex's review, GPT-6.2-Sol). See KI#1082.4. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if screen.isPersistent() and not CyInterface().isDirty(InterfaceDirtyBits.Tech_Screen_DIRTY_BIT) and self.getEraBackdropKey() == self.tEraBackdropKey:
 			self.updateTechRecords(false)
 			return
 		# advc.068: Dirty no more
@@ -310,11 +352,22 @@ class CvTechChooser:
 		screen.setDimensions(self.X_SCREEN, self.Y_SCREEN, xPanelWidth, yPanelHeight)
 # BUG - Tech Screen Resolution - end
 
+		# <!-- custom: The opaque background now runs under both bars: it stopped 45 px above the screen's bottom, so the translucent bottom bar showed the main interface behind it, such as the unit panel's border as a vertical line and its "Experience" text, among the bulbing indicators (the user, 2026-12-03).
+		# It also started 51 px below the top, so the title bar showed the map behind it, such as a city's name beside the title; the user saw it was the same issue.
+		# Added before both bars now, as the first try, still after the top bar, hid that bar entirely. See KI#85.2. (Claude code Opus 5.5) -->
+		screen.addDDSGFC("TechBG", SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, 0, 0, xPanelWidth, yPanelHeight, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 		screen.addPanel( "TechTopPanel", u"", u"", True, False, 0, 0, xPanelWidth, 55, PanelStyles.PANEL_STYLE_TOPBAR )
-		screen.addDDSGFC("TechBG", SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, 0, 51, xPanelWidth, yPanelHeight - 96, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.addPanel( "TechBottomPanel", u"", u"", True, False, 0, yPanelHeight - 55, xPanelWidth, 55, PanelStyles.PANEL_STYLE_BOTTOMBAR )
+		screen.addPanel( "TechBottomPanel", u"", u"", True, False, 0, yPanelHeight - TECH_BOTTOM_BAR_HEIGHT, xPanelWidth, TECH_BOTTOM_BAR_HEIGHT, PanelStyles.PANEL_STYLE_BOTTOMBAR )
 		screen.setText( "TechChooserExit", "Background", self.TEXT_TECH_CHOOSER_EXIT, CvUtil.FONT_RIGHT_JUSTIFY, xPanelWidth - 30, yPanelHeight - 42, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_CLOSE_SCREEN, -1, -1 )
 		screen.setActivation( "TechChooserExit", ActivationTypes.ACTIVATE_MIMICPARENTFOCUS )
+		# <!-- custom: What solid and dotted lines mean. See KI#1082.6. (Claude code Opus 5.5) -->
+		# <!-- custom: Deleted first, as switching to the old arrows in an open game left the legend on the bottom bar, where nothing else removes it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for szName in self.aszLegendWidgets:
+			screen.deleteWidget(szName)
+		self.aszLegendWidgets = []
+		if SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON:
+			SASGraphLines.drawLegend(screen, lambda: self.getNextWidgetName("TechLegend"), xPanelWidth - ARROW_LEGEND_EXIT_SPACE, yPanelHeight - TECH_BOTTOM_BAR_VISIBLE_HEIGHT / 2)
+			self.aszLegendWidgets = self.sWidgets[:]
 
 		# Header...
 		# <!-- custom: keep Tech Chooser title styling/vertical anchor aligned with migrated advisor screens (bold title + shared screen-independent Y title constant). (GPT-5.3-Codex) -->
@@ -336,7 +389,7 @@ class CvTechChooser:
 		self.TabPanels = ["TechList", "TechTrade"]
 
 #		screen.addScrollPanel(self.TabPanels[0], u"", iX, 64, iW, yPanelHeight - 142, PanelStyles.PANEL_STYLE_EXTERNAL )
-		screen.addScrollPanel(self.TabPanels[0], u"", iX, 56, iW, yPanelHeight - 134, PanelStyles.PANEL_STYLE_EXTERNAL )
+		screen.addScrollPanel(self.TabPanels[0], u"", iX, 56, iW, yPanelHeight - TECH_TREE_OTHER_HEIGHT, PanelStyles.PANEL_STYLE_EXTERNAL )
 		screen.setActivation(self.TabPanels[0], ActivationTypes.ACTIVATE_NORMAL )
 
 		screen.addScrollPanel(self.TabPanels[1], u"", 80, 64, xPanelWidth - 80, yPanelHeight - 142, PanelStyles.PANEL_STYLE_EXTERNAL )
@@ -411,6 +464,10 @@ class CvTechChooser:
 #		self.timer.reset()
 #		self.timer.start()
 
+		# <!-- custom: First, so the techs and arrows are drawn over them. See KI#1082.4. (Claude code Opus 5.5) -->
+		if sPanel == self.TabPanels[0]:
+			self.drawEraBackdrops(screen, sPanel)
+
 		# Place the tech blocks
 		self.placeTechs(screen, sPanel, bTechPanel, bTechName, bTechIcon, bTechDetails)
 
@@ -418,19 +475,96 @@ class CvTechChooser:
 		self.drawArrows(screen, sPanel, bANDPreReq, bORPreReq)
 
 		# advc.004a: Adding this guard b/c the new code somehow can't handle calls via preGameStart (CvAppInterface) if the map is very large. Still seems to get updated properly if the player opens the Tech Advisor on turn 0.
-		# <!-- custom: tried removing the turn > 0 guard to show indicators at turn 0, but it does error.
-		# The base AdvCiv comment seems slightly mistaken: I reproduced the issue on a new game (Noble, Pangaea, Normal, Standard).
-		# Gemini 3 Pro confirmed the cause, so we keep base AdvCiv behavior.
-		# I wanted the BUG bulbing indicators noted for players; see KI#85. (GPT-5.2-Codex (summarized)) -->
-		# <!-- custom: keeping this feature disabled is safer; turn 0 bulbing indicators are not critical, so revert to base AdvCiv behavior. (GPT-5.2-Codex (summarized)) -->
-		if CyGame().getElapsedGameTurns() > 0:
-			self.updateTechPrefs()
+		# <!-- custom: The guard on elapsed turns is gone.
+		# The preGameStart error, which happened on a Standard map as well (KI#85), came from a TechPrefs built when the module was imported, before the XML had any tech, so it had no lTechsByFlavor; updateTechPrefs now builds one on each draw.
+		# The guard also hid the indicators for a whole game started at a later turn, as the turn-403 test save, which counts 0 elapsed turns (2026-12-03). See KI#85.2. (GPT-5.2-Codex (summarized) + Claude code Opus 5.5) -->
+		self.updateTechPrefs()
 
 		screen.moveToFront( "CivDropDown" )
 
 		screen.moveToFront( "AddTechButton" )
 
 #		self.timer.logSpan("total")
+
+	def getEraBackdropKey(self):
+		# <!-- custom: What the era backdrops and the arrows over them are drawn from: their settings, and the SASLiveDefineOverrides change count, which moves when an override changes the era colors or pictures. See KI#1082.4. (Claude code Opus 5.5) -->
+		return (SASSessionTunables.SAS_TECH_UI_ERA_BG, SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON, SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON, SASLiveDefineOverridesBridge.getChangeCount())
+
+	def drawEraBackdrops(self, screen, sPanel):
+		# <!-- custom: A panel behind each run of columns of one era, styled with the era's color or picture from Civ4Theme_SASDiploEras.thm's TechEra styles.
+		# Inside the tech list's scroll panel, so the backdrops scroll with the techs, and the screen's proportions stay as they were.
+		# The idea is Caveman2Cosmos's tech tree, which draws a picture per era behind its columns; written anew for our layout, with our own art, and without its parallax layers (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
+		# <!-- custom: The last draw's backdrops and arrow layer go first, named alike each time, so a draw with fewer backdrops, or with none, leaves none of the old behind (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for iIndex in range(self.iEraBackdropCount):
+			screen.deleteWidget("TechEraBackdrop" + str(iIndex))
+		self.iEraBackdropCount = 0
+		if self.szArrowLayer is not None:
+			screen.deleteWidget(self.szArrowLayer)
+		self.szArrowLayer = None
+		self.tEraBackdropKey = self.getEraBackdropKey()
+		iMode = SASSessionTunables.SAS_TECH_UI_ERA_BG
+		# <!-- custom: The old arrows keep the inherited beige. See KI#1082.7. (Claude code Opus 5.5) -->
+		if iMode == ERA_BACKDROP_NONE and not SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON:
+			return
+		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
+		iBoxHeight = self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT
+		aaiColumnEras = {}
+		iLastColumn = 0
+		iTreeBottom = 0
+		for iTech in range(gc.getNumTechInfos()):
+			kTech = gc.getTechInfo(iTech)
+			aiCounts = aaiColumnEras.setdefault(kTech.getGridX(), {})
+			aiCounts[kTech.getEra()] = aiCounts.get(kTech.getEra(), 0) + 1
+			iLastColumn = max(iLastColumn, kTech.getGridX())
+			iTreeBottom = max(iTreeBottom, (kTech.getGridY() - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5 + iBoxHeight + 6)
+		# <!-- custom: As tall as the scroll panel shows, or as the tree if that is taller.
+		# The scroll panel is 134 px less than the screen, as in interfaceScreen; that full height added a vertical scrollbar, the panel's view being smaller than the panel, so the backdrops stop ERA_BACKDROP_BOTTOM_MARGIN above it. (Claude code Opus 5.5) -->
+		iHeight = max(iTreeBottom, self.H_SCREEN - TECH_TREE_OTHER_HEIGHT - ERA_BACKDROP_BOTTOM_MARGIN)
+		# <!-- custom: Each column takes the era most of its techs belong to, the earlier one on a tie, and a column with no tech the one before it's; neighbouring columns of one era share a backdrop.
+		# The first version started each era at its first column, but our eras overlap: Classical starts in column 4, among three Ancient techs, and Medieval in column 7, among three Classical ones, so those columns took the later era's backdrop (the user asked whether convoluted trees were handled, 2026-12-03).
+		# An era whose columns are apart gets a backdrop for each run, and a tech of another era sits on its column's backdrop. (Claude code Opus 5.5) -->
+		aSpans = []
+		iEra = -1
+		for iColumn in range(1, iLastColumn + 1):
+			if iColumn in aaiColumnEras:
+				aiCounts = aaiColumnEras[iColumn]
+				iEra = min(aiCounts.keys())
+				for iCandidate in aiCounts.keys():
+					if aiCounts[iCandidate] > aiCounts[iEra] or (aiCounts[iCandidate] == aiCounts[iEra] and iCandidate < iEra):
+						iEra = iCandidate
+			# <!-- custom: Columns before the first tech, which no tree of ours has, belong to no era. (Claude code Opus 5.5) -->
+			if iEra < 0 or (aSpans and aSpans[-1][0] == iEra):
+				continue
+			# <!-- custom: A run starts half a gap before its first column, so the boundary falls between two columns. (Claude code Opus 5.5) -->
+			aSpans.append((iEra, max(0, self.iX_LEFT_START + (iColumn - 1) * iColumnStep - 6 - self.getXSpacing() / 2)))
+		iEnd = self.iX_LEFT_START + iLastColumn * iColumnStep
+		if iMode == ERA_BACKDROP_NONE:
+			aSpans = [(0, 0)]
+		for iIndex in range(len(aSpans)):
+			(iEra, iStart) = aSpans[iIndex]
+			# <!-- custom: The first run keeps its own start, which is 0 when the tree starts in column 1; forcing 0 gave a tree starting in column 3 its first era's backdrop across columns 1 and 2 (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if iIndex + 1 < len(aSpans):
+				iStop = aSpans[iIndex + 1][1]
+			else:
+				iStop = iEnd
+			# <!-- custom: The theme has styles for the seven eras of CIV4EraInfos.xml, lettered A to G as the diplomacy screen's; an eighth era, as a modmod could add, keeps the plain background. (Claude code Opus 5.5) -->
+			if iEra >= len(ERA_BACKDROP_LETTERS):
+				continue
+			if iMode == ERA_BACKDROP_NONE:
+				szStyle = ERA_BACKDROP_PLAIN_STYLE
+			elif iMode == ERA_BACKDROP_COLOR:
+				szStyle = "Panel_P%02d_TechEra_Style" % SASCurrentDefines.getInt(ERA_BACKDROP_COLOR_DEFINES[iEra])
+			else:
+				szStyle = "Panel_%s%02d_TechEra_Style" % (ERA_BACKDROP_LETTERS[iEra], SASCurrentDefines.getInt(ERA_BACKDROP_PICTURE_DEFINES[iEra]))
+			szName = "TechEraBackdrop" + str(self.iEraBackdropCount)
+			self.iEraBackdropCount += 1
+			screen.attachPanelAt(sPanel, szName, u"", u"", False, False, PanelStyles.PANEL_STYLE_EMPTY, iStart, 0, iStop - iStart, iHeight, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			screen.setStyle(szName, szStyle)
+			screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
+		# <!-- custom: The arrows' layer, transparent and as large as the backdrops, so drawArrows can draw the arrows over them. (Claude code Opus 5.5) -->
+		self.szArrowLayer = "TechArrowLayer"
+		screen.attachPanelAt(sPanel, self.szArrowLayer, u"", u"", False, False, PanelStyles.PANEL_STYLE_EMPTY, 0, 0, iEnd, iHeight, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		screen.setHitTest(self.szArrowLayer, HitTestTypes.HITTEST_NOHIT)
 
 	def placeTechs(self, screen, sPanel, bTechPanel, bTechName, bTechIcon, bTechDetails):
 #		BugUtil.debug("cvTechChooser: placeTechs")
@@ -1149,206 +1283,167 @@ class CvTechChooser:
 
 	# Will draw the arrows
 	def drawArrows(self, screen, sPanel, bANDPreReq, bORPreReq):
-#		BugUtil.debug("cvTechChooser: drawArrows")
+		# <!-- custom: The second tab, a trade page BtS never finished, stays hidden, so its arrows were drawn for nothing. (Claude code Opus 5.5) -->
+		if sPanel != self.TabPanels[0]:
+			return
+		# <!-- custom: The arrows go into the layer drawEraBackdrops adds over the era backdrops, as in the scroll panel itself the backdrops hid them: images there stayed under the panels whatever their order, and moveToFront, moveToBack or hiding and showing them again changed nothing (2026-12-03).
+		# A panel added after the backdrops is drawn over them, and the techs' panels, added after it, still over the arrows.
+		# Without backdrops the arrows stay in the scroll panel. See KI#1082.4. (Claude code Opus 5.5) -->
+		sArrowPanel = sPanel
+		if self.szArrowLayer is not None:
+			sArrowPanel = self.szArrowLayer
 
-		iLoop = 0
-
-		ARROW_X = SASVisuals.InterfaceArt.ARROW_X
-		ARROW_Y = SASVisuals.InterfaceArt.ARROW_Y
-		ARROW_MXMY = SASVisuals.InterfaceArt.ARROW_MXMY
-		ARROW_XY = SASVisuals.InterfaceArt.ARROW_XY
-		ARROW_MXY = SASVisuals.InterfaceArt.ARROW_MXY
-		ARROW_XMY = SASVisuals.InterfaceArt.ARROW_XMY
-		ARROW_HEAD = SASVisuals.InterfaceArt.ARROW_HEAD
-
+		# <!-- custom: A solid line for a prerequisite the tech needs, a dotted one for each of several of which one is enough (the user's idea, 2026-12-04); was an arrow for each OR prerequisite, and for each AND one only its small icon on the tech's box, which hid part of long names and left the tree's real links out; most techs have a single OR prerequisite, which is needed just as an AND one is.
+		# SASGraphPlan plans the lines, which replaced 40 lines of fixed shapes, one per distance. See KI#1082.6. (Claude code Opus 5.5) -->
+		bLines = SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON
+		bIcons = bANDPreReq and (SASSessionTunables.SAS_TECH_UI_REQUIRED_ICONS or not bLines)
+		dTechs = {}
+		aEdges = []
+		aIcons = []
 		for i in range(gc.getNumTechInfos()):
-			bFirst = 1
-			fX = (self.BOX_INCREMENT_WIDTH * self.PIXEL_INCREMENT) - 8
-
-			if bANDPreReq:
-				for j in range( gc.getNUM_AND_TECH_PREREQS() ):
-					eTech = gc.getTechInfo(i).getPrereqAndTechs(j)
-					if ( eTech > -1 ):
-						fX = fX - X_INCREMENT
-						iX = self.iX_LEFT_START + ( (gc.getTechInfo(i).getGridX() - 1) * ( ( self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH ) * self.PIXEL_INCREMENT ) )
-						iY = ( gc.getTechInfo(i).getGridY() - 1 ) * ( self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT ) + 5
-
-						szTechPrereqID = "TechPrereqID" + str((i * 1000) + j)
-						screen.addDDSGFCAt( szTechPrereqID, sPanel, gc.getTechInfo(eTech).getButton(), iX + fX, iY + 6, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False )
-
-						#szTechPrereqBorderID = "TechPrereqBorderID" + str((i * 1000) + j)
-						#screen.addDDSGFCAt( szTechPrereqBorderID, sPanel, ArtFileMgr.getInterfaceArtInfo("TECH_TREE_BUTTON_BORDER").getPath(), iX + fX + 4, iY + 22, 32, 32, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False )
-
-			j = 0
-
+			kTech = gc.getTechInfo(i)
+			if kTech.getGridX() < 1:
+				continue
+			dTechs[i] = (kTech.getGridX(), kTech.getGridY())
+			aeAny = [kTech.getPrereqOrTechs(j) for j in range(gc.getNUM_OR_TECH_PREREQS()) if kTech.getPrereqOrTechs(j) > -1]
+			aeAll = [kTech.getPrereqAndTechs(j) for j in range(gc.getNUM_AND_TECH_PREREQS()) if kTech.getPrereqAndTechs(j) > -1]
 			if bORPreReq:
-				for j in range( gc.getNUM_OR_TECH_PREREQS() ):
-					eTech = gc.getTechInfo(i).getPrereqOrTechs(j)
-					if ( eTech > -1 ):
-						iX = self.iX_LEFT_START_OR_PREREQS + ( (gc.getTechInfo(eTech).getGridX() - 1) * ( ( self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH ) * self.PIXEL_INCREMENT ) )
-						iY = ( gc.getTechInfo(eTech).getGridY() - 1 ) * ( self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT ) + 5
+				aEdges += [(eTech, i, len(aeAny) > 1) for eTech in aeAny]
+			if bIcons:
+				aIcons += [(eTech, i) for eTech in aeAll]
+			elif bANDPreReq:
+				aEdges += [(eTech, i, False) for eTech in aeAll]
 
-						# j is the pre-req, i is the tech...
-						xDiff = gc.getTechInfo(i).getGridX() - gc.getTechInfo(eTech).getGridX()
-						yDiff = gc.getTechInfo(i).getGridY() - gc.getTechInfo(eTech).getGridY()
+		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
+		if bLines:
+			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dTechs, aEdges, iColumnStep, self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT, self.getXStart() - 8, self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT - 7, SASGraphLines.ART_SIZE, SASGraphLines.getNumColors())
+			# <!-- custom: Where the boxes are drawn: each starts 2 px after its column's start and shows 6 px less than its panel, as the inherited arrows assumed. (Claude code Opus 5.5) -->
+			SASGraphLines.drawLines(screen, sArrowPanel, lambda: self.getNextWidgetName("TechArrow"), aParts, aHeads, aBranches, self.iX_LEFT_START + 2, 5)
+		else:
+			aUndrawn = self.drawOldArrows(screen, sArrowPanel, dTechs, aEdges, iColumnStep)
 
-						if (yDiff == 0):
-							screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(3), self.getWidth(xDiff), 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-						elif (yDiff < 0):
-							if ( yDiff == -6 ):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(1), self.getWidth(xDiff) / 2, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_XY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1) + 8 - self.getHeight(yDiff, 0), 8, self.getHeight(yDiff, 0) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_XMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1) - self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(1) - self.getHeight(yDiff, 0), ( self.getWidth(xDiff) / 2 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(1) - self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							elif ( yDiff == -2 and xDiff == 2 ):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(2), self.getWidth(xDiff) * 5 / 6, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_XY, iX + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2) + 8 - self.getHeight(yDiff, 3), 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_XMY, iX + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) * 5 / 6 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), ( self.getWidth(xDiff) / 6 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							else:
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(2), self.getWidth(xDiff) / 2, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_XY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2) + 8 - self.getHeight(yDiff, 3), 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_XMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(2) - self.getHeight(yDiff, 3), ( self.getWidth(xDiff) / 2 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(2) - self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-						elif (yDiff > 0):
-							if ( yDiff == 2 and xDiff == 2):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(4), self.getWidth(xDiff) / 6, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_MXMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4) + 8, 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_MXY, iX + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 6 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), ( self.getWidth(xDiff) * 5 / 6 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							elif ( yDiff == 4 and xDiff == 1):
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(5), self.getWidth(xDiff) / 3, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_MXMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5) + 8, 8, self.getHeight(yDiff, 0) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_MXY, iX + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5) + self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 3 ), iY + self.getYStart(5) + self.getHeight(yDiff, 0), ( self.getWidth(xDiff) * 2 / 3 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(5) + self.getHeight(yDiff, 0), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-							else:
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + self.getXStart(), iY + self.getYStart(4), self.getWidth(xDiff) / 2, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_MXMY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_Y, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4) + 8, 8, self.getHeight(yDiff, 3) - 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_MXY, iX + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_X, iX + 8 + self.getXStart() + ( self.getWidth(xDiff) / 2 ), iY + self.getYStart(4) + self.getHeight(yDiff, 3), ( self.getWidth(xDiff) / 2 ) - 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
-								screen.addDDSGFCAt( self.getNextWidgetName("TechArrow"), sPanel, ARROW_HEAD, iX + self.getXStart() + self.getWidth(xDiff), iY + self.getYStart(4) + self.getHeight(yDiff, 3), 8, 8, WidgetTypes.WIDGET_GENERAL, -1, -1, False )
+		# <!-- custom: The inherited icons, for SAS_TECH_UI_REQUIRED_ICONS and for a prerequisite no line can show (Codex's review). See KI#1082.6. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		dIcons = {}
+		for (eTech, i) in aIcons + aUndrawn:
+			iIcon = dIcons.get(i, 0)
+			dIcons[i] = iIcon + 1
+			iX = self.iX_LEFT_START + (dTechs[i][0] - 1) * iColumnStep + self.getXStart() - 8 - (iIcon + 1) * X_INCREMENT
+			iY = (dTechs[i][1] - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5
+			screen.addDDSGFCAt("TechPrereqID" + str(i * 1000 + iIcon), sPanel, gc.getTechInfo(eTech).getButton(), iX, iY + 6, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False)
 
-		return
+	def drawOldArrowPart(self, screen, sPanel, szArt, iX, iY, iWidth, iHeight):
+		screen.addDDSGFCAt(self.getNextWidgetName("TechArrow"), sPanel, szArt, iX, iY, iWidth, iHeight, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+
+	# <!-- custom: The inherited arrows, for SAS_TECH_UI_PREREQ_LINES_ON 0 (the user's idea, 2026-12-04): right, up or down, then right.
+	# Returns the (from, to) pairs no arrow can show. See KI#1082.6. (Claude code Opus 5.5) -->
+	def drawOldArrows(self, screen, sPanel, dTechs, aEdges, iColumnStep):
+		art = SASVisuals.InterfaceArt
+		aUndrawn = []
+		for (eTech, i, bAny) in aEdges:
+			iColumns = iRows = 0
+			if dTechs.has_key(eTech):
+				(iColumns, iRows) = (dTechs[i][0] - dTechs[eTech][0], dTechs[i][1] - dTechs[eTech][1])
+			if iColumns < 1:
+				aUndrawn.append((eTech, i))
+				continue
+			iX = self.iX_LEFT_START - 6 + (dTechs[eTech][0] - 1) * iColumnStep + self.getXStart()
+			iBoxY = (dTechs[eTech][1] - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5
+			iWidth = iColumns * self.getXSpacing() + (iColumns - 1) * self.getXStart()
+			if iRows == 0:
+				iEndY = iBoxY + self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT / 2 - self.PIXEL_INCREMENT
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_X, iX, iEndY, iWidth, OLD_ARROW_SIZE)
+			else:
+				if iRows == -6:
+					shape = OLD_ARROW_UP_6_ROWS
+				elif iRows < 0:
+					shape = OLD_ARROW_SHAPES.get((iColumns, iRows), OLD_ARROW_UP)
+				else:
+					shape = OLD_ARROW_SHAPES.get((iColumns, iRows), OLD_ARROW_DOWN)
+				(iSixths, iPart, iParts, iExtraRows) = shape
+				iY = iBoxY + self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT * iSixths / 6 - self.PIXEL_INCREMENT
+				iHeight = (iExtraRows + (abs(iRows) - 1) * 6) * self.PIXEL_INCREMENT
+				iTurnX = iX + iWidth * iPart / iParts
+				if iRows < 0:
+					(iEndY, szTurn1, szTurn2) = (iY - iHeight, art.ARROW_XY, art.ARROW_XMY)
+				else:
+					(iEndY, szTurn1, szTurn2) = (iY + iHeight, art.ARROW_MXMY, art.ARROW_MXY)
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_X, iX, iY, iTurnX - iX, OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, szTurn1, iTurnX, iY, OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_Y, iTurnX, min(iY, iEndY) + OLD_ARROW_SIZE, OLD_ARROW_SIZE, iHeight - OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, szTurn2, iTurnX, iEndY, OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_X, iTurnX + OLD_ARROW_SIZE, iEndY, iX + iWidth - iTurnX - OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+			self.drawOldArrowPart(screen, sPanel, art.ARROW_HEAD, iX + iWidth, iEndY, OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+		return aUndrawn
 
 # BUG - GP Tech Prefs - start
-	def resetTechPrefs (self):
-		self.pPrefs = TechPrefs.TechPrefs()
+	def collectTechPrefs(self, iPlayer):
+		# <!-- custom: What the bulbing indicators show, split from updateTechPrefs so SASPilot's 'bulbs' reads the same (the user, 2026-12-03): the TechPrefs, and per Great Person its flavor, its unit, the next tech it would give, or None, and the one after the research queue when the queue changes it, or None. See KI#85.2. (Claude code Opus 5.5) -->
+		pPlayer = gc.getPlayer(iPlayer)
+		pTeam = gc.getTeam(pPlayer.getTeam())
+		pPrefs = TechPrefs.TechPrefs()
+		for iTech in range(gc.getNumTechInfos()):
+			if pTeam.isHasTech(iTech):
+				pPrefs.removeTech(iTech)
+		sQueued = set()
+		for iTech in range(gc.getNumTechInfos()):
+			if pPlayer.isResearchingTech(iTech):
+				sQueued.add(pPrefs.getTech(iTech))
+		aRows = []
+		for i in range(len(FLAVORS)):
+			pTech = pPrefs.getNextResearchableFlavorTech(FLAVORS[i])
+			pQueuedTech = None
+			if sQueued:
+				pQueuedTech = pPrefs.getNextResearchableWithFlavorTech(FLAVORS[i], sQueued)
+				# <!-- custom: "is", as TechPrefs keeps one object per tech: comparing with != called Tech's __cmp__, which raised AttributeError on a pTech of None, when the queue makes a Great Person's first tech available (Codex's review). (GPT-6.2-Sol + Claude code Opus 5.5) -->
+				if pQueuedTech is pTech:
+					pQueuedTech = None
+			aRows.append((FLAVORS[i], gc.getUnitClassInfo(getInfoTypeOrFail(UNIT_CLASSES[i])).getDefaultUnitIndex(), pTech, pQueuedTech))
+		return (pPrefs, aRows)
 
-	def updateTechPrefs (self):
-#		BugUtil.debug("cvTechChooser: updateTechPrefs")
-
-		# If we are the Pitboss, we don't want to put up an interface at all
-		if ( CyGame().isPitbossHost() ):
-			return
-
-		# These don't seem to be setup when screen is first opened
-		if (gc.getNumTechInfos() <= 0 or gc.getNumFlavorTypes() <= 0):
-			return
-
-		# Get the screen and player
+	def updateTechPrefs(self):
+		# <!-- custom: Rewritten to draw the bulbing indicators simply: the heading's bulb, then for each Great Person its icon, the next tech that would make it, and the one after the research queue only when it differs, all at one size, centred in the bottom bar, with a gap between Great People.
+		# The old code drew a 36 px bulb above the row, hid and showed fixed names, kept a TechPrefs from the last load or game start and trimmed it as techs came, and drew the queue's tech even when the same, which AdvCiv's advc.004a comment had doubted; the indicators had been tedious to keep working (the user, 2026-12-03).
+		# A TechPrefs is now built on each draw, which costs little for our few techs, so it always fits the shown player, the debug dropdown's included, where the old one trimmed the active player's techs. See KI#85.2. (Claude code Opus 5.5) -->
 		screen = self.getScreen()
+		for szName in self.lPrefWidgets:
+			screen.deleteWidget(szName)
+		self.lPrefWidgets = []
+		if CyGame().isPitbossHost() or gc.getNumTechInfos() <= 0 or not self.isGpTechPrefsEnabled():
+			return
 		pPlayer = gc.getPlayer(self.iCivSelected)
-
 		# Don't show tech prefs during advanced start setup
-		if (pPlayer.getAdvancedStartPoints() >= 0):
+		if pPlayer.getAdvancedStartPoints() >= 0:
 			return
+		(self.pPrefs, aRows) = self.collectTechPrefs(self.iCivSelected)
 
-		# Check to see if option is disabled
-		if (not self.isGpTechPrefsEnabled()):
-			if (self.bPrefsShowing):
-				# ... and if so, remove icons if they are currently showing
-				screen.hide( "GreatPersonHeading")
-				for i, f in enumerate(FLAVORS):
-					screen.hide( "GreatPerson" + str(f) )
-					screen.hide( "GreatPersonTech" + str(f) )
-					screen.hide( "GreatPersonTechNext" + str(f) )
-				self.bPrefsShowing = False
-			return
-		# <advc.004a>
-		iX = self.PREF_ICON_LEFT 
-		iY = self.PREF_ICON_BOTTOM
-		# </advc.004a>
-
-		# Always redraw the GP icons because otherwise they are prone to disappearing
-
-		# discover icon heading
-		# <advc.004a> Not sure if the big light bulb really helps
-		bShowIconHeading = True
-		if bShowIconHeading: 
-			iIconSize = 36 # was 48 </advc.004a>
-			# advc.004a: Position handled above
-			#iX = self.PREF_ICON_LEFT + 5 * PREF_ICON_SIZE / 4 - iIconSize / 2
-			#iY = PREF_ICON_TOP - iIconSize - 40
-			# advc.004a: WIDGET added
-			screen.addDDSGFC( "GreatPersonHeading", SASVisuals.InterfaceArt.DISCOVER_TECHNOLOGY_BUTTON, iX, iY-iIconSize/5, iIconSize, iIconSize, WidgetTypes.WIDGET_TECH_PREFS_HEADING, -1, -1 )
-			iX += 3 * PREF_ICON_SIZE # advc.004a: Continue to the right
-
-		# advc.004a: Merged into the code below
-		#for i, f in enumerate(FLAVORS):
-		#	# GP icon
-		#	iUnitClass = getInfoTypeOrFail(UNIT_CLASSES[i])
-		#	iUnitType = gc.getUnitClassInfo(iUnitClass).getDefaultUnitIndex()
-		#	pUnitInfo = gc.getUnitInfo(iUnitType)
-		#	iX = self.PREF_ICON_LEFT
-		#	iY = PREF_ICON_TOP + 4 * i * PREF_ICON_SIZE
-		#	screen.addDDSGFC( "GreatPerson" + str(f), pUnitInfo.getButton(), iX, iY, PREF_ICON_SIZE, PREF_ICON_SIZE, WidgetTypes.WIDGET_TECH_PREFS_ALL, f, -1 )
-		self.bPrefsShowing = True
-
-		# Remove any techs researched since last call, creating tree if necessary
-		if not self.pPrefs:
-			self.resetTechPrefs()
-		self.pPrefs.removeKnownTechs()
-		bAnyResearch = False # advc.004a: Don't show the second button then
-		# Add all techs in research queue to set of soon-to-be-known techs
-		sTechs = set()
-		for i in range(gc.getNumTechInfos()):
-			if (pPlayer.isResearchingTech(i)):
-				sTechs.add(self.pPrefs.getTech(i))
-				bAnyResearch = True # advc.004a
-
+		iX = self.PREF_ICON_LEFT
+		self.addTechPrefIcon(screen, SASVisuals.InterfaceArt.DISCOVER_TECHNOLOGY_BUTTON, iX, WidgetTypes.WIDGET_TECH_PREFS_HEADING, -1, -1)
+		iX += PREF_ICON_SIZE + PREF_ICON_GROUP_GAP
 		# advc.004a: This loop is based on the placeGreatPeople function of the RFC:DoC mod
-		for i, f in enumerate(FLAVORS):
-			iUnitClass = getInfoTypeOrFail(UNIT_CLASSES[i])
-			iUnitType = gc.getUnitClassInfo(iUnitClass).getDefaultUnitIndex()
-			pUnitInfo = gc.getUnitInfo(iUnitType)
-			screen.addDDSGFC( "GreatPerson" + str(f), pUnitInfo.getButton(), iX, iY, PREF_ICON_SIZE, PREF_ICON_SIZE, WidgetTypes.WIDGET_TECH_PREFS_ALL, i, -1 ) # advc.004a: pass i instead of f
-			screen.show( "GreatPerson" + str(f) )
-			iX += PREF_ICON_SIZE # advc.004a
-			# Current tech GP will pop
-			szButtonName = "GreatPersonTech" + str(f)
-			pTech = self.pPrefs.getNextResearchableFlavorTech(f)
-			if (pTech):
-				screen.addDDSGFC( szButtonName, pTech.getInfo().getButton(), iX, iY, PREF_ICON_SIZE, PREF_ICON_SIZE, WidgetTypes.WIDGET_TECH_PREFS_CURRENT, f, pTech.getID() ) # advc.004a: Pass pTech to widget
+		for i in range(len(aRows)):
+			(iFlavor, iUnit, pTech, pQueuedTech) = aRows[i]
+			pUnitInfo = gc.getUnitInfo(iUnit)
+			# <!-- custom: Passes i rather than the flavor, as advc.004a did. (Claude code Opus 5.5) -->
+			self.addTechPrefIcon(screen, pUnitInfo.getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_ALL, i, -1)
+			iX += PREF_ICON_SIZE
+			# <!-- custom: The next tech that makes this Great Person, or a cancel icon when none is left. (Claude code Opus 5.5) -->
+			if pTech:
+				self.addTechPrefIcon(screen, pTech.getInfo().getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_CURRENT, iFlavor, pTech.getID())
 			else:
-				screen.addDDSGFC( szButtonName, SASVisuals.InterfaceArt.INTERFACE_BUTTONS_CANCEL, iX, iY, PREF_ICON_SIZE, PREF_ICON_SIZE, WidgetTypes.WIDGET_TECH_PREFS_CURRENT, f, -1 )
-			screen.show( szButtonName )
-			iX += PREF_ICON_SIZE  # advc.004a
-			# Tech GP will pop once selected techs are researched
-			szButtonName = "GreatPersonTechNext" + str(f)
-			# <advc.004a> Not sure whether to show the button when the queued tech doesn't make a difference. The two identical icons look strange, but should make it easier to learn how the current/ queued research affects the GP info.
-			pTech2 = self.pPrefs.getNextResearchableWithFlavorTech(f, sTechs)
-			if bAnyResearch and pTech2: #and pTech2 != pTech: # </advc.004a>
-				screen.addDDSGFC( szButtonName, pTech2.getInfo().getButton(), iX, iY, PREF_ICON_SIZE, PREF_ICON_SIZE, WidgetTypes.WIDGET_TECH_PREFS_FUTURE, f, -1 )
-				screen.show( szButtonName )
-			else:
-			#	screen.addDDSGFC( szButtonName, self.NO_TECH_ART, iX, iY, PREF_ICON_SIZE, PREF_ICON_SIZE, WidgetTypes.WIDGET_TECH_PREFS_FUTURE, f, -1 )
-			# advc.004a: Rather show no button
-				screen.hide( szButtonName )
+				self.addTechPrefIcon(screen, SASVisuals.InterfaceArt.INTERFACE_BUTTONS_CANCEL, iX, WidgetTypes.WIDGET_TECH_PREFS_CURRENT, iFlavor, -1)
+			iX += PREF_ICON_SIZE
+			# <!-- custom: The one once the queued techs are researched, when the queue changes it (advc.004a showed it either way). (Claude code Opus 5.5) -->
+			if pQueuedTech:
+				self.addTechPrefIcon(screen, pQueuedTech.getInfo().getButton(), iX, WidgetTypes.WIDGET_TECH_PREFS_FUTURE, iFlavor, -1)
+				iX += PREF_ICON_SIZE
+			iX += PREF_ICON_GROUP_GAP
 
+	def addTechPrefIcon(self, screen, szButton, iX, eWidget, iData1, iData2):
+		# <!-- custom: One bulbing indicator icon (advc.004a), named in order so the next draw can delete it. See KI#85.2. (Claude code Opus 5.5) -->
+		szName = "TechPrefIcon" + str(len(self.lPrefWidgets))
+		screen.addDDSGFC(szName, szButton, iX, self.PREF_ICON_TOP, PREF_ICON_SIZE, PREF_ICON_SIZE, eWidget, iData1, iData2)
+		self.lPrefWidgets.append(szName)
 # BUG - GP Tech Prefs - end
-			iX += 2 * PREF_ICON_SIZE # advc.004a
 
 	def isGpTechPrefsEnabled(self):
 		# <!-- custom: invert meaning so the checkbox disables the bulbing indicators; keep defaults visible unless players opt out. (GPT-5.2-Codex) -->
@@ -1453,15 +1548,7 @@ class CvTechChooser:
 	def getXSpacing(self):
 		return ( self.BOX_INCREMENT_X_SPACING * self.PIXEL_INCREMENT )
 
-	def getYStart(self, iY):
-		return int((((self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT ) / 6.0) * iY) - self.PIXEL_INCREMENT )
-
-	def getWidth(self, xDiff):
-		return ( ( xDiff * self.getXSpacing() ) + ( ( xDiff - 1 ) * self.getXStart() ) )
-
-	def getHeight(self, yDiff, nFactor):
-		return ( ( nFactor + ( ( abs( yDiff ) - 1 ) * 6 ) ) * self.PIXEL_INCREMENT )
-
+	# <!-- custom: getYStart, getWidth and getHeight, which placed the fixed arrow shapes, went with them; SASGraphPlan plans the lines. See KI#1082.6. (Claude code Opus 5.5) -->
 	def update(self, fDelta):
 		if (CyInterface().isDirty(InterfaceDirtyBits.Advanced_Start_DIRTY_BIT)):
 			CyInterface().setDirty(InterfaceDirtyBits.Advanced_Start_DIRTY_BIT, false)

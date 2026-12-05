@@ -2375,6 +2375,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<Sound>AS2D_TECH_SEAFARING</Sound>
 			<SoundMP>AS2D_TECH_MP_SEAFARING</SoundMP>
 			<!-- custom: button import from c2c mod's TECH_BOAT_BUILDING in (adjust to your mod path) C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\Caveman2Cosmos\Assets\C2C2.FPK -->
+			<!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 			<Button>Art/AdvCiv_SAS/Techs/Seafaring/boatbuilding.dds</Button>
 		</TechInfo>
 		<TechInfo> <!-- custom: type: TECH_WRITING -->
@@ -5248,6 +5249,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<Sound>AS2D_TECH_NAVIGATION</Sound>
 			<SoundMP>AS2D_TECH_MP_NAVIGATION</SoundMP>
 			<!-- custom: button import from FFH2 mod's TECH_CARTOGRAPHY in (adjust to your mod path) C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\Fall from Heaven 2\Assets\Pak0.FPK -->
+			<!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 			<Button>Art/AdvCiv_SAS/Techs/Navigation/cartography.dds</Button>
 		</TechInfo>
 		<TechInfo> <!-- custom: type: TECH_CONSTRUCTION -->

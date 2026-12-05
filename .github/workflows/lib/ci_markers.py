@@ -18,3 +18,7 @@ DEFINE_UNCACHED = "ci_define_uncached:"
 IMPORT_CALL = "ci_import_call:"
 # <!-- custom: A module that holds plain values only and imports nothing, such as SASMagicNumbers.py and SASSessionTunables.py, so any module can import it at any time; python_pure_modules.py keeps it so. (Claude code Opus 5.5) -->
 PURE_MODULE = "ci_pure_module:"
+# <!-- custom: A shipped tool that needs the repository checkout by design, such as one loading a CI check or reading Git history, for the reason given; shipped_checkout_imports.py fails any other shipped tool reaching into .github/, which downloads leave out (2026-12-02). (Claude code Opus 5.5) -->
+CHECKOUT_ONLY = "ci_checkout_only:"
+# <!-- custom: A bare number in new code is right as it is, for the reason given; bare_numbers.py asks for an enum or a setting otherwise. (Claude code Opus 5.5) -->
+BARE_NUMBER = "ci_bare_number:"

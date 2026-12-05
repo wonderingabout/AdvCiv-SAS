@@ -9,6 +9,8 @@ import SASCurrentDefines
 import CvUtil
 import ScreenInput
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 import BugUtil
 import PlayerUtil
 import TradeUtil
@@ -39,6 +41,9 @@ class CvDomesticAdvisor:
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
 	def __init__(self):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "domestic", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(CvScreenEnums.DOMESTIC_ADVISOR)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_DOMESTIC_ADVISOR
 		self.listSelectedCities = []
 		self.iLanguageLoaded = -1
 		self.iActivePlayer = CyGame().getActivePlayer()
@@ -69,18 +74,20 @@ class CvDomesticAdvisor:
 		self.OVERVIEW4_HEADER_ICON_ID = "Overview4SpecialistHeader"
 		self.OVERVIEW_HEADER_ICON_Y = 2
 		self.Y_TITLE = SAS_ADVISOR_TITLE_Y
-		self.PAGE_OVERVIEW1 = 0
-		self.PAGE_OVERVIEW2 = 1
-		self.PAGE_OVERVIEW3 = 2
-		self.PAGE_OVERVIEW4 = 3
-		self.PAGE_FINANCE = 4
+		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
+		self.PAGE_OVERVIEW1 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW1")
+		self.PAGE_OVERVIEW2 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW2")
+		self.PAGE_OVERVIEW3 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW3")
+		self.PAGE_OVERVIEW4 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW4")
+		self.PAGE_FINANCE = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "FINANCE")
 		# <!-- custom: add Overview 2/3/4 tabs for BUG-style per-city status, culture/GP progress, and people/organization data in the AdvCiv-SAS non-BUG Domestic Advisor. (Claude code Opus 4.7; cleaned/extended by GPT-5.5) -->
-		self.PAGE_IDS = [self.PAGE_OVERVIEW1, self.PAGE_OVERVIEW2, self.PAGE_OVERVIEW3, self.PAGE_OVERVIEW4, self.PAGE_FINANCE]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been DomesticTabButton0 to 4 by page number, with the valid pages a typed list of the five page constants. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)))
 		self.OVERVIEW_PAGE_IDS = [self.PAGE_OVERVIEW1, self.PAGE_OVERVIEW2, self.PAGE_OVERVIEW3, self.PAGE_OVERVIEW4]
 		self.iPage = self.PAGE_OVERVIEW1
-		self.PAGE_TAB_IDS = []
-		for iPage in self.PAGE_IDS:
-			self.PAGE_TAB_IDS.append("DomesticTabButton" + str(iPage))
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
 		self.PAGE_LINK_WIDTH = []
 		self.TABLE_OVERVIEW1 = "CityListBackground1"
 		self.TABLE_OVERVIEW2 = "CityListBackground2"
@@ -106,11 +113,6 @@ class CvDomesticAdvisor:
 		self.FINANCE_Y_SPACING = 30
 		self.FINANCE_Z_CONTROLS = -2.3
 		self.FINANCE_DZ = -0.2
-		# <!-- custom: tab labels that do not depend on runtime geometry stay in init/initText; only link widths are runtime-dependent. (GPT-5.3-Codex) -->
-		self.TEXT_TAB_OVERVIEW1 = "OVERVIEW 1"
-		self.TEXT_TAB_OVERVIEW2 = "OVERVIEW 2"
-		self.TEXT_TAB_OVERVIEW3 = "OVERVIEW 3"
-		self.TEXT_TAB_OVERVIEW4 = "OVERVIEW 4"
 		self.aOverview4Specialists = []
 
 	def initText(self):
@@ -128,6 +130,7 @@ class CvDomesticAdvisor:
 		# <!-- custom: use the angry-pop font icon here; the city-screen angry-citizen texture is too similar to specialist portraits in compact table headers. (GPT-5.5) -->
 		self.HEADER_DELTA = u"d"
 		self.HEADER_FOUNDED = u"Founded"
+		self.HEADER_FOUNDED_TURN = u"Turn"
 		self.HEADER_REAL_POPULATION = u"POP#"
 		self.HEADER_COMMERCE_MODIFIERS = []
 		for eCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
@@ -144,9 +147,9 @@ class CvDomesticAdvisor:
 			self.aOverview4Specialists.append(eSpec)
 		self.SCREEN_TITLE = SASTextScale.sasFontTagTitle.bold + localText.getText("TXT_KEY_DOMESTIC_ADVISOR_TITLE", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.TEXT_EXIT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
-		self.TEXT_TAB_FINANCE = localText.getText("TXT_KEY_ECONOMICS_ADVISOR_FINANCE_TAB", ()).upper()
-		self.PAGE_NAME_LIST = [self.TEXT_TAB_OVERVIEW1, self.TEXT_TAB_OVERVIEW2, self.TEXT_TAB_OVERVIEW3, self.TEXT_TAB_OVERVIEW4, self.TEXT_TAB_FINANCE]
-		self.PROCESS_WEALTH = getInfoTypeOrFail("PROCESS_WEALTH")
+		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry; tab labels that do not depend on runtime geometry stay in init/initText, and only link widths are runtime-dependent (GPT-5.3-Codex).
+		# The Overview labels were the English literals "OVERVIEW 1" to "OVERVIEW 4" and now have text keys. (Claude code Opus 5.5) -->
+		self.PAGE_NAME_LIST = getAdvisorTabLabels(self.ADVISOR_KEY)
 		self.COLOR_POSITIVE_PREFIX = localText.getText("TXT_KEY_COLOR_POSITIVE", ())
 		self.COLOR_NEGATIVE_PREFIX = localText.getText("TXT_KEY_COLOR_NEGATIVE", ())
 		self.COLOR_REVERT_SUFFIX = localText.getText("TXT_KEY_COLOR_REVERT", ())
@@ -191,6 +194,8 @@ class CvDomesticAdvisor:
 	# Screen construction function
 	def interfaceScreen(self, argsList=None):
 		self.iActivePlayer = getAdvisorValidPerspectivePlayer(self.iActivePlayer, bIncludeBarbarians=True, bAllowVassalPerspective=True)
+		# <!-- custom: The page before this request, so an open advisor switched to another tab by it logs TAB_SHOWN (SGR221). (Claude code Opus 5.5) -->
+		iOldPage = self.iPage
 		if argsList is not None:
 			if isinstance(argsList, (list, tuple)) and len(argsList) > 0:
 				if argsList[0] in self.PAGE_IDS:
@@ -205,12 +210,17 @@ class CvDomesticAdvisor:
 		self.updateRuntimeTabLinkWidths()
 
 		if screen.isActive():
+			if self.iPage != iOldPage:
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 			self.drawContents()
 			return
 
 		screen.setRenderInterfaceOnly(True)
 		screen.setDimensions(self.X_SCREEN, self.Y_SCREEN, self.nScreenWidth, self.nScreenHeight)
 		screen.showScreen(PopupStates.POPUPSTATE_IMMEDIATE, False)
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 
 		# Here we set the background widget and exit button, and we show the screen
 		screen.addDrawControl("DomesticAdvisorBackground", SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, 0, 0, self.nScreenWidth, self.nScreenHeight, WidgetTypes.WIDGET_GENERAL, -1, -1 )
@@ -384,11 +394,12 @@ class CvDomesticAdvisor:
 		screen.setStyle(szTable, "Table_StandardCiv_Style")
 		return screen
 
-	def getCityReligionText(self, pCity):
+	# <!-- custom: From collectOverview1Row's lists since 2026-11-28, as the corporation cell's text is from Overview 4's. (Claude code Opus 5.5) -->
+	def getCityReligionText(self, row):
 		szRels = u""
 		for iRel in range(gc.getNumReligionInfos()):
-			if pCity.isHasReligion(iRel):
-				if pCity.isHolyCityByType(iRel):
+			if iRel in row["religions"]:
+				if iRel in row["holyCityOf"]:
 					szRels += (SASVisuals.Religion.holyCityChar(iRel))
 				else:
 					szRels += (u"%s" % SASVisuals.Religion.char(iRel))
@@ -404,19 +415,21 @@ class CvDomesticAdvisor:
 				return iRel
 		return -1
 
-	def getCityCorporationText(self, pCity):
+	# <!-- custom: From collectOverview4Row's lists since 2026-11-28, so SASPilot's 'domestic page=4' gives the cell's corporations too (Codex's review); the cell shows each headquarters, else each active corporation, in corporation order. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getCityCorporationText(self, row):
 		szCorps = u""
 		for iCorp in range(gc.getNumCorporationInfos()):
-			if pCity.isHeadquartersByType(iCorp):
+			if iCorp in row["corporationHeadquarters"]:
 				szCorps += (SASVisuals.Corporation.headquarterChar(iCorp))
-			elif pCity.isActiveCorporation(iCorp):
+			elif iCorp in row["activeCorporations"]:
 				szCorps += (u"%s" % SASVisuals.Corporation.char(iCorp))
 		return szCorps
 
 	# <!-- custom: As for religions: the corporations cell links to the first corporation it shows, headquarters or active. (Claude code Opus 5.5) -->
-	def getCityCorporationLink(self, pCity):
+	# <!-- custom: Takes collectOverview4Row's row since 2026-11-28, as getCityCorporationText does, rather than the city. (Claude code Opus 5.5) -->
+	def getCityCorporationLink(self, row):
 		for iCorp in range(gc.getNumCorporationInfos()):
-			if pCity.isHeadquartersByType(iCorp) or pCity.isActiveCorporation(iCorp):
+			if iCorp in row["corporationHeadquarters"] or iCorp in row["activeCorporations"]:
 				return iCorp
 		return -1
 
@@ -560,77 +573,26 @@ class CvDomesticAdvisor:
 		screen = self.getScreen()
 		screen.setLabel("DomesticTitleHeader", "Background", self.SCREEN_TITLE, CvUtil.FONT_CENTER_JUSTIFY, self.X_TITLE, self.Y_TITLE, -0.1, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
-	def drawFinanceTab(self):
-		screen = self.getScreen()
-		player = gc.getPlayer(self.iFinanceActiveLeader)
-		# <!-- custom: this is tab content inside Domestic Advisor; standalone EconomicsAdvisor-only chrome (separate header text, debug dropdown, own screen widgets) is intentionally not migrated. (GPT-5.3-Codex) -->
-
-		X_LEFT_PANEL = self.FIN_X_LEFT_PANEL
-		X_MIDDLE_PANEL = self.FIN_X_MIDDLE_PANEL
-		X_RIGHT_PANEL = self.FIN_X_RIGHT_PANEL
-		Y_TOP_PANEL = self.FIN_Y_TOP_PANEL
-		H_TOP_PANEL = self.FIN_H_TOP_PANEL
-		Y_LOCATION = self.FIN_Y_LOCATION
-		PANE_WIDTH = self.FIN_PANE_WIDTH
-		PANE_HEIGHT = self.FIN_PANE_HEIGHT
-		TEXT_MARGIN = self.FINANCE_TEXT_MARGIN
-		Y_SPACING = self.FINANCE_Y_SPACING
-		Z_CONTROLS = self.FINANCE_Z_CONTROLS
-		DZ = self.FINANCE_DZ
-
+	# <!-- custom: The Finance tab's figures, split from drawFinanceTab for SASPilot's 'finance' (2026-11-29).
+	# The *Exact values are the income panel's floats, which the tab truncates with int() as it draws them; the other values are as drawn. See KI#1113. (Claude code Opus 5.5) -->
+	def collectFinanceData(self, player):
+		fin = {}
 		# K-Mod - I've changed these costs to include inflation.
 		# advc.001 (comment): CvPlayer::calculateInflatedCosts applies inflation (and rounding) only once in the end.
 		# Therefore, the inflated and rounded subtotals here often don't add up correctly. Not easy to fix.
 		inflationFactor = 100 + player.calculateInflationRate()
-		totalUnitCost = (player.calculateUnitCost() * inflationFactor + 50) / 100
-		totalUnitSupply = (player.calculateUnitSupply() * inflationFactor + 50) / 100
-		totalMaintenance = (player.getTotalMaintenance() * inflationFactor + 50) / 100
-		totalCivicUpkeep = (player.getCivicUpkeep([], False) * inflationFactor + 50) / 100
-
-		totalInflatedCosts = player.calculateInflatedCosts()
-		goldCommerce = player.getCommerceRate(CommerceTypes.COMMERCE_GOLD)
-		gold = player.getGold()
-		goldFromCivs = player.getGoldPerTurn()
-		goldPerTurn = player.calculateGoldRate()
-
-		# <!-- custom: The tab was plain text throughout (the user, 2026-11-21, Civ4ScreenShot0164): each amount now carries its icon, commerce in the Commerce panel, gold in Income and Expenses, and each commerce type's own in its rate rows, and the titles theirs. (Claude code Opus 5.5) -->
-		szCommerceIcon = u" " + SASVisuals.Yield.COMMERCE_CHAR
-		szGoldIcon = u" " + SASVisuals.Commerce.GOLD_CHAR
-
-		# <!-- custom: Expenses are positive amounts subtracted from income.
-		# Use the red maintenance coin for charges, while zero stays neutral. (GPT-6.2-Sol) -->
-		# <!-- custom: Its red text now comes from SASVisuals.Commerce.colorGoldCost, shared with the city screen's maintenance. (Claude code Opus 5.5) -->
-		def expenseText(iCost):
-			return SASVisuals.Commerce.colorGoldCost(SASVisuals.Commerce.goldCostText(iCost), iCost)
-		szTreasuryPanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szTreasuryPanel, u"", "", True, True, X_LEFT_PANEL, Y_TOP_PANEL, X_RIGHT_PANEL + PANE_WIDTH - X_LEFT_PANEL, H_TOP_PANEL, PanelStyles.PANEL_STYLE_MAIN )
-		szText = localText.getText("TXT_KEY_FINANCIAL_ADVISOR_TREASURY", (gold, )).upper()
-		# <!-- custom: A negative per-turn rate is a deduction even while the treasury can cover it.
-		# Use the same red expense cue as the breakdown below. (GPT-6.2-Sol) -->
-		if goldPerTurn < 0:
-			szText += BugUtil.getText("TXT_KEY_MISC_NEG_GOLD_PER_TURN", goldPerTurn)
-			szText += u" " + SASVisuals.Font.BAD_GOLD_CHAR
-		elif goldPerTurn > 0:
-			szRateKey = "TXT_KEY_MISC_POS_GOLD_PER_TURN"
-			if gold + goldPerTurn < 0:
-				szRateKey = "TXT_KEY_MISC_POS_WARNING_GOLD_PER_TURN"
-			szText += BugUtil.getText(szRateKey, goldPerTurn)
-		screen.setLabel(self.getNextFinanceWidgetName(), szTreasuryPanel, SASTextScale.sasFontTagTitle + SASVisuals.Commerce.GOLD_CHAR + u" " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, (X_LEFT_PANEL + PANE_WIDTH + X_RIGHT_PANEL) / 2, Y_TOP_PANEL + H_TOP_PANEL / 2 - Y_SPACING / 2, Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_HELP_FINANCE_GOLD_RESERVE, -1, -1 )
-
-		szCommercePanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szCommercePanel, u"", "", True, True, X_LEFT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Yield.COMMERCE_CHAR + u" " + self.TEXT_FIN_COMMERCE.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-		szIncomePanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szIncomePanel, u"", "", True, True, X_MIDDLE_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Commerce.GOLD_CHAR + u" " + self.TEXT_FIN_INCOME_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-		szExpensePanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szExpensePanel, u"", "", True, True, X_RIGHT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Font.BAD_GOLD_CHAR + u" " + self.TEXT_FIN_EXPENSES_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		fin["inflationPercent"] = inflationFactor - 100
+		fin["unitCost"] = (player.calculateUnitCost() * inflationFactor + 50) / 100
+		fin["unitSupply"] = (player.calculateUnitSupply() * inflationFactor + 50) / 100
+		fin["cityMaintenance"] = (player.getTotalMaintenance() * inflationFactor + 50) / 100
+		fin["civicUpkeep"] = (player.getCivicUpkeep([], False) * inflationFactor + 50) / 100
+		fin["expenses"] = player.calculateInflatedCosts()
+		fin["goldCommerce"] = player.getCommerceRate(CommerceTypes.COMMERCE_GOLD)
+		fin["treasury"] = player.getGold()
+		fin["goldFromCivs"] = player.getGoldPerTurn()
+		fin["goldPerTurn"] = player.calculateGoldRate()
 
 		# Commerce
-		yLocation = Y_LOCATION
 		iCommerce = 0
 		iWorkedTileCount = 0
 		iWorkedTiles = 0
@@ -645,98 +607,45 @@ class CvDomesticAdvisor:
 							iWorkedTiles += plot.getYield(YieldTypes.YIELD_COMMERCE)
 				if city.getBaseYieldRateModifier(YieldTypes.YIELD_COMMERCE, 0) != 100:
 					bMultipliers = True
-
-		yLocation += 1.5 * Y_SPACING
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_CONCEPT_WORKED_TILES", (iWorkedTileCount,)) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iWorkedTiles) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		fin["workedTileCount"] = iWorkedTileCount
+		fin["workedTileCommerce"] = iWorkedTiles
+		fin["commerceMultipliers"] = bMultipliers
 		iCommerce += iWorkedTiles
 
+		# <!-- custom: Divided by 100 once, inside calculateTradeRoutes, which advc.001 made convert fractional trade per city: base AdvCiv's EconomicsAdvisor divided the sum again, which would show a hundredth of it under fractional trade (Codex's review). See KI#1111. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		iDomesticTrade, _, iForeignTrade, _ = TradeUtil.calculateTradeRoutes(player)
-
-		# advc.086: Always show this to avoid confusion
-		if TradeUtil.isFractionalTrade():
-			iDomesticTrade //= 100
-		yLocation += Y_SPACING
-		szDomesticTrade = self.TEXT_FIN_DOMESTIC_TRADE
-		# advc.086: Call it just "Trade" if there is no foreign trade to show
-		if iForeignTrade <= 0:
-			szDomesticTrade = self.TEXT_FIN_TRADE
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + szDomesticTrade + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iDomesticTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
 		iCommerce += iDomesticTrade
-
 		if iForeignTrade > 0:
-			if TradeUtil.isFractionalTrade():
-				iForeignTrade //= 100
-			yLocation += Y_SPACING
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_FOREIGN_TRADE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iForeignTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
 			iCommerce += iForeignTrade
+		fin["domesticTrade"] = iDomesticTrade
+		fin["foreignTrade"] = iForeignTrade
 
 		iCorporations = 0
 		for city in PlayerUtil.playerCities(player):
 			if not city.isDisorder():
 				iCorporations += city.getCorporationYield(YieldTypes.YIELD_COMMERCE)
-
 		if iCorporations > 0:
-			yLocation += Y_SPACING
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_CORPORATIONS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iCorporations) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			iCommerce += iCorporations
+		fin["corporationCommerce"] = iCorporations
 
 		iSpecialists = 0
 		for city in PlayerUtil.playerCities(player):
 			if not city.isDisorder():
 				for eSpec in range(gc.getNumSpecialistInfos()):
 					iSpecialists += player.specialistYield(eSpec, YieldTypes.YIELD_COMMERCE) * (city.getSpecialistCount(eSpec) + city.getFreeSpecialistCount(eSpec))
-
 		if iSpecialists > 0:
-			yLocation += Y_SPACING
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_SPECIALISTS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iSpecialists) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			iCommerce += iSpecialists
+		fin["specialistCommerce"] = iSpecialists
 
 		# advc.001: "Current" total yield - i.e. excluding cities in disorder
 		iTotalCommerce = player.calculateCurrentTotalYield(YieldTypes.YIELD_COMMERCE)
 		iBuildings = iTotalCommerce - iCommerce
+		fin["buildingCommerce"] = iBuildings
 		if iBuildings != 0:
-			yLocation += Y_SPACING
-			suLabel = SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUILDINGS
-			if bMultipliers:
-				suLabel += u", " + self.TEXT_FIN_CIVICS_MULTIPLIERS
-			suLabel += SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", suLabel, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iBuildings) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			iCommerce += iBuildings
-
-		yLocation += 1.5 * Y_SPACING
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUG_COMMERCE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iCommerce) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-		yLocation += 0.5 * Y_SPACING
-		# <!-- custom: Replace the former screen-instance define cache with one read per commerce-control redraw so explicit runtime increment changes reach both +/- buttons; retain local reuse within this draw. See KI#128.2. (Claude code Sonnet 4.6 + GPT-6.1-Sol) -->
-		iCommercePercentChangeIncrements = SASCurrentDefines.getInt("COMMERCE_PERCENT_CHANGE_INCREMENTS")
-		for iI in range(CommerceTypes.NUM_COMMERCE_TYPES):
-			eCommerce = (iI + 1) % CommerceTypes.NUM_COMMERCE_TYPES
-			if player.isCommerceFlexible(eCommerce):
-				yLocation += Y_SPACING
-				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_PLUS )
-				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN + 24, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, -iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_MINUS )
-				szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(eCommerce).getDescription() + u" (" + unicode(player.getCommercePercent(eCommerce)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
-				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-				szRate = SASTextScale.sasFontTagLabel + unicode(player.getCommerceRate(CommerceTypes(eCommerce))) + u" " + SASVisuals.Commerce.char(eCommerce) + SASTextScale.SAS_FONT_TAG_CLOSE
-				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szRate, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
-
-		# K-Mod. Show gold rate if it hasn't been shown already
-		if not player.isCommerceFlexible(CommerceTypes.COMMERCE_GOLD):
-			yLocation += Y_SPACING
-			szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(CommerceTypes.COMMERCE_GOLD).getDescription() + u" (" + unicode(player.getCommercePercent(CommerceTypes.COMMERCE_GOLD)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			szCommerce = SASTextScale.sasFontTagLabel + unicode(goldCommerce) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szCommerce, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		fin["commerceTotal"] = iCommerce
 
 		# Income
-		yLocation = Y_LOCATION
 		iTaxRate = player.getCommercePercent(CommerceTypes.COMMERCE_GOLD)
 		multipliers = []
 		for eBldg in range(gc.getNumBuildingInfos()):
@@ -756,7 +665,8 @@ class CvDomesticAdvisor:
 		fSpecialists = 0.0
 		iWealthCount = 0
 		fWealth = 0.0
-		eWealth = self.PROCESS_WEALTH
+		# <!-- custom: Looked up here, once per call, as base AdvCiv's EconomicsAdvisor did per draw: SAS had cached it as self.PROCESS_WEALTH in initText, which runs on the screen's first opening, so SASPilot's fresh advisor object lacked it (AttributeError in game, 2026-11-29); that cache is gone, as nothing else read it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		eWealth = getInfoTypeOrFail("PROCESS_WEALTH")
 		for city in PlayerUtil.playerCities(player):
 			if not city.isDisorder():
 				fCityTaxes = city.getYieldRate(YieldTypes.YIELD_COMMERCE) * iTaxRate / 100.0
@@ -803,6 +713,183 @@ class CvDomesticAdvisor:
 		# K-Mod, karadoc
 		# The 'total minus taxes' was wrong. We don't need to use that anyway
 		# I've changed the 'taxes' output to use fTaxes instead of goldcommerce - totalminustaxes
+		fin["taxesExact"] = fTaxes
+		fin["buildingGoldExact"] = fBuildings
+		fin["buildingGoldCount"] = iBuildingCount
+		fin["headquartersGoldExact"] = fHeadquarters
+		fin["headquartersCount"] = iHeadquartersCount
+		fin["shrineGoldExact"] = fShrines
+		fin["shrineCount"] = iShrinesCount
+		fin["corporationGoldExact"] = fCorporations
+		fin["specialistGoldExact"] = fSpecialists
+		fin["wealthGoldExact"] = fWealth
+		fin["wealthCount"] = iWealthCount
+		# <!-- custom: Each entry [building, gold modifier percent, count, gold], the gold a float, as the tab shows it with its average per building. (Claude code Opus 5.5) -->
+		fin["goldMultipliers"] = multipliers
+		iIncome = fin["goldCommerce"]
+		if fin["goldFromCivs"] > 0:
+			iIncome += fin["goldFromCivs"]
+		fin["income"] = iIncome
+		return fin
+
+	def drawFinanceTab(self):
+		screen = self.getScreen()
+		player = gc.getPlayer(self.iFinanceActiveLeader)
+		# <!-- custom: this is tab content inside Domestic Advisor; standalone EconomicsAdvisor-only chrome (separate header text, debug dropdown, own screen widgets) is intentionally not migrated. (GPT-5.3-Codex) -->
+
+		X_LEFT_PANEL = self.FIN_X_LEFT_PANEL
+		X_MIDDLE_PANEL = self.FIN_X_MIDDLE_PANEL
+		X_RIGHT_PANEL = self.FIN_X_RIGHT_PANEL
+		Y_TOP_PANEL = self.FIN_Y_TOP_PANEL
+		H_TOP_PANEL = self.FIN_H_TOP_PANEL
+		Y_LOCATION = self.FIN_Y_LOCATION
+		PANE_WIDTH = self.FIN_PANE_WIDTH
+		PANE_HEIGHT = self.FIN_PANE_HEIGHT
+		TEXT_MARGIN = self.FINANCE_TEXT_MARGIN
+		Y_SPACING = self.FINANCE_Y_SPACING
+		Z_CONTROLS = self.FINANCE_Z_CONTROLS
+		DZ = self.FINANCE_DZ
+
+		# <!-- custom: The figures come from collectFinanceData, which SASPilot's 'finance' returns too, so the two cannot drift; the drawing below only lays them out. (Claude code Opus 5.5) -->
+		fin = self.collectFinanceData(player)
+		totalUnitCost = fin["unitCost"]
+		totalUnitSupply = fin["unitSupply"]
+		totalMaintenance = fin["cityMaintenance"]
+		totalCivicUpkeep = fin["civicUpkeep"]
+		totalInflatedCosts = fin["expenses"]
+		goldCommerce = fin["goldCommerce"]
+		gold = fin["treasury"]
+		goldFromCivs = fin["goldFromCivs"]
+		goldPerTurn = fin["goldPerTurn"]
+
+		# <!-- custom: The tab was plain text throughout (the user, 2026-11-21, Civ4ScreenShot0164): each amount now carries its icon, commerce in the Commerce panel, gold in Income and Expenses, and each commerce type's own in its rate rows, and the titles theirs. (Claude code Opus 5.5) -->
+		szCommerceIcon = u" " + SASVisuals.Yield.COMMERCE_CHAR
+		szGoldIcon = u" " + SASVisuals.Commerce.GOLD_CHAR
+
+		# <!-- custom: Expenses are positive amounts subtracted from income.
+		# Use the red maintenance coin for charges, while zero stays neutral. (GPT-6.2-Sol) -->
+		# <!-- custom: Its red text now comes from SASVisuals.Commerce.colorGoldCost, shared with the city screen's maintenance. (Claude code Opus 5.5) -->
+		def expenseText(iCost):
+			return SASVisuals.Commerce.colorGoldCost(SASVisuals.Commerce.goldCostText(iCost), iCost)
+		szTreasuryPanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szTreasuryPanel, u"", "", True, True, X_LEFT_PANEL, Y_TOP_PANEL, X_RIGHT_PANEL + PANE_WIDTH - X_LEFT_PANEL, H_TOP_PANEL, PanelStyles.PANEL_STYLE_MAIN )
+		szText = localText.getText("TXT_KEY_FINANCIAL_ADVISOR_TREASURY", (gold, )).upper()
+		# <!-- custom: A negative per-turn rate is a deduction even while the treasury can cover it.
+		# Use the same red expense cue as the breakdown below. (GPT-6.2-Sol) -->
+		if goldPerTurn < 0:
+			szText += BugUtil.getText("TXT_KEY_MISC_NEG_GOLD_PER_TURN", goldPerTurn)
+			szText += u" " + SASVisuals.Font.BAD_GOLD_CHAR
+		elif goldPerTurn > 0:
+			szRateKey = "TXT_KEY_MISC_POS_GOLD_PER_TURN"
+			if gold + goldPerTurn < 0:
+				szRateKey = "TXT_KEY_MISC_POS_WARNING_GOLD_PER_TURN"
+			szText += BugUtil.getText(szRateKey, goldPerTurn)
+		screen.setLabel(self.getNextFinanceWidgetName(), szTreasuryPanel, SASTextScale.sasFontTagTitle + SASVisuals.Commerce.GOLD_CHAR + u" " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, (X_LEFT_PANEL + PANE_WIDTH + X_RIGHT_PANEL) / 2, Y_TOP_PANEL + H_TOP_PANEL / 2 - Y_SPACING / 2, Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_HELP_FINANCE_GOLD_RESERVE, -1, -1 )
+
+		szCommercePanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szCommercePanel, u"", "", True, True, X_LEFT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Yield.COMMERCE_CHAR + u" " + self.TEXT_FIN_COMMERCE.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		szIncomePanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szIncomePanel, u"", "", True, True, X_MIDDLE_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Commerce.GOLD_CHAR + u" " + self.TEXT_FIN_INCOME_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		szExpensePanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szExpensePanel, u"", "", True, True, X_RIGHT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Font.BAD_GOLD_CHAR + u" " + self.TEXT_FIN_EXPENSES_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		# Commerce
+		yLocation = Y_LOCATION
+		iWorkedTileCount = fin["workedTileCount"]
+		iWorkedTiles = fin["workedTileCommerce"]
+		bMultipliers = fin["commerceMultipliers"]
+
+		yLocation += 1.5 * Y_SPACING
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_CONCEPT_WORKED_TILES", (iWorkedTileCount,)) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iWorkedTiles) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		iDomesticTrade = fin["domesticTrade"]
+		iForeignTrade = fin["foreignTrade"]
+
+		# advc.086: Always show this to avoid confusion
+		yLocation += Y_SPACING
+		szDomesticTrade = self.TEXT_FIN_DOMESTIC_TRADE
+		# advc.086: Call it just "Trade" if there is no foreign trade to show
+		if iForeignTrade <= 0:
+			szDomesticTrade = self.TEXT_FIN_TRADE
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + szDomesticTrade + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iDomesticTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
+
+		if iForeignTrade > 0:
+			yLocation += Y_SPACING
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_FOREIGN_TRADE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iForeignTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
+
+		iCorporations = fin["corporationCommerce"]
+
+		if iCorporations > 0:
+			yLocation += Y_SPACING
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_CORPORATIONS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iCorporations) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		iSpecialists = fin["specialistCommerce"]
+
+		if iSpecialists > 0:
+			yLocation += Y_SPACING
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_SPECIALISTS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iSpecialists) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		iBuildings = fin["buildingCommerce"]
+		if iBuildings != 0:
+			yLocation += Y_SPACING
+			suLabel = SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUILDINGS
+			if bMultipliers:
+				suLabel += u", " + self.TEXT_FIN_CIVICS_MULTIPLIERS
+			suLabel += SASTextScale.SAS_FONT_TAG_CLOSE
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", suLabel, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iBuildings) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		yLocation += 1.5 * Y_SPACING
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUG_COMMERCE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(fin["commerceTotal"]) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		yLocation += 0.5 * Y_SPACING
+		# <!-- custom: Replace the former screen-instance define cache with one read per commerce-control redraw so explicit runtime increment changes reach both +/- buttons; retain local reuse within this draw. See KI#128.2. (Claude code Sonnet 4.6 + GPT-6.1-Sol) -->
+		iCommercePercentChangeIncrements = SASCurrentDefines.getInt("COMMERCE_PERCENT_CHANGE_INCREMENTS")
+		for iI in range(CommerceTypes.NUM_COMMERCE_TYPES):
+			eCommerce = (iI + 1) % CommerceTypes.NUM_COMMERCE_TYPES
+			if player.isCommerceFlexible(eCommerce):
+				yLocation += Y_SPACING
+				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_PLUS )
+				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN + 24, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, -iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_MINUS )
+				szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(eCommerce).getDescription() + u" (" + unicode(player.getCommercePercent(eCommerce)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
+				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+				szRate = SASTextScale.sasFontTagLabel + unicode(player.getCommerceRate(CommerceTypes(eCommerce))) + u" " + SASVisuals.Commerce.char(eCommerce) + SASTextScale.SAS_FONT_TAG_CLOSE
+				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szRate, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+
+		# K-Mod. Show gold rate if it hasn't been shown already
+		if not player.isCommerceFlexible(CommerceTypes.COMMERCE_GOLD):
+			yLocation += Y_SPACING
+			szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(CommerceTypes.COMMERCE_GOLD).getDescription() + u" (" + unicode(player.getCommercePercent(CommerceTypes.COMMERCE_GOLD)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			szCommerce = SASTextScale.sasFontTagLabel + unicode(goldCommerce) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szCommerce, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+
+		# Income
+		yLocation = Y_LOCATION
+		multipliers = fin["goldMultipliers"]
+		iBuildingCount = fin["buildingGoldCount"]
+		iHeadquartersCount = fin["headquartersCount"]
+		iShrinesCount = fin["shrineCount"]
+		fTaxes = fin["taxesExact"]
+		fBuildings = fin["buildingGoldExact"]
+		fHeadquarters = fin["headquartersGoldExact"]
+		fShrines = fin["shrineGoldExact"]
+		fCorporations = fin["corporationGoldExact"]
+		fSpecialists = fin["specialistGoldExact"]
+		iWealthCount = fin["wealthCount"]
+		fWealth = fin["wealthGoldExact"]
+
 		yLocation += 1.5 * Y_SPACING
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_TAXES + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(int(fTaxes)) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
@@ -845,16 +932,14 @@ class CvDomesticAdvisor:
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_WEALTH + " (%d)" % iWealthCount + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(int(fWealth)) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
-		iIncome = goldCommerce
 		if goldFromCivs > 0:
 			yLocation += Y_SPACING
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_PER_TURN + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_INCOME, self.iFinanceActiveLeader, 1)
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(goldFromCivs) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_INCOME, self.iFinanceActiveLeader, 1)
-			iIncome += goldFromCivs
 
 		yLocation += 1.5 * Y_SPACING
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_INCOME + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iIncome) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(fin["income"]) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
 		# Expenses
 		yLocation = Y_LOCATION
@@ -881,7 +966,53 @@ class CvDomesticAdvisor:
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_EXPENSES + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + expenseText(totalInflatedCosts) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_INFLATED_COSTS, self.iFinanceActiveLeader, 1 )
 
+	# <!-- custom: Overview 1's raw values, as collectOverview2Row and the others give theirs (2026-11-28): the table formats and draws them, and SASPilot's plain 'domestic' returns them, which before computed its own and drifted from the table (maintenance without inflation, other turn and culture getters).
+	# None stands for a cell drawn blank. (Claude code Opus 5.5) -->
+	def collectOverview1Row(self, pLoopCity):
+		row = {}
+		row["population"] = pLoopCity.getPopulation()
+		row["religions"] = [iRel for iRel in range(gc.getNumReligionInfos()) if pLoopCity.isHasReligion(iRel)]
+		row["holyCityOf"] = [iRel for iRel in range(gc.getNumReligionInfos()) if pLoopCity.isHolyCityByType(iRel)]
+		row["happyMargin"] = pLoopCity.happyLevel() - pLoopCity.unhappyLevel(0)
+		row["healthMargin"] = pLoopCity.goodHealth() - pLoopCity.badHealth(0)
+		row["food"] = pLoopCity.foodDifference(true)
+		row["foodProduction"] = bool(pLoopCity.isFoodProduction())
+		row["production"] = pLoopCity.getYieldRate(YieldTypes.YIELD_PRODUCTION)
+		row["commerce"] = [pLoopCity.getCommerceRate(eCommerce) for eCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES)]
+		iCultureTimes100 = pLoopCity.getCultureTimes100(self.iActivePlayer)
+		iCultureRateTimes100 = pLoopCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+		row["cultureTurns"] = None
+		if iCultureRateTimes100 > 0:
+			iCultureLeftTimes100 = 100 * pLoopCity.getCultureThreshold() - iCultureTimes100
+			if iCultureLeftTimes100 > 0:
+				row["cultureTurns"] = (iCultureLeftTimes100 + iCultureRateTimes100 - 1) / iCultureRateTimes100
+		iGreatPersonRate = pLoopCity.getGreatPeopleRate()
+		row["greatPeopleRate"] = iGreatPersonRate
+		row["greatPeopleTurns"] = None
+		if iGreatPersonRate > 0:
+			iGPPLeft = gc.getPlayer(self.iActivePlayer).greatPeopleThreshold(false) - pLoopCity.getGreatPeopleProgress()
+			if iGPPLeft > 0:
+				iTurnsLeft = iGPPLeft / iGreatPersonRate
+				if iTurnsLeft * iGreatPersonRate < iGPPLeft:
+					iTurnsLeft += 1
+				row["greatPeopleTurns"] = iTurnsLeft
+		row["tradeCommerce"] = pLoopCity.getTradeYield(YieldTypes.YIELD_COMMERCE)
+		# <!-- custom: Moved here from updateTable1 with its inherited note, advc.004: based on K-Mod code in CvMainInterface.py, which adds inflation, where the table first read getMaintenance(). (Claude code Opus 5.5) -->
+		row["maintenance"] = pLoopCity.getMaintenanceTimes100() * (100+gc.getPlayer(pLoopCity.getOwner()).calculateInflationRate()) // 10000
+		row["producing"] = pLoopCity.getProductionName()
+		iProductionTurns = pLoopCity.getGeneralProductionTurnsLeft()
+		row["productionTurns"] = None
+		if iProductionTurns > 0: # advc.004x
+			row["productionTurns"] = iProductionTurns
+		row["defensePercent"] = pLoopCity.getDefenseModifier(False)
+		row["garrison"] = pLoopCity.plot().getNumDefenders(pLoopCity.getOwner())
+		# <!-- custom: advc.ctr's revolt probability column, and whether the city can flip, which colours it. (Claude code Opus 5.5) -->
+		row["revoltProbability"] = pLoopCity.revoltProbability()
+		row["canCultureFlip"] = bool(pLoopCity.canCultureFlip())
+		return row
+
 	def updateTable1(self, pLoopCity, i):
+		row = self.collectOverview1Row(pLoopCity)
 
 		screen = CyGInterfaceScreen( "DomesticAdvisor", CvScreenEnums.DOMESTIC_ADVISOR )
 
@@ -906,17 +1037,17 @@ class CvDomesticAdvisor:
 		screen.setTableText( self.TABLE_OVERVIEW1, 1, i, szFontTagOpen + szName + szFontTagClose, "", WidgetTypes.WIDGET_EXAMINE_CITY, pLoopCity.getOwner(), pLoopCity.getID(), CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Population
-		screen.setTableInt( self.TABLE_OVERVIEW1, 2, i, szFontTagOpen + unicode(pLoopCity.getPopulation()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 2, i, szFontTagOpen + unicode(row["population"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# <!-- custom: The religions cell hovers and opens the religion that getCityReligionLink picks; -1 keeps it plain. (Claude code Opus 5.5) -->
 		iReligionLink = self.getCityReligionLink(pLoopCity)
 		if iReligionLink != -1:
-			screen.setTableText( self.TABLE_OVERVIEW1, 3, i, szFontTagOpen + self.getCityReligionText(pLoopCity) + szFontTagClose, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iReligionLink, 1, CvUtil.FONT_LEFT_JUSTIFY )
+			screen.setTableText( self.TABLE_OVERVIEW1, 3, i, szFontTagOpen + self.getCityReligionText(row) + szFontTagClose, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iReligionLink, 1, CvUtil.FONT_LEFT_JUSTIFY )
 		else:
 			screen.setTableText( self.TABLE_OVERVIEW1, 3, i, szFontTagOpen + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Happiness...
-		iNetHappy = pLoopCity.happyLevel() - pLoopCity.unhappyLevel(0)
+		iNetHappy = row["happyMargin"]
 		szText = unicode(iNetHappy)
 		if iNetHappy > 0:
 			szText = self.COLOR_POSITIVE_PREFIX + szText + self.COLOR_REVERT_SUFFIX
@@ -925,7 +1056,7 @@ class CvDomesticAdvisor:
 		screen.setTableInt( self.TABLE_OVERVIEW1, 4, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Health...
-		iNetHealth = pLoopCity.goodHealth() - pLoopCity.badHealth(0)
+		iNetHealth = row["healthMargin"]
 		szText = unicode(iNetHealth)
 		if iNetHealth > 0:
 			szText = self.COLOR_POSITIVE_PREFIX + szText + self.COLOR_REVERT_SUFFIX
@@ -934,65 +1065,52 @@ class CvDomesticAdvisor:
 		screen.setTableInt( self.TABLE_OVERVIEW1, 5, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Food status...
-		iNetFood = pLoopCity.foodDifference(true)
+		iNetFood = row["food"]
 		szText = unicode(iNetFood)
 		if iNetFood > 0:
 			szText = self.COLOR_POSITIVE_PREFIX + szText + self.COLOR_REVERT_SUFFIX
 		elif iNetFood < 0:
 			szText = self.COLOR_NEGATIVE_PREFIX + szText + self.COLOR_REVERT_SUFFIX
-		elif pLoopCity.isFoodProduction():
+		elif row["foodProduction"]:
 			# <!-- custom: leave food-to-production cities blank instead of showing 0 net food; they still sort with the zero-surplus group. (GPT-5.5) -->
 			szText = u""
 		screen.setTableInt( self.TABLE_OVERVIEW1, 6, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Production status...
-		screen.setTableInt( self.TABLE_OVERVIEW1, 7, i, szFontTagOpen+ unicode(pLoopCity.getYieldRate(YieldTypes.YIELD_PRODUCTION)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 7, i, szFontTagOpen+ unicode(row["production"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Gold status...
-		screen.setTableInt( self.TABLE_OVERVIEW1, 8, i, szFontTagOpen + unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_GOLD)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 8, i, szFontTagOpen + unicode(row["commerce"][CommerceTypes.COMMERCE_GOLD]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Science rate...
-		screen.setTableInt( self.TABLE_OVERVIEW1, 9, i, szFontTagOpen + unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_RESEARCH)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 9, i, szFontTagOpen + unicode(row["commerce"][CommerceTypes.COMMERCE_RESEARCH]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Espionage rate...
-		screen.setTableInt( self.TABLE_OVERVIEW1, 10, i, szFontTagOpen + unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_ESPIONAGE)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 10, i, szFontTagOpen + unicode(row["commerce"][CommerceTypes.COMMERCE_ESPIONAGE]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Culture status...
-		szCulture = unicode(pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_CULTURE))
-		iCultureTimes100 = pLoopCity.getCultureTimes100(self.iActivePlayer)
-		iCultureRateTimes100 = pLoopCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
-		if iCultureRateTimes100 > 0:
-			iCultureLeftTimes100 = 100 * pLoopCity.getCultureThreshold() - iCultureTimes100
-			if iCultureLeftTimes100 > 0:
-				szCulture += u" (" + unicode((iCultureLeftTimes100 + iCultureRateTimes100 - 1) / iCultureRateTimes100) + u")"
+		szCulture = unicode(row["commerce"][CommerceTypes.COMMERCE_CULTURE])
+		if row["cultureTurns"] is not None:
+			szCulture += u" (" + unicode(row["cultureTurns"]) + u")"
 
 		screen.setTableInt( self.TABLE_OVERVIEW1, 11, i, szFontTagOpen + szCulture + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Great Person
-		iGreatPersonRate = pLoopCity.getGreatPeopleRate()
-		szGreatPerson = unicode(iGreatPersonRate)
-		if iGreatPersonRate > 0:
-			iGPPLeft = gc.getPlayer(self.iActivePlayer).greatPeopleThreshold(false) - pLoopCity.getGreatPeopleProgress()
-			if iGPPLeft > 0:
-				iTurnsLeft = iGPPLeft / pLoopCity.getGreatPeopleRate()
-				if iTurnsLeft * pLoopCity.getGreatPeopleRate() < iGPPLeft:
-					iTurnsLeft += 1
-				szGreatPerson += u" (" + unicode(iTurnsLeft) + u")"
+		szGreatPerson = unicode(row["greatPeopleRate"])
+		if row["greatPeopleTurns"] is not None:
+			szGreatPerson += u" (" + unicode(row["greatPeopleTurns"]) + u")"
 
 		screen.setTableInt( self.TABLE_OVERVIEW1, 12, i, szFontTagOpen + szGreatPerson + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Trade
-		screen.setTableInt( self.TABLE_OVERVIEW1, 13, i, szFontTagOpen + unicode(pLoopCity.getTradeYield(YieldTypes.YIELD_COMMERCE)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 13, i, szFontTagOpen + unicode(row["tradeCommerce"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Maintenance...
-		#iMaintenance = pLoopCity.getMaintenance()
-		# advc.004: Based on K-Mod code in CvMainInterface.py
-		iMaintenance = pLoopCity.getMaintenanceTimes100() * (100+gc.getPlayer(pLoopCity.getOwner()).calculateInflationRate()) // 10000
+		iMaintenance = row["maintenance"]
 		screen.setTableInt( self.TABLE_OVERVIEW1, 14, i, szFontTagOpen + unicode(iMaintenance) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Producing
-		szProducing = pLoopCity.getProductionName()
-		iProductionTurns = pLoopCity.getGeneralProductionTurnsLeft()
+		szProducing = row["producing"]
 
 		# <!-- custom: also show the button of the current thing we are building. Credit: Gemini 3 Pro. (GPT-5.2-Codex (summarized)) -->
 		# add the button (icon) to the "Producing" column.
@@ -1027,14 +1145,14 @@ class CvDomesticAdvisor:
 		# End - add the button (icon) to the "Producing" column.
 
 		szProductionTurns = u""
-		if iProductionTurns > 0: # advc.004x
-			szProductionTurns = unicode(iProductionTurns)
+		if row["productionTurns"] is not None: # advc.004x
+			szProductionTurns = unicode(row["productionTurns"])
 		screen.setTableInt( self.TABLE_OVERVIEW1, 16, i, szFontTagOpen + szProductionTurns + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		screen.setTableInt( self.TABLE_OVERVIEW1, 17, i, szFontTagOpen + unicode(pLoopCity.getDefenseModifier(False)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 17, i, szFontTagOpen + unicode(row["defensePercent"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# Garrison
-		screen.setTableInt( self.TABLE_OVERVIEW1, 18, i, szFontTagOpen + unicode(pLoopCity.plot().getNumDefenders(pLoopCity.getOwner())) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW1, 18, i, szFontTagOpen + unicode(row["garrison"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		# <!-- custom: Keep this inherited disabled code consistent with the shared visual-resource API; retain its original rationale and disabled status.
 		# Liberation
@@ -1047,12 +1165,12 @@ class CvDomesticAdvisor:
 			# UNOFFICIAL_PATCH end
 		# <advc.ctr> Replace this column with revolt probability
 		# (GPT-6.1-Sol) -->
-		revoltPr = pLoopCity.revoltProbability()
+		revoltPr = row["revoltProbability"]
 		if revoltPr > 0:
 			revoltPr = max(revoltPr, 0.001) # Show all near-0 values as "0.1%"
 			szRevoltPr = ("%.1f" % (100 * revoltPr)) + "%"
 			szColorTag = "COLOR_NEGATIVE_TEXT"
-			if not pLoopCity.canCultureFlip():
+			if not row["canCultureFlip"]:
 				szColorTag = "COLOR_YIELD_FOOD"
 			szRevoltPr = localText.changeTextColor(szRevoltPr, getInfoTypeOrFail(szColorTag))
 			screen.setTableText(self.TABLE_OVERVIEW1, 19, i, szFontTagOpen + szRevoltPr + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
@@ -1118,7 +1236,102 @@ class CvDomesticAdvisor:
 		screen.setTableColumnHeader( self.TABLE_OVERVIEW2, 18 + CommerceTypes.NUM_COMMERCE_TYPES, self.getOverviewHeaderLabel(SASVisuals.Font.TRADE_CHAR + u"R%"), (self.OVERVIEW_SIGNED_MODIFIER_COL_WIDTH * self.nTableWidth) / self.nNormalizedTableWidth )
 		screen.setTableColumnHeader( self.TABLE_OVERVIEW2, 19 + CommerceTypes.NUM_COMMERCE_TYPES, self.getOverviewHeaderLabel(SASVisuals.Font.TRADE_CHAR + u"FR%"), (self.OVERVIEW_SIGNED_MODIFIER_COL_WIDTH * self.nTableWidth) / self.nNormalizedTableWidth )
 
+	# <!-- custom: Overviews 2 to 4 computed each value just before drawing its cell, so SASPilot's 'domestic page=' could only have copied the formulas. Since 2026-11-28 each page's raw values come from its collectOverviewNRow, which the table formats and draws and SASPilot returns, so the two cannot drift; None stands for a cell drawn as "-" or blank for no value. (Claude code Opus 5.5) -->
+	def collectOverview2Row(self, pLoopCity):
+		row = {}
+		row["population"] = pLoopCity.getPopulation()
+		row["foodRate"] = pLoopCity.getYieldRate(YieldTypes.YIELD_FOOD)
+		# <!-- custom: The former screen-instance cache retained the first food-consumption value across redraws; read the DLL's already cached integer getter so explicit runtime define changes are reflected without repeated string lookups. (GPT-5.5) -->
+		row["foodConsumed"] = pLoopCity.getPopulation() * gc.getFOOD_CONSUMPTION_PER_POPULATION()
+		row["foodNet"] = pLoopCity.foodDifference(true)
+		row["foodProduction"] = bool(pLoopCity.isFoodProduction())
+		row["food"] = pLoopCity.getFood()
+		row["growthThreshold"] = pLoopCity.growthThreshold()
+		row["productionRate"] = pLoopCity.getCurrentProductionDifference(True, False)
+		iProductionNeeded = pLoopCity.getProductionNeeded()
+		# <!-- custom: production processes have no finite hammer target; getProductionNeeded returns MAX_INT, which displayed as clipped "0/2147..." in this table. (GPT-5.5) -->
+		if not pLoopCity.isProductionProcess() and iProductionNeeded >= 0:
+			row["production"] = pLoopCity.getProduction()
+			row["productionNeeded"] = iProductionNeeded
+		else:
+			row["production"] = None
+			row["productionNeeded"] = None
+		row["happy"] = pLoopCity.happyLevel()
+		row["unhappy"] = pLoopCity.unhappyLevel(0)
+		row["health"] = pLoopCity.goodHealth()
+		row["unhealth"] = pLoopCity.badHealth(0)
+		row["foodModifier"] = pLoopCity.getBaseYieldRateModifier(YieldTypes.YIELD_FOOD, 0) - 100
+		row["productionModifier"] = pLoopCity.getBaseYieldRateModifier(YieldTypes.YIELD_PRODUCTION, 0) - 100
+		row["commerceModifier"] = pLoopCity.getBaseYieldRateModifier(YieldTypes.YIELD_COMMERCE, 0) - 100
+		row["commerceTypeModifiers"] = [pLoopCity.getTotalCommerceRateModifier(eCommerce) - 100 for eCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES)]
+		row["tradeRouteModifier"] = pLoopCity.getTradeRouteModifier()
+		row["foreignTradeRouteModifier"] = pLoopCity.getForeignTradeRouteModifier()
+		return row
+
+	def collectOverview3Row(self, pLoopCity):
+		row = {}
+		row["population"] = pLoopCity.getPopulation()
+		iCultureTimes100 = pLoopCity.getCultureTimes100(self.iActivePlayer)
+		iCultureThreshold = pLoopCity.getCultureThreshold()
+		row["culture"] = iCultureTimes100 / 100
+		row["cultureThreshold"] = iCultureThreshold
+		row["cultureRate"] = pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_CULTURE)
+		iCultureRateTimes100 = pLoopCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+		row["cultureTurns"] = None
+		if iCultureRateTimes100 > 0:
+			iCultureLeftTimes100 = 100 * iCultureThreshold - iCultureTimes100
+			if iCultureLeftTimes100 > 0:
+				row["cultureTurns"] = (iCultureLeftTimes100 + iCultureRateTimes100 - 1) / iCultureRateTimes100
+		iGPProgress = pLoopCity.getGreatPeopleProgress()
+		iGPThreshold = gc.getPlayer(self.iActivePlayer).greatPeopleThreshold(False)
+		iGPR = pLoopCity.getGreatPeopleRate()
+		row["greatPeopleProgress"] = iGPProgress
+		row["greatPeopleThreshold"] = iGPThreshold
+		row["greatPeopleBaseRate"] = pLoopCity.getBaseGreatPeopleRate()
+		row["greatPeopleRate"] = iGPR
+		row["greatPeopleModifier"] = pLoopCity.getTotalGreatPeopleRateModifier() - 100
+		row["greatPeopleTurns"] = None
+		if iGPR > 0:
+			iGPPLeft = iGPThreshold - iGPProgress
+			if iGPPLeft > 0:
+				iTurnsLeft = iGPPLeft / iGPR
+				if iTurnsLeft * iGPR < iGPPLeft:
+					iTurnsLeft += 1
+				row["greatPeopleTurns"] = iTurnsLeft
+		row["greatPeopleSettled"] = pLoopCity.getNumGreatPeople()
+		row["maintenanceModifier"] = pLoopCity.getMaintenanceModifier()
+		row["warWearinessModifier"] = pLoopCity.getWarWearinessModifier()
+		row["hurryAngerModifier"] = pLoopCity.getHurryAngerModifier()
+		row["unhealthyPopulationModifier"] = pLoopCity.getUnhealthyPopulationModifier()
+		row["militaryProductionModifier"] = pLoopCity.getMilitaryProductionModifier()
+		row["spaceProductionModifier"] = pLoopCity.getSpaceProductionModifier()
+		row["airModifier"] = pLoopCity.getAirModifier()
+		row["nukeModifier"] = pLoopCity.getNukeModifier()
+		row["espionageDefenseModifier"] = pLoopCity.getEspionageDefenseModifier()
+		return row
+
+	def collectOverview4Row(self, pLoopCity):
+		row = {}
+		row["population"] = pLoopCity.getPopulation()
+		# <!-- custom: Founded used localized BC/AD text in a lexical table cell, so sorting did not follow chronology across differently sized years or the BC/AD boundary.
+		# Match World Advisor by using the raw signed founding year in a numeric cell. See KI#223. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+		# <!-- custom: Since 2026-12-01 a Turn column sorts the cities by founding, and the year reads "3875 BC" again, in a date cell, which sorts chronologically too. (Claude code Opus 5.5) -->
+		row["foundedTurn"] = pLoopCity.getGameTurnFounded()
+		row["foundedYear"] = CyGame().getTurnYear(row["foundedTurn"])
+		row["realPopulation"] = pLoopCity.getRealPopulation()
+		row["corporationHeadquarters"] = [iCorp for iCorp in range(gc.getNumCorporationInfos()) if pLoopCity.isHeadquartersByType(iCorp)]
+		row["activeCorporations"] = [iCorp for iCorp in range(gc.getNumCorporationInfos()) if pLoopCity.isActiveCorporation(iCorp)]
+		row["freeExperience"] = pLoopCity.getFreeExperience()
+		row["specialistFreeExperience"] = pLoopCity.getSpecialistFreeExperience()
+		# <!-- custom: Every specialist, as aOverview4Specialists lists them, including non-visible settled Great Specialists (GPT-5.5); read here from the XML so a screen never opened can count them. (Claude code Opus 5.5) -->
+		row["specialists"] = [pLoopCity.getSpecialistCount(eSpec) + pLoopCity.getFreeSpecialistCount(eSpec) for eSpec in range(gc.getNumSpecialistInfos())]
+		row["angryPopulation"] = pLoopCity.angryPopulation(0)
+		row["x"] = pLoopCity.getX()
+		row["y"] = pLoopCity.getY()
+		return row
+
 	def updateTable2(self, pLoopCity, i):
+		row = self.collectOverview2Row(pLoopCity)
 		screen = self.getScreen()
 		szFontTagOpen = SASTextScale.sasFontTagLabel
 		szFontTagClose = SASTextScale.SAS_FONT_TAG_CLOSE
@@ -1131,33 +1344,30 @@ class CvDomesticAdvisor:
 			szName += (u"%s" % SASVisuals.Font.SILVER_STAR_CHAR)
 		screen.setTableText( self.TABLE_OVERVIEW2, 1, i, szFontTagOpen + szName + szFontTagClose, "", WidgetTypes.WIDGET_EXAMINE_CITY, pLoopCity.getOwner(), pLoopCity.getID(), CvUtil.FONT_LEFT_JUSTIFY )
 
-		screen.setTableInt( self.TABLE_OVERVIEW2, 2, i, szFontTagOpen + unicode(pLoopCity.getPopulation()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW2, 2, i, szFontTagOpen + unicode(row["population"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iFoodRate = pLoopCity.getYieldRate(YieldTypes.YIELD_FOOD)
+		iFoodRate = row["foodRate"]
 		screen.setTableInt( self.TABLE_OVERVIEW2, 3, i, szFontTagOpen + unicode(iFoodRate) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		# <!-- custom: The former screen-instance cache retained the first food-consumption value across redraws; read the DLL's already cached integer getter so explicit runtime define changes are reflected without repeated string lookups. See KI#128.2. (GPT-6.1-Sol) -->
-		iFoodConsumed = pLoopCity.getPopulation() * gc.getFOOD_CONSUMPTION_PER_POPULATION()
+		iFoodConsumed = row["foodConsumed"]
 		screen.setTableInt( self.TABLE_OVERVIEW2, 4, i, szFontTagOpen + unicode(iFoodConsumed) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iFoodNet = pLoopCity.foodDifference(true)
+		iFoodNet = row["foodNet"]
 		szFoodNet = self.getSignedText(iFoodNet, False)
-		if iFoodNet == 0 and pLoopCity.isFoodProduction():
+		if iFoodNet == 0 and row["foodProduction"]:
 			# <!-- custom: use the same blank zero-net food-to-production convention as Overview 1. (GPT-5.5) -->
 			szFoodNet = u""
 		screen.setTableInt( self.TABLE_OVERVIEW2, 5, i, szFontTagOpen + szFoodNet + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		szFoodStored = unicode(pLoopCity.getFood()) + u"/" + unicode(pLoopCity.growthThreshold())
+		szFoodStored = unicode(row["food"]) + u"/" + unicode(row["growthThreshold"])
 		screen.setTableText( self.TABLE_OVERVIEW2, 6, i, szFontTagOpen + szFoodStored + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		screen.setTableInt( self.TABLE_OVERVIEW2, 7, i, szFontTagOpen + unicode(pLoopCity.getCurrentProductionDifference(True, False)) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iProductionNeeded = pLoopCity.getProductionNeeded()
+		screen.setTableInt( self.TABLE_OVERVIEW2, 7, i, szFontTagOpen + unicode(row["productionRate"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		szProductionStored = u""
-		# <!-- custom: production processes have no finite hammer target; getProductionNeeded returns MAX_INT, which displayed as clipped "0/2147..." in this table. (GPT-5.5) -->
-		if not pLoopCity.isProductionProcess() and iProductionNeeded >= 0:
-			szProductionStored = unicode(pLoopCity.getProduction()) + u"/" + unicode(iProductionNeeded)
+		if row["productionNeeded"] is not None:
+			szProductionStored = unicode(row["production"]) + u"/" + unicode(row["productionNeeded"])
 		screen.setTableText( self.TABLE_OVERVIEW2, 8, i, szFontTagOpen + szProductionStored + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iHappy = pLoopCity.happyLevel()
+		iHappy = row["happy"]
 		screen.setTableInt( self.TABLE_OVERVIEW2, 9, i, szFontTagOpen + unicode(iHappy) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iUnhappy = pLoopCity.unhappyLevel(0)
+		iUnhappy = row["unhappy"]
 		szUnhappy = unicode(iUnhappy)
 		if iUnhappy > 0:
 			szUnhappy = self.COLOR_NEGATIVE_PREFIX + szUnhappy + self.COLOR_REVERT_SUFFIX
@@ -1166,9 +1376,9 @@ class CvDomesticAdvisor:
 		szHappyNet = self.getSignedText(iHappyNet, True)
 		screen.setTableInt( self.TABLE_OVERVIEW2, 11, i, szFontTagOpen + szHappyNet + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iHealth = pLoopCity.goodHealth()
+		iHealth = row["health"]
 		screen.setTableInt( self.TABLE_OVERVIEW2, 12, i, szFontTagOpen + unicode(iHealth) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iUnhealth = pLoopCity.badHealth(0)
+		iUnhealth = row["unhealth"]
 		szUnhealth = unicode(iUnhealth)
 		if iUnhealth > 0:
 			szUnhealth = self.COLOR_NEGATIVE_PREFIX + szUnhealth + self.COLOR_REVERT_SUFFIX
@@ -1177,18 +1387,18 @@ class CvDomesticAdvisor:
 		szHealthNet = self.getSignedText(iHealthNet, True)
 		screen.setTableInt( self.TABLE_OVERVIEW2, 14, i, szFontTagOpen + szHealthNet + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iFoodMod = pLoopCity.getBaseYieldRateModifier(YieldTypes.YIELD_FOOD, 0) - 100
-		iProdMod = pLoopCity.getBaseYieldRateModifier(YieldTypes.YIELD_PRODUCTION, 0) - 100
-		iCommMod = pLoopCity.getBaseYieldRateModifier(YieldTypes.YIELD_COMMERCE, 0) - 100
+		iFoodMod = row["foodModifier"]
+		iProdMod = row["productionModifier"]
+		iCommMod = row["commerceModifier"]
 		# <!-- custom: leave zero modifier cells blank; nonzero modifiers remain signed and sortable through setTableInt. (GPT-5.5) -->
 		screen.setTableInt( self.TABLE_OVERVIEW2, 15, i, szFontTagOpen + self.getSignedModifierText(iFoodMod) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW2, 16, i, szFontTagOpen + self.getSignedModifierText(iProdMod) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW2, 17, i, szFontTagOpen + self.getSignedModifierText(iCommMod) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		for eCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
-			iCommerceMod = pLoopCity.getTotalCommerceRateModifier(eCommerce) - 100
+			iCommerceMod = row["commerceTypeModifiers"][eCommerce]
 			screen.setTableInt( self.TABLE_OVERVIEW2, 18 + eCommerce, i, szFontTagOpen + self.getSignedModifierText(iCommerceMod) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW2, 18 + CommerceTypes.NUM_COMMERCE_TYPES, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getTradeRouteModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW2, 19 + CommerceTypes.NUM_COMMERCE_TYPES, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getForeignTradeRouteModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW2, 18 + CommerceTypes.NUM_COMMERCE_TYPES, i, szFontTagOpen + self.getSignedModifierText(row["tradeRouteModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW2, 19 + CommerceTypes.NUM_COMMERCE_TYPES, i, szFontTagOpen + self.getSignedModifierText(row["foreignTradeRouteModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 	def drawOverview3Contents(self):
 		self.clearFinanceWidgets()
@@ -1253,6 +1463,7 @@ class CvDomesticAdvisor:
 		screen.setTableColumnHeader( self.TABLE_OVERVIEW3, 22, self.getOverviewHeaderLabel(SASVisuals.Commerce.char(CommerceTypes.COMMERCE_ESPIONAGE) + u"D%"), (self.OVERVIEW_SIGNED_MODIFIER_COL_WIDTH * self.nTableWidth) / self.nNormalizedTableWidth )
 
 	def updateTable3(self, pLoopCity, i):
+		row = self.collectOverview3Row(pLoopCity)
 		screen = self.getScreen()
 		szFontTagOpen = SASTextScale.sasFontTagLabel
 		szFontTagClose = SASTextScale.SAS_FONT_TAG_CLOSE
@@ -1265,54 +1476,45 @@ class CvDomesticAdvisor:
 		elif pLoopCity.isGovernmentCenter():
 			szName += (u"%s" % SASVisuals.Font.SILVER_STAR_CHAR)
 		screen.setTableText( self.TABLE_OVERVIEW3, 1, i, szFontTagOpen + szName + szFontTagClose, "", WidgetTypes.WIDGET_EXAMINE_CITY, pLoopCity.getOwner(), pLoopCity.getID(), CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 2, i, szFontTagOpen + unicode(pLoopCity.getPopulation()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 2, i, szFontTagOpen + unicode(row["population"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iCultureTimes100 = pLoopCity.getCultureTimes100(self.iActivePlayer)
-		iCultureTotal = iCultureTimes100 / 100
-		iCultureThreshold = pLoopCity.getCultureThreshold()
+		iCultureTotal = row["culture"]
+		iCultureThreshold = row["cultureThreshold"]
 		screen.setTableInt( self.TABLE_OVERVIEW3, 3, i, szFontTagOpen + unicode(iCultureTotal) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW3, 4, i, szFontTagOpen + unicode(iCultureThreshold) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iCultureRate = pLoopCity.getCommerceRate(CommerceTypes.COMMERCE_CULTURE)
+		iCultureRate = row["cultureRate"]
 		screen.setTableInt( self.TABLE_OVERVIEW3, 5, i, szFontTagOpen + unicode(iCultureRate) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iCultureRateTimes100 = pLoopCity.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
 		szCultTurns = u"-"
-		if iCultureRateTimes100 > 0:
-			iCultureLeftTimes100 = 100 * iCultureThreshold - iCultureTimes100
-			if iCultureLeftTimes100 > 0:
-				szCultTurns = unicode((iCultureLeftTimes100 + iCultureRateTimes100 - 1) / iCultureRateTimes100)
+		if row["cultureTurns"] is not None:
+			szCultTurns = unicode(row["cultureTurns"])
 		screen.setTableInt( self.TABLE_OVERVIEW3, 6, i, szFontTagOpen + szCultTurns + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
-		iGPProgress = pLoopCity.getGreatPeopleProgress()
-		iGPThreshold = gc.getPlayer(self.iActivePlayer).greatPeopleThreshold(False)
-		iGPBaseRate = pLoopCity.getBaseGreatPeopleRate()
-		iGPR = pLoopCity.getGreatPeopleRate()
-		iGPModifier = pLoopCity.getTotalGreatPeopleRateModifier() - 100
+		iGPProgress = row["greatPeopleProgress"]
+		iGPThreshold = row["greatPeopleThreshold"]
+		iGPBaseRate = row["greatPeopleBaseRate"]
+		iGPR = row["greatPeopleRate"]
+		iGPModifier = row["greatPeopleModifier"]
 		screen.setTableInt( self.TABLE_OVERVIEW3, 7, i, szFontTagOpen + unicode(iGPProgress) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW3, 8, i, szFontTagOpen + unicode(iGPThreshold) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW3, 9, i, szFontTagOpen + unicode(iGPBaseRate) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW3, 10, i, szFontTagOpen + unicode(iGPR) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		screen.setTableInt( self.TABLE_OVERVIEW3, 11, i, szFontTagOpen + self.getSignedModifierText(iGPModifier) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		szGPTurns = u"-"
-		if iGPR > 0:
-			iGPPLeft = iGPThreshold - iGPProgress
-			if iGPPLeft > 0:
-				iTurnsLeft = iGPPLeft / iGPR
-				if iTurnsLeft * iGPR < iGPPLeft:
-					iTurnsLeft += 1
-				szGPTurns = unicode(iTurnsLeft)
+		if row["greatPeopleTurns"] is not None:
+			szGPTurns = unicode(row["greatPeopleTurns"])
 		screen.setTableInt( self.TABLE_OVERVIEW3, 12, i, szFontTagOpen + szGPTurns + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 13, i, szFontTagOpen + unicode(pLoopCity.getNumGreatPeople()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 14, i, szFontTagOpen + self.getInvertedSignedModifierText(pLoopCity.getMaintenanceModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 15, i, szFontTagOpen + self.getInvertedSignedModifierText(pLoopCity.getWarWearinessModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 16, i, szFontTagOpen + self.getInvertedSignedModifierText(pLoopCity.getHurryAngerModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 17, i, szFontTagOpen + self.getInvertedSignedModifierText(pLoopCity.getUnhealthyPopulationModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 18, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getMilitaryProductionModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 19, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getSpaceProductionModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 20, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getAirModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 21, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getNukeModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW3, 22, i, szFontTagOpen + self.getSignedModifierText(pLoopCity.getEspionageDefenseModifier()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 13, i, szFontTagOpen + unicode(row["greatPeopleSettled"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 14, i, szFontTagOpen + self.getInvertedSignedModifierText(row["maintenanceModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 15, i, szFontTagOpen + self.getInvertedSignedModifierText(row["warWearinessModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 16, i, szFontTagOpen + self.getInvertedSignedModifierText(row["hurryAngerModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 17, i, szFontTagOpen + self.getInvertedSignedModifierText(row["unhealthyPopulationModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 18, i, szFontTagOpen + self.getSignedModifierText(row["militaryProductionModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 19, i, szFontTagOpen + self.getSignedModifierText(row["spaceProductionModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 20, i, szFontTagOpen + self.getSignedModifierText(row["airModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 21, i, szFontTagOpen + self.getSignedModifierText(row["nukeModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW3, 22, i, szFontTagOpen + self.getSignedModifierText(row["espionageDefenseModifier"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 	def drawOverview4Contents(self):
 		self.clearFinanceWidgets()
@@ -1334,7 +1536,7 @@ class CvDomesticAdvisor:
 
 		player = gc.getPlayer(self.iActivePlayer)
 		# <!-- custom: Overview 4 adds independent numeric X/Y columns after the specialist/angry counts, preserving existing column identities and city-click routing. (GPT-6.1-Sol) -->
-		iFixedCols = 11
+		iFixedCols = 12
 		iTotalCols = iFixedCols + len(self.aOverview4Specialists)
 
 		screen = self.setupOverviewTable(self.TABLE_OVERVIEW4, iTotalCols)
@@ -1361,33 +1563,42 @@ class CvDomesticAdvisor:
 		self.initText()
 		screen = self.getScreen()
 		# <!-- custom: Accumulate each column's rounded width as it is assigned so the specialist icons start exactly at their columns. (GPT-6.2-Sol) -->
-		aHeaders = ((u"", 24), (self.HEADER_NAME, self.OVERVIEW_CITY_COL_WIDTH), (self.HEADER_POPULATION, 35), (self.HEADER_FOUNDED, 75), (self.HEADER_REAL_POPULATION, 80), (self.HEADER_CORPORATIONS, self.getOverviewCorporationColumnWidth()), (u"XP", 35), (u"SXP", 35))
+		aHeaders = ((u"", 24), (self.HEADER_NAME, self.OVERVIEW_CITY_COL_WIDTH), (self.HEADER_POPULATION, 35), (self.HEADER_FOUNDED_TURN, 40), (self.HEADER_FOUNDED, 75), (self.HEADER_REAL_POPULATION, 80), (self.HEADER_CORPORATIONS, self.getOverviewCorporationColumnWidth()), (u"XP", 35), (u"SXP", 35))
+		# <!-- custom: Specialist counts usually need only one or two digits; reduce their proportional width while retaining a 30px floor for enlarged labels and the 24px icon.
+		# Reserve more than the portrait width for two enlarged digits plus cell padding; actual specialist counts, including free specialists, remain uncapped. (GPT-6.1-Sol) -->
+		iSpecColW = max(30, (29 * self.nTableWidth) / self.nNormalizedTableWidth)
+		iAngryColW = (35 * self.nTableWidth) / self.nNormalizedTableWidth
+		iAxisColW = max(40, (35 * self.nTableWidth) / self.nNormalizedTableWidth)
+		aiWidths = [iBaseWidth * self.nTableWidth / self.nNormalizedTableWidth for (szHeader, iBaseWidth) in aHeaders]
+		# <!-- custom: The Turn column took Overview 4's spare width, so at 1920 x 1080 its columns came to 1525 px in a 1511 px table and Y ran past the edge (the user, 2026-12-01).
+		# The city column alone gives way, here only, as the other overviews share its width: it takes what the other columns leave, up to its usual width.
+		# A first version kept 24 px free for the vertical scrollbar, which the user found wasted; a test table showed Civ4 draws the scrollbar, about 16 px, over the last column, as Overviews 1 and 2 already have it, and here that is Y's empty right side, its coordinates being left-justified.
+		# Codex's review found it gave the city column 9 px at 1280 x 720 and -141 px at 1024 x 768, where it had kept 89 and 63; it keeps at least half its usual width, letting the table run over as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		iOtherColsW = sum(aiWidths) - aiWidths[1] + iSpecColW * len(self.aOverview4Specialists) + iAngryColW + 2 * iAxisColW
+		aiWidths[1] = max(aiWidths[1] / 2, min(aiWidths[1], self.nTableWidth - iOtherColsW))
 		iSpecX = 0
 		for iCol, (szHeader, iBaseWidth) in enumerate(aHeaders):
-			iWidth = iBaseWidth * self.nTableWidth / self.nNormalizedTableWidth
+			iWidth = aiWidths[iCol]
 			if szHeader:
 				szHeader = self.getOverviewHeaderLabel(szHeader)
 			screen.setTableColumnHeader(self.TABLE_OVERVIEW4, iCol, szHeader, iWidth)
 			iSpecX += iWidth
-		# <!-- custom: Specialist counts usually need only one or two digits; reduce their proportional width while retaining a 30px floor for enlarged labels and the 24px icon.
-		# Reserve more than the portrait width for two enlarged digits plus cell padding; actual specialist counts, including free specialists, remain uncapped. (GPT-6.1-Sol) -->
-		iSpecColW = max(30, (29 * self.nTableWidth) / self.nNormalizedTableWidth)
 		# <!-- custom: Table column headers take no widget, so the specialist icons had no hover or Sevopedia link; each is now a button over its header, the header left blank so the rest of it still sorts (the user, 2026-11-20).
 		# Its x adds the widths of the columns before, as given above.
 		# Attached to the table, a first version drew them in the first row, as a child's y counts from below the header; so they are placed on the screen and deleted with the table (deleteOverview4HeaderIcons). (Claude code Opus 5.5) -->
 		self.deleteOverview4HeaderIcons()
 		for k in range(len(self.aOverview4Specialists)):
 			eSpec = self.aOverview4Specialists[k]
-			SASTextScale.setTableColumnHeaderIconLink(screen, self.TABLE_OVERVIEW4, 8 + k, (self.nTableX + iSpecX + k * iSpecColW, self.nTableY, iSpecColW, self.OVERVIEW3_SPECIALIST_ICON_SIZE), self.OVERVIEW4_HEADER_ICON_ID + str(k), SASVisuals.Specialist.getButton(eSpec), (WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, eSpec, -1), self.OVERVIEW_HEADER_ICON_Y)
+			SASTextScale.setTableColumnHeaderIconLink(screen, self.TABLE_OVERVIEW4, 9 + k, (self.nTableX + iSpecX + k * iSpecColW, self.nTableY, iSpecColW, self.OVERVIEW3_SPECIALIST_ICON_SIZE), self.OVERVIEW4_HEADER_ICON_ID + str(k), SASVisuals.Specialist.getButton(eSpec), (WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, eSpec, -1), self.OVERVIEW_HEADER_ICON_Y)
 		# <!-- custom: mirror city-screen order by placing angry citizens after specialist and settled Great SASVisuals.Specialist counts. (GPT-5.5) -->
-		screen.setTableColumnHeader( self.TABLE_OVERVIEW4, 8 + len(self.aOverview4Specialists), self.getOverviewHeaderLabel(SASVisuals.Font.ANGRY_POP_CHAR), (35 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( self.TABLE_OVERVIEW4, 9 + len(self.aOverview4Specialists), self.getOverviewHeaderLabel(SASVisuals.Font.ANGRY_POP_CHAR), iAngryColW )
 		# <!-- custom: Append axes after Angry so specialist columns retain their existing IDs; each coordinate is a separate numeric sort key. (GPT-6.1-Sol) -->
-		iAxisColW = max(40, (35 * self.nTableWidth) / self.nNormalizedTableWidth)
-		iXCol = 9 + len(self.aOverview4Specialists)
+		iXCol = 10 + len(self.aOverview4Specialists)
 		screen.setTableColumnHeader(self.TABLE_OVERVIEW4, iXCol, self.getOverviewHeaderLabel(u"X"), iAxisColW)
 		screen.setTableColumnHeader(self.TABLE_OVERVIEW4, iXCol + 1, self.getOverviewHeaderLabel(u"Y"), iAxisColW)
 
 	def updateTable4(self, pLoopCity, i):
+		row = self.collectOverview4Row(pLoopCity)
 		screen = self.getScreen()
 		szFontTagOpen = SASTextScale.sasFontTagLabel
 		szFontTagClose = SASTextScale.SAS_FONT_TAG_CLOSE
@@ -1401,39 +1612,37 @@ class CvDomesticAdvisor:
 			szName += (u"%s" % SASVisuals.Font.SILVER_STAR_CHAR)
 		screen.setTableText( self.TABLE_OVERVIEW4, 1, i, szFontTagOpen + szName + szFontTagClose, "", WidgetTypes.WIDGET_EXAMINE_CITY, pLoopCity.getOwner(), pLoopCity.getID(), CvUtil.FONT_LEFT_JUSTIFY )
 
-		szCorps = self.getCityCorporationText(pLoopCity)
-		screen.setTableInt( self.TABLE_OVERVIEW4, 2, i, szFontTagOpen + unicode(pLoopCity.getPopulation()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		# <!-- custom: Founded used localized BC/AD text in a lexical table cell, so sorting did not follow chronology across differently sized years or the BC/AD boundary.
-		# Match World Advisor by using the raw signed founding year in a numeric cell. See KI#223. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-		iFoundYear = CyGame().getTurnYear(pLoopCity.getGameTurnFounded())
-		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, 3, i, iFoundYear, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-		screen.setTableInt( self.TABLE_OVERVIEW4, 4, i, szFontTagOpen + unicode(pLoopCity.getRealPopulation()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iCorporationLink = self.getCityCorporationLink(pLoopCity)
+		szCorps = self.getCityCorporationText(row)
+		screen.setTableInt( self.TABLE_OVERVIEW4, 2, i, szFontTagOpen + unicode(row["population"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, 3, i, row["foundedTurn"], "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		SASTextScale.setTableDateLabel(screen, self.TABLE_OVERVIEW4, 4, i, getYearText(row["foundedYear"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		screen.setTableInt( self.TABLE_OVERVIEW4, 5, i, szFontTagOpen + unicode(row["realPopulation"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		iCorporationLink = self.getCityCorporationLink(row)
 		if iCorporationLink != -1:
-			screen.setTableText( self.TABLE_OVERVIEW4, 5, i, szFontTagOpen + szCorps + szFontTagClose, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporationLink, 1, CvUtil.FONT_LEFT_JUSTIFY )
+			screen.setTableText( self.TABLE_OVERVIEW4, 6, i, szFontTagOpen + szCorps + szFontTagClose, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporationLink, 1, CvUtil.FONT_LEFT_JUSTIFY )
 		else:
-			screen.setTableText( self.TABLE_OVERVIEW4, 5, i, szFontTagOpen + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW4, 6, i, szFontTagOpen + self.getBlankZeroText(pLoopCity.getFreeExperience()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW4, 7, i, szFontTagOpen + self.getBlankZeroText(pLoopCity.getSpecialistFreeExperience()) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+			screen.setTableText( self.TABLE_OVERVIEW4, 6, i, szFontTagOpen + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW4, 7, i, szFontTagOpen + self.getBlankZeroText(row["freeExperience"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW4, 8, i, szFontTagOpen + self.getBlankZeroText(row["specialistFreeExperience"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		for k in range(len(self.aOverview4Specialists)):
 			eSpec = self.aOverview4Specialists[k]
-			iCount = pLoopCity.getSpecialistCount(eSpec) + pLoopCity.getFreeSpecialistCount(eSpec)
+			iCount = row["specialists"][eSpec]
 			if iCount > 0:
 				szText = unicode(iCount)
 			else:
 				szText = u"-"
-			screen.setTableInt( self.TABLE_OVERVIEW4, 8 + k, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iAngryPopulation = pLoopCity.angryPopulation(0)
+			screen.setTableInt( self.TABLE_OVERVIEW4, 9 + k, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		iAngryPopulation = row["angryPopulation"]
 		if iAngryPopulation > 0:
 			szAngryPopulation = unicode(iAngryPopulation)
 		else:
 			szAngryPopulation = u""
-		screen.setTableInt( self.TABLE_OVERVIEW4, 8 + len(self.aOverview4Specialists), i, szFontTagOpen + szAngryPopulation + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW4, 9 + len(self.aOverview4Specialists), i, szFontTagOpen + szAngryPopulation + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		# <!-- custom: These are the inspected player's listed cities; use their actual coordinates and numeric cells, independent of the existing city-selection widgets. (GPT-6.1-Sol) -->
-		iXCol = 9 + len(self.aOverview4Specialists)
-		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, iXCol, i, pLoopCity.getX(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, iXCol + 1, i, pLoopCity.getY(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		iXCol = 10 + len(self.aOverview4Specialists)
+		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, iXCol, i, row["x"], "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, iXCol + 1, i, row["y"], "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	# Draw the specialist and their increase and decrease buttons
 	def drawSpecialists(self):
@@ -1504,10 +1713,13 @@ class CvDomesticAdvisor:
 		# Calls function mapped in DomesticAdvisorInputMap
 		#
 		# only get from the map if it has the key
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL:
+		# <!-- custom: Only a footer tab, by its prefix: any WIDGET_GENERAL click whose data1 happened to be a page number had switched tabs. (Claude code Opus 5.5) -->
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 			iData1 = inputClass.getData1()
 			if iData1 in self.PAGE_IDS and iData1 != self.iPage:
 				self.iPage = iData1
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 				self.drawContents()
 				return 1
 		if self.iPage == self.PAGE_FINANCE and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_CHANGE_PERCENT:

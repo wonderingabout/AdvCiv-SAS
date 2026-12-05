@@ -15,6 +15,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 # <!-- custom: CI's shared lib holds advciv_release, whose release_version reads a version-named branch such as 1.14 or 1.04. (Claude code Opus 5.5) -->
+# <!-- custom: ci_checkout_only: exports Git history, which only a checkout has, with CI's advciv_release for the release branches; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent / ".github" / "workflows" / "lib"))
 from advciv_release import release_version
 

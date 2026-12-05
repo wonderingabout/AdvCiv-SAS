@@ -64,6 +64,8 @@
 #CIV4_PATH=$(PROGRAMFILES)\Sid Meier's Civilization 4\Beyond the Sword
 #CIV4_PATH=$(PROGRAMFILES)\2K Games\Firaxis Games\Sid Meier's Civilization IV Colonization\CvGameCoreDLL
 #CIV4_PATH=$(PROGRAMFILES)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword
+# <!-- custom: Added the GOG install, where AdvCiv-SAS moved on 2026-12-02; spelled out, as the 32-bit nmake's $(PROGRAMFILES) is "C:\Program Files (x86)", while GOG installs under "C:\Program Files". (Claude code Opus 5.5) -->
+#CIV4_PATH=C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4
 ## Optional:
 # To have newly compiled dlls copied to your mod's Assets directory
 #YOURMOD=..

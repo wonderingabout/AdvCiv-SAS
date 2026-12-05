@@ -536,6 +536,10 @@ Done with the help of GPT-5.2-Codex thanks a lot!
 
 Since then, added Graphical Only (e.g., Land Worked, Water Worked) (similarly to how Hill and Peak are shown in Sevopedia Terrain) and Special Map (e.g., City Ruins, Tribal Village) so Sevopedia Improvements can redirect to them and for exhaustiveness, under these groupings.
 
+Update (2026-12-05): the Bonus' Yields and Most Yield Changes panels line their buttons up now, with even gaps and no rows pushed out of view, such as a Farm's third Most Yield Changes row ([KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)).
+
+- A new Sevopedia Improvements Legend, linked from each improvement's page, explains TerrainMakesValids and FeatureMakesValids: a plot is valid when its terrain or feature is listed, or when hills, fresh water or a river side make the improvement valid, so None in both is not a lack of restriction, as for a Mine, valid on hills; a bonus the improvement improves makes it valid regardless. See [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2).
+
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(1).JPG" alt="1.720_sevopedia_improvements (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(2).JPG" alt="1.720_sevopedia_improvements (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(3).JPG" alt="1.720_sevopedia_improvements (3).JPG" width="250"></img>
@@ -559,9 +563,9 @@ Update 3 (2026-11-07): the "Buildings and Projects" panel is now "Buildings, Pro
 - The other pages already linked corporations: headquarters buildings list their inputs, Executives their corporation, and civics describe their corporation effects in their text. No corporation has a founding tech in SAS, so tech pages have none to show.
 - Update (2026-11-08): Aluminum Co's button looked the same on Peat's page, which it consumes, and on Aluminum's, which it produces. Corporation buttons now carry "Cons" or "Prod" underneath, the panel became a multilist to allow such labels, and the page links the numTxt legend, which explains both.
 
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1).JPG" alt="1.650_sevopedia_bonuses (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1)_top.JPG" alt="1.650_sevopedia_bonuses (1)_top.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(2).JPG" alt="1.650_sevopedia_bonuses (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(3).JPG" alt="1.650_sevopedia_bonuses (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(3)_bottom.JPG" alt="1.650_sevopedia_bonuses (3)_bottom.JPG" width="250"></img>
 
 ### example 5: religion category
 
@@ -614,9 +618,9 @@ Much later, while adding the generic/Barbarian City Center split, the missing ex
 - The Unit page audit likewise added previously omitted player-facing XML booleans to the shared unit help used by `placeSpecial`: Animal movement restrictions (`bAnimal`), food-based production (`bFoodProduction`), military-garrison happiness eligibility (`bMilitaryHappiness`), military-production modifiers (`bMilitaryProduction`), pillaging (`bPillage`), Spy mission capability (`bSpy`), all-terrain movement (`bCanMoveAllTerrain`), nuclear immunity (`bNukeImmune`), suicide behavior (`bSuicide`), and the special area-resource prerequisite used by Work Boats (`bPrereqBonuses`).
 - Internal/rendering or AI-only flags are intentionally not dumped into player-facing help. (ChatGPT-5.6-Sol + Claude code Opus 5.5)
 
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1).JPG" alt="1.680_sevopedia_units (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(2).JPG" alt="1.680_sevopedia_units (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(3).JPG" alt="1.680_sevopedia_units (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1)_search_ha.JPG" alt="1.680_sevopedia_units (1)_search_ha.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(2)_search_ca.JPG" alt="1.680_sevopedia_units (2)_search_ca.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(3)_search_sc.JPG" alt="1.680_sevopedia_units (3)_search_sc.JPG" width="250"></img>
 
 ### example 8: buildings category
 
@@ -702,6 +706,7 @@ Output is really nice and nicely informative too, examples below:
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(1).JPG" alt="1.730_sevopedia_promotions (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(2).JPG" alt="1.730_sevopedia_promotions (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(3).JPG" alt="1.730_sevopedia_promotions (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.732_sevopedia_promotion_tree_merged.jpg" alt="1.732_sevopedia_promotion_tree_merged.jpg" width="250"></img>
 
 ### example 13: civics category
 
@@ -729,6 +734,26 @@ As for the grouping, since this is a nice functional change, i wanted to show it
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.750_sevopedia_projects%20(1).JPG" alt="1.750_sevopedia_projects (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.750_sevopedia_projects%20(2).JPG" alt="1.750_sevopedia_projects (2).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.750_sevopedia_projects%20(3).JPG" alt="1.750_sevopedia_projects (3).JPG" width="250"></img>
+
+Update (2026-11-29): project pages now show Requires and Required For side by side below the project, as building pages do, with numTxt labels under needed projects: `1/T` when each team must build its own, such as the Apollo Program for every spaceship part, and `1/All` when one built by anyone is enough, such as the Manhattan Project for SDI; the shared numTxt Legend explains them. See KI#327.2.
+
+- Requires lists the tech, each project the team must have built first, with its count as numTxt, and a project anyone must have built, with the numTxt `1/All`.
+- Required For lists the projects that need this one, and the buildings it allows everyone, such as the Bomb Shelter under the Manhattan Project.
+  - It labels only what differs from one per team (`1/All` for SDI): the Apollo Program's seven `1/T` labels said nothing new.
+- Both panels grow by a row when their icons need one, and drop their numTxt labels past the height cap rather than draw them over the Effects text.
+  - They are drawn by a new template, `place_icon_panel` in [_sevopedia_helpers.py](/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py), sized by `get_icon_panel_height`; about 35 icon panels on other pages could use it too.
+  - The rules come from `getProjectRequirements` in [SASUtils.py](/Assets/Python/SASUtils.py), which the Victories tab's requirement icons read too, so a modmod's prerequisites show in both.
+- Before, Requires sat beside the movie with the tech alone, and the Effects text said `Requires Apollo Program (1)` in red, which told neither whose Apollo Program nor what the 1 counted, and stayed red whatever your team had built.
+  - It now reads `Requires Apollo Program (1 per team)`, and SDI's `Requires Someone to Create Manhattan Project` reads `Requires Manhattan Project, built once by anyone in the world`, both uncolored.
+- The numTxt labels went through `1 per team`, too wide under one button, `1 / team`, which read like the Victories tab's have / target counts, and `Any` and `1/W`, which read like an amount and like one per win, before `1/T` and `1/All`.
+
+The base AdvCiv Thrusters page beside the Apollo Program in the [legacy images](/_0_Legacy/Images/README.md#projects) shows the red "Requires Apollo Program (1)" this replaced.
+
+Update (2026-12-04): a spaceship part's page tells what launching without it costs, such as "Launching with 1/2/3/4 missing delays the arrival by 20/40/60/80%" for the Thruster.
+
+- The rule comes from BtS, but players saw its effect only when launching: each missing Thruster or Engine delays the arrival, and each missing Casing lowers the chance of success.
+- With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
 
 ### example 15: corporations category
 

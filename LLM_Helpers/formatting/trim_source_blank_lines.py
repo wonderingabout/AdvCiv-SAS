@@ -12,6 +12,7 @@ import tempfile
 
 # <!-- custom: Helpers now sit in LLM_Helpers folders named by job, so find the repo root from the LLM_Helpers folder instead of a fixed parent depth. (Claude code Opus 5.5) -->
 # <!-- custom: Reuse CI's source scope and literal/text protections so the cleanup and prevention rule agree; do not maintain a second parser in this manual helper. (GPT-6.1-Sol) -->
+# <!-- custom: ci_checkout_only: reuses the source-provenance CI check's scope and literal protections; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent / ".github/workflows/build/source"))
 import source_change_provenance as checker
 

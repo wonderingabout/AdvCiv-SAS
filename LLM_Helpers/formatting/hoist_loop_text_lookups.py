@@ -14,6 +14,7 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
+# <!-- custom: ci_checkout_only: uses the text-lookup CI check to find what to fix, so the fixer and the check agree; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(ROOT / ".github" / "workflows" / "build" / "source"))
 sys.path.insert(0, str(ROOT / ".github" / "workflows" / "lib"))
 # <!-- custom: The check itself finds the lookups, so the fixer and the check cannot disagree about which ones sit in a loop. (Claude code Opus 5.5) -->

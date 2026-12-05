@@ -8,6 +8,8 @@
 #include "CvGame.h"
 #include "CvBugOptions.h"
 #include "CvGameTextMgr.h"
+// <!-- custom: CvPlayer, whose era picks the diplomacy screen's background; GET_PLAYER needs its complete class. See KI#1082.3. (Claude code Opus 5.5) -->
+#include "CvPlayer.h"
 
 Civ4BeyondSwordPatches smc::BtS_EXE;
 
@@ -491,6 +493,7 @@ int g_iSetupScreenGlobeHeight = 0;
 bool sasIsGameWindow(HWND hWnd)
 {
 	char szClass[32];
+	// <!-- custom: sas-ci-string-compare-exemption: the Windows class name of a window. (Claude code Opus 5.5) -->
 	return GetClassNameA(hWnd, szClass, ARRAYSIZE(szClass)) > 0 && strcmp(szClass, "GFC_StdWindowClass") == 0;
 }
 
@@ -571,6 +574,18 @@ bool sasIsExeCode(uint uiAddress, int iBytes)
 		return false;
 	DWORD const uiExecutable = PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY;
 	return (info.State == MEM_COMMIT && (info.Protect & uiExecutable) != 0 && (info.Protect & PAGE_GUARD) == 0 &&
+			info.AllocationBase == static_cast<LPVOID>(GetModuleHandle(NULL)) &&
+			uiAddress + iBytes <= reinterpret_cast<uint>(info.BaseAddress) + info.RegionSize);
+}
+
+// <!-- custom: True if [uiAddress, uiAddress + iBytes) sits in one committed, writable, non-executable region of the EXE image, such as a global variable a patch writes; Codex's review of the KI#106 patch asked for this check on the option page before the cave writes it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool sasIsExeData(uint uiAddress, int iBytes)
+{
+	MEMORY_BASIC_INFORMATION info;
+	if (VirtualQuery(reinterpret_cast<LPCVOID>(uiAddress), &info, sizeof(info)) != sizeof(info))
+		return false;
+	DWORD const uiWritable = PAGE_READWRITE | PAGE_WRITECOPY;
+	return (info.State == MEM_COMMIT && (info.Protect & uiWritable) != 0 && (info.Protect & PAGE_GUARD) == 0 &&
 			info.AllocationBase == static_cast<LPVOID>(GetModuleHandle(NULL)) &&
 			uiAddress + iBytes <= reinterpret_cast<uint>(info.BaseAddress) + info.RegionSize);
 }
@@ -686,6 +701,572 @@ private:
 	bool const m_bSteam;
 };
 
+// <!-- custom: Simple Game option page reset, found and written by AdvCiv-SAS on 2026-12-02, not ported.
+// The Simple Game shows one screen per visible map option, and the EXE keeps the current one in a global int: GOG (V1) 0x00C87650, Steam (V2) 0x00C2A648.
+// Only OK (+1) and Go Back (-1) on an option screen write it, so it never returns to 0: after BTG_Cross's 12th option screen, a new Simple Game on Highlands, with 3 visible options, opened on option 11 and raised a KeyError from the map script.
+// The vanilla and Warlords EXEs keep their page the same way, so the bug was already in vanilla Civilization IV 1.74 and kept in Warlords 2.13 (README_EXE_Patches.md, "Where it came from").
+// The option screen is built from four places: OK and Go Back on an option screen, Go Back from the step after the options, which rightly returns to the last option screen, and OK on the climate and size step, which enters the options.
+// So only that step's call is redirected, through a cave that sets the page to 0 and jumps to the same builder: GOG 0x0051F5C1, Steam 0x0051FB41, at the same offset of that step's OK handler in both builds.
+// How the page and its callers were found is in README_EXE_Patches.md, "Simple Game option page (KI#106)".
+// Codex's design review agreed on these three choices, against clamping the page in the builder, since a stale page still within the new map's options would skip its first ones. See KI#106. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+class SimpleGameOptionPageMod : public SelfMod
+{
+public:
+	SimpleGameOptionPageMod(bool bGog, bool bSteam) : m_bGog(bGog), m_bSteam(bSteam) {}
+protected:
+	bool apply() // override
+	{
+		// <!-- custom: The 12 bytes from PUSH EAX to the screen global's MOV: push eax; call builder; pop edi; mov [current screen],eax.
+		// Comparing the call's target and the screen global too makes sure the site is this caller in this build, not a look-alike. (Claude code Opus 5.5) -->
+		uint const aSites[] = { 0x0051F5C0, 0x0051FB40 };
+		uint const aBuilders[] = { 0x00516310, 0x00516960 };
+		uint const aScreens[] = { 0x00BE3290, 0x00B85A98 };
+		uint const aPages[] = { 0x00C87650, 0x00C2A648 };
+		bool const abEnabled[] = { m_bGog, m_bSteam };
+		for (int i = 0; i < ARRAYSIZE(aSites); i++)
+		{
+			byte aStockBytes[] = { 0x50, 0xE8, 0, 0, 0, 0, 0x5F, 0xA3, 0, 0, 0, 0 };
+			*reinterpret_cast<int*>(aStockBytes + 2) = static_cast<int>(aBuilders[i]) - static_cast<int>(aSites[i] + 6);
+			*reinterpret_cast<uint*>(aStockBytes + 8) = aScreens[i];
+			if (!abEnabled[i] || !sasIsExeCode(aSites[i], ARRAYSIZE(aStockBytes)) || !testCodeLayout(aStockBytes, ARRAYSIZE(aStockBytes), aSites[i]) || !sasIsExeData(aPages[i], 4))
+				continue;
+			// <!-- custom: As for the globe, the cave is allocated once and never freed. (Claude code Opus 5.5) -->
+			byte* const pCave = static_cast<byte*>(VirtualAlloc(NULL, 16, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+			if (pCave == NULL)
+				return false;
+			// <!-- custom: mov dword ptr [page],0; jmp builder.
+			// The call has already pushed its return address, so the builder returns to the map step as before; no register or stack slot is touched, so the builder's calling convention does not matter. (Claude code Opus 5.5) -->
+			int iByte = 0;
+			pCave[iByte++] = 0xC7; pCave[iByte++] = 0x05;
+			*reinterpret_cast<uint*>(pCave + iByte) = aPages[i]; iByte += 4;
+			*reinterpret_cast<int*>(pCave + iByte) = 0; iByte += 4;
+			pCave[iByte++] = 0xE9;
+			*reinterpret_cast<int*>(pCave + iByte) = static_cast<int>(aBuilders[i]) - reinterpret_cast<int>(pCave + iByte + 4); iByte += 4;
+			FAssert(iByte <= 16);
+			FlushInstructionCache(GetCurrentProcess(), pCave, iByte);
+			// <!-- custom: Only the call's rel32 changes, to the cave. (Claude code Opus 5.5) -->
+			byte* const pCall = reinterpret_cast<byte*>(aSites[i] + 1);
+			if (!unprotectPage(pCall, 5))
+				return false;
+			*reinterpret_cast<int*>(pCall + 1) = reinterpret_cast<int>(pCave) - reinterpret_cast<int>(pCall + 5);
+			FlushInstructionCache(GetCurrentProcess(), pCall, 5);
+			return true;
+		}
+		return false;
+	}
+private:
+	bool const m_bGog;
+	bool const m_bSteam;
+};
+
+// <!-- custom: Diplomacy screen size, after Realism Invictus's "diplo screen rescale" (r5627), whose patch sites come from Ramkhamhaeng's diplo-menu detours in f1rpo's Civ4_SMC_PoC, as RI says.
+// Quoted from RI's SelfMod.cpp r5655 below, in RI's words and layout, not ours; the custom note after it says what AdvCiv-SAS changed. See KI#1082.3. (Claude code Opus 5.5) -->
+//	> The diplomacy screen is laid out by the EXE on a fixed 1024x768 design canvas that
+//	> is centred on the real screen. Each of its ten panels is built as
+//	>
+//	>     x = (screenWidth  - 1024) / 2 + <x-offset>      w = <width>
+//	>     y = (screenHeight -  768) / 2 + <y-offset>      h = <height>
+//	>
+//	> with all six numbers hardcoded as immediates, spread over three functions (the four
+//	> side panels share one; the middle column has an SP and an MP variant).
+//	>
+//	> In the SP branch MidCentre is nothing but the
+//	> portrait's frame: a 353x452 image placed at a hardcoded (64,5) inside a 481x462
+//	> panel, i.e. 64 + 353 + 64 = 481 across and 5 + 452 + 5 = 462 down.
+// <!-- custom: What AdvCiv-SAS changed.
+// RI multiplies all six numbers of every panel by one factor per axis, so the screen is zoomed and keeps BtS's proportions.
+// Ours gives each panel its own place and size, as the trade lists were the part short of room: at 1920 x 1080 both scrolled with 11 rows showing, beside an empty map.
+// Only the canvas numbers (-1024, -768), the width and the height are written: with the offset left at k, a canvas of W - 2 * (x - k) puts the panel at x of a canvas W wide.
+// That leaves out the two offsets per panel, some of which are single bytes that end at 127, RI's limit.
+// The layout was tried first by writing these numbers into a running game from a script, with no DLL build (2026-12-03).
+// RI searches the EXE for byte patterns; ours compares fixed addresses, found by that search in both EXEs, where each function's sites are shifted by one constant.
+// See README_EXE_Patches.md. (Claude code Opus 5.5) -->
+enum DiploFunction { DIPLO_MIDDLE_SP, DIPLO_SIDES, DIPLO_MIDDLE_MP, NUM_DIPLO_FUNCTIONS };
+
+// <!-- custom: One panel: its function, its sites in the GOG EXE (the pair of MOV [ESP+d],imm32 holding width and height, the ADD EAX,-1024 and the LEA EAX,[r32-768]), and its stock offsets and size. (Claude code Opus 5.5) -->
+struct DiploPanel
+{
+	DiploFunction eFunction;
+	uint uiSize;
+	uint uiCanvasX;
+	uint uiCanvasY;
+	int iX;
+	int iY;
+	int iWidth;
+	int iHeight;
+};
+
+enum DiploPanelTypes { DIPLO_LEFT_HAS, DIPLO_RIGHT_HAS, DIPLO_LEFT_OFFERS, DIPLO_RIGHT_OFFERS, DIPLO_HEADER_SP, DIPLO_HEADER_MP, DIPLO_CENTRE_SP, DIPLO_CENTRE_MP, DIPLO_TALK_SP, DIPLO_TALK_MP, NUM_DIPLO_PANELS };
+
+DiploPanel const g_aDiploPanels[NUM_DIPLO_PANELS] =
+{
+	{ DIPLO_SIDES, 0x0057F487, 0x0057F4B2, 0x0057F4C3, 7, 18, 258, 505 },
+	{ DIPLO_SIDES, 0x0057F5FB, 0x0057F626, 0x0057F639, 758, 18, 258, 505 },
+	{ DIPLO_SIDES, 0x0057F540, 0x0057F56B, 0x0057F57C, 7, 523, 258, 232 },
+	{ DIPLO_SIDES, 0x0057F6B6, 0x0057F6E1, 0x0057F6F4, 758, 523, 258, 232 },
+	{ DIPLO_MIDDLE_SP, 0x0055495C, 0x0055491E, 0x00554928, 271, 18, 481, 43 },
+	{ DIPLO_MIDDLE_MP, 0x0058CE43, 0x0058CE05, 0x0058CE0F, 271, 18, 481, 43 },
+	{ DIPLO_MIDDLE_SP, 0x005521E2, 0x005521A7, 0x005521B3, 271, 61, 481, 462 },
+	{ DIPLO_MIDDLE_MP, 0x0058D70F, 0x0058D6D1, 0x0058D6DB, 271, 61, 481, 462 },
+	{ DIPLO_MIDDLE_SP, 0x005541EC, 0x005541AC, 0x005541B6, 271, 523, 481, 232 },
+	{ DIPLO_MIDDLE_MP, 0x0058D956, 0x0058D916, 0x0058D920, 271, 523, 481, 232 },
+};
+
+// <!-- custom: The header's icons, MOV EAX,20 feeding both sides of the square, and the portrait's PUSH 452 (height) and MOV ECX,353 (width), nine bytes apart less one. (Claude code Opus 5.5) -->
+struct DiploIcon { DiploFunction eFunction; uint uiSite; };
+DiploIcon const g_aDiploIcons[] = { { DIPLO_MIDDLE_SP, 0x0055280A }, { DIPLO_MIDDLE_SP, 0x00552C82 }, { DIPLO_MIDDLE_MP, 0x0058CFC6 }, { DIPLO_MIDDLE_MP, 0x0058D46B } };
+uint const uiDIPLO_PORTRAIT_SITE = 0x00553EB2;
+// <!-- custom: The portrait's place in its panel: PUSH 0, PUSH 5 (from the top) and PUSH 64 (from the left), whose single signed byte ends at 127.
+// A jump over the three lets the DLL push any number, so the middle column can be wider. (Claude code Opus 5.5) -->
+uint const uiDIPLO_PORTRAIT_X_SITE = 0x0055220F;
+byte const g_aDiploPortraitXStock[] = { 0x6A, 0x00, 0x6A, 0x05, 0x6A, 0x40 };
+int g_iDiploPortraitX = 0;
+uint g_uiDiploPortraitXNext = 0;
+
+__declspec(naked) void sasDiploPortraitXCave()
+{
+	__asm
+	{
+		push 0
+		push 5
+		push dword ptr [g_iDiploPortraitX]
+		jmp dword ptr [g_uiDiploPortraitXNext]
+	}
+}
+
+// <!-- custom: BtS's own numbers, not settings: they are compared before anything is written, so another EXE build is left alone, and written back when the patch is switched off.
+// The portrait's size also gives the proportions it keeps at any size.
+// The settings are the SAS_EXE_P_DYNAM_DIPLO_* defines. (Claude code Opus 5.5) -->
+int const iDIPLO_STOCK_WIDTH = 1024;
+int const iDIPLO_STOCK_HEIGHT = 768;
+int const iDIPLO_STOCK_ICON = 20;
+int const iDIPLO_STOCK_PORTRAIT_WIDTH = 353;
+int const iDIPLO_STOCK_PORTRAIT_HEIGHT = 452;
+int const iDIPLO_STOCK_PORTRAIT_X = 64;
+// <!-- custom: The portrait's frame is this much larger than it, 64 px on each side and 5 px above and below, as its border art does not scale. (Claude code Opus 5.5) -->
+int const iDIPLO_FRAME_WIDTH = 128;
+int const iDIPLO_FRAME_HEIGHT = 10;
+// <!-- custom: The panels' outer pixels are see-through, so a screen against the window's side showed a thin line of map there (the user, 2026-12-03); it may stick out of the window by this much to hide them. (Claude code Opus 5.5) -->
+int const iDIPLO_PANEL_EDGE = 3;
+
+// <!-- custom: Where the names of the panels' theme styles, such as SF_CtrlTheme_Civ4_Control_Panel_Dip_Top_Style, hold "Dip" in the GOG EXE.
+// Writing "SAS" there gives the panels the nearly solid styles of Civ4Theme_Custom.thm, and "Dip" brings the stock ones back, with no change to the code that uses the names.
+// Steam's are lower by one constant.
+// The multiplayer portraits' panel already has a background and keeps its style. (Claude code Opus 5.5) -->
+uint const g_auiDiploStyleNames[] = { 0x00CA1CF8 + 32, 0x00CA1D84 + 32, 0x00CA1E3C + 32 };
+int const iDIPLO_STEAM_STYLE_SHIFT = 0x00C44D58 - 0x00CA1CF8;
+int g_iDiploStyleShift = 0;
+// <!-- custom: Whether sasSetDiploEraStyle sets the panels' styles as each screen opens, which it does while the patch is on. (Claude code Opus 5.5) -->
+bool g_bDiploEraStyles = false;
+
+// <!-- custom: All three names are checked before any is written, so the panels never mix two styles (Codex's review); if one is neither ours nor BtS's, none changes. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void sasWriteDiploStyles(char const* szPrefix)
+{
+	for (int i = 0; i < ARRAYSIZE(g_auiDiploStyleNames); i++)
+	{
+		uint const uiName = g_auiDiploStyleNames[i] + g_iDiploStyleShift;
+		char const* const szName = reinterpret_cast<char const*>(uiName);
+		if (!sasIsExeData(uiName, 4) || szName[3] != '_' || (memcmp(szName, "Dip", 3) != 0 && memcmp(szName, "SA", 2) != 0 && ((szName[0] != 'P' && (szName[0] < 'A' || szName[0] > 'G')) || !isdigit(szName[1]) || !isdigit(szName[2]))))
+		{
+			FErrorMsg("Diplomacy panel style not found");
+			return;
+		}
+	}
+	for (int i = 0; i < ARRAYSIZE(g_auiDiploStyleNames); i++)
+		memcpy(reinterpret_cast<char*>(g_auiDiploStyleNames[i] + g_iDiploStyleShift), szPrefix, 3);
+}
+
+// <!-- custom: The EXE names the styles as it builds the screen, so just before, the era of the leader it opens for picks them (the user's idea, 2026-12-03).
+// The call replaced here makes the trade lists' panels, the first of the screen; ESI + F8h holds the leader's player.
+// Multiplayer's screen keeps the last one used. See KI#1082.3. (Claude code Opus 5.5) -->
+uint const uiDIPLO_PANELS_SITE = 0x00552026;
+uint const uiDIPLO_PANELS_FUNCTION = 0x0057F3F0;
+uint g_uiDiploPanelsFunction = 0;
+
+// <!-- custom: SAS_EXE_P_DYNAM_DIPLO_BG's values, named as bare 0 to 2 said nothing where they were compared (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+enum DiploBackground { DIPLO_BG_SEE_THROUGH, DIPLO_BG_COLOR, DIPLO_BG_PICTURE };
+
+void __cdecl sasSetDiploEraStyle(int iPlayer)
+{
+	if (!g_bDiploEraStyles || iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return;
+	// <!-- custom: 0 is BtS's see-through panels, 1 a plain color per era and 2 a picture per era; was 0 to 5, with 1 to 4 one color for every era and 5 the pictures, replaced by a color chosen per era, so a player has the whole choice in each era (the user, 2026-12-03).
+	// ci_define_uncached: read here, as each screen opens, rather than when the patch is written, so gc.setDefineINT switches it too, as capture_diplomacy.py does to show each color. (Claude code Opus 5.5) -->
+	DiploBackground const eBackground = static_cast<DiploBackground>(range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_BG"), (int)DIPLO_BG_SEE_THROUGH, (int)DIPLO_BG_PICTURE));
+	if (eBackground == DIPLO_BG_SEE_THROUGH)
+	{
+		sasWriteDiploStyles("SA0");
+		return;
+	}
+	// <!-- custom: The style's letter is the era and its two digits the picture's number, such as C01 for the first Medieval one, as make_era_backgrounds.py names them in the theme.
+	// All are in the theme, so another number shows at the next screen, without the restart that replacing a picture took (the user's question, 2026-12-03).
+	// A modmod's eras past the last one use its pictures.
+	// ci_define_uncached: read when a diplomacy screen opens, which is rare, and these can change during play. (Claude code Opus 5.5) -->
+	int const aiPictures[] = {
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE")
+	};
+	// <!-- custom: The plain colors are shared by all eras, P and the color's number, such as P01, so a color per era needs no copy of it in each era's folder (the user's idea, 2026-12-03). (Claude code Opus 5.5) -->
+	int const aiColors[] = {
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_MEDIEVAL"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_RENAISSANCE"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_INDUSTRIAL"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN"),
+		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE")
+	};
+	int const iEra = range(static_cast<int>(GET_PLAYER((PlayerTypes)iPlayer).getCurrentEra()), 0, ARRAYSIZE(aiPictures) - 1);
+	bool const bColor = (eBackground == DIPLO_BG_COLOR);
+	int const iNumber = range(bColor ? aiColors[iEra] : aiPictures[iEra], 1, 99);
+	char szStyle[4] = { bColor ? 'P' : static_cast<char>('A' + iEra), static_cast<char>('0' + iNumber / 10), static_cast<char>('0' + iNumber % 10), 0 };
+	sasWriteDiploStyles(szStyle);
+}
+
+__declspec(naked) void sasDiploPanelsCave()
+{
+	__asm
+	{
+		pushad
+		push dword ptr [esi + 0F8h]
+		call sasSetDiploEraStyle
+		add esp, 4
+		popad
+		jmp dword ptr [g_uiDiploPanelsFunction]
+	}
+}
+
+// <!-- custom: The header's title button: the EXE asks CvGameTextMgr::getTradeScreenTitleIcon for one and adds it, then goes on to the text at uiDIPLO_TITLE_DONE, with a six-byte MOV ESI,[EBP+F8h].
+// A jump there lets the DLL send it back to uiDIPLO_TITLE_AGAIN for each further button.
+// The stack and EBX are the same at both places, and the other registers are loaded anew.
+// Both addresses are GOG's; Steam's bytes are the same. See KI#1082.3. (Claude code Opus 5.5) -->
+uint const uiDIPLO_TITLE_AGAIN = 0x0055274F;
+uint const uiDIPLO_TITLE_DONE = 0x00552919;
+byte const g_aDiploTitleStock[] = { 0x8B, 0xB5, 0xF8, 0x00, 0x00, 0x00 };
+uint g_uiDiploTitleAgain = 0;
+uint g_uiDiploTitleNext = 0;
+
+bool __cdecl sasIsNextDiploTitleIcon()
+{
+	return GAMETEXT.isNextTradeScreenTitleIcon();
+}
+
+__declspec(naked) void sasDiploTitleIconCave()
+{
+	__asm
+	{
+		call sasIsNextDiploTitleIcon
+		test al, al
+		jz done
+		jmp dword ptr [g_uiDiploTitleAgain]
+	done:
+		mov esi, dword ptr [ebp + 0F8h]
+		jmp dword ptr [g_uiDiploTitleNext]
+	}
+}
+
+// <!-- custom: The header's text: the EXE makes a label of plain text in one font and color.
+// The labels of Python screens are the same control, given a formatted text object made from a string with tags (the function behind CyGInterfaceScreen.setLabel), so the same calls are made here, just before the header's label is added to its panel.
+// That gives it <font>, <color>, font symbols and several rows.
+// The addresses are the EXE's string constructor and destructor, the parser of the tags, and the label's content and style setters, for GOG and Steam. See KI#1082.3. (Claude code Opus 5.5) -->
+uint const uiDIPLO_TEXT_SITE = 0x00552AD3;
+byte const g_aDiploTextStock[] = { 0x8B, 0x8D, 0xD4, 0x01, 0x00, 0x00 };
+enum DiploTextFunction { DIPLO_TEXT_STRING, DIPLO_TEXT_PARSE, DIPLO_TEXT_STRING_FREE, DIPLO_TEXT_SET, DIPLO_TEXT_STYLE, NUM_DIPLO_TEXT_FUNCTIONS };
+uint const g_auiDiploTextGog[NUM_DIPLO_TEXT_FUNCTIONS] = { 0x0074E4CE, 0x006C6EA0, 0x00749237, 0x007BC615, 0x007AE022 };
+uint const g_auiDiploTextSteam[NUM_DIPLO_TEXT_FUNCTIONS] = { 0x0074E116, 0x006C74A0, 0x00748FE3, 0x007BBCD1, 0x007AD6DF };
+uint const* g_puiDiploText = NULL;
+uint g_uiDiploTextNext = 0;
+
+// <!-- custom: __fastcall with an unused second argument passes the object in ECX, as the EXE's member functions expect. (Claude code Opus 5.5) -->
+void __cdecl sasFormatDiploHeader(int* piLabel)
+{
+	CvWString const& szText = GAMETEXT.getTradeScreenHeaderText();
+	if (piLabel == NULL || szText.empty())
+		return;
+	typedef void* (__fastcall* StringFunction)(void*, int, wchar const*, int);
+	typedef int* (__cdecl* ParseFunction)(void*, int, int);
+	typedef void (__fastcall* FreeFunction)(void*, int);
+	typedef void (__fastcall* SetFunction)(void*, int, void*);
+	typedef void (__fastcall* StyleFunction)(void*, int, uint, uint, int);
+	typedef void (__fastcall* ReleaseFunction)(void*, int, int);
+	void* pString = NULL;
+	reinterpret_cast<StringFunction>(g_puiDiploText[DIPLO_TEXT_STRING])(&pString, 0, szText.GetCString(), -1);
+	int* const piText = reinterpret_cast<ParseFunction>(g_puiDiploText[DIPLO_TEXT_PARSE])(&pString, 0, 1);
+	reinterpret_cast<FreeFunction>(g_puiDiploText[DIPLO_TEXT_STRING_FREE])(&pString, 0);
+	if (piText == NULL)
+		return;
+	reinterpret_cast<SetFunction>(g_puiDiploText[DIPLO_TEXT_SET])(piLabel, 0, piText + 6);
+	reinterpret_cast<StyleFunction>(g_puiDiploText[DIPLO_TEXT_STYLE])(piLabel, 0, (piLabel[0x16] & 0xFFFFCFFF) | 0x4000, piLabel[0x17], 0);
+	// <!-- custom: The label keeps its own reference; this gives back the one the parser returned. (Claude code Opus 5.5) -->
+	reinterpret_cast<ReleaseFunction>((*reinterpret_cast<void***>(piText))[4])(piText, 0, 0);
+}
+
+// <!-- custom: After the text, the EXE goes on to the buttons at the right.
+// Sent back to uiDIPLO_TITLE_AGAIN instead, it adds another button and another text: the attitude's smiley and its name.
+// A smiley inside the text sat above its line, as pictures in text stand on the baseline, and the font's own smiley was small. See KI#1082.3. (Claude code Opus 5.5) -->
+uint const uiDIPLO_PART_SITE = 0x00552AFE;
+uint g_uiDiploPartNext = 0;
+
+bool __cdecl sasIsNextDiploHeaderPart()
+{
+	return GAMETEXT.isNextTradeScreenHeaderPart();
+}
+
+__declspec(naked) void sasDiploHeaderPartCave()
+{
+	__asm
+	{
+		call sasIsNextDiploHeaderPart
+		test al, al
+		jz done
+		jmp dword ptr [g_uiDiploTitleAgain]
+	done:
+		push 8Ch
+		jmp dword ptr [g_uiDiploPartNext]
+	}
+}
+
+__declspec(naked) void sasDiploHeaderTextCave()
+{
+	__asm
+	{
+		push esi
+		call sasFormatDiploHeader
+		add esp, 4
+		mov ecx, dword ptr [ebp + 1D4h]
+		jmp dword ptr [g_uiDiploTextNext]
+	}
+}
+
+class DiploScreenSizeMod : public SelfMod
+{
+public:
+	// <!-- custom: bStock writes BtS's own numbers back, for SAS_EXE_P_DYNAM_DIPLO_ON switched off during play. (Claude code Opus 5.5) -->
+	DiploScreenSizeMod(bool bGog, bool bSteam, int iScreenWidth, int iScreenHeight, bool bStock) : m_bGog(bGog), m_bSteam(bSteam), m_iScreenWidth(iScreenWidth), m_iScreenHeight(iScreenHeight), m_bStock(bStock) {}
+protected:
+	bool apply() // override
+	{
+		// <!-- custom: How far each function's sites sit above GOG's in Steam's EXE. (Claude code Opus 5.5) -->
+		static int const aiSteamShift[NUM_DIPLO_FUNCTIONS] = { 0x1380, 0xD80, 0xD70 };
+		static int const aiNoShift[NUM_DIPLO_FUNCTIONS] = { 0, 0, 0 };
+		// <!-- custom: Found once per process; afterwards the sites hold our numbers, so only the first call compares them with BtS's. (Claude code Opus 5.5) -->
+		static int const* s_piShift = NULL;
+		if (s_piShift == NULL)
+		{
+			if (m_bGog && isStock(aiNoShift))
+				s_piShift = aiNoShift;
+			else if (m_bSteam && isStock(aiSteamShift))
+				s_piShift = aiSteamShift;
+			else return false;
+		}
+		m_piShift = s_piShift;
+		// <!-- custom: Each function's code is made writable once: restorePageProtections undoes the calls in the order they were made, so a second call on one page would leave it writable. (Claude code Opus 5.5) -->
+		if (!unprotectPage(reinterpret_cast<LPVOID>(uiDIPLO_PANELS_SITE + m_piShift[DIPLO_MIDDLE_SP]), 0x2946) ||
+			!unprotectPage(reinterpret_cast<LPVOID>(0x0057F487 + m_piShift[DIPLO_SIDES]), 0x280) ||
+			!unprotectPage(reinterpret_cast<LPVOID>(0x0058CE05 + m_piShift[DIPLO_MIDDLE_MP]), 0xB61))
+		{
+			return false;
+		}
+		if (m_bStock)
+			writeStock();
+		else writeLayout();
+		// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare. (Claude code Opus 5.5) -->
+		char szStyle[4] = "Dip";
+		// <!-- custom: The background, SAS_EXE_P_DYNAM_DIPLO_BG, is set as each screen opens, by sasSetDiploEraStyle; until then the solid blue stays. (Claude code Opus 5.5) -->
+		g_bDiploEraStyles = !m_bStock;
+		if (!m_bStock)
+			strcpy(szStyle, "SAS");
+		g_iDiploStyleShift = (s_piShift == aiSteamShift ? iDIPLO_STEAM_STYLE_SHIFT : 0);
+		sasWriteDiploStyles(szStyle);
+		FlushInstructionCache(GetCurrentProcess(), NULL, 0);
+		return true;
+	}
+private:
+	bool const m_bGog;
+	bool const m_bSteam;
+	int const m_iScreenWidth;
+	int const m_iScreenHeight;
+	bool const m_bStock;
+	int const* m_piShift;
+
+	static bool isInt(uint uiAddress, int iValue)
+	{
+		return *reinterpret_cast<int*>(uiAddress) == iValue;
+	}
+	static bool isByte(uint uiAddress, byte iValue)
+	{
+		return *reinterpret_cast<byte*>(uiAddress) == iValue;
+	}
+	static bool isStock(int const* piShift)
+	{
+		for (int i = 0; i < NUM_DIPLO_PANELS; i++)
+		{
+			DiploPanel const& kPanel = g_aDiploPanels[i];
+			uint const uiSize = kPanel.uiSize + piShift[kPanel.eFunction];
+			uint const uiCanvasX = kPanel.uiCanvasX + piShift[kPanel.eFunction];
+			uint const uiCanvasY = kPanel.uiCanvasY + piShift[kPanel.eFunction];
+			if (!sasIsExeCode(uiSize, 16) || !sasIsExeCode(uiCanvasX, 5) || !sasIsExeCode(uiCanvasY, 6) ||
+				!isByte(uiSize, 0xC7) || !isByte(uiSize + 8, 0xC7) || !isInt(uiSize + 4, kPanel.iWidth) || !isInt(uiSize + 12, kPanel.iHeight) ||
+				!isByte(uiCanvasX, 0x05) || !isInt(uiCanvasX + 1, -iDIPLO_STOCK_WIDTH) || !isByte(uiCanvasY, 0x8D) || !isInt(uiCanvasY + 2, -iDIPLO_STOCK_HEIGHT))
+			{
+				return false;
+			}
+		}
+		for (int i = 0; i < ARRAYSIZE(g_aDiploIcons); i++)
+		{
+			uint const uiSite = g_aDiploIcons[i].uiSite + piShift[g_aDiploIcons[i].eFunction];
+			if (!sasIsExeCode(uiSite, 5) || !isByte(uiSite, 0xB8) || !isInt(uiSite + 1, iDIPLO_STOCK_ICON))
+				return false;
+		}
+		uint const uiPortrait = uiDIPLO_PORTRAIT_SITE + piShift[DIPLO_MIDDLE_SP];
+		uint const uiPart = uiDIPLO_PART_SITE + piShift[DIPLO_MIDDLE_SP];
+		uint const uiPortraitX = uiDIPLO_PORTRAIT_X_SITE + piShift[DIPLO_MIDDLE_SP];
+		if (!sasIsExeCode(uiPart, 5) || !isByte(uiPart, 0x68) || !isInt(uiPart + 1, 0x8C) || !sasIsExeCode(uiPortraitX, sizeof(g_aDiploPortraitXStock)) || memcmp(reinterpret_cast<void*>(uiPortraitX), g_aDiploPortraitXStock, sizeof(g_aDiploPortraitXStock)) != 0)
+			return false;
+		uint const uiPanels = uiDIPLO_PANELS_SITE + piShift[DIPLO_MIDDLE_SP];
+		if (!sasIsExeCode(uiPanels, 5) || !isByte(uiPanels, 0xE8) || !isInt(uiPanels + 1, uiDIPLO_PANELS_FUNCTION + piShift[DIPLO_SIDES] - uiPanels - 5))
+			return false;
+		uint const uiTitle = uiDIPLO_TITLE_DONE + piShift[DIPLO_MIDDLE_SP];
+		if (!sasIsExeCode(uiTitle, sizeof(g_aDiploTitleStock)) || memcmp(reinterpret_cast<void*>(uiTitle), g_aDiploTitleStock, sizeof(g_aDiploTitleStock)) != 0)
+			return false;
+		uint const uiText = uiDIPLO_TEXT_SITE + piShift[DIPLO_MIDDLE_SP];
+		if (!sasIsExeCode(uiText, sizeof(g_aDiploTextStock)) || memcmp(reinterpret_cast<void*>(uiText), g_aDiploTextStock, sizeof(g_aDiploTextStock)) != 0)
+			return false;
+		return (sasIsExeCode(uiPortrait, 13) && isByte(uiPortrait, 0x68) && isInt(uiPortrait + 1, iDIPLO_STOCK_PORTRAIT_HEIGHT) && isByte(uiPortrait + 8, 0xB9) && isInt(uiPortrait + 9, iDIPLO_STOCK_PORTRAIT_WIDTH));
+	}
+
+	void write(DiploFunction eFunction, uint uiAddress, int iValue) const
+	{
+		*reinterpret_cast<int*>(uiAddress + m_piShift[eFunction]) = iValue;
+	}
+	// <!-- custom: Places one panel at (iX, iY) of the game window; see the canvas note above the class. (Claude code Opus 5.5) -->
+	void place(DiploPanelTypes ePanel, int iX, int iY, int iWidth, int iHeight) const
+	{
+		DiploPanel const& kPanel = g_aDiploPanels[ePanel];
+		write(kPanel.eFunction, kPanel.uiCanvasX + 1, 2 * (iX - kPanel.iX) - m_iScreenWidth);
+		write(kPanel.eFunction, kPanel.uiCanvasY + 2, 2 * (iY - kPanel.iY) - m_iScreenHeight);
+		write(kPanel.eFunction, kPanel.uiSize + 4, iWidth);
+		write(kPanel.eFunction, kPanel.uiSize + 12, iHeight);
+	}
+	void writeIconsAndPortrait(int iIcon, int iPortraitWidth, int iPortraitHeight) const
+	{
+		for (int i = 0; i < ARRAYSIZE(g_aDiploIcons); i++)
+			write(g_aDiploIcons[i].eFunction, g_aDiploIcons[i].uiSite + 1, iIcon);
+		write(DIPLO_MIDDLE_SP, uiDIPLO_PORTRAIT_SITE + 1, iPortraitHeight);
+		write(DIPLO_MIDDLE_SP, uiDIPLO_PORTRAIT_SITE + 9, iPortraitWidth);
+	}
+	void writeHeader(bool bStock) const
+	{
+		uint const uiTitle = uiDIPLO_TITLE_DONE + m_piShift[DIPLO_MIDDLE_SP];
+		byte* const pTitle = reinterpret_cast<byte*>(uiTitle);
+		uint const uiText = uiDIPLO_TEXT_SITE + m_piShift[DIPLO_MIDDLE_SP];
+		byte* const pText = reinterpret_cast<byte*>(uiText);
+		byte* const pPart = reinterpret_cast<byte*>(uiDIPLO_PART_SITE + m_piShift[DIPLO_MIDDLE_SP]);
+		byte* const pPortraitX = reinterpret_cast<byte*>(uiDIPLO_PORTRAIT_X_SITE + m_piShift[DIPLO_MIDDLE_SP]);
+		byte* const pPanels = reinterpret_cast<byte*>(uiDIPLO_PANELS_SITE + m_piShift[DIPLO_MIDDLE_SP]);
+		g_uiDiploPanelsFunction = uiDIPLO_PANELS_FUNCTION + m_piShift[DIPLO_SIDES];
+		*reinterpret_cast<int*>(pPanels + 1) = (bStock ? static_cast<int>(g_uiDiploPanelsFunction) : reinterpret_cast<int>(&sasDiploPanelsCave)) - reinterpret_cast<int>(pPanels + 5);
+		if (bStock)
+		{
+			memcpy(pTitle, g_aDiploTitleStock, sizeof(g_aDiploTitleStock));
+			memcpy(pText, g_aDiploTextStock, sizeof(g_aDiploTextStock));
+			pPart[0] = 0x68;
+			*reinterpret_cast<int*>(pPart + 1) = 0x8C;
+			memcpy(pPortraitX, g_aDiploPortraitXStock, sizeof(g_aDiploPortraitXStock));
+			return;
+		}
+		g_uiDiploTitleAgain = uiDIPLO_TITLE_AGAIN + m_piShift[DIPLO_MIDDLE_SP];
+		g_uiDiploTitleNext = uiTitle + sizeof(g_aDiploTitleStock);
+		pTitle[0] = 0xE9;
+		*reinterpret_cast<int*>(pTitle + 1) = reinterpret_cast<int>(&sasDiploTitleIconCave) - reinterpret_cast<int>(pTitle + 5);
+		pTitle[5] = 0x90;
+		g_puiDiploText = (m_piShift[DIPLO_MIDDLE_SP] == 0 ? g_auiDiploTextGog : g_auiDiploTextSteam);
+		g_uiDiploTextNext = uiText + sizeof(g_aDiploTextStock);
+		pText[0] = 0xE9;
+		*reinterpret_cast<int*>(pText + 1) = reinterpret_cast<int>(&sasDiploHeaderTextCave) - reinterpret_cast<int>(pText + 5);
+		pText[5] = 0x90;
+		g_uiDiploPortraitXNext = reinterpret_cast<uint>(pPortraitX) + sizeof(g_aDiploPortraitXStock);
+		pPortraitX[0] = 0xE9;
+		*reinterpret_cast<int*>(pPortraitX + 1) = reinterpret_cast<int>(&sasDiploPortraitXCave) - reinterpret_cast<int>(pPortraitX + 5);
+		pPortraitX[5] = 0x90;
+		g_uiDiploPartNext = reinterpret_cast<uint>(pPart) + 5;
+		pPart[0] = 0xE9;
+		*reinterpret_cast<int*>(pPart + 1) = reinterpret_cast<int>(&sasDiploHeaderPartCave) - reinterpret_cast<int>(pPart + 5);
+	}
+	void writeStock() const
+	{
+		writeHeader(true);
+		for (int i = 0; i < NUM_DIPLO_PANELS; i++)
+		{
+			DiploPanel const& kPanel = g_aDiploPanels[i];
+			write(kPanel.eFunction, kPanel.uiCanvasX + 1, -iDIPLO_STOCK_WIDTH);
+			write(kPanel.eFunction, kPanel.uiCanvasY + 2, -iDIPLO_STOCK_HEIGHT);
+			write(kPanel.eFunction, kPanel.uiSize + 4, kPanel.iWidth);
+			write(kPanel.eFunction, kPanel.uiSize + 12, kPanel.iHeight);
+		}
+		writeIconsAndPortrait(iDIPLO_STOCK_ICON, iDIPLO_STOCK_PORTRAIT_WIDTH, iDIPLO_STOCK_PORTRAIT_HEIGHT);
+	}
+	void writeLayout() const
+	{
+		writeHeader(false);
+		// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare; a static const, as usual elsewhere, would keep the first values, so an override would not show (the user's question, 2026-12-04). (Claude code Opus 5.5) -->
+		// <!-- custom: The whole screen: never smaller than BtS's 1024 x 768, so its texts and lists fit, but never larger than the window, which wins. (Claude code Opus 5.5) -->
+		int const iMaxWidth = std::min(m_iScreenWidth, std::max(iDIPLO_STOCK_WIDTH, m_iScreenWidth * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_WIDTH_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_WIDTH_ADD")));
+		int const iHeight = std::min(m_iScreenHeight, std::max(iDIPLO_STOCK_HEIGHT, m_iScreenHeight * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEIGHT_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEIGHT_ADD")));
+		int const iGap = GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLUMN_GAP");
+		int const iHeader = GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEADER_HEIGHT");
+		// <!-- custom: A number of rows, as rows keep their size at any resolution; was 17% of the height, then that raised to whole rows, as the last one was cut (the user's remarks, 2026-12-03).
+		// At 1080 pixels that gave 5 rows, but the "Clear Table" button covered the last one, so only 4 items showed; its height now counts with the title's (the user's screenshot, 2026-12-04). (Claude code Opus 5.5) -->
+		// <!-- custom: Never more than three quarters of the height, so large numbers cannot leave the tables above no height (Codex's reviews). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		int const iOffersMax = iHeight * 3 / 4;
+		int const iOfferRow = std::max(1, GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFER_ROW_HEIGHT"));
+		int const iOfferRest = GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFER_REST_HEIGHT");
+		int const iOfferRows = range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS"), 1, std::max(1, (iOffersMax - iOfferRest) / iOfferRow));
+		int const iOffers = std::min(iOffersMax, iOfferRest + iOfferRows * iOfferRow);
+		// <!-- custom: The portrait takes the height the header and the conversation leave, or the width the trade lists leave at their minimum, in BtS's proportions.
+		// The frame around it keeps its 64 px sides and 5 px top and bottom, as its border art does not scale (RI).
+		// The middle column is as wide as that frame, so no map shows beside it, and the trade lists and the conversation get what is left. (Claude code Opus 5.5) -->
+		int const iTalkMin = iHeight * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_TALK_PCT") / 100;
+		// <!-- custom: The column is wider than the portrait's frame by this, shared between both sides: its header holds many buttons, while the trade lists had width to spare and are easier to read when narrower (the user's idea, 2026-12-03).
+		// A wider portrait was tried instead, but the EXE enlarged the leader to fill it and cut off hats and crowns. (Claude code Opus 5.5) -->
+		int const iCentreAdd = std::max(0, GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD")) & ~1;
+		int const iFrameWidthMax = iMaxWidth - iCentreAdd - 2 * (GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MIN") + iGap);
+		int const iPortraitHeight = std::min(iHeight - iHeader - iTalkMin - iDIPLO_FRAME_HEIGHT, (iFrameWidthMax - iDIPLO_FRAME_WIDTH) * iDIPLO_STOCK_PORTRAIT_HEIGHT / iDIPLO_STOCK_PORTRAIT_WIDTH);
+		int const iPortraitWidth = iPortraitHeight * iDIPLO_STOCK_PORTRAIT_WIDTH / iDIPLO_STOCK_PORTRAIT_HEIGHT;
+		int const iFrameWidth = iPortraitWidth + iDIPLO_FRAME_WIDTH + iCentreAdd;
+		int const iFrameHeight = iPortraitHeight + iDIPLO_FRAME_HEIGHT;
+		// <!-- custom: The trade lists' text keeps its size, so on a large window they stop at a width, and the screen is narrower than asked. (Claude code Opus 5.5) -->
+		int const iListWidth = std::min(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MAX"), (iMaxWidth - iFrameWidth - 2 * iGap) / 2);
+		int const iWidth = iFrameWidth + 2 * (iListWidth + iGap);
+		// <!-- custom: The anchor: the percent of the free space left of and above the screen, so 50 centres it and 100 puts it against the right or bottom edge. (Claude code Opus 5.5) -->
+		int const iFreeWidth = m_iScreenWidth - iWidth;
+		int const iFreeHeight = m_iScreenHeight - iHeight;
+		int const iLeft = range(iFreeWidth * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_X_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_X_ADD"), -iDIPLO_PANEL_EDGE, iFreeWidth + iDIPLO_PANEL_EDGE);
+		int const iTop = range(iFreeHeight * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_Y_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_Y_ADD"), -iDIPLO_PANEL_EDGE, iFreeHeight + iDIPLO_PANEL_EDGE);
+		int const iRight = iLeft + iWidth - iListWidth;
+		int const iMiddle = iLeft + iListWidth + iGap;
+		int const iTalkTop = iTop + iHeader + iFrameHeight;
+		int const iTalk = iHeight - iHeader - iFrameHeight;
+		place(DIPLO_LEFT_HAS, iLeft, iTop, iListWidth, iHeight - iOffers);
+		place(DIPLO_RIGHT_HAS, iRight, iTop, iListWidth, iHeight - iOffers);
+		place(DIPLO_LEFT_OFFERS, iLeft, iTop + iHeight - iOffers, iListWidth, iOffers);
+		place(DIPLO_RIGHT_OFFERS, iRight, iTop + iHeight - iOffers, iListWidth, iOffers);
+		place(DIPLO_HEADER_SP, iMiddle, iTop, iFrameWidth, iHeader);
+		place(DIPLO_HEADER_MP, iMiddle, iTop, iFrameWidth, iHeader);
+		place(DIPLO_CENTRE_SP, iMiddle, iTop + iHeader, iFrameWidth, iFrameHeight);
+		place(DIPLO_CENTRE_MP, iMiddle, iTop + iHeader, iFrameWidth, iFrameHeight);
+		place(DIPLO_TALK_SP, iMiddle, iTalkTop, iFrameWidth, iTalk);
+		place(DIPLO_TALK_MP, iMiddle, iTalkTop, iFrameWidth, iTalk);
+		writeIconsAndPortrait(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_ICON_SIZE"), iPortraitWidth, iPortraitHeight);
+		g_iDiploPortraitX = iDIPLO_STOCK_PORTRAIT_X + iCentreAdd / 2;
+	}
+};
+
 } // (end of unnamed namespace)
 
 
@@ -697,7 +1278,7 @@ void Civ4BeyondSwordPatches::showErrorMsgToPlayer(CvWString szMsg)
 	{
 		gDLL->getInterfaceIFace()->addMessage(GC.getGame().getActivePlayer(), true,
 				GC.getEVENT_MESSAGE_TIME(), szMsg, NULL, MESSAGE_TYPE_INFO, NULL,
-				(ColorTypes)GC.getInfoTypeForString("COLOR_RED"));
+				GC.getColorType(COLOR_RED));
 	}
 #endif
 }
@@ -770,4 +1351,109 @@ void Civ4BeyondSwordPatches::patchSetupScreenSize()
 	SetupScreenGlobeMod globePatch(bGog, bSteam);
 	m_bSetupScreenGlobePatched = globePatch.applyIfEnabled();
 	FAssertMsg(m_bSetupScreenGlobePatched, "Setup screen globe patch skipped: unknown EXE");
+}
+
+// <!-- custom: The game keeps its resolution, and Windows stretches the picture over the monitor; the mouse follows, as the EXE scales it by the window's size (tested at 1920 x 1080 on a 3840 x 2160 monitor, 2026-12-03).
+// The user asked for a fullscreen look that stays windowed, so the Start key and other programs work as usual, unlike in BtS's own fullscreen.
+// ci_define_uncached: read when the resolution or a live override changes, which is rare. See KI#7.3. (Claude code Opus 5.5) -->
+void sasUpdateBorderlessWindow()
+{
+	std::pair<HWND,int> best(static_cast<HWND>(NULL), 0);
+	EnumWindows(sasFindLargestOwnWindow, reinterpret_cast<LPARAM>(&best));
+	HWND const hWnd = best.first;
+	if (hWnd == NULL || !sasIsGameWindow(hWnd))
+		return;
+	// <!-- custom: The frame taken away and the window's old place, both given back when the setting is switched off; 0 while the window has its own.
+	// Kept with its window, so a window the EXE makes anew is never taken for ours (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: The place is the window's whole placement, as kept by GetWindowPlacement, rather than its outer rectangle: a maximized window got the frame back at its maximized corner with WS_MAXIMIZE still set, so it was neither maximized nor where it had been (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	static LONG s_iFrame = 0;
+	static HWND s_hFrameless = NULL;
+	static WINDOWPLACEMENT s_kPlacement;
+	if (hWnd != s_hFrameless)
+		s_iFrame = 0;
+	if (GC.getDefineBOOL("SAS_BORDERLESS_WINDOW_ON"))
+	{
+		// <!-- custom: No frame that we did not take means BtS's fullscreen, or a window another tool made borderless: left alone. (Claude code Opus 5.5) -->
+		if ((GetWindowLongA(hWnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION)
+		{
+			if (s_iFrame == 0)
+			{
+				s_kPlacement.length = sizeof(s_kPlacement);
+				if (!GetWindowPlacement(hWnd, &s_kPlacement))
+					return;
+				// <!-- custom: A maximized window is restored first, without taking the keyboard, as resizing it while maximized kept WS_MAXIMIZE; desktop_windows.py's borderless does the same. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if (IsZoomed(hWnd))
+					ShowWindow(hWnd, SW_SHOWNOACTIVATE);
+			}
+			s_iFrame = (GetWindowLongA(hWnd, GWL_STYLE) & (WS_CAPTION | WS_THICKFRAME));
+			s_hFrameless = hWnd;
+		}
+		else if (s_iFrame == 0)
+			return;
+		// <!-- custom: The style is read after the restore above, which clears WS_MAXIMIZE. (Claude code Opus 5.5) -->
+		LONG const iStyle = GetWindowLongA(hWnd, GWL_STYLE);
+		MONITORINFO kMonitor;
+		kMonitor.cbSize = sizeof(kMonitor);
+		if (!GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &kMonitor))
+			return;
+		RECT const& kRect = kMonitor.rcMonitor;
+		SetWindowLongA(hWnd, GWL_STYLE, iStyle & ~(WS_CAPTION | WS_THICKFRAME));
+		// <!-- custom: Topmost, then an ordinary window again: that lifts it above the others without taking the keyboard, where HWND_TOP left it under SASPilot's console (2026-12-03).
+		// The taskbar hides once the game is the active window, as for any program that fills the screen. (Claude code Opus 5.5) -->
+		bool const bPlaced = SetWindowPos(hWnd, HWND_TOPMOST, kRect.left, kRect.top, kRect.right - kRect.left, kRect.bottom - kRect.top, SWP_FRAMECHANGED | SWP_NOACTIVATE) != 0;
+		SetWindowPos(hWnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+		// <!-- custom: Tells SASPilot that the window fills its monitor whatever the resolution. (Claude code Opus 5.5) -->
+		if (bPlaced)
+			SetPropA(hWnd, "SAS_BORDERLESS_WINDOW", reinterpret_cast<HANDLE>(1));
+	}
+	else if (s_iFrame != 0)
+	{
+		// <!-- custom: The frame goes back around the current resolution, which may have changed meanwhile, at the window's old top-left corner, and a window that was maximized is maximized again. (Claude code Opus 5.5) -->
+		LONG const iStyle = GetWindowLongA(hWnd, GWL_STYLE);
+		RECT kRect = { 0, 0, GC.getGame().getScreenWidth(), GC.getGame().getScreenHeight() };
+		AdjustWindowRect(&kRect, iStyle | s_iFrame, FALSE);
+		SetWindowLongA(hWnd, GWL_STYLE, iStyle | s_iFrame);
+		SetWindowPos(hWnd, NULL, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+		WINDOWPLACEMENT kPlacement = s_kPlacement;
+		kPlacement.rcNormalPosition.right = kPlacement.rcNormalPosition.left + kRect.right - kRect.left;
+		kPlacement.rcNormalPosition.bottom = kPlacement.rcNormalPosition.top + kRect.bottom - kRect.top;
+		kPlacement.showCmd = (s_kPlacement.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOWNOACTIVATE);
+		bool const bPlaced = SetWindowPlacement(hWnd, &kPlacement) != 0;
+		// <!-- custom: Forgotten only once the frame is back, so a failed step is tried again at the next update rather than leaving the window borderless with nothing to restore (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if (bPlaced && (GetWindowLongA(hWnd, GWL_STYLE) & s_iFrame) == s_iFrame)
+		{
+			RemovePropA(hWnd, "SAS_BORDERLESS_WINDOW");
+			s_iFrame = 0;
+		}
+	}
+}
+
+// <!-- custom: Called when the game's resolution is first known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes; before any of these the stock numbers stay. (Claude code Opus 5.5) -->
+void Civ4BeyondSwordPatches::patchDiploScreenSize()
+{
+	int const iScreenWidth = GC.getGame().getScreenWidth();
+	int const iScreenHeight = GC.getGame().getScreenHeight();
+	if (iScreenWidth <= 0 || iScreenHeight <= 0)
+		return;
+	// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare. (Claude code Opus 5.5) -->
+	bool const bOn = (GC.getDefineBOOL("SAS_EXE_P_ON") && GC.getDefineBOOL("SAS_EXE_P_DYNAM_DIPLO_ON"));
+	if (!bOn && !m_bDiploScreenSizePatched)
+		return;
+	DiploScreenSizeMod patch(GC.getDefineBOOL("SAS_EXE_P_GOG_ON"), GC.getDefineBOOL("SAS_EXE_P_STEAM_ON"), iScreenWidth, iScreenHeight, !bOn);
+	// <!-- custom: Kept as it was when nothing was written, so a failed restore is tried again at the next change (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (patch.applyIfEnabled())
+		m_bDiploScreenSizePatched = bOn;
+	FAssertMsg(m_bDiploScreenSizePatched == bOn, "Diplomacy screen size patch skipped: unknown EXE, or its build switched off");
+}
+
+// <!-- custom: Called once at the end of LoadPreMenuGlobals, beside patchSetupScreenSize, so the reset is in place before the first Simple Game.
+// ci_define_uncached: these define reads run once per process. See KI#106. (Claude code Opus 5.5) -->
+void Civ4BeyondSwordPatches::patchSimpleGameOptionPage()
+{
+	// <!-- custom: The master switch is tested here, as in patchSetupScreenSize, so m_bSimpleGameOptionPagePatched means the bytes were written. (Claude code Opus 5.5) -->
+	if (!GC.getDefineBOOL("SAS_EXE_P_ON") || !GC.getDefineBOOL("SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON"))
+		return;
+	SimpleGameOptionPageMod patch(GC.getDefineBOOL("SAS_EXE_P_GOG_ON"), GC.getDefineBOOL("SAS_EXE_P_STEAM_ON"));
+	m_bSimpleGameOptionPagePatched = patch.applyIfEnabled();
+	FAssertMsg(m_bSimpleGameOptionPagePatched, "Simple Game option page patch skipped: unknown EXE, or its build switched off");
 }

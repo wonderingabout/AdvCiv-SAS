@@ -218,6 +218,8 @@ public:
 	int getTotalLandScored();
 
 	int getGold();
+	// <!-- custom: CvPlayer::getBuildCost for Python, which SASPilot's 'builds' had copied for a refused build's gold (nothing once begun, else the XML cost with inflation; the collector audit, 2026-11-29); -1 without a player or plot. (Claude code Opus 5.5) -->
+	int getBuildCost(CyPlot* pPlot, int /*BuildTypes*/ eBuild);
 	void setGold(int iNewValue);
 	void changeGold(int iChange);
 	int getGoldPerTurn();

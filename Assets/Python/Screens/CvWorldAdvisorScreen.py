@@ -7,6 +7,10 @@
 from CvPythonExtensions import *
 import CvUtil
 from SASUtils import *
+# <!-- custom: CvScreenEnums holds ADVISOR_TABS, the shared tab registry this screen's tab text and page numbers come from. See KI#1110. (Claude code Opus 5.5) -->
+import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 # <!-- custom: Route shared visual resources through the centralized SASVisualUtils namespace after retiring overlapping helper/cache imports; keep one canonical visual-resource boundary. (ChatGPT-5.6-Sol) -->
 import SASVisualUtils as SASVisuals
 import SASTextScale
@@ -30,6 +34,12 @@ class CvWorldAdvisorScreen:
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
 	def __init__(self, screenId):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "world", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(screenId)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_WORLD_ADVISOR
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been WorldAdvisorTabButton plus the page number. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
 		self.screenId = screenId
 		self.SCREEN_NAME = "WorldAdvisorScreen"
 		self.WIDGET_ID = "WorldAdvisorWidget"
@@ -64,15 +74,16 @@ class CvWorldAdvisorScreen:
 		self.ENV_Y_SPACING = 30
 		self.ENV_TEXT_MARGIN = 15
 
-		# <!-- custom: Keep Environment after the territory pages and put Changes last as the more specialized persisted setup/editor provenance view. (Claude code Opus 4.7 + ChatGPT-5.6-Sol) -->
-		self.PAGE_NAME_LIST = ["TXT_KEY_WORLD_ADVISOR_BFC1_TAB", "TXT_KEY_WORLD_ADVISOR_BFC2_TAB", "TXT_KEY_WORLD_ADVISOR_TERRITORY_TAB", "TXT_KEY_ECONOMICS_ADVISOR_ENVIRONMENT_TAB", "TXT_KEY_WORLD_ADVISOR_CHANGES_TAB"]
+		# <!-- custom: The tabs' text keys come from CvScreenEnums.ADVISOR_TABS, the shared tab registry, which also gives the page IDs below, by each tab's position. See KI#1110. (Claude code Opus 5.5) -->
+		self.PAGE_NAME_LIST = CvScreenEnums.getAdvisorTabTextKeys(self.ADVISOR_KEY)
 		self.PAGE_LINK_WIDTH = []
-		self.iBFC1ID = 0
-		self.iBFC2ID = 1
-		self.iTerritoryID = 2
-		self.iEnvironmentID = 3
+		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
+		self.iBFC1ID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "BFC1")
+		self.iBFC2ID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "BFC2")
+		self.iTerritoryID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "TERRITORY")
+		self.iEnvironmentID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "ENVIRONMENT")
 		# <!-- custom: Use Changes consistently for this tab's local state, helpers and localization keys; its save-owned history also includes Advanced Start. (GPT-6.1-Sol) -->
-		self.iChangesID = 4
+		self.iChangesID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "CHANGES")
 		self.iActiveTab = self.iBFC1ID
 		self.DEBUG_DROPDOWN_ID = "WorldAdvisorDropdownWidget"
 		self.CHANGES_JUMP_COLUMN = -1
@@ -308,6 +319,8 @@ class CvWorldAdvisorScreen:
 		self.iNumPermanentWidgets = self.nWidgetCount
 		if self.iActiveTab < 0 or self.iActiveTab >= len(self.PAGE_NAME_LIST):
 			self.iActiveTab = self.iBFC1ID
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 		self.redrawContents()
 
 	def redrawContents(self):
@@ -318,7 +331,7 @@ class CvWorldAdvisorScreen:
 		aszTabWidgetIDs = []
 		for iPage in range(len(self.PAGE_NAME_LIST)):
 			aszTabLabels.append(localText.getText(self.PAGE_NAME_LIST[iPage], ()).upper())
-			aszTabWidgetIDs.append("WorldAdvisorTabButton" + str(iPage))
+			aszTabWidgetIDs.append(CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)[iPage])
 		drawAdvisorFooterTabs(screen, aszTabWidgetIDs, aszTabLabels, self.PAGE_LINK_WIDTH, self.iActiveTab, self.Y_LINK, 0, SASVisuals.Color.YELLOW, iXStart=self.X_MARGIN)
 
 		if self.iActiveTab == self.iBFC1ID:
@@ -341,9 +354,12 @@ class CvWorldAdvisorScreen:
 		self.drawBFC1PlotTable(aszTableRows, aiPlotTotals)
 		self.drawBFC1TerrainFeatureTable(aszTableRows, aaiTerrainTotals, aaiFeatureTotals, aiTerrainColumns, aiFeatureColumns)
 
-	def collectBFC1Data(self):
+	def collectBFC1Data(self, bRevealDebug=None):
+		# <!-- custom: bRevealDebug is None on the screen, which follows Debug Mode as before; SASPilot passes False under its fog, as Codex found Debug Mode counting plots the team never revealed through 'bfc' and 'territory' (2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		player = gc.getPlayer(self.iActivePlayer)
-		bDebug = CyGame().isDebugMode()
+		bDebug = bRevealDebug
+		if bDebug is None:
+			bDebug = CyGame().isDebugMode()
 		iObserverTeam = self.getMapObserverTeam()
 		aszRows = []
 		# <!-- custom: Plot count slots: 0=Total 1=Water 2=Peak 3=Hill 4=Flat 5=River 6=Lake 7=Coastal (GPT-5.5) -->
@@ -384,8 +400,10 @@ class CvWorldAdvisorScreen:
 					if iFeature >= 0:
 						aiFeatureCounts[iFeature] += 1
 
-			iFoundYear = CyGame().getTurnYear(pCity.getGameTurnFounded())
-			aszRows.append([pCity.getName(), pCity.getOwner(), pCity.getID(), pCity.getPopulation(), iFoundYear, aiPlotCounts, aiTerrainCounts, aiFeatureCounts])
+			# <!-- custom: The founding turn joins the row last, so SASPilot's 'bfc', which reads the first six, keeps its order. (Claude code Opus 5.5) -->
+			iFoundTurn = pCity.getGameTurnFounded()
+			iFoundYear = CyGame().getTurnYear(iFoundTurn)
+			aszRows.append([pCity.getName(), pCity.getOwner(), pCity.getID(), pCity.getPopulation(), iFoundYear, aiPlotCounts, aiTerrainCounts, aiFeatureCounts, iFoundTurn])
 			for i in range(len(aiPlotTotals)):
 				aiPlotTotals[i] += aiPlotCounts[i]
 			aaiTerrainTotals.append(aiTerrainCounts)
@@ -397,7 +415,8 @@ class CvWorldAdvisorScreen:
 	def drawBFC1PlotTable(self, aszRows, aiPlotTotals):
 		screen = self.getScreen()
 		szTable = self.getNextWidgetName()
-		iNumCols = 12
+		# <!-- custom: A Turn column before Year, which now reads "1946 AD" in a date cell instead of the signed year (the user, 2026-12-01). (Claude code Opus 5.5) -->
+		iNumCols = 13
 		screen.addTableControlGFC(szTable, iNumCols, self.BFC_X_TABLE, self.BFC_Y_PLOT_TABLE, self.BFC_W_TABLE, self.BFC_H_PLOT_TABLE, True, True, self.BFC_ICON_SIZE, self.BFC_ICON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(szTable)
 		iCityW = self.BFC_CITY_COL_WIDTH
@@ -405,29 +424,31 @@ class CvWorldAdvisorScreen:
 		screen.setTableColumnHeader(szTable, 0, "", self.BFC_ZOOM_COL_WIDTH)
 		screen.setTableColumnHeader(szTable, 1, SASTextScale.sasFontTagLabel + self.TEXT_CITY + SASTextScale.SAS_FONT_TAG_CLOSE, iCityW)
 		screen.setTableColumnHeader(szTable, 2, SASTextScale.sasFontTagLabel + self.TEXT_POP + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 3, SASTextScale.sasFontTagLabel + self.TEXT_YEAR + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 4, SASTextScale.sasFontTagLabel + self.TEXT_BFC + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 5, SASTextScale.sasFontTagLabel + self.TEXT_WATER + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 3, SASTextScale.sasFontTagLabel + self.TEXT_TURN + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 4, SASTextScale.sasFontTagLabel + self.TEXT_YEAR + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 5, SASTextScale.sasFontTagLabel + self.TEXT_BFC + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 6, SASTextScale.sasFontTagLabel + self.TEXT_WATER + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
 		# <!-- custom: Plot-type columns have room for icon + text; Peak and Hill buttons are visually similar, so labels avoid ambiguity. (GPT-5.5) -->
 		# <!-- custom: Their inline header icons had no hover or link (the user, 2026-11-20), so the header keeps its text and the icon becomes a linked button after it, like addHeaderIconLink's.
 		# Headers are left-aligned, so the button sits at the text's measured end; at the column's right edge it read as the next column's icon. (Claude code Opus 5.5) -->
 		iDataX = self.BFC_X_TABLE + self.BFC_ZOOM_COL_WIDTH + iCityW
-		self.setHeaderTextWithIconLink(screen, szTable, 6, self.TEXT_PEAK, iDataX, iDataW, self.BUTTON_TERRAIN_PEAK, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainPeak, -1)
-		self.setHeaderTextWithIconLink(screen, szTable, 7, self.TEXT_HILL, iDataX, iDataW, self.BUTTON_TERRAIN_HILL, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainHill, -1)
-		screen.setTableColumnHeader(szTable, 8, SASTextScale.sasFontTagLabel + self.TEXT_FLAT + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		self.setHeaderTextWithIconLink(screen, szTable, 9, self.TEXT_RIVER, iDataX, iDataW, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, self.iConceptRivers)
-		screen.setTableColumnHeader(szTable, 10, SASTextScale.sasFontTagLabel + self.TEXT_LAKE + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
-		screen.setTableColumnHeader(szTable, 11, SASTextScale.sasFontTagLabel + self.TEXT_COASTAL + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		self.setHeaderTextWithIconLink(screen, szTable, 7, self.TEXT_PEAK, iDataX, iDataW, self.BUTTON_TERRAIN_PEAK, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainPeak, -1)
+		self.setHeaderTextWithIconLink(screen, szTable, 8, self.TEXT_HILL, iDataX, iDataW, self.BUTTON_TERRAIN_HILL, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainHill, -1)
+		screen.setTableColumnHeader(szTable, 9, SASTextScale.sasFontTagLabel + self.TEXT_FLAT + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		self.setHeaderTextWithIconLink(screen, szTable, 10, self.TEXT_RIVER, iDataX, iDataW, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, self.iConceptRivers)
+		screen.setTableColumnHeader(szTable, 11, SASTextScale.sasFontTagLabel + self.TEXT_LAKE + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
+		screen.setTableColumnHeader(szTable, 12, SASTextScale.sasFontTagLabel + self.TEXT_COASTAL + SASTextScale.SAS_FONT_TAG_CLOSE, iDataW)
 
 		for iRow in range(len(aszRows)):
-			self.appendBFC1PlotRow(screen, szTable, iRow, aszRows[iRow][0], aszRows[iRow][1], aszRows[iRow][2], aszRows[iRow][3], aszRows[iRow][4], aszRows[iRow][5])
+			self.appendBFC1PlotRow(screen, szTable, iRow, aszRows[iRow][0], aszRows[iRow][1], aszRows[iRow][2], aszRows[iRow][3], aszRows[iRow][8], aszRows[iRow][4], aszRows[iRow][5])
 		if len(aszRows) > 0:
 			iTotalPopulation = 0
 			for rowData in aszRows:
 				iTotalPopulation += rowData[3]
-			self.appendBFC1PlotRow(screen, szTable, len(aszRows), self.TEXT_TOTAL, -1, -1, iTotalPopulation, 0, aiPlotTotals)
+			self.appendBFC1PlotRow(screen, szTable, len(aszRows), self.TEXT_TOTAL, -1, -1, iTotalPopulation, -1, 0, aiPlotTotals)
 
-	def appendBFC1PlotRow(self, screen, szTable, iRow, szCityName, iOwner, iCityID, iPopulation, iFoundYear, aiPlotCounts):
+	# <!-- custom: Takes iFoundTurn since 2026-12-01, for the Turn column before Year; -1 leaves it blank, as on the Total row. (Claude code Opus 5.5) -->
+	def appendBFC1PlotRow(self, screen, szTable, iRow, szCityName, iOwner, iCityID, iPopulation, iFoundTurn, iFoundYear, aiPlotCounts):
 		screen.appendTableRow(szTable)
 		if iOwner >= 0:
 			screen.setTableText(szTable, 0, iRow, "", SASVisuals.InterfaceArt.INTERFACE_BUTTONS_CITYSELECTION, WidgetTypes.WIDGET_ZOOM_CITY, iOwner, iCityID, CvUtil.FONT_LEFT_JUSTIFY)
@@ -437,11 +458,13 @@ class CvWorldAdvisorScreen:
 			screen.setTableText(szTable, 1, iRow, SASTextScale.sasFontTagLabel + szCityName + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 		screen.setTableInt(szTable, 2, iRow, SASTextScale.sasFontTagLabel + str(iPopulation) + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 		if iOwner >= 0:
-			SASTextScale.setTableIntLabel(screen, szTable, 3, iRow, iFoundYear, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			SASTextScale.setTableIntLabel(screen, szTable, 3, iRow, iFoundTurn, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			SASTextScale.setTableDateLabel(screen, szTable, 4, iRow, getYearText(iFoundYear), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 		else:
 			screen.setTableText(szTable, 3, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			screen.setTableText(szTable, 4, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 		for iCol in range(len(aiPlotCounts)):
-			screen.setTableInt(szTable, iCol + 4, iRow, SASTextScale.sasFontTagLabel + str(aiPlotCounts[iCol]) + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			screen.setTableInt(szTable, iCol + 5, iRow, SASTextScale.sasFontTagLabel + str(aiPlotCounts[iCol]) + SASTextScale.SAS_FONT_TAG_CLOSE, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 	def drawBFC1TerrainFeatureTable(self, aszRows, aaiTerrainTotals, aaiFeatureTotals, aiTerrainColumns, aiFeatureColumns):
 		screen = self.getScreen()
@@ -519,9 +542,12 @@ class CvWorldAdvisorScreen:
 		self.drawBFC2IconTable(aszRows, [(aiBonusColumns, gc.getBonusInfo, aaiBonusCounts, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS)], self.BFC_Y_PLOT_TABLE, self.BFC_H_PLOT_TABLE)
 		self.drawBFC2IconTable(aszRows, [(range(gc.getNumImprovementInfos()), gc.getImprovementInfo, aaiImprovementCounts, WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT), (range(gc.getNumRouteInfos()), gc.getRouteInfo, aaiRouteCounts, WidgetTypes.WIDGET_PEDIA_JUMP_TO_ROUTE)], self.BFC_Y_TERRAIN_TABLE, self.BFC_H_TERRAIN_TABLE)
 
-	def collectBFC2Data(self):
+	def collectBFC2Data(self, bRevealDebug=None):
+		# <!-- custom: bRevealDebug is None on the screen, which follows Debug Mode as before; SASPilot passes False under its fog, as Codex found Debug Mode counting plots the team never revealed through 'bfc' and 'territory' (2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		player = gc.getPlayer(self.iActivePlayer)
-		bDebug = CyGame().isDebugMode()
+		bDebug = bRevealDebug
+		if bDebug is None:
+			bDebug = CyGame().isDebugMode()
 		iObserverTeam = self.getMapObserverTeam()
 		aszRows = []
 		aaiBonusCounts = []
@@ -623,6 +649,43 @@ class CvWorldAdvisorScreen:
 		placeAdvisorLegendLink(self, "CONCEPT_SAS_WORLD_ADVISOR_TERRITORY_LEGEND", iX, iY)
 
 	def collectTerritoryData(self):
+		(aiPlotCounts, aaiTerrainCounts, aaiFeatureCounts, aaiRouteCounts, aaiBonusCounts, aaiImprovementCounts) = self.collectTerritoryCounts()
+		# <!-- custom: The rows' text, buttons and widgets come from initText, so they stay here, apart from the counting above. (Claude code Opus 5.5) -->
+		# <!-- custom: The Peak, Hill and River rows took no clicks; they now open their Sevopedia pages, River the Rivers concept, whose page needs the widget's data2, the rows' last value. (Claude code Opus 5.5) -->
+		aPlotRows = [
+			[self.TEXT_WATER, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[1][0], aiPlotCounts[1][1], -1],
+			[self.TEXT_PEAK, self.BUTTON_TERRAIN_PEAK, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainPeak, aiPlotCounts[2][0], aiPlotCounts[2][1], -1],
+			[self.TEXT_HILL, self.BUTTON_TERRAIN_HILL, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainHill, aiPlotCounts[3][0], aiPlotCounts[3][1], -1],
+			[self.TEXT_FLAT, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[4][0], aiPlotCounts[4][1], -1],
+			[self.TEXT_RIVER, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, aiPlotCounts[5][0], aiPlotCounts[5][1], self.iConceptRivers],
+			[self.TEXT_LAKE, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[6][0], aiPlotCounts[6][1], -1],
+			[self.TEXT_COASTAL, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[7][0], aiPlotCounts[7][1], -1],
+			[self.TEXT_TOTAL, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[0][0], aiPlotCounts[0][1], -1],
+			]
+		# <!-- custom: Peak and Hill are plot-shape categories, not real terrain here: e.g. a Grassland Hill still has Grassland as getTerrainType().
+		# Keep them in Plots, not Terrain. (GPT-5.5) -->
+		aTerrainRows = []
+		for iTerrain in self.getTerrainColumnsWithoutPlotShapes():
+			self.appendTerritoryInfoRow(aTerrainRows, gc.getTerrainInfo(iTerrain), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, aaiTerrainCounts[iTerrain])
+		aFeatureRows = []
+		for iFeature in range(gc.getNumFeatureInfos()):
+			self.appendTerritoryInfoRow(aFeatureRows, gc.getFeatureInfo(iFeature), WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, aaiFeatureCounts[iFeature])
+		aBonusRows = []
+		for iBonus in range(gc.getNumBonusInfos()):
+			if gc.getBonusInfo(iBonus).getPlacementOrder() >= 0:
+				self.appendTerritoryInfoRow(aBonusRows, gc.getBonusInfo(iBonus), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, aaiBonusCounts[iBonus])
+		aImprovementRows = []
+		for iImprovement in range(gc.getNumImprovementInfos()):
+			self.appendTerritoryInfoRow(aImprovementRows, gc.getImprovementInfo(iImprovement), WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, iImprovement, aaiImprovementCounts[iImprovement])
+		# <!-- custom: Route rows were plain text; the native route widget added in the DLL gives them the same hover and Sevopedia click as improvement rows. See KI#113. (GPT-6.1-Sol + Claude code Opus 5.5) -->
+		for iRoute in range(gc.getNumRouteInfos()):
+			self.appendTerritoryInfoRow(aImprovementRows, gc.getRouteInfo(iRoute), WidgetTypes.WIDGET_PEDIA_JUMP_TO_ROUTE, iRoute, aaiRouteCounts[iRoute])
+		return aPlotRows, aTerrainRows, aFeatureRows, aBonusRows, aImprovementRows
+
+	def collectTerritoryCounts(self, bRevealDebug=None):
+		# <!-- custom: bRevealDebug is None on the screen, which follows Debug Mode as before; SASPilot passes False under its fog, as Codex found Debug Mode counting plots the team never revealed through 'bfc' and 'territory' (2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: Split from collectTerritoryData on 2026-11-28, so SASPilot's 'territory' reads the counts the tab draws on a copy of this screen, as 'timeline' does the Info Screen's: the rows need initText's texts and buttons, which a screen never opened lacks.
+		# Each count is [inside our cities' BFC, outside it]; the order of aiPlotCounts is in its comment below. (Claude code Opus 5.5) -->
 		aiBFCPlots = self.getTerritoryBFCPlotSet()
 		# <!-- custom: Plot count slots: 0=Total 1=Water 2=Peak 3=Hill 4=Flat 5=River 6=Lake 7=Coastal (GPT-5.5) -->
 		aiPlotCounts = [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]
@@ -643,7 +706,9 @@ class CvWorldAdvisorScreen:
 			aaiImprovementCounts.append([0, 0])
 
 		cyMap = CyMap()
-		bDebug = CyGame().isDebugMode()
+		bDebug = bRevealDebug
+		if bDebug is None:
+			bDebug = CyGame().isDebugMode()
 		iObserverTeam = self.getMapObserverTeam()
 		for iPlot in range(cyMap.numPlots()):
 			pPlot = cyMap.plotByIndex(iPlot)
@@ -686,36 +751,7 @@ class CvWorldAdvisorScreen:
 				if iImprovement >= 0:
 					aaiImprovementCounts[iImprovement][iBucket] += 1
 
-		# <!-- custom: The Peak, Hill and River rows took no clicks; they now open their Sevopedia pages, River the Rivers concept, whose page needs the widget's data2, the rows' last value. (Claude code Opus 5.5) -->
-		aPlotRows = [
-			[self.TEXT_WATER, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[1][0], aiPlotCounts[1][1], -1],
-			[self.TEXT_PEAK, self.BUTTON_TERRAIN_PEAK, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainPeak, aiPlotCounts[2][0], aiPlotCounts[2][1], -1],
-			[self.TEXT_HILL, self.BUTTON_TERRAIN_HILL, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, self.iTerrainHill, aiPlotCounts[3][0], aiPlotCounts[3][1], -1],
-			[self.TEXT_FLAT, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[4][0], aiPlotCounts[4][1], -1],
-			[self.TEXT_RIVER, SASVisuals.InterfaceArt.WORLDBUILDER_RIVER_PLACEMENT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, aiPlotCounts[5][0], aiPlotCounts[5][1], self.iConceptRivers],
-			[self.TEXT_LAKE, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[6][0], aiPlotCounts[6][1], -1],
-			[self.TEXT_COASTAL, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[7][0], aiPlotCounts[7][1], -1],
-			[self.TEXT_TOTAL, "", WidgetTypes.WIDGET_GENERAL, -1, aiPlotCounts[0][0], aiPlotCounts[0][1], -1],
-			]
-		# <!-- custom: Peak and Hill are plot-shape categories, not real terrain here: e.g. a Grassland Hill still has Grassland as getTerrainType().
-		# Keep them in Plots, not Terrain. (GPT-5.5) -->
-		aTerrainRows = []
-		for iTerrain in self.getTerrainColumnsWithoutPlotShapes():
-			self.appendTerritoryInfoRow(aTerrainRows, gc.getTerrainInfo(iTerrain), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, aaiTerrainCounts[iTerrain])
-		aFeatureRows = []
-		for iFeature in range(gc.getNumFeatureInfos()):
-			self.appendTerritoryInfoRow(aFeatureRows, gc.getFeatureInfo(iFeature), WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, aaiFeatureCounts[iFeature])
-		aBonusRows = []
-		for iBonus in range(gc.getNumBonusInfos()):
-			if gc.getBonusInfo(iBonus).getPlacementOrder() >= 0:
-				self.appendTerritoryInfoRow(aBonusRows, gc.getBonusInfo(iBonus), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, aaiBonusCounts[iBonus])
-		aImprovementRows = []
-		for iImprovement in range(gc.getNumImprovementInfos()):
-			self.appendTerritoryInfoRow(aImprovementRows, gc.getImprovementInfo(iImprovement), WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, iImprovement, aaiImprovementCounts[iImprovement])
-		# <!-- custom: Route rows were plain text; the native route widget added in the DLL gives them the same hover and Sevopedia click as improvement rows. See KI#113. (GPT-6.1-Sol + Claude code Opus 5.5) -->
-		for iRoute in range(gc.getNumRouteInfos()):
-			self.appendTerritoryInfoRow(aImprovementRows, gc.getRouteInfo(iRoute), WidgetTypes.WIDGET_PEDIA_JUMP_TO_ROUTE, iRoute, aaiRouteCounts[iRoute])
-		return aPlotRows, aTerrainRows, aFeatureRows, aBonusRows, aImprovementRows
+		return (aiPlotCounts, aaiTerrainCounts, aaiFeatureCounts, aaiRouteCounts, aaiBonusCounts, aaiImprovementCounts)
 
 	def getTerrainColumnsWithoutPlotShapes(self):
 		aiTerrainColumns = []
@@ -843,6 +879,9 @@ class CvWorldAdvisorScreen:
 		# <!-- custom: A filtered summary may have no rows even though the save contains events; distinguish an empty view from missing history and keep LOG available. (GPT-6.1-Sol) -->
 		if not aGroups:
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_WORLD_ADVISOR_CHANGES_SUMMARY_EMPTY", ()) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, self.W_SCREEN / 2, self.CONTENT_Y_TOP + 90, self.Z_CONTROLS, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		# <!-- custom: Hidden only while its rows are added, then shown again, as for the Military Advisor's Battles table. See KI#129.2. (Claude code Opus 5.5) -->
+		if aGroups:
+			screen.hide(self.CHANGES_TABLE_ID)
 		for iFirstEntry, iEntry, iAppliedSteps, tRow in reversed(aGroups):
 			if iAppliedSteps > 1:
 				self.CHANGES_COMPACT_GROUPS[iEntry] = (iFirstEntry, iAppliedSteps)
@@ -912,6 +951,8 @@ class CvWorldAdvisorScreen:
 					if value is None:
 						value = u"-"
 					SASTextScale.setTableTextLabel(screen, self.CHANGES_TABLE_ID, iNumericCol + iOffset, iRow, value, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+		if aGroups:
+			screen.show(self.CHANGES_TABLE_ID)
 
 	def getChangesHistoryCompactKey(self, iEntry):
 		game = CyGame()
@@ -1310,6 +1351,10 @@ class CvWorldAdvisorScreen:
 		szTarget = game.getSASWorldChangesHistoryTarget(iEntry)
 		# <!-- custom: A retained SCRIPT target is literal applied data, not an XML identifier.
 		# Use an escaped representation for controls/bytes and angle brackets so it cannot inject table markup or fake LOG rows; empty text remains a meaningful edit. (GPT-6.1-Sol) -->
+		# <!-- custom: A name as it reads, without the escapes a script needs; only the angle brackets could change the table's markup.
+		# See the DLL's recordSASWorldBuilderNameEdit. (Claude code Opus 5.5) -->
+		if szKind == "NAME":
+			return self.getChangesHistoryTokenText("", szKind) + u": " + unicode(szTarget, "utf-8").replace(u"<", u"[").replace(u">", u"]")
 		if szKind == "SCRIPT":
 			return self.getChangesHistoryTokenText("", szKind) + u": " + unicode(repr(szTarget)).replace(u"<", u"\\x3c").replace(u">", u"\\x3e")
 		if szTarget and szTarget != "-":
@@ -1403,10 +1448,51 @@ class CvWorldAdvisorScreen:
 		print("HistoryVisibleEntries: %d" % iShown)
 		print("SAS_WORLD_ADVISOR_CHANGES_END")
 
+	def collectEnvironmentData(self):
+		# <!-- custom: Split from drawEnvironmentTab on 2026-11-28, so SASPilot's 'environment' gives the numbers this tab draws from the same code, on a copy of this screen set to the player, rather than a second copy of its formulas (change rate, responsibility, expected events). (Claude code Opus 5.5) -->
+		game = CyGame()
+		player = gc.getPlayer(self.iActivePlayer)
+		data = {}
+		data["globalWarmingIndex"] = game.getGlobalWarmingIndex()
+		data["globalWarmingChances"] = game.getGlobalWarmingChances()
+		data["gwEventTally"] = game.getGwEventTally()
+		data["severityRating"] = game.calculateGwSeverityRating()
+		data["population"] = player.calculatePollution(PollutionTypes.POLLUTION_POPULATION)
+		data["buildings"] = player.calculatePollution(PollutionTypes.POLLUTION_BUILDINGS)
+		data["resources"] = player.calculatePollution(PollutionTypes.POLLUTION_BONUSES)
+		data["power"] = player.calculatePollution(PollutionTypes.POLLUTION_POWER)
+		data["localPollution"] = player.calculatePollution(PollutionTypes.POLLUTION_ALL)
+		data["localThreshold"] = game.calculateGwSustainabilityThreshold(self.iActivePlayer)
+		data["localDefence"] = game.calculateGwLandDefence(self.iActivePlayer)
+		data["globalPollution"] = game.calculateGlobalPollution()
+		data["globalDefence"] = game.calculateGwLandDefence(PlayerTypes.NO_PLAYER)
+		data["threshold"] = game.calculateGwSustainabilityThreshold(PlayerTypes.NO_PLAYER)
+		if self.iGLOBAL_WARMING_RESTORATION_RATE is None:
+			self.iGLOBAL_WARMING_RESTORATION_RATE = gc.getDefineINT("GLOBAL_WARMING_RESTORATION_RATE")
+			self.iGLOBAL_WARMING_PROB = gc.getDefineINT("GLOBAL_WARMING_PROB")
+		data["changeRate"] = data["globalPollution"] - data["globalDefence"] - data["threshold"] - data["globalWarmingIndex"] * self.iGLOBAL_WARMING_RESTORATION_RATE / 100
+		iResponsibility = 100 * (data["localPollution"] - data["localDefence"])
+		iResponsibility /= max(1, data["localThreshold"])
+		iResponsibility *= data["threshold"]
+		iResponsibility /= max(1, data["globalPollution"] - data["globalDefence"])
+		data["responsibility"] = iResponsibility
+		data["expectedEvents"] = 1.0 * data["globalWarmingChances"] * self.iGLOBAL_WARMING_PROB / (10.0 * gc.getGameSpeedInfo(game.getGameSpeedType()).getVictoryDelayPercent())
+		data["gwPercentAnger"] = player.getGwPercentAnger()
+		# <!-- custom: The tab's LOW, MEDIUM and HIGH title (advc.137) and whether it shows the anger row (from 2%), decided here rather than in drawEnvironmentTab, so SASPilot's 'environment' reads them instead of copying the thresholds (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		if data["severityRating"] < 30:
+			data["severity"] = "low"
+		elif data["severityRating"] < 75:
+			data["severity"] = "medium"
+		else:
+			data["severity"] = "high"
+		data["angerShown"] = data["gwPercentAnger"] >= 2
+		return data
+
 	def drawEnvironmentTab(self):
 		screen = self.getScreen()
 		game = CyGame()
 		player = gc.getPlayer(self.iActivePlayer)
+		data = self.collectEnvironmentData()
 
 		X_LEFT_PANEL = self.ENV_X_LEFT_PANEL
 		X_MIDDLE_PANEL = self.ENV_X_MIDDLE_PANEL
@@ -1422,17 +1508,18 @@ class CvWorldAdvisorScreen:
 		szTopPanel = self.getNextWidgetName()
 		screen.addPanel(szTopPanel, u"", "", True, True, X_LEFT_PANEL, Y_TOP_PANEL, X_RIGHT_PANEL + PANE_WIDTH - X_LEFT_PANEL, H_TOP_PANEL, PanelStyles.PANEL_STYLE_MAIN)
 
-		iGlobalWarmingIndex = game.getGlobalWarmingIndex()
-		iGlobalWarmingChances = game.getGlobalWarmingChances()
-		iGwEventTally = game.getGwEventTally()
-		iSeverityRating = game.calculateGwSeverityRating()
+		iGlobalWarmingIndex = data["globalWarmingIndex"]
+		iGwEventTally = data["gwEventTally"]
+		iSeverityRating = data["severityRating"]
 
 		# <!-- custom: The tab was plain text throughout (the user, 2026-11-21, Civ4ScreenShot0177): the title and the pollution, population, buildings, electricity and offsets rows now start with their game-font icon. (Claude code Opus 5.5) -->
 		szText = SASVisuals.Font.UNHEALTHY_CHAR + u" " + self.TEXT_GW_SEVERITY_RATING + ": "
 		# advc.137: Better use separate keys
-		if iSeverityRating < 30:
+		# <!-- custom: The thresholds moved into collectEnvironmentData, which SASPilot reads too.
+		# sas-ci-string-compare-exemption: the collector's fixed severity labels, which SASPilot's 'environment' returns as they are. (Claude code Opus 5.5) -->
+		if data["severity"] == "low":
 			szText += localText.getColorText("TXT_KEY_LOW", (), SASVisuals.Color.GREEN).upper()
-		elif iSeverityRating < 75:
+		elif data["severity"] == "medium":
 			szText += localText.getColorText("TXT_KEY_MEDIUM", (), SASVisuals.Color.YELLOW).upper()
 		else:
 			szText += localText.getColorText("TXT_KEY_HIGH", (), SASVisuals.Color.RED).upper()
@@ -1454,14 +1541,14 @@ class CvWorldAdvisorScreen:
 
 		# Left panel: domestic
 		yLocation = Y_LOCATION
-		iPopulation = player.calculatePollution(PollutionTypes.POLLUTION_POPULATION)
-		iBuildings = player.calculatePollution(PollutionTypes.POLLUTION_BUILDINGS)
-		iResources = player.calculatePollution(PollutionTypes.POLLUTION_BONUSES)
-		iPower = player.calculatePollution(PollutionTypes.POLLUTION_POWER)
-		iLocalPollution = player.calculatePollution(PollutionTypes.POLLUTION_ALL)
-		iLocalThreshold = game.calculateGwSustainabilityThreshold(self.iActivePlayer)
+		iPopulation = data["population"]
+		iBuildings = data["buildings"]
+		iResources = data["resources"]
+		iPower = data["power"]
+		iLocalPollution = data["localPollution"]
+		iLocalThreshold = data["localThreshold"]
 		iPollutionTypes = (iPopulation != 0) * PollutionTypes.POLLUTION_POPULATION | (iBuildings != 0) * PollutionTypes.POLLUTION_BUILDINGS | (iResources != 0) * PollutionTypes.POLLUTION_BONUSES | (iPower != 0) * PollutionTypes.POLLUTION_POWER
-		iLocalDefence = game.calculateGwLandDefence(self.iActivePlayer)
+		iLocalDefence = data["localDefence"]
 
 		yLocation += 1.5 * Y_SPACING
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Font.UNHEALTHY_CHAR + u" " + self.TEXT_ENV_POLLUTION + ":" + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_POLLUTION_SOURCE, iPollutionTypes, -1)
@@ -1498,13 +1585,10 @@ class CvWorldAdvisorScreen:
 
 		# Middle panel: Global
 		yLocation = Y_LOCATION
-		iGlobalPollution = game.calculateGlobalPollution()
-		iGlobalDefence = game.calculateGwLandDefence(PlayerTypes.NO_PLAYER)
-		iThreshold = game.calculateGwSustainabilityThreshold(PlayerTypes.NO_PLAYER)
-		if self.iGLOBAL_WARMING_RESTORATION_RATE is None:
-			self.iGLOBAL_WARMING_RESTORATION_RATE = gc.getDefineINT("GLOBAL_WARMING_RESTORATION_RATE")
-			self.iGLOBAL_WARMING_PROB = gc.getDefineINT("GLOBAL_WARMING_PROB")
-		iChangeRate = iGlobalPollution - iGlobalDefence - iThreshold - iGlobalWarmingIndex * self.iGLOBAL_WARMING_RESTORATION_RATE / 100
+		iGlobalPollution = data["globalPollution"]
+		iGlobalDefence = data["globalDefence"]
+		iThreshold = data["threshold"]
+		iChangeRate = data["changeRate"]
 
 		yLocation += 1.5 * Y_SPACING
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Font.UNHEALTHY_CHAR + u" " + self.TEXT_ENV_TOTAL_POLLUTION + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_POLLUTION_SOURCE, PollutionTypes.POLLUTION_ALL, -1)
@@ -1519,10 +1603,7 @@ class CvWorldAdvisorScreen:
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_GW_CHANGE_RATE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(max(0, iChangeRate)) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
-		iResponsibility = 100 * (iLocalPollution - iLocalDefence)
-		iResponsibility /= max(1, iLocalThreshold)
-		iResponsibility *= iThreshold
-		iResponsibility /= max(1, iGlobalPollution - iGlobalDefence)
+		iResponsibility = data["responsibility"]
 		if iGwEventTally >= 0 or CyGame().isDebugMode():
 			yLocation += 1.5 * Y_SPACING
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_RELATIVE_CONTRIBUTION + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_RELATIVE_CONTRIBUTION, -1, -1)
@@ -1534,15 +1615,15 @@ class CvWorldAdvisorScreen:
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_GW_INDEX + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_INDEX, -1, -1)
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iGlobalWarmingIndex) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_INDEX, -1, -1)
 		yLocation += 1.5 * Y_SPACING
-		fExpectedEvents = 1.0 * iGlobalWarmingChances * self.iGLOBAL_WARMING_PROB / (10.0 * gc.getGameSpeedInfo(game.getGameSpeedType()).getVictoryDelayPercent())
+		fExpectedEvents = data["expectedEvents"]
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_EXPECTED_EVENTS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + u"%0.1f" % fExpectedEvents + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		if iGwEventTally >= 0:
 			yLocation += 1.5 * Y_SPACING
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_EVENT_TALLY + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iGwEventTally) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
-		iGwPercentAnger = player.getGwPercentAnger()
-		if iGwPercentAnger >= 2:
+		iGwPercentAnger = data["gwPercentAnger"]
+		if data["angerShown"]:
 			yLocation += 1.5 * Y_SPACING
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_ENV_LOCAL_ANGER_LEVEL + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_RIGHT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_UNHAPPY, -1, -1)
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iGwPercentAnger) + u"%" + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, self.Z_CONTROLS + self.DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_GW_UNHAPPY, -1, -1)
@@ -1567,7 +1648,8 @@ class CvWorldAdvisorScreen:
 
 	def handleInput(self, inputClass):
 		szWidgetName = inputClass.getFunctionName() + str(inputClass.getID())
-		if (szWidgetName == self.szExitButtonName and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED or inputClass.getData() == int(InputTypes.KB_RETURN)):
+		# <!-- custom: Only a key press closes on Enter: a table row's selection arrives with its row number in getData(), so the check without the notify code took row 44, Enter's code KB_RETURN, for Enter, as clicking the Info Screen Timeline's row 44 sent NOTIFY_LISTBOX_ITEM_SELECTED with 44 (2026-12-05). See KI#1123. (Claude code Opus 5.5) -->
+		if (szWidgetName == self.szExitButtonName and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED or inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER and inputClass.getData() == int(InputTypes.KB_RETURN)):
 			self.getScreen().hideScreen()
 			return 1
 
@@ -1603,8 +1685,10 @@ class CvWorldAdvisorScreen:
 
 		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:
 			iSelected = inputClass.getData1()
-			if iSelected >= 0 and iSelected < len(self.PAGE_NAME_LIST) and iSelected != self.iActiveTab and szWidgetName == "WorldAdvisorTabButton" + str(iSelected):
+			if iSelected >= 0 and iSelected < len(self.PAGE_NAME_LIST) and iSelected != self.iActiveTab and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 				self.iActiveTab = iSelected
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 				self.redrawContents()
 				return 1
 		return 0

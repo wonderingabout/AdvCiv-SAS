@@ -14,13 +14,16 @@ import SASCurrentDefines
 import CvUtil
 import ScreenInput
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
 #import time
 import math
 import copy # advc.091
 import re
 
-from PyHelpers import PyPlayer
+# <!-- custom: PyCity finds the city that completed a project, for the Wonders table. See KI#1017.3. (Claude code Opus 5.5) -->
+from PyHelpers import PyPlayer, PyCity
 from SASUtils import *
 # <!-- custom: Route shared visual resources through the centralized SASVisualUtils namespace after retiring overlapping helper/cache imports; keep one canonical visual-resource boundary. (ChatGPT-5.6-Sol) -->
 import SASVisualUtils as SASVisuals
@@ -53,13 +56,43 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+# <!-- custom: advc.091's rule for the score graph's partial scores: a rival's score shows once 5 turns have passed since contact. A module function rather than inside showTotalScoreGraph, so SASPilot's 'graph kind=history' asks the screen's rule instead of copying the 5 (the user, 2026-11-29). (Claude code Opus 5.5) -->
+def isPartialScoreKnown(iGameTurn, iMetTurn):
+	return iGameTurn - iMetTurn >= 5
+
+# <!-- custom: The espionage mission that investigates a city, which lets the Wonders list show a rival's wonder under construction; -1 without espionage.
+# Moved from showScreen so collectWonderRows finds it on SASPilot's copies of the screen, which showScreen never ran on. See KI#1113. (Claude code Opus 5.5) -->
+def getInvestigateCityMission():
+	if GameUtil.isEspionage():
+		for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
+			if gc.getEspionageMissionInfo(iMissionLoop).isInvestigateCity():
+				return iMissionLoop
+	return -1
+
+
 class CvInfoScreen:
 	"Info Screen! Contains the Demographics, Wonders / Top Cities and Statistics Screens"
 
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
+	# <!-- custom: The Wonders list's modes, class constants rather than set in updateRuntimeLayout, so collectWonderRows can be asked for a mode on a copy of the screen that was never drawn. See KI#1113. (Claude code Opus 5.5) -->
+	szWDM_WorldWonder = "World Wonders"
+	szWDM_NatnlWonder = "National Wonders"
+	szWDM_Project = "Projects"
+	# <!-- custom: What the Wonders lists store instead of a year: vanilla Civ4 used -9999 for "no date" or a wonder in progress, a real year under SAS's START_YEAR of -50000, so a wonder built in 9999 BC would have shown no date; -6666 marked a project in progress.
+	# Only project rows, which carry no year, hold None in a sorted list, so the order is unchanged; None sorts below every year in Python 2. See KI#1017.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Since KI#1017.3 a project row carries its saved year too; only one given without a record, such as by WorldBuilder or a team merge, keeps None. (Claude code Opus 5.5) -->
+	WONDER_YEAR_NONE = None
+	WONDER_YEAR_IN_PROGRESS = "IN_PROGRESS"
+
 	def __init__(self, screenId):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "info", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(screenId)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_INFO_SCREEN
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been InfoTabButton plus the page number. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
 
 		# <advc.077> Settings for Demographics tab
 		# Shows the active player's value and rank in a single column
@@ -80,6 +113,16 @@ class CvInfoScreen:
 		# </advc.077>
 
 		self.screenId = screenId
+		# <!-- custom: not strictly for text but use this to compute cheaply our sas defines once -->
+		# <!-- custom: Read here, when the screen object is made, rather than in initText, which runs only when the screen opens: SASPilot's 'timeline' reads the records through this object with the screen never opened, and failed with "CvInfoScreen instance has no attribute 'IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON'" once the Greatest Civilizations ranking added that setting there.
+		# They are session settings, independent of the layout initText also sizes. See KI#1101.2. (Claude code Opus 5.5) -->
+		self.IS_SAS_INFO_UI_TIMELINE_LOG_BUTTON_ON = (SASSessionTunables.SAS_INFO_UI_TIMELINE_LOG_BUTTON_ON > 0)
+		# <!-- custom: cache toggle; when disabled, timeline entries are rebuilt and not stored on the instance. (GPT-5.2-Codex) -->
+		self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON = (SASSessionTunables.SAS_INFO_UI_TIMELINE_CACHE_ON > 0)
+		self.IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON = (SASSessionTunables.SAS_INFO_UI_TIMELINE_TOP_CIVS_ON > 0)
+		self.SAS_INFO_UI_SCORE_MAX_RENDER_THRESH = SASSessionTunables.SAS_INFO_UI_SCORE_MAX_RENDER_THRESH
+		self.iSAS_INFO_UI_GRAPH_X_GRID_LINES = SASSessionTunables.SAS_INFO_UI_GRAPH_X_GRID_LINES
+		self.iSAS_INFO_UI_GRAPH_Y_GRID_LINES = SASSessionTunables.SAS_INFO_UI_GRAPH_Y_GRID_LINES
 		self.DEMO_SCREEN_NAME = "DemographicsScreen"
 		self.TOP_CITIES_SCREEN_NAME = "TopCitiesScreen"
 
@@ -103,9 +146,18 @@ class CvInfoScreen:
 		# K-Mod
 		self.iLanguageLoaded = -1
 
-		# <!-- custom: Score Tab registration in the Info screen tab bar/order. (GPT-5.3-Codex) -->
-		self.PAGE_NAME_LIST = ["TXT_KEY_INFO_GRAPH", "TXT_KEY_GAME_SCORE", "TXT_KEY_SAS_INFO_TIMELINE", "TXT_KEY_DEMO_SCREEN_TITLE", "TXT_KEY_WONDERS_SCREEN_TOP_CITIES_TEXT", "TXT_KEY_INFO_SCREEN_STATISTICS_TITLE"]
-		self.PAGE_DRAW_LIST = [self.drawGraphTab, self.drawScoreTab, self.drawTimelineTab, self.drawDemographicsTab, self.drawTopCitiesTab, self.drawStatsTab]
+		# <!-- custom: The tabs' text keys and order come from CvScreenEnums.ADVISOR_TABS, the shared tab registry, and each draw function is matched by the tab's key rather than by position, so the two lists cannot pair a label with another tab's page.
+		# Tab numbers given from outside (such as the scoreboard's power ratio opening Score) still follow the registry's order. See KI#1110. (Claude code Opus 5.5) -->
+		self.PAGE_NAME_LIST = CvScreenEnums.getAdvisorTabTextKeys(self.ADVISOR_KEY)
+		drawByKey = {
+			"GRAPH": self.drawGraphTab,
+			"SCORE": self.drawScoreTab,
+			"TIMELINE": self.drawTimelineTab,
+			"DEMOGRAPHICS": self.drawDemographicsTab,
+			"TOP_CITIES": self.drawTopCitiesTab,
+			"STATISTICS": self.drawStatsTab,
+		}
+		self.PAGE_DRAW_LIST = [drawByKey[szKey] for szKey in CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)]
 
 		self.PAGE_LINK_WIDTH = [] # game text is not available at the time this function is called, so we can't calculate the widths yet.
 		# K-Mod end
@@ -119,12 +171,13 @@ class CvInfoScreen:
 		self.iNumWondersPermanentWidgets = 0
 
 		# <!-- custom: Score Tab ID insertion; all later tab IDs shift by +1. (GPT-5.3-Codex) -->
-		self.iGraphID = 0
-		self.iScoreID = 1
-		self.iTimelineID = 2
-		self.iDemographicsID = 3
-		self.iTopCitiesID = 4
-		self.iStatsID = 5
+		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
+		self.iGraphID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "GRAPH")
+		self.iScoreID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "SCORE")
+		self.iTimelineID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "TIMELINE")
+		self.iDemographicsID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "DEMOGRAPHICS")
+		self.iTopCitiesID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "TOP_CITIES")
+		self.iStatsID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "STATISTICS")
 
 		# <!-- custom: move screen-independent Info Screen layout constants to init; updateRuntimeLayout now focuses on runtime-dependent geometry. (GPT-5.3-Codex) -->
 		# <!-- custom: X/Y margins are screen-independent constants set in init. (GPT-5.3-Codex) -->
@@ -194,7 +247,9 @@ class CvInfoScreen:
 		self.iTopCitiesRightPartWAdjust = -16
 		self.W_CITY_ANIMATION = 150
 		self.W_WONDERS_CHART_COL_BUTTON = 30
-		self.WONDERS_COL_MOVE_TO_CITY_ID = 4
+		# <!-- custom: Was 4; the Turn column, added beside Date, moved the city one column on (the user, 2026-12-01). (Claude code Opus 5.5) -->
+		self.WONDERS_COL_MOVE_TO_CITY_ID = 5
+		self.W_WONDERS_CHART_COL_TURN = 60
 		self.W_WONDERS_CHART_COL_DATE = 110
 		self.W_WONDERS_CHART_COL_OWNER = 155
 		self.W_WONDERS_CHART_COL_CITY = 155
@@ -236,6 +291,7 @@ class CvInfoScreen:
 #		self.iActiveTab = self.iGraphID
 
 		self.iGraphTabID = -1
+		self.aiGraphLeaders = None
 		self.iGraph_Smoothing_1in1 = -1
 		self.iGraph_Smoothing_7in1 = -1
 		self.iGraph_Smoothing_3in1 = -1
@@ -279,7 +335,7 @@ class CvInfoScreen:
 		self.graphRightButtonID = ""
 		self.szTimelineDbgLogPrettySummaryButton = ""
 
-		# <!-- custom: all screen-dependent geometry (bounds + tab layouts) is computed in updateRuntimeLayout() from the active resolution, following the same runtime pattern as CvForeignAdvisor. (GPT-5.3-Codex) -->
+		# <!-- custom: all screen-dependent geometry (bounds + tab layouts) is computed in updateRuntimeLayout() from the active resolution, following the same runtime pattern as CvForeignAdvisorCommon. (GPT-5.3-Codex + Claude code Opus 5.5) -->
 
 		self.reset()
 
@@ -452,17 +508,10 @@ class CvInfoScreen:
 		# <!-- custom: moved here from drawWondersList_BUG: performance optimimization: avoid redundant recomputation if i'm not mistaken. -->
 		self.sNameWonders = BugUtil.getPlainText("TXT_KEY_WONDER_NAME")
 		self.sDateWonders = BugUtil.getPlainText("TXT_KEY_WONDER_DATE")
+		# <!-- custom: The Wonders table's Turn column. (Claude code Opus 5.5) -->
+		self.sTurnWonders = localText.getText("TXT_KEY_SAS_INFO_WONDERS_TURN", ())
 		self.sOwnerWonders = BugUtil.getPlainText("TXT_KEY_WONDER_OWNER")
 		self.sCityWonders = BugUtil.getPlainText("TXT_KEY_WONDER_CITY")
-
-		# <!-- custom: not strictly for text but use this to compute cheaply our sas defines once -->
-		self.IS_SAS_INFO_UI_TIMELINE_LOG_BUTTON_ON = (SASSessionTunables.SAS_INFO_UI_TIMELINE_LOG_BUTTON_ON > 0)
-		# <!-- custom: cache toggle; when disabled, timeline entries are rebuilt and not stored on the instance. (GPT-5.2-Codex) -->
-		self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON = (SASSessionTunables.SAS_INFO_UI_TIMELINE_CACHE_ON > 0)
-		self.IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON = (SASSessionTunables.SAS_INFO_UI_TIMELINE_TOP_CIVS_ON > 0)
-		self.SAS_INFO_UI_SCORE_MAX_RENDER_THRESH = SASSessionTunables.SAS_INFO_UI_SCORE_MAX_RENDER_THRESH
-		self.iSAS_INFO_UI_GRAPH_X_GRID_LINES = SASSessionTunables.SAS_INFO_UI_GRAPH_X_GRID_LINES
-		self.iSAS_INFO_UI_GRAPH_Y_GRID_LINES = SASSessionTunables.SAS_INFO_UI_GRAPH_Y_GRID_LINES
 
 	def reset(self):
 
@@ -668,7 +717,7 @@ class CvInfoScreen:
 		self.W_WONDERS_CHART = self.W_WONDERS_RIGHT_PANE - (2 * self.SMALL_MARGIN)
 		self.H_WONDERS_CHART = self.H_WONDERS_RIGHT_PANE - self.Y_WONDERS_RIGHT_PANE
 
-		totalWondersCharMostColsW = self.W_WONDERS_CHART_COL_BUTTON + self.W_WONDERS_CHART_COL_DATE + self.W_WONDERS_CHART_COL_OWNER + self.W_WONDERS_CHART_COL_CITY
+		totalWondersCharMostColsW = self.W_WONDERS_CHART_COL_BUTTON + self.W_WONDERS_CHART_COL_TURN + self.W_WONDERS_CHART_COL_DATE + self.W_WONDERS_CHART_COL_OWNER + self.W_WONDERS_CHART_COL_CITY
 		self.W_WONDERS_CHART_COL_NAME = self.W_WONDERS_CHART - totalWondersCharMostColsW
 
 		self.X_WONDERS_STATS_PANE = self.X_WONDERS_RIGHT_PANE + 20
@@ -685,10 +734,6 @@ class CvInfoScreen:
 
 		self.X_PROJECT_ICON = self.X_WONDER_GRAPHIC + self.W_WONDER_GRAPHIC / 2
 		self.Y_PROJECT_ICON = self.Y_WONDER_GRAPHIC + self.H_WONDER_GRAPHIC / 2
-
-		self.szWDM_WorldWonder = "World Wonders"
-		self.szWDM_NatnlWonder = "National Wonders"
-		self.szWDM_Project = "Projects"
 
 		self.BUGWorldWonderWidget = self.szWDM_WorldWonder + "Widget"
 		self.BUGNatWonderWidget = self.szWDM_NatnlWonder + "Widget"
@@ -749,6 +794,8 @@ class CvInfoScreen:
 			# Its power-ratio click must reach Score even when another Info tab is already open. (GPT-6.2-Sol) -->
 			if 0 < iTabID < len(self.PAGE_NAME_LIST) and iTabID != self.iActiveTab:
 				self.iActiveTab = iTabID
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 				self.redrawContents()
 			return
 		self.updateRuntimeLayout(screen)
@@ -799,20 +846,8 @@ class CvInfoScreen:
 		if not addAdvisorDebugDropdown(screen, self.szDropdownName, self.iActivePlayer, bAllowVassalPerspective=True): # advc.007: was MAX_PLAYERS
 			self.DEBUG_DROPDOWN_ID = ""
 
-		self.iActivePlayer = getAdvisorValidPerspectivePlayer(self.iActivePlayer, bAllowVassalPerspective=True)
-		self.pActivePlayer = gc.getPlayer(self.iActivePlayer)
-		self.iActiveTeam = self.pActivePlayer.getTeam()
-		self.pActiveTeam = gc.getTeam(self.iActiveTeam)
-		# advc.007: Don't reveal all when perspective switched (I guess this is possible when the game ends while in Debug mode)	
-		self.bRevealAll = (self.iActiveTeam == gc.getGame().getActiveTeam() and (CyGame().isDebugMode() or CyGame().getGameState() == GameStateTypes.GAMESTATE_OVER)) # advc.077
+		self.setPerspective(getAdvisorValidPerspectivePlayer(self.iActivePlayer, bAllowVassalPerspective=True))
 
-		self.iInvestigateCityMission = -1
-		# See if Espionage allows graph to be shown for each player
-		if GameUtil.isEspionage():
-			for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
-				if (gc.getEspionageMissionInfo(iMissionLoop).isInvestigateCity()):
-					self.iInvestigateCityMission = iMissionLoop
-					break
 
 		self.determineKnownPlayers(iEndGame)
 
@@ -829,6 +864,8 @@ class CvInfoScreen:
 			self.iActiveTab = iTabID
 		elif self.iActiveTab == -1 or self.iActiveTab >= len(self.PAGE_NAME_LIST):
 			self.iActiveTab = self.iGraphID
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 
 		if (self.iNumPlayersMet > 1):
 			self.iShowingPlayer = 666#self.iActivePlayer
@@ -850,7 +887,7 @@ class CvInfoScreen:
 		aszTabWidgetIDs = []
 		for i in range(len(self.PAGE_NAME_LIST)):
 			aszTabLabels.append(localText.getText(self.PAGE_NAME_LIST[i], ()).upper())
-			aszTabWidgetIDs.append("InfoTabButton" + str(i))
+			aszTabWidgetIDs.append(CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)[i])
 		drawAdvisorFooterTabs(screen, aszTabWidgetIDs, aszTabLabels, self.PAGE_LINK_WIDTH, self.iActiveTab, self.Y_LINK, 0, SASVisuals.Color.YELLOW)
 
 		if (self.iActiveTab >= 0 and self.iActiveTab < len(self.PAGE_NAME_LIST)):
@@ -866,8 +903,13 @@ class CvInfoScreen:
 			self.iGraphTabID = self.TOTAL_SCORE
 			self.iGraph_Smoothing_1in1 = 0
 			self.iGraph_Smoothing_7in1 = 0
-			self.bPlayerInclude = [True] * gc.getMAX_CIV_PLAYERS()
 #BUG: Change Graphs - end
+		# <!-- custom: The hidden lines were kept by player number until Civ4 closed, so another game loaded meanwhile would have hidden other leaders; the leaders tell the games apart.
+		# Not their names: getName on an unused player slot raised "unidentifiable C++ exception". (Claude code Opus 5.5) -->
+		aiLeaders = [gc.getPlayer(iPlayer).getLeaderType() for iPlayer in range(gc.getMAX_CIV_PLAYERS())]
+		if aiLeaders != self.aiGraphLeaders:
+			self.aiGraphLeaders = aiLeaders
+			self.bPlayerInclude = [True] * gc.getMAX_CIV_PLAYERS()
 
 		self.drawPermanentGraphWidgets()
 		self.drawGraphs()
@@ -904,16 +946,87 @@ class CvInfoScreen:
 				iSentinel = szKnown.find(szPlayerSentinel)
 				if iSentinel != -1:
 					aFoundingTexts.append((szKnown[:iSentinel], szKnown[iSentinel + len(szPlayerSentinel):], localText.getText(szUnknownKey, (szWonder,)), True))
-		return aFoundingTexts
+		# <!-- custom: Grouped by how they end, by length, so getHiddenReligionFoundedText looks a text's ending up instead of trying all 120 on it; the number keeps their order, as the first match counts. See KI#129.2. (Claude code Opus 5.5) -->
+		dFoundingTextsByEnding = {}
+		for iOrder in range(len(aFoundingTexts)):
+			szPrefix, szSuffix, szUnknown, bNamesBuilder = aFoundingTexts[iOrder]
+			dFoundingTextsByEnding.setdefault(len(szSuffix), {}).setdefault(szSuffix, []).append((iOrder, szPrefix, szUnknown, bNamesBuilder))
+		return dFoundingTextsByEnding
 
-	def getHiddenReligionFoundedText(self, szReplayText, aFoundingTexts):
+	# <!-- custom: The replay texts of a project's completion, by the project's name, as [(compiled pattern, bNamesCity, city-free key, bNumbered, project name)], for matchProjectTimelineText.
+	# A completion is announced to every major civ with its team's name (CvTeam::changeProjectCount), so it is public, but its replay text, "Bismarck (Cologne*) completes the SS Casing (2)!", also names the city, which the announcement does not; each localized form is rendered with sentinels and turned into a pattern, so the player, city and copy number are read back whatever their order in the language. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The sentinels are stand-in words given to getText for the team, city and copy: the rendered text shows where the language puts each, and each is then replaced by a pattern group that matches the real one; they never reach the screen.
+	# The keys are written out whole, by city-bearing key, city-free key and numbered, so a grep for one finds this use, rather than built from parts at each rebuild, as a first draft did (the user's review). (Claude code Opus 5.5) -->
+	PROJECT_COMPLETION_KEYS = (
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY", "TXT_KEY_MISC_COMPLETES_PROJECT", False),
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY_THE", "TXT_KEY_MISC_COMPLETES_PROJECT_THE", False),
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED", "TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED", True),
+		("TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED_THE", "TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED_THE", True),
+	)
+
+	def getProjectTimelinePatterns(self):
+		szPlayerSentinel = u"__SAS_TIMELINE_PROJECT_TEAM__"
+		szCitySentinel = u"__SAS_TIMELINE_PROJECT_CITY__"
+		szCopySentinel = u"__SAS_TIMELINE_PROJECT_COPY__"
+		dPatterns = {}
+		for iProject in range(gc.getNumProjectInfos()):
+			szProject = gc.getProjectInfo(iProject).getDescription()
+			aPatterns = []
+			for szCityKey, szCityFreeKey, bNumbered in self.PROJECT_COMPLETION_KEYS:
+				for bNamesCity in (True, False):
+					if bNamesCity:
+						szRendered = localText.getText(szCityKey, (szPlayerSentinel, szCitySentinel, szProject, szCopySentinel))
+					else:
+						szRendered = localText.getText(szCityFreeKey, (szPlayerSentinel, szProject, szCopySentinel))
+					# <!-- custom: A translation that repeats or drops a placeholder would give a named group twice, which re.compile refuses, or none; such a form is skipped rather than break the tab, and its lines are then handled as any other (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if szRendered.count(szPlayerSentinel) != 1 or (bNamesCity and szRendered.count(szCitySentinel) != 1) or (bNumbered and szRendered.count(szCopySentinel) != 1):
+						continue
+					szPattern = re.escape(szRendered).replace(re.escape(szPlayerSentinel), u"(?P<team>.+?)").replace(re.escape(szCitySentinel), u"(?P<city>.+?)").replace(re.escape(szCopySentinel), u"(?P<copy>.+?)")
+					try:
+						pattern = re.compile(u"^" + szPattern + u"$")
+					except re.error:
+						continue
+					aPatterns.append((pattern, bNamesCity, szCityFreeKey, bNumbered, szProject))
+			dPatterns[szProject] = aPatterns
+		return dPatterns
+
+	# <!-- custom: For a project's replay text, the same text without its city, None when it names none, and True; or (None, False) for any other text.
+	# Only the patterns of a project whose name the text contains are tried, as each message would otherwise be tried against every project's eight forms.
+	# The patterns are in the current language, as for the religion, corporation and wonder texts above, so a line saved in another language is not recognized after a language switch, and is then hidden or shown as an ordinary line; a known limit, as SAS adds English text only (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: bHasPlot: the DLL gives a plot only to a message that names the completing city, so a city-free form is not tried on one; when a translation's city form was skipped, the city-free form had taken "Bismarck (Cologne*)" for the team and the line was kept with its city whatever the viewer knew (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def matchProjectTimelineText(self, szText, dProjectPatterns, bHasPlot):
+		for szProject, aPatterns in dProjectPatterns.items():
+			if szText.find(szProject) == -1:
+				continue
+			for pattern, bNamesCity, szCityFreeKey, bNumbered, szProjectName in aPatterns:
+				if bNamesCity != bHasPlot:
+					continue
+				match = pattern.match(szText)
+				if match is None:
+					continue
+				if not bNamesCity:
+					return (None, True)
+				if bNumbered:
+					return (localText.getText(szCityFreeKey, (match.group("team"), szProjectName, match.group("copy"))), True)
+				return (localText.getText(szCityFreeKey, (match.group("team"), szProjectName)), True)
+		return (None, False)
+
+	# <!-- custom: Takes the texts grouped by their ending, dFoundingTextsByEnding, instead of the list aFoundingTexts, to try only those that fit. See KI#129.2. (Claude code Opus 5.5) -->
+	def getHiddenReligionFoundedText(self, szReplayText, dFoundingTextsByEnding):
 		# <!-- custom: Match the localized founding template through its sentinel-derived parts rather than an English substring or the current city object's current name. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 		# <!-- custom: Returns the faraway-land text and bNamesBuilder, or (None, None).
 		# bNamesBuilder was first a "city" or "player" string, but a misspelt string would have compared false without any error, while a misspelt variable name fails; two kinds fit a boolean. See KI#300.2. (Claude code Opus 5.5) -->
-		for szPrefix, szSuffix, szUnknown, bNamesBuilder in aFoundingTexts:
-			if szReplayText.startswith(szPrefix) and szReplayText.endswith(szSuffix):
-				return szUnknown, bNamesBuilder
-		return None, None
+		iTextLength = len(szReplayText)
+		best = None
+		for iLength, dEndings in dFoundingTextsByEnding.items():
+			if iLength > iTextLength:
+				continue
+			for row in dEndings.get(szReplayText[iTextLength - iLength:], ()):
+				if szReplayText.startswith(row[1]) and (best is None or row[0] < best[0]):
+					best = row
+		if best is None:
+			return None, None
+		return best[2], best[3]
 
 	# <!-- custom: Timeline cache - builds cached entries for faster tab loading (Claude Opus 4.5) -->
 	def buildTimelineCache(self, bForceRebuild = False):
@@ -937,18 +1050,40 @@ class CvInfoScreen:
 				return self.timelineCacheEntries
 
 		# Rebuild cache
+		# <!-- custom: The filter loop moved into getTimelineRecords, which returns raw fields, so SASPilot's timeline command reads the same entries as this tab rather than parsing formatted text or copying the filter; this method only formats them. (Claude code Opus 5.5) -->
 		entries = []
+		for iTurnMsg, szEventDate, szText, eColor, iPlayer, eMessageType, bMetPlayer, bPublic in self.getTimelineRecords(replayInfo):
+			entries.append(localText.changeTextColor(SASTextScale.sasFontTagLabel + szEventDate + u": " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, eColor))
 
+		if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
+			# Store in instance vars (faster than dict)
+			self.timelineCacheEntries = entries
+			self.timelineCacheActivePlayer = self.iActivePlayer
+			self.timelineCacheBRevealAll = self.bRevealAll
+			self.timelineCacheNumMessages = iNumMessages
+			self.timelineCacheGameTurn = iGameTurn
+		return entries
+
+	def getTimelineRecords(self, replayInfo):
+		# <!-- custom: The Timeline entries from the perspective of self.iActivePlayer / iActiveTeam / bRevealAll, newest first, as (turn, date, uncoloured text, colour, replay player, message type, player met, public announcement) tuples.
+		# The player is the game's player ID, since KI#300.3 the replay's own number mapped back.
+		# A public announcement is a religion or corporation founding, a world wonder or, since KI#1017.3, a project, reworded to its faraway-land text where the tab does so; a caller must not name an unmet player. (Claude code Opus 5.5) -->
+		records = []
+		# <!-- custom: Read here: the 2026-11-20 merge of main brought main's Greatest Civilizations filter, written inside buildTimelineCache where iNumMessages is defined, into this method, twice, and pressing the Timeline tab raised "global name 'iNumMessages' is not defined" (found by SASPilotUISweep.py). See KI#1101. (Claude code Opus 5.5) -->
+		iNumMessages = replayInfo.getNumReplayMessages()
 		if iNumMessages <= 0:
-			if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
-				self.timelineCacheEntries = entries
-				self.timelineCacheActivePlayer = self.iActivePlayer
-				self.timelineCacheBRevealAll = self.bRevealAll
-				self.timelineCacheNumMessages = iNumMessages
-				self.timelineCacheGameTurn = iGameTurn
-			return entries
+			return records
 
-		# <!-- custom: SAS_INFO_UI_TIMELINE_TOP_CIVS_ON 0 hides the Greatest Civilizations rankings (CvTopCivs.py): each title row and the rank rows written just before it in the same turn by the same player.
+		# <!-- custom: CvReplayInfo::createInfo numbers its players anew, skipping slots never alive, as vanilla Civ4's already did, while this method, SAS's since the History tab became the Timeline, had read that number as a game player ID: in a Tiny game of three players the Barbarians' messages came as player 3, an empty slot, so SASPilot's 'timeline' failed with "unidentifiable C++ exception" naming it, the Barbarian test below never matched, and an empty slot in the middle would have tested the met status of the wrong player.
+		# Map each replay number to its game player, in createInfo's own order, which holds for a replay made of the live game. See KI#300.3. (Claude code Opus 5.5) -->
+		aiReplayIndexPlayers = []
+		dReplayIndexOfPlayer = {}
+		for iLoopPlayer in range(gc.getMAX_PLAYERS()):
+			if gc.getPlayer(iLoopPlayer).isEverAlive():
+				dReplayIndexOfPlayer[iLoopPlayer] = len(aiReplayIndexPlayers)
+				aiReplayIndexPlayers.append(iLoopPlayer)
+
+		# <!-- custom: SAS_INFO_UI_TIMELINE_TOP_CIVS_ON 0 hides the Greatest Civilizations rankings (CvTopCivs.py): each title row and the rank rows written just before it in the same turn by the same player, as SASPilot's 'topcivs' groups them.
 		# The title is matched in the current language, so rows saved in another language stay listed; a known limit kept for simplicity, as SAS adds English text only (Codex's review, 2026-11-19). (Claude code Opus 5.5) -->
 		dHiddenMessages = {}
 		if not self.IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON:
@@ -969,7 +1104,8 @@ class CvInfoScreen:
 				pLoopPlayer = gc.getPlayer(iPlayer)
 				if pLoopPlayer.isEverAlive():
 					if not self.pActiveTeam.isHasMet(pLoopPlayer.getTeam()):
-						eColor = replayInfo.getColor(iPlayer)
+						# <!-- custom: The replay's own number for this player. See KI#300.3. (Claude code Opus 5.5) -->
+						eColor = replayInfo.getColor(dReplayIndexOfPlayer[iPlayer])
 						if eColor != -1:
 							dUnknownColors[eColor] = True
 
@@ -981,17 +1117,29 @@ class CvInfoScreen:
 		iGameSpeed = replayInfo.getGameSpeed()
 		iBarbarianPlayer = gc.getBARBARIAN_PLAYER()
 		iCityFoundedMessage = getattr(ReplayMessageTypes, "REPLAY_MESSAGE_CITY_FOUNDED", -1)
+		# <!-- custom: Projects' completions are major events; their patterns are built once per rebuild, like the founding texts. See KI#1017.3. (Claude code Opus 5.5) -->
+		iMajorEventMessage = getattr(ReplayMessageTypes, "REPLAY_MESSAGE_MAJOR_EVENT", -1)
 		if self.bRevealAll:
-			aReligionFoundingTexts = []
+			dFoundingTextsByEnding = {}
+			dProjectPatterns = {}
 		else:
-			aReligionFoundingTexts = self.getReligionFoundingTimelineTexts()
+			dFoundingTextsByEnding = self.getReligionFoundingTimelineTexts()
+			dProjectPatterns = self.getProjectTimelinePatterns()
 
 		# Iterate backwards (newest first) so no reverse needed later
 		for iMessage in range(iNumMessages - 1, -1, -1):
 			# <!-- custom: Skip the Greatest Civilizations rows dHiddenMessages marks above, when SAS_INFO_UI_TIMELINE_TOP_CIVS_ON is 0. (Claude code Opus 5.5) -->
 			if dHiddenMessages.has_key(iMessage):
 				continue
+			# <!-- custom: Messages without a text come first: at turn 387 of a Huge game they were 7,636 of 8,531, the plot owners for the replay's map, and each was checked for hiding before it was dropped for its empty text.
+			# Reading the text first made the entries take 39 ms instead of 59 to build. See KI#129.2. (Claude code Opus 5.5) -->
+			szText = replayInfo.getReplayMessageText(iMessage)
+			if not szText:
+				continue
 			iPlayer = replayInfo.getReplayMessagePlayer(iMessage)
+			# <!-- custom: The game player behind the replay's number. See KI#300.3. (Claude code Opus 5.5) -->
+			if iPlayer != -1:
+				iPlayer = aiReplayIndexPlayers[iPlayer]
 			iX = replayInfo.getReplayMessagePlotX(iMessage)
 			iY = replayInfo.getReplayMessagePlotY(iMessage)
 			eColor = replayInfo.getReplayMessageColor(iMessage)
@@ -999,7 +1147,8 @@ class CvInfoScreen:
 			bAllowHiddenPlotMessage = False
 			szHiddenReligionText = None
 			bNamesBuilder = False
-			szText = None
+			bKeepStoredText = False
+			szProjectCityFreeText = None
 			szTextNoColor = None
 			bMetPlayer = True
 
@@ -1023,11 +1172,14 @@ class CvInfoScreen:
 			# Finding a reliable barbarian hide required checking revealed owner rather than plot visibility alone; optional debug line left for future verification, not tested with this exact code path. (GPT-5.2-Codex); Long_Comments_py.txt #13 -->
 			# <!-- custom: Classify founding messages even when the plot is now visible; a razed holy city has no current object from which to infer whether its historical replay name was known. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 			if not self.bRevealAll:
-				szText = replayInfo.getReplayMessageText(iMessage)
-				if szText:
-					szTextNoColor = self.RE_COLOR_CLOSE.sub("", self.RE_COLOR_OPEN.sub("", szText))
-					szHiddenReligionText, bNamesBuilder = self.getHiddenReligionFoundedText(szTextNoColor, aReligionFoundingTexts)
-					if szHiddenReligionText is not None:
+				szTextNoColor = self.RE_COLOR_CLOSE.sub("", self.RE_COLOR_OPEN.sub("", szText))
+				szHiddenReligionText, bNamesBuilder = self.getHiddenReligionFoundedText(szTextNoColor, dFoundingTextsByEnding)
+				if szHiddenReligionText is not None:
+					bAllowHiddenPlotMessage = True
+				# <!-- custom: A project's completion is public, kept even for an unrevealed plot or an unmet team, as the hidden-plot and met tests below would hide it now that it carries the completing city's plot. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				elif eMessageType == iMajorEventMessage:
+					szProjectCityFreeText, bKeepStoredText = self.matchProjectTimelineText(szTextNoColor, dProjectPatterns, iX > -1 and iY > -1)
+					if bKeepStoredText:
 						bAllowHiddenPlotMessage = True
 
 			bHide = False
@@ -1059,11 +1211,6 @@ class CvInfoScreen:
 			if bHide:
 				continue
 
-			if szText is None:
-				szText = replayInfo.getReplayMessageText(iMessage)
-			if szText == "":
-				continue
-
 			iTurnMsg = replayInfo.getReplayMessageTurn(iMessage)
 			szEventDate = gameTextMgr.getDateStr(iTurnMsg, False, iCalendar, iStartYear, iGameSpeed)
 
@@ -1078,7 +1225,19 @@ class CvInfoScreen:
 			if not self.bRevealAll and pPlot is not None:
 				pCity = pPlot.getPlotCity()
 			bCityMissing = pCity is None or pCity.isNone()
-			if not self.bRevealAll and szHiddenReligionText is not None and (bPlotHidden or bCityMissing or not bMetPlayer) and (not bNamesBuilder or not bMetPlayer):
+			# <!-- custom: A project's text names its city as it was at completion; a player who has not seen the city or met the team gets the text without it, as the announcement to every civ names the team only (Codex's review).
+			# Not the city-name replacement below, which reads the plot's city now: it would miss a city renamed since, and rewrite a project or team name that contains the city's. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if bKeepStoredText:
+				# <!-- custom: A city still standing is named once the city itself was seen, not only its plot, as a plot explored before the city was founded is revealed though the city was never seen (Codex's review); a city founded on the plot at or after the completion's turn is another one, as no city is founded and completes a project in one turn.
+				# A city since razed, or replaced, is named once its plot was seen: hiding it, as a first draft did, lost a name the player may well have known, and the user preferred to leave that to the player (2026-12-01), at the cost of naming a city whose plot was seen only before it was founded. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if szProjectCityFreeText is not None:
+					if not bCityMissing and pCity.getGameTurnFounded() < iTurnMsg:
+						bProjectCityKnown = pCity.isRevealed(self.iActiveTeam, False)
+					else:
+						bProjectCityKnown = not bPlotHidden
+					if not bMetPlayer or not bProjectCityKnown:
+						szText = szProjectCityFreeText
+			elif not self.bRevealAll and szHiddenReligionText is not None and (bPlotHidden or bCityMissing or not bMetPlayer) and (not bNamesBuilder or not bMetPlayer):
 				# <!-- custom: A hidden religion founding remains globally visible, but its replay text must not reveal a historical holy-city name merely because the city was razed before the observer learned it; use the localized unknown-location line identified above. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 				szText = szHiddenReligionText
 			elif not self.bRevealAll and not bCityMissing:
@@ -1094,17 +1253,8 @@ class CvInfoScreen:
 					if szCityName:
 						szText = szText.replace(szCityName, self.TEXT_TIMELINE_UNKNOWN_CITY)
 
-			szFormattedText = localText.changeTextColor(SASTextScale.sasFontTagLabel + szEventDate + u": " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, eColor)
-			entries.append(szFormattedText)
-
-		if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
-			# Store in instance vars (faster than dict)
-			self.timelineCacheEntries = entries
-			self.timelineCacheActivePlayer = self.iActivePlayer
-			self.timelineCacheBRevealAll = self.bRevealAll
-			self.timelineCacheNumMessages = iNumMessages
-			self.timelineCacheGameTurn = iGameTurn
-		return entries
+			records.append((iTurnMsg, szEventDate, szText, eColor, iPlayer, eMessageType, bMetPlayer, szHiddenReligionText is not None or bKeepStoredText))
+		return records
 
 	def drawTimelineTab(self):
 		screen = self.getScreen()
@@ -1115,6 +1265,8 @@ class CvInfoScreen:
 			self.szTimelineDbgLogPrettySummaryButton = self.getNextWidgetName()
 			szLabel = SASTextScale.sasFontTagLabel + self.TEXT_TIMELINE_DBG_LOG_PRETTY_SUMMARY_BUTTON.upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 			screen.setButtonGFC(self.szTimelineDbgLogPrettySummaryButton, szLabel, "", self.X_TIMELINE_TABLE_LOG_BUTTON, self.Y_TIMELINE_TABLE_LOG_BUTTON, self.W_TIMELINE_TABLE_LOG_BUTTON, self.H_TIMELINE_TABLE_LOG_BUTTON, WidgetTypes.WIDGET_GENERAL, 1, -1, ButtonStyles.BUTTON_STYLE_STANDARD)
+		# <!-- custom: The tab's own legend, which links the projects' entry it shares with the Top 5 Cities / Wonders tab, on the copy number and city *; each tab has its own, as the other advisors' tabs do, so a later note about the tab has its place (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND", self.X_TIMELINE_TABLE_LOG_BUTTON - 16, self.Y_TITLE)
 
 		# <!-- custom: Timeline entry caching avoids replay parsing, but rebuilding hundreds of rows was still slow.
 		# Preserving the old ListBox helped tab switches, but not Info Screen close/reopen; convert it to a one-column table so we can verify/reuse it with getTableNumRows like Military Advisor's Battles table.
@@ -1124,10 +1276,8 @@ class CvInfoScreen:
 			screen.moveToFront(self.TIMELINE_TABLE_ID)
 			return
 		screen.deleteWidget(self.TIMELINE_TABLE_ID)
-		if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
-			self.TIMELINE_TABLE_CACHE_KEY = timelineTableCacheKey
-		else:
-			self.TIMELINE_TABLE_CACHE_KEY = None
+		# <!-- custom: The key is set once the table is filled, so a table left half-filled by an error is built again (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		self.TIMELINE_TABLE_CACHE_KEY = None
 		self.szTimelineList = self.TIMELINE_TABLE_ID
 		screen.addTableControlGFC(self.szTimelineList, 1, self.X_TIMELINE_TABLE, self.Y_TIMELINE_TABLE, self.W_TIMELINE_TABLE, self.H_TIMELINE_TABLE, False, False, 24, 24, TableStyles.TABLE_STYLE_STANDARD)
 		screen.setTableColumnHeader(self.szTimelineList, 0, u"", self.W_TIMELINE_TABLE)
@@ -1136,8 +1286,12 @@ class CvInfoScreen:
 			szText = SASTextScale.sasFontTagLabel + self.TEXT_TIMELINE_EMPTY + SASTextScale.SAS_FONT_TAG_CLOSE
 			iRow = screen.appendTableRow(self.szTimelineList)
 			SASTextScale.setTableTextLabel(screen, self.szTimelineList, 0, iRow, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
+				self.TIMELINE_TABLE_CACHE_KEY = timelineTableCacheKey
 			return
 
+		# <!-- custom: Hidden only while its rows are added, then shown again, as for the Military Advisor's Battles table. See KI#129.2. (Claude code Opus 5.5) -->
+		screen.hide(self.szTimelineList)
 		# Cache is already in display order (newest first).
 		fnAppendRow = screen.appendTableRow
 		fnSetText = SASTextScale.setTableTextLabel
@@ -1145,6 +1299,9 @@ class CvInfoScreen:
 		for szFormattedText in aEntries:
 			iRow = fnAppendRow(szWidget)
 			fnSetText(screen, szWidget, 0, iRow, szFormattedText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		screen.show(self.szTimelineList)
+		if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
+			self.TIMELINE_TABLE_CACHE_KEY = timelineTableCacheKey
 
 	def canReuseTimelineTableWidget(self, screen, aEntries):
 		iExpectedRows = len(aEntries)
@@ -1164,14 +1321,15 @@ class CvInfoScreen:
 		return (self.iActivePlayer, self.bRevealAll, CyGame().getGameTurn(), CyGame().getCurrentLanguage(), self.X_TIMELINE_TABLE, self.Y_TIMELINE_TABLE, self.W_TIMELINE_TABLE, self.H_TIMELINE_TABLE, len(aEntries), szFirstEntry, szLastEntry)
 
 	# <!-- custom: Score Tab renderer (scoreboard-style sortable matrix for all visible players). (GPT-5.3-Codex) -->
-	def drawScoreTab(self):
-		screen = self.getScreen()
+	def collectScoreRows(self, bRevealDebug=None):
+		# <!-- custom: Split from drawScoreTab on 2026-11-28, so SASPilot's 'scores' reads what this tab shows from the same code, on a copy of this screen set to the player, as collectStatsData and the Domestic Advisor's row collectors do: 'scores' had copied the tab's tests, which can drift apart, as plain 'domestic' had from the Domestic Advisor's maintenance.
+		# One row per player the tab lists, in the tab's order, with the values its cells show before they are formatted; a cell the tab leaves blank is None, -1 or False here.
+		# bRevealDebug is None on the screen, which follows Debug Mode as before; SASPilot passes False under its fog, as Debug Mode showed unmet players, exact power and research through 'scores' (Codex's review, 2026-11-28), as collectBFC1Data takes it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		game = gc.getGame()
-		# <!-- custom: in Debug mode, this tab must follow the selected perspective player (dropdown), not always the human active player. (GPT-5.3-Codex) -->
 		eActivePlayer = self.iActivePlayer
-		pActivePlayer = self.pActivePlayer
-		eActiveTeam = self.iActiveTeam
-		pActiveTeam = self.pActiveTeam
+		pActivePlayer = gc.getPlayer(eActivePlayer)
+		eActiveTeam = pActivePlayer.getTeam()
+		pActiveTeam = gc.getTeam(eActiveTeam)
 
 		visiblePlayers = []
 		for j in range(gc.getMAX_CIV_PLAYERS()):
@@ -1183,130 +1341,18 @@ class CvInfoScreen:
 				continue
 			if not Scoreboard.Scoreboard.isShowTeamScore(pPlayer.getTeam()):
 				continue
-			if not Scoreboard.Scoreboard.isShowPlayerScore(ePlayer):
+			# <!-- custom: Was Scoreboard.isShowPlayerScore, which also hides every other player while the HUD scoreboard is minimized, so this tab then listed our row alone, a scoreboard setting leaking into the Info screen (Codex found it through 'scores', 2026-11-28); only its BUG dead-civs rule is kept. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if not ((ScoreOpt.isShowDeadCivs() and pPlayer.isEverAlive()) or pPlayer.isAlive()):
 				continue
 			visiblePlayers.append(ePlayer)
 
-		# <!-- custom: wrap the dense Score Table in a high-contrast panel so the slideshow background no longer bleeds through empty rows; this keeps the score matrix readable while still using the shared maximized advisor layout helper.
-		# Panel widget name MUST come from getNextWidgetName so it joins the per-tab deletion pool (deleteAllWidgets at the iNumPermanentWidgets snapshot in redrawContents); a hardcoded name persists across tab switches and bleeds the panel into other tabs. (Claude code Opus 4.7 + GPT-5.5) -->
-		(iPanelX, iPanelY, iPanelW, iPanelH), (iTableX, iTableY, iTableW, iTableH) = getAdvisorMaximizedPanelLayout(self.W_SCREEN, self.H_SCREEN - self.PANEL_HEIGHT)
-		screen.addPanel(self.getNextWidgetName(), "", "", True, True, iPanelX, iPanelY, iPanelW, iPanelH, PanelStyles.PANEL_STYLE_SOLID)
-
-		szTable = self.getNextWidgetName()
-		screen.addTableControlGFC(szTable, 29, iTableX, iTableY, iTableW, iTableH, True, True, self.W_STATS_BUTTON_SIZE, self.H_STATS_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-		screen.enableSort(szTable)
-
-		# <!-- custom: Score Tab mirrors scoreboard semantics in a sortable table: one civ per row, columns for high-value scoreboard signals. (GPT-5.3-Codex) -->
-		iColLeader = 0
-		iColCiv = 1
-		iColColor = 2
-		iColPid = 3
-		iColName = 4
-		iColTrait1 = 5
-		iColTrait2 = 6
-		iColAttitude = 7
-		iColAttitudeNum = 8
-		iColScore = 9
-		iColDelta = 10
-		iColPower = 11
-		iColPowerAbs = 12
-		iColCities = 13
-		iColPowerPerCity = 14
-		iColLandPct = 15
-		iColVM = 16
-		iColTrade = 17
-		iColBorders = 18
-		iColPact = 19
-		iColReligion = 20
-		iColWarPeace = 21
-		iColWontTalk = 22
-		iColWorstEnemy = 23
-		iColGoldenAge = 24
-		iColEspionage = 25
-		iColTechs = 26
-		iColResearch = 27
-		iColResearchPct = 28
-
-		# <!-- custom: reserve right-side width for table scrollbar gutter in this always-expanded layout, so text does not clip/overflow under it; this budget is absorbed by V/M width balancing. (GPT-5.3-Codex) -->
-		iMaxRenderWidthReservePx = 14
-		iW = iTableW - iMaxRenderWidthReservePx
-		iIconW = 28
-		iMinColW = 42
-		iFlagW = iMinColW
-		iDipW = iMinColW
-		iTraitW = iMinColW + 2
-		iAttW = iMinColW + 2
-		iAttNumW = iMinColW + 2
-		iColorW = iMinColW
-		# <!-- custom: avoid shrinking ID below the normal compact column minimum: double-digit player IDs clip in the Civ4 table widget, e.g. "10" or "11" drawing as "1." or "1" (when font upscaled) with iPidW = iMinColW (42) - 10. (ChatGPT-5.5) -->
-		iPidW = iMinColW
-		iResearchPctW = iPidW
-		# <!-- custom: keep Tech width equal to '%' width because both are compact progress/count metrics and are near each other, so matched width reads cleaner; Tech is fine as 2-digit like '%' in AdvCiv-SAS (no 3-digit tech counts expected). (GPT-5.3-Codex) -->
-		iTechsW = iPidW
-		iNameW = 115
-		# <!-- custom: second pass tuning after 1665 screenshot: reduce Score/dSc slightly, widen Att/Att#, significantly widen Land% and final research %, and fund it mostly from V/M baseline. (GPT-5.3-Codex) -->
-		iScoreW = 69
-		iDeltaW = 52
-		iPowerW = 78
-		iPowerAbsW = 71
-		iPowerPerCityW = 66
-		iCitiesW = iMinColW
-		iLandPctW = iMinColW + 28
-		iVMW = iMinColW
-		iResearchW = iMinColW
-		# <!-- custom: width equalization buffer goes into V/M so it grows when horizontal space allows.
-		# If needed, let V/M absorb the small width cost instead, since even accounting for double digit vassals/master and font upscaling, we rarely have that many, and if so they are still visible via Scoreboard. (GPT-5.3-Codex + ChatGPT-5.5) -->
-		iUsedW = (2 * iIconW + iScoreW + iDeltaW + iDipW + iPowerW + iPowerAbsW + iCitiesW + iPowerPerCityW + iLandPctW + iVMW + iTraitW + iTraitW + iAttNumW + iColorW + iResearchPctW + iTechsW + iAttW + 8 * iFlagW + iPidW + iNameW + iResearchW)
-		iExtraW = iW - iUsedW
-		iVMW += iExtraW
-		if iVMW < iMinColW:
-			iDeficit = iMinColW - iVMW
-			iVMW = iMinColW
-			iResearchShrink = min(iDeficit, iResearchW - iMinColW)
-			iResearchW -= iResearchShrink
-			iDeficit -= iResearchShrink
-			iNameShrink = min(iDeficit, iNameW - iMinColW)
-			iNameW -= iNameShrink
-			iDeficit -= iNameShrink
-			iVMW -= iDeficit
-
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColLeader, u"", iIconW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColCiv, u"", iIconW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColColor, u"Col", iColorW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPid, u"ID", iPidW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColName, u"Leader", iNameW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTrait1, u"T1", iTraitW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTrait2, u"T2", iTraitW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColAttitude, u"Att", iAttW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColAttitudeNum, u"Att#", iAttNumW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColScore, self.TEXT_SCORE, iScoreW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColDelta, u"dSc", iDeltaW)
-		# <!-- custom: rank column removed because this table is already score-ordered by construction, so Rank duplicated the same ordering signal and added noise. (GPT-5.3-Codex) -->
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPower, u"PowR", iPowerW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPowerAbs, u"PowT", iPowerAbsW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColCities, u"Cit", iCitiesW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPowerPerCity, u"PoT/C", iPowerPerCityW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColLandPct, u"Land%", iLandPctW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColVM, u"V/M", iVMW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTrade, u"Trd", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColBorders, u"OB", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPact, u"DP", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColReligion, u"Rel", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWarPeace, u"Dip", iDipW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWontTalk, u"WT", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWorstEnemy, u"WE", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColGoldenAge, u"GA", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColEspionage, u"Esp", iFlagW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTechs, u"Tech", iTechsW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearch, u"Res", iResearchW)
-		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearchPct, u"%", iResearchPctW)
-
 		# <!-- custom: perf pass - hoist stable lookups/options used in the per-player loop. (GPT-5.3-Codex) -->
-		bDebugMode = game.isDebugMode()
+		bDebugMode = bRevealDebug
+		if bDebugMode is None:
+			bDebugMode = game.isDebugMode()
 		bUseEspionage = GameUtil.isEspionage()
 		bIncludeCurrentTurnDelta = ScoreOpt.isScoreDeltaIncludeCurrentTurn()
 		bPowerThemVersusYou = ScoreOpt.isPowerThemVersusYou()
-		iPowerDecimals = max(3, ScoreOpt.getPowerDecimals())
 		iPowerColor = ScoreOpt.getPowerColor()
 		iHighPowerColor = ScoreOpt.getHighPowerColor()
 		iLowPowerColor = ScoreOpt.getLowPowerColor()
@@ -1352,13 +1398,276 @@ class CvInfoScreen:
 				visiblePlayersByTeam[eLoopTeam] = []
 			visiblePlayersByTeam[eLoopTeam].append(eLoopPlayer)
 
-		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
-		szTextTopcivsUnknown = localText.getText("TXT_KEY_TOPCIVS_UNKNOWN", ())
+		aRows = []
 		for ePlayer in visiblePlayers:
 			pPlayer = gc.getPlayer(ePlayer)
 			eTeam = pPlayer.getTeam()
 			pTeam = teamCache[eTeam]
 			bMet = (pActiveTeam.isHasMet(eTeam) or bDebugMode or ePlayer == eActivePlayer)
+			row = {"player": ePlayer, "team": eTeam, "met": bMet}
+
+			# <!-- custom: Score Tab trait columns (T1/T2): trait icon chars for compact readability next to leader identity data. (GPT-5.3-Codex) -->
+			iTrait1 = -1
+			iTrait2 = -1
+			kLeaderInfo = gc.getLeaderHeadInfo(pPlayer.getLeaderType())
+			for iTraitLoop in range(gc.getNumTraitInfos()):
+				if kLeaderInfo.hasTrait(iTraitLoop):
+					if iTrait1 < 0:
+						iTrait1 = iTraitLoop
+					elif iTrait2 < 0:
+						iTrait2 = iTraitLoop
+						break
+			row["traits"] = (iTrait1, iTrait2)
+
+			iScore = game.getPlayerScore(ePlayer)
+			row["score"] = iScore
+			iGameTurn = iActiveGameTurn
+			if ePlayer >= eActivePlayer:
+				iGameTurn -= 1
+			if bIncludeCurrentTurnDelta:
+				iScoreDelta = iScore
+			elif iGameTurn >= 0:
+				iScoreDelta = pPlayer.getScoreHistory(iGameTurn)
+			else:
+				iScoreDelta = 0
+			iPrevGameTurn = iGameTurn - 1
+			if iPrevGameTurn >= 0:
+				iScoreDelta -= pPlayer.getScoreHistory(iPrevGameTurn)
+			row["scoreDelta"] = iScoreDelta
+
+			row["atWar"] = bool(pTeam.isAtWar(eActiveTeam))
+			row["forcedPeace"] = not row["atWar"] and bool(pActiveTeam.isForcePeace(eTeam))
+
+			fShownPowerRatio = None
+			iPowerColorForWidget = 0
+			iTheirPower = -1
+			if ePlayer == eActivePlayer:
+				# <!-- custom: always show self-known absolute power metrics (PowT/PowT/C) for the active row.
+				# We intentionally keep PowR blank for self because a self-vs-self ratio is not meaningful in this table. (GPT-5.3-Codex) -->
+				iTheirPower = iActivePower
+			elif bDebugMode or pActivePlayer.canSeeDemographics(ePlayer):
+				iTheirPower = pPlayer.getPower()
+			if ePlayer != eActivePlayer and iTheirPower > 0:
+				fRatio = float(iActivePower) / float(iTheirPower)
+				if bPowerThemVersusYou:
+					if fRatio > 0:
+						fRatio = 1.0 / fRatio
+					else:
+						fRatio = 999.0
+				fShownPowerRatio = fRatio
+				# <!-- custom: apply the same threshold-based power coloring as scoreboard (high/low ratio bands + optional default color). (GPT-5.3-Codex) -->
+				bAlly = (eTeam == eActiveTeam)
+				if (iHighPowerColor >= 0 and not bAlly and fRatio >= fHighPowerRatio):
+					iPowerColorForWidget = iHighPowerColor
+				elif (iLowPowerColor >= 0 and not bAlly and fRatio <= fLowPowerRatio):
+					iPowerColorForWidget = iLowPowerColor
+				elif iPowerColor >= 0:
+					iPowerColorForWidget = iPowerColor
+			row["power"] = iTheirPower
+			row["powerRatio"] = fShownPowerRatio
+			row["powerColor"] = iPowerColorForWidget
+
+			if bDebugMode:
+				iCities = pPlayer.getNumCities()
+			else:
+				# <!-- custom: The cities the perspective team has revealed: PlayerUtil.getNumRevealedCities counts for the game's active team, so with another perspective (the debug dropdown, or 'scores player=') the column mixed two teams' views (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				iCities = len([1 for pCity in PlayerUtil.playerCities(pPlayer) if pCity.isRevealed(eActiveTeam, False)])
+			row["cities"] = iCities
+			iPowerPerCity = -1
+			if iTheirPower > -1 and iCities > 0:
+				# <!-- custom: PowT/C must be comparable across rows, so compute it from absolute power (PowT / Cit) for everyone. (GPT-5.3-Codex) -->
+				iPowerPerCity = iTheirPower / iCities
+			row["powerPerCity"] = iPowerPerCity
+
+			row["landTimes100"] = None
+			if bMet and iLandPlots > 0:
+				row["landTimes100"] = (10000 * pPlayer.getTotalLand()) / iLandPlots
+
+			aiMasters = []
+			aiVassals = []
+			if bMet:
+				if pTeam.isAVassal():
+					for eMasterTeam in teamMasterTeams[eTeam]:
+						aiMasters.extend(visiblePlayersByTeam.get(eMasterTeam, []))
+				if teamHasVassals[eTeam]:
+					for eVassalTeam in teamVassalTeams[eTeam]:
+						aiVassals.extend(visiblePlayersByTeam.get(eVassalTeam, []))
+			row["masters"] = aiMasters
+			row["vassals"] = aiVassals
+
+			row["techs"] = teamTechCounts[eTeam]
+			# <!-- custom: The era, -1 for a player not met; a rival's era showed nowhere but in the diplomacy screen's header (the user, 2026-12-03). See KI#1082.5. (Claude code Opus 5.5) -->
+			row["era"] = -1
+			if bMet:
+				row["era"] = pPlayer.getCurrentEra()
+			row["research"] = -1
+			row["researchPct"] = -1
+			eCurrentResearch = pPlayer.getCurrentResearch()
+			# <!-- custom: researchVisible tells a player whose research is seen but empty from one whose research is hidden, both a blank cell here, which 'scores' has told apart since 2026-11-15. (Claude code Opus 5.5) -->
+			row["researchVisible"] = bool(bMet and (bDebugMode or (pActivePlayer.canSeeResearch(ePlayer) and (eTeam != eActiveTeam or bActiveTeamHasMultipleMembers))))
+			if row["researchVisible"]:
+				if eCurrentResearch != -1:
+					row["research"] = eCurrentResearch
+					iResearchCost = pTeam.getResearchCost(eCurrentResearch)
+					if iResearchCost > 0:
+						iProgressPct = pTeam.getResearchProgress(eCurrentResearch) * 100 / iResearchCost
+						row["researchPct"] = max(0, min(99, iProgressPct))
+
+			row["espionage"] = bool(bMet and bUseEspionage and pActivePlayer.getEspionageSpendingWeightAgainstTeam(eTeam) > 0)
+			row["tradeNetwork"] = bool(bMet and ePlayer != eActivePlayer and pPlayer.canTradeNetworkWith(eActivePlayer))
+			row["openBorders"] = bool(bMet and pTeam.isOpenBorders(eActiveTeam))
+			row["defensivePact"] = bool(bMet and pTeam.isDefensivePact(eActiveTeam))
+			row["stateReligion"] = -1
+			row["holyCity"] = False
+			eStateReligion = pPlayer.getStateReligion()
+			if bMet and eStateReligion != -1:
+				row["stateReligion"] = eStateReligion
+				row["holyCity"] = bool(pPlayer.hasHolyCity(eStateReligion))
+
+			row["attitudeCount"] = None
+			if bMet and not pPlayer.isHuman() and ePlayer != eActivePlayer:
+				row["attitudeIcon"] = AttitudeUtil.getAttitudeIcon(ePlayer, eActivePlayer)
+				row["attitudeCount"] = AttitudeUtil.getAttitudeCount(ePlayer, eActivePlayer)
+				row["attitudeColor"] = AttitudeUtil.getAttitudeColor(ePlayer, eActivePlayer)
+			row["wontTalk"] = bool(bMet and not DiplomacyUtil.isWillingToTalk(ePlayer, eActivePlayer))
+			row["worstEnemy"] = bool(bMet and AttitudeUtil.isWorstEnemy(ePlayer, eActivePlayer))
+			row["anarchy"] = bool(ePlayer != eActivePlayer and pPlayer.isAnarchy())
+			row["goldenAge"] = bool(ePlayer != eActivePlayer and not row["anarchy"] and pPlayer.isGoldenAge())
+			aRows.append(row)
+		return aRows
+
+	def drawScoreTab(self):
+		screen = self.getScreen()
+
+		# <!-- custom: wrap the dense Score Table in a high-contrast panel so the slideshow background no longer bleeds through empty rows; this keeps the score matrix readable while still using the shared maximized advisor layout helper.
+		# Panel widget name MUST come from getNextWidgetName so it joins the per-tab deletion pool (deleteAllWidgets at the iNumPermanentWidgets snapshot in redrawContents); a hardcoded name persists across tab switches and bleeds the panel into other tabs. (Claude code Opus 4.7 + GPT-5.5) -->
+		(iPanelX, iPanelY, iPanelW, iPanelH), (iTableX, iTableY, iTableW, iTableH) = getAdvisorMaximizedPanelLayout(self.W_SCREEN, self.H_SCREEN - self.PANEL_HEIGHT)
+		screen.addPanel(self.getNextWidgetName(), "", "", True, True, iPanelX, iPanelY, iPanelW, iPanelH, PanelStyles.PANEL_STYLE_SOLID)
+
+		szTable = self.getNextWidgetName()
+		screen.addTableControlGFC(szTable, 30, iTableX, iTableY, iTableW, iTableH, True, True, self.W_STATS_BUTTON_SIZE, self.H_STATS_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
+		screen.enableSort(szTable)
+
+		# <!-- custom: Score Tab mirrors scoreboard semantics in a sortable table: one civ per row, columns for high-value scoreboard signals. (GPT-5.3-Codex) -->
+		iColLeader = 0
+		iColCiv = 1
+		iColColor = 2
+		iColPid = 3
+		iColName = 4
+		iColTrait1 = 5
+		iColTrait2 = 6
+		iColAttitude = 7
+		iColAttitudeNum = 8
+		iColScore = 9
+		iColDelta = 10
+		iColPower = 11
+		iColPowerAbs = 12
+		iColCities = 13
+		iColPowerPerCity = 14
+		iColLandPct = 15
+		iColVM = 16
+		iColTrade = 17
+		iColBorders = 18
+		iColPact = 19
+		iColReligion = 20
+		iColWarPeace = 21
+		iColWontTalk = 22
+		iColWorstEnemy = 23
+		iColGoldenAge = 24
+		iColEspionage = 25
+		iColEra = 26
+		iColTechs = 27
+		iColResearch = 28
+		iColResearchPct = 29
+
+		# <!-- custom: reserve right-side width for table scrollbar gutter in this always-expanded layout, so text does not clip/overflow under it; this budget is absorbed by V/M width balancing. (GPT-5.3-Codex) -->
+		iMaxRenderWidthReservePx = 14
+		iW = iTableW - iMaxRenderWidthReservePx
+		iIconW = 28
+		iMinColW = 42
+		iFlagW = iMinColW
+		iDipW = iMinColW
+		iTraitW = iMinColW + 2
+		iAttW = iMinColW + 2
+		iAttNumW = iMinColW + 2
+		iColorW = iMinColW
+		# <!-- custom: avoid shrinking ID below the normal compact column minimum: double-digit player IDs clip in the Civ4 table widget, e.g. "10" or "11" drawing as "1." or "1" (when font upscaled) with iPidW = iMinColW (42) - 10. (ChatGPT-5.5) -->
+		iPidW = iMinColW
+		iResearchPctW = iPidW
+		# <!-- custom: keep Tech width equal to '%' width because both are compact progress/count metrics and are near each other, so matched width reads cleaner; Tech is fine as 2-digit like '%' in AdvCiv-SAS (no 3-digit tech counts expected). (GPT-5.3-Codex) -->
+		iTechsW = iPidW
+		iEraW = iMinColW
+		iNameW = 115
+		# <!-- custom: second pass tuning after 1665 screenshot: reduce Score/dSc slightly, widen Att/Att#, significantly widen Land% and final research %, and fund it mostly from V/M baseline. (GPT-5.3-Codex) -->
+		iScoreW = 69
+		iDeltaW = 52
+		iPowerW = 78
+		iPowerAbsW = 71
+		iPowerPerCityW = 66
+		iCitiesW = iMinColW
+		iLandPctW = iMinColW + 28
+		iVMW = iMinColW
+		iResearchW = iMinColW
+		# <!-- custom: width equalization buffer goes into V/M so it grows when horizontal space allows.
+		# If needed, let V/M absorb the small width cost instead, since even accounting for double digit vassals/master and font upscaling, we rarely have that many, and if so they are still visible via Scoreboard. (GPT-5.3-Codex + ChatGPT-5.5) -->
+		iUsedW = (2 * iIconW + iScoreW + iDeltaW + iDipW + iPowerW + iPowerAbsW + iCitiesW + iPowerPerCityW + iLandPctW + iVMW + iTraitW + iTraitW + iAttNumW + iColorW + iResearchPctW + iEraW + iTechsW + iAttW + 8 * iFlagW + iPidW + iNameW + iResearchW)
+		iExtraW = iW - iUsedW
+		iVMW += iExtraW
+		if iVMW < iMinColW:
+			iDeficit = iMinColW - iVMW
+			iVMW = iMinColW
+			iResearchShrink = min(iDeficit, iResearchW - iMinColW)
+			iResearchW -= iResearchShrink
+			iDeficit -= iResearchShrink
+			iNameShrink = min(iDeficit, iNameW - iMinColW)
+			iNameW -= iNameShrink
+			iDeficit -= iNameShrink
+			iVMW -= iDeficit
+
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColLeader, u"", iIconW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColCiv, u"", iIconW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColColor, u"Col", iColorW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPid, u"ID", iPidW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColName, u"Leader", iNameW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTrait1, u"T1", iTraitW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTrait2, u"T2", iTraitW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColAttitude, u"Att", iAttW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColAttitudeNum, u"Att#", iAttNumW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColScore, self.TEXT_SCORE, iScoreW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColDelta, u"dSc", iDeltaW)
+		# <!-- custom: rank column removed because this table is already score-ordered by construction, so Rank duplicated the same ordering signal and added noise. (GPT-5.3-Codex) -->
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPower, u"PowR", iPowerW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPowerAbs, u"PowT", iPowerAbsW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColCities, u"Cit", iCitiesW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPowerPerCity, u"PoT/C", iPowerPerCityW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColLandPct, u"Land%", iLandPctW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColVM, u"V/M", iVMW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTrade, u"Trd", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColBorders, u"OB", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColPact, u"DP", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColReligion, u"Rel", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWarPeace, u"Dip", iDipW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWontTalk, u"WT", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWorstEnemy, u"WE", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColGoldenAge, u"GA", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColEspionage, u"Esp", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColEra, u"Era", iEraW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTechs, u"Tech", iTechsW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearch, u"Res", iResearchW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearchPct, u"%", iResearchPctW)
+
+		# <!-- custom: The rows' values come from collectScoreRows, which SASPilot's 'scores' reads too; this loop only formats and draws them. (Claude code Opus 5.5) -->
+		iPowerDecimals = max(3, ScoreOpt.getPowerDecimals())
+		eActivePlayer = self.iActivePlayer
+		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
+		szTextTopcivsUnknown = localText.getText("TXT_KEY_TOPCIVS_UNKNOWN", ())
+		# <!-- custom: BUG's clock options hold the era colors; read once before the loop, as above. (Claude code Opus 5.5) -->
+		ClockOpt = BugCore.game.NJAGC
+		bUseEraColor = ClockOpt.isUseEraColor()
+		for row in self.collectScoreRows():
+			ePlayer = row["player"]
+			pPlayer = gc.getPlayer(ePlayer)
+			bMet = row["met"]
 
 			screen.appendTableRow(szTable)
 			iRow = screen.getTableNumRows(szTable) - 1
@@ -1380,25 +1689,14 @@ class CvInfoScreen:
 			if not bMet:
 				szName = szTextTopcivsUnknown
 			SASTextScale.setTableTextLabel(screen, szTable, iColName, iRow, szName, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, pPlayer.getLeaderType(), pPlayer.getCivilizationType(), CvUtil.FONT_LEFT_JUSTIFY)
-			# <!-- custom: Score Tab trait columns (T1/T2): trait icon chars for compact readability next to leader identity data. (GPT-5.3-Codex) -->
-			iTrait1 = -1
-			iTrait2 = -1
-			kLeaderInfo = gc.getLeaderHeadInfo(pPlayer.getLeaderType())
-			for iTraitLoop in range(gc.getNumTraitInfos()):
-				if kLeaderInfo.hasTrait(iTraitLoop):
-					if iTrait1 < 0:
-						iTrait1 = iTraitLoop
-					elif iTrait2 < 0:
-						iTrait2 = iTraitLoop
-						break
 			# <!-- custom: The trait, research and state religion icons had no hover; they now hover and open their Sevopedia page, as the Sevopedia charts' icons do. (Claude code Opus 5.5) -->
-			for (iColTrait, iTrait) in ((iColTrait1, iTrait1), (iColTrait2, iTrait2)):
+			for (iColTrait, iTrait) in ((iColTrait1, row["traits"][0]), (iColTrait2, row["traits"][1])):
 				if iTrait > -1:
 					SASTextScale.setTableTextLabel(screen, szTable, iColTrait, iRow, SASVisuals.Trait.getIcon(iTrait), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, iTrait, -1, CvUtil.FONT_CENTER_JUSTIFY)
 				else:
 					SASTextScale.setTableTextLabel(screen, szTable, iColTrait, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
-			iScore = game.getPlayerScore(ePlayer)
+			iScore = row["score"]
 			if ePlayer == eActivePlayer:
 				eScoreWidget = WidgetTypes.WIDGET_SCORE_BREAKDOWN
 			else:
@@ -1408,18 +1706,7 @@ class CvInfoScreen:
 			# Use setTableInt for numeric fields so ordering is truly numeric, while still keeping setTableText fallbacks where values are unknown/hidden so blanks remain blank instead of fake defaults. (GPT-5.3-Codex) -->
 			SASTextScale.setTableIntLabel(screen, szTable, iColScore, iRow, str(iScore), "", eScoreWidget, ePlayer, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
-			iGameTurn = iActiveGameTurn
-			if ePlayer >= eActivePlayer:
-				iGameTurn -= 1
-			if bIncludeCurrentTurnDelta:
-				iScoreDelta = iScore
-			elif iGameTurn >= 0:
-				iScoreDelta = pPlayer.getScoreHistory(iGameTurn)
-			else:
-				iScoreDelta = 0
-			iPrevGameTurn = iGameTurn - 1
-			if iPrevGameTurn >= 0:
-				iScoreDelta -= pPlayer.getScoreHistory(iPrevGameTurn)
+			iScoreDelta = row["scoreDelta"]
 			# <!-- custom: keep dSc color cues (green/red) while preserving numeric sort.
 			# Civ4 sorting uses cell type, so this must stay setTableInt; we pass a colorized string value to keep visual feedback without falling back to lexicographic setTableText sorting. (GPT-5.3-Codex) -->
 			szScoreDelta = str(iScoreDelta)
@@ -1431,138 +1718,92 @@ class CvInfoScreen:
 			SASTextScale.setTableIntLabel(screen, szTable, iColDelta, iRow, szScoreDelta, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szWarPeace = u""
-			if pTeam.isAtWar(eActiveTeam):
+			if row["atWar"]:
 				szWarPeace = SASVisuals.DynamicFont.WAR_CHAR
-			elif pActiveTeam.isForcePeace(eTeam):
+			elif row["forcedPeace"]:
 				szWarPeace = SASVisuals.DynamicFont.PEACE_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColWarPeace, iRow, szWarPeace, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szPower = u""
-			szPowerAbs = u""
-			szPowerPerCity = u""
-			fShownPowerRatio = None
-			iPowerColorForWidget = 0
-			iTheirPower = -1
-			if ePlayer == eActivePlayer:
-				# <!-- custom: always show self-known absolute power metrics (PowT/PowT/C) for the active row.
-				# We intentionally keep PowR blank for self because a self-vs-self ratio is not meaningful in this table. (GPT-5.3-Codex) -->
-				iTheirPower = iActivePower
-			elif bDebugMode or pActivePlayer.canSeeDemographics(ePlayer):
-				iTheirPower = pPlayer.getPower()
-			if ePlayer != eActivePlayer and iTheirPower > 0:
-					fRatio = float(iActivePower) / float(iTheirPower)
-					if bPowerThemVersusYou:
-						if fRatio > 0:
-							fRatio = 1.0 / fRatio
-						else:
-							fRatio = 999.0
-					fShownPowerRatio = fRatio
-					szPower = BugUtil.formatFloat(fRatio, iPowerDecimals)
-					# <!-- custom: apply the same threshold-based power coloring as scoreboard (high/low ratio bands + optional default color). (GPT-5.3-Codex) -->
-					bAlly = (eTeam == eActiveTeam)
-					if (iHighPowerColor >= 0 and not bAlly and fRatio >= fHighPowerRatio):
-						iPowerColorForWidget = iHighPowerColor
-					elif (iLowPowerColor >= 0 and not bAlly and fRatio <= fLowPowerRatio):
-						iPowerColorForWidget = iLowPowerColor
-					elif iPowerColor >= 0:
-						iPowerColorForWidget = iPowerColor
-					if iPowerColorForWidget > 0:
-						szPower = localText.changeTextColor(szPower, iPowerColorForWidget)
+			if row["powerRatio"] is not None:
+				szPower = BugUtil.formatFloat(row["powerRatio"], iPowerDecimals)
+				if row["powerColor"] > 0:
+					szPower = localText.changeTextColor(szPower, row["powerColor"])
 			# <!-- custom: Use an Info Screen-specific widget with no scoreboard expansion side effect, and carry the selected advisor perspective explicitly for accurate ratio and espionage help. See KI#388 and KI#1059. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 			SASTextScale.setTableTextLabel(screen, szTable, iColPower, iRow, szPower, "", WidgetTypes.WIDGET_POWER_RATIO_INFO_SCREEN, ePlayer, eActivePlayer, CvUtil.FONT_RIGHT_JUSTIFY)
-			if iTheirPower > -1:
-				SASTextScale.setTableIntLabel(screen, szTable, iColPowerAbs, iRow, str(iTheirPower), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if row["power"] > -1:
+				SASTextScale.setTableIntLabel(screen, szTable, iColPowerAbs, iRow, str(row["power"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, szTable, iColPowerAbs, iRow, szPowerAbs, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColPowerAbs, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
-			if bDebugMode:
-				iCities = pPlayer.getNumCities()
+			SASTextScale.setTableIntLabel(screen, szTable, iColCities, iRow, str(row["cities"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if row["powerPerCity"] > -1:
+				SASTextScale.setTableIntLabel(screen, szTable, iColPowerPerCity, iRow, str(row["powerPerCity"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
-				iCities = PlayerUtil.getNumRevealedCities(ePlayer)
-			SASTextScale.setTableIntLabel(screen, szTable, iColCities, iRow, str(iCities), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
-			iPowerPerCity = -1
-			if iTheirPower > -1 and iCities > 0:
-				# <!-- custom: PowT/C must be comparable across rows, so compute it from absolute power (PowT / Cit) for everyone. (GPT-5.3-Codex) -->
-				iPowerPerCity = iTheirPower / iCities
-			if iPowerPerCity > -1:
-				SASTextScale.setTableIntLabel(screen, szTable, iColPowerPerCity, iRow, str(iPowerPerCity), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
-			else:
-				SASTextScale.setTableTextLabel(screen, szTable, iColPowerPerCity, iRow, szPowerPerCity, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColPowerPerCity, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szLandPct = u""
-			if bMet:
-				if iLandPlots > 0:
-					iLandPctTimes100 = (10000 * pPlayer.getTotalLand()) / iLandPlots
-					szLandPct = u"%d.%02d" % (iLandPctTimes100 / 100, iLandPctTimes100 % 100)
+			if row["landTimes100"] is not None:
+				szLandPct = u"%d.%02d" % (row["landTimes100"] / 100, row["landTimes100"] % 100)
 			SASTextScale.setTableTextLabel(screen, szTable, iColLandPct, iRow, szLandPct, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
-			szVM = u""
-			if bMet:
-				asVM = []
-				if pTeam.isAVassal():
-					for eMasterTeam in teamMasterTeams[eTeam]:
-						for eMasterPlayer in visiblePlayersByTeam.get(eMasterTeam, []):
-							asVM.append(u"|" + str(eMasterPlayer))
-				if teamHasVassals[eTeam]:
-					# <!-- custom: V/M uses role prefixes, not separators: '|ID' marks a master and ',ID' marks a vassal.
-					# The comma is a per-ID vassal prefix (not a CSV/comma-separated list delimiter).
-					# We still prepend it to every vassal ID so multi-digit IDs remain readable and unambiguous. (GPT-5.3-Codex) -->
-					for eVassalTeam in teamVassalTeams[eTeam]:
-						for eVassalPlayer in visiblePlayersByTeam.get(eVassalTeam, []):
-							asVM.append(u"," + str(eVassalPlayer))
-				szVM = u"".join(asVM)
+			# <!-- custom: V/M uses role prefixes, not separators: '|ID' marks a master and ',ID' marks a vassal.
+			# The comma is a per-ID vassal prefix (not a CSV/comma-separated list delimiter).
+			# We still prepend it to every vassal ID so multi-digit IDs remain readable and unambiguous. (GPT-5.3-Codex) -->
+			szVM = u"".join([u"|" + str(eMaster) for eMaster in row["masters"]] + [u"," + str(eVassal) for eVassal in row["vassals"]])
 			SASTextScale.setTableTextLabel(screen, szTable, iColVM, iRow, szVM, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
-			eCurrentResearch = pPlayer.getCurrentResearch()
+			eCurrentResearch = row["research"]
 			szResearchButton = ""
-			szResearchPct = u""
-			iProgressPct = -1
 			iResearchSortGroup = 0
-			if bMet and (bDebugMode or (pActivePlayer.canSeeResearch(ePlayer) and (eTeam != eActiveTeam or bActiveTeamHasMultipleMembers))):
-				if eCurrentResearch != -1:
-					kTech = gc.getTechInfo(eCurrentResearch)
-					szResearchButton = kTech.getButton()
-					iResearchSortGroup = eCurrentResearch + 1
-					iResearchCost = pTeam.getResearchCost(eCurrentResearch)
-					if iResearchCost > 0:
-						iProgressPct = pTeam.getResearchProgress(eCurrentResearch) * 100 / iResearchCost
-						iProgressPct = max(0, min(99, iProgressPct))
-						szResearchPct = str(iProgressPct)
-			SASTextScale.setTableIntLabel(screen, szTable, iColTechs, iRow, str(teamTechCounts[eTeam]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if eCurrentResearch != -1:
+				szResearchButton = gc.getTechInfo(eCurrentResearch).getButton()
+				iResearchSortGroup = eCurrentResearch + 1
+			# <!-- custom: The era's number, from 0 for Ancient, as a name had no room; its hover names it, its click opens its Sevopedia page, and BUG's era color option colors it, as our own era's at the top left. See KI#1082.5. (Claude code Opus 5.5) -->
+			if row["era"] > -1:
+				szEra = str(row["era"])
+				if bUseEraColor:
+					iEraColor = ClockOpt.getEraColor(gc.getEraInfo(row["era"]).getType())
+					if iEraColor >= 0:
+						szEra = localText.changeTextColor(szEra, iEraColor)
+				SASTextScale.setTableIntLabel(screen, szTable, iColEra, iRow, szEra, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_ERA, row["era"], 1, CvUtil.FONT_RIGHT_JUSTIFY)
+			else:
+				SASTextScale.setTableTextLabel(screen, szTable, iColEra, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableIntLabel(screen, szTable, iColTechs, iRow, str(row["techs"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			# <!-- custom: data2 is 1, not 0: the DLL's advc.085 hook expands the scoreboard for a tech widget with data2 0. (Claude code Opus 5.5) -->
 			if szResearchButton:
 				eResearchWidget = WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH
 			else:
 				eResearchWidget = WidgetTypes.WIDGET_GENERAL
 			SASTextScale.setTableTextLabel(screen, szTable, iColResearch, iRow, getAdvisorIconSortKey(iResearchSortGroup, iRow), szResearchButton, eResearchWidget, eCurrentResearch, 1, CvUtil.FONT_CENTER_JUSTIFY)
-			if iProgressPct > -1:
-				SASTextScale.setTableIntLabel(screen, szTable, iColResearchPct, iRow, str(iProgressPct), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			if row["researchPct"] > -1:
+				SASTextScale.setTableIntLabel(screen, szTable, iColResearchPct, iRow, str(row["researchPct"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, szTable, iColResearchPct, iRow, szResearchPct, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColResearchPct, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szEsp = u""
-			if bMet and bUseEspionage and pActivePlayer.getEspionageSpendingWeightAgainstTeam(eTeam) > 0:
+			if row["espionage"]:
 				szEsp = SASVisuals.Commerce.char(CommerceTypes.COMMERCE_ESPIONAGE)
 			SASTextScale.setTableTextLabel(screen, szTable, iColEspionage, iRow, szEsp, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 			szTrade = u""
-			if bMet and ePlayer != eActivePlayer and pPlayer.canTradeNetworkWith(eActivePlayer):
+			if row["tradeNetwork"]:
 				szTrade = SASVisuals.Font.TRADE_CHAR
 			# <!-- custom: The ordinary trade-routes widget provides the same hover without the scoreboard-only expansion side effect. See KI#388. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 			SASTextScale.setTableTextLabel(screen, szTable, iColTrade, iRow, szTrade, "", WidgetTypes.WIDGET_TRADE_ROUTES, eActivePlayer, ePlayer, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szBorders = u""
-			if bMet and pTeam.isOpenBorders(eActiveTeam):
+			if row["openBorders"]:
 				szBorders = SASVisuals.Font.OPEN_BORDERS_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColBorders, iRow, szBorders, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szPact = u""
-			if bMet and pTeam.isDefensivePact(eActiveTeam):
+			if row["defensivePact"]:
 				szPact = SASVisuals.Font.DEFENSIVE_PACT_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColPact, iRow, szPact, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
-			eStateReligion = pPlayer.getStateReligion()
-			if bMet and eStateReligion != -1:
-				if pPlayer.hasHolyCity(eStateReligion):
+			eStateReligion = row["stateReligion"]
+			if eStateReligion != -1:
+				if row["holyCity"]:
 					szReligion = SASVisuals.Religion.holyCityChar(eStateReligion)
 				else:
 					szReligion = SASVisuals.Religion.char(eStateReligion)
@@ -1571,45 +1812,33 @@ class CvInfoScreen:
 				SASTextScale.setTableTextLabel(screen, szTable, iColReligion, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			# <!-- custom: note: textual attitude icon chars used to disappear when text was upscaled (label 3/4) while displaying fine at label 2 or lower; fixed by adding attitude glyph coverage in GameFont.tga (they had only existed in GameFont_75.tga). See KI#117. (Claude code Opus 4.6 + GPT-5.3-Codex) -->
-			szAttitude = u""
-			szAttitudeNum = u""
-			iAttCount = 0
-			bHasAttitudeNum = False
-			if bMet and not pPlayer.isHuman() and ePlayer != eActivePlayer:
-				szAttitude = AttitudeUtil.getAttitudeIcon(ePlayer, eActivePlayer)
-				iAttCount = AttitudeUtil.getAttitudeCount(ePlayer, eActivePlayer)
-				# <!-- custom: same pattern as dSc: keep Att# as setTableInt for numeric ordering, then apply color to the displayed value string. (GPT-5.3-Codex) -->
-				szAttitudeNum = u"%+d" % iAttCount
-				iAttColor = AttitudeUtil.getAttitudeColor(ePlayer, eActivePlayer)
-				if iAttColor >= 0:
-					szAttitudeNum = localText.changeTextColor(szAttitudeNum, iAttColor)
-				bHasAttitudeNum = True
 			# <!-- custom: The attitude cells had no hover or click; they now show the Glance tab's attitude breakdown (WIDGET_LEADERHEAD_RELATIONS: this player's attitude toward the perspective player), and handleInput opens that Glance tab on a click (the user, 2026-11-21). (Claude code Opus 5.5) -->
-			if bHasAttitudeNum:
-				SASTextScale.setTableTextLabel(screen, szTable, iColAttitude, iRow, szAttitude, "", WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, ePlayer, eActivePlayer, CvUtil.FONT_CENTER_JUSTIFY)
+			if row["attitudeCount"] is not None:
+				# <!-- custom: same pattern as dSc: keep Att# as setTableInt for numeric ordering, then apply color to the displayed value string. (GPT-5.3-Codex) -->
+				szAttitudeNum = u"%+d" % row["attitudeCount"]
+				if row["attitudeColor"] >= 0:
+					szAttitudeNum = localText.changeTextColor(szAttitudeNum, row["attitudeColor"])
+				SASTextScale.setTableTextLabel(screen, szTable, iColAttitude, iRow, row["attitudeIcon"], "", WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, ePlayer, eActivePlayer, CvUtil.FONT_CENTER_JUSTIFY)
 				SASTextScale.setTableIntLabel(screen, szTable, iColAttitudeNum, iRow, szAttitudeNum, "", WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, ePlayer, eActivePlayer, CvUtil.FONT_RIGHT_JUSTIFY)
 			else:
 				SASTextScale.setTableTextLabel(screen, szTable, iColAttitude, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
-				SASTextScale.setTableTextLabel(screen, szTable, iColAttitudeNum, iRow, szAttitudeNum, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, szTable, iColAttitudeNum, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 
 			szWontTalk = u""
-			if bMet and not DiplomacyUtil.isWillingToTalk(ePlayer, eActivePlayer):
+			if row["wontTalk"]:
 				szWontTalk = u"!"
 			SASTextScale.setTableTextLabel(screen, szTable, iColWontTalk, iRow, szWontTalk, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szWorstEnemy = u""
-			if bMet and AttitudeUtil.isWorstEnemy(ePlayer, eActivePlayer):
+			if row["worstEnemy"]:
 				szWorstEnemy = SASVisuals.Font.ANGRY_POP_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColWorstEnemy, iRow, szWorstEnemy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 			szGoldenAge = u""
-			bGoldenAge = pPlayer.isGoldenAge()
-			bAnarchy = pPlayer.isAnarchy()
-			if ePlayer != eActivePlayer and (bGoldenAge or bAnarchy):
-				if bAnarchy:
-					szGoldenAge = SASVisuals.Font.BAD_GOLD_CHAR
-				else:
-					szGoldenAge = SASVisuals.Font.GOLDEN_AGE_CHAR
+			if row["anarchy"]:
+				szGoldenAge = SASVisuals.Font.BAD_GOLD_CHAR
+			elif row["goldenAge"]:
+				szGoldenAge = SASVisuals.Font.GOLDEN_AGE_CHAR
 			SASTextScale.setTableTextLabel(screen, szTable, iColGoldenAge, iRow, szGoldenAge, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 		# <!-- custom: refactored to the shared placeAdvisorLegendLink helper in SASUtils so AdvCiv-SAS advisors share one canonical legend-link path.
@@ -1662,9 +1891,6 @@ class CvInfoScreen:
 
 		self.sShowAllWidget = self.getNextWidgetName()
 		self.sShowNoneWidget = self.getNextWidgetName()
-
-		if not AdvisorOpt.isGraphs():
-			self.drawLegend()
 
 		if AdvisorOpt.isGraphs():
 			iX_LEFT_BUTTON = self.X_MARGIN
@@ -1763,6 +1989,7 @@ class CvInfoScreen:
 			screen.setText(self.sGraph7in1, "", "7/1", CvUtil.FONT_CENTER_JUSTIFY, 22, 130, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			screen.setLabel(self.getNextWidgetName(), "", self.BUG_GRAPH_HELP, CvUtil.FONT_CENTER_JUSTIFY, self.X_TITLE, self.Y_EXIT - 40, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
 		self.iNumPreDemoChartWidgets = self.nWidgetCount
 
 	def updateGraphButtons(self):
@@ -1899,6 +2126,8 @@ class CvInfoScreen:
 #BUG: Change Graphs - start
 		if not AdvisorOpt.isGraphs():
 			self.drawGraph(self.iGraphTabID)
+			# <!-- custom: Drawn with the graph, no longer once before it, as a click on a leader's name now shows or hides its line here too. (Claude code Opus 5.5) -->
+			self.drawLegend()
 		else:
 			screen = self.getScreen()
 
@@ -2014,7 +2243,8 @@ class CvInfoScreen:
 
 		# Draw the graph widget
 		zsGRAPH_CANVAS_ID = self.getNextWidgetName()
-		screen.addDrawControl(zsGRAPH_CANVAS_ID, SASVisuals.InterfaceArt.SCREEN_BG, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		# <!-- custom: Dark, as the lighter players' lines were hard to see on SCREEN_BG's beige (the user, 2026-12-04); getGraphLineColor keeps the darker ones visible. See KI#1082.7. (Claude code Opus 5.5) -->
+		screen.addDrawControl(zsGRAPH_CANVAS_ID, SASVisuals.InterfaceArt.SAS_GRAPH_BACKGROUND, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		sButton = SASVisuals.InterfaceArt.INTERFACE_BUTTON_NULL
 		screen.addCheckBoxGFC(self.sGraphBGWidget[vGraphID_Locn], sButton, sButton, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
@@ -2074,6 +2304,9 @@ class CvInfoScreen:
 			max = 1
 			min = 0
 		for p in self.aiPlayersMet:
+			# <!-- custom: A hidden leader no longer sets the scale, so those left use the whole height. (Claude code Opus 5.5) -->
+			if not self.bPlayerInclude[p]:
+				continue
 			for turn in range(firstTurn,lastTurn + 1):
 				score = self.getHistory(iGraphID, p, turn - startTurn)
 				# <advc.091>
@@ -2118,14 +2351,11 @@ class CvInfoScreen:
 		# Draw the lines
 		for p in aiLinePlayers: # advc.091: was self.aiPlayersMet
 
-#BUG: Change Graphs - start
-			if AdvisorOpt.isGraphs():
-				i = gc.getPlayer(p).getID()
-				if not self.bPlayerInclude[i]:
-					continue
-#BUG: Change Graphs - end
+			# <!-- custom: BUG's graphs option alone could hide a leader's line; the normal graph does now (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+			if not self.bPlayerInclude[p]:
+				continue
 
-			color = gc.getPlayerColorInfo(gc.getPlayer(p).getPlayerColor()).getColorTypePrimary()
+			color = self.getGraphLineColor(p)
 			oldX = -1
 			oldY = iH_GRAPH
 			turn = lastTurn
@@ -2282,13 +2512,13 @@ class CvInfoScreen:
 
 			#i = gc.getPlayer(p).getID() # advc: redundant
 			# advc.091: No line when there'll be no graph - also with the non-BUG Advisor
-			if self.bPlayerInclude[p] or (not AdvisorOpt.isGraphs() and (p in self.aiPlayersMet or (self.iGraphTabID == self.TOTAL_SCORE and p in self.aiPlayersMetNAEspionage and self.showTotalScoreGraph(p)))):
+			if self.bPlayerInclude[p] and (AdvisorOpt.isGraphs() or (p in self.aiPlayersMet or (self.iGraphTabID == self.TOTAL_SCORE and p in self.aiPlayersMetNAEspionage and self.showTotalScoreGraph(p)))):
 				textColorR = gc.getPlayer(p).getPlayerTextColorR()
 				textColorG = gc.getPlayer(p).getPlayerTextColorG()
 				textColorB = gc.getPlayer(p).getPlayerTextColorB()
 				textColorA = gc.getPlayer(p).getPlayerTextColorA()
 
-				lineColor = gc.getPlayerColorInfo(gc.getPlayer(p).getPlayerColor()).getColorTypePrimary()
+				lineColor = self.getGraphLineColor(p)
 				self.drawLine(screen, sLEGEND_CANVAS_ID, iXLegendLine, yLine, iXLegendLine + self.W_LEGEND_LINE, yLine, lineColor, True)
 			else:
 				textColorR = 175
@@ -2348,6 +2578,11 @@ class CvInfoScreen:
 			screen.setText(self.sShowAllWidget, "", self.SHOW_ALL, CvUtil.FONT_CENTER_JUSTIFY, xShow, yText, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			yText += iRowH
 			screen.setText(self.sShowNoneWidget, "", self.SHOW_NONE, CvUtil.FONT_CENTER_JUSTIFY, xShow, yText, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		else:
+			# <!-- custom: Under the legend, as 48 leaders leave no row in it (the user's remark). (Claude code Opus 5.5) -->
+			yShow = self.Y_LEGEND + self.H_LEGEND + 6
+			screen.setText(self.sShowAllWidget, "", self.SHOW_ALL, CvUtil.FONT_LEFT_JUSTIFY, self.X_LEGEND + iXLegendLine, yShow, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			screen.setText(self.sShowNoneWidget, "", self.SHOW_NONE, CvUtil.FONT_RIGHT_JUSTIFY, self.X_LEGEND + iW_LEGEND - iXLegendLine, yShow, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		if AdvisorOpt.isGraphsLogScale():
 			xShow = self.X_LEGEND + iW_LEGEND / 2
@@ -2373,7 +2608,19 @@ class CvInfoScreen:
 
 	# advc.091:
 	def showTotalScoreGraph(self, iPlayer):
-		return ((gc.getGame().getGameTurn() - self.pActiveTeam.getHasMetTurn(gc.getPlayer(iPlayer).getTeam()) >= 5 and AdvisorOpt.isPartialScoreGraphs()) or self.pActivePlayer.hasEverSeenDemographics(iPlayer))
+		# <!-- custom: The turns-since-contact rule moved to isPartialScoreKnown, which SASPilot's history graph reads too. (Claude code Opus 5.5) -->
+		return ((isPartialScoreKnown(gc.getGame().getGameTurn(), self.pActiveTeam.getHasMetTurn(gc.getPlayer(iPlayer).getTeam())) and AdvisorOpt.isPartialScoreGraphs()) or self.pActivePlayer.hasEverSeenDemographics(iPlayer))
+
+	def setPerspective(self, iPlayer):
+		# <!-- custom: The player the screen is seen as, set here since 2026-11-28 rather than inline in interfaceScreen, so SASPilot's copies of this screen set the same fields, bRevealAll included, which the demographics read. (Claude code Opus 5.5) -->
+		self.iActivePlayer = iPlayer
+		self.pActivePlayer = gc.getPlayer(self.iActivePlayer)
+		self.iActiveTeam = self.pActivePlayer.getTeam()
+		self.pActiveTeam = gc.getTeam(self.iActiveTeam)
+		# advc.007: Don't reveal all when perspective switched (I guess this is possible when the game ends while in Debug mode)
+		self.bRevealAll = (self.iActiveTeam == gc.getGame().getActiveTeam() and (CyGame().isDebugMode() or CyGame().getGameState() == GameStateTypes.GAMESTATE_OVER)) # advc.077
+		# <!-- custom: The bDebug the Top 5 Cities and Wonders lists pass to isRevealed (advc.007: Debug Mode reveals only from the active team's own perspective), a field so SASPilot's copies can turn it off under its fog. (Claude code Opus 5.5) -->
+		self.bRevealDebug = (self.iActiveTeam == gc.getGame().getActiveTeam())
 
 	# DEMOGRAPHICS
 
@@ -2445,15 +2692,19 @@ class CvInfoScreen:
 			aiGroup.append((iValue, iPlayer))
 
 	# <!-- custom: helper function to format rank with medal icons for ranks 1-3, added with claude opus 4.5's help thanks. -->
-	def getRankStr(self, iRank):
+	# <!-- custom: aiGroup added: with it the rank reads as x / y, out of the players ranked (the met rivals and us while ranks count only known players), as the Military Advisor gives its power rank, where a bare rank left the total unknown (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+	def getRankStr(self, iRank, aiGroup = None):
 		if iRank == 1:
-			return self.szRank1ImgTag
+			szRank = self.szRank1ImgTag
 		elif iRank == 2:
-			return self.szRank2ImgTag
+			szRank = self.szRank2ImgTag
 		elif iRank == 3:
-			return self.szRank3ImgTag
+			szRank = self.szRank3ImgTag
 		else:
-			return str(iRank)
+			szRank = str(iRank)
+		if aiGroup is None:
+			return szRank
+		return u"%s / %d" % (szRank, len(aiGroup))
 
 	# <!-- custom: rank buttons for demographics tab, added with claude opus 4.5's help thanks.
 	# Old code removed or commented-out for concision and readability. -->
@@ -2516,9 +2767,9 @@ class CvInfoScreen:
 		return r - (r % iMultiple)
 	# </advc.077>
 
-	def drawTextChart(self):
-
-		######## DATA ########
+	def collectDemographicsData(self):
+		# <!-- custom: Split from drawTextChart on 2026-11-28 (its DATA part, unchanged), so SASPilot's 'demographics' reads the values, ranks, bests, worsts and averages this tab shows from the same code, on a copy of this screen set to the player (setPerspective): the command had copied the tab's rules, including advc.077's fog rules, and showed six of its nine rows.
+		# Returns the names the drawing reads, plus iActiveRivals and iKnownRivalDemogr; a best or worst pair the tab does not show (bShowBest or bShowWorst false) is None. (Claude code Opus 5.5) -->
 		# <advc.077>
 		iActiveRivals = 0 # Was iNumActivePlayers. Count only rivals.
 		iKnownRivalDemogr = 0
@@ -2729,6 +2980,72 @@ class CvInfoScreen:
 		if self.bRankInValueColumn:
 			iColumns -= 1
 		# </advc.077>
+		aLocals = locals()
+		return dict([(szName, aLocals.get(szName)) for szName in ("agricultureGameBest", "agricultureGameWorst", "aiGroupAgriculture", "aiGroupEconomy", "aiGroupHappiness", "aiGroupHealth", "aiGroupIndustry", "aiGroupLandArea", "aiGroupMilitary", "aiGroupNetTrade", "aiGroupPopulation", "bShowAvg", "bShowBest", "bShowWorst", "economyGameBest", "economyGameWorst", "happinessGameBest", "happinessGameWorst", "healthGameBest", "healthGameWorst", "iAgriculture", "iAgricultureGameAverage", "iAgricultureRank", "iColumns", "iEconomy", "iEconomyGameAverage", "iEconomyRank", "iHappiness", "iHappinessGameAverage", "iHappinessRank", "iHealth", "iHealthGameAverage", "iHealthRank", "iIndustry", "iIndustryGameAverage", "iIndustryRank", "iLandArea", "iLandAreaGameAverage", "iLandAreaRank", "iMilitary", "iMilitaryGameAverage", "iMilitaryRank", "iNetTrade", "iNetTradeGameAverage", "iNetTradeRank", "iPopulation", "iPopulationGameAverage", "iPopulationRank", "industryGameBest", "industryGameWorst", "landAreaGameBest", "landAreaGameWorst", "militaryGameBest", "militaryGameWorst", "netTradeGameBest", "netTradeGameWorst", "populationGameBest", "populationGameWorst", "iActiveRivals", "iKnownRivalDemogr")])
+
+	def drawTextChart(self):
+
+		######## DATA ########
+		# <!-- custom: The values come from collectDemographicsData, which SASPilot's 'demographics' reads too; each is named here as the TEXT part below reads it. (Claude code Opus 5.5) -->
+		data = self.collectDemographicsData()
+		agricultureGameBest = data["agricultureGameBest"]
+		agricultureGameWorst = data["agricultureGameWorst"]
+		aiGroupAgriculture = data["aiGroupAgriculture"]
+		aiGroupEconomy = data["aiGroupEconomy"]
+		aiGroupHappiness = data["aiGroupHappiness"]
+		aiGroupHealth = data["aiGroupHealth"]
+		aiGroupIndustry = data["aiGroupIndustry"]
+		aiGroupLandArea = data["aiGroupLandArea"]
+		aiGroupMilitary = data["aiGroupMilitary"]
+		aiGroupNetTrade = data["aiGroupNetTrade"]
+		aiGroupPopulation = data["aiGroupPopulation"]
+		bShowAvg = data["bShowAvg"]
+		bShowBest = data["bShowBest"]
+		bShowWorst = data["bShowWorst"]
+		economyGameBest = data["economyGameBest"]
+		economyGameWorst = data["economyGameWorst"]
+		happinessGameBest = data["happinessGameBest"]
+		happinessGameWorst = data["happinessGameWorst"]
+		healthGameBest = data["healthGameBest"]
+		healthGameWorst = data["healthGameWorst"]
+		iAgriculture = data["iAgriculture"]
+		iAgricultureGameAverage = data["iAgricultureGameAverage"]
+		iAgricultureRank = data["iAgricultureRank"]
+		iColumns = data["iColumns"]
+		iEconomy = data["iEconomy"]
+		iEconomyGameAverage = data["iEconomyGameAverage"]
+		iEconomyRank = data["iEconomyRank"]
+		iHappiness = data["iHappiness"]
+		iHappinessGameAverage = data["iHappinessGameAverage"]
+		iHappinessRank = data["iHappinessRank"]
+		iHealth = data["iHealth"]
+		iHealthGameAverage = data["iHealthGameAverage"]
+		iHealthRank = data["iHealthRank"]
+		iIndustry = data["iIndustry"]
+		iIndustryGameAverage = data["iIndustryGameAverage"]
+		iIndustryRank = data["iIndustryRank"]
+		iLandArea = data["iLandArea"]
+		iLandAreaGameAverage = data["iLandAreaGameAverage"]
+		iLandAreaRank = data["iLandAreaRank"]
+		iMilitary = data["iMilitary"]
+		iMilitaryGameAverage = data["iMilitaryGameAverage"]
+		iMilitaryRank = data["iMilitaryRank"]
+		iNetTrade = data["iNetTrade"]
+		iNetTradeGameAverage = data["iNetTradeGameAverage"]
+		iNetTradeRank = data["iNetTradeRank"]
+		iPopulation = data["iPopulation"]
+		iPopulationGameAverage = data["iPopulationGameAverage"]
+		iPopulationRank = data["iPopulationRank"]
+		industryGameBest = data["industryGameBest"]
+		industryGameWorst = data["industryGameWorst"]
+		landAreaGameBest = data["landAreaGameBest"]
+		landAreaGameWorst = data["landAreaGameWorst"]
+		militaryGameBest = data["militaryGameBest"]
+		militaryGameWorst = data["militaryGameWorst"]
+		netTradeGameBest = data["netTradeGameBest"]
+		netTradeGameWorst = data["netTradeGameWorst"]
+		populationGameBest = data["populationGameBest"]
+		populationGameWorst = data["populationGameWorst"]
 
 		######## TEXT ########
 
@@ -2935,21 +3252,21 @@ class CvInfoScreen:
 			iCol = iValueCol
 			iOffset = 1
 		# <!-- custom: use getRankStr to show medal icons for ranks 1-3, added with claude opus 4.5's help thanks. -->
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 0 + iOffset, self.getRankStr(iEconomyRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 3 + iOffset, self.getRankStr(iIndustryRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 6 + iOffset, self.getRankStr(iAgricultureRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 9 + iOffset, self.getRankStr(iMilitaryRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 0 + iOffset, self.getRankStr(iEconomyRank, aiGroupEconomy), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 3 + iOffset, self.getRankStr(iIndustryRank, aiGroupIndustry), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 6 + iOffset, self.getRankStr(iAgricultureRank, aiGroupAgriculture), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 9 + iOffset, self.getRankStr(iMilitaryRank, aiGroupMilitary), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 11
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 12 + iOffset, self.getRankStr(iLandAreaRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 12 + iOffset, self.getRankStr(iLandAreaRank, aiGroupLandArea), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 14
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 15 + iOffset, self.getRankStr(iPopulationRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 15 + iOffset, self.getRankStr(iPopulationRank, aiGroupPopulation), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 16
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 18 + iOffset, self.getRankStr(iHappinessRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 18 + iOffset, self.getRankStr(iHappinessRank, aiGroupHappiness), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# row was 18
-		SASTextScale.setTableTextLabel(screen, szTable, iCol, 21 + iOffset, self.getRankStr(iHealthRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+		SASTextScale.setTableTextLabel(screen, szTable, iCol, 21 + iOffset, self.getRankStr(iHealthRank, aiGroupHealth), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		if self.bShowExports:
 			# row was 21
-			SASTextScale.setTableTextLabel(screen, szTable, iCol, 24 + iOffset, self.getRankStr(iNetTradeRank), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
+			SASTextScale.setTableTextLabel(screen, szTable, iCol, 24 + iOffset, self.getRankStr(iNetTradeRank, aiGroupNetTrade), "", chartRowWidget, chartRowId1, chartRowId2, chartRowFont)
 		# </advc.077>
 		return
 
@@ -2972,7 +3289,6 @@ class CvInfoScreen:
 
 	def drawTopCities(self):
 
-		self.calculateTopCities()
 		self.determineCityData()
 
 		screen = self.getScreen()
@@ -3029,22 +3345,9 @@ class CvInfoScreen:
 
 				pCity = self.pCityPointers[iCityLoop]
 
-				aiTempWondersList = []
-
-				# Loop through buildings
-
-				for iBuildingLoop in range(gc.getNumBuildingInfos()):
-
-					pBuilding = gc.getBuildingInfo(iBuildingLoop)
-
-					# If this building is a wonder...
-					# advc:
-					if isWorldWonderClass(pBuilding.getBuildingClassType()):
-
-						if (pCity.getNumBuilding(iBuildingLoop) > 0):
-
-							aiTempWondersList.append(iBuildingLoop)
-							aiTopCitiesNumWonders[iCityLoop] += 1
+				# <!-- custom: The city's world wonders come from collectTopCityWonders, which SASPilot reads too. See KI#1113. (Claude code Opus 5.5) -->
+				aiTempWondersList = self.collectTopCityWonders(pCity)
+				aiTopCitiesNumWonders[iCityLoop] = len(aiTempWondersList)
 
 				aaiTopCitiesWonders[iCityLoop] = aiTempWondersList
 
@@ -3074,6 +3377,28 @@ class CvInfoScreen:
 			for iWonderLoop in range(aiTopCitiesNumWonders[iCityLoop]):
 				iBuildingID = aaiTopCitiesWonders[iCityLoop][iWonderLoop]
 				screen.appendMultiListButton(szMultiListName, gc.getBuildingInfo(iBuildingID).getButton(), self.iTopCitiesWonderColumnIndexAuto, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuildingID, -1, False)
+
+	# <!-- custom: The Top 5 Cities as the tab ranks and names them: each row the city, its value and whether the tab names it, so SASPilot's 'world' reads the tab's ranking and fog rule rather than a copy of them. See KI#1113. (Claude code Opus 5.5) -->
+	def collectTopCityRows(self):
+		self.iCityValues = [0, 0, 0, 0, 0]
+		self.pCityPointers = [0, 0, 0, 0, 0]
+		self.calculateTopCities()
+		rows = []
+		for iRankLoop in range(5):
+			pCity = self.pCityPointers[iRankLoop]
+			if pCity:
+				bNamed = pCity.GetCy().isRevealed(self.iActiveTeam, self.bRevealDebug) or self.bRevealAll
+				rows.append((pCity, self.iCityValues[iRankLoop], bNamed))
+		return rows
+
+	# <!-- custom: The world wonders whose icons the tab draws under a top city, split from drawCityWonderIcons for SASPilot's 'world'. See KI#1113. (Claude code Opus 5.5) -->
+	def collectTopCityWonders(self, pCity):
+		aiWonders = []
+		for iBuildingLoop in range(gc.getNumBuildingInfos()):
+			# advc:
+			if isWorldWonderClass(gc.getBuildingInfo(iBuildingLoop).getBuildingClassType()) and pCity.getNumBuilding(iBuildingLoop) > 0:
+				aiWonders.append(iBuildingLoop)
+		return aiWonders
 
 	def calculateTopCities(self):
 
@@ -3128,9 +3453,13 @@ class CvInfoScreen:
 
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
+		# <!-- custom: Ranked and named by collectTopCityRows, which SASPilot reads too; the isRevealed or bRevealAll test below moved there. See KI#1113. (Claude code Opus 5.5) -->
+		topRows = self.collectTopCityRows()
 		for iRankLoop in range(5):
 
-			pCity = self.pCityPointers[iRankLoop]
+			pCity = None
+			if iRankLoop < len(topRows):
+				pCity = topRows[iRankLoop][0]
 
 			# If this city exists and has data we can use
 			if (pCity):
@@ -3139,14 +3468,12 @@ class CvInfoScreen:
 
 				iTurnYear = CyGame().getTurnYear(pCity.getGameTurnFounded())
 
-				if (iTurnYear < 0):
-					szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))#"%d %s" %(-iTurnYear, self.TEXT_BC)
-				else:
-					szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))#"%d %s" %(iTurnYear, self.TEXT_AD)
+				# <!-- custom: "Founded in T0 (50000 BC)": the city keeps its founding turn, so it shows beside the year, as the Wonders tab gives each wonder's (the user, 2026-12-01). (Claude code Opus 5.5) -->
+				szTurnFounded = getTurnYearText(pCity.getGameTurnFounded(), iTurnYear)
 				# advc.007: bDebug=True unless perspective switched
-				bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam())
+				bRevealed = topRows[iRankLoop][2]
 				# advc.001d: hasMet clause commented out, replaced gc.getGame().getActiveTeam() with self.iActiveTeam. Check bRevealAll.
-				if bRevealed or self.bRevealAll:# or gc.getTeam(pPlayer.getTeam()).isHasMet(gc.getGame().getActiveTeam()):
+				if bRevealed:# or gc.getTeam(pPlayer.getTeam()).isHasMet(gc.getGame().getActiveTeam()):
 					self.szCityNames[iRankLoop] = pCity.getName().upper()
 					self.szCityDescs[iRankLoop] = ("%s, %s" %(pPlayer.getCivilizationAdjective(0), localText.getText("TXT_KEY_MISC_FOUNDED_IN", (szTurnFounded,))))
 				else:
@@ -3174,6 +3501,8 @@ class CvInfoScreen:
 		screen.addPanel( self.szRightPaneWidget, "", "", true, true, self.X_WONDERS_RIGHT_PANE, self.Y_WONDERS_RIGHT_PANE, self.W_WONDERS_RIGHT_PANE, self.H_WONDERS_RIGHT_PANE, PanelStyles.PANEL_STYLE_MAIN )#PanelStyles.PANEL_STYLE_DAWNTOP )
 
 		self.drawWondersDropdownBox()
+		# <!-- custom: The tab's own legend, which links the projects' entry it shares with the Timeline, on the copy number and city *. See KI#1017.3. (Claude code Opus 5.5) -->
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND", self.X_WONDERS_RIGHT_PANE + self.W_WONDERS_RIGHT_PANE, self.Y_TITLE)
 
 		if AdvisorOpt.isShowInfoWonders():
 			self.calculateWondersList_BUG()
@@ -3247,6 +3576,9 @@ class CvInfoScreen:
 		szWonderName = ""
 		self.aiWonderListBoxIDs = []
 		self.aiTurnYearBuilt = []
+		# <!-- custom: The turn of each row beside its year, -1 when unknown, for the detail pane: a project's saved turn, a wonder's from its year. (Claude code Opus 5.5) -->
+		self.aiTurnBuilt = []
+		turnByYear = getTurnByYear()
 		self.aiWonderBuiltBy = []
 		self.aszWonderCity = []
 
@@ -3261,7 +3593,9 @@ class CvInfoScreen:
 				szProjectName = pProjectInfo.getDescription()
 
 				self.aiWonderListBoxIDs.append(iProjectType)
-				self.aiTurnYearBuilt.append(-6666)
+				# <!-- custom: Was -6666. See KI#1017.2. (Claude code Opus 5.5) -->
+				self.aiTurnYearBuilt.append(self.WONDER_YEAR_IN_PROGRESS)
+				self.aiTurnBuilt.append(-1)
 				szWonderBuiltBy = self.aaWondersBeingBuilt[iWonderLoop][1]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = ""
@@ -3275,8 +3609,12 @@ class CvInfoScreen:
 				pProjectInfo = gc.getProjectInfo(iProjectType)
 				szProjectName = pProjectInfo.getDescription()
 
+				# <!-- custom: The team's copy number, as the replay message gives it. See KI#1017.3. (Claude code Opus 5.5) -->
+				szProjectName = self.getProjectCopyLabel(iProjectType, self.aaWondersBuilt[iWonderLoop][4])
 				self.aiWonderListBoxIDs.append(iProjectType)
-				self.aiTurnYearBuilt.append(-9999)
+				# <!-- custom: The saved completion's year, WONDER_YEAR_NONE when there is none; was always WONDER_YEAR_NONE, -9999 before KI#1017.2, so the list sorted by it but never showed it (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				self.aiTurnYearBuilt.append(self.aaWondersBuilt[iWonderLoop][0])
+				self.aiTurnBuilt.append(self.aaWondersBuilt[iWonderLoop][5])
 				szWonderBuiltBy = self.aaWondersBuilt[iWonderLoop][2]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = self.aaWondersBuilt[iWonderLoop][3]
@@ -3295,7 +3633,9 @@ class CvInfoScreen:
 				szWonderName = pWonderInfo.getDescription()
 
 				self.aiWonderListBoxIDs.append(iWonderType)
-				self.aiTurnYearBuilt.append(-9999)
+				# <!-- custom: Was -9999, which the stats panel read as in progress. See KI#1017.2. (Claude code Opus 5.5) -->
+				self.aiTurnYearBuilt.append(self.WONDER_YEAR_IN_PROGRESS)
+				self.aiTurnBuilt.append(-1)
 				szWonderBuiltBy = self.aaWondersBeingBuilt[iWonderLoop][1]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = ""
@@ -3311,6 +3651,7 @@ class CvInfoScreen:
 
 				self.aiWonderListBoxIDs.append(iWonderType)
 				self.aiTurnYearBuilt.append(self.aaWondersBuilt[iWonderLoop][0])
+				self.aiTurnBuilt.append(turnByYear.get(self.aaWondersBuilt[iWonderLoop][0], -1))
 				szWonderBuiltBy = self.aaWondersBuilt[iWonderLoop][2]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = self.aaWondersBuilt[iWonderLoop][3]
@@ -3361,11 +3702,15 @@ class CvInfoScreen:
 				# Say whether this project is built yet or not
 
 				iTurnYear = self.aiTurnYearBuilt[self.iActiveWonderCounter]
-				if (iTurnYear == -6666):	# -6666 used for wonders in progress
+				# <!-- custom: Was -6666. See KI#1017.2. (Claude code Opus 5.5) -->
+				if (iTurnYear == self.WONDER_YEAR_IN_PROGRESS):	# -6666 used for wonders in progress
 					szTempText = localText.getText("TXT_KEY_BEING_BUILT", ())
 
 				else:
 					szTempText = localText.getText("TXT_KEY_INFO_SCREEN_BUILT", ())
+					# <!-- custom: Add the completion's turn and year, as the wonder pane does. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if iTurnYear != self.WONDER_YEAR_NONE:
+						szTempText += u", " + getTurnYearText(self.aiTurnBuilt[self.iActiveWonderCounter], iTurnYear)
 
 				szWonderDesc = "%s, %s" %(self.aiWonderBuiltBy[self.iActiveWonderCounter], szTempText)
 				szStatsText += szWonderDesc + "\n"
@@ -3436,13 +3781,12 @@ class CvInfoScreen:
 
 				szDateBuilt = ""
 
-				if (iTurnYear != -9999):	# -9999 used for wonders in progress
-					if (iTurnYear < 0):
-						szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
-					else:
-						szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))
-
-					szDateBuilt = (", %s" %(szTurnFounded))
+				# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+				if (iTurnYear != self.WONDER_YEAR_IN_PROGRESS):	# -9999 used for wonders in progress
+					# <!-- custom: A held wonder with no recorded year, such as a free copy, now arrives as WONDER_YEAR_NONE and shows no date; None passed the < 0 test in Python 2, and -None raised a TypeError (Codex's review). See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if iTurnYear != self.WONDER_YEAR_NONE:
+						# <!-- custom: The turn beside the year, from the year, as the game keeps no turn for a building. (Claude code Opus 5.5) -->
+						szDateBuilt = (", %s" %(getTurnYearText(self.aiTurnBuilt[self.iActiveWonderCounter], iTurnYear)))
 
 				else:
 					szDateBuilt = (", %s" %(localText.getText("TXT_KEY_BEING_BUILT", ())))
@@ -3519,6 +3863,13 @@ class CvInfoScreen:
 					if len( special ) != 0:
 						SASTextScale.appendListBoxStringLabel(screen, listName, special, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
+	# <!-- custom: A held wonder's year for the Wonders lists, or WONDER_YEAR_NONE when the DLL recorded none, such as for a free copy, rather than its MIN_INT marker reaching the formatter and SASPilot as 2147483648 BC (Codex's review).
+	# The DLL answers whether a year was recorded, so Python copies no marker; a start-year comparison hid real dates once WorldBuilder moved the start year. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getWonderYear(self, pCity, iBuilding):
+		if not pCity.hasBuildingOriginalTime(iBuilding):
+			return self.WONDER_YEAR_NONE
+		return pCity.getBuildingOriginalTime(iBuilding)
+
 	def calculateWondersList(self):
 
 		self.aaWondersBeingBuilt = []
@@ -3587,9 +3938,9 @@ class CvInfoScreen:
 
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):								
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0),szCityName])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0),szCityName])
 									else:
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
 	#								print("Adding World wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
 									self.iNumWonders += 1
 
@@ -3609,9 +3960,9 @@ class CvInfoScreen:
 
 	#								print("Adding National wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
 									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):								
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0), szCityName])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0), szCityName])
 									else:
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
 									self.iNumWonders += 1
 
 		# This array used to store which players have already used up a team's slot so team projects don't get added to list more than once
@@ -3623,6 +3974,7 @@ class CvInfoScreen:
 			# Loop through players to determine Projects
 			# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 			szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
+			projectCompletions = self.getProjectCompletions()
 			for iPlayerLoop in range(gc.getMAX_PLAYERS()):
 
 				pPlayer = gc.getPlayer(iPlayerLoop)
@@ -3641,14 +3993,32 @@ class CvInfoScreen:
 
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
+								# <!-- custom: The year and city come from the saved completion; the city name was the last one the wonder loop above had read, another city's.
+								# The name shows only while the city stands and is revealed, as in the BUG table: meeting a team does not reveal its cities (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+								iProjectYear, projectCompletion = self.getProjectCompletion(projectCompletions, iTeamLoop, iProjectLoop, iI)
+								szProjectCityName = u""
+								iProjectTurn = -1
+								if projectCompletion is not None:
+									iProjectTurn = projectCompletion[6]
+									pProjectCity = PyCity(projectCompletion[2], projectCompletion[3])
+									if not pProjectCity.isNone() and self.isWonderCityShown(pProjectCity):
+										szProjectCityName = self.getProjectCityLabel(pProjectCity.getName())
+									# <!-- custom: A city since lost, by its name at completion. See KI#1017.3. (Claude code Opus 5.5) -->
+									elif pProjectCity.isNone():
+										szProjectCityName = self.getProjectCityLabel(self.getProjectLostCityName(projectCompletion))
 								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):								
-									self.aaWondersBuilt.append([-9999,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szCityName])
+									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+									self.aaWondersBuilt.append([iProjectYear,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szProjectCityName,iI + 1,iProjectTurn])
 								else:
-									self.aaWondersBuilt.append([-9999,iProjectLoop, szTextUnknown, szTextUnknown])
+									self.aaWondersBuilt.append([iProjectYear,iProjectLoop, szTextUnknown, szTextUnknown,iI + 1,iProjectTurn])
 								self.iNumWonders += 1
 
 		# Sort wonders in order of date built
-		self.aaWondersBuilt.sort()
+		# <!-- custom: Projects by year, project and copy number, so a team's copies of one year read (2/5) above (1/5) once reversed; a plain sort fell through to the owner's name or the city object after the project, which left them in no clear order (seen on SS Casings completed in 1990). See KI#1017.3. (Claude code Opus 5.5) -->
+		if self.szWonderDisplayMode == self.szWDM_Project:
+			self.aaWondersBuilt.sort(key=lambda row: (row[0], row[1], row[4]))
+		else:
+			self.aaWondersBuilt.sort()
 		self.aaWondersBuilt.reverse()
 
 #		print("List of wonders/projects Built:")
@@ -3656,12 +4026,33 @@ class CvInfoScreen:
 
 	def calculateWondersList_BUG(self):
 
-		self.aaWondersBeingBuilt_BUG = []
-		self.aaWondersBuilt_BUG = []
-		self.iNumWonders = 0
+		# <!-- custom: The rows come from collectWonderRows, which SASPilot's 'world' reads too. See KI#1113. (Claude code Opus 5.5) -->
+		(self.aaWondersBeingBuilt_BUG, self.aaWondersBuilt_BUG) = self.collectWonderRows(self.szWonderDisplayMode)
+		self.iNumWonders = len(self.aaWondersBuilt_BUG)
+
+	# <!-- custom: BUG's Wonders list for one mode (szWDM_WorldWonder, szWDM_NatnlWonder or szWDM_Project), split from calculateWondersList_BUG so SASPilot's 'world' reads the list's own visibility rules rather than a copy of them, which had left out the wonders under construction.
+	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player, turn], built ones newest first, a project's with its copy number and a lost city's name after them. See KI#1113. (Claude code Opus 5.5) -->
+	def collectWonderRows(self, szMode):
+
+		aaWondersBeingBuilt = []
+		aaWondersBuilt = []
+		iInvestigateCityMission = getInvestigateCityMission()
 		# advc.007: Use this to reveal all wonders in Debug mode unless perspective switched
 		# advc.001d: Check bRevealALl
-		bDebug = (CyGame().isDebugMode() or self.bRevealAll) and self.iActiveTeam == gc.getGame().getActiveTeam()
+		# <!-- custom: The perspective test reads bRevealDebug, which setPerspective sets. (Claude code Opus 5.5) -->
+		bDebug = (CyGame().isDebugMode() or self.bRevealAll) and self.bRevealDebug
+		# <!-- custom: The buildings this mode lists, found once rather than tested for every city: with every building tested in every city, SASPilot's 'world' (all three modes) took 69 ms at turn 310 of a Huge game against 10.5 ms for the copy it replaced. See KI#1113 and KI#128.10. (Claude code Opus 5.5) -->
+		aiModeBuildings = []
+		if szMode != self.szWDM_Project:
+			for iBuildingLoop in range(gc.getNumBuildingInfos()):
+				pBuilding = gc.getBuildingInfo(iBuildingLoop)
+				if pBuilding.isCapital():
+					continue
+				iBuildingClass = pBuilding.getBuildingClassType()
+				if szMode == self.szWDM_WorldWonder and isWorldWonderClass(iBuildingClass):
+					aiModeBuildings.append(iBuildingLoop)
+				elif szMode == self.szWDM_NatnlWonder and (isNationalWonderClass(iBuildingClass) or isTeamWonderClass(iBuildingClass)):
+					aiModeBuildings.append(iBuildingLoop)
 
 		# Loop through players to determine Wonders
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
@@ -3681,6 +4072,8 @@ class CvInfoScreen:
 			#if (pPlayer and not pPlayer.isBarbarian()):
 			if 1:
 
+				# <!-- custom: The mode's buildings whose class this player holds, real or free. (Claude code Opus 5.5) -->
+				aiPlayerBuildings = [iBuildingLoop for iBuildingLoop in aiModeBuildings if pPlayer.getBuildingClassCount(gc.getBuildingInfo(iBuildingLoop).getBuildingClassType()) > 0]
 				# Loop through this player's cities and determine if they have any wonders to display
 				apCityList = PyPlayer(iPlayerLoop).getCityList()
 				for pCity in apCityList:
@@ -3691,7 +4084,7 @@ class CvInfoScreen:
 					bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, bDebug) or self.bRevealAll
 
 					# Loop through projects to find any under construction
-					if self.szWonderDisplayMode == self.szWDM_Project:
+					if szMode == self.szWDM_Project:
 						for iProjectLoop in range(gc.getNumProjectInfos()):
 
 							iProjectProd = pCity.getProductionProject()
@@ -3699,17 +4092,23 @@ class CvInfoScreen:
 							# Project is being constructed
 							if iProjectProd == iProjectLoop:
 								if iPlayerTeam == self.iActiveTeam or bDebug:
-									self.aaWondersBeingBuilt_BUG.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+									aaWondersBeingBuilt.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 								# advc.001d: elif - Don't list it twice in Debug mode
 								elif (self.pActiveTeam.isHasMet(iPlayerTeam)
-								and self.iInvestigateCityMission != -1 # K-Mod, bugfix
-								and self.pActivePlayer.canDoEspionageMission(self.iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
+								and iInvestigateCityMission != -1 # K-Mod, bugfix
+								and self.pActivePlayer.canDoEspionageMission(iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
 								and bRevealed) or bDebug:
-									self.aaWondersBeingBuilt_BUG.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+									aaWondersBeingBuilt.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 					# Loop through buildings
 					else:
-						for iBuildingLoop in range(gc.getNumBuildingInfos()):
+						# <!-- custom: Only the mode's buildings whose class the owner holds, and the one in production: World Wonders took 8.5 of 'world''s 20 ms at turn 310 of a Huge game when every city tested every mode building.
+						# The owner's getBuildingClassCount counts free copies too, which the city's getNumWorldWonders leaves out, so a free wonder is still listed; it missed a free copy beside a real one where a city may hold two, until KI#1115's fix. See KI#1113. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						iCityProduction = pCity.GetCy().getProductionBuilding()
+						aiCityBuildings = aiPlayerBuildings
+						if iCityProduction in aiModeBuildings and iCityProduction not in aiPlayerBuildings:
+							aiCityBuildings = aiPlayerBuildings + [iCityProduction]
+						for iBuildingLoop in aiCityBuildings:
 							iBuildingProd = pCity.getProductionBuilding()
 							# <advc.001d> While I'm a it - no need to list
 							# Palaces
@@ -3718,62 +4117,60 @@ class CvInfoScreen:
 								continue
 							# World Wonder Mode
 							# advc:
-							if self.szWonderDisplayMode == self.szWDM_WorldWonder and isWorldWonderClass(pBuilding.getBuildingClassType()):
+							if szMode == self.szWDM_WorldWonder and isWorldWonderClass(pBuilding.getBuildingClassType()):
 								# Is this city building a wonder?
 								if (iBuildingProd == iBuildingLoop):
 									if (iPlayerTeam == self.iActiveTeam):
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d: elif - Don't list it twice in Debug mode
 									elif (self.pActiveTeam.isHasMet(iPlayerTeam)
-									and self.iInvestigateCityMission != -1 # K-Mod, bugfix
-									and self.pActivePlayer.canDoEspionageMission(self.iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
+									and iInvestigateCityMission != -1 # K-Mod, bugfix
+									and self.pActivePlayer.canDoEspionageMission(iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
 									and bRevealed) or bDebug:
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									# advc.001d: bRevealed added. If the city is revealed, then the active player knows the city owner from the color of the borders - and wonders are shown on the main map.
 									if iPlayerTeam == self.iActiveTeam or bRevealed or self.pActiveTeam.isHasMet(iPlayerTeam) or bDebug:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0),pCity, iPlayerLoop])
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0),pCity, iPlayerLoop])
 									else:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,False, szTextUnknown,pCity,gc.getBARBARIAN_PLAYER()])
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,False, szTextUnknown,pCity,gc.getBARBARIAN_PLAYER()])
 										# kekm: Replaced hardcoded 18 with barbarian player
 	#								print("Adding World wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
-									self.iNumWonders += 1
 
 							# National/Team Wonder Mode
-							elif self.szWonderDisplayMode == self.szWDM_NatnlWonder and (isNationalWonderClass(pBuilding.getBuildingClassType()) or isTeamWonderClass(pBuilding.getBuildingClassType())):
+							elif szMode == self.szWDM_NatnlWonder and (isNationalWonderClass(pBuilding.getBuildingClassType()) or isTeamWonderClass(pBuilding.getBuildingClassType())):
 
 								# Is this city building a wonder?
 								if (iBuildingProd == iBuildingLoop):
 									# Only show our wonders under construction
 									if iPlayerTeam == self.iActiveTeam or bDebug:
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d: elif - Don't list it twice in Debug mode
 									elif (self.pActiveTeam.isHasMet(iPlayerTeam)
-									and self.iInvestigateCityMission != -1 # K-Mod, bugfix
-									and self.pActivePlayer.canDoEspionageMission(self.iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
+									and iInvestigateCityMission != -1 # K-Mod, bugfix
+									and self.pActivePlayer.canDoEspionageMission(iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
 									and bRevealed) or bDebug:
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 								# Has this city built a wonder?
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									if iPlayerTeam == self.iActiveTeam or bDebug:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
-										self.iNumWonders += 1
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d (comment): To hide (finished) national wonders of other teams, remove this code block:
 									elif self.pActiveTeam.isHasMet(iPlayerTeam) and bRevealed:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
-										self.iNumWonders += 1
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 		# This array used to store which players have already used up a team's slot so team projects don't get added to list more than once
 		aiTeamsUsed = []
 
 		# Project Mode
-		if (self.szWonderDisplayMode == self.szWDM_Project):
+		if (szMode == self.szWDM_Project):
 
 			# Loop through players to determine Projects
 			# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 			szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
+			projectCompletions = self.getProjectCompletions()
 			for iPlayerLoop in range(gc.getMAX_PLAYERS()):
 
 				pPlayer = gc.getPlayer(iPlayerLoop)
@@ -3792,19 +4189,89 @@ class CvInfoScreen:
 
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
+								# <!-- custom: The year comes from the saved completion, and the city when it still stands under the player who completed the project. See KI#1017.3. (Claude code Opus 5.5) -->
+								iProjectYear, projectCompletion = self.getProjectCompletion(projectCompletions, iTeamLoop, iProjectLoop, iI)
+								pProjectCity = None
+								szLostCityName = u""
+								iProjectTurn = -1
+								if projectCompletion is not None:
+									iProjectTurn = projectCompletion[6]
+									pProjectCity = PyCity(projectCompletion[2], projectCompletion[3])
+									if pProjectCity.isNone():
+										pProjectCity = None
+										szLostCityName = self.getProjectLostCityName(projectCompletion)
+								# <!-- custom: The last fields, the turn, the team's copy number and a city since lost by its name at completion, added for the Projects table. See KI#1017.3. (Claude code Opus 5.5) -->
 								if iTeamLoop == self.iActiveTeam or self.pActiveTeam.isHasMet(iTeamLoop) or bDebug:
-									self.aaWondersBuilt_BUG.append([-9999,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),None, iPlayerLoop])
+									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+									aaWondersBuilt.append([iProjectYear,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),pProjectCity, iPlayerLoop, iProjectTurn, iI + 1, szLostCityName])
 								else:
 									# advc.001: Last param was 9999
-									self.aaWondersBuilt_BUG.append([-9999,iProjectLoop,False, szTextUnknown, None, gc.getBARBARIAN_PLAYER()])
-								self.iNumWonders += 1
+									aaWondersBuilt.append([iProjectYear,iProjectLoop,False, szTextUnknown, pProjectCity, gc.getBARBARIAN_PLAYER(), iProjectTurn, iI + 1, u""])
+
+		# <!-- custom: A wonder's turn, from its year, as the game keeps no turn for a building, at index 6 as a project's saved turn; -1 when several turns share the year or it has none. (Claude code Opus 5.5) -->
+		if szMode != self.szWDM_Project:
+			turnByYear = getTurnByYear()
+			for row in aaWondersBuilt:
+				row.append(turnByYear.get(row[0], -1))
 
 		# Sort wonders in order of date built
-		self.aaWondersBuilt_BUG.sort()
-		self.aaWondersBuilt_BUG.reverse()
+		# <!-- custom: Projects by year, project and copy number, so a team's copies of one year read (2/5) above (1/5) once reversed; a plain sort fell through to the owner's name or the city object after the project, which left them in no clear order (seen on SS Casings completed in 1990). See KI#1017.3. (Claude code Opus 5.5) -->
+		if szMode == self.szWDM_Project:
+			aaWondersBuilt.sort(key=lambda row: (row[0], row[1], row[7]))
+		else:
+			aaWondersBuilt.sort()
+		aaWondersBuilt.reverse()
+		return (aaWondersBeingBuilt, aaWondersBuilt)
 
 #		print("List of wonders/projects Built:")
 #		print(self.aaWondersBuilt)
+
+	# <!-- custom: Each team's counting completions as (year, city name, player, city ID, plot x, plot y, turn), by the copy slot each made, from the DLL's saved record; BtS kept only a count, so a project showed no date.
+	# Matching by order dated the wrong copy when a WorldBuilder or team-merge copy came before a built one (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getProjectCompletions(self):
+		game = gc.getGame()
+		completions = {}
+		for iIndex in range(game.getNumSASProjectCompletions()):
+			# <!-- custom: A completion whose copy was lost, such as a failed space launch's parts, no longer dates the team's current copies (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if game.getSASProjectCompletionRemovedTurn(iIndex) >= 0:
+				continue
+			key = (game.getSASProjectCompletionTeam(iIndex), game.getSASProjectCompletionProject(iIndex))
+			completions.setdefault(key, {})[game.getSASProjectCompletionSlot(iIndex)] = (game.getSASProjectCompletionYear(iIndex), game.getSASProjectCompletionCityName(iIndex), game.getSASProjectCompletionPlayer(iIndex), game.getSASProjectCompletionCityId(iIndex), game.getSASProjectCompletionX(iIndex), game.getSASProjectCompletionY(iIndex), game.getSASProjectCompletionTurn(iIndex))
+		return completions
+
+	# <!-- custom: The year and record of the team's copy iCompletion, from 0, or WONDER_YEAR_NONE and None for a copy given without one, such as by WorldBuilder or a team merge. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getProjectCompletion(self, completions, iTeam, iProject, iCompletion):
+		teamCompletions = completions.get((iTeam, iProject), {})
+		if teamCompletions.has_key(iCompletion + 1):
+			return (teamCompletions[iCompletion + 1][0], teamCompletions[iCompletion + 1])
+		return (self.WONDER_YEAR_NONE, None)
+
+	# <!-- custom: Whether the Wonders list names a row's city: a project row had none before KI#1017.3, and still has none when given without a record. See KI#1113. (Claude code Opus 5.5) -->
+	def isWonderCityShown(self, pCity):
+		return bool(pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.bRevealDebug) or self.bRevealAll))
+
+	# <!-- custom: "SS Casing (2/5)" for a project a team can hold several of, its plain name otherwise, as the replay message words it (CvTeam::changeProjectCount): the team's count once this copy was completed, and the configured per-team limit, from CvProjectInfo::getSASCopyLabel. See KI#1017.3. (Claude code Opus 5.5) -->
+	def getProjectCopyLabel(self, iProject, iCopy):
+		info = gc.getProjectInfo(iProject)
+		if info.isSeveralCopiesPerTeam():
+			return u"%s (%s)" % (info.getDescription(), info.getSASCopyLabel(iCopy))
+		return info.getDescription()
+
+	# <!-- custom: The name at completion of a completing city since captured or razed, once the player has seen its plot, as the Timeline does; empty otherwise.
+	# Its saved ID no longer finds it, as a captured city gets a new ID under its new owner, so it was left blank, which hid a name the player may well have known (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+	def getProjectLostCityName(self, projectCompletion):
+		pPlot = gc.getMap().plot(projectCompletion[4], projectCompletion[5])
+		if pPlot is not None and not pPlot.isNone() and (self.bRevealAll or pPlot.isRevealed(self.iActiveTeam, self.bRevealDebug)):
+			return projectCompletion[1]
+		return u""
+
+	# <!-- custom: "Cologne*": the * marks the city that completed a project, which under Civ4's rules belongs to the team, not the city, so taking the city does not take it; the Info screen's legend says so.
+	# Never "in Cologne", which would suggest the city holds it (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+	def getProjectCityLabel(self, szCityName):
+		# <!-- custom: Empty for no name: a lone * had told that a lost city's record exists for a player who never saw its tile (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not szCityName:
+			return u""
+		return szCityName + u"*"
 
 	def drawWondersList_BUG(self):
 
@@ -3812,15 +4279,17 @@ class CvInfoScreen:
 		self.szWondersTable = self.getNextWidgetName()
 
 		screen = self.getScreen()
-		screen.addTableControlGFC(self.szWondersTable, 5, self.X_WONDERS_CHART, self.Y_WONDERS_CHART, self.W_WONDERS_CHART, self.H_WONDERS_CHART, True, True, 24,24, TableStyles.TABLE_STYLE_STANDARD)
+		screen.addTableControlGFC(self.szWondersTable, 6, self.X_WONDERS_CHART, self.Y_WONDERS_CHART, self.W_WONDERS_CHART, self.H_WONDERS_CHART, True, True, 24,24, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(self.szWondersTable)
 
 		# <!-- custom: old zoomArt = ArtFileMgr.getInterfaceArtInfo("INTERFACE_BUTTONS_CITYSELECTION").getPath() declaration no longer needed after our change to the columns as per claude opus 4.5's review (see comments at self.WONDERS_COL_MOVE_TO_CITY_ID). -->
 
 		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 0, "", self.W_WONDERS_CHART_COL_BUTTON)
 		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 1, self.sNameWonders, self.W_WONDERS_CHART_COL_NAME)
-		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 2, self.sDateWonders, self.W_WONDERS_CHART_COL_DATE)
-		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 3, self.sOwnerWonders, self.W_WONDERS_CHART_COL_OWNER)
+		# <!-- custom: Turn, beside Date, as a number the table sorts: a project's saved turn, or a wonder's from its year, blank when several turns share that year. (Claude code Opus 5.5) -->
+		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 2, self.sTurnWonders, self.W_WONDERS_CHART_COL_TURN)
+		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 3, self.sDateWonders, self.W_WONDERS_CHART_COL_DATE)
+		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, 4, self.sOwnerWonders, self.W_WONDERS_CHART_COL_OWNER)
 		SASTextScale.setTableColumnHeaderLabel(screen, self.szWondersTable, self.WONDERS_COL_MOVE_TO_CITY_ID, self.sCityWonders, self.W_WONDERS_CHART_COL_CITY)
 
 		iWBB = len(self.aaWondersBeingBuilt_BUG)
@@ -3853,7 +4322,8 @@ class CvInfoScreen:
 			# Check to see if active player can see this city
 			# advc.001d: replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
 			# advc.007: bDebug=True unless perspective switched. 
-			bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()) or self.bRevealAll
+			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
+			bRevealed = self.isWonderCityShown(pCity)
 			if pCity and bRevealed:
 				szCityName = pCity.getName()
 			else:
@@ -3869,14 +4339,16 @@ class CvInfoScreen:
 			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 1, iWonderLoop, szWonderName, "", iWidget, iWonderType, -1, CvUtil.FONT_LEFT_JUSTIFY)
 			# <!-- custom: Wonders keeps formatted date/status text (e.g. BC/AD or production icon) rather than raw signed years.
 			# World Advisor already has compact signed numeric years for sortable year display. (GPT-5.5) -->
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 2, iWonderLoop, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			SASTextScale.setTableIntLabel(screen, self.szWondersTable, 2, iWonderLoop, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: Disabled row kept, its column moved one on for the Turn column; untested while disabled. (Claude code Opus 5.5) -->
 			# <!-- custom: Add the shared coordinate/camera hover only to revealed city links; blank unknown-city cells must carry neither a live identity nor a location payload. (GPT-6.1-Sol) -->
 			if bRevealed:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 		for iWonderLoop in range(self.iNumWonders):
 #			self.aaWondersBuilt_BUG contains the following:
@@ -3903,7 +4375,8 @@ class CvInfoScreen:
 				iWidget = WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING
 			szWonderName = pWonderInfo.getDescription()
 
-			if iTurnYearBuilt == -9999:
+			# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+			if iTurnYearBuilt == self.WONDER_YEAR_NONE:
 				szTurnYearBuilt = u""
 			else:
 				szTurnYearBuilt = BugUtil.getDisplayYear(iTurnYearBuilt)
@@ -3911,11 +4384,19 @@ class CvInfoScreen:
 			# Check to see if active player can see this city
 			# advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
 			# advc.007: bDebug=True unless perspective switched. 
-			bRevealed = pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()) or self.bRevealAll)
-			if bRevealed:
+			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
+			bRevealed = self.isWonderCityShown(pCity)
+			if bRevealed and (bKnown or self.szWonderDisplayMode != self.szWDM_Project):
 				szCityName = pCity.getName()
 			else:
 				szCityName = u""
+			# <!-- custom: A project row gives the team's copy number and marks the city that completed it with *, as the replay message does. See KI#1017.3. (Claude code Opus 5.5) -->
+			if self.szWonderDisplayMode == self.szWDM_Project:
+				szWonderName = self.getProjectCopyLabel(iWonderType, self.aaWondersBuilt_BUG[iWonderLoop][7])
+				if szCityName:
+					szCityName = self.getProjectCityLabel(szCityName)
+				elif bKnown and self.aaWondersBuilt_BUG[iWonderLoop][8]:
+					szCityName = self.getProjectCityLabel(self.aaWondersBuilt_BUG[iWonderLoop][8])
 
 			if AdvisorOpt.isWonderListUsePlayerColor():
 				szWonderBuiltBy = localText.changeTextColor(szWonderBuiltBy, color)
@@ -3926,43 +4407,25 @@ class CvInfoScreen:
 			# 	SASTextScale.setTableTextLabel(screen, self.szWondersTable, 0, iWonderLoop+iWBB, "", zoomArt, WidgetTypes.WIDGET_ZOOM_CITY, pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
 			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 0, iWonderLoop+iWBB, "" , pWonderInfo.getButton(), iWidget, iWonderType, -1, CvUtil.FONT_LEFT_JUSTIFY)
 			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 1, iWonderLoop+iWBB, szWonderName, "", iWidget, iWonderType, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 2, iWonderLoop+iWBB, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
-			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop+iWBB, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			szTurnBuilt = u""
+			if self.aaWondersBuilt_BUG[iWonderLoop][6] >= 0:
+				szTurnBuilt = u"%d" % self.aaWondersBuilt_BUG[iWonderLoop][6]
+			SASTextScale.setTableIntLabel(screen, self.szWondersTable, 2, iWonderLoop+iWBB, szTurnBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 3, iWonderLoop+iWBB, szTurnYearBuilt, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+			SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szWonderBuiltBy, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: Disabled row kept, its column moved one on for the Turn column; untested while disabled. (Claude code Opus 5.5) -->
 			if bKnown and bRevealed:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop+iWBB, szCityName, "", getAdvisorLocationWidget(True), pCity.getOwner(), pCity.getID(), CvUtil.FONT_LEFT_JUSTIFY)
 			else:
-				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 4, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+				SASTextScale.setTableTextLabel(screen, self.szWondersTable, 5, iWonderLoop+iWBB, szCityName, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	# STATISTICS
 
-	def drawStatsTab(self):
-		screen = self.getScreen()
-
+	def collectStatsData(self):
+		# <!-- custom: Split from drawStatsTab on 2026-11-28, so SASPilot's 'statistics' reads the counts this tab draws from the same code, on a copy of this screen set to the player. (Claude code Opus 5.5) -->
 		iNumUnits = gc.getNumUnitInfos()
 		iNumBuildings = gc.getNumBuildingInfos()
-
-		self.iNumUnitStatsChartCols = 5
-		self.iNumBuildingStatsChartCols = 2
-
-		self.iNumUnitStatsChartRows = iNumUnits
-		self.iNumBuildingStatsChartRows = iNumBuildings
-
-# CALCULATE STATS
-
-		iMinutesPlayed = CyGame().getMinutesPlayed()
-		iHoursPlayed = iMinutesPlayed / 60
-		iMinutesPlayed = iMinutesPlayed - (iHoursPlayed * 60)
-
-		szMinutesString = str(iMinutesPlayed)
-		if (iMinutesPlayed < 10):
-			szMinutesString = "0" + szMinutesString
-		szHoursString = str(iHoursPlayed)
-		if (iHoursPlayed < 10):
-			szHoursString = "0" + szHoursString
-
-		szTimeString = szHoursString + ":" + szMinutesString
-
 		iNumCitiesBuilt = CyStatistics().getPlayerNumCitiesBuilt(self.iActivePlayer)
 
 		iNumCitiesRazed = CyStatistics().getPlayerNumCitiesRazed(self.iActivePlayer)
@@ -3996,6 +4459,36 @@ class CvInfoScreen:
 		for pUnit in apUnitList:
 			iType = pUnit.getUnitType()
 			aiUnitsCurrent[iType] += 1
+		return (iNumCitiesBuilt, iNumCitiesRazed, iNumReligionsFounded, aiUnitsBuilt, aiUnitsKilled, aiUnitsLost, aiBuildingsBuilt, aiUnitsCurrent)
+
+	def drawStatsTab(self):
+		screen = self.getScreen()
+
+		iNumUnits = gc.getNumUnitInfos()
+		iNumBuildings = gc.getNumBuildingInfos()
+
+		self.iNumUnitStatsChartCols = 5
+		self.iNumBuildingStatsChartCols = 2
+
+		self.iNumUnitStatsChartRows = iNumUnits
+		self.iNumBuildingStatsChartRows = iNumBuildings
+
+# CALCULATE STATS
+
+		iMinutesPlayed = CyGame().getMinutesPlayed()
+		iHoursPlayed = iMinutesPlayed / 60
+		iMinutesPlayed = iMinutesPlayed - (iHoursPlayed * 60)
+
+		szMinutesString = str(iMinutesPlayed)
+		if (iMinutesPlayed < 10):
+			szMinutesString = "0" + szMinutesString
+		szHoursString = str(iHoursPlayed)
+		if (iHoursPlayed < 10):
+			szHoursString = "0" + szHoursString
+
+		szTimeString = szHoursString + ":" + szMinutesString
+
+		(iNumCitiesBuilt, iNumCitiesRazed, iNumReligionsFounded, aiUnitsBuilt, aiUnitsKilled, aiUnitsLost, aiBuildingsBuilt, aiUnitsCurrent) = self.collectStatsData()
 
 		# <!-- custom: Improvements column removed from the Stats tab. Rationale: this tab tracks save-persistent history counters (Units Built/Killed/Lost, Buildings Built — all from CyStatistics). The Improvements column was a snapshot ("Current", live plot iteration) — inconsistent with the rest of the table and not from CyStatistics (BTS has no getPlayerNumImprovementsBuilt). Concrete example of the inconsistency: build a Farm on a plot, replace it with a Cottage, then replace it back with a Farm — Units/Buildings tables would show Built=2 for an analogous build/destroy/rebuild, but the Improvements column showed Current=1 (one Farm on the map right now), giving "total Farms 1" instead of "total Farms built 2". Current-state info is now covered by World Advisor's Territory tab — a better home: more exhaustive and thematically grouped with other current-geography views. (Claude code Opus 4.7) -->
 
@@ -4083,7 +4576,8 @@ class CvInfoScreen:
 		iCol = 0
 		SASTextScale.setTableTextLabel(screen, szTopChart, iCol, iRow, self.TEXT_NUM_RELIGIONS_FOUNDED, SASVisuals.StaticArt.CONVERT_RELIGION_BUTTON, statsRowWidget, statsRowId1, statsRowId2, statsRowFont)
 		iCol = 1
-		SASTextScale.setTableTextLabel(screen, szTopChart, iCol, iRow, str(iNumReligionsFounded), "", statsRowWidget, statsRowId1, statsRowId2, statsRowFont)
+		# <!-- custom: Out of the religions the game has, as x / y (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+		SASTextScale.setTableTextLabel(screen, szTopChart, iCol, iRow, u"%d / %d" % (iNumReligionsFounded, gc.getNumReligionInfos()), "", statsRowWidget, statsRowId1, statsRowId2, statsRowFont)
 
 		# K-Mod.
 		iNumGoldenAges = CyStatistics().getPlayerNumGoldenAges(self.iActivePlayer)
@@ -4215,6 +4709,10 @@ class CvInfoScreen:
 			iRow += 1 # K-Mod
 
 	# OTHER
+
+	# <!-- custom: A player's text color, which AdvCiv lightens for dark backgrounds, instead of the primary color; the legend's names already use it. (Claude code Opus 5.5) -->
+	def getGraphLineColor(self, iPlayer):
+		return gc.getPlayerColorInfo(gc.getPlayer(iPlayer).getPlayerColor()).getTextColorType()
 
 	def drawLine (self, screen, canvas, x0, y0, x1, y1, color, bThreeLines):
 		if bThreeLines:
@@ -4362,7 +4860,10 @@ class CvInfoScreen:
 		code = inputClass.getNotifyCode()
 
 		# <!-- custom: A table selection sends its row number in getData(), which can equal KB_RETURN.
-		# Only a keyboard notification can use Enter to close Info. (GPT-6.2-Sol) -->
+		# Only a keyboard notification can use Enter to close Info: clicking the Timeline's row 44 sends 44, KB_RETURN's code (2026-12-05). See KI#1123. (GPT-6.2-Sol + Claude code Opus 5.5) -->
+		# <!-- custom: Enter also reaches here after it chooses an item of a scrollbar's right-click menu, such as the Timeline's Page Down, so the list scrolls, then the screen closes; the Technology Advisor and the Foreign Advisor, which do not close on Enter, keep the scroll (the user, 2026-12-05).
+		# Kept as it is: the menu's letters, its Top and Bottom, and clicks on the arrow and the track scroll without Enter, as SASPilot's 'uiscrollbar' does.
+		# See README_Game_Runs.md, Scrollbars. (Claude code Opus 5.5) -->
 		if (szWidgetName == self.szExitButtonName and code == NotifyCode.NOTIFY_CLICKED or
 				code == NotifyCode.NOTIFY_CHARACTER and inputClass.getData() == int(InputTypes.KB_RETURN)):
 			self.resetWonders() # Reset Wonders so nothing lingers next time the screen is opened
@@ -4384,7 +4885,7 @@ class CvInfoScreen:
 				inputClass.getButtonType() == WidgetTypes.WIDGET_LEADERHEAD_RELATIONS and not (inputClass.getFlags() & MouseFlags.MOUSE_RBUTTONUP)):
 			import CvScreensInterface
 			screen.hideScreen()
-			CvScreensInterface.showForeignAdvisorScreen([CvScreensInterface.foreignDiplomacyAdvisor.SCREEN_DICT["GLANCE"]])
+			CvScreensInterface.showForeignAdvisorTab(["foreigndiplomacy", "GLANCE"])
 			return 1
 
 		BugUtil.debug("A:" + szShortWidgetName)
@@ -4395,11 +4896,9 @@ class CvInfoScreen:
 			# <!-- custom: With no debug dropdown its ID is empty, which is also what the EXE sends for table cells.
 			# Only resolve a perspective for a real dropdown. (GPT-6.2-Sol) -->
 			if self.DEBUG_DROPDOWN_ID and inputClass.getFunctionName() == self.DEBUG_DROPDOWN_ID:
-				self.iActivePlayer = getAdvisorDebugDropdownSelectedPlayer(screen, self.DEBUG_DROPDOWN_ID)
 				self.reset() # advc.001d
-				self.pActivePlayer = gc.getPlayer(self.iActivePlayer)
-				self.iActiveTeam = self.pActivePlayer.getTeam()
-				self.pActiveTeam = gc.getTeam(self.iActiveTeam)
+				# <!-- custom: Through setPerspective, which also sets bRevealAll and bRevealDebug for the chosen team: setting the player and team here left bRevealDebug from the previous perspective, which the Wonders and Top 5 Cities lists read (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				self.setPerspective(getAdvisorDebugDropdownSelectedPlayer(screen, self.DEBUG_DROPDOWN_ID))
 
 				self.determineKnownPlayers()
 				# Force recache of all scores
@@ -4501,8 +5000,10 @@ class CvInfoScreen:
 			# (K-Mod version)
 			if (inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL):
 				iData1 = inputClass.getData1()
-				if (iData1 != self.iActiveTab and iData1 >= 0 and iData1 < len(self.PAGE_NAME_LIST) and szWidgetName == "InfoTabButton"+str(iData1)):
+				if (iData1 != self.iActiveTab and iData1 >= 0 and iData1 < len(self.PAGE_NAME_LIST) and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX)):
 					self.iActiveTab = iData1
+					# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+					SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 					self.reset()
 					self.redrawContents()
 
@@ -4545,6 +5046,7 @@ class CvInfoScreen:
 					self.Graph_Status_Prior = self.Graph_Status_Current
 					self.drawGraphs()
 
+			if self.iActiveTab == self.iGraphID:
 				# <!-- custom: A Ctrl+click on a legend name opens the leader's Sevopedia page instead (WIDGET_HELP_LEADER_HEAD), so it leaves the line as it is. (Claude code Opus 5.5) -->
 				for i in range(gc.getMAX_CIV_PLAYERS()):
 					if szWidgetName == self.sPlayerTextWidget[i] and not inputClass.isCtrlKeyDown():
@@ -4626,6 +5128,7 @@ class CvInfoScreen:
 			pLoopPlayer = gc.getPlayer(iLoopPlayer)
 			iLoopPlayerTeam = pLoopPlayer.getTeam()
 			if (gc.getTeam(iLoopPlayerTeam).isEverAlive()):
+				# <!-- custom: In Debug Mode bRevealAll lists everyone in the graph, met or not and without espionage; see KI#134.6 and KI#142. (Claude code Opus 5.5) -->
 				# advc.077: Replaced two iEndGame checks (the second had been added by K-Mod) with self.bRevealAll
 				if (self.pActiveTeam.isHasMet(iLoopPlayerTeam) or self.bRevealAll):
 					if self.pActivePlayer.canSeeDemographics(iLoopPlayer) or self.bRevealAll:

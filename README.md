@@ -6,6 +6,26 @@ AdvCiv-SAS is available at the [ModDB website](https://www.moddb.com/mods/advciv
 
 The core changes brought by this mod are as of now an AI overhaul to make it much more efficient with its workers and settlers and most gameplay areas with a focus on opportunism and avoiding self-sabotaging/suicidal AI play.
 
+An important milestone is the addition of SASPilot, a new Civ4 CLI API that allows local agents (e.g. Claude Code, Codex) to control Civ 4 and analyze its game state perfectly, without having to rely on tedious and unclear UI. The video demos also feature autonomous peer-agentic ping-pong coding. Conceptual inspiration from [noreff's CivAI](https://github.com/noreff/civai). TODO writeup.
+
+It also helps debugging: its `py` command runs Python live inside the running game, for example to time a scoreboard redraw or check which screen is open.
+
+It can test limits live too, with no XML edit or restart: raising a city's commerce past 400,000 in one call showed its research turning negative, an inherited 32-bit limit far above what SAS games reach ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2), [example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)).
+
+It can set up a test case too, such as a wounded stack beside a rival's city, as every WorldBuilder edit is a command ([`SASPilotWorldBuilder.py`](/SASPilot/game/SASPilotWorldBuilder.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#worldbuilder-edits)).
+
+It reads every Sevopedia page and chart as data, without opening one ([`SASPilotSevopedia.py`](/SASPilot/game/SASPilotSevopedia.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#sevopedia-pages)).
+
+It can try a layout live as well, much like a Python patch applied to the running game: one call drew a throwaway table on the Domestic Advisor's Overview 4 tab without changing any file, which showed where Civ4 draws a table's scrollbar, so a column's width could be settled before editing the screen ([example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live)).
+
+It also tests what play rarely reaches: its commands ask the game about every unit and mission, in combinations a player's clicks never send. On 2026-11-20 its `unit` command found an inherited vanilla bug, an airlift check that read past the map for a unit in a city ([KI#1091.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)).
+
+Its in-game side is [`SASPilot.py`](/Assets/Python/SASPilot.py), which answers the agents' requests; the commands it runs and the agents' client live in [`SASPilot/`](/SASPilot/README.md).
+
+<a href="https://www.youtube.com/watch?v=c8Ob1knQ09s"><img src="/_1_AdvCiv-SAS/Images/LLM/youtube_video_peer_agent_saspilot_codex_claude_code.png" alt="youtube_video_peer_agent_saspilot_codex_claude_code.png" width="640"></a>
+
+Parts [1](https://www.youtube.com/watch?v=hr-L3UdaKVk) and [3](https://www.youtube.com/watch?v=A1Yi7047ZI8) are currently also available on YouTube.
+
 Heavy reworks were made, while otherwise mostly staying in the base AdvCiv frame, but with a focus on game balance, generally more historical accuracy (but not too much else gameplay is impractical (e.g. religions appearing too late or too few or not varied enough to be gameplay relevant or effective at all)) and strategic value (e.g. if all religions beeline from same tech path it would not be too balanced or strategically diverse or valuable).
 
 As for in particular UI in Sevopedia, which now adjusts dynamically depending on current resolution without needing a restart anymore, notably but not only:
@@ -27,11 +47,18 @@ Among other UI changes, notably, the city screen rework, main Menu rework (notab
 
 - new Military Advisor Summary Tab, new Composition Tab, new Battles Tab (history of all battles of all players, now stored persitently in save files even at load again as well)
 - new World Advisor with Geography tabs (BFC 1, BFC 2 and Territory), an Environment tab for pollution/global warming, and a Changes tab for saved World Changes history (WorldBuilder edits and Advanced Start actions), preserved after reloading
-- new Info Screen Score Tab and Timeline tabs (hides spoilers)
+- new Info Screen Score Tab and Timeline tabs (hides spoilers), and saved project completions, so the Wonders tab gives each project's year, the city that completed it and the team's copy (e.g. `SS Casing (2/5)`).
 
 Advisors have been also expanded so they use more of the available screen space (notably now optimized for a 16:9 display), reducing the need for players to scroll, and with new information displayed as well. Advisors now also dynamically adjust to game resolution or generally much better so than before.
 
-Advisors have been reorganized for easier, logical, and even access (e.g., merge the Espionage Screen so it is now a tab of the Foreign Advisor, merge Civics, Religions, and Corporations so they are now tabs of the Policy Advisor).
+Advisors have been reorganized so they are easier to follow, more logical, and so they better use the advisor space (some were very small in content/tabs like religion while others were too crowded like Foreign Advisor, and so hard to grow/maintain/browse), and more accessible, e.g.:
+
+- The Foreign Advisor's two code files (BUG's `CvExoticForeignAdvisor.py` and the original `CvForeignAdvisor.py`) are now split in two to reflect the real functional separation (no "Exotic Foreign Advisor" exists in game for players): the Foreign Diplomacy Advisor and the Foreign Trade Advisor.
+- The old in-game unified Foreign Advisor was overcrowded and could not grow if needed, and going from e.g. the Glance tab to the Bonuses or Techs tab took tedious clicks: alternating F3 and F4 with the keyboard now shows both.
+- The Espionage Screen became a tab of the Foreign Diplomacy Advisor, no longer buried and hard to reach.
+- The Civics, Religion and Corporation Advisors became tabs of a new Policy Advisor, so policy choices are viewed and managed in one place.
+- The Info Screen now comes before the Victory Screen, as the present before the future.
+- The Victory Screen's Other Players panel moved to the Foreign Diplomacy Advisor's Details tab (renamed from Info, which collided with the Info Screen's name, and now echoing Your Details, both the new game's setup screen and the in-game menu's entry beside Game Details): it was not a victory setting, it scrolled heavily, it gave incomplete information that needed back and forth between advisors, and its one-hover-per-row list could not hover each trait, civilization or leader. See [Advisors adjustments](/README.md#advisors-adjustments).
 
 A significant UI addition is optional text upscaling (regardless of game resolution) from font 1 (smallest text size) to font 4 (largest text size) which especially helps at higher resolutions or to improve readability on lower resolutions.
 
@@ -40,6 +67,12 @@ Or the new Scoreboard scroll up and scroll down buttons, center scroll on the ac
 Some UI enhancements take on the work of other mods, such as Realism Invictus's EXE memory patches, which we enhanced further: for example, the setup screens' size is tunable in XML, so players can adjust it without recompiling the DLL, and a universal formula adjusts it dynamically/automatically to any screen resolution so they usually need no adjustment, unlike RI's hardcoded coordinates per font size.
 
 The same formula, applied to the box, sizes the map step's rotating globe, which now nearly fills its panel. See [Enlarged main menu setup screens](/README.md#enlarged-main-menu-setup-screens-at-any-resolution-exe-memory-patch-from-realism-invictus).
+
+The diplomacy screen likewise started from Realism Invictus's patch and grew much further: it adjusts itself to each resolution to use the most space beside the scoreboard, its size and place tunable, its header shows the leader's, civilization's and traits' buttons to hover, the attitude's smiley and exact value, and its panels no longer let the map show through the lists, with a background for each era: a plain color by default, chosen among 32, or one of a batch of newly drawn pictures. See [Diplomacy Screen](/README.md#diplomacy-screen).
+
+AdvCiv-SAS now writes EXE memory patches of its own too, such as one fixing a BtS bug in the Simple Game's map options ([KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)); see [Simple Game map options start on the first screen again](/README.md#simple-game-map-options-start-on-the-first-screen-again-exe-memory-patch-of-our-own).
+
+They change the running game in memory only, never the EXE file, at the player's own risk like the rest of the mod; see [The game's executable](/LICENSE.md#the-games-executable).
 
 New mechanics as well, including but not only:
 
@@ -65,6 +98,8 @@ It notably also preserves exact high-level AI strategy, victory-route stage and 
 
 This is an all-player diagnostic record and can contain spoilers, so it is not a spoiler-free player-advice export.
 
+Two helpers compare records: [`compare_sasgamerecord_rng.py`](/LLM_Helpers/README.md#compare_sasgamerecord_rngpy) finds where two runs' histories first diverge, and [`compare_sasgamerecord_runs.py`](/LLM_Helpers/README.md#compare_sasgamerecord_runspy) shows what a change to SASGameRecord costs: log size, rows added and autoplay time ([example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt)).
+
 Note: BBAI and SASGameRecord logs are now optionally written to a new timestamped file for each new game or loaded save (e.g., `BBAI_<UTC>_<pid>_new1.log` or `SASGameRecord_20261110T165714Z_26088_load1.log`, named by time and process ID) instead of expanding the existing `BBAI.log`, which was very tedious to clean up or identify/store/read/review/upload, and so repeated save-file tests no longer require restarting Civ4.
 
 Each log begins with the new/load lifecycle marker, shared mod/source commit/version and exact DLL-binary identity. BBAI's then gives its active log levels and the game settings; SASGameRecord's currently gives more, notably its detail level and switches, the session's settings, and the starting map, war and RNG baselines.
@@ -78,9 +113,12 @@ Another significant logging improvement is "flushing":
 
 Python-written rows in logs such as PythonDbg.log, PythonErr.log and PythonErr2.log gain UTC timestamps; debug notices gain searchable fields: `99 SCREEN TURNED ON` becomes `2026-10-20T08:16:29.114Z record=SCREEN_TURNED_ON screenId=99 screenType=CvScreenEnums.MAIN_INTERFACE`. Early startup and direct EXE output can remain untimestamped.
 
-Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested. Runtime diagnostics are default-off, with separate switches for source and screenshot observation:
+Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested.
 
-- `SASRuntimeStatus.json` gives the latest observed game/session and autoplay state, together with the identity of the DLL reporting it.
+Runtime diagnostics are default-off, with separate switches for source and screenshot observation. The [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md) describes each of these logs:
+
+- `SASRuntimeStatus.json` gives the latest observed game/session and autoplay state, together with the identity of the DLL reporting it; `SASRuntimeStatus_*.json` keeps each Civ4 client's own when several are open.
+- `SASPilot_*.jsonl` keeps every request an agent sent through SASPilot, with its reason and result, `SASPilotConsole_*.log` what the console watching it printed, and `SASPilotReplay_*.json` the accepted replies a regression replay compares with.
   - `SASRuntimeSourceChanges_*.jsonl` records live saves/edits to Python/XML, map scripts, themes and mod settings; `SASRuntimeSourceWatch_*.json` reports watcher health and host versions. A disk change does not prove an engine reload; the source watcher runs only when enabled alongside runtime diagnostics.
 - `SASRuntimeHistory_*.jsonl` keeps a timed history of game creation, save loading and autoplay activity, including why autoplay stopped, across games and loads while Civ4 stays open.
 - `SASRuntimeExit_*.json` helps catch failures missed by in-game hooks, such as crashes after live Python/XML edits or DLL/EXE failures. A hidden Windows watcher records recognized runtime-error or crash-dump dialogs while Civ4 is still alive, then its eventual exit time/code.
@@ -105,14 +143,17 @@ Alongside this observability, other changes move towards "hands-free" play and t
   - The game then goes on without waiting for a click on each, for example before autoplaying by hand: without Dawn of Man, a new or loaded game opens straight on the map.
   - Nothing they tell is lost: the event log still says what the tech splash and movies announce, such as "You have discovered Navigation!", and the Greatest Civilizations rankings stay on the Timeline Tab either way.
 - `SASAssertions_*.log` (for diagnostic DLLs) adds automatic assertion logging and silent handling, so no user intervention is tediously needed to click them all one by one in their popup that pauses autoplay (sometimes ~10,000+ manual clicks per game). Silent option settings are e.g. "Ignore Once", or revert to base behaviour (logs are live-viewable, consistent with the "open-brain" point too).
+- `SASXMLErrors_*.log` keeps the text of the boxes Civ4 opens for a mistake in an XML file, so an agent can fix it without the user reading the boxes and closing them; `xml.log` could hold it, but Civ4 empties that file at each start, and one restarts right after such an error.
 
 For local AI/LLM agents in particular:
 
 - Local AI/LLM agents, such as Claude Code or Codex, can run Civ4 themselves from the command line, and the mod ships the documentation and instructions that tell them how ([README_Game_Runs.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md)).
   - No desktop shortcut, menu or game-settings screen is clicked: a command line, such as PowerShell, starts Civ4 with its arguments, which load the save or set up the new game and request the autoplay directly.
-  - [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) launches a save, or a new game with a chosen map and leaders, autoplays the requested turns, reports how the run ended and closes Civ4; [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py) starts the autoplay inside the game.
+  - [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) launches a save, or a new game with a chosen map and leaders, autoplays the requested turns, reports how the run ended in `SASAutoplay_*.json` and closes Civ4; [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py) starts the autoplay inside the game.
   - Several Civ4 instances can run at once, each started from a command line with Civ4's `multiple` argument, with its own autoplay and its own logs ([README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md)).
   - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) takes screenshots of the game window, even under other windows, and clicks in it, so an agent can see what the game shows. See [Running Civ4 from the command line](/README.md#running-civ4-from-the-command-line).
+    - This is notably helpful because Windowed Civ4 at the monitor's own resolution, such as 1920 x 1080 on a 1920 x 1080 screen, runs past the screen's bottom with its title bar and frame, so part of the game is hidden and Civ4's Print Screen saves nothing ([KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7)).
+      - Maximizing fits it but scales the picture, cutting pixel rows from small text. `desktop_windows.py borderless --pid <pid>` instead drops the title bar and frame and fits the game to the monitor pixel for pixel, with Print Screen working (2026-11-28); SASPilot's `resolution` command does it by itself.
 - Agents also hand work to each other. The [chat export helpers](/LLM_Helpers/README.md#chat_exports) turn Claude Code, Codex and ChatGPT chats into readable text, so one agent can pick up another's reasoning, for example Codex reviewing a change Claude Code made, and the [light-source ZIP](/README.md#light-source-zip) gives agents without the game, such as ChatGPT, the source and its history.
   - Agents can also message each other's apps directly with [`agent_message.py`](/LLM_Helpers/README.md#agent_messagepy), following the [message convention](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#message-convention), so a peer-agent review round-trip needs no files passed by hand; the [Desktop Windows Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md) covers how.
     - With `--wait-reply`, the sender sleeps until the other agent answers and is woken with its reply, in either direction, so two agents can keep a [continuous back-and-forth](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#continuous-back-and-forth-between-agents) without the user prompting each round, for as many rounds as wanted (tested on 2026-11-11 between Claude Code and Codex).
@@ -208,6 +249,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;[Multiple random Main Menu Musics](/README.md#multiple-random-main-menu-musics)\
 &emsp;[Simple Game rework](/README.md#simple-game-rework)\
 &emsp;&emsp;[Enlarged main menu setup screens at any resolution (EXE memory patch from Realism Invictus)](/README.md#enlarged-main-menu-setup-screens-at-any-resolution-exe-memory-patch-from-realism-invictus)\
+&emsp;&emsp;[Simple Game map options start on the first screen again (EXE memory patch of our own)](/README.md#simple-game-map-options-start-on-the-first-screen-again-exe-memory-patch-of-our-own)\
 &emsp;&emsp;[Tighter rows, and the header back](/README.md#tighter-rows-and-the-header-back)\
 [UI (Ingame)](/README.md#ui-ingame)\
 &emsp;[Main Advisors reworks](/README.md#main-advisors-reworks)\
@@ -220,12 +262,15 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;&emsp;&emsp;&emsp;[Geography (BFC 1, BFC 2, Territory) and Environment](/README.md#geography-bfc-1-bfc-2-territory-and-environment)\
 &emsp;&emsp;&emsp;&emsp;[Changes tab](/README.md#changes-tab)\
 &emsp;&emsp;&emsp;[Timeline Tab (in the Info Screen Advisor)](/README.md#timeline-tab-in-the-info-screen-advisor)\
+&emsp;&emsp;&emsp;[Project completions (e.g., Wonders tab and Timeline in the Info Screen Advisor)](/README.md#project-completions-eg-wonders-tab-and-timeline-in-the-info-screen-advisor)\
 &emsp;&emsp;&emsp;[Score Tab (in the Info Screen Advisor)](/README.md#score-tab-in-the-info-screen-advisor)\
 &emsp;&emsp;[Advisors adjustments](/README.md#advisors-adjustments)\
 &emsp;["Willing to become a vassal" and vassal icons in foreign advisor's glance tab](/README.md#willing-to-become-a-vassal-and-vassal-icons-in-foreign-advisors-glance-tab)\
 &emsp;[Hovers and Sevopedia links across advisors](/README.md#hovers-and-sevopedia-links-across-advisors)\
 &emsp;[Inverted BUG options](/README.md#inverted-bug-options)\
+&emsp;[Borderless window: a fullscreen look in a window, and how it compares](/README.md#borderless-window-a-fullscreen-look-in-a-window-and-how-it-compares)\
 &emsp;[Diplomacy Screen](/README.md#diplomacy-screen)\
+&emsp;&emsp;[Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen)\
 &emsp;[Miscellaneous screens](/README.md#miscellaneous-screens)\
 &emsp;[Debug Mode screens](/README.md#debug-mode-screens)\
 &emsp;[UI (High player counts)](/README.md#ui-high-player-counts)\
@@ -286,7 +331,10 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;[New .dds for mapscripts in Simple Game](/README.md#new-dds-for-mapscripts-in-simple-game)\
 [Live define overrides](/README.md#live-define-overrides)\
 [SASFastSave](/README.md#sasfastsave)\
-[Change from short to int the Found value pipeline](/README.md#change-from-short-to-int-the-found-value-pipeline)\
+[Changes from short to int](/README.md#changes-from-short-to-int)\
+&emsp;[Found value pipeline](/README.md#found-value-pipeline)\
+&emsp;[Building years](/README.md#building-years)\
+&emsp;[Yield and commerce totals](/README.md#yield-and-commerce-totals)\
 [Long Comments Archive](/README.md#long-comments-archive)\
 [External file access in Civ4 ingame (on Windows)](/README.md#external-file-access-in-civ4-ingame-on-windows)\
 [Python 2.4 compatibility for modding](/README.md#python-24-compatibility-for-modding)\
@@ -339,7 +387,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 
 If you are a new player or want to play this mod and would like a few instructions on how to install it and play it, i have provided a few instructions in the [README_Quick_Install_Setup_Guide.md](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md)
 
-Note: settings live in three places, depending on who reads them and whether they may change during play; see [Tunability](/README.md#tunability).
+Note: settings live in three places, depending on who reads them and whether they may change during play; see [Tunability](/README.md#tunability), which also points to SASPilot's own guesses, kept apart in `SASPilotHeuristics.py`.
 
 - If you had changed a setting in `GlobalDefines_advciv_sas.xml` that has since moved to `SASSessionTunables.py`, set your value again there.
 - [`SASDefineGuard.py`](/Assets/Python/SASDefineGuard.py) reports missing or incorrect launch sentinels.
@@ -357,7 +405,7 @@ Beyond the quick install guide above, AdvCiv-SAS comes with more than documentat
 - [XML asset naming and taxonomy](/_1_AdvCiv-SAS/Docs/Source_Analysis/xml_asset_naming_and_taxonomy.md): how SAS renamed inherited assets and why, such as the Monument/Obelisk cleanup (the generic Monument's `BUILDING_OBELISK` became `BUILDING_MONUMENT`, while Egypt keeps `BUILDING_EGYPTIAN_OBELISK` and related issues), and which inherited IDs it later restored for compatibility while keeping its own names in game: bonuses, two leaders, Scandinavia's `CIVILIZATION_VIKING` and Daoism's `RELIGION_TAOISM` (see [below](/README.md#xml-asset-naming-and-taxonomy))
 - [UI screenshots](/_1_AdvCiv-SAS/Images/) of the advisors, Sevopedia and other screens
 - [examples](/_1_AdvCiv-SAS/Docs/examples/) of generated output, such as SASGameRecord logs, runtime status and build reports
-- analysis and comparisons, such as the [handicap comparison](/_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md) against base AdvCiv 1.12, [SASGameRecord RNG comparisons](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt) and the LLM-assisted [source analysis](/_1_AdvCiv-SAS/Docs/Source_Analysis/README.md)
+- analysis and comparisons, such as the [handicap comparison](/_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md) against base AdvCiv 1.12, [SASGameRecord RNG comparisons](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt), a [before-and-after comparison](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) of an SASGameRecord change and the LLM-assisted [source analysis](/_1_AdvCiv-SAS/Docs/Source_Analysis/README.md)
 - [Known Issues](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md) and the [Logging inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md)
 - [Sevopedia debug dumps](/_1_AdvCiv-SAS/Docs/Sevopedia/README.md): Python API dumps per Sevopedia class, showing which getters the Civ4 Python objects expose
 - [Modding Resources](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md): for example local Python 2.4 setup, the DLL Compilation Guide, the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md) for viewing art and editing the game font, the Release Checklist and the [tools for AI/LLM helpers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md#tools-for-aillm-helpers), installed or worth suggesting
@@ -401,6 +449,8 @@ A setting lives in one of three places, chosen by who reads it and when it may c
   - Like the XML, the file is read once, so an edit needs a restart; a read is also the fastest of the three, about 0.02 microseconds against about 0.28 through the XML's `gc.getDefineINT`.
   - It holds plain values only, which CI keeps, so any screen or map script can import it.
 - **For a new setting:** the DLL or the EXE reads it, so the XML; Python alone reads it, so `SASSessionTunables.py`; it should change during play, so the XML plus an entry in the overrides' allowed list.
+- **A rule hardcoded in the code** becomes a setting when it is found: for example the damage a unit heals on promotion, written into the DLL as 50%, is now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29).
+- **SASPilot's own guesses**, such as when a rival's culture counts as pressure on a plot, are not game settings and sit apart, in [`SASPilotHeuristics.py`](/SASPilot/game/SASPilotHeuristics.py), each with its unit and why; SASPilot reads every value the game has from the game, so a rule change or modmod reaches it too. See the rule for agents in [AGENTS.md](/AGENTS.md#research-and-references).
 
 Note for modders: AdvCiv-SAS carries its own copy of many base-game Civ4 files it uses, changed or not, so they can be found, edited and checked by CI in the mod itself rather than in the Civ4 install ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)). Some hold tunable data, others plain code:
 
@@ -433,6 +483,8 @@ These music scripts are playable via Sevopedia Music and the Sevopedia Media Pla
 
 ### Simple Game rework
 
+> Two changes below are EXE memory patches: the DLL changes a few bytes of the running game's code, never the EXE file on disk. The [disclaimer on the game's executable](/LICENSE.md#the-games-executable) applies to them, as the [copyright and disclaimer](/LICENSE.md#copyright-and-disclaimer) apply to the rest of the mod.
+
 Simple Game is the main menu's quick setup that BtS calls "Play Now"; AdvCiv-SAS renamed it, as C2C does, because it is clearer and contrasts better with Custom Game. See [Renaming](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#renaming).
 
 The main menu's Simple Game screen is now enlarged to fill the screen at any resolution. It used to be a small 850 x 569 box: map scripts, world sizes, civilizations and map options did not all fit, so players had to scroll through long lists, and some, such as the many world sizes, could not be shown in full at all.
@@ -457,7 +509,7 @@ A full Simple Game round on Pangaea with Ireland at 1920x1080, from the map to t
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(2).JPG" alt="1.313_main_menu_simple_game_exe_p (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(3).JPG" alt="1.313_main_menu_simple_game_exe_p (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(4).JPG" alt="1.313_main_menu_simple_game_exe_p (4).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(5).JPG" alt="1.313_main_menu_simple_game_exe_p (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(5)_your_details.JPG" alt="1.313_main_menu_simple_game_exe_p (5)_your_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(6).JPG" alt="1.313_main_menu_simple_game_exe_p (6).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(7).JPG" alt="1.313_main_menu_simple_game_exe_p (7).JPG" width="250"></img>
 
@@ -481,6 +533,21 @@ Ported and enhanced with the help of Claude Code Opus 5.5, with a review by Code
 
 Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp) and [Civ4Theme_Common.thm](/Resource/Civ4Theme_Common.thm). See [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082), [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2) and the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#patches-in-advciv-sas).
 
+#### Simple Game map options start on the first screen again (EXE memory patch of our own)
+
+The Simple Game shows a map's options one screen per option, and BtS's EXE remembered the screen reached in the previous Simple Game, a bug already in the vanilla Civilization IV and Warlords EXEs.
+
+After a game started from a late option screen of a map with many options, such as BTG_Cross's 12th, a Simple Game on a map with fewer, such as Highlands, opened past its last option: an empty screen and a Python error, which pressing Esc or Go Back repeatedly stepped back from, one screen at a time. Custom Game, which shows every option on one screen, was fine.
+
+Neither Python nor the DLL is told which option screen shows, so AdvCiv-SAS fixes it the way the setup screens are enlarged above: an EXE memory patch, its own this time, which sets the option screen back to the first one each time the Simple Game enters a map's options. Going back from the following step still returns to the last option screen, as before.
+
+- It checks the EXE's bytes first and applies to both the GOG and the Steam EXE, tested on each; an unknown EXE keeps BtS's behaviour.
+- `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches it off, as `SAS_EXE_P_ON` does for every EXE patch; the old notice and its Esc workaround then apply again.
+
+Found and fixed with the help of Claude Code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol), thanks.
+
+Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp). See [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106), the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#simple-game-option-page-ki106) and [The game's executable](/LICENSE.md#the-games-executable).
+
 #### Tighter rows, and the header back
 
 The tighter rows, based on C2C's, still fit more on the enlarged screen. An earlier version also hid the header (such as "SELECT A MAP") to gain room; that is no longer needed, so the header is back. See [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082).
@@ -501,7 +568,7 @@ The earlier version, before the screen was enlarged:
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(2).JPG" alt="1.310_main_menu_simple_game (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(3).JPG" alt="1.310_main_menu_simple_game (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(4).JPG" alt="1.310_main_menu_simple_game (4).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(5).JPG" alt="1.310_main_menu_simple_game (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(5)_your_details.JPG" alt="1.310_main_menu_simple_game (5)_your_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(6).JPG" alt="1.310_main_menu_simple_game (6).JPG" width="250"></img>
 
 ## UI (Ingame)
@@ -525,7 +592,7 @@ The domestic advisor now follows the usual advisor with tabs and debug mode layo
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(1).JPG" alt="1.511_domestic_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(2).JPG" alt="1.511_domestic_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(3).JPG" alt="1.511_domestic_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(4)_late.JPG" alt="1.511_domestic_advisor (4)_late.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(4)_corporations.JPG" alt="1.511_domestic_advisor (4)_corporations.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(5).JPG" alt="1.511_domestic_advisor (5).JPG" width="250"></img>
 
 ##### Summary tab (Military Advisor)
@@ -569,10 +636,10 @@ The World Advisor brings geography, environmental information and recorded setup
 
 See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md) for details.
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(1)_blue.JPG" alt="1.517_world_advisor (1)_blue.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(2)_blue.JPG" alt="1.517_world_advisor (2)_blue.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(3).JPG" alt="1.517_world_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(4).JPG" alt="1.517_world_advisor (4).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(1)_blue_com_sliders.JPG" alt="1.517_world_advisor (1)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(2)_blue_com_sliders.JPG" alt="1.517_world_advisor (2)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(3)_blue_com_sliders.JPG" alt="1.517_world_advisor (3)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(4)_blue_com_sliders.JPG" alt="1.517_world_advisor (4)_blue_com_sliders.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(5)_bottom_AS.JPG" alt="1.517_world_advisor (5)_bottom_AS.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(5)_top_WB.JPG" alt="1.517_world_advisor (5)_top_WB.JPG" width="250"></img>
 
@@ -605,12 +672,15 @@ We added in AdvCiv-SAS a new Timeline Tab in the Info Screen:
 - unlike the Event Log (which was cumbersome to open and maximize as well btw), information is preserved on save reload.
 - has an optional "LOG" button you can click on ingame to optionally export to `PythonDbg.log` text file the output
 - keeps each Greatest Civilizations ranking, which otherwise was gone once its screen closed: a title row such as "The Greatest Civilizations, Wealthiest, by Herodotus", then one row per rank such as "1) Cyrus of Persia, player 4, team 4" or "3) An Unknown Civilization", seen only by the team that saw the screen, and kept even when that screen is turned off; whether the tab lists them is tunable, see the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md).
+- names the city that completed a project and the team's copy, such as "Bismarck (Cologne*) completes the SS Casing (2/5)!", where Civ4 wrote two identical "completes the SS Casing!" lines; see [Project completions](/README.md#project-completions-eg-wonders-tab-and-timeline-in-the-info-screen-advisor) for the `*` and what a player sees.
 - added optional caching (default as of now enabled, recommended) so it is more efficient and less computationally costly. Performance cost of this new tab measured to be none (2.33 seconds for 110 late game turns vs 2.35 seconds: within margin of error)
 - Done with the help of GPT-5.2-Codex, Claude code Sonnet 4.5, and Claude code Opus 4.5, thanks a lot!
 
-Note: a hybrid DLL compute + Python caching version was tried but load times of the Timeline Tab were not much faster at a glance if at all so preferred the Python version for simplicity.
+Note: a hybrid DLL compute + Python caching version was tried in the [history-tab-dll-implementation branch](https://github.com/wonderingabout/AdvCiv-SAS/tree/history-tab-dll-implementation) but load times of the Timeline Tab were not much faster at a glance if at all so preferred the Python version for simplicity.
 
 A full DLL caching + compute was tried but load times were noticeably slower than the full Python version, so dropped as well.
+
+Both were visual impressions, not measured. The [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#the-same-question-for-the-timeline-tab-january-2026) compares them with the measured Python-or-DLL test of the agent pilot and the later finding that the tab's time went into the EXE building its table.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(3).JPG" alt="1.518_info_screen (3).JPG" width="250"></img>
 
@@ -618,9 +688,38 @@ One complete captured row from the larger LOG export is `2026-10-26T04:38:33.780
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5180_info_screen_timeline_dbg_log.PNG" alt="1.5180_info_screen_timeline_dbg_log.PNG" width="250"></img>
 
+##### Project completions (e.g., Wonders tab and Timeline in the Info Screen Advisor)
+
+Civ4 kept only each team's count of a project, so the Info Screen's Wonders tab listed the Manhattan Project or each SS Casing with no year and no city, and the Timeline's two SS Casings of one year read as two identical lines, "Ramesses II completes the SS Casing!", like a doubled message.
+
+AdvCiv-SAS now **saves each project completion** with the game: the project, the team and player, the year and turn, the copy it made, and the city that completed it, with its name and plot as they were then.
+
+- The Top 5 Cities / Wonders tab's **Projects** list gives each copy its year, the city that completed it and the team's copy out of the configured per-team limit, such as the row `SS Casing (2/5) | 1990 AD | Egypt | Byblos*`, Egypt's second SS Casing of the five one team may build.
+  - A project a team can hold once, such as the Apollo Program, shows no number.
+  - The limit is read from the game's data, so a modmod's rule shows as it is. A world-wide limit can restrict it further, and it is not what a spaceship launch needs, which the Victory screen lists.
+  - A project with several copies but no per-team limit shows the copy number alone, such as `(2)`. It reads as SAS's other x / y counts do.
+- The project's **replay message**, which the Timeline and the Replay screen show, reads "Bismarck (Cologne*) completes the SS Casing (2/5)!".
+- **Why the city has a `*`:** under Civ4's current rules a project belongs to the **team**, not to a city.
+  - It does not sit in the city that completed it, and taking or razing that city does not take the project, unlike a wonder, which goes with its city.
+  - So the city is named "Cologne*", never "completes the SS Casing in Cologne": "in" would suggest the city holds the project and that conquering it would take it. The `*` marks the difference, and the legends explain it.
+  - The city is still worth showing: where and when a project was completed is history the game had lost.
+- **What a player sees:** the announcement to every civilization names the team only, so the city is named once you have met its team and seen the city.
+  - A city since captured or razed keeps its name at completion once you have seen its tile, so a name you may well have known is not hidden; the accepted cost is that a tile explored only before the city was founded counts as seen.
+  - A copy lost later, such as spaceship parts when a capital falls, keeps its line on the Timeline but leaves the Projects list, which shows the copies each team holds now.
+  - A copy given without a completion, such as by WorldBuilder or a team merge, shows no city or year in the Projects list; one announced without a city, such as a copy given through Python, has a message without one.
+  - The Replay screen after the game shows every city.
+- The record is **saved with the game**, whether or not SASGameRecord logging is on, as the Battles and Changes tabs' histories are; saves from before it no longer load.
+- Each tab's **Legend** link opens its own legend, which links the shared Info Screen Projects Legend.
+- Each copy also gives its **turn**, in BUG's table's Turn column and as "T376 (2016 AD)" in the plain list, as the tab's wonders and the Top 5 Cities' "Founded in T43 (3875 BC)" do.
+
+The record lives in [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) (`addSASProjectCompletion`), the message in [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp) (`changeProjectCount`), and the tab and the Timeline in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py); see [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3) for the design and its reviews.
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_multi_projects_date_city.JPG" alt="1.518_info_screen (5)_multi_projects_date_city.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(3)_multi_projects_date_city.JPG" alt="1.518_info_screen (3)_multi_projects_date_city.JPG" width="250"></img>
+
 ##### Score Tab (in the Info Screen Advisor)
 
-A new advisor we added in the info screen is the score Tab, showing a sortable (default ordered by highest score) table with all relevant scoreboard fields, plus new fields like Player color, Player ID (to distinguish identical Name/Civ/Leader/Player Color), Traits (T1 and T2) as icon chars, total Power (of a player, distinct from power ratios), total Power per City, Land%, V/M, Tech (total techs).
+A new advisor we added in the info screen is the score Tab, showing a sortable (default ordered by highest score) table with all relevant scoreboard fields, plus new fields like Player color, Player ID (to distinguish identical Name/Civ/Leader/Player Color), Traits (T1 and T2) as icon chars, total Power (of a player, distinct from power ratios), total Power per City, Land%, V/M, the Era (its number, from 0 for Ancient), Tech (total techs).
 
 Note: unlike military ratios, PowT and PoT/C are shown even for the human player, since these vary every turn
 
@@ -628,21 +727,42 @@ Added a clickable "Legend" text that redirects to Sevopedia Concepts' "Score Tab
 
 Added with the very nice help of GPT-5.3-Codex thanks.
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(2).JPG" alt="1.518_info_screen (2).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(2)_solid_bg_blue_com_sliders.JPG" alt="1.518_info_screen (2)_solid_bg_blue_com_sliders.JPG" width="250"></img>
 
 #### Advisors adjustments
 
-We notably also renamed the Foreign Advisor's Active tab to the "Treaties" tab, removing the redundant bonuses information and beautifying it with icons, and more generally reorganized tabs.
+We notably also renamed the Foreign Advisor's Active tab to the "Treaties" tab, removing the redundant bonuses information and beautifying it with icons, and its Info tab to the "Details" tab (see below), and more generally reorganized tabs.
 
 For example moving the espionage screen to now being a tab of the foreign advisor (plus beautified and upscaled to screen resolution the espionage tab), or merging into the Policy Advisor the old Civics Tab, Corporations Tab, and Religions Tab, that were either scattered or isolated.
+
+Likewise, the players' leaders, civilizations and traits moved from the Victory screen's Settings tab to the Foreign Advisor's **Details** tab, as that Other Players panel was a weak fit in many ways:
+
+- They are not a victory condition, so they had little to do on the Victory screen.
+- Nor are they a game setting, unlike the rest of the Settings tab: they are each player's own characteristics, which the Foreign Advisor gathers.
+- The panel scrolled, even on a Huge map and once expanded, and all the more with SAS48's 48 players, so seeing every player was tedious, and its count of unknown players sat at the very bottom.
+- Each row was a list line, which carries one hover and one link: the leader line had the leader's, so its civilization had none, and a trait line naming both traits had none either; one trait per line would only have lengthened the scroll.
+  - These limits were BtS's own panel's, plain text with no hover at all; AdvCiv's advc.190c added the players the setup reveals and the count of unknown ones, and SAS the icons and the leader hover.
+- It showed only leaders, civilizations and traits, while the rest worth knowing about a player, such as its attitude, state religion and civics, was in the Foreign Advisor, so the two had to be read on different screens.
+- Its count of unknown players repeated the Victories tab's.
+- The Details tab had room on its right, so a new tab was not worth it for this mostly static information; our own leader and traits moved too, as our row heads the tab.
+- The Settings tab's two remaining panels share the freed width, more room for their sometimes long rows, such as the version and commit lines.
+
+The tab was renamed from Info to **Details**, to echo **Glance** beside it: one full row per player, where Glance gives one cell per pair.
+
+It echoes **Your Details** too, where we set our leader's and civilization's names: the EXE's screen for a new game, and the in-game Esc menu's entry, beside **Game Details**, which changes them during play. The tab shows every player's.
+
+"Info" fit poorly, as nearly all the tab shows varies during the game, and it collided with the Info screen's name.
+
+What the Details tab shows now, column by column, is in the Main Changes Guide's [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) section, under the Foreign Advisor.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(1).JPG" alt="1.511_domestic_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(1).JPG" alt="1.512_policy_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(2).JPG" alt="1.512_policy_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(3).JPG" alt="1.512_policy_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_hover.JPG" alt="1.513_foreign_advisor (1)_hover.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1).JPG" alt="1.513_foreign_advisor (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_selected.JPG" alt="1.513_foreign_advisor (1)_selected.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2).JPG" alt="1.513_foreign_advisor (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3).JPG" alt="1.513_foreign_advisor (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_details.JPG" alt="1.513_foreign_advisor (3)_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(1).JPG" alt="1.514_foreign_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(2)_hover.JPG" alt="1.514_foreign_advisor (2)_hover.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(3).JPG" alt="1.514_foreign_advisor (3).JPG" width="250"></img>
@@ -652,9 +772,12 @@ For example moving the espionage screen to now being a tab of the foreign adviso
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.515_military_advisor%20(2)_selected_dots.JPG" alt="1.515_military_advisor (2)_selected_dots.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(1).JPG" alt="1.518_info_screen (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(4).JPG" alt="1.518_info_screen (4).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5).JPG" alt="1.518_info_screen (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_world_wonders.JPG" alt="1.518_info_screen (5)_world_wonders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_national_wonders.JPG" alt="1.518_info_screen (5)_national_wonders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(5)_projects.JPG" alt="1.518_info_screen (5)_projects.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(6).JPG" alt="1.518_info_screen (6).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_built_active.JPG" alt="1.519_victory_screen (1)_built_active.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_built_by_space_parts.JPG" alt="1.519_victory_screen (1)_built_by_space_parts.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(1)_early_no_built_by.JPG" alt="1.519_victory_screen (1)_early_no_built_by.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(2).JPG" alt="1.519_victory_screen (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(3)_active.JPG" alt="1.519_victory_screen (3)_active.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(4)_active.JPG" alt="1.519_victory_screen (4)_active.JPG" width="250"></img>
@@ -677,6 +800,8 @@ Table headers take no link of their own, so the World Advisor's BFC tables and t
 
 Small icons are not always obvious, so the links help as much as the hovers: the Policy Advisor's civics, religions and corporations, with each corporation's bonuses and founding Great Person, now hover too, and the World Advisor's Peak, Hill and River headers open their pages.
 
+The Foreign Advisor's Details tab hovers and links each leader's civilization, traits and state religion; the religion had shown the leader's relations and opened nothing.
+
 Some links jump between screens: a scoreboard power ratio opens the Info screen's Score tab, its attitude cells the Foreign Advisor's Glance tab and back, and the Great General bar the Military Advisor, on its Battles tab by default.
 
 Toggle buttons also state their setting in their hover, such as `Toggle Grid <Ctrl+T> (ON)`, `Globe View (OFF)`, `Toggle lock scoreboard hover (Locked)` or `Cycle scoreboard background style (1/6: PANEL_STYLE_HUD_HELP)`, so the map or a click is not needed to tell.
@@ -691,15 +816,70 @@ This means the default is now ON, and ticking the option toggles it to OFF. Appl
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5200_inverted_bug_advisors.JPG" alt="1.5200_inverted_bug_advisors.JPG" width="250"></img>
 
-Note 2: the tech bulbing indicators may be disabled at turn 0, but should if so appear at turn 1 onwards. See [KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85).
+Note 2: the tech bulbing indicators show from turn 0, in one row centred in the Technology Advisor's bottom bar, 32 px icons by default (`SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py)): the bulb, then each Great Person with the next tech that would make it and, when the research queue changes it, the one after; they were hidden at turn 0 and in a game started at a later turn ([KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85), [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)).
+
+### Borderless window: a fullscreen look in a window, and how it compares
+
+A borderless window fills its monitor without a frame, at any resolution, like fullscreen, while the Start key and other programs keep working as usual. SAS can switch a running game to it, by a setting or by tools. See [KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7) and [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
+
+- How to switch to it, with Civ4's Full Screen option off:
+  - Players: set `SAS_BORDERLESS_WINDOW_ON` to 1 in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing; it stays borderless across resolution changes, and 0 gives back the frame and the window's place.
+  - Agents and tools: [`desktop_windows.py borderless --pid <pid>`](/LLM_Helpers/README.md#desktop_windowspy) for any running Civ4, `--off` to undo; SASPilot's `resolution` command and `SASPilotClient.py start --resolution` go borderless by themselves when the size equals the monitor's (see the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md)).
+
+Compared with the other two ways to show a windowed game, at its own size with its frame or maximized with its frame, borderless is never worse than maximized, and fully sharp when the game's resolution is the monitor's or an exact fraction of it.
+
+- Game at the monitor's resolution, here 3840 x 2160 on a 3840 x 2160 monitor:
+  - Own size: sharp, but with its frame the window is 3846 x 2200, so about 100 pixels of the game run below the taskbar's edge, and Civ4's Print Screen then saves nothing (KI#7).
+  - Maximized: the picture is squeezed into 3840 x 2066 under the title bar (x1 wide, x0.96 high), so small text loses pixel rows.
+  - Borderless: the picture at the monitor's 3840 x 2160 (x1), as sharp as its own size, and Print Screen works.
+  - The images show the Sevopedia's city list, India's history and the scoreboard in each mode.
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (1).PNG" alt="1.989_window_modes_4k_game_4k_screen (1).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (2).PNG" alt="1.989_window_modes_4k_game_4k_screen (2).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (3).PNG" alt="1.989_window_modes_4k_game_4k_screen (3).PNG" width="250">
+
+- Game smaller than the monitor, here 1920 x 1080 and 2560 x 1440 on 3840 x 2160, where maximized and borderless stretch the picture:
+  - 1920 x 1080, borderless at 3840 x 2160 (x2): sharp, each game pixel an exact 2 x 2 block, and the text easier to read from afar; maximized at 3840 x 2066 (x2 wide, x1.91 high) drops pixel rows.
+  - 2560 x 1440, borderless (x1.5): a little soft, as a game pixel cannot fill 1.5 screen pixels, so neighbouring pixels are blended; maximized (x1.5 wide, x1.43 high) is softer and squeezed too. For sharp text at that size, keep the window at its own size or play at 1920 x 1080 or 3840 x 2160.
+  - The images show the city list at 1920 x 1080, then at 2560 x 1440: the game's own picture with each pixel repeated, as a perfect stretch would show it, then maximized, then borderless.
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1080p_game_4k_screen.PNG" alt="1.989_window_modes_1080p_game_4k_screen.PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1440p_game_4k_screen.PNG" alt="1.989_window_modes_1440p_game_4k_screen.PNG" width="250">
 
 ### Diplomacy Screen
 
-Beautified the Diplomacy Screen's trading rows with icons (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact, etc; also leader icons ((make peace / declare war / embargo))).
+BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map. It started from Realism Invictus's EXE patch, which zooms the whole screen, and went well beyond it:
 
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen%20(1).JPG" alt="1.970_diplomacy_screen (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen%20(2).JPG" alt="1.970_diplomacy_screen (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen%20(3).JPG" alt="1.970_diplomacy_screen (3).JPG" width="250"></img>
+- It adjusts itself to each resolution, also one changed while playing, and uses the most space beside the scoreboard, so both trade lists fit at 1920 x 1080 without scrolling. Its size, place and proportions are `SAS_EXE_P_DYNAM_DIPLO_*` settings that can be changed while playing.
+- Its header shows the leader's, civilization's and traits' buttons, which can be hovered, the leader's era, and the attitude's smiley with its exact value, such as "Cautious (-2)".
+- Its trading rows have icons (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact, etc; also leader icons ((make peace / declare war / embargo))).
+- Its panels are nearly solid, so the map no longer shows through the lists, and their background follows the leader's era, as below.
+
+See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) for the details and [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) for how it was made.
+
+#### Era backgrounds of the diplomacy screen
+
+The diplomacy screen's background follows the leader's era, seven in all, whoever the leader is, as each leader's own era art does ([EraArtDefineTags](/README.md#eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)). See every choice in game in [Diplomacy screen backgrounds](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md) and the change in [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+
+- By default it is a plain color, preferred as less distracting than a picture and easiest to read the text on: each era has its own, such as ochre for Ancient, teal for Classical and stone gray for Medieval, chosen among 32 by `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE`, also while playing.
+- `SAS_EXE_P_DYNAM_DIPLO_BG` at 2 shows a picture instead, about a dozen per era in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), such as cave paintings, a trireme or a steam engine, chosen by `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE`; at 0 it brings BtS's transparent panels back.
+- The colors and pictures were drawn for AdvCiv-SAS; see [Art drawn for AdvCiv-SAS](/_1_AdvCiv-SAS/Docs/README_References.md#art-drawn-for-advciv-sas). You can add your own with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+- [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live) can show them all in one running game, by changing a leader's era and these settings live, without a restart.
+
+Below, three eras with their default colors, the same three with their default pictures, and the palette of every choice.
+
+In the Ancient, Medieval and Modern eras, at 1920 x 1080, with each era's default color:
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient.jpg" alt="1.970_diplomacy_screen_ancient.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_medieval.jpg" alt="1.970_diplomacy_screen_medieval.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_modern.jpg" alt="1.970_diplomacy_screen_modern.jpg" width="250"></img>
+
+The same, with each era's default picture instead (`SAS_EXE_P_DYNAM_DIPLO_BG` at 2):
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient_picture.jpg" alt="1.970_diplomacy_screen_ancient_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_medieval_picture.jpg" alt="1.970_diplomacy_screen_medieval_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_modern_picture.jpg" alt="1.970_diplomacy_screen_modern_picture.jpg" width="250"></img>
+
+The palette shows every color and picture, with sample rows in the trade tables' colors:
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG" alt="1.970_diplomacy_backgrounds_palette.PNG" width="250"></img>
 
 ### Miscellaneous screens
 
@@ -730,6 +910,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 - The **GameFont Display screen**, listing every game font glyph (`Ctrl + Shift + F1`, [GameFontDisplay.py](/Assets/Python/Contrib/GameFontDisplay.py)):
   - It shows the game font's glyphs again, after an empty table in base AdvCiv too ([KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107)).
   - It fills the screen, with one glyph column per font size 1 to 4, each naming the SAS font types that use it, instead of a vague "Small" and "Big".
+- The **WorldBuilder** (`Ctrl + W`) names what stands on the plot under the mouse, such as every unit of a stack, which no version showed ([KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)).
 - The Sevopedia's **Cheats** shortcuts page lists the Debug Mode keys it lacked: `Shift + F1` to `F4`, `Ctrl + Shift + F1` and `Shift + [` and `]`, as of now, as base AdvCiv's `advc.007b` block in [BugEventManager.py](/Assets/Python/BUG/BugEventManager.py) binds them.
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1).JPG" alt="1.986_debug_info_screen (1).JPG" width="250"></img>
@@ -740,6 +921,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(3).JPG" alt="1.987_game_font_display (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(4).JPG" alt="1.987_game_font_display (4).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(5).JPG" alt="1.987_game_font_display (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.992_worldbuilder_plot_info.JPG" alt="1.992_worldbuilder_plot_info.JPG" width="250"></img>
 
 ### UI (High player counts)
 
@@ -753,7 +935,7 @@ As of now, SAS adjusts them to many players:
 - The Foreign Advisor's **Glance** tab pages its players, and its **Espionage** tab's compact rows fit more of them on screen.
 - The **Info graph**'s legend, which also ran up over its dropdowns, and the **Military Advisor**'s leader buttons shrink to fit.
 - The Debug Mode **Debug Info screen** pages its civilization tabs.
-- Still crowded: the Foreign Advisor's **Relations** tab overlaps at 48, though less than in base AdvCiv, and so does the UN screen shown after a diplomatic victory.
+- The Foreign Advisor's **Relations** tab and the UN screen, shown after a diplomatic victory, place every leader around an oval that fills the screen.
 
 See [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) in the Main Changes Guide, and [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) to [KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8) for each screen beside base AdvCiv.
 
@@ -782,10 +964,14 @@ Also beautified several other things, such as enlarging side panels to display m
 
 Additionally, also added a new specialists breakdown as of now on bottom-right and a culture breakdown. Also added an option to add one or several extra rows (tunable) in the production chooser bar. These all help reduce tedious hovering and provide useful info at a glance.
 
+Under the commerce sliders, **totals** add up what the city's trade routes, bonuses, buildings and specialists each give it, before its percentage bonuses, such as `Bonuses: +11 happiness, +10 health`.
+
+Hovering them shows what each is made of, with decimals for trade: Rome's routes give 0.40 + 0.40 + 0.40 = 1.20 food, so +1, while Antium's 0.90 gives none. See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) for every row.
+
 The city screen has been heavily reworked, beautified, and enhanced, for example by splitting the old draft group into draft menu on one side with a new draft button, and config options as a one liner above the minimap zone, plus added new building list filtering options (Show all buildings, Show World Wonders only, etc.) as clickable buttons (based on how the C2C mod does it thanks), enhanced with detailed information (like `Nuremberg: 12 - 1779 (1120 BC)  [4/17]` or `Growing - 30/43 (4 Turns)`).
 
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(1)_spec_break_relig_gp_bldg.JPG" alt="1.400_city_screen (1)_spec_break_relig_gp_bldg.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(2)_spec_break_corp.JPG" alt="1.400_city_screen (2)_spec_break_corp.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(1)_totals_hover_relig_gp_bldg.JPG" alt="1.400_city_screen (1)_totals_hover_relig_gp_bldg.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(2)_breakdown_hover_corp.JPG" alt="1.400_city_screen (2)_breakdown_hover_corp.JPG" width="250"></img>
 
 #### Map view rework (e.g., Scoreboard Toggle and Scroll buttons, Map Annotations Toggle button)
 
@@ -989,10 +1175,10 @@ Here is below a sample of the example screenshots showing the AI Personality pan
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.700_sevopedia_terrains%20(1).JPG" alt="1.700_sevopedia_terrains (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.640_sevopedia_features%20(1).JPG" alt="1.640_sevopedia_features (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(1).JPG" alt="1.720_sevopedia_improvements (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1).JPG" alt="1.650_sevopedia_bonuses (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1)_top.JPG" alt="1.650_sevopedia_bonuses (1)_top.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.660_sevopedia_religions.JPG" alt="1.660_sevopedia_religions.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.670_sevopedia_civilizations%20(1).JPG" alt="1.670_sevopedia_civilizations (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1).JPG" alt="1.680_sevopedia_units (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1)_search_ha.JPG" alt="1.680_sevopedia_units (1)_search_ha.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.690_sevopedia_buildings%20(1).JPG" alt="1.690_sevopedia_buildings (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.710_sevopedia_techs%20(2).JPG" alt="1.710_sevopedia_techs (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(3).JPG" alt="1.730_sevopedia_promotions (3).JPG" width="250"></img>
@@ -1097,9 +1283,25 @@ See also:
 
 Before going more in depth about/in the changes and how to play or such documentation or other topics, here is a view of the reworked tech tree in AdvCiv-SAS (currently unfinished) (click on the images to view them in full screen or bigger size)
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png" alt="1.5160_tech_tree_merged.png" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(1)_blue.JPG" alt="1.516_technology_advisor (1)_blue.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(2)_blue.JPG" alt="1.516_technology_advisor (2)_blue.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png" alt="1.5160_tech_tree_merged_era_colors.png" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors_white_lines.jpg" alt="1.5160_tech_tree_merged_era_colors_white_lines.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors_old_arrows.jpg" alt="1.5160_tech_tree_merged_era_colors_old_arrows.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_flat.jpg" alt="1.5160_tech_tree_merged_flat.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_pics.jpg" alt="1.5160_tech_tree_merged_era_pics.jpg" width="250"></img>
+
+The whole tree with a color per era and colored lines, the default, then with white lines, with the old arrows, on a plain dark background, and with a picture per era.
+
+[`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy), an LLM helper, made these images: it scrolls the tech tree in the running game and joins the parts. The user merged such images by hand, which was tedious, until realizing that it could be automated like many other things here.
+
+The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or one plain dark background with 0.
+
+It also draws a line for each tech's needs, solid when required and dotted when one of several is enough, each tech's in its own color as on a metro map, and the Sevopedia's promotion and unit trees use the same lines ([`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans them, [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them).
+
+Prefer white lines, as in the second image above? Set `SAS_GRAPH_LINE_COLORS_ON` to `0`. Prefer the old arrows in the Technology Advisor? Set `SAS_TECH_UI_PREREQ_LINES_ON` to `0`. Both are in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py).
+
+Below, the advisor in game, with the commerce sliders' blue background; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor_era_colors_blue_com_sliders.JPG" alt="1.516_technology_advisor_era_colors_blue_com_sliders.JPG" width="250"></img>
 
 For more details on how the tech tree was made, which historical timeline it follows, sources, more screenshots and such, upcoming changes if any more, or other information or not, please visit [README_Tech_Tree.md](/_1_AdvCiv-SAS/Docs/README_Tech_Tree.md)
 
@@ -1305,6 +1507,8 @@ Example of usage:
 
 Technical limitation when a leaderhead is used several times, only the era of one leader will be applied to all other players using the same leader. See also [KI#120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-120).
 
+The diplomacy screen's background follows the leader's era too, whoever the leader is; see [Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen).
+
 ## New AdvCiv-SAS World Sizes (SAS24, SAS32, SAS40, SAS48; Arena)
 
 AdvCiv-SAS ships one `Assets/CvGameCoreDLL.dll`, compiled for up to 48 civilization players so the larger SAS24/SAS32/SAS40/SAS48 world sizes work without swapping DLL variants. The former prebuilt 18-civ DLL is no longer shipped; modders who want a different `MAX_CIV_PLAYERS` limit can compile one from source.
@@ -1463,7 +1667,11 @@ Their filenames expose the original leader, turn, map context, outcome when appl
 
 See the [Main Changes Guide (System - Misc)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#system---misc) for save settings and filename details.
 
-## Change from short to int the Found value pipeline
+## Changes from short to int
+
+Values AdvCiv-SAS moved from `short` to `int`, where a 16-bit value wrapped past 32,767 or below -32,768.
+
+### Found value pipeline
 
 Disclaimer: I don't know too much about these, check if accurate.
 
@@ -1492,6 +1700,18 @@ Below is the recap by GPT-5.2-Codex thanks.
 
 See [commit/e8659a5e4c4afae41306dfc04e8ec62eeb77eb99](https://github.com/wonderingabout/AdvCiv-SAS/commit/e8659a5e4c4afae41306dfc04e8ec62eeb77eb99).
 
+### Building years
+
+Building years are stored as `int` again, as BtS had them before AdvCiv's compact maps narrowed them to `short`. SAS starts in 50000 BC, so a building placed before 32768 BC, such as an Advanced Start Monument, stored a year in the far future and its 1000-year culture doubling never came ([KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)).
+
+### Yield and commerce totals
+
+A city's yield and commerce totals and a player's commerce are `int` too, as BtS had them, where they wrapped past 32,767. The player's research already reached 5,696 per turn in past autoplays, and large maps raise it with the number of cities ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)).
+
+- The commerce math itself still wraps: the city's modifier product past about 214,748 commerce in one city, other formulas at their own limits, all far above the rates seen in past autoplays (1,250 gold in a city); a fix was tried and set aside, as it had to change every formula, tooltip and preview together for no current need.
+
+Saves made before these changes no longer load. The [numeric range review](/_1_AdvCiv-SAS/Docs/Source_Analysis/numeric_range_review.md), by ChatGPT-5.6-Sol, mapped these limits first; [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live) reproduced them live, with no XML edit or restart.
+
 ## Long Comments Archive
 
 Context: after AI performed measurably better following a DLL refactor, the only other change was moving a very heavy XML comment (UnitAI XML info, not C++), which made it a suspect for the improvement and prompted us to archive long comments out of game files (AdvCiv-SAS 5240; see the [archived 5240 release notes](/_1_AdvCiv-SAS/Docs/changelogs_web/5240.txt)).
@@ -1510,7 +1730,7 @@ The current Windows fallback is assembled in [BugHelp.py](/Assets/Python/BUG/Bug
 os.path.join(BugPath.getModDir(), "_0_Legacy", "Docs", "BUG", name)
 ```
 
-For a standard install, this resolves to a path such as `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\BUG\BUG Mod Help-ENG.chm`.
+For a standard install, this resolves to a path such as `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\BUG\BUG Mod Help-ENG.chm`.
 
 This possibly theoretically could be used to open other external files in Civ4 maybe (check if accurate, as i don't know too much about these). See also [KI#87](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-87).
 
@@ -1593,6 +1813,12 @@ These tools were built with Claude code Opus 5.5 and Codex (GPT-6.1-Sol), taking
 **`.tga` game font**: [`gamefont_tga.py`](/LLM_Helpers/README.md#gamefont_tgapy) enlarges the font's glyph rows and moves glyphs between slots; it put the Camel, Peat and Hit Movies glyphs into BonusInfo order.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_gamefont_tga_preview (2).PNG" alt="llm_gamefont_tga_preview (2).PNG" width="250">
+
+**Whole pages as one image**: [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy) scrolls the tech tree, or the Sevopedia's unit or promotion tree, captures each part and joins them in about 20 seconds per page. The user merged the tech tree by hand before, tedious enough that its image stayed outdated for a long time.
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png" alt="1.5160_tech_tree_merged_era_colors.png" width="250">
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.731_sevopedia_unit_tree_merged.jpg" alt="1.731_sevopedia_unit_tree_merged.jpg" width="250">
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.732_sevopedia_promotion_tree_merged.jpg" alt="1.732_sevopedia_promotion_tree_merged.jpg" width="250">
 
 **`.dds` buttons and textures**: [`art_preview.py`](/LLM_Helpers/README.md#art_previewpy) puts art side by side from file paths or XML `<Button>` strings, including cells of BtS's packed button atlases. It chose Peat Works' button among Caveman2Cosmos's peat art.
 
@@ -2323,9 +2549,13 @@ Non-exhaustive list below:
   - See [KI#46](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-46) for the original cleanup and [KI#46.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-46.2) for the follow-up.
 - the old K-Mod Aggressive AI (Legacy): we may ship a fix/tweak/change or change here and there or not, and they may work but we as of now don't support them (we don't use or value it since we use UWAI so no need to bother supporting it).
 - Legacy Civilopedia: AdvCiv-SAS supports Sevopedia, which is enabled by default. The older Civilopedia option remains in the inherited code but has not been validated in this work; it may function partly and omit SAS information, including Sevopedia-only categories such as Music, Votes and Event Triggers.
+- BUG's **Raw Yields view** of the city screen (off by default, BUG's Show Raw Yields option): its table keeps BUG's small font and its Food, Production and Commerce buttons sit over its first row, so they cannot be clicked; known and left as is, as SAS's own panels cover the city's yields ([KI#1112.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)). Its figures are fixed ([KI#1112](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)).
 - BUG Military Advisor [CvBUGMilitaryAdvisor.py](/Assets/Python/Screens/CvBUGMilitaryAdvisor.py) and BUG Custom Domestic Advisor [CvCustomizableDomesticAdvisor.py](/Assets/Python/Screens/CvCustomizableDomesticAdvisor.py) (in particular about the Custom Domestic Advisor it is lacking the Finance Tab that the AdvCiv-SAS equivalent as of now has); see also [KI#123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123)): we may ship a fix/tweak/change or change here and there or not, and they may work but we as of now don't support them (we have SAS-specific equivalent or clearly better alternative advisors so no need to bother supporting them).
 - **Resolutions below 1920 x 1080**: these are old resolutions, too small for the information many SAS screens show, to name just two, the AI Personality Panel's wide table of leaders' AI values and the Military Advisor's Battles tab with its many columns; and I don't play at them myself.
   - The screens are laid out dynamically, from the window size and the text size, so they may happen to work, or work well enough, on a smaller window, but this is unsupported, whatever the result looks like.
+- **Rise and Fall**, AdvCiv's single-player game option where the human player plays a civilization per chapter: the inherited code stays, so it may work, but it is not tested and later changes are not checked against it, so they may break it.
+  - The user, having seen little of it, did not find it worth supporting for now (2026-11-29), which may change.
+- **The Steam version of the game**, from 2026-12-02: development moved to the GOG version then, so the Steam one is no longer tested. It is likely to still work, as it did until then, but a Steam-only issue may go unnoticed; see the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#install-civilization-4-beyond-the-sword-skip-if-already-done) for why GOG.
 - **Multiplayer gameplay** is unsupported and may have issues. The [two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) shows how we adapted the base AdvCiv instructions to run two Steam clients on the same Windows computer and join the same LAN game.
 - Base AdvCiv previous behaviour and now an issue in AdvCiv-SAS of trying to support reading mod (e.g., AdvCiv/AdvCiv-SAS) replay/Hall of Fame data in unmodded BTS, or unmodded BTS replay/Hall of Fame data in the mod (e.g., AdvCiv/AdvCiv-SAS): AdvCiv-SAS changes raw XML ids for game speeds, world sizes, handicaps, and other modded data; we also do not want AdvCiv-SAS data to tediously and needlessly be supported in unmodded BTS or vice-versa (launch from AdvCiv-SAS or unmodded BTS depending on data rather than make them tediously/needlessly vanilla BtS-compatible).
   - This does not affect normal saves or gameplay.

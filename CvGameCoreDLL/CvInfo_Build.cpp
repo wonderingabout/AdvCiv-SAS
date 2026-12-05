@@ -72,6 +72,7 @@ int CvBuildInfo::getFeatureProduction(FeatureTypes eFeature) const
 // Message: Index expected to be >= 0. (value: -1)
 // Yep—patch isFeatureRemove itself to tolerate NO_FEATURE. Minimal, future-proof:
 // That’s all you need. It prevents the EnumTraits assert and makes every existing call site safe (AI, UI, Python). No other changes required.
+// <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 bool CvBuildInfo::isFeatureRemove(FeatureTypes eFeature) const
 {
     // Allow callers to pass "no feature" safely

@@ -23,9 +23,22 @@ def claude_project_dir(repo_root=REPO_ROOT):
     return CLAUDE_PROJECTS_DIR / re.sub(r"[^A-Za-z0-9]", "-", str(repo_root))
 
 
+# <!-- custom: The repository moved from Steam's Mods to GOG's on 2026-12-02, which changed its project folder name, so the sessions before the move stayed in the old folder: --list then showed only the 2 sessions that had moved, out of 55.
+# The app moves a session's log only when that session itself changes folder, so the old folder is read too, and a session found in both counts once, from its newest log. (Claude code Opus 5.5) -->
+FORMER_REPO_ROOTS = [Path(r"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS")]
+
+
+def claude_session_logs(repo_root=REPO_ROOT):
+    newest = {}
+    for root in [repo_root] + FORMER_REPO_ROOTS:
+        for path in claude_project_dir(root).glob("*.jsonl"):
+            if path.name not in newest or path.stat().st_mtime > newest[path.name].stat().st_mtime:
+                newest[path.name] = path
+    return sorted(newest.values(), key=lambda path: path.stat().st_mtime)
+
+
 def latest_claude_session(repo_root=REPO_ROOT):
-    project_dir = claude_project_dir(repo_root)
-    sessions = sorted(project_dir.glob("*.jsonl"), key=lambda path: path.stat().st_mtime)
+    sessions = claude_session_logs(repo_root)
     if not sessions:
-        raise SystemExit("No Claude Code session logs found in %s; pass the .jsonl or export ZIP explicitly." % project_dir)
+        raise SystemExit("No Claude Code session logs found in %s or the former repository paths' folders; pass the .jsonl or export ZIP explicitly." % claude_project_dir(repo_root))
     return sessions[-1]

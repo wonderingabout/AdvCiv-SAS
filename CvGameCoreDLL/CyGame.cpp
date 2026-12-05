@@ -13,11 +13,78 @@
 #include "CvInfo_Organization.h" // <!-- custom: WorldBuilder history records stable religion/corporation XML type tokens; GC.getInfo requires the complete organization info types here. (ChatGPT-5.6-Sol) -->
 #include "CvDLLPythonIFaceBase.h" // <!-- custom: Needed for the concrete Python-interface method used by the rejected-offer bridge; CvDLLUtilityIFaceBase only forward-declares this type. (ChatGPT-5.6-Sol) -->
 #include "SASGameRecordLog.h" // <!-- custom: Bridge resolved Python diplomacy-UI events and post-handler session diagnostics into the factual game record; AI valuation remains elsewhere. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
-#include "CvPlayer.h" // <!-- custom: addSASTeamReplayMessage reads players through GET_PLAYER, which CvGameAI.h only forward-declares; without it cl.exe /Zs reported C3861 "'GET_PLAYER': identifier not found". On the SASPilot branch its popup wrappers had already brought this include, so the binding first compiled there without it. (Claude code Opus 5.5) -->
+#include "CvPlayer.h" // <!-- custom: The SASPilot popup wrappers call CvPlayer through GET_PLAYER; without this include the first build failed with C3861 "'GET_PLAYER': identifier not found", as CvGameAI.h only forward-declares the player classes. (Claude code Fable 5.2) -->
+#include "CvTeam.h" // <!-- custom: regenerateSASPilotMap asks which teams have met; without this include the syntax check failed with C3861 "'GET_TEAM': identifier not found". (Claude code Opus 5.5) -->
+#include "CvDLLButtonPopup.h" // <!-- custom: The held-popup list SASPilot reads and switches lives with the popup launcher. (Claude code Fable 5.2) -->
+#include "CvUnit.h" // <!-- custom: getSASPilotLandmass reads units' domain and plot, which needs the complete type. (Claude code Opus 5.5) -->
+#include "CvPopupInfo.h" // <!-- custom: getSASPilotPopups reads each popup's type, data and text, which needs the complete CvPopupInfo type. (Claude code Fable 5.2) -->
+#include "CvDLLWidgetData.h" // <!-- custom: executeSASPilotWidget runs a widget's click action through CvDLLWidgetData::getInstance; without this include the syntax check failed with C3861 "'getInstance': identifier not found". (Claude code Opus 5.5) -->
 #include "CvGameCoreUtils.h" // <!-- custom: Python supplies BUG's resolved user root and can request a live shared BBAI/SASGameRecord buffer flush without going through the EXE logger. (ChatGPT-5.6-Sol) -->
 
 namespace
 {
+	// <!-- custom: Added in SGR223 to read the changes Python passes as a flat list of key, before and after strings, so neither side builds or parses KEY=old>new text.
+	// Each is a str of the token characters the callers' percent-encoding writes, letters, digits and . _ % -, as it becomes one key=value field; a key is not empty, while a value may be, as a cleared text setting is.
+	// Anything else raises ValueError and writes nothing, the whole list checked first: Codex's review showed a space, a newline or an embedded NUL passing through a C-string copy and breaking or cutting the row, then a leading quote passing the first check, which allowed any printable character, and an emptied setting refused. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	void getSASGameRecordSettingChangesFromPython(boost::python::list const& kFlatChanges, std::vector<SASGameRecordSettingChange>& aOut)
+	{
+		int const iLength = (int)PySequence_Size(kFlatChanges.ptr());
+		if (iLength < 0 || iLength % 3 != 0)
+		{
+			PyErr_SetString(PyExc_ValueError, "setting changes must be a flat list of key, before, after strings");
+			boost::python::throw_error_already_set();
+		}
+		std::vector<std::string> aszItems;
+		for (int i = 0; i < iLength; i++)
+		{
+			PyObject* pItem = PySequence_GetItem(kFlatChanges.ptr(), i);
+			bool bValid = (pItem != NULL && PyString_Check(pItem));
+			char* szItem = NULL;
+			int iSize = 0;
+			if (bValid)
+				bValid = (PyString_AsStringAndSize(pItem, &szItem, &iSize) == 0 && (iSize > 0 || i % 3 != 0));
+			for (int j = 0; bValid && j < iSize; j++)
+			{
+				char const c = szItem[j];
+				bValid = ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '%' || c == '-');
+			}
+			if (bValid)
+				aszItems.push_back(std::string(szItem, iSize));
+			Py_XDECREF(pItem);
+			if (!bValid)
+			{
+				PyErr_Clear();
+				PyErr_SetString(PyExc_ValueError, "a setting change item must be a str of letters, digits and . _ % -, its key not empty");
+				boost::python::throw_error_already_set();
+			}
+		}
+		for (size_t i = 0; i < aszItems.size(); i += 3)
+			aOut.push_back(SASGameRecordSettingChange(aszItems[i].c_str(), aszItems[i + 1].c_str(), aszItems[i + 2].c_str()));
+	}
+
+	// <!-- custom: Added in SGR223 (Codex's review): with CHANGE moved to the change bindings, the SNAPSHOT and RESPONSE entry points still accepted one and could write the packed values= under schema=2, so they now raise. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: Added in SGR225: SASGameRecordActions.py passes the operation as text, which the recorder took as a string and compared; it is read once here, and an unknown one raises ValueError instead of writing a row with neither caption nor color. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordAnnotationOp getSASGameRecordAnnotationOpFromPython(std::string const& szEvent)
+	{
+		SASGameRecordAnnotationOp eOp = SGR_ANNOTATION_SNAPSHOT;
+		if (!getSASGameRecordAnnotationOp(szEvent.c_str(), eOp))
+		{
+			PyErr_SetString(PyExc_ValueError, "a map annotation or DotMap event must be SNAPSHOT, ADD, EDIT or REMOVE");
+			boost::python::throw_error_already_set();
+		}
+		return eOp;
+	}
+
+	void refuseSASGameRecordChangeEvent(std::string const& szEvent)
+	{
+		// <!-- custom: sas-ci-string-compare-exemption: the event text Python passes, refused at the binding. (Claude code Opus 5.5) -->
+		if (szEvent == "CHANGE")
+		{
+			PyErr_SetString(PyExc_ValueError, "a CHANGE goes through logSASGameRecordSessionSettingChanges or logSASGameRecordInterfaceStateChanges");
+			boost::python::throw_error_already_set();
+		}
+	}
+
 	// <!-- custom: Python diplomacy already owns the rejected offer as TradeData objects.
 	// Pass only raw item/data integer pairs across the wrapper, then rebuild canonical TradeData here so SASGameRecord keeps one C++ trade serializer.
 	// The caller is already a rare resolved UI event. (ChatGPT-5.6-Sol) -->
@@ -429,7 +496,28 @@ int CyGame::getSASGameRecordLogLevel() const
 // <!-- custom: Keep Python's generic settings serialization behind the recorder master gate even though normal callers pre-gate collection; this also protects direct Python calls. The ini= accessor intentionally returns the path only to internal Python and never writes it. (ChatGPT-5.6-Sol) -->
 void CyGame::logSASGameRecordSessionSettings(std::string szEvent, std::string szReason, std::string szSource, std::string szGroup, int iCount, std::string szValues)
 {
+	refuseSASGameRecordChangeEvent(szEvent);
 	if (isSASGameRecordLogEnabled()) ::logSASGameRecordSessionSettings(szEvent.c_str(), szReason.c_str(), szSource.c_str(), szGroup.c_str(), iCount, szValues.c_str());
+}
+
+// <!-- custom: Added in SGR223 so Python can log setting changes as fields, not as packed KEY=old>new text; see the declaration. (Claude code Opus 5.5) -->
+void CyGame::logSASGameRecordSessionSettingChanges(std::string szReason, std::string szSource, std::string szGroup, boost::python::list& kFlatChanges)
+{
+	if (!isSASGameRecordLogEnabled())
+		return;
+	std::vector<SASGameRecordSettingChange> aChanges;
+	getSASGameRecordSettingChangesFromPython(kFlatChanges, aChanges);
+	::logSASGameRecordSessionSettingChanges(szReason.c_str(), szSource.c_str(), szGroup.c_str(), aChanges);
+}
+
+// <!-- custom: Added in SGR223 for the scoreboard's and map annotations' changes, as the binding above for the settings; gated as logSASGameRecordInterfaceState is. (Claude code Opus 5.5) -->
+void CyGame::logSASGameRecordInterfaceStateChanges(std::string szComponent, std::string szReason, boost::python::list& kFlatChanges)
+{
+	if (gGameRecordLogLevel < 2 || !isSASGameRecordActionTraceEnabled())
+		return;
+	std::vector<SASGameRecordSettingChange> aChanges;
+	getSASGameRecordSettingChangesFromPython(kFlatChanges, aChanges);
+	::logSASGameRecordInterfaceStateChanges(szComponent.c_str(), szReason.c_str(), aChanges);
 }
 
 // <!-- custom: Runtime map-view state must come from the native engine/interface rather than configured profile values; expose one level-2+ gated snapshot for GameStart/OnLoad/Python-reload baselines. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
@@ -439,13 +527,15 @@ void CyGame::logSASGameRecordRuntimeViewStateSnapshot(std::string szReason)
 }
 
 // <!-- custom: Python action helpers pre-gate before constructing this bridge, but enforce the revision-151 subject switch here too so direct Python calls cannot bypass the configured suppression policy. (ChatGPT-5.6-Sol) -->
-void CyGame::logSASGameRecordScreenAction(std::string szScreen, std::string szAction, int iPrimary, int iSecondary)
+// <!-- custom: szTab added for the row's tab= field, the tab's registry key or "-" (SGR221). (Claude code Opus 5.5) -->
+void CyGame::logSASGameRecordScreenAction(std::string szScreen, std::string szAction, int iPrimary, int iSecondary, std::string szTab)
 {
-	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordScreenAction(szScreen.c_str(), szAction.c_str(), iPrimary, iSecondary);
+	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordScreenAction(szScreen.c_str(), szAction.c_str(), iPrimary, iSecondary, szTab.c_str());
 }
 
 void CyGame::logSASGameRecordInterfaceState(std::string szComponent, std::string szEvent, std::string szReason, int iCount, std::string szValues)
 {
+	refuseSASGameRecordChangeEvent(szEvent);
 	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordInterfaceState(szComponent.c_str(), szEvent.c_str(), szReason.c_str(), iCount, szValues.c_str());
 }
 
@@ -459,7 +549,7 @@ void CyGame::logSASGameRecordMapAnnotationSummary(std::string szEvent, std::stri
 
 void CyGame::logSASGameRecordMapAnnotation(std::string szEvent, std::string szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, std::string szOldCaption, std::string szNewCaption, bool bContentWithheld)
 {
-	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordMapAnnotation(szEvent.c_str(), szReason.c_str(), iOwnerPlayer, iX, iY, bHidden, szOldCaption.c_str(), szNewCaption.c_str(), bContentWithheld);
+	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordMapAnnotation(getSASGameRecordAnnotationOpFromPython(szEvent), szReason.c_str(), iOwnerPlayer, iX, iY, bHidden, szOldCaption.c_str(), szNewCaption.c_str(), bContentWithheld);
 }
 
 // <!-- custom: DotMap callers pre-gate dictionary traversal; enforce the same native level-2/action switch before serialization so direct bridge use cannot bypass recorder policy. (ChatGPT-5.6-Sol) -->
@@ -470,7 +560,7 @@ void CyGame::logSASGameRecordDotMapSummary(std::string szEvent, std::string szRe
 
 void CyGame::logSASGameRecordDotMapMarker(std::string szEvent, std::string szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer)
 {
-	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordDotMapMarker(szEvent.c_str(), szReason.c_str(), iOwnerPlayer, iX, iY, iOldColor, iOldLayer, iNewColor, iNewLayer);
+	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordDotMapMarker(getSASGameRecordAnnotationOpFromPython(szEvent), szReason.c_str(), iOwnerPlayer, iX, iY, iOldColor, iOldLayer, iNewColor, iNewLayer);
 }
 
 // <!-- custom: A rare game-history fact, so level 1, the compact factual history, rather than the level-2 action trace.
@@ -543,6 +633,88 @@ std::string CyGame::getSASVersionHistoryCommitHash(int iIndex) const
 int CyGame::getSASVersionHistoryDirtyState(int iIndex) const
 {
 	return m_kGame.getSASVersionHistoryDirtyState(iIndex);
+}
+
+// <!-- custom: A bad index from Python raises IndexError rather than reading past the vector, which FAssertBounds alone left to crash a Release build (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void checkSASProjectCompletionIndex(CvGame const& kGame, int iIndex)
+{
+	if (iIndex < 0 || iIndex >= kGame.getNumSASProjectCompletions())
+	{
+		PyErr_SetString(PyExc_IndexError, "SAS project completion index out of range");
+		boost::python::throw_error_already_set();
+	}
+}
+
+// <!-- custom: The project completion rows for Python, read by the Info screen's Wonders lists and SASPilot's 'world'. See KI#1017.3. (Claude code Opus 5.5) -->
+int CyGame::getNumSASProjectCompletions() const
+{
+	return m_kGame.getNumSASProjectCompletions();
+}
+
+int CyGame::getSASProjectCompletionProject(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionProject(iIndex);
+}
+
+int CyGame::getSASProjectCompletionTeam(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionTeam(iIndex);
+}
+
+int CyGame::getSASProjectCompletionPlayer(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionPlayer(iIndex);
+}
+
+int CyGame::getSASProjectCompletionCityId(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionCityId(iIndex);
+}
+
+int CyGame::getSASProjectCompletionTurn(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionTurn(iIndex);
+}
+
+int CyGame::getSASProjectCompletionYear(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionYear(iIndex);
+}
+
+int CyGame::getSASProjectCompletionSlot(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionSlot(iIndex);
+}
+
+int CyGame::getSASProjectCompletionRemovedTurn(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionRemovedTurn(iIndex);
+}
+
+int CyGame::getSASProjectCompletionX(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionX(iIndex);
+}
+
+int CyGame::getSASProjectCompletionY(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionY(iIndex);
+}
+
+std::wstring CyGame::getSASProjectCompletionCityName(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionCityName(iIndex).GetCString();
 }
 
 int CyGame::getNumSASWorldChangesHistoryEntries() const
@@ -1293,6 +1465,13 @@ bool CyGame::isVictoryValid(int /*VictoryTypes*/ eIndex)
 	return m_kGame.isVictoryValid((VictoryTypes)eIndex);
 }
 
+// <!-- custom: Whether eTeam meets eVictory's conditions now, as CvGame::testVictory decides; the Launch button checks it beside canLaunch (CvDLLWidgetData::doLaunch), as canLaunch is a flag the team caches when its project counts change, while a mod's victory callback can refuse later.
+// SASPilot's 'launch' needs the same check (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyGame::testVictory(int /*VictoryTypes*/ eVictory, int /*TeamTypes*/ eTeam)
+{
+	return m_kGame.testVictory((VictoryTypes)eVictory, (TeamTypes)eTeam);
+}
+
 bool CyGame::isSpecialUnitValid(int /*SpecialUnitTypes*/ eSpecialUnitType)
 {
 	return m_kGame.isSpecialUnitValid((SpecialUnitTypes)eSpecialUnitType);
@@ -1422,7 +1601,7 @@ void CyGame::setName(TCHAR* szNewValue)
 	m_kGame.setName(szNewValue);
 	if (bWorldBuilderEdit && szOldName != m_kGame.getName())
 	{
-		GC.getGame().recordSASWorldBuilderEdit(SAS_WORLD_CHANGES_HISTORY_GAME, "SET_NAME", -1, -1, NO_PLAYER, -1, "NAME", "-", -1, -1, true, false, false);
+		GC.getGame().recordSASWorldBuilderNameEdit(SAS_WORLD_CHANGES_HISTORY_GAME, -1, -1, NO_PLAYER, -1, szOldName, m_kGame.getName());
 	}
 }
 
@@ -1656,6 +1835,496 @@ bool CyGame::isEventActive(int /*EventTriggerTypes*/ eTrigger)
 void CyGame::doControl(int iControl)
 {
 	m_kGame.doControl((ControlTypes) iControl);
+}
+
+// <!-- custom: One popup per line for SASPilot, tab-separated: HELD, DISPLAYED or QUEUED, type name, type number, data1, data2, data3, flags, option1, option2, Python button count, Python module, on-clicked callback, text.
+// A delimited string keeps the binding to one call; tabs and line breaks inside the text become spaces.
+// Held popups come first. (Claude code Fable 5.2 + Claude code Opus 5.5) -->
+// <!-- custom: The second field is the held popup's ID, -1 for displayed and queued ones, which 'answer' takes. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+static void appendSASPilotPopupRow(CvWString& szOut, CvPopupInfo const& kInfo, wchar const* szState, int iId)
+{
+	CvWString szText = kInfo.getText();
+	// <!-- custom: A vote's popup carries no text; the window shows the resolution from the triggered vote, so give that, such as who is to be elected or what is to be forced. (Claude code Opus 5.5) -->
+	if (kInfo.getButtonPopupType() == BUTTONPOPUP_DIPLOVOTE && szText.empty())
+	{
+		VoteTriggeredData const* pVoteTriggered = GC.getGame().getVoteTriggered(kInfo.getData1());
+		if (pVoteTriggered != NULL)
+			szText = pVoteTriggered->kVoteOption.szText;
+	}
+	// <!-- custom: Likewise the resolutions a secretary may put to the vote, in the order of their buttons. (Claude code Opus 5.5) -->
+	if (kInfo.getButtonPopupType() == BUTTONPOPUP_CHOOSEELECTION && szText.empty())
+	{
+		VoteSelectionData const* pSelection = GC.getGame().getVoteSelection(kInfo.getData1());
+		for (size_t i = 0; pSelection != NULL && i < pSelection->aVoteOptions.size(); i++)
+			szText += (i > 0 ? L" | " : L"") + pSelection->aVoteOptions[i].szText;
+	}
+	// <!-- custom: Likewise a random event's, whose story the window takes from the triggered event; found testing 'answer' on one (2026-12-03). (Claude code Opus 5.5) -->
+	if (kInfo.getButtonPopupType() == BUTTONPOPUP_EVENT && szText.empty())
+	{
+		EventTriggeredData const* pEventTriggered = GET_PLAYER(GC.getGame().getActivePlayer()).getEventTriggered(kInfo.getData1());
+		if (pEventTriggered != NULL)
+			szText = pEventTriggered->m_szText;
+	}
+	for (size_t i = 0; i < szText.length(); i++)
+	{
+		if (szText[i] == L'\t' || szText[i] == L'\n' || szText[i] == L'\r')
+			szText[i] = L' ';
+	}
+	// <!-- custom: The field before the text is the buttons a held popup can be answered with, as "id=NAME" joined by commas; empty for displayed and queued ones and for types 'answer' does not take. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+	std::string const szButtons = (iId < 0 ? std::string() : getSASPilotPopupButtons(kInfo));
+	szOut += CvWString::format(L"%s\t%d\t%S\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%S\t%S\t%S\t%s\n", szState, iId, getSASButtonPopupTypeName(kInfo.getButtonPopupType()), (int)kInfo.getButtonPopupType(), kInfo.getData1(), kInfo.getData2(), kInfo.getData3(), kInfo.getFlags(), (int)kInfo.getOption1(), (int)kInfo.getOption2(), kInfo.getNumPythonButtons(), kInfo.getPythonModule().c_str(), kInfo.getOnClickedPythonCallback().c_str(), szButtons.c_str(), szText.c_str());
+}
+
+std::wstring CyGame::getSASPilotPopups()
+{
+	CvWString szOut;
+	PlayerTypes const eActive = m_kGame.getActivePlayer();
+	if (eActive == NO_PLAYER)
+		return szOut;
+	// <!-- custom: Take the holdable popups out of the queue, then drop held popups that no longer apply, as OnFocus would. (Claude code Opus 5.5) -->
+	GET_PLAYER(eActive).takeSASPilotQueuedPopups();
+	pruneSASPilotHeldPopups();
+	for (int i = 0; i < getNumSASPilotHeldPopups(); i++)
+		appendSASPilotPopupRow(szOut, getSASPilotHeldPopup(i), L"HELD", getSASPilotHeldPopupId(i));
+	CvPopupQueue displayed;
+	gDLL->UI().getDisplayedButtonPopups(displayed);
+	for (CvPopupQueue::const_iterator it = displayed.begin(); it != displayed.end(); ++it)
+		appendSASPilotPopupRow(szOut, **it, L"DISPLAYED", -1);
+	CvPopupQueue const& kQueued = GET_PLAYER(eActive).getPopups();
+	for (CvPopupQueue::const_iterator it = kQueued.begin(); it != kQueued.end(); ++it)
+		appendSASPilotPopupRow(szOut, **it, L"QUEUED", -1);
+	return szOut;
+}
+
+void CyGame::closeSASPilotPopups(int iButtonPopupType, int iData1)
+{
+	PlayerTypes const eActive = m_kGame.getActivePlayer();
+	if (eActive != NO_PLAYER)
+		GET_PLAYER(eActive).closeSASPilotPopups((ButtonPopupTypes)iButtonPopupType, iData1);
+}
+
+bool CyGame::answerSASPilotPopup(int iHeldId, int iButton, std::wstring szEditBox)
+{
+	PlayerTypes const eActive = m_kGame.getActivePlayer();
+	if (eActive == NO_PLAYER)
+		return false;
+	return GET_PLAYER(eActive).answerSASPilotPopup(iHeldId, iButton, CvWString(szEditBox));
+}
+
+void CyGame::setSASPilotPopupsHeld(bool bHeld)
+{
+	::setSASPilotPopupsHeld(bHeld);
+}
+
+// <!-- custom: Apart from the WorldBuilder screen's own notice, which also tells the status file that the screen shows; here none does.
+// Returns the value it replaces, so the caller can restore it. (Claude code Opus 5.5) -->
+bool CyGame::setSASPilotWorldBuilderEdits(bool bRecorded)
+{
+	bool const bWas = m_kGame.isSASWorldBuilderScreenVisible();
+	m_kGame.setSASWorldBuilderScreenVisible(bRecorded);
+	return bWas;
+}
+
+// <!-- custom: The main menu's Regenerate Map without its confirmation, under the conditions its popup offers it.
+// The WorldBuilder's own button is handled by the EXE, so Python had no way to press it. (Claude code Opus 5.5) -->
+bool CyGame::regenerateSASPilotMap()
+{
+	if (m_kGame.getElapsedGameTurns() != 0 || m_kGame.isGameMultiPlayer() || m_kGame.isInAdvancedStart() || GC.getInitCore().getWBMapScript())
+		return false;
+	for (int i = 0; i < MAX_CIV_TEAMS; i++)
+	{
+		for (int j = i + 1; j < MAX_CIV_TEAMS; j++)
+		{
+			if (GET_TEAM((TeamTypes)i).isHasMet((TeamTypes)j))
+				return false;
+		}
+	}
+	m_kGame.regenerateMap();
+	return true;
+}
+
+bool CyGame::isSASPilotPopupsHeld()
+{
+	return ::isSASPilotPopupsHeld();
+}
+
+// <!-- custom: Added for SASPilot's 'setup' at the main menu, where the Custom Game screen's choices live in CvInitCore: a click there writes them at once and Launch uses them, and CyGame.setOption, which writes them too, held in the launched game (2026-12-01).
+// Each setter refuses once a game is set up, so a call can never change the rules of a game in play; the Python command refuses there too. (Claude code Opus 5.5) -->
+// <!-- custom: Each also refuses an index out of range before writing anything, as Python is not the only caller a binding has: Codex's review found the slot setter passing any civilization ID on to GC.getInfo. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+int CyGame::getSASPilotSlotStatus(int iPlayer)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return -1;
+	return GC.getInitCore().getSlotStatus((PlayerTypes)iPlayer);
+}
+
+bool CyGame::setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed)
+{
+	if (GC.getGame().isFinalInitialized() || iWorldSize >= GC.getNumWorldInfos() || iClimate >= GC.getNumClimateInfos() || iSeaLevel >= GC.getNumSeaLevelInfos() || iEra >= GC.getNumEraInfos() || iGameSpeed >= GC.getNumGameSpeedInfos())
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	if (iWorldSize >= 0)
+		kInitCore.setWorldSize((WorldSizeTypes)iWorldSize);
+	if (iClimate >= 0)
+		kInitCore.setClimate((ClimateTypes)iClimate);
+	if (iSeaLevel >= 0)
+		kInitCore.setSeaLevel((SeaLevelTypes)iSeaLevel);
+	if (iEra >= 0)
+		kInitCore.setEra((EraTypes)iEra);
+	if (iGameSpeed >= 0)
+		kInitCore.setGameSpeed((GameSpeedTypes)iGameSpeed);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupVictory(int iVictory, bool bValid)
+{
+	if (GC.getGame().isFinalInitialized() || iVictory < 0 || iVictory >= GC.getNumVictoryInfos())
+		return false;
+	GC.getInitCore().setVictory((VictoryTypes)iVictory, bValid);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupMapOption(int iOption, int iValue)
+{
+	// <!-- custom: The value's upper bound, the script's number of choices, lives in the map script, so SASPilot's command checks it there; the DLL refuses only what it can know. (Claude code Opus 5.5) -->
+	if (GC.getGame().isFinalInitialized() || iOption < 0 || iOption >= GC.getInitCore().getNumCustomMapOptions() || iValue < 0)
+		return false;
+	GC.getInitCore().setCustomMapOption(iOption, (CustomMapOptionTypes)iValue);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupSlot(int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap)
+{
+	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return false;
+	if (iCiv < -2 || iCiv >= GC.getNumCivilizationInfos() || iLeader < -2 || iLeader >= GC.getNumLeaderHeadInfos() || (iTeam != -2 && (iTeam < 0 || iTeam >= MAX_CIV_TEAMS)) || (iHandicap != -2 && (iHandicap < 0 || iHandicap >= GC.getNumHandicapInfos())))
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	// <!-- custom: -2 keeps a value, as -1 is a real choice for the civilization and leader: Random, which the screen offers. (Claude code Opus 5.5) -->
+	if (iCiv != -2)
+		kInitCore.setCiv(ePlayer, (CivilizationTypes)iCiv);
+	// <!-- custom: Through the plain setLeader, which writes this slot only: setLeaderExternal, used first, re-randomizes every slot's civilization and leader (advc.191) once it takes the last random leader while the random-choice flags of an earlier game still say so (Codex's review).
+	// Those flags are left alone, as the EXE's random draws at Launch set them again (advc.190c). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (iLeader != -2)
+		kInitCore.setLeader(ePlayer, (LeaderHeadTypes)iLeader);
+	if (iTeam != -2)
+		kInitCore.setTeam(ePlayer, (TeamTypes)iTeam);
+	if (iHandicap != -2)
+		kInitCore.setHandicap(ePlayer, (HandicapTypes)iHandicap);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupSlotStatus(int iPlayer, int iStatus)
+{
+	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || (iStatus != SS_COMPUTER && iStatus != SS_CLOSED))
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	if (kInitCore.getSlotStatus(ePlayer) == SS_TAKEN)
+		return false;
+	kInitCore.setSlotStatus(ePlayer, (SlotStatus)iStatus);
+	return true;
+}
+
+// <!-- custom: Each refuses outside a network game's setup: once a game is set up, as the other setup writes do, and outside a network game, where there is nobody to send to.
+// Each also refuses another client's slot, so a guest cannot change or ready the host's; Codex's review asked for the check here as well as in Python.
+// The bounds stay checked beside it, as with no active player yet both sides of the comparison would be NO_PLAYER (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyGame::sendSASPilotSetupSlot(int iPlayer)
+{
+	if (GC.getGame().isFinalInitialized() || !GC.getInitCore().getMultiplayer() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iPlayer != GC.getInitCore().getActivePlayer())
+		return false;
+	gDLL->sendPlayerInfo((PlayerTypes)iPlayer);
+	return true;
+}
+
+bool CyGame::setSASPilotSetupReady(int iPlayer, bool bReady)
+{
+	// <!-- custom: A posted click ticked a guest's Ready box but not the host's, which took a real click that moves the pointer (2026-12-02); the box writes CvInitCore's ready flag, which this sets and sends instead. (Claude code Opus 5.5) -->
+	if (GC.getGame().isFinalInitialized() || !GC.getInitCore().getMultiplayer() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iPlayer != GC.getInitCore().getActivePlayer())
+		return false;
+	GC.getInitCore().setReady((PlayerTypes)iPlayer, bReady);
+	gDLL->sendPlayerInfo((PlayerTypes)iPlayer);
+	return true;
+}
+
+// <!-- custom: The host's game settings reach each client when it joins, so SASPilot's setup writes them only on the host before anyone joins; Codex's review found that "no other slot taken" alone could also pass on a guest during its join, before the host's slot showed there.
+// gDLL->isFMPMgrHost was not called anywhere in the DLL before; tested in a two-client LAN Staging Room. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyGame::isSASPilotNetworkHost()
+{
+	return GC.getInitCore().getMultiplayer() && gDLL->isFMPMgrHost();
+}
+
+// <!-- custom: Reads CvInitCore's names directly, because CyPlayer.getName goes through CvPlayer, which raised a C++ exception at the main menu, where no game is set up. (Claude code Opus 5.5) -->
+std::wstring CyGame::getSASPilotSetupSlotName(int iPlayer, int iField)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return L"";
+	CvInitCore const& kInitCore = GC.getInitCore();
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	switch (iField)
+	{
+	case 0: return kInitCore.getLeaderName(ePlayer).GetCString();
+	case 1: return kInitCore.getCivDescription(ePlayer).GetCString();
+	case 2: return kInitCore.getCivShortDesc(ePlayer).GetCString();
+	case 3: return kInitCore.getCivAdjective(ePlayer).GetCString();
+	}
+	return L"";
+}
+
+bool CyGame::setSASPilotSetupSlotName(int iPlayer, int iField, std::wstring szName)
+{
+	// <!-- custom: In a game, the active player's names too, as the Esc menu's Your Details sets them (CvDLLButtonPopup's BUTTONPOPUP_DETAILS): the setup's names, then sendPlayerInfo so the other players learn them.
+	// Refused there at first, so an agent renamed itself by clicking the dialog's text box and OK by their pixels (2026-12-05). (Claude code Opus 5.5) -->
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iField < 0 || iField > 3)
+		return false;
+	bool const bInGame = GC.getGame().isFinalInitialized();
+	if (bInGame && iPlayer != GC.getGame().getActivePlayer())
+		return false;
+	CvInitCore& kInitCore = GC.getInitCore();
+	// <!-- custom: The dialog's limits too: MAX_PLAYERINFO_CHAR_COUNT characters per name, and in a public internet game no leader name, as launchDetailsPopup disables that box there (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (szName.length() > MAX_PLAYERINFO_CHAR_COUNT)
+		return false;
+	if (bInGame && iField == 0 && kInitCore.getMultiplayer() && gDLL->isFMPMgrPublic())
+		return false;
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	CvWString const szValue(szName);
+	// <!-- custom: The name before the change, for GAME_RECORD_PLAYER_NAME_CHANGE, read only when SGR records and a game runs, as at setup GAME_RECORD_PLAYER_SETUP gives the names. (Claude code Opus 5.5) -->
+	bool const bLogNameChange = (gGameRecordLogLevel >= 1 && bInGame);
+	SASGameRecordPlayerNameField const eNameField = (SASGameRecordPlayerNameField)iField; // <!-- custom: iField follows the same Your Details order. (Claude code Opus 5.5) -->
+	CvWString const szOldValue(bLogNameChange ? getSASGameRecordPlayerName(ePlayer, eNameField) : CvWString());
+	switch (iField)
+	{
+	case 0: kInitCore.setLeaderName(ePlayer, szValue); break;
+	case 1: kInitCore.setCivDescription(ePlayer, szValue); break;
+	case 2: kInitCore.setCivShortDesc(ePlayer, szValue); break;
+	case 3: kInitCore.setCivAdjective(ePlayer, szValue); break;
+	}
+	if (bInGame)
+		gDLL->sendPlayerInfo(ePlayer);
+	if (bLogNameChange) logSASGameRecordPlayerNameChange(ePlayer, "SASPILOT_YOURDETAILS", eNameField, szOldValue);
+	return true;
+}
+
+// <!-- custom: The landmass as the team knows it: revealed land connected to the player's cities, or to its land units before the first city, diagonals included.
+// Returns a dictionary of its plots with their facts as bits, so Python asks nothing per plot, then its unowned revealed shelf and the number of unrevealed neighbours (advc.300's rule, for the fog-busting reminder).
+// Plots enter it in the order SASPilot's Python walk had, so ties between equal watch posts are settled as before. (Claude code Opus 5.5) -->
+boost::python::tuple CyGame::getSASPilotLandmass(int iPlayer)
+{
+	enum { IMPASSABLE = 1, UNOWNED = 2, IN_SIGHT = 4, HIGH_GROUND = 8 }; // <!-- custom: Named in SASPilotCore.py too, as _LAND_... (Claude code Opus 5.5) -->
+	boost::python::handle<> kPlots(PyDict_New());
+	int iShelf = 0;
+	int iUnrevealed = 0;
+	if (iPlayer >= 0 && iPlayer < MAX_PLAYERS)
+	{
+		CvMap const& kMap = GC.getMap();
+		CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+		TeamTypes const eTeam = kPlayer.getTeam();
+		std::vector<bool> abSeen(kMap.numPlots(), false);
+		std::vector<bool> abShelf(kMap.numPlots(), false);
+		std::vector<CvPlot*> apTodo;
+		FOR_EACH_CITY(pCity, kPlayer)
+			apTodo.push_back(pCity->plot());
+		if (apTodo.empty())
+		{
+			FOR_EACH_UNIT(pUnit, kPlayer)
+			{
+				if (pUnit->getDomainType() == DOMAIN_LAND && pUnit->plot() != NULL && !pUnit->plot()->isWater()) // <!-- custom: A dying unit has no plot while Python hears of it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					apTodo.push_back(pUnit->plot());
+			}
+		}
+		std::vector<CvPlot*> apLand;
+		for (size_t i = 0; i < apTodo.size(); i++)
+		{
+			if (!abSeen[apTodo[i]->plotNum()])
+			{
+				abSeen[apTodo[i]->plotNum()] = true;
+				apLand.push_back(apTodo[i]);
+			}
+		}
+		while (!apTodo.empty())
+		{
+			CvPlot const& kPlot = *apTodo.back();
+			apTodo.pop_back();
+			for (int i = 0; i < NUM_DIRECTION_TYPES; i++)
+			{
+				CvPlot* pAdjacent = plotDirection(kPlot.getX(), kPlot.getY(), (DirectionTypes)i);
+				if (pAdjacent == NULL || pAdjacent->isWater() || !pAdjacent->isRevealed(eTeam) || abSeen[pAdjacent->plotNum()])
+					continue;
+				abSeen[pAdjacent->plotNum()] = true;
+				apLand.push_back(pAdjacent);
+				apTodo.push_back(pAdjacent);
+			}
+		}
+		TerrainTypes const eCoast = GC.getWATER_TERRAIN(true);
+		for (size_t i = 0; i < apLand.size(); i++)
+		{
+			CvPlot const& kPlot = *apLand[i];
+			int iFacts = 0;
+			if (kPlot.isImpassable())
+				iFacts |= IMPASSABLE;
+			if (kPlot.getRevealedOwner(eTeam) == NO_PLAYER)
+				iFacts |= UNOWNED;
+			if (kPlot.isVisible(eTeam))
+				iFacts |= IN_SIGHT;
+			if (kPlot.isHills() || kPlot.isPeak())
+				iFacts |= HIGH_GROUND;
+			boost::python::handle<> kKey(Py_BuildValue("(ii)", kPlot.getX(), kPlot.getY()));
+			boost::python::handle<> kFacts(PyInt_FromLong(iFacts));
+			PyDict_SetItem(kPlots.get(), kKey.get(), kFacts.get());
+			for (int j = 0; j < NUM_DIRECTION_TYPES; j++)
+			{
+				CvPlot const* pAdjacent = plotDirection(kPlot.getX(), kPlot.getY(), (DirectionTypes)j);
+				if (pAdjacent == NULL)
+					continue;
+				if (!pAdjacent->isRevealed(eTeam))
+				{
+					iUnrevealed++;
+					continue;
+				}
+				if (abShelf[pAdjacent->plotNum()] || pAdjacent->getTerrainType() != eCoast || pAdjacent->isImpassable() || pAdjacent->isLake() || pAdjacent->getRevealedOwner(eTeam) != NO_PLAYER || pAdjacent->getYield(YIELD_FOOD) <= 0)
+					continue;
+				abShelf[pAdjacent->plotNum()] = true;
+				iShelf++;
+			}
+		}
+	}
+	return boost::python::make_tuple(boost::python::object(kPlots), iShelf, iUnrevealed);
+}
+
+std::string CyGame::getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)
+{
+	return ::getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam);
+}
+
+std::string CyGame::getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
+{
+	return ::getSASPilotTradeItemsJson(iGiver, iReceiver, iKindOnly);
+}
+
+std::string CyGame::getSASPilotEspionageJson(int iPlayer, int iUnit)
+{
+	return ::getSASPilotEspionageJson(iPlayer, iUnit);
+}
+
+std::string CyGame::getSASPilotCityBuildsJson(int iPlayer, int iCity)
+{
+	return ::getSASPilotCityBuildsJson(iPlayer, iCity);
+}
+
+std::string CyGame::getSASPilotUnitsJson(int iPlayer, int iFogTeam)
+{
+	return ::getSASPilotUnitsJson(iPlayer, iFogTeam);
+}
+
+std::string CyGame::getSASPilotPathJson(int iPlayer, int iUnit, int iX, int iY, int iFlags)
+{
+	return ::getSASPilotPathJson(iPlayer, iUnit, iX, iY, iFlags);
+}
+
+std::string CyGame::getSASPilotMessagesJson(int iPlayer, int iSinceTurn)
+{
+	return ::getSASPilotMessagesJson(iPlayer, iSinceTurn);
+}
+
+std::string CyGame::getSASPilotCitySitesJson(int iPlayer, int iUnit)
+{
+	return ::getSASPilotCitySitesJson(iPlayer, iUnit);
+}
+
+// <!-- custom: For SASPilot's 'city detail=conditions'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string CyGame::getSASPilotCityConditionsJson(int iPlayer, int iCity)
+{
+	return ::getSASPilotCityConditionsJson(iPlayer, iCity);
+}
+
+// <!-- custom: For SASPilot's 'finance detail=sources'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string CyGame::getSASPilotFinanceJson(int iPlayer)
+{
+	return ::getSASPilotFinanceJson(iPlayer);
+}
+
+// <!-- custom: For SASPilot's 'finance detail=sources'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string CyGame::getSASPilotTradeJson(int iPlayer, int iWithPlayer)
+{
+	return ::getSASPilotTradeJson(iPlayer, iWithPlayer);
+}
+
+std::string CyGame::proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
+{
+	return ::proposeSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive);
+}
+
+std::string CyGame::getSASPilotTable(int iOther)
+{
+	return ::getSASPilotTable(iOther);
+}
+
+bool CyGame::openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive)
+{
+	return ::openSASPilotAILine(iPlayer, iOther, szLine, iData, szWeGive, szTheyGive);
+}
+
+bool CyGame::tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
+{
+	return ::tableSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive);
+}
+
+std::string CyGame::joinSASPilotGroup(int iPlayer, int iUnit, int iHeadUnit)
+{
+	return ::joinSASPilotGroup(iPlayer, iUnit, iHeadUnit);
+}
+
+bool CyGame::dropSASPilotPopup(int iHeldId, int iButtonPopupType, int iData1, int iData3, std::wstring szText)
+{
+	PlayerTypes const eActive = m_kGame.getActivePlayer();
+	if (eActive == NO_PLAYER || iButtonPopupType < 0 || iButtonPopupType >= NUM_BUTTONPOPUP_TYPES)
+		return false;
+	return GET_PLAYER(eActive).dropSASPilotPopup(iHeldId, (ButtonPopupTypes)iButtonPopupType, iData1, iData3, CvWString(szText));
+}
+
+bool CyGame::chooseSASPilotFreeTech(int iTech, int iHeldId)
+{
+	return ::chooseSASPilotFreeTech(iTech, iHeldId);
+}
+
+// <!-- custom: The active player's isChoosingFreeTech, which Python has no getter for.
+// After 'freetech' took a chooser on display, the chooser stayed in the window offering every tech, as the DLL cannot close a displayed popup, so 'todo' kept listing a free tech as owed (2026-11-13); the count the game itself checks says whether one is. (Claude code Opus 5.5) -->
+bool CyGame::isSASPilotChoosingFreeTech()
+{
+	PlayerTypes const eActive = m_kGame.getActivePlayer();
+	return (eActive != NO_PLAYER && GET_PLAYER(eActive).isChoosingFreeTech());
+}
+// <!-- custom: A click on a typed widget (pedia links, the slider buttons, a city's build buttons and the like) reaches CvDLLWidgetData::executeAction from the EXE, which Python cannot call; SASPilotUI's 'uipress' needs it to click such widgets by name.
+// A widget type outside the enum is refused rather than indexed.
+// bAlt runs executeAltAction, a right click's action, such as the K-Mod slider buttons' jump to min or max. (Claude code Opus 5.5) -->
+bool CyGame::executeSASPilotWidget(int iWidgetType, int iData1, int iData2, bool bOption, bool bAlt)
+{
+	if (iWidgetType < 0 || iWidgetType >= NUM_WIDGET_TYPES)
+		return false;
+	CvWidgetDataStruct widgetData(iData1, iData2, bOption, (WidgetTypes)iWidgetType);
+	if (bAlt)
+		return CvDLLWidgetData::getInstance().executeAltAction(widgetData);
+	return CvDLLWidgetData::getInstance().executeAction(widgetData);
+}
+// <!-- custom: The hover text the window shows for a typed widget comes from CvDLLWidgetData::parseHelp, which the EXE calls on hover and Python cannot; SASPilotUI's 'uihover' reads it, so an agent sees the tooltip a player sees. (Claude code Opus 5.5) -->
+std::wstring CyGame::getSASPilotWidgetHelp(int iWidgetType, int iData1, int iData2, bool bOption)
+{
+	if (iWidgetType < 0 || iWidgetType >= NUM_WIDGET_TYPES)
+		return L"";
+	// <!-- custom: Codex's review found two hazards in a tooltip asked outside a real hover: the city tooltips dereference GET_PLAYER(iData1).getCity(iData2) unchecked, so a recorded cell for a city since lost would crash, and the scoreboard tooltips set the active player's scoreboard expanded (advc.085).
+	// So the city is checked first, and parseHelp skips the expansion during this query (CvDLLWidgetData::m_bSASPilotHelpQuery): putting the flag back afterwards, the first fix, still restarted its timers (Codex's next review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (iWidgetType == WIDGET_ZOOM_CITY || iWidgetType == WIDGET_EXAMINE_CITY)
+	{
+		if (iData1 < 0 || iData1 >= MAX_PLAYERS || GET_PLAYER((PlayerTypes)iData1).getCity(iData2) == NULL)
+			return L"";
+	}
+	CvWidgetDataStruct widgetData(iData1, iData2, bOption, (WidgetTypes)iWidgetType);
+	CvWStringBuffer szBuffer;
+	CvDLLWidgetData::m_bSASPilotHelpQuery = true;
+	CvDLLWidgetData::getInstance().parseHelp(szBuffer, widgetData);
+	CvDLLWidgetData::m_bSASPilotHelpQuery = false;
+	return szBuffer.getCString();
 }
 // advc.095:
 void CyGame::setCityBarWidth(bool bWide)

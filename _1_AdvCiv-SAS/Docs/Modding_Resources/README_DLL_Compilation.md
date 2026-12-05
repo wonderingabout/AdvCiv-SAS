@@ -17,6 +17,7 @@ By default, AI/LLM helpers should let the user compile unless compilation is nee
 - [Retained Debug-opt crash symbols](#retained-debug-opt-crash-symbols)
 - [Dependency-scanner access violations](#dependency-scanner-access-violations)
 - [Transient legacy-compiler failures](#transient-legacy-compiler-failures)
+- [Binding files at the debug-information limit](#binding-files-at-the-debug-information-limit)
 
 ## Toolchain layout
 
@@ -173,3 +174,15 @@ During the 2026-08-14 verification, the first full attempt had a silent VC2003 `
 Deleting the complete Release target and rerunning the full command then produced a successful DLL.
 
 For a similarly unexplained compiler failure: use a narrow retry only for diagnosis, discard that configuration's partial intermediates, delete its target folder and retry the full build from scratch.
+
+## Binding files at the debug-information limit
+
+A Python binding file can reach VC2003's limit on a module's debug information, which fails the Debug-opt build with `fatal error C1067: compiler limit : debug information module size exceeded`, reported inside a system header such as `memory`.
+
+- Example (2026-11-29): one more `.def` in `CyCityInterface1.cpp`, `calculateShownCorporationMaintenanceTimes100` for SASPilot's `corporations`, failed the build there; the same binding in `CyCityInterface2.cpp` built.
+- That second file exists for this limit: kekm.34 and AdvCiv split it off to reduce the size of `CyCityInterface1.cpp`, and `CyPlayerInterface2.cpp` and the `CyGlobalContextInterface` files are split likewise.
+- So add a new binding to the class's last numbered interface file, or start another one registered in `CvDLLPython.cpp`, rather than retrying the build.
+- Example 2 (2026-12-02): `CyGameInterface.cpp` reached it at 371 `.def` calls. Its class was bound in one unnamed chain, so the chain now names it (`python::class_<CyGame> game("CyGame")`) and passes it on to `CyGamePythonInterface2` in `CyGameInterface2.cpp`; see [KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8).
+- The limit cannot be known before compiling: the types bound weigh more than the number of bindings, as `CyInfoInterface3.cpp` builds with 562 `.def` calls while `CyGameInterface.cpp` failed at 371.
+  - So no file is capped in advance. The failure is loud, as C1067 stops the build with no DLL.
+  - Since 2026-12-02 `build_with_report.ps1` names the file compiled just before it (`c1067Source` in the build report) and says where its bindings go.

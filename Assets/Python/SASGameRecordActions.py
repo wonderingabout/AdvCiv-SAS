@@ -26,6 +26,8 @@ AUTOCENTER_TOGGLE = "AUTOCENTER_TOGGLE"
 BACKGROUND_STYLE_CYCLE = "BACKGROUND_STYLE_CYCLE"
 EXPAND_LOCK_TOGGLE = "EXPAND_LOCK_TOGGLE"
 VISIBILITY_TOGGLE = "VISIBILITY_TOGGLE"
+# <!-- custom: A tabbed advisor showed a tab, on opening or on a tab change; its row names the tab by its registry key (SGR221). (Claude code Opus 5.5) -->
+TAB_SHOWN = "TAB_SHOWN"
 
 # <!-- custom: Screen/component tokens are diagnostic labels, not new Civ4 screen IDs; retain engine screen IDs separately in the numeric destination fields. (GPT-6.1-Sol) -->
 SCREEN_BUG_OPTIONS = "BUG_OPTIONS"
@@ -250,7 +252,25 @@ def logScreenAction(szScreen, szAction, iPrimary=-1, iSecondary=-1):
 	game = _getEnabledGame()
 	if game is None:
 		return
-	game.logSASGameRecordScreenAction(szScreen, szAction, iPrimary, iSecondary)
+	# <!-- custom: "-" for the binding's tab argument, which only TAB_SHOWN rows fill (SGR221). (Claude code Opus 5.5) -->
+	game.logSASGameRecordScreenAction(szScreen, szAction, iPrimary, iSecondary, "-")
+
+
+# <!-- custom: One call for every advisor in the tab registry, made where it accepts a page: on opening and on a tab change, not on redraws.
+# The Tech Chooser (F6), with no footer tabs, stays out of the registry and writes only its SHOW_REQUEST row, as a registry entry would list a tab SASPilot and the tab CI check could not find; the unsupported BUG Military and Customizable Domestic advisors write none either (Codex's review).
+# iPage is the tab's position in CvScreenEnums.ADVISOR_TABS, which every advisor's page numbers follow, so the key is read from there; szScreen is the advisor's SCREEN_ constant above, as on its SHOW_REQUEST rows.
+# Gated before the registry lookup on the two cached settings, SGR's level and the action-trace switch, so while SGR is off a tab change costs this call and two cached reads; a page outside the registry fails loudly (SGR221).
+# Callers do not pre-gate, unlike the DLL's hot paths, as the AGENTS.md rule prefers: these calls come on a click or an opening, never per frame, and a caller-side gate would itself be a call reading the same cache, so it would save nothing worth 22 guarded call sites, as for every other screen action here (the user's question, 2026-11-30). (Claude code Opus 5.5) -->
+def logTabShown(szScreen, szAdvisor, iPage):
+	game = _getEnabledGame()
+	if game is None:
+		return
+	# <!-- custom: A negative page, such as -1 for the page last shown, would have indexed from the end and named the last tab (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iPage < 0:
+		raise ValueError("logTabShown(%s, %s): page %d is not a tab; pass the page shown" % (szScreen, szAdvisor, iPage))
+	# <!-- custom: Imported here, past the gate, rather than at the top: the diagnostics tests load this module alone with stubbed engine modules, and a top-level import of the tab registry failed them all with ModuleNotFoundError (SGR221). (Claude code Opus 5.5) -->
+	import CvScreenEnums
+	game.logSASGameRecordScreenAction(szScreen, TAB_SHOWN, iPage, -1, CvScreenEnums.getAdvisorTabKeys(szAdvisor)[iPage])
 
 
 def _scoreboardState(iScrollOffset, iBgStyle, bAlwaysExpand, bAutocenter):
@@ -297,11 +317,12 @@ def logScoreboardChange(szReason, before, iScrollOffset, iBgStyle, bAlwaysExpand
 	if before == after:
 		return
 	names = ("scrollOffset", "bgStyle", "alwaysExpand", "autocenter")
+	# <!-- custom: Switched to logSASGameRecordInterfaceStateChanges in SGR223: the changes were joined into one KEY=old>new;... value that every log reader had to split, and now get a row each. (Claude code Opus 5.5) -->
 	changes = []
 	for i in range(len(names)):
 		if before[i] != after[i]:
-			changes.append("%s=%d>%d" % (names[i], before[i], after[i]))
-	game.logSASGameRecordInterfaceState(SCREEN_SCOREBOARD, "CHANGE", szReason, len(changes), ";".join(changes))
+			changes.extend([names[i], str(before[i]), str(after[i])])
+	game.logSASGameRecordInterfaceStateChanges(SCREEN_SCOREBOARD, szReason, changes)
 
 
 def logBooleanInterfaceChange(szComponent, szReason, szKey, bOldValue, bNewValue):
@@ -312,8 +333,8 @@ def logBooleanInterfaceChange(szComponent, szReason, szKey, bOldValue, bNewValue
 	bNew = bool(bNewValue)
 	if bOld == bNew:
 		return
-	szValues = "%s=%d>%d" % (szKey, int(bOld), int(bNew))
-	game.logSASGameRecordInterfaceState(szComponent, "CHANGE", szReason, 1, szValues)
+	# <!-- custom: Switched to logSASGameRecordInterfaceStateChanges, as logScoreboardChange above in SGR223, so this change gets its own key, before and after fields instead of a packed KEY=old>new value. (Claude code Opus 5.5) -->
+	game.logSASGameRecordInterfaceStateChanges(szComponent, szReason, [szKey, str(int(bOld)), str(int(bNew))])
 
 
 # <!-- custom: Diplomacy conversations use a separate Python response callback rather than native ButtonPopup focus.

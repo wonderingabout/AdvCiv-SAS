@@ -15,15 +15,144 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_FOREIGN_ADVISOR_TREATIES</Tag>
 		<English>Treaties</English>
 	</TEXT>
-	<!-- custom: short tab label for unified Foreign Advisor (use "Espionage", not "Espionage Screen"). (GPT-5.3-Codex) -->
+	<!-- custom: short tab label for the Foreign Diplomacy Advisor's Espionage tab (use "Espionage", not "Espionage Screen"); it had said the unified Foreign Advisor, before the F3 and F4 split. (GPT-5.3-Codex + Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_ESPIONAGE_SHORT</Tag>
 		<English>Espionage</English>
+	</TEXT>
+	<!-- custom: The Foreign Diplomacy Advisor's Details tab and its column headers: each row holds a player, who it is, its leader, civilization and traits, how it rules, its civics and state religion, and how it leans, its attitude and favorites. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_DETAILS</Tag>
+		<English>Details</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_CIV</Tag>
+		<English>Civ</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_TRAITS</Tag>
+		<English>Traits</English>
+	</TEXT>
+	<!-- custom: Headers of the favorites' fixed columns, which had shared one "Favorites" header, kept short as the tab's legend spells them out, and of the name column at the row's end. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_CIVIC</Tag>
+		<English>Fav.C</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_RELIGION</Tag>
+		<English>Fav.R</English>
+	</TEXT>
+	<!-- custom: Was Name; the column now gives the four names Your Details sets, so the header names each in its order, the description last as the longest.
+	On one line, as the header bar's height is fixed: two lines cut the other headers, and the longer "LeaderName; CivDescr; ShortDescr; CivAdj" overflowed it at font size 4 with a scrollbar (the user, 2026-12-05). (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_NAME</Tag>
+		<English>Leader; Short; Adj; CivDesc</English>
+	</TEXT>
+	<!-- custom: Headers of the state religion, its holy city and the two attitude modifiers, the state religion's and the favorite civic's, whose columns had no header (the user, 2026-11-29).
+	The holy city's Holy header went on 2026-12-05, when its star moved before R#'s value. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_STATE_RELIGION</Tag>
+		<English>St.R</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_RELIGION_ATTITUDE</Tag>
+		<English>R#</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_CIVIC_ATTITUDE</Tag>
+		<English>C#</English>
 	</TEXT>
 	<!-- custom: ordinary plot hover coordinate line; keep numeric placeholders so BBAI.log coordinates can be matched directly in-game. (GPT-5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_PLOT_HELP_COORDINATES</Tag>
 		<English>%d1,%d2</English>
+	</TEXT>
+	<!-- custom: The cities in whose radius a Global Warming strike fell, where it can change what they work, or that it fell in none; added to the strike's message (CvGame.cpp, advc.055's messages).
+	The user asked for it on 2026-11-28. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GW_IN_CITY_RADIUS</Tag>
+		<English>in the radius of %s1</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GW_OUTSIDE_CITY_RADIUS</Tag>
+		<English>outside any known city's radius</English>
+	</TEXT>
+	<!-- custom: A unit's state in its hover help (setSASUnitStateHelp, SAS_PLOT_HELP_UNIT_STATE_ON): automation, activity or mission, and a ready promotion. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_BUILD</Tag>
+		<English>Automated</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_NETWORK</Tag>
+		<English>Automated (trade network)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_CITY</Tag>
+		<English>Automated (city)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_EXPLORE</Tag>
+		<English>Exploring (automated)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_RELIGION</Tag>
+		<English>Spreading religion (automated)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_FORTIFIED</Tag>
+		<English>Fortified %d1 [NUM1:turn:turns]</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_SLEEP</Tag>
+		<English>Sleeping</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_HOLD</Tag>
+		<English>Skipping turn</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_HEAL</Tag>
+		<English>Healing</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_SENTRY</Tag>
+		<English>Sentry</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_INTERCEPT</Tag>
+		<English>Intercepting</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_PATROL</Tag>
+		<English>Patrolling</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_PLUNDER</Tag>
+		<English>Blockading</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_BOARDED</Tag>
+		<English>On board</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_MOVE_TO</Tag>
+		<English>Moving to %d1,%d2</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_ROUTE_TO</Tag>
+		<English>Building a route to %d1,%d2</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_MOVE_TO_CITY</Tag>
+		<English>Moving to %d1,%d2 (%s3)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_ROUTE_TO_CITY</Tag>
+		<English>Building a route to %d1,%d2 (%s3)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_UNIT_STATE_PROMOTION_READY</Tag>
+		<English>Promotion ready</English>
 	</TEXT>
 	<!-- custom: Victory Settings reports the DLL's cached AI map-heaviness flags next to other map information. (GPT-5.5) -->
 	<TEXT>
@@ -40,6 +169,23 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<TEXT>
 		<Tag>TXT_KEY_MILITARY_STRATADV_RESOURCES</Tag>
 		<English>Bonuses</English>
+	</TEXT>
+	<!-- custom: The Domestic Advisor's Overview tab labels, which were English literals in CvDomesticAdvisor.py, for the shared tab registry CvScreenEnums.ADVISOR_TABS. See KI#1110. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_DOMESTIC_ADVISOR_OVERVIEW1_TAB</Tag>
+		<English>Overview 1</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_DOMESTIC_ADVISOR_OVERVIEW2_TAB</Tag>
+		<English>Overview 2</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_DOMESTIC_ADVISOR_OVERVIEW3_TAB</Tag>
+		<English>Overview 3</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_DOMESTIC_ADVISOR_OVERVIEW4_TAB</Tag>
+		<English>Overview 4</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_TAB</Tag>
@@ -1368,20 +1514,21 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 
 	<!-- custom: Long_Comments_XML.txt #154 -->
+	<!-- custom: The next three texts told players which units they apply to, followed by "Not sure": they no longer say, as each unit's page does. See KI#1120. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_DEFENSE_RAISE</Tag>
-		<English>[ICON_BULLET]Raises [ICON_DEFENSE] to %d1_Mod%% against All Units (using now bIgnoreBuildingDefense 0 (for all units? Not sure.))</English>
+		<English>[ICON_BULLET]Raises [ICON_DEFENSE] to %d1_Mod%%</English>
 	</TEXT>
 	<!-- custom: Long_Comments_XML.txt #221 -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_DEFENSE_MOD</Tag>
-		<English>[ICON_BULLET]+%d1_Mod%% Building [ICON_DEFENSE] (against pre-Renaissance Units (only? Not sure.))</English>
+		<English>[ICON_BULLET]+%d1_Mod%% Building [ICON_DEFENSE]</English>
 	</TEXT>
 	<!-- From CIV4GameText_Warlords_Changed.xml.
 		 To be consistent with the above. -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_BOMBARD_DEFENSE_MOD</Tag>
-		<English>[ICON_BULLET]%D1_Mod%% [ICON_DEFENSE] Bombardment (by pre-Renaissance Units (only? Not sure.))</English>
+		<English>[ICON_BULLET]%D1_Mod%% [ICON_DEFENSE] Bombardment</English>
 	</TEXT>
 
 
@@ -1438,6 +1585,11 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_MISC_TOTAL_MAINT_FLOAT</Tag>
 		<English>%s1_Num [ICON_BAD_GOLD] Total Maintenance</English>
 	</TEXT>
+	<!-- custom: The buildings that are not wonders, in the hover of the city screen's totals. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_CITY_TOTALS_REGULAR</Tag>
+		<English>Regular</English>
+	</TEXT>
 	<!-- custom: The Resolutions and Members tabs' headings and note for a vote source that votes now or no longer does. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_SOURCE_ACTIVE</Tag>
@@ -1450,6 +1602,20 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<TEXT>
 		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_MEMBERS_INACTIVE</Tag>
 		<English>Inactive: no member votes here now.</English>
+	</TEXT>
+	<!-- custom: The Victories tab's Conquest counts out of the rivals left, where BUG's TXT_KEY_BUG_VICTORY_VASSALED and TXT_KEY_BUG_VICTORY_UNKNOWN gave the count alone. See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_VASSALED</Tag>
+		<English>%d1 / %d2 vassaled</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_UNKNOWN</Tag>
+		<English>%d1 / %d2 unknown</English>
+	</TEXT>
+	<!-- custom: The Settings tab's line saying whether our leader and civilization were picked at random, labelled since the leader line it followed moved to the Foreign Advisor's Details tab; its "x / y Unknown Players" line went with the Other Players panel, as that tab's rows show each unknown player. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_VICTORY_SETTINGS_OUR_PICK</Tag>
+		<English>Our leader and civilization: %s1</English>
 	</TEXT>
 	<!-- custom: Column headers of the Victory screen's Resolutions and Members tables, and their outcome text. (Claude code Opus 5.5) -->
 	<TEXT>
@@ -1745,6 +1911,29 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<TEXT>
 		<Tag>TXT_KEY_PEDIA_REQUIRED_FOR</Tag>
 		<English>Required For</English>
+	</TEXT>
+	<!-- custom: numTxt labels under a project's Requires and Required For buttons: "1/T", one per team, each team building its own, and "1/All", one for all, any team's counting, explained in the Sevopedia numTxt Legend.
+	They must fit under one button: "1 per team" did not; "1 / team" read like the Victories tab's have / target counts, "Any" like an amount and "1/W" like one per win (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_NEEDED_PER_TEAM</Tag>
+		<English>%d1/T</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_NEEDED_ANYONE</Tag>
+		<English>1/All</English>
+	</TEXT>
+	<!-- custom: The project help's needed-project line outside a city, as in the Sevopedia's Effects: BtS's "Requires Apollo Program (1)" in warning red said neither whose Apollo nor what the 1 counted, and stayed red whatever the viewer's team had, as no city is checked there.
+	It now says per team, uncolored; the city hover keeps BtS's TXT_KEY_PROJECT_REQUIRES with the team's count against the needed one (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PROJECT_REQUIRES_NO_CITY</Tag>
+		<English>Requires [LINK=literal]%s1[\LINK] (%d2 per team)</English>
+	</TEXT>
+	<!-- custom: A project's anyone-built prerequisite, such as the Manhattan Project for SDI: BtS's "Requires Someone to Create Manhattan Project" left open whether someone meant a teammate or anyone in the world, met or not; getProjectCreatedCount counts every team's, so it is one for all, the "1/All" numTxt.
+	"Met or not" is left to the Sevopedia numTxt Legend: on this one line it would suggest the other requirements count only met teams.
+	Uncolored like the per-team line: in the Sevopedia BtS's warning red showed whatever had been built, and a city's hover lists this line only while nobody has built the project (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PROJECT_REQUIRES_ANYONE</Tag>
+		<English>Requires [LINK=literal]%s1_Name[\LINK], built once by anyone in the world</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_PEDIA_OF_THIS_UNIT_MODIFIERS_AGAINST_OTHERS</Tag>
@@ -2047,14 +2236,6 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS</Tag>
 		<English>FeatureMakesValids</English>
 	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_PEDIA_TERRAIN_MAKES_VALIDS_NO_RESTRICTION</Tag>
-		<English>No Restriction in ImprovementInfo 's TerrainMakesValids</English>
-	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS_NO_RESTRICTION</Tag>
-		<English>No Restriction in ImprovementInfo 's FeatureMakesValids</English>
-	</TEXT>
 
 
 	<!-- custom: make this a separate entry for headers or such or not such -->
@@ -2291,8 +2472,36 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>Log</English>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_SAS_INFO_WONDERS_TURN</Tag>
+		<English>Turn</English>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_SAS_INFO_TIMELINE_UNKNOWN_CITY</Tag>
 		<English>an unknown city</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes %s3_PrjctName!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY_THE</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes the %s3_PrjctName!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes %s3_PrjctName (%s4_Copy)!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED_THE</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes the %s3_PrjctName (%s4_Copy)!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED</Tag>
+		<English>%s1_PlyrName completes %s2_PrjctName (%s3_Copy)!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED_THE</Tag>
+		<English>%s1_PlyrName completes the %s2_PrjctName (%s3_Copy)!</English>
 	</TEXT>
 	<!-- custom: Timeline rows for a Greatest Civilizations screen, one per rank under a title row: one long row overflowed and lost the unknown civilizations' places, and a leader name alone can repeat (the user, 2026-11-19). (Claude code Opus 5.5) -->
 	<TEXT>
@@ -3191,6 +3400,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>Medic 2</English>
 	</TEXT>
 	<!-- custom: from C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Warlords\Assets\XML\Text\CIV4GameText_Warlords.xml -->
+	<!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_PROMOTION_MEDIC3</Tag>
 		<English>Medic 3</English>
@@ -3360,6 +3570,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 
 	<!-- custom: from (adjust to your mod path) C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Assets\XML\Text\CIV4GameText_Misc1.xml and modified or not for advciv-sas -->
+	<!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_FEAT_UNITCOMBAT_ARCHER_BOW_SHORT</Tag>
 		<English>Congratulations, you have trained your first Archery (Bow, Short) Unit ([COLOR_UNIT_TEXT]%s1Unit_Name[COLOR_REVERT]) in %s2City_Name! These units get a special first-strike ability that allows them a chance to hit their opponent before regular combat begins.</English>
@@ -3525,6 +3736,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 
 	<!-- custom: rename _HORSEBACK_RIDING to _MOUNTED_COMBAT, this asset is a part that is extracted from C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Assets\XML\Text\CIV4GameTextInfos.xml -->
+	<!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_TECH_MOUNTED_COMBAT_QUOTE</Tag>
 		<English>"If you speak the truth, have a foot in the stirrup." - Turkish proverb</English>
@@ -3812,6 +4024,9 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>Kingdom of Benin</English>
 	</TEXT>
 	<!-- custom: Long_Comments_XML.txt #230 -->
+	<!-- custom: Kept after a second look, as the Foreign Advisor's Details tab put it beside every other adjective, where "Edo; Kingdom of Benin" read as the odd one beside "Egyptian; Egyptian Empire" (the user, 2026-12-05).
+	Edo is what the people call themselves, their language, their capital and their kingdom, which sources also call the Edo Kingdom, so it is an adjective as in "Edo Kingdom"; "Beninese" belongs to the modern Republic of Benin, called Dahomey until 1975 and unrelated to the kingdom.
+	"Benin" is used as an adjective too, as in the museums' "Benin Bronzes" and "Benin court art", and would match the short name; no source found names one formal adjective, so either fits (Wikipedia's Kingdom of Benin and Edo people, the British Museum, the Met, Britannica). (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_CIV_KINGDOM_OF_BENIN_ADJECTIVE</Tag>
 		<English>Edo</English>
@@ -4314,7 +4529,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUG_OPTLABEL_FOREIGN_ADVISOR</Tag>
-		<English>Foreign Diplomacy/Trade [F3/F4]:</English>
+		<English>Foreign Trade [F4]:</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUG_OPTLABEL_FOREIGN_DIPLOMACY_ADVISOR</Tag>
@@ -5178,5 +5393,33 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<TEXT>
 		<Tag>TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC</Tag>
 		<English>Would you like to install the latest updates?</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_RELATIONS_HINT</Tag>
+		<English>Click a leader for its relations, or a type to show or hide it</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ALL</Tag>
+		<English>Required</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ANY</Tag>
+		<English>One of these is enough</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_UNIT_FACES_BUILDING_DEFENSE</Tag>
+		<English>[ICON_BULLET]bIgnoreBuildingDefense: 0 (attack reduced by defensive buildings [ICON_DEFENSE], e.g. Walls, Castle)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_UNIT_IGNORES_BUILDING_DEFENSE</Tag>
+		<English>[ICON_BULLET]bIgnoreBuildingDefense: 1 (attack not reduced by defensive buildings [ICON_DEFENSE], e.g. Walls, Castle)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_MISSING_DELAY</Tag>
+		<English>[ICON_BULLET]Launching with %s1 missing delays the arrival by %s2%%</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_MISSING_SUCCESS</Tag>
+		<English>[ICON_BULLET]Launching with %s1 missing lowers the chance of success by %s2%%</English>
 	</TEXT>
 </Civ4GameText>

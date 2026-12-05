@@ -7788,6 +7788,7 @@ BuildingTypes CvCityAI::AI_bestBuildingThreshold(int iFocusFlags, int iMaxTurns,
 				// Some leaders (or your defaults) have getWonderConstructRand() <= 0 (your assert showed -4). Passing that to getSorenRandNum/SyncRandNum triggers the Debug assert.
 				// Minimal, correct fix (skip the roll when disabled)
 				// Treat <= 0 as “don’t roll / don’t do opportunistic wonder":
+				// <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 				const int iWC = GC.getInfo(getPersonalityType()).getWonderConstructRand();
 				if (bRandomize && iWC > 0) // only roll if requested and the range is positive
 				{
@@ -17443,7 +17444,12 @@ bool CvCityAI::AI_chooseUnit(UnitTypes eUnit, UnitAITypes eUnitAI, bool* pbRetry
 				getSASInfoTypeOrNone(eChangedUnitAI), eChangedUnit != eRequestedUnit,
 				eChangedUnitAI != eRequestedUnitAI, GC.getInfo(eChangedUnit).getProductionCost(), getUnitProduction(eChangedUnit),
 				getProductionNeeded(eChangedUnit));
+			// <!-- custom: Added in SGR223: the record had only the queued unit as a production target, so the role the AI asked for and the unit it substituted could not be told apart.
+			// Moved after pushOrder, logging only once the queue has grown: it tests canTrain again and a Python callback can veto it, so the first version logged orders never queued (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bool const bLogSASUnitOrder = (gGameRecordLogLevel >= 2);
+			int const iSASQueueLengthBefore = (bLogSASUnitOrder ? getOrderQueueLength() : 0);
 			pushOrder(ORDER_TRAIN, eChangedUnit, eChangedUnitAI);
+			if (bLogSASUnitOrder && getOrderQueueLength() > iSASQueueLengthBefore) logSASGameRecordAIUnitOrder(*this, eRequestedUnit, eRequestedUnitAI, eChangedUnit, eChangedUnitAI);
 		}
 		return true;
 	}
@@ -18424,6 +18430,13 @@ void CvCityAI::AI_juggleCitizens(/* advc.131d: */ bool bEmphasize)
 			}
 			// add the new job to the new jobs list
 			new_jobs.push_back(unworked_it->second);
+			// <!-- custom: Added in SGR224: a starving city's swaps changed only its totals in the city rows, so which citizen moved where to fix the food was not shown; the food balance is this cycle's, before the swap, and read again after it.
+			// A swap that leaves the food as it was, such as a Merchant for an Engineer, tunes other yields, so it writes no row: in a turn-377 Huge test they were 103 of 196 rows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (gGameRecordLogLevel >= 2 && iFoodPerTurn < 0)
+			{
+				int const iSASFoodAfter = getYieldRate(YIELD_FOOD) - foodConsumption();
+				if (iSASFoodAfter != iFoodPerTurn) logSASGameRecordAIStarvingCitizenSwap(*this, worked_it->second.first, worked_it->second.second, unworked_it->second.first, unworked_it->second.second, iFoodPerTurn, iSASFoodAfter);
+			}
 		}
 
 		if (iCycles > getPopulation() + iTotalFreeSpecialists)

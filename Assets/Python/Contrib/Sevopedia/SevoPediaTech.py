@@ -379,13 +379,13 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 			return
 		# </advc.004y>
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_CIVILIZATIONS_THAT_START_WITH_THIS_TECH", ()), "", False, True, self.X_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, self.Y_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, self.W_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, self.H_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
+		entries = []
 		for iCiv in civs: # advc.004y: Use the list computed above
 			civ = gc.getCivilizationInfo(iCiv)
 			#if civ.isCivilizationFreeTechs(self.iTech):
-			screen.attachImageButton(panelName, "", civ.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iCiv, 1, False)
+			entries.append((civ.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iCiv, 1))
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods; the panel is drawn only for starting techs, so it is never empty and needs no "None" (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_CIVILIZATIONS_THAT_START_WITH_THIS_TECH", ()), self.X_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, self.Y_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, self.W_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, self.H_CIVILIZATIONS_THAT_START_WITH_THIS_TECH, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	# <!-- custom: First to Discover panel showing religions, corporations, great people, and free techs that can be gained by being first to discover this tech (Claude code Opus 4.5 + GPT-5.2-Codex) -->
 	def placeFirstToDiscover(self):
@@ -466,13 +466,10 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 		obsoleteSpecialBuildings = []
 		obsoleteUnits = []
 
-		# Obsolete Buildings (iterate by building class to get civ-specific buildings)
-		for iBuildingClass in range(gc.getNumBuildingClassInfos()):
-			iBuilding = gc.getBuildingClassInfo(iBuildingClass).getDefaultBuildingIndex()
-			if iBuilding != -1:
-				buildingInfo = gc.getBuildingInfo(iBuilding)
-				if buildingInfo.getObsoleteTech() == self.iTech:
-					obsoleteBuildings.append(iBuilding)
+		# <!-- custom: Every building, as for the units below; the classes' default buildings alone left out civ-specific ones, such as the Aztec Sacrificial Altar, the Egyptian Obelisk and the Sumerian Ziggurat for Liberalism. (Claude code Sonnet 4.5 + Claude code Opus 5.5) -->
+		for iBuilding in range(gc.getNumBuildingInfos()):
+			if gc.getBuildingInfo(iBuilding).getObsoleteTech() == self.iTech:
+				obsoleteBuildings.append(iBuilding)
 
 		# Obsolete Bonuses
 		for iBonus in range(gc.getNumBonusInfos()):
@@ -607,33 +604,24 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 	def placeLeadsTo(self):
 		screen = self.top.getScreen()
 		szLeadsTo = localText.getText("TXT_KEY_PEDIA_LEADS_TO", ())
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, szLeadsTo, "", False, True, self.X_LEADS_TO, self.Y_LEADS_TO, self.W_LEADS_TO, self.H_LEADS_TO, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-		bButtonFound = False
-
+		entries = []
 		for j in range(gc.getNumTechInfos()):
 			for k in range(gc.getNUM_OR_TECH_PREREQS()):
 				iPrereq = gc.getTechInfo(j).getPrereqOrTechs(k)
 				if (iPrereq == self.iTech):
-					screen.attachImageButton(panelName, "", gc.getTechInfo(j).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_DERIVED_TECH, j, self.iTech, False)
-					bButtonFound = True
+					entries.append((gc.getTechInfo(j).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_DERIVED_TECH, j, self.iTech))
 			for k in range(gc.getNUM_AND_TECH_PREREQS()):
 				iPrereq = gc.getTechInfo(j).getPrereqAndTechs(k)
 				if (iPrereq == self.iTech):
-					screen.attachImageButton(panelName, "", gc.getTechInfo(j).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_DERIVED_TECH, j, self.iTech, False)
-					bButtonFound = True
+					entries.append((gc.getTechInfo(j).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_DERIVED_TECH, j, self.iTech))
 
-		if not bButtonFound:
-			draw_none_text(screen, self.top, self.X_LEADS_TO, self.Y_LEADS_TO, self.W_LEADS_TO, self.H_LEADS_TO)
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, szLeadsTo, self.X_LEADS_TO, self.Y_LEADS_TO, self.W_LEADS_TO, self.H_LEADS_TO, entries)
 
 	def placePrereqs(self):
 		screen = self.top.getScreen()
 		szRequires = localText.getText("TXT_KEY_PEDIA_REQUIRES", ())
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, szRequires, "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-		bButtonFound = False
+		entries = []
 		bHasAnd = False
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextAnd = localText.getText("TXT_KEY_AND", ())
@@ -641,11 +629,10 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 			eTech = gc.getTechInfo(self.iTech).getPrereqAndTechs(j)
 			if (eTech > -1):
 				if bHasAnd:
-					screen.attachLabel(panelName, "", SASTextScale.labelText(szTextAnd))
+					entries.append(SASTextScale.labelText(szTextAnd))
 				else:
 					bHasAnd = True
-				screen.attachImageButton(panelName, "", gc.getTechInfo(eTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_REQUIRED_TECH, eTech, j, False)
-				bButtonFound = True
+				entries.append((gc.getTechInfo(eTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_REQUIRED_TECH, eTech, j))
 		nOrTechs = 0
 		for j in range(gc.getNUM_OR_TECH_PREREQS()):
 			if (gc.getTechInfo(self.iTech).getPrereqOrTechs(j) > -1):
@@ -659,7 +646,7 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 			elif (nOrTechs > 0):
 				szLeftDelimeter = localText.getText("TXT_KEY_AND", ())
 		if len(szLeftDelimeter) > 0:
-			screen.attachLabel(panelName, "", SASTextScale.labelText(szLeftDelimeter))
+			entries.append(SASTextScale.labelText(szLeftDelimeter))
 		bFirst = True
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextOr = localText.getText("TXT_KEY_OR", ())
@@ -667,16 +654,15 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 			eTech = gc.getTechInfo(self.iTech).getPrereqOrTechs(j)
 			if (eTech > -1):
 				if (not bFirst):
-					screen.attachLabel(panelName, "", SASTextScale.labelText(szTextOr))
+					entries.append(SASTextScale.labelText(szTextOr))
 				else:
 					bFirst = False
-				screen.attachImageButton(panelName, "", gc.getTechInfo(eTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_REQUIRED_TECH, eTech, j, False)
-				bButtonFound = True
+				entries.append((gc.getTechInfo(eTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_REQUIRED_TECH, eTech, j))
 		if len(szRightDelimeter) > 0:
-			screen.attachLabel(panelName, "", SASTextScale.labelText(szRightDelimeter))
+			entries.append(SASTextScale.labelText(szRightDelimeter))
 
-		if not bButtonFound:
-			draw_none_text(screen, self.top, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES)
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons, the "and"/"or" labels between them and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, szRequires, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries)
 
 	# <!-- custom: merged placeUnits and placeBuildings into single placeEnables, expanded to include all tech advisor items (Claude code Opus 4.5 + GPT-5.2-Codex) -->
 	def placeEnables(self):
@@ -765,8 +751,8 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 				bButtonFound = True
 
 		# Route movement change (faster roads)
-		# <!-- custom: use BUTTON_SIZE_46 for interface art buttons - this is the largest size the engine supports for attachImageButton;
-		# unintended but beneficial side effect: the smaller size helps visually distinguish these "ability" icons from the 64px game object buttons above (Claude code Opus 4.5) -->
+		# <!-- custom: use BUTTON_SIZE_46 for interface art buttons - this is the largest size the engine supports for attachImageButton.
+		# Unintended but beneficial side effect: the smaller size helps visually distinguish these "ability" icons from the 64px game object buttons above (Claude code Opus 4.5) -->
 		for iRoute in range(gc.getNumRouteInfos()):
 			if gc.getRouteInfo(iRoute).getTechMovementChange(self.iTech) != 0:
 				screen.attachImageButton(panelName, "", SASVisuals.InterfaceArt.INTERFACE_TECH_MOVE_BONUS, GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_HELP_MOVE_BONUS, self.iTech, -1, False)

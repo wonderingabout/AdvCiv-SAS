@@ -44,7 +44,7 @@ The captures are believed to come from roughly the AdvCiv 1.12-1.14 period, but 
 
 The folders intentionally mirror current [`_1_AdvCiv-SAS/Images/`](/_1_AdvCiv-SAS/Images/) categories where useful:
 
-- `advisors/` includes Domestic, Foreign, Military, Technology, Victory and Info screens, plus two stitched tech trees, `0.610_tech_tree_merged_bts_web.webp` (BtS) and `0.611_tech_tree_merged_civ4_vanilla_web.webp` (vanilla Civ4), the counterparts of the SAS `1.5160_tech_tree_merged`. They are not AdvCiv captures: they come from the [Civilization Wiki](https://civilization.fandom.com/wiki/List_of_technologies_in_Civ4), hence the `_web` suffix. The Finance, Civics and Religion advisors use their F2, F3 and F7 families (`0.200`, `0.300`, `0.700`).
+- `advisors/` includes Domestic, Foreign, Military, Technology, Victory and Info screens, plus two stitched tech trees, `0.610_tech_tree_merged_bts_web.webp` (BtS) and `0.611_tech_tree_merged_civ4_vanilla_web.webp` (vanilla Civ4), the counterparts of the SAS `1.5160_tech_tree_merged`, and `0.612_tech_tree_advciv.png`, base AdvCiv's tree drawn in SAS's style by [`tech_tree_image.py`](/LLM_Helpers/README.md#tech_tree_imagepy). The two stitched ones are not AdvCiv captures: they come from the [Civilization Wiki](https://civilization.fandom.com/wiki/List_of_technologies_in_Civ4), hence the `_web` suffix. The Finance, Civics and Religion advisors use their F2, F3 and F7 families (`0.200`, `0.300`, `0.700`).
 - `main_menu/` includes the inherited custom-game map-selection view (`0.310_main_menu_simple_game_select_map.JPG`); the base-AdvCiv Custom Game screen corresponds to the current AdvCiv-SAS `Simple Game`.
 - `sevopedia/` includes base-AdvCiv Sevopedia pages for most categories (techs, units and unit chart, promotions, buildings, projects, specialists, terrains, features, bonuses, improvements, civilizations, leaders, traits, civics, corporations, concepts, hints and shortcuts), named after their current `1.6xx`-`1.8xx` AdvCiv-SAS counterparts.
 - `ui_other/` includes the city screen (`0.990_city_screen (1).JPG` and `(2)_huge_48civs`) and the three diplomacy screens (`0.970_diplomacy_screen`, mirroring SAS `1.970`). It uses `0.990` instead of mirroring SAS `1.400_city_screen` because `0.4xx` is the F4 Foreign advisor family and `0.6xx`-`0.8xx` are taken by Sevopedia.
@@ -146,6 +146,7 @@ The whole BtS and vanilla Civ4 tech trees, stitched from the Civilization Wiki r
 
 <img src="/_0_Legacy/Images/advisors/0.610_tech_tree_merged_bts_web.webp" alt="0.610_tech_tree_merged_bts_web.webp" width="250">
 <img src="/_0_Legacy/Images/advisors/0.611_tech_tree_merged_civ4_vanilla_web.webp" alt="0.611_tech_tree_merged_civ4_vanilla_web.webp" width="250">
+<img src="/_0_Legacy/Images/advisors/0.612_tech_tree_advciv.png" alt="0.612_tech_tree_advciv.png" width="250">
 
 ### Religion Advisor
 
@@ -258,10 +259,11 @@ Theocracy, then Serfdom with its K-Mod and AdvCiv notes.
 
 ### Projects
 
-The Internet, then the Apollo Program.
+The Internet, then the Apollo Program, then the SS Thrusters with base AdvCiv's red "Requires Apollo Program (1)", which SAS reworded (KI#327.2).
 
 <img src="/_0_Legacy/Images/sevopedia/0.750_sevopedia_projects%20(1).JPG" alt="0.750_sevopedia_projects (1).JPG" width="250">
 <img src="/_0_Legacy/Images/sevopedia/0.750_sevopedia_projects%20(2).JPG" alt="0.750_sevopedia_projects (2).JPG" width="250">
+<img src="/_0_Legacy/Images/sevopedia/0.750_sevopedia_projects%20(3).JPG" alt="0.750_sevopedia_projects (3).JPG" width="250">
 
 ### Specialists and corporations
 

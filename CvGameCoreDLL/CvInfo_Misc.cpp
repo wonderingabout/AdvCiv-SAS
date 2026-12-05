@@ -97,6 +97,7 @@ bool CvUnitFormationInfo::read(CvXMLLoadUtility* pXML)
 			pXML->GetChildXmlValByName(&unitEntry.m_fFacingDirection, "Direction");
 			pXML->GetChildXmlValByName(&unitEntry.m_fFacingVariance, "DirVariation");
 
+			// <!-- custom: sas-ci-string-compare-exemption: the entry type text read from the unit formation XML. (Claude code Opus 5.5) -->
 			if(szTextVal.CompareNoCase("Unit") == 0)
 				m_vctUnitEntries.push_back(unitEntry);
 			else if(szTextVal.CompareNoCase("General") == 0)
@@ -683,6 +684,7 @@ bool CvSpaceShipInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(szTextVal, "ProjectName");
 	setProjectName(szTextVal);
 	pXML->GetChildXmlValByName(szTextVal, "CameraUpAxis");
+	// <!-- custom: sas-ci-string-compare-exemption: the axis text read from the spaceship XML. (Claude code Opus 5.5) -->
 	if(szTextVal.CompareNoCase("AXIS_X") == 0)
 		m_eCameraUpAxis = AXIS_X;
 	else if(szTextVal.CompareNoCase("AXIS_Y") == 0)
@@ -696,6 +698,7 @@ bool CvSpaceShipInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iEventCode, "EventCode");
 
 	pXML->GetChildXmlValByName(szTextVal, "InfoType");
+	// <!-- custom: sas-ci-string-compare-exemption: the event type text read from the spaceship XML. (Claude code Opus 5.5) -->
 	if(szTextVal.CompareNoCase("SPACE_SHIP_INFO_TYPE_FILENAME") == 0)
 		m_eSpaceShipInfoType = SPACE_SHIP_INFO_TYPE_FILENAME;
 	else if(szTextVal.CompareNoCase("SPACE_SHIP_INFO_TYPE_ALPHA_CENTAURI") == 0)
@@ -1835,6 +1838,8 @@ std::string CvMainMenuInfo::getScene() const
 	startSASAssertionLogForMainMenu();
 	#endif
 	if (isSASRuntimeStatusEnabled()) updateSASRuntimeStatusMainMenuSceneRequested();
+	// <!-- custom: Arms SASPilot's main-menu pump, which asks Python on its first tick whether SASPilot is on; no Python is called here. (Claude code Opus 5.5) -->
+	armSASPilotMenuTimer();
 	return m_szScene;
 }
 
@@ -1845,6 +1850,8 @@ std::string CvMainMenuInfo::getSceneNoShader() const
 	startSASAssertionLogForMainMenu();
 	#endif
 	if (isSASRuntimeStatusEnabled()) updateSASRuntimeStatusMainMenuSceneRequested();
+	// <!-- custom: Arms SASPilot's main-menu pump, as getScene does. (Claude code Opus 5.5) -->
+	armSASPilotMenuTimer();
 	return m_szSceneNoShader;
 }
 
@@ -1881,6 +1888,7 @@ std::string CvMainMenuInfo::getSoundtrack() const
 		};
 		for (size_t i = 0; i < sizeof(aszCandidates) / sizeof(aszCandidates[0]); i++)
 		{
+			// <!-- custom: sas-ci-string-compare-exemption: a menu music script name read from GlobalDefines, NONE marking an empty slot. (Claude code Opus 5.5) -->
 			if (aszCandidates[i].empty() ||
 				aszCandidates[i].CompareNoCase("NONE") == 0)
 			{

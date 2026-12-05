@@ -5,6 +5,7 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
 # <!-- custom: Copied from BtS's C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\Python\Screens\CvIntroMovieScreen.py (the newest of the vanilla Civ4, Warlords and BtS copies), the copy SAS ran before (2026-11-22). See KI#1104. (Claude code Opus 5.5) -->
+# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 from CvPythonExtensions import *
 import CvUtil
 # <!-- custom: Interface and movie art paths come from SASVisualUtils' shared cache, as python_resource_api.py asks of every SAS file, which this base-game copy became (KI#1104).
@@ -18,9 +19,17 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+# <!-- custom: The intro's steps, in the order they play: the 2K movie, the NVIDIA movie, the logo, then the game's intro movie.
+# They were bare numbers 0 to 3 in bMovieState, an int despite its b prefix: 'bMovieState == 2' was unclear at a glance, said nothing of the logo, and a step added later could have reused a number; named, each branch says which step ends and which starts (the user, 2026-11-30).
+# They sit at the top of the file, where BtS screens keep such constants (the Victory screen's UN_MEMBERS_SCREEN = 3), so the steps read in order before the code that switches between them. (Claude code Opus 5.5) -->
+MOVIE_STATE_2K_INTRO = 0
+MOVIE_STATE_NVIDIA_INTRO = 1
+MOVIE_STATE_LOGO = 2
+MOVIE_STATE_GAME_INTRO = 3
+
 class CvIntroMovieScreen:
 	"Intro Movie Screen"
-	bMovieState = 0
+	iMovieState = MOVIE_STATE_2K_INTRO
 	def interfaceScreen (self):
 		
 		self.currentMovie = "ART_DEF_MOVIE_2K_INTRO"
@@ -96,19 +105,19 @@ class CvIntroMovieScreen:
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_MOVIE_DONE or inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED or inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):
 			if (inputClass.getNotifyCode() != NotifyCode.NOTIFY_MOVIE_DONE):
 				setNoIntroMovie(true)
-			if self.bMovieState == 3:
+			if self.iMovieState == MOVIE_STATE_GAME_INTRO:
 				return self.hideScreen()
-			elif self.bMovieState == 2:
-				self.bMovieState = 3
+			elif self.iMovieState == MOVIE_STATE_LOGO:
+				self.iMovieState = MOVIE_STATE_GAME_INTRO
 				self.currentMovie = "ART_DEF_MOVIE_INTRO"
 				self.closeScreen()
 				self.createMovieScreen( "ART_DEF_MOVIE_INTRO" )
-			elif self.bMovieState == 1:
-				self.bMovieState = 2
+			elif self.iMovieState == MOVIE_STATE_NVIDIA_INTRO:
+				self.iMovieState = MOVIE_STATE_LOGO
 				self.closeScreen()
 				self.createLogoScreen()
 			else:
-				self.bMovieState = 1
+				self.iMovieState = MOVIE_STATE_NVIDIA_INTRO
 				self.currentMovie = "ART_DEF_MOVIE_NVIDIA_INTRO"
 				self.closeScreen()
 				self.createMovieScreen( "ART_DEF_MOVIE_NVIDIA_INTRO" )

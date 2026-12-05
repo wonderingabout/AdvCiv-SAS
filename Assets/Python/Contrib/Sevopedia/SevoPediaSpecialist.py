@@ -13,6 +13,7 @@
 #
 # <!-- custom: enhanced in AdvCiv-SAS with new Unlocked with and Yields panel based on the Middle-earth mod's Platypedi's specialists page ("C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\Middle-earth\Assets\Python\Screens\PlatyPedia\PlatyPediaSpecialist.py"), with the help of GPT-5.2-Codex thanks a lot! -->
 #
+# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 
 from CvPythonExtensions import *
 # <!-- custom: Consolidate this dependency at the shared SASVisualUtils/SASTextScale boundary instead of retaining the retired overlapping visual-resource helper imports. (ChatGPT-5.6-Sol) -->
@@ -127,8 +128,8 @@ class SevoPediaSpecialist:
 	# <!-- custom: use the bonus-yields row template for consistency. (Claude code Opus 4.7) -->
 	def placeExtraSlots(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, u"Extra Slots", "", True, True, self.X_EXTRA_SLOTS, self.Y_EXTRA_SLOTS, self.W_EXTRA_SLOTS, self.H_EXTRA_SLOTS, PanelStyles.PANEL_STYLE_BLUE50)
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		rows = []
 
 		bAnyFound = False
 		specialSlots = {}
@@ -160,19 +161,19 @@ class SevoPediaSpecialist:
 						if iFree > specialSlots[key][1]:
 							specialSlots[key][1] = iFree
 					else:
-						attach_button_label_row(screen, self.top, panelName, buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, szText)
+						rows.append((buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, szText))
 						bAnyFound = True
 
 		for key in sorted(specialSlots.keys()):
 			szText = self._format_slot_label(specialSlots[key][0], specialSlots[key][1])
 			if szText:
-				attach_button_label_row(screen, self.top, panelName, specialSlots[key][2], specialSlots[key][3], specialSlots[key][4], specialSlots[key][5], szText)
+				rows.append((specialSlots[key][2], specialSlots[key][3], specialSlots[key][4], specialSlots[key][5], szText))
 				bAnyFound = True
 
 		for iCivic in xrange(gc.getNumCivicInfos()):
 			civicInfo = gc.getCivicInfo(iCivic)
 			if civicInfo.isSpecialistValid(self.iSpecialist):
-				attach_button_label_row(screen, self.top, panelName, civicInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1, "Unlimited")
+				rows.append((civicInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1, "Unlimited"))
 				bAnyFound = True
 
 		for iVoteSource in xrange(gc.getNumVoteSourceInfos()):
@@ -189,22 +190,21 @@ class SevoPediaSpecialist:
 					if buildingInfo.getVoteSourceType() == iVoteSource:
 						# <!-- custom: jump to Votes (not Building) because this free specialist comes from VoteSourceInfo, while the building button is only the host of that vote source. (GPT-5.3-Codex) -->
 						if iVoteTarget > -1:
-							attach_button_label_row(screen, self.top, panelName, buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_VOTE, iVoteTarget, 1, "+1 Free (V.Sources)")
+							rows.append((buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_VOTE, iVoteTarget, 1, "+1 Free (V.Sources)"))
 						else:
-							attach_button_label_row(screen, self.top, panelName, buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, "+1 Free (V.Sources)")
+							rows.append((buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, "+1 Free (V.Sources)"))
 						bAnyFound = True
 						break
 
+		place_button_label_panel(screen, self.top, u"Extra Slots", self.X_EXTRA_SLOTS, self.Y_EXTRA_SLOTS, self.W_EXTRA_SLOTS, self.H_EXTRA_SLOTS, rows, False, ICON_PANEL_NO_NONE_TEXT)
 		if not bAnyFound:
 			yPanelCenter = self.Y_EXTRA_SLOTS + (self.H_EXTRA_SLOTS / 2)
 			textName = self.top.getNextWidgetName()
 			screen.addMultilineText(textName, SASTextScale.labelText("No extra slots gained"), self.X_EXTRA_SLOTS + 7, yPanelCenter, self.W_EXTRA_SLOTS - 14, self.H_EXTRA_SLOTS - 20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
+
 	def placeYields(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, u"Extra Yields", "", True, True, self.X_EXTRA_YIELDS, self.Y_EXTRA_YIELDS, self.W_EXTRA_YIELDS, self.H_EXTRA_YIELDS, PanelStyles.PANEL_STYLE_BLUE50)
-
 		entries = []
 
 		for iCivic in xrange(gc.getNumCivicInfos()):
@@ -235,9 +235,8 @@ class SevoPediaSpecialist:
 			if szText:
 				entries.append((buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, szText))
 
-		for buttonPath, widgetType, widgetID, szText in entries:
-			attach_button_label_row(screen, self.top, panelName, buttonPath, widgetType, widgetID, 1, szText)
-
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions, as the Extra Slots panel above. See KI#1124. (Claude code Opus 5.5) -->
+		place_button_label_panel(screen, self.top, u"Extra Yields", self.X_EXTRA_YIELDS, self.Y_EXTRA_YIELDS, self.W_EXTRA_YIELDS, self.H_EXTRA_YIELDS, [(buttonPath, widgetType, widgetID, 1, szText) for (buttonPath, widgetType, widgetID, szText) in entries], False, ICON_PANEL_NO_NONE_TEXT)
 		if not entries:
 			yPanelCenter = self.Y_EXTRA_YIELDS + (self.H_EXTRA_YIELDS / 2)
 			textName = self.top.getNextWidgetName()

@@ -4,7 +4,7 @@
 
 Use this inventory to locate diagnostic output, identify its writer or enabling conditions, distinguish current SAS evidence from older or other-mod files, and compare meaningful inherited/base behavior with current SAS behavior.
 
-**Editorial scope:** this is a broad reference to diagnostic files, their purpose, controls and representative real output, not a changelog of each implementation iteration.
+**Editorial scope:** this is a broad reference to diagnostic files, their purpose, controls and representative real output, a synthetic view; not a changelog of each implementation iteration.
 
 - Keep Before/After comparisons when they show a meaningful inherited/base/legacy -> current SAS difference or make a SAS enhancement easier to understand.
 - Treat the **After/current SAS** side as canonical; replace superseded intermediate SAS stages instead of stacking them as implementation chronology.
@@ -34,6 +34,7 @@ The EXE is closed source, mods can supply arbitrary filenames, and some outputs 
     - [Startup example](#startup-example)
     - [Gameplay example](#gameplay-example)
   - [Historical comparison](#historical-comparison)
+- [XML errors](#xml-errors)
 - [SAS AI and game-record diagnostics](#sas-ai-and-game-record-diagnostics)
   - [Session headers and provenance](#session-headers-and-provenance)
     - [File names per process](#file-names-per-process)
@@ -61,6 +62,7 @@ The EXE is closed source, mods can supply arbitrary filenames, and some outputs 
       - [`SASRuntimeSourceWatch_*.json` (watcher state and host)](#sasruntimesourcewatch_json-watcher-state-and-host)
       - [`SASRuntimeSourceChanges_*.jsonl` (live file changes)](#sasruntimesourcechanges_jsonl-live-file-changes)
   - [Autoplay run summary](#autoplay-run-summary)
+  - [SASPilot command log](#saspilot-command-log)
   - [DLL build reports](#dll-build-reports)
     - [`CvGameCoreDLL.dll.build.json` (toolchain and build launcher)](#cvgamecoredlldllbuildjson-toolchain-and-build-launcher)
     - [`AdvCiv.log` (compiler output and build summaries)](#advcivlog-compiler-output-and-build-summaries)
@@ -85,6 +87,7 @@ The EXE is closed source, mods can supply arbitrary filenames, and some outputs 
   - [`PythonErr.log`](#pythonerrlog)
     - [Before: PythonErr.log](#before-pythonerrlog)
     - [After: PythonErr.log](#after-pythonerrlog)
+    - [PythonErr.log during loading](#pythonerrlog-during-loading)
   - [`PythonErr2.log`](#pythonerr2log)
     - [Before: PythonErr2.log](#before-pythonerr2log)
     - [After: PythonErr2.log](#after-pythonerr2log)
@@ -173,6 +176,7 @@ Inventory snapshot: **2026-10-20 08:34:07 UTC**. The Python captures were taken 
 | `audio.log` | Yes | 2026-10-20 08:16:03 | Audio-manager initialization and asset loading. |
 | `resmgr.log` | Yes | 2026-10-20 08:16:31 | Resource-loading diagnostics; current sample includes texture-load failures. |
 | `xml.log` | Yes | 2026-10-20 08:16:26 | XML loading and related errors; current DLL also explicitly writes this file. |
+| `SASXMLErrors_<UTC>_<pid>.log` | Only after an XML error | 2026-12-04 13:08:28 | The text of the XML error boxes; see [XML errors](#xml-errors). |
 | `LSystem.log` | Yes | 2026-10-20 08:16:32 | City/plot LSystem diagnostics; current sample begins with the city LSystem XML. |
 | `network-2056.txt` | Yes | 2026-10-20 08:30:49 | Network diagnostics with the configured port in its filename. Other ports/instances may produce other names. |
 | `BBAI_*.log` | Yes, 28 files | 2026-10-18 14:08:54 | Timestamped detailed AI diagnostics, including older runs. |
@@ -180,7 +184,9 @@ Inventory snapshot: **2026-10-20 08:34:07 UTC**. The Python captures were taken 
 | `SASRuntimeStatus.json` | Yes | 2026-10-20 08:30:49 | Latest fixed-name runtime observation and linked history identity. |
 | `SASRuntimeHistory_*.jsonl` | Yes, 32 files | 2026-10-20 08:30:49 | Per-process runtime history. |
 
-The autoplay runner writes `Logs/SASAutoplay_<run id>.json` alongside the game logs. Its report links to any optional `SASAutoplay_<capture UTC>_<Civ4 PID>_final.png` under `Downloads/AdvCiv-SAS_LLM/autoplay_screenshots/`. See the [Game Runs guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md).
+The autoplay runner writes `Logs/SASAutoplay_<run id>.json` alongside the game logs, and `SASPilotClient.py` writes each piloted client's commands to `Logs/SASPilot_<processStartUtc>_<pid>.jsonl` ([SASPilot command log](#saspilot-command-log)).
+
+Its report links to any optional `SASAutoplay_<capture UTC>_<Civ4 PID>_final.png` under `Downloads/AdvCiv-SAS_LLM/autoplay_screenshots/`. See the [Game Runs guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md).
 
 The BBAI/SASGameRecord counts above describe timestamped files, not a requirement that their legacy fixed filenames exist. Configured filename/session/player variations are handled by the shared filename builder.
 
@@ -376,6 +382,21 @@ These sources support the comparison that persistent paired assertion/action row
 - [Civ4 DLL build/debugging discussion of FAssert and Assert builds (CivFanatics)](https://forums.civfanatics.com/threads/cvgamecoredll-build-error-boost-python-list-hpp.648072/page-2)
 - [Civ4 modding discussion explaining Ignore Always / Release behavior (CivFanatics)](https://forums.civfanatics.com/threads/ai-founding-city-behavior.657249/)
 - [Recent Civ4Col/We the People assertion discussion (CivFanatics)](https://forums.civfanatics.com/threads/assertive-assert.699650/)
+
+## XML errors
+
+When XML fails to load, Civ4 opens boxes titled "XML Load Error" or "XML Error" and waits behind each. Their text was lost once someone clicked OK, so the DLL also writes it to `SASXMLErrors_<UTC>_<pid>.log`, made only when there is an error (`CvXMLLoadUtility::errorMessage`).
+
+- Why it is kept: an agent can read what went wrong and fix it by itself, with no one at the screen, and SASPilot's `start` closes the boxes and reports their text.
+- Why not in `xml.log`, which the DLL also writes to: each Civ4 start empties it, and restarting is what one does after such an error. SASRuntime's observer and SASGameRecord start after most XML is read.
+- The boxes titled "XML Caching Error" do not write to it.
+
+The first rows after a closing tag was misspelt on purpose in `CIV4VictoryInfo.xml`, verbatim:
+
+```text
+utc=20261204T120828.056Z record=XML_LOAD_ERROR LoadXML call failed for GameInfo/CIV4VictoryInfo.xml.
+utc=20261204T120828.864Z record=XML_ERROR Tag: VICTORY_SPACE_RACE in Info class was incorrect   Current XML file is: xml\GameInfo/CIV4ProjectInfo.xml
+```
 
 ## SAS AI and game-record diagnostics
 
@@ -1321,6 +1342,107 @@ The complete report from the 2026-11-11 one-turn save-load test, `SASAutoplay_20
 - `exitObservation` says how Civ4 closed. `pythonErrors` holds the last 30 lines of `PythonErr.log` when that file was written during the run, and is empty otherwise; `newSaves` lists the saves the run wrote.
 - With `--no-screenshot`, the summary still records the outcome and `screenshot` is `null`. See the [Game Runs guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#how-the-run-ends).
 
+### SASPilot command log
+
+`Logs/SASPilot_<processStartUtc>_<pid>.jsonl` holds every request an agent sent to one piloted Civ4 client through [`SASPilotClient.py`](/SASPilot/SASPilotClient.py), one JSON object per line: the time to the millisecond, the command and its arguments, `kind` (`read`, `action` or `game`), the agent's reason (`note`), the game turn, the result or error, and two counters, `n` within the turn and `seq` within the log.
+
+See [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole) for the commands. `Logs/SASPilotReplay_<sequence>.json` is not a log of a run: it holds the accepted replies of one sequence, which [`SASPilotReplay.py`](/LLM_Helpers/README.md#saspilot) compares a later run with.
+
+- Why it exists: SASPilot's request and reply files are deleted once read, so before 2026-11-14 the user had nothing to watch while an agent played, and a game reviewed later had no record of the actions and the reasons for them to set beside SASGameRecord, which records what then happened.
+- Why the client writes it, not the game: the game pays nothing, and the client spends about 0.2 ms a line against about 7 ms for the request itself (measured 2026-11-14). `SAS_PILOT_LOG=0` in the environment switches it off.
+- Why one line per request: agents are its main readers and grep or parse it line by line. A result longer than 50,000 characters keeps its first items, with its full size in `bytes`; the same command gives it again. `SASPilotConsole.py` shows it in SASPilotConsole, one line per item, or `--one-line`.
+- Why per process, named like the Runtime files: Windows reuses process IDs, so `<processStartUtc>_<pid>` keeps two clients, or one PID reused later, apart ([KI#1081](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)).
+- Unlike SASGameRecord and BBAI, which the DLL splits per load, one SASPilot client often plays dozens of games in a session, as each replay and each `menu path=` loads one.
+  - A row of kind `game` therefore marks each `start` and load with the save (or the new game's map), the turn and the client's load count: `grep '"kind": "game"'` splits the log by game, and the watcher prints it as a banner. A file per game was not chosen, as a session of short replays would leave dozens of small files.
+- `n` and `seq` are kept in a `.seq` file beside the log, locked while a line is written, so two commands at once get distinct numbers (200 parallel writes gave 200 distinct `seq`, 2026-11-14). `seq` is the exact reference, as a turn's `n` repeats after reloading an earlier turn.
+- `operator` names the agent that sent a row, from `--operator` or `SAS_PILOT_OPERATOR`, so agents sharing a client are told apart, and `operatorSession` its session (`SAS_PILOT_OPERATOR_SESSION`, `CLAUDE_CODE_SESSION_ID` or `CODEX_THREAD_ID`), as two sessions of one agent are different operators; rows sent without one have no such field.
+  - An operator's first row in a log is preceded by a row of kind `operator` with `args.event` `joined` and `args.number` in order of arrival, kept in the same locked `.seq` file; `SASPilotClient.py operator left` writes the `left` row. `grep '"kind": "operator"'` lists who piloted the client.
+- `pythonErrors`, on a row whose reply carried it, holds the Python errors the client wrote since the previous reply, its write count and last 12 lines, so a session's errors are read back beside its orders (2026-11-28, the user's question about what the log misses).
+- `news`, likewise, holds what changed for the active player since the previous reply, only the fields that differ, such as `"turn": [312, 313]` or `"population": [{"city": "Ulm", "pop": [13, 14]}]`; `newsError` replaces it if reading them failed. See [News since the last reply](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#news-since-the-last-reply).
+  - A `ping` row is written only when its reply carries `pythonErrors` or `news`: `endturn` waits for the AI's turn with pings, so the new turn came on one, which the log, and so the console, skipped (2026-11-28).
+- A failure the client raises itself after the game has answered, such as `resolution` finding its keep dialog gone before it could press Enter, is logged as an error row of that command, `client: ...`, unless the invocation already logged one: it went to stderr only, so the console, which shows the log, did not show it (the user, 2026-11-28).
+- What SASPilotConsole prints is a rendering of these rows, which `--from-start` rebuilds.
+  - The console also keeps what it prints, colours stripped, in `Logs/SASPilotConsole_<processStartUtc>_<pid>.log` beside the command log, with its own notices and settings warnings, which no row holds (the user's question, 2026-11-28).
+    - It is appended to, one file per client. A console that reopens marks itself there and leaves out the rows it prints again from the start, as rewriting the file erased the console-only lines it is kept for (Codex's review).
+  - The console's own failures, which no row can hold since the client writes the log and the console only reads it, go to `Logs/SASPilotConsole_errors.log`: the time, the console's process and arguments, and the traceback.
+  - Why: on 2026-11-28 a console whose host had gone failed on its next print (`WinError 233`) and closed its window with its traceback, so nothing showed why it vanished until it was rerun with its errors redirected.
+- Each SASPilotConsole color stands for a field an agent can grep in the plain log (the user asked that the two match, 2026-11-14): the log itself never holds color codes.
+
+  | Console color | Shown for | Log field to grep |
+  | --- | --- | --- |
+  | Red | an error | `"ok": false`, with the message in `error` |
+  | Yellow | a game or operator banner | `"kind": "game"`, `"kind": "operator"` |
+  | Bold orchid | the agent's reason | `note` |
+  | Light green | code sent through `py` | `args.code` on `"cmd": "py"` |
+  | Sky blue | a result | `result` (shortened past 50,000 characters, `truncated` then true) |
+  | Console color | the command line | `cmd`, `kind` (`read` or `action`), `args`, `turn`, `n`, `seq` |
+
+  - `SASPilotConsole.py --html <file>` writes the whole log as the console shows it, colors included, as a page for documentation; the palette is shared through [`console_colors.py`](/LLM_Helpers/README.md#console_colorspy).
+
+  A sample of the console, copied by script from `pilot_watch.py --pid 17864 --once --no-color --width 160` on the turn-0 game of 2026-11-14, before the script was renamed `SASPilotConsole.py` the same day (`--width 160` cuts long results and arguments as shown; `...` marks lines left out between the three excerpts: the opening, the first error and a `map` picture).
+
+  In a console the same lines carry the colors of the table above. Trailing spaces were trimmed from the map rows, as Markdown checks reject them.
+
+  ```text
+  === SASPilot watcher started 2026-11-14T12:47:10.908Z ===
+  command: C:\Users\PC\AppData\Local\Programs\Python\Python314\python.exe "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\LLM_Helpers\game_runs\pilot_watch.py" --pid 17864 --once --no-color --width 160
+  log:     C:\Users\PC\Documents\My Games\beyond the sword\Logs\SASPilot_20261114T123004_17864.jsonl
+  client:  Civ4 process 17864, started 20261114T123004 UTC (from the log's name)
+  shows:   actions, errors, and game and operator banners; --all adds reads
+  ...
+  === 2026-11-14 (UTC) ===
+  12:30:14.829 === operator 1 joined: Claude Code Opus 5.5 (session 748de630) ===
+  12:30:14.829 T0-00002 action fog on=1
+      why: turn-0 game to learn Workers and settling by hand
+      -> {"fog":true}
+  12:30:14.830 === game new: new game (map Pangaea, turn 0) ===
+  12:30:19.599 === operator 2 joined: Claude Code Opus 5.5 (session test-sec) ===
+  12:30:50.055 T0-00011 action mission mission=MISSION_FOUND unit=8192
+      why: settle in place: fresh water, Pig, Banana, hills; the only recommended site
+      -> {"activity":"ACTIVITY_MISSION","automate":null,"baseMoves":2,"canMove":false,"cargo":0,"cargoSpace":0,"damage":0,"domain":"DOMAIN_LAND","experience":0,"forti...
+  12:30:56.005 T0-00014 action research tech=TECH_ANIMAL_HUSBANDRY
+      why: Pig at 23,25 needs Animal Husbandry; Hunting comes first as its prerequisite
+      -> {"queue":[{"tech":"TECH_HUNTING","turns":4},{"tech":"TECH_ANIMAL_HUSBANDRY","turns":7}],"research":"TECH_HUNTING"}
+  ...
+  12:36:05.873 T25-00006 action mission data1=BUILD_PASTURE mission=MISSION_BUILD unit=32770
+      why: retry the Pasture order directly
+      ERROR #1: ValueError: unit 32770 cannot start MISSION_BUILD (13, -1) now (moves left 0, group 32770 of 1 unit(s))
+  ...
+  12:41:33.170 T25-00028 action map
+      -> {"known":150,"plots":3168,"x0":18,"y1":33}
+          33
+          32    ~~~~~
+          31   .~~~~~~
+          30  ..~...~~
+          29  .~~f^f~hf..h
+          28  ~~..f.h.^.hf
+          27  ~f.^C.^hfh.f
+          26   .fu.~hhfh.f^^fhx
+  ```
+
+Three lines from the 2026-11-14 modern-baseline game, copied verbatim (the first from client 21720, the others from client 31664):
+
+```json
+{"utc": "2026-11-14T11:04:25.228Z", "cmd": "game", "kind": "game", "args": {"event": "load", "save": "C:\\Users\\PC\\Documents\\My Games\\beyond the sword\\Saves\\single\\sas_pilot_large_t292_isabella_peace.CivBeyondSwordSave", "map": "Pangaea", "gameTurn": 292, "loads": 11}, "turn": 292, "ok": true, "ms": 0.0, "bytes": null, "result": null, "n": 3, "seq": 150}
+{"utc": "2026-11-14T10:28:13.581Z", "cmd": "produce", "kind": "action", "args": {"city": 16385, "item": "BUILDING_AQUEDUCT"}, "note": "Utica pop 11 with health room 15 vs 12: Aqueduct to grow past 12", "turn": 286, "ok": true, "ms": 2.378, "bytes": 258, "result": {"foodTurnsLeft": 0, "id": 16385, "name": "Utica", "owner": 0, "population": 11, "productionTurnsLeft": 6, "queue": ["BUILDING_AQUEDUCT"], "x": 20, "y": 46}, "n": 7, "seq": 7}
+{"utc": "2026-11-14T10:31:27.029Z", "cmd": "command", "kind": "action", "args": {"unit": 106503, "command": "COMMAND_AUTOMATE", "data1": "AUTOMATE_BUILD"}, "note": "workers survey: all worked plots improved and railroad bonuses taken, so automation", "turn": 287, "ok": false, "ms": 3.92, "error": "ValueError: unit 106503 cannot do COMMAND_AUTOMATE (0, -1) now", "n": 22, "seq": 35}
+```
+
+The same lines as `SASPilotConsole.py` prints them:
+
+```text
+=== game load: C:\Users\PC\Documents\My Games\beyond the sword\Saves\single\sas_pilot_large_t292_isabella_peace.CivBeyondSwordSave (map Pangaea, turn 292) ===
+10:28:13.581 T286-00007 action produce city=16385 item=BUILDING_AQUEDUCT
+    why: Utica pop 11 with health room 15 vs 12: Aqueduct to grow past 12
+    -> {"foodTurnsLeft":0,"id":16385,"name":"Utica","owner":0,"population":11,"productionTurnsLeft":6,"queue":["BUILDING_AQUEDUCT"],"x":20,"y":46}
+10:31:27.029 T287-00022 action command command=COMMAND_AUTOMATE data1=AUTOMATE_BUILD unit=106503
+    why: workers survey: all worked plots improved and railroad bonuses taken, so automation
+    ERROR: ValueError: unit 106503 cannot do COMMAND_AUTOMATE (0, -1) now
+```
+
+- The error shows how the log helps afterwards: the Worker was in another Worker's group, which the earlier order had already automated, and the refusal is now explained in the reply itself.
+- The same log kept the evidence for [KI#1094](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1094): a `reply` row whose result read "We're glad you accepted our offer." with `"atWar": true`.
+
 ### DLL build reports
 
 Paths in this section are relative to the mod folder. For example, `CvGameCoreDLL/Project/Release/AdvCiv.log` carries compiler/linker messages, and `CvGameCoreDLL/Project/Release/CvGameCoreDLL.dll.build.json` reports build progress/result, Git/source context, warnings/errors and binary identity.
@@ -2096,6 +2218,40 @@ ERR: Call function onEvent failed. Can't find module CvEventInterface
 'module' object has no attribute 'Handler'
 Failed to load python module CvEventInterface.
 ```
+
+#### PythonErr.log during loading
+
+While Civ4's Python loads, before a game exists, each line of an error is a Windows dialog titled "Python Exception", and Civ4 waits until it is closed. `PythonErr.log` gets a line only once the dialog before it is closed, so it held `Traceback (most recent call last):` alone for three minutes here, with the cause still unwritten.
+
+Real rows, captured on 2026-12-04 from a string broken over two lines in `CvWorldBuilderScreen.py`; several blank lines between `return u"` and `^` are left out:
+
+```log
+2026-12-04T06:54:04.170Z Traceback (most recent call last):
+2026-12-04T06:57:18.556Z   File "<string>", line 1, in ?
+2026-12-04T06:57:18.576Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.600Z   File "CvEventInterface", line 20, in ?
+2026-12-04T06:57:18.620Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.643Z   File "BugEventManager", line 112, in ?
+2026-12-04T06:57:18.666Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.688Z   File "CvEventManager", line 18, in ?
+2026-12-04T06:57:18.711Z   File "<string>", line 52, in load_module
+2026-12-04T06:57:18.731Z   File "CvScreensInterface", line 35, in ?
+2026-12-04T06:57:18.754Z   File "<string>", line 35, in load_module
+2026-12-04T06:57:18.775Z   File "<string>", line 13, in _get_code
+2026-12-04T06:57:18.799Z   File "
+CvWorldBuilderScreen
+", line
+306
+
+2026-12-04T06:57:18.914Z
+return u"
+2026-12-04T06:57:18.961Z
+^
+2026-12-04T06:57:19.187Z SyntaxError
+```
+
+- The jump from 06:54 to 06:57 is `loading_error` in [desktop_windows.py](/LLM_Helpers/desktop/desktop_windows.py) closing the dialogs one after another, which SASPilot's `start` now does by itself.
+- SASRuntime does not see such an error: its exit observer starts only after Civ4's Python has loaded.
 
 ### `PythonErr2.log`
 

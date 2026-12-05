@@ -168,11 +168,10 @@ public:
 	{ return getInfoTypeForString(szType, bHideAssert, false); }
 	int getInfoTypeForString(const char* szType, bool bHideAssert, bool bFromPython) const;
 	// </advc.006>  // <advc>
-	ColorTypes getColorType(const char* szType) const
-	{
-		static CvString szPrefix = "COLOR_";
-		return (ColorTypes)getInfoTypeForString((szPrefix + szType).c_str());
-	}
+	// <!-- custom: By enum instead of text; see SASColorTypes and KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes getColorType(SASColorTypes eColor) const;
+	// <!-- custom: By enum for the DLL's own lines, each looked up in the XML once; by name only for a name given during play, as SASPilot's 'contact line=' does. (Claude code Opus 5.5) -->
+	DiploCommentTypes getAIDiploCommentType(SASAIDiploCommentTypes eLine) const;
 	DiploCommentTypes getAIDiploCommentType(const char* szType) const
 	{
 		static CvString szPrefix = "AI_DIPLOCOMMENT_";

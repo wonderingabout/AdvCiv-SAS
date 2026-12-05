@@ -13,6 +13,10 @@ from pathlib import Path
 
 # <!-- custom: fpk_tool, beside this script, reads BtS's packed .FPK art without extracting it. (Claude code Opus 5.5) -->
 from fpk_tool import FpkArchive
+# <!-- custom: sys and civ4_paths, in LLM_Helpers/lib, give where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
+import civ4_paths
 
 # <!-- custom: Pillow opens .dds/.tga and draws the sheet; fail with the install command if it is missing. (Claude code Opus 5.5) -->
 try:
@@ -23,7 +27,8 @@ except ImportError:
 
 # <!-- custom: Helpers now sit in LLM_Helpers folders named by job, so find the repo root from the LLM_Helpers folder instead of a fixed parent depth. (Claude code Opus 5.5) -->
 MOD_ROOT = next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent
-CIV4_ROOT = MOD_ROOT.parents[2]
+# <!-- custom: Was MOD_ROOT.parents[2], the install above the repository; civ4_paths now finds it for every script (2026-12-02). (Claude code Opus 5.5) -->
+CIV4_ROOT = civ4_paths.CIV4_ROOT
 LLM_EXTRACTED = Path.home() / "Downloads" / "AdvCiv-SAS_LLM" / "mod_repos"
 # <!-- custom: Searched in this order, like the game: the mod, then BtS, Warlords and the original game, loose files before packed ones; extracted mods last. (Claude code Opus 5.5) -->
 DEFAULT_ROOTS = (MOD_ROOT / "Assets", MOD_ROOT, CIV4_ROOT / "Beyond the Sword" / "Assets", CIV4_ROOT / "Warlords" / "Assets", CIV4_ROOT / "Assets", LLM_EXTRACTED / "c2cmerged", LLM_EXTRACTED / "history_rewritten", LLM_EXTRACTED / "Realism" / "Assets")
@@ -62,19 +67,21 @@ def load(relative, roots, archives):
 
 
 def resolve(item, roots, archives):
-	# <!-- custom: An XML button string is either a path or ",standalone.dds,atlas.dds,column,row"; use the standalone file if found, else cut the cell out of the atlas. (Claude code Opus 5.5) -->
+	# <!-- custom: An XML button string is either a path or ",standalone.dds,atlas.dds,column,row"; take the atlas cell, as the game does, else the standalone file.
+	# The standalone file came first until 2026-12-04, but BtS's newer techs, such as Laser, all name Corporation.dds there, so all of them showed Corporation's button. (Claude code Opus 5.5) -->
 	if not item.startswith(","):
 		source, image = load(item, roots, archives)
 		return (Path(item).name, source, image) if image is not None else (None, "not found", None)
 	_, standalone, atlas, column, row = item.split(",")[:5]
-	source, image = load(standalone, roots, archives)
-	if image is not None:
-		return Path(standalone).name, source, image
 	source, image = load(atlas, roots, archives)
-	if image is None:
-		return None, "neither its standalone file nor its atlas was found", None
 	x, y = (int(column) - 1) * ATLAS_CELL, (int(row) - 1) * ATLAS_CELL
-	return "%s %s,%s" % (Path(atlas).name, column, row), source, image.crop((x, y, x + ATLAS_CELL, y + ATLAS_CELL))
+	# <!-- custom: Two improvements' buttons name cell -1,-1, which gave a blank image beside their standalone Brown_empty.dds (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if image is not None and 0 <= x <= image.width - ATLAS_CELL and 0 <= y <= image.height - ATLAS_CELL:
+		return "%s %s,%s" % (Path(atlas).name, column, row), source, image.crop((x, y, x + ATLAS_CELL, y + ATLAS_CELL))
+	source, image = load(standalone, roots, archives)
+	if image is None:
+		return None, "neither its atlas nor its standalone file was found", None
+	return Path(standalone).name, source, image
 
 
 def main():

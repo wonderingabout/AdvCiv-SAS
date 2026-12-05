@@ -159,6 +159,31 @@ class SourceChangeProvenanceTests(unittest.TestCase):
                 self.assertTrue(checker.modification_header_errors(path, source))
         self.assertEqual(checker.modification_header_errors("CvGameCoreDLL/Test.cpp", "int value;\n"), [])
 
+    # <!-- custom: Theme files, whose comments are C++ ones and whose inherited notice is a block of Scaleform's. (Claude code Opus 5.5) -->
+    def test_theme_modification_headers(self):
+        path = "Resource/Test.thm"
+        owner = "/****\n\nCopyright\t:\t(c) 2005 Scaleform Corp. All Rights Reserved.\n\n****/\n"
+        sas = "// AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)\n// (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)\n"
+        code = 'include "Other.thm";\n'
+        self.assertEqual(checker.modification_header_errors(path, owner + sas + code), [])
+        self.assertTrue(checker.modification_header_errors(path, owner + code))
+        self.assertTrue(checker.modification_header_errors(path, owner + code + sas))
+        self.assertEqual(checker.modification_header_order_errors(path, owner + code, owner + sas + code), [])
+        self.assertTrue(checker.modification_header_order_errors(path, owner + code, sas + owner + code))
+        # <!-- custom: Through check() too, whose file filter first left theme files out (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        with tempfile.TemporaryDirectory(prefix="sas-provenance-theme-") as folder:
+            repo = Path(folder)
+            subprocess.run(["git", "init", "-q", str(repo)], check=True)
+            theme = repo / path
+            theme.parent.mkdir()
+            theme.write_text(owner + code, encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
+            subprocess.run(["git", "-C", str(repo), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "Baseline"], check=True)
+            theme.write_text(owner + code + code, encoding="utf-8")
+            self.assertTrue(checker.check(repo, "HEAD")[0])
+            theme.write_text(owner + sas + code, encoding="utf-8")
+            self.assertEqual(checker.check(repo, "HEAD")[0], [])
+
     # <!-- custom: The RandomNameUtils.py case: a SAS header touching an inherited comment block is not a rewrite of that block, but changed inherited wording still is. (Claude code Opus 5.5) -->
     def test_sas_header_touching_inherited_comment(self):
         path = "Assets/Python/Test.py"
@@ -211,7 +236,8 @@ class SourceChangeProvenanceTests(unittest.TestCase):
     # <!-- custom: A Claude model named without its family fails in each language, while the full name and prose mentions pass. (Claude code Opus 5.5) -->
     def test_incomplete_model_credit(self):
         for path, prefix in (("LLM_Helpers/test.py", "# "), ("CvGameCoreDLL/Test.cpp", "// "), ("Assets/XML/Test.xml", "")):
-            for credit in ("Claude code Opus 4.6 + Opus 5.5", "code Opus 5.5", "Sonnet 4.6", "GPT-6.2-Sol, fable 5.2"):
+            # <!-- custom: The versionless and nested-note cases are Codex's, from its review of the 2026-11-27 merge into the SASPilot branch. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+            for credit in ("Claude code Opus 4.6 + Opus 5.5", "code Opus 5.5", "Sonnet 4.6", "GPT-6.2-Sol, fable 5.2", "Claude code Fable 5.2 + Opus", "GPT-6.2-Sol + code Sonnet", "Claude code Fable 5.2 + Opus 5.5 (review + test)"):
                 with self.subTest(path=path, credit=credit):
                     source = prefix + "<!-- custom: Explain this. (" + credit + ") -->\n"
                     self.assertTrue(any("leaves out the model family" in error for error in self.errors(path, "", source)))
@@ -269,6 +295,19 @@ class SourceChangeProvenanceTests(unittest.TestCase):
                 with self.subTest(path=path, credit=credit):
                     source = prefix + "<!-- custom: Explain this. (" + credit + ") -->\n"
                     self.assertFalse(any("names only the app or model family" in error for error in self.errors(path, "", source)))
+
+    # <!-- custom: A joined part naming a Claude model without the app fails in new prose; the full form and an unchanged old comment pass. (Claude code Opus 5.5) -->
+    def test_joined_claude_credit_names_the_app(self):
+        for path, prefix in (("LLM_Helpers/test.py", "# "), ("CvGameCoreDLL/Test.cpp", "// "), ("Assets/XML/Test.xml", "")):
+            for credit in ("Claude code Fable 5.2 + Opus 5.5", "Opus 5.5", "GPT-6.2-Sol + Sonnet 4.5", "Claude code Fable 5.2 + Opus 5.5 (review)"):
+                with self.subTest(path=path, credit=credit):
+                    source = prefix + "<!-- custom: Explain this. (" + credit + ") -->\n"
+                    self.assertTrue(any("leaves out the model family" in error for error in self.errors(path, "", source)))
+                    self.assertEqual(self.errors(path, source, source), [])
+            for credit in ("Claude code Fable 5.2 + Claude code Opus 5.5", "GPT-6.1-Sol + Claude code Opus 5.5 + GPT-6.2-Sol", "Claude Sonnet 4.5 (summarized)", "Opus 5.5 reproduced this"):
+                with self.subTest(path=path, credit=credit):
+                    source = prefix + "<!-- custom: Explain this. (" + credit + ") -->\n"
+                    self.assertFalse(any("leaves out the model family" in error for error in self.errors(path, "", source)))
 
     # <!-- custom: Refining a generic family credit is more precise provenance, not a dropped contributor; the reverse remains a lossy rewrite. (ChatGPT-5.6-Sol) -->
     def test_generic_model_credit_can_be_refined_but_not_generalized(self):
@@ -372,6 +411,14 @@ class SourceChangeProvenanceTests(unittest.TestCase):
         good = "# <!-- custom: old_module is no longer used after inlining the conversion. (ChatGPT-5.6-Sol) -->\nvalue = 1\n"
         self.assertTrue(any("include/import change" in error for error in self.errors("LLM_Helpers/test.py", old, bad)))
         self.assertEqual(self.errors("LLM_Helpers/test.py", old, good), [])
+
+    # <!-- custom: A function-local import moved to another file with its function is no dependency change in either, as when SASPilotCore.py was split by topic (2026-11-28); a removal not added elsewhere still needs its comment. (Claude code Opus 5.5) -->
+    def test_import_moved_to_another_file_needs_no_rationale(self):
+        old = "def f():\n\timport BugPath\n\treturn BugPath\n\nvalue = 1\n"
+        new = "value = 1\n"
+        moved = (set(["import BugPath"]), set(["import BugPath"]))
+        self.assertEqual([error for error in checker.check_change("SASPilot/game/Old.py", old, new, moved_directives=moved) if "include/import change" in error], [])
+        self.assertTrue(any("include/import change" in error for error in checker.check_change("SASPilot/game/Old.py", old, new)))
 
     def test_python_binding_requires_rationale_even_with_help_string(self):
         path = "CvGameCoreDLL/CyGameInterface.cpp"

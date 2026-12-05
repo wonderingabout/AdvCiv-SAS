@@ -7,6 +7,8 @@ import CvUtil
 import SASTextScale
 # <!-- custom: SASSessionTunables holds the settings only Python reads, moved out of GlobalDefines_advciv_sas.xml. (Claude code Opus 5.5) -->
 import SASSessionTunables
+# <!-- custom: For ADVISOR_TABS, the registry the advisors' footer tab labels come from (getAdvisorTabLabels); CvScreenEnums imports only CvPythonExtensions, so this adds no cycle. See KI#1110. (Claude code Opus 5.5) -->
+import CvScreenEnums
 
 gc = CyGlobalContext()
 localText = CyTranslator()
@@ -149,9 +151,9 @@ def getAdvisorRuntimeLinkWidths(cyInterface, aszLabels, szExitLabel, iXExit):
 
 # <!-- custom: shared footer-tab renderer for advisor screens.
 # Use non-bold title-sized links like Foreign/Info/Sevopedia footer navigation.
-# Each row is (widget, label, width, page_id); page_id can be a simple 0/1/2 tab id, a Victory screen id, or a Foreign SCREEN_DICT id, so oddball advisors still use the same reliable pattern.
+# Each row is (widget, label, width, page_id); page_id can be a simple 0/1/2 tab id or a Victory screen id, so oddball advisors still use the same reliable pattern; the Foreign advisors' ids, one numbering across both until 2026-11-30, are now their own pages, 0/1/2/3.
 # Active tabs are colored yellow and emitted as inert WIDGET_GENERAL, -1/-1 labels.
-# Use this helper only for screens where active-tab clicks can safely do nothing; inactive tabs keep routing through the caller-supplied ids. (GPT-5.5 + GPT-5.5-Thinking review) -->
+# Use this helper only for screens where active-tab clicks can safely do nothing; inactive tabs keep routing through the caller-supplied ids. (GPT-5.5 + GPT-5.5-Thinking review + Claude code Opus 5.5) -->
 def drawAdvisorFooterTabRows(screen, aTabRows, iActivePageID, iYLink, iZ, iColorYellow, eInactiveWidget=WidgetTypes.WIDGET_GENERAL, iInactiveData2=-1, iXStart=0):
 	iX = iXStart
 	for iPage in range(len(aTabRows)):
@@ -165,6 +167,18 @@ def drawAdvisorFooterTabRows(screen, aTabRows, iActivePageID, iYLink, iZ, iColor
 			iData2 = -1
 		screen.setText(szWidgetID, "", SASTextScale.sasFontTagTitle + szLabel + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, iX + iWidth / 2, iYLink, iZ, FontTypes.TITLE_FONT, eWidget, iData1, iData2)
 		iX += iWidth
+
+def getAdvisorTabLabels(szAdvisor):
+	# <!-- custom: The labels of an advisor's always-shown tabs from CvScreenEnums.ADVISOR_TABS, in order and uppercase as the footer draws them; a tab that needs a game option (the Victory screen's Rise and Fall score) is left to its screen, which adds it when the option is on. See KI#1110. (Claude code Opus 5.5) -->
+	return [localText.getText(szTextKey, ()).upper() for (szKey, szTextKey, szOption) in CvScreenEnums.getAdvisorTabs(szAdvisor) if szOption is None]
+
+
+def getAdvisorTabLabel(szAdvisor, szTabKey):
+	for (szKey, szTextKey, szOption) in CvScreenEnums.getAdvisorTabs(szAdvisor):
+		if szKey == szTabKey:
+			return localText.getText(szTextKey, ()).upper()
+	raise KeyError("no tab %s in advisor %s" % (szTabKey, szAdvisor))
+
 
 def drawAdvisorFooterTabs(screen, aWidgetIDs, aLabels, aiWidths, iActivePageID, iYLink, iZ, iColorYellow, eInactiveWidget=WidgetTypes.WIDGET_GENERAL, aiInactiveData1=None, iInactiveData2=-1, iXStart=0):
 	aTabRows = []
@@ -325,3 +339,50 @@ def placeAdvisorLegendLink(top, szConceptType, iX, iY, eJustify=None):
 	screen = top.getScreen()
 	szLabel = SASTextScale.sasFontTagLabel + "Legend" + SASTextScale.SAS_FONT_TAG_CLOSE
 	screen.setText(top.getNextWidgetName(), "Background", szLabel, eJustify, iX, iY, top.Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT_NEW, iConcept)
+
+
+# <!-- custom: What the game asks before a team can create a project (CvPlayer::canCreate), read from the XML once for every screen that shows it, so they cannot disagree: the Victories tab's icons of what our team still lacks and the Sevopedia project page's Requires panel both read it (the user asked for one shared rule, 2026-11-29).
+# Each entry is (kind, ID, count): ("tech", tech, 0) for its tech, ("teamProject", project, n) for each project the team must have built n of itself, such as the Apollo Program for every spaceship part, and ("anyoneProject", project, 1) for a project anyone in the world must have built, such as the Manhattan Project for SDI.
+# Not listed: its victory being enabled, the instance limits and a modmod's Python veto, which a screen cannot show as an icon. See KI#327.2. (Claude code Opus 5.5) -->
+# <!-- custom: Each year of the game's turns so far, to the one turn that had it, or -1 when several turns share it, as under a calendar of months: the game stores the year a building was first built but not the turn, so that turn is the one with that year.
+# Built once per screen draw, as a search of every turn for each wonder repeated the same work; moved from the Victory screen, which searched per building, so the Info screen's Wonders tab reads the same rule (the user, 2026-12-01).
+# The turn is inferred under the current calendar: if WorldBuilder moved the start year after a wonder was built, its saved year can match one different turn (Codex's review); cities and project copies keep their own turn and need none of this. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def getTurnByYear():
+	game = gc.getGame()
+	turnByYear = {}
+	for iTurn in xrange(game.getStartTurn(), game.getGameTurn() + 1):
+		iYear = game.getTurnYear(iTurn)
+		if turnByYear.has_key(iYear):
+			turnByYear[iYear] = -1
+		else:
+			turnByYear[iYear] = iTurn
+	return turnByYear
+
+
+# <!-- custom: "1030 AD" or "3875 BC"; the World and Domestic Advisors put it in a date cell (setTableDate), which sorts it chronologically, where it had shown the signed year, such as -3875, for sorting. See KI#223. (Claude code Opus 5.5) -->
+def getYearText(iYear):
+	if iYear < 0:
+		return localText.getText("TXT_KEY_TIME_BC", (-iYear,))
+	return localText.getText("TXT_KEY_TIME_AD", (iYear,))
+
+# <!-- custom: "T152 (AD 1030)", or the year alone when the turn is unknown (-1), as the Victory screen and the Info screen show when something was built or founded. (Claude code Opus 5.5) -->
+def getTurnYearText(iTurn, iYear):
+	szYear = getYearText(iYear)
+	if iTurn < 0:
+		return szYear
+	return u"T%d (%s)" % (iTurn, szYear)
+
+
+def getProjectRequirements(iProject):
+	info = gc.getProjectInfo(iProject)
+	requirements = []
+	iTech = info.getTechPrereq()
+	if iTech != TechTypes.NO_TECH:
+		requirements.append(("tech", iTech, 0))
+	for iNeeded in range(gc.getNumProjectInfos()):
+		if info.getProjectsNeeded(iNeeded) > 0:
+			requirements.append(("teamProject", iNeeded, info.getProjectsNeeded(iNeeded)))
+	iAnyone = info.getAnyoneProjectPrereq()
+	if iAnyone != ProjectTypes.NO_PROJECT:
+		requirements.append(("anyoneProject", iAnyone, 1))
+	return requirements

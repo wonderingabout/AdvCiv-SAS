@@ -27,6 +27,8 @@
 // <!-- custom: The second RiseFall.h include was added here for advc.708 old-save migration.
 // SAS removed that migration, and the first include still supplies the Rise and Fall scoring and turn hooks. See KI#1098.2. (GPT-6.2-Sol) -->
 #include "SelfMod.h" // advc.092b
+#include "CvDLLButtonPopup.h" // <!-- custom: closeSASPilotPopups and answerSASPilotPopup use the held-popup list and call the response handler OnOkClicked directly. (Claude code Fable 5.2) -->
+#include "CvPopupReturn.h" // <!-- custom: answerSASPilotPopup builds the PopupReturn that handler reads; a forward declaration cannot construct one. (Claude code Fable 5.2) -->
 
 namespace
 {
@@ -231,6 +233,10 @@ void CvPlayer::initInGame(PlayerTypes eID)
 	{
 		bTeamInit = true;
 		GET_TEAM(getTeam()).init(getTeam());
+		// <!-- custom: A defeated player's slot reused for a colony reinitializes its team, which clears its project counts without changeProjectCount, so the old team's completion records stop counting here; they would otherwise date the new team's copies (Codex's review).
+		// Only this in-game path, not the reset on loading a save. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for (int iProject = 0; iProject < GC.getNumProjectInfos(); iProject++)
+			GC.getGame().removeSASProjectCompletions(getTeam(), (ProjectTypes)iProject, 0);
 		GET_TEAM(getTeam()).resetPlotAndCityData();
 		// advc.158:
 		GET_TEAM(getTeam()).AI_strengthMemory().init(GC.getMap().numPlots(), getTeam());
@@ -1633,19 +1639,12 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 	else if (pOldCity->getOriginalOwner() == getID())
 		GET_PLAYER(pOldCity->getOriginalOwner()).changeCitiesLost(-1);
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-	static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-
 	if (bConquest) // City-captured announcements, replay msg
 	{
 		CvWString szBuffer(gDLL->getText("TXT_KEY_MISC_CAPTURED_CITY", pOldCity->getNameKey()));
 		gDLL->UI().addMessage(getID(), true, -1, szBuffer, pOldCity->getPlot(),
 				"AS2D_CITYCAPTURE", MESSAGE_TYPE_MAJOR_EVENT, ARTFILEMGR.getInterfaceArtPath(
-				"WORLDBUILDER_CITY_EDIT"), eColorGreen);
+				"WORLDBUILDER_CITY_EDIT"), GC.getColorType(COLOR_GREEN));
 		CvWString szName;
 		szName.Format(L"%s (%s)", pOldCity->getName().GetCString(), GET_PLAYER(pOldCity->getOwner()).getReplayName());
 		CvWString szCapturedBy(gDLL->getText("TXT_KEY_MISC_CITY_CAPTURED_BY",
@@ -1661,11 +1660,11 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 				gDLL->UI().addMessage(kObs.getID(), false, -1, szCapturedBy, pOldCity->getPlot(),
 						"AS2D_CITYCAPTURED", /* advc.106b: */ MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY,
 						ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-						eColorRed);
+						GC.getColorType(COLOR_RED));
 			}
 		}
 		GC.getGame().addReplayMessage(pOldCity->getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szCapturedBy, eColorWarningText);
+				getID(), szCapturedBy, GC.getColorType(COLOR_WARNING_TEXT));
 	} // <advc.ctr> City-ceded announcement, replay msg
 	else if (bTrade &&  // CvCity::liberate handles liberation announcement and replay msg.
 		pOldCity->getLiberationPlayer() != getID())
@@ -1701,11 +1700,11 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 				gDLL->UI().addMessage(kObs.getID(), false, -1, szHasCeded, kCityPlot,
 						NULL, /* advc.106b: */ MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY,
 						ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-						eColorHighlightText);
+						GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 			}
 		}
 		kGame.addReplayMessage(kCityPlot, REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szHasCeded, eColorHighlightText);
+				getID(), szHasCeded, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 	} // </advc.ctr>
 
 	// Capture gold
@@ -2062,7 +2061,7 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 							kNewCity.getPlot(), "AS2D_CITYRAZE",
 							MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 							ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-							eColorGreen);
+							GC.getColorType(COLOR_GREEN));
 				}
 				kNewCity.doTask(TASK_RAZE);
 			}
@@ -2479,15 +2478,12 @@ void CvPlayer::disbandUnit(bool bAnnounce)
 	FAssert(!pBestUnit->isGoldenAge());
 	if (bAnnounce) // advc.001: Param was unused (since Vanilla Civ 4)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-
 		wchar szBuffer[1024];
 		swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_UNIT_DISBANDED_NO_MONEY",
 				pBestUnit->getNameKey()).GetCString());
 		gDLL->UI().addMessage(getID(), false, -1, szBuffer, pBestUnit->getPlot(),
 				"AS2D_UNITDISBANDED", MESSAGE_TYPE_MINOR_EVENT, pBestUnit->getButton(),
-				eColorRed);
+				GC.getColorType(COLOR_RED));
 	}
 	pBestUnit->kill(false);
 
@@ -2656,10 +2652,8 @@ void CvPlayer::setHumanDisabled(bool bNewVal)
 		}
 		else szReplayText = gDLL->getText("TXT_KEY_AUTO_PLAY_ENDED");
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szReplayText, eColorHighlightText);
+				getID(), szReplayText, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 	}
 	if (!bNewVal)
 	{
@@ -2987,10 +2981,8 @@ void CvPlayer::doTurn()
 	if (isHuman() && //getStartOfTurnMessageLimit() >= 0 && // The message should be helpful even if the log doesn't auto-open
 		kGame.getElapsedGameTurns() > 0 && !m_listGameMessages.empty())
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorLightGrey = (ColorTypes)GC.getColorType("LIGHT_GREY");
 		gDLL->UI().addMessage(getID(), false, 0, gDLL->getText("TXT_KEY_END_TURN_MSG"), 0,
-				MESSAGE_TYPE_EOT, 0, eColorLightGrey);
+				MESSAGE_TYPE_EOT, 0, GC.getColorType(COLOR_LIGHT_GREY));
 	}
 	if (isHuman())
 	{
@@ -3802,7 +3794,7 @@ void CvPlayer::contact(PlayerTypes ePlayer)
 		CvDiploParameters* pDiplo = new CvDiploParameters(ePlayer);
 		FAssert(pDiplo != NULL);
 		if (GC.ctrlKey())
-			pDiplo->setDiploComment(GC.getAIDiploCommentType("TRADING"));
+			pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_TRADING));
 		gDLL->UI().setDiploQueue(pDiplo, kGame.getActivePlayer());
 	}
 }
@@ -4752,19 +4744,13 @@ void CvPlayer::raze(CvCity& kCity) // advc: param was CvCity*
 
 	AI().AI_processRazeMemory(kCity); // advc.003n: Moved into subroutine
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-	static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-
 	wchar szBuffer[1024];
 	swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_DESTROYED_CITY",
 			kCity.getNameKey()).GetCString());
 	gDLL->UI().addMessage(getID(), true, -1, szBuffer, kCity.getPlot(),
 			"AS2D_CITYRAZE", MESSAGE_TYPE_MAJOR_EVENT,
 			ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-			eColorGreen);
+			GC.getColorType(COLOR_GREEN));
 
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{
@@ -4779,14 +4765,14 @@ void CvPlayer::raze(CvCity& kCity) // advc: param was CvCity*
 					"AS2D_CITYRAZED",
 					MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 					ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-					eColorRed);
+					GC.getColorType(COLOR_RED));
 		}
 	}
 
 	swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_CITY_RAZED_BY",
 			kCity.getNameKey(), getCivilizationDescriptionKey()).GetCString());
 	GC.getGame().addReplayMessage(kCity.getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-			getID(), szBuffer, eColorWarningText);
+			getID(), szBuffer, GC.getColorType(COLOR_WARNING_TEXT));
 
 	kCity.doPartisans(); // advc.003y
 	CvEventReporter::getInstance().cityRazed(&kCity, getID());
@@ -5953,6 +5939,7 @@ static void SAS_readBarbarianEraCostPercents(char const* szDefinePrefix, std::ve
 	FOR_EACH_ENUM(Era)
 	{
 		char const* const szEraType = GC.getInfo(eLoopEra).getType();
+		// <!-- custom: sas-ci-string-compare-exemption: an era's XML type and its ERA_ prefix. (Claude code Opus 5.5) -->
 		FAssertMsg(strncmp(szEraType, "ERA_", 4) == 0, szEraType);
 		aiEraCostPercent.push_back(GC.getDefineINT(CvString::format("%s%s_PCT", szDefinePrefix, szEraType + 4).c_str(), 100));
 	}
@@ -8092,15 +8079,11 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 
 		updateYield();
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		// <!-- custom: code/performance optimization: hoist -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		if (isGoldenAge())
 		{
 			szBuffer = gDLL->getText("TXT_KEY_MISC_PLAYER_GOLDEN_AGE_BEGINS", getNameKey());
 			GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getID(), szBuffer,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 
 			CvEventReporter::getInstance().goldenAge(getID());
 		}
@@ -8118,7 +8101,7 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 					gDLL->UI().addMessage(kObs.getID(), kObs.getID() == getID(), -1,
 							szBuffer, "AS2D_GOLDAGESTART",
 							MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
-							NULL, eColorHighlightText,
+							NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -8126,7 +8109,7 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 				{
 					szBuffer = gDLL->getText("TXT_KEY_MISC_PLAYER_GOLDEN_AGE_ENDED", getNameKey());
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer, "AS2D_GOLDAGEEND",
-							MESSAGE_TYPE_MINOR_EVENT, NULL, eColorHighlightText,
+							MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -8197,12 +8180,10 @@ void CvPlayer::changeAnarchyTurns(int iChange) // advc: Refactored
 
 	if (isAnarchy())
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
 		gDLL->UI().addMessage(getID(), true, -1,
 				gDLL->getText("TXT_KEY_MISC_REVOLUTION_HAS_BEGUN").GetCString(), "AS2D_REVOLTSTART",
 				MESSAGE_TYPE_MINOR_EVENT, // advc.106b: was MAJOR
-				NULL, eColorWarningText,
+				NULL, GC.getColorType(COLOR_WARNING_TEXT),
 				getCapitalX(getTeam()), getCapitalY(getTeam())); // advc.127b
 	}
 	else
@@ -9447,10 +9428,6 @@ void CvPlayer::setAlive(bool bNewValue)
 		{
 			if (!isBarbarian())
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				// <!-- custom: code/performance optimization: hoist -->
-				static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-
 				CvWString szBuffer
 					//= gDLL->getText("TXT_KEY_MISC_CIV_DESTROYED", getCivilizationAdjectiveKey());
 					// advc.099: Replacing the above
@@ -9461,11 +9438,11 @@ void CvPlayer::setAlive(bool bNewValue)
 					{
 						gDLL->UI().addMessage((PlayerTypes)iI, false, -1, szBuffer,
 								"AS2D_CIVDESTROYED", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-								eColorWarningText);
+								GC.getColorType(COLOR_WARNING_TEXT));
 					}
 				}
 				kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-						getID(), szBuffer, eColorWarningText);
+						getID(), szBuffer, GC.getColorType(COLOR_WARNING_TEXT));
 				// <advc.104>
 				if ((getUWAI().isEnabled() || getUWAI().isEnabled(true)) && !isMinorCiv())
 					AI().uwai().uninit(); // </advc.104>
@@ -9969,12 +9946,10 @@ void CvPlayer::setStrike(bool bNewValue)
 		{
 			if (isActive())
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
 				gDLL->UI().addMessage(getID(), false, -1,
 						gDLL->getText("TXT_KEY_MISC_UNITS_ON_STRIKE").GetCString(),
 						"AS2D_STRIKE", MESSAGE_TYPE_MINOR_EVENT, NULL,
-						eColorWarningText);
+						GC.getColorType(COLOR_WARNING_TEXT));
 				gDLL->UI().setDirty(GameData_DIRTY_BIT, true);
 			}
 		}
@@ -10087,14 +10062,11 @@ void CvPlayer::setCurrentEra(EraTypes eNewValue)
 
 	if (bShowEnteredEraInReplay)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorAltHighlightText = (ColorTypes)GC.getColorType("ALT_HIGHLIGHT_TEXT");
-
 		CvWString szBuffer = gDLL->getText("TXT_KEY_SOMEONE_ENTERED_ERA",
 				getNameKey(), GC.getInfo(eNewValue).getTextKeyWide());
 		// <!-- custom: do not cache all to kGame due to compile error -->
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szBuffer, eColorAltHighlightText);
+				getID(), szBuffer, GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT));
 	} // </advc.106>
 	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
 	static const int iREPLAY_TEXTURE_ERA = GC.getDefineINT("REPLAY_TEXTURE_ERA");
@@ -11902,9 +11874,8 @@ void CvPlayer::postProcessMessages()
 	bool bRelevantDiplo = false;
 	if (!m_listDiplomacy.empty() && iRelevantNewMessages > 0)
 	{
-		TCHAR const* aszRelevantNonOffers[] = { "CANCEL_DEAL", "RELIGION_PRESSURE",
-			"CIVIC_PRESSURE", "JOIN_WAR", "STOP_TRADING",
-		};
+		// <!-- custom: Was an array of names, looked up as text for each message; see SASAIDiploCommentTypes. (Claude code Opus 5.5) -->
+		static SASAIDiploCommentTypes const aeRelevantNonOffers[] = { AI_DIPLOCOMMENT_CANCEL_DEAL, AI_DIPLOCOMMENT_RELIGION_PRESSURE, AI_DIPLOCOMMENT_CIVIC_PRESSURE, AI_DIPLOCOMMENT_JOIN_WAR, AI_DIPLOCOMMENT_STOP_TRADING };
 		for (CvDiploQueue::const_iterator it = m_listDiplomacy.begin(); it !=
 			m_listDiplomacy.end(); ++it)
 		{
@@ -11920,9 +11891,9 @@ void CvPlayer::postProcessMessages()
 				bRelevantDiplo = true;
 				break;
 			}
-			for (int i = 0; i < ARRAYSIZE(aszRelevantNonOffers); i++)
+			for (int i = 0; i < ARRAYSIZE(aeRelevantNonOffers); i++)
 			{
-				if (dp->getDiploComment() == GC.getAIDiploCommentType(aszRelevantNonOffers[i]))
+				if (dp->getDiploComment() == GC.getAIDiploCommentType(aeRelevantNonOffers[i]))
 				{
 					bRelevantDiplo = true;
 					break;
@@ -12109,8 +12080,7 @@ void CvPlayer::validateDiplomacy()
 			CvDiploParameters* pDiplo = *it;
 			CLLNode<TradeData> const* pNode = pDiplo->getOurOfferList().head(); // Can be NULL!
 			// Worst enemy may have changed
-			if (pDiplo->getDiploComment() == GC.getAIDiploCommentType("STOP_TRADING") &&
-				pDiplo->getData() != GET_TEAM(pDiplo->getWhoTalkingTo()).AI_getWorstEnemy())
+			if (pDiplo->getDiploComment() == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_STOP_TRADING) && pDiplo->getData() != GET_TEAM(pDiplo->getWhoTalkingTo()).AI_getWorstEnemy())
 			{
 				CvPlayerAI& who = GET_PLAYER(pDiplo->getWhoTalkingTo());
 				/*  Recipient isn't getting contacted after all. Ideally,
@@ -12147,7 +12117,7 @@ void CvPlayer::validateDiplomacy()
 	for (CvDiploQueue::iterator it = m_listDiplomacy.begin(); it != m_listDiplomacy.end(); ++it)
 	{
 		CvDiploParameters* pDiplo = *it;
-		if (pDiplo->getDiploComment() != GC.getAIDiploCommentType("OFFER_PEACE"))
+		if (pDiplo->getDiploComment() != GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_PEACE))
 			continue;
 		/*  Make sure that this isn't a peace offer that the EXE will discard for
 			valid reasons. I.e. check everything that the EXE checks.
@@ -12245,6 +12215,7 @@ void CvPlayer::clearSpaceShipPopups()
 		CvPopupInfo* pInfo = *it;
 		if (pInfo != NULL)
 		{
+			// <!-- custom: sas-ci-string-compare-exemption: the popup text Python set, BtS's key for the spaceship screen. (Claude code Opus 5.5) -->
 			if(pInfo->getText().compare(L"showSpaceShip") == 0)
 			{
 				it = m_listPopups.erase(it);
@@ -12307,8 +12278,6 @@ void CvPlayer::addEspionageReminderMsg(TeamTypes eTarget, CvPlot const* pAt) con
 	}
 	std::sort(aieTargets.rbegin(), aieTargets.rend());
 	bool bFirst = true;
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
 
 	for (size_t i = 0; i < aieTargets.size(); i++)
 	{
@@ -12317,7 +12286,7 @@ void CvPlayer::addEspionageReminderMsg(TeamTypes eTarget, CvPlot const* pAt) con
 				GET_TEAM(aieTargets[i].second).getName().c_str(), L", ", bFirst);
 	}
 	gDLL->UI().addMessage(getID(), false, -1, szMsg, NULL,
-			MESSAGE_TYPE_INFO, NULL, eColorWhite,
+			MESSAGE_TYPE_INFO, NULL, GC.getColorType(COLOR_WHITE),
 			pAt == NULL ? -1 : pAt->getX(), pAt == NULL ? -1 : pAt->getY());
 }
 
@@ -13253,7 +13222,8 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 		ProjectTypes const eTargetProject = (ProjectTypes)iExtraData;
 		szBuffer = gDLL->getText("TXT_KEY_ESPIONAGE_TARGET_SOMETHING_DESTROYED_IN",
 				GC.getInfo(eTargetProject).getDescription(), pCity->getNameKey()).GetCString();
-		GET_TEAM(eTargetTeam).changeProjectCount(eTargetProject, -1);
+		// <!-- custom: Passes ESPIONAGE since SGR223: a copy a spy destroyed left no row in the record, so the count fell unexplained. (Claude code Opus 5.5) -->
+		GET_TEAM(eTargetTeam).changeProjectCount(eTargetProject, -1, true, NULL, PROJECT_COUNT_ESPIONAGE);
 		bSomethingHappened = true;
 		bShowExplosion = true;
 	}
@@ -13490,14 +13460,11 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 		// advc.103: The city screen having opened is confirmation enough
 		if (!kMission.isInvestigateCity())
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-
 			gDLL->UI().addMessage(getID(), true, -1,
 					gDLL->getText("TXT_KEY_ESPIONAGE_MISSION_PERFORMED"),
 					"AS2D_POSITIVE_DINK", MESSAGE_TYPE_INFO,
 					ARTFILEMGR.getInterfaceArtPath("ESPIONAGE_BUTTON"),
-					eColorGreen, iX, iY, true, true);
+					GC.getColorType(COLOR_GREEN), iX, iY, true, true);
 		}
 	}
 	else if (isActive())
@@ -13526,9 +13493,7 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 			ColorTypes eColor = NO_COLOR;
 			if (bAggressiveMission)
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-				eColor = eColorRed;
+				eColor = GC.getColorType(COLOR_RED);
 			}
 			// </advc.120>
 			gDLL->UI().addMessage(eTargetPlayer, /*true*/ false, // advc.120i
@@ -14783,10 +14748,6 @@ void CvPlayer::doWarnings()
 		gDLL->getEntityIFace()->updateEnemyGlow(pLoopUnit->getEntity());
 	}
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-
 	//update enemy units close to your territory
 	int iMaxCount = range(((getNumCities() + 4) / 7), 2, 5);
 	for (int i = 0; i < GC.getMap().numPlots(); i++)
@@ -14810,7 +14771,7 @@ void CvPlayer::doWarnings()
 							pNearestCity->getNameKey()).GetCString());
 					gDLL->UI().addMessage(getID(), true, -1, szBuffer, kPlot,
 							"AS2D_ENEMY_TROOPS", MESSAGE_TYPE_INFO, pUnit->getButton(),
-							eColorRed);
+							GC.getColorType(COLOR_RED));
 					iMaxCount--;
 				}
 			}
@@ -15287,7 +15248,7 @@ void CvPlayer::read(FDataStreamBase* pStream)
 				pDiplo->read(*pStream);
 				m_listDiplomacy.push_back(pDiplo);
 				// <advc.074> (see comment in CvPlayerAI::AI_doDeals)
-				if (pDiplo->getDiploComment() == GC.getAIDiploCommentType("CANCEL_DEAL"))
+				if (pDiplo->getDiploComment() == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CANCEL_DEAL))
 				{
 					FOR_EACH_TRADE_ITEM(pDiplo->getOurOfferList())
 					{
@@ -15683,7 +15644,12 @@ void CvPlayer::write(FDataStreamBase* pStream)
 			currentPopups.clear();
 			clearPopups();
 		} // </advc.001>
-		CvPopupQueue::_Alloc::size_type iSize = m_listPopups.size() + currentPopups.size();
+		// <!-- custom: SASPilot's held popups are this player's unanswered choices, but they live outside the queue, so a save lost them; Codex's review found that listing moved queued ones there too.
+		// They are written with the queue, so a load puts them back in it and SASPilot holds them again. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		int iSASPilotHeld = 0;
+		if (isActive() && isHuman() && !GC.getGame().isNetworkMultiPlayer())
+			iSASPilotHeld = getNumSASPilotHeldPopups();
+		CvPopupQueue::_Alloc::size_type iSize = m_listPopups.size() + currentPopups.size() + iSASPilotHeld;
 		pStream->Write(iSize);
 		CvPopupQueue::iterator it;
 		for (it = currentPopups.begin(); it != currentPopups.end(); ++it)
@@ -15692,6 +15658,8 @@ void CvPlayer::write(FDataStreamBase* pStream)
 			if (pInfo != NULL)
 				pInfo->write(*pStream);
 		}
+		for (int i = 0; i < iSASPilotHeld; i++)
+			getSASPilotHeldPopup(i).write(*pStream);
 		for (it = m_listPopups.begin(); it != m_listPopups.end(); ++it)
 		{
 			CvPopupInfo* pInfo = *it;
@@ -15841,8 +15809,6 @@ void CvPlayer::createGreatPeople(UnitTypes eGreatPersonUnit, bool bIncrementThre
 					((getGreatGeneralsCreated() / 10) + 1));
 		}
 	}
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorUnitText = (ColorTypes)GC.getColorType("UNIT_TEXT");
 	// <advc.106>
 	CvPlayer const& kGPOwner = GET_PLAYER(kAt.getOwner());
 	// Use shorter message for replays
@@ -15850,7 +15816,7 @@ void CvPlayer::createGreatPeople(UnitTypes eGreatPersonUnit, bool bIncrementThre
 			pGreatPeopleUnit->getReplayName().GetCString(),
 			kGPOwner.getCivilizationDescriptionKey()); // </advc.106>
 	GC.getGame().addReplayMessage(kAt, REPLAY_MESSAGE_MAJOR_EVENT,
-			getID(), szReplayMessage, eColorUnitText);
+			getID(), szReplayMessage, GC.getColorType(COLOR_UNIT_TEXT));
 	// Non-replay message
 	CvWString szMessage;
 	CvCity* pCity = kAt.getPlotCity();
@@ -16028,10 +15994,6 @@ void CvPlayer::setTriggerFired(EventTriggeredData const& kTriggeredData, bool bO
 		CvPlot* pPlot = GC.getMap().plot(kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY);
 		if (!kTriggeredData.m_szGlobalText.empty())
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			// <!-- custom: code/performance optimization: hoist -->
-			static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-
 			// advc: Moved out of the loop
 			bool bMetOtherPlayer = (kTriggeredData.m_eOtherPlayer == NO_PLAYER ||
 					GET_TEAM(kTriggeredData.m_eOtherPlayer).isHasMet(getTeam()));
@@ -16052,7 +16014,7 @@ void CvPlayer::setTriggerFired(EventTriggeredData const& kTriggeredData, bool bO
 					{
 						gDLL->UI().addMessage(kLoopPlayer.getID(), false, -1,
 								kTriggeredData.m_szGlobalText, "AS2D_CIVIC_ADOPT",
-								MESSAGE_TYPE_MINOR_EVENT, NULL, eColorWhite,
+								MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_WHITE),
 								kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY, true, true);
 					}
 					else
@@ -16851,17 +16813,13 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 			}
 			if (iBeakers > 0)
 			{	
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				// <!-- custom: code/performance optimization: hoist -->
-				static const ColorTypes eColorTechText = (ColorTypes)GC.getColorType("TECH_TEXT");
-
 				// advc: Was effectively itMember(getID()); previously fixed by kmodx.
 				for (MemberIter itMember(getTeam()); itMember.hasNext(); ++itMember)
 				{
 					CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_PROGRESS_TOWARDS_TECH",
 							iBeakers, GC.getInfo(eBestTech).getTextKeyWide());
 					gDLL->UI().addMessage(itMember->getID(), false, -1, szBuffer, NULL,
-							MESSAGE_TYPE_MINOR_EVENT, NULL, eColorTechText);
+							MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_TECH_TEXT));
 				}
 			}
 		}
@@ -17068,10 +17026,6 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 					SyncRandNum(kEvent.getMaxPillage() - kEvent.getMinPillage() + 1);
 			int iDone = 0;
 
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			// <!-- custom: code/performance optimization: hoist -->
-			static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
-
 			for (int i = 0; i < iPillage; i++)
 			{
 				int const iRandOffset = SyncRandNum(GC.getMap().numPlots());
@@ -17088,7 +17042,7 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 								GC.getInfo(pPlot->getImprovementType()).getTextKeyWide());
 						gDLL->UI().addMessage(getID(), false, -1, szBuffer, *pPlot, "AS2D_PILLAGED",
 								MESSAGE_TYPE_INFO, GC.getInfo(pPlot->getImprovementType()).getButton(),
-								eColorRed);
+								GC.getColorType(COLOR_RED));
 						bool const bLogPlotChange = (gGameRecordLogLevel >= 2);
 						SASGameRecordPlotState kOldPlotState;
 						if (bLogPlotChange) kOldPlotState = SASGameRecordPlotState(*pPlot);
@@ -17234,7 +17188,7 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 		{
 			int const iSASFreePromotionAfter = isFreePromotion(eLoopUnitCombat, eEventPromo);
 			if (iSASExistingUnitsNewlyPromoted > 0 || iSASFreePromotionBefore != iSASFreePromotionAfter)
-				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, "UNIT_COMBAT", eLoopUnitCombat, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
+				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, eLoopUnitCombat, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
 		}
 	}
 	FOR_EACH_ENUM(UnitClass)
@@ -17259,7 +17213,7 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 		{
 			int const iSASFreePromotionAfter = isFreePromotion(eLoopUnitClass, eEventPromo);
 			if (iSASExistingUnitsNewlyPromoted > 0 || iSASFreePromotionBefore != iSASFreePromotionAfter)
-				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, "UNIT_CLASS", eLoopUnitClass, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
+				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, eLoopUnitClass, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
 		}
 	}
 	if (kEvent.getBonusRevealed() != NO_BONUS)
@@ -17660,8 +17614,8 @@ void CvPlayer::doEvents()
 		CvEventMap::iterator it = m_mapEventsOccured.begin();
 		while (it != m_mapEventsOccured.end())
 		{
-			char const* szExpireReason = NULL;
-			if (checkExpireEvent(it->first, it->second, bLogRandomEventExpiry ? &szExpireReason : NULL))
+			SASEventExpiryReason eSASExpireReason = SAS_EVENT_EXPIRY_UNKNOWN;
+			if (checkExpireEvent(it->first, it->second, bLogRandomEventExpiry ? &eSASExpireReason : NULL))
 			{
 				if (bLogRandomEventExpiry)
 				{
@@ -17673,8 +17627,9 @@ void CvPlayer::doEvents()
 					it = m_mapEventsOccured.erase(it);
 					// <!-- custom: Ordinary non-quest occurrences age out after a few turns as housekeeping; do not duplicate virtually every normal event with a low-information timeout row.
 					// Quests and exceptional Python/target/rules expiry reasons remain narrated. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-					if (szExpireReason == NULL || strcmp(szExpireReason, "NON_QUEST_TIMEOUT") != 0)
-						logSASGameRecordRandomEventExpired(*this, eExpiredEvent, kExpiredData, szExpireReason == NULL ? "UNKNOWN" : szExpireReason);
+					// <!-- custom: Was a reason string compared with "NON_QUEST_TIMEOUT"; an enum since SGR225, the row's reason= text unchanged. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if (eSASExpireReason != SAS_EVENT_EXPIRY_NON_QUEST_TIMEOUT)
+						logSASGameRecordRandomEventExpired(*this, eExpiredEvent, kExpiredData, getSASEventExpiryReason(eSASExpireReason));
 				}
 				else
 				{
@@ -17836,23 +17791,22 @@ void CvPlayer::expireEvent(EventTypes eEvent, EventTriggeredData const& kTrigger
 		}
 		if (bFail)
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
 			gDLL->UI().addMessage(getID(), false, -1,
 					gDLL->getText(GC.getInfo(eEvent).getQuestFailTextKey()),
-					"AS2D_CIVIC_ADOPT", MESSAGE_TYPE_MINOR_EVENT, NULL, eColorRed);
+					"AS2D_CIVIC_ADOPT", MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_RED));
 		}
 	}
 }
 
 // <!-- custom: Add an optional diagnostics-only reason output while preserving the original Boolean result and branch order.
 // Ordinary gameplay callers use the NULL default, so only SASGameRecord's gated caller writes reason labels. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredData, char const** ppszReason) const
+// <!-- custom: Changed ppszReason to peReason in SGR225; see the declaration. (Claude code Opus 5.5) -->
+bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredData, SASEventExpiryReason* peReason) const
 {
-	if (ppszReason != NULL) *ppszReason = "NOT_EXPIRED";
+	if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_NOT_EXPIRED;
 	if (GC.getPythonCaller()->checkExpireEvent(eEvent, kTriggeredData))
 	{
-		if (ppszReason != NULL) *ppszReason = "PYTHON_EXPIRE_CHECK";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_PYTHON_EXPIRE_CHECK;
 		return true;
 	}
 
@@ -17861,7 +17815,7 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 	if (!kEvent.isQuest())
 	{
 		bool const bExpired = (GC.getGame().getGameTurn() - kTriggeredData.m_iTurn > 2);
-		if (bExpired && ppszReason != NULL) *ppszReason = "NON_QUEST_TIMEOUT";
+		if (bExpired && peReason != NULL) *peReason = SAS_EVENT_EXPIRY_NON_QUEST_TIMEOUT;
 		return bExpired;
 	}
 
@@ -17872,33 +17826,33 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 	if (kTrigger.isStateReligion() & kTrigger.isPickReligion() &&
 		kPlayer.getStateReligion() != kTriggeredData.m_eReligion)
 	{
-		if (ppszReason != NULL) *ppszReason = "STATE_RELIGION_CHANGED";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_STATE_RELIGION_CHANGED;
 		return true;
 	}
 	if (kTrigger.getCivic() != NO_CIVIC &&
 		!kPlayer.isCivic((CivicTypes)kTrigger.getCivic()))
 	{
-		if (ppszReason != NULL) *ppszReason = "CIVIC_CHANGED";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_CIVIC_CHANGED;
 		return true;
 	}
 	if (kTriggeredData.m_iCityId != -1 &&
 		kPlayer.getCity(kTriggeredData.m_iCityId) == NULL)
 	{
-		if (ppszReason != NULL) *ppszReason = "CITY_MISSING";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_CITY_MISSING;
 		return true;
 	}
 
 	if (kTriggeredData.m_iUnitId != -1 &&
 		kPlayer.getUnit(kTriggeredData.m_iUnitId) == NULL)
 	{
-		if (ppszReason != NULL) *ppszReason = "UNIT_MISSING";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_UNIT_MISSING;
 		return true;
 	}
 	if (kTriggeredData.m_eOtherPlayer != NO_PLAYER)
 	{
 		if (!GET_PLAYER(kTriggeredData.m_eOtherPlayer).isAlive())
 		{
-			if (ppszReason != NULL) *ppszReason = "OTHER_PLAYER_DEAD";
+			if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_OTHER_PLAYER_DEAD;
 			return true;
 		}
 
@@ -17906,7 +17860,7 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 			GET_PLAYER(kTriggeredData.m_eOtherPlayer).
 			getCity(kTriggeredData.m_iOtherPlayerCityId) == NULL)
 		{
-			if (ppszReason != NULL) *ppszReason = "OTHER_CITY_MISSING";
+			if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_OTHER_CITY_MISSING;
 			return true;
 		}
 	}
@@ -17917,7 +17871,7 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 		{
 			if (GET_TEAM(getTeam()).isHasTech((TechTypes)kTrigger.getObsoleteTech(i)))
 			{
-				if (ppszReason != NULL) *ppszReason = "OBSOLETE_TECH";
+				if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_OBSOLETE_TECH;
 				return true;
 			}
 		}
@@ -18423,10 +18377,8 @@ bool CvPlayer::splitEmpire(CvArea& kArea) // advc: was iAreaId
 				GC.getInfo(eBestLeader).getTextKeyWide());
 		// advc.127b: Announcement loop moved down
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
 		kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szMessage, eColorHighlightText);
+				getID(), szMessage, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 
 		// remove leftover culture from old recycled player
 		/*  BETTER_BTS_AI_MOD, Bugfix, 12/30/08, jdog5000: commented out
@@ -18697,10 +18649,6 @@ void CvPlayer::launch(VictoryTypes eVictory)
 	int iPlotX = -1;
 	int iPlotY = -1; // </advc.106>
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{
 		CvPlayer const& kObs = *it;
@@ -18714,11 +18662,11 @@ void CvPlayer::launch(VictoryTypes eVictory)
 			szBuffer = gDLL->getText("TXT_KEY_VICTORY_YOU_HAVE_LAUNCHED");
 		gDLL->UI().addMessage(kObs.getID(), true, -1, szBuffer, "AS2D_CULTURELEVEL",
 				MESSAGE_TYPE_MAJOR_EVENT, ARTFILEMGR.getMiscArtPath("SPACE_SHIP_BUTTON"),
-				eColorHighlightText, iPlotX, iPlotY, true, true);
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT), iPlotX, iPlotY, true, true);
 	}
 	// <advc.106>
 	GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-			getID(), szMsg, eColorHighlightText, iPlotX, iPlotY);
+			getID(), szMsg, GC.getColorType(COLOR_HIGHLIGHT_TEXT), iPlotX, iPlotY);
 	// </advc.106>
 }
 
@@ -20105,7 +20053,16 @@ bool CvPlayer::getItemTradeString(PlayerTypes eRecipient, bool bOffer, bool bSho
 }
 
 
+// <!-- custom: The EXE calls this with the trade table's items each time they change, so SASPilot's copy of the table is kept here; the rules moved to hideTradeItems, which the AI's counter-offers call with trial deals that are on no table. (Claude code Opus 5.5) -->
 void CvPlayer::updateTradeList(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const
+{
+	recordSASPilotTable(getID(), eOtherPlayer, kOurOffer, kTheirOffer);
+	hideTradeItems(eOtherPlayer, kOurInventory, kOurOffer, kTheirOffer);
+}
+
+
+// <!-- custom: Was the body of updateTradeList; see there. (Claude code Opus 5.5) -->
+void CvPlayer::hideTradeItems(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const
 {
 	// <!-- custom: performance optimization: cache repetitive calls -->
 	CvGame const& kGame = GC.getGame();
@@ -21232,6 +21189,120 @@ void CvPlayer::killAll(ButtonPopupTypes ePopupType, int iData1)
 	/*	Note: The EXE will fetch the CvPopupInfo in m_listPopups,
 		create CvPopup objects (which the DLL can't do) and
 		launch them through CvDLLButtonPopup::launchButtonPopup. */
+}
+
+// <!-- custom: Drops this player's unanswered popups for SASPilot: the held ones of a type (NO_BUTTONPOPUP: any) and data1 (-1: any), and the queued ones through advc.004x's killAll or, for all types, the DLL's own queue and the EXE's.
+// A popup already on display stays; see launchButtonPopup for what was tried.
+// Dropping a choice does not make it.
+// Same limits as killAll: the active human player, not in network games. (Claude code Fable 5.2) -->
+// <!-- custom: With AdvCiv's Minimize Pop-Ups, the EXE leaves popups in this queue until every unit has moved, so at turn 304 of a Huge game with 150 units a civics popup sat there for turns, out of reach of 'answer' (2026-11-13).
+// SASPilot drives without moving every unit, so it takes the popups it holds out of the queue itself, before listing or answering them; others, such as Python screens, stay for the EXE. (Claude code Opus 5.5) -->
+void CvPlayer::takeSASPilotQueuedPopups()
+{
+	if (!isActive() || !isHuman() || GC.getGame().isNetworkMultiPlayer())
+		return;
+	// <!-- custom: killAll puts relaunched popups at the front and counts them to keep their sound quiet; one taken here never launches, so it is counted as launched, or a later popup would lose its sound (Codex's review).
+	// Only a popup taken from that counted front run lowers the count: counting every taken popup let a popup SASPilot leaves at the front, such as a Python screen, replay its sound (Codex's next review). (Claude code Opus 5.5 + Claude code Fable 5.2 + GPT-6.1-Sol) -->
+	int iRelaunchingLeft = m_iButtonPopupsRelaunching;
+	int iPos = 0;
+	CvPopupQueue::iterator it = m_listPopups.begin();
+	while (it != m_listPopups.end())
+	{
+		CvPopupInfo* pInfo = *it;
+		if (isSASPilotPopupHoldable(pInfo->getButtonPopupType()))
+		{
+			holdSASPilotPopup(*pInfo);
+			SAFE_DELETE(pInfo);
+			it = m_listPopups.erase(it);
+			if (iPos < iRelaunchingLeft)
+			{
+				reportButtonPopupLaunched();
+				iRelaunchingLeft--;
+			}
+		}
+		else
+		{
+			++it;
+			iPos++;
+		}
+	}
+}
+
+// <!-- custom: Drops one popup that only informs, for SASPilot's notices: the held one with iHeldId, or with -1 the first queued one of exactly this type, data1, data3 and text.
+// Codex's review found that dropping notices through closeSASPilotPopups also ran killAll, which recalls and relaunches the popups on display, and that a negative data1 there means any; this touches nothing else. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+bool CvPlayer::dropSASPilotPopup(int iHeldId, ButtonPopupTypes ePopupType, int iData1, int iData3, CvWString const& szText)
+{
+	if (!isActive() || !isHuman() || GC.getGame().isNetworkMultiPlayer())
+		return false;
+	if (iHeldId >= 0)
+	{
+		int const iHeldIndex = findSASPilotHeldPopup(iHeldId);
+		if (iHeldIndex < 0)
+			return false;
+		removeSASPilotHeldPopup(iHeldIndex);
+		return true;
+	}
+	int iPos = 0;
+	for (CvPopupQueue::iterator it = m_listPopups.begin(); it != m_listPopups.end(); ++it)
+	{
+		CvPopupInfo* pInfo = *it;
+		if (pInfo->getButtonPopupType() == ePopupType && pInfo->getData1() == iData1 && pInfo->getData3() == iData3 && szText == pInfo->getText())
+		{
+			// <!-- custom: A popup dropped from killAll's counted front run of relaunched popups never launches, so count it as launched, as takeSASPilotQueuedPopups does, or the next popup would launch without its sound (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+			if (iPos < m_iButtonPopupsRelaunching)
+				reportButtonPopupLaunched();
+			SAFE_DELETE(pInfo);
+			m_listPopups.erase(it);
+			return true;
+		}
+		iPos++;
+	}
+	return false;
+}
+
+void CvPlayer::closeSASPilotPopups(ButtonPopupTypes ePopupType, int iData1)
+{
+	if (!isActive() || !isHuman() || GC.getGame().isNetworkMultiPlayer())
+		return;
+	for (int i = getNumSASPilotHeldPopups() - 1; i >= 0; i--)
+	{
+		CvPopupInfo const& kHeld = getSASPilotHeldPopup(i);
+		if ((ePopupType == NO_BUTTONPOPUP || kHeld.getButtonPopupType() == ePopupType) && (iData1 < 0 || kHeld.getData1() == iData1))
+			removeSASPilotHeldPopup(i);
+	}
+	if (ePopupType != NO_BUTTONPOPUP)
+	{
+		killAll(ePopupType, iData1);
+		return;
+	}
+	clearPopups();
+	gDLL->UI().clearQueuedPopups();
+}
+
+// <!-- custom: Answers the held popup at iHeldIndex as if its button iButton had been clicked, with szEditBox as its edit box text, and removes it from the held list.
+// The handler gets a copy of the info, as answering can add or drop held popups, and no CvPopup, as none was launched; OnOkClicked passes that pointer only to Runtime status, which ignores NULL.
+// Returns false when there is no such held popup. (Claude code Fable 5.2) -->
+// <!-- custom: Answers by ID and prunes first, so a popup settled since it was listed is refused rather than answered. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+bool CvPlayer::answerSASPilotPopup(int iHeldId, int iButton, CvWString const& szEditBox)
+{
+	if (!isActive() || !isHuman() || GC.getGame().isNetworkMultiPlayer())
+		return false;
+	takeSASPilotQueuedPopups();
+	pruneSASPilotHeldPopups();
+	int const iHeldIndex = findSASPilotHeldPopup(iHeldId);
+	if (iHeldIndex < 0)
+		return false;
+	CvPopupInfo kInfo;
+	kInfo = getSASPilotHeldPopup(iHeldIndex);
+	// <!-- custom: Refused before the popup is taken, so a wrong button leaves the choice held. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+	if (!isSASPilotPopupButtonOffered(kInfo, iButton))
+		return false;
+	removeSASPilotHeldPopup(iHeldIndex);
+	PopupReturn kReturn;
+	kReturn.setButtonClicked(iButton);
+	kReturn.setEditBoxString(szEditBox);
+	CvDLLButtonPopup::getInstance().OnOkClicked(NULL, &kReturn, kInfo);
+	return true;
 }
 
 /*	Wrapper for CvDLLInterfaceIFaceBase::playGeneralSound that suppresses

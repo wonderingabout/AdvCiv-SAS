@@ -15,8 +15,11 @@ import shutil
 # <!-- custom: subprocess asks Windows whether Civ4 runs; sys gives the exit code. (Claude Code Opus 5.5) -->
 import subprocess
 import sys
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
+import civ4_paths
 
-USER_ROOT = Path.home() / "Documents" / "My Games" / "beyond the sword"
+USER_ROOT = civ4_paths.USER_DIR
 KNOWN_FOLDERS = {
     "screenshots": USER_ROOT / "ScreenShots",
     "logs": USER_ROOT / "Logs",
@@ -27,7 +30,8 @@ ARCHIVE_PREFIX = "old"
 
 def civ4_running():
     # <!-- custom: A failed tasklist printed nothing and read as "Civ4 closed", letting --apply move live logs, as Codex's 2026-11-11 review showed; an unanswered check now counts as running. (Claude Code Opus 5.5) -->
-    result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Civ4BeyondSword.exe", "/NH"], capture_output=True, text=True)
+    # <!-- custom: errors="replace", as with PYTHONUTF8=1 a character that is not UTF-8 in the list left no output at all, which ended an autoplay run in a traceback (2026-12-04). (Claude code Opus 5.5) -->
+    result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Civ4BeyondSword.exe", "/NH"], capture_output=True, text=True, errors="replace")
     if result.returncode != 0 or not result.stdout.strip():
         return True
     return "Civ4BeyondSword.exe" in result.stdout

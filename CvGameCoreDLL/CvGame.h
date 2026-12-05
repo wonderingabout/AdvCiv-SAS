@@ -269,6 +269,8 @@ public:
 	bool isSASWorldBuilderBulkEdit() const { return m_bSASWorldBuilderBulkEdit; }
 	// <!-- custom: Store applied editor script text in the existing target field when enabled; the cached XML policy does not alter save layout or execute that text. (GPT-6.1-Sol) -->
 	void recordSASWorldBuilderScriptEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, std::string const& szAppliedScript);
+	// <!-- custom: A name edit keeps the name, as a script edit keeps its text, and under the same setting; it was always withheld. (Claude code Opus 5.5) -->
+	void recordSASWorldBuilderNameEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, CvWString const& szOldName, CvWString const& szNewName);
 	void recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, char const* szTargetKind, char const* szTarget, int iOldValue, int iNewValue, bool bContentWithheld = false, bool bOldValueValid = true, bool bNewValueValid = true, TeamTypes eTargetTeam = NO_TEAM);
 	// <!-- custom: Expose only the persisted checkpoint loaded from the current save; live saves are logged directly while serializing and do not mutate synchronized game state merely to remember diagnostic wall-clock metadata. (ChatGPT-5.6-Sol) -->
 	bool hasSASLoadedSaveCheckpoint() const { return m_iSASLoadedSaveCheckpointTurn >= 0; }
@@ -602,6 +604,26 @@ public:
 
 	bool isGreatPersonBorn(CvWString& szName) const;
 	void addGreatPersonBornName(CvWString const& szName);
+	// <!-- custom: BtS kept only each team's project count, so the Info Screen listed a completed project with no year or city, unlike a wonder.
+	// Save each completion with its team, player, city and date; the city's name is kept as it was, as the city can be razed or renamed. See KI#1017.3. (Claude code Opus 5.5) -->
+	void addSASProjectCompletion(CvCity const& kCity, ProjectTypes eProject);
+	int getNumSASProjectCompletions() const { return (int)m_aSASProjectCompletions.size(); }
+	int getSASProjectCompletionProject(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iProject; }
+	int getSASProjectCompletionTeam(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iTeam; }
+	int getSASProjectCompletionPlayer(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iPlayer; }
+	int getSASProjectCompletionCityId(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iCityId; }
+	int getSASProjectCompletionTurn(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iTurn; }
+	int getSASProjectCompletionYear(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iYear; }
+	// <!-- custom: The turn a completion stopped counting, -1 while it counts: a failed space launch or espionage lowers the team's count, and a rebuilt copy had shown the lost one's date (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	int getSASProjectCompletionRemovedTurn(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iRemovedTurn; }
+	// <!-- custom: iNewCount is the team's count after it dropped; completions in a slot above it stop counting. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	void removeSASProjectCompletions(TeamTypes eTeam, ProjectTypes eProject, int iNewCount);
+	// <!-- custom: Which of the team's copies, from 1, this completion made, so the Info screen dates the right copy whatever order built and given copies came in. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	int getSASProjectCompletionSlot(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iSlot; }
+	// <!-- custom: The completing city's plot. See KI#1017.3. (Claude code Opus 5.5) -->
+	int getSASProjectCompletionX(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iX; }
+	int getSASProjectCompletionY(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iY; }
+	CvWString const& getSASProjectCompletionCityName(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].szCityName; }
 
 	DllExport int getIndexAfterLastDeal();																// Exposed to Python
 	int getNumDeals() { return m_deals.getCount(); }													// Exposed to Python
@@ -978,6 +1000,23 @@ protected:
 	// advc.005c: Renamed from "DestroyedCities"
 	std::vector<CvWString> m_aszPastCities;
 	std::vector<CvWString> m_aszGreatPeopleBorn;
+	// <!-- custom: One row per completed project, in completion order. See KI#1017.3. (Claude code Opus 5.5) -->
+	struct SASProjectCompletion
+	{
+		int iProject;
+		int iTeam;
+		int iPlayer;
+		int iCityId;
+		int iTurn;
+		int iYear;
+		int iRemovedTurn;
+		int iSlot;
+		// <!-- custom: The completing city's plot, so the Info screen can name a city since captured or razed for a player who has seen its tile: its ID no longer finds it, as a captured city gets a new ID under its new owner (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+		int iX;
+		int iY;
+		CvWString szCityName;
+	};
+	std::vector<SASProjectCompletion> m_aSASProjectCompletions;
 
 	FFreeListTrashArray<VoteSelectionData> m_voteSelections;
 	FFreeListTrashArray<VoteTriggeredData> m_votesTriggered;
@@ -1171,5 +1210,31 @@ inline CvRandom& mapRand() { return CVGAME_INSTANCE_FOR_RNG.getMapRand(); }
 #define MapRandOneChanceIn(iNumLots) \
 	(MapRandNum(iNumLots) == 0)
 // </advc.007c>
+
+// <!-- custom: SASPilot's plots as JSON, written in C++ as it was about 25 times faster than the Python writer; see "Would the DLL be faster?"
+// in README_SASPilot.md. (Claude code Opus 5.5) -->
+// <!-- custom: iFogTeam added to both (-1: full view), and the path and message readers, so SASPilot can play with what a player sees. (Claude code Fable 5.2) -->
+std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam);
+std::string getSASPilotUnitsJson(int iPlayer, int iFogTeam);
+// <!-- custom: The diplomacy table's items for 'trade' and 'techs', in C++ as the Python loop was the slowest list command measured (3.5 ms). (Claude code Opus 5.5) -->
+std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly);
+// <!-- custom: A spy's espionage missions and targets with their costs, for SASPilot's 'spy'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotEspionageJson(int iPlayer, int iUnit);
+// <!-- custom: The city AI's best build per plot of a city, for SASPilot's 'workers'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotCityBuildsJson(int iPlayer, int iCity);
+std::string getSASPilotPathJson(int iPlayer, int iUnit, int iX, int iY, int iFlags);
+std::string getSASPilotMessagesJson(int iPlayer, int iSinceTurn);
+std::string getSASPilotCitySitesJson(int iPlayer, int iUnit); // <!-- custom: The city sites the window circles for a selected Settler; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotCityConditionsJson(int iPlayer, int iCity); // <!-- custom: A city's happiness and health by source, as its tooltips list them; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotFinanceJson(int iPlayer); // <!-- custom: The Finance tab's tooltips by source; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotTradeJson(int iPlayer, int iWithPlayer); // <!-- custom: Trade routes with one player, or why there are none; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: A deal proposed to an AI as the diplomacy screen does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+// <!-- custom: The diplomacy screen's table as the EXE last gave it, for SASPilot; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+void recordSASPilotTable(PlayerTypes eGiver, PlayerTypes eOther, CLinkList<TradeData> const& kGive, CLinkList<TradeData> const& kReceive);
+std::string getSASPilotTable(int iOther);
+bool openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen with a line of the AI's own; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen on its trade table with a deal on it; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string joinSASPilotGroup(int iPlayer, int iUnit, int iHeadUnit); // <!-- custom: Groups units as selecting them together does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+bool chooseSASPilotFreeTech(int iTech, int iHeldId); // <!-- custom: Chooses a free tech as the tech chooser does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 
 #endif

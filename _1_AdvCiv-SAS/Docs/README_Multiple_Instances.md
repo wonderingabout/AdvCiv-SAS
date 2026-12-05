@@ -24,15 +24,17 @@ Give each client its own settings file so you can give it a distinct player name
 
 Here is a full-path example from our Steam installation. Both INI copies go beside `Civ4BeyondSword.exe` in the inner `Beyond the Sword` folder. If Steam is installed elsewhere, find the folder that contains your executable and place both copies there.
 
+- Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, after this test; the GOG install's `Civ4BeyondSword.exe` is in `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword`, and this walkthrough was not redone there. See the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md).
+
 ```text
-C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\SASChatTest-First.ini
-C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\SASChatTest-Second.ini
+C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\SASChatTest-First.ini
+C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\SASChatTest-Second.ini
 ```
 
 Once both INI files are in place, paste this block into PowerShell. Each command starts Civ4 with one of the INI copies, and `multiple` lets both clients run at the same time. If your installation is elsewhere, change `$civ4Dir` to the folder containing `Civ4BeyondSword.exe`. If you chose different INI filenames, change the name after `ini=` on each launch line.
 
 ```powershell
-$civ4Dir = "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword"
+$civ4Dir = "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword"
 $civ4Exe = Join-Path $civ4Dir 'Civ4BeyondSword.exe'
 Start-Process -PassThru -FilePath $civ4Exe -WorkingDirectory $civ4Dir -ArgumentList 'ini=SASChatTest-First.ini', 'multiple'
 Start-Process -PassThru -FilePath $civ4Exe -WorkingDirectory $civ4Dir -ArgumentList 'ini=SASChatTest-Second.ini', 'multiple'
@@ -58,6 +60,8 @@ The two main menus look alike. Before opening multiplayer, check which alias bel
    <a href="/_1_AdvCiv-SAS/Images/multiple_instances/1.297_m_00b_left_right_windows.JPG"><img src="/_1_AdvCiv-SAS/Images/multiple_instances/1.297_m_00b_left_right_windows.JPG" alt="1.297_m_00b_left_right_windows.JPG" width="150"></a>
 
 ## Host and join a LAN match
+
+An agent can do these steps without clicks since 2026-12-02, through SASPilot; see [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game).
 
 For this local test, create a LAN game in one window and join it from the other so both clients can observe the same match. We put **First** on the left and **Second** on the right so their names read in order. Either client can host. We chose **First** so the setup follows that same left-to-right order.
 

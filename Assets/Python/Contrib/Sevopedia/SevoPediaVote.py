@@ -134,17 +134,15 @@ class SevoPediaVote:
 
 	def placeSource(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE", ()), "", False, True, self.X_SOURCE, self.Y_SOURCE, self.W_SOURCE, self.H_SOURCE, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		iVoteSource = self._getVoteSourceType()
 		iBuilding = self._getHostingBuilding(iVoteSource)
+		entries = []
 		if iBuilding > -1:
 			bi = gc.getBuildingInfo(iBuilding)
-			screen.attachImageButton(panelName, "", bi.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
-		else:
-			draw_none_text(screen, self.top, self.X_SOURCE, self.Y_SOURCE, self.W_SOURCE, self.H_SOURCE)
+			entries.append((bi.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1))
+
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE", ()), self.X_SOURCE, self.Y_SOURCE, self.W_SOURCE, self.H_SOURCE, entries)
 
 	def placeRequirements(self):
 		screen = self.top.getScreen()
@@ -216,53 +214,42 @@ class SevoPediaVote:
 
 	def placeSourceSpecialist(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE_FREE_SPECIALIST_PANEL", ()), "", False, True, self.X_SOURCE_SPECIALIST, self.Y_SOURCE_SPECIALIST, self.W_SOURCE_SPECIALIST, self.H_SOURCE_SPECIALIST, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		iVoteSource = self._getVoteSourceType()
+		entries = []
 		if iVoteSource > -1:
 			srcInfo = gc.getVoteSourceInfo(iVoteSource)
 			if srcInfo:
 				iSpecialist = srcInfo.getFreeSpecialist()
 				if iSpecialist > -1:
-					screen.attachImageButton(panelName, "", SASVisuals.Specialist.getButton(iSpecialist), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, iSpecialist, 1, False)
-					return
-		draw_none_text(screen, self.top, self.X_SOURCE_SPECIALIST, self.Y_SOURCE_SPECIALIST, self.W_SOURCE_SPECIALIST, self.H_SOURCE_SPECIALIST)
+					entries.append((SASVisuals.Specialist.getButton(iSpecialist), WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, iSpecialist, 1))
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "None" were written out here by hand, as on about 59 Sevopedia panel methods; the early return after the button went with them, as the entries now decide the "None" (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE_FREE_SPECIALIST_PANEL", ()), self.X_SOURCE_SPECIALIST, self.Y_SOURCE_SPECIALIST, self.W_SOURCE_SPECIALIST, self.H_SOURCE_SPECIALIST, entries)
 
 	def placeSourceCivic(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE_CIVIC_PANEL", ()), "", False, True, self.X_SOURCE_CIVIC, self.Y_SOURCE_CIVIC, self.W_SOURCE_CIVIC, self.H_SOURCE_CIVIC, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		iVoteSource = self._getVoteSourceType()
+		entries = []
 		if iVoteSource > -1:
 			srcInfo = gc.getVoteSourceInfo(iVoteSource)
 			if srcInfo:
 				iCivic = srcInfo.getCivic()
 				if iCivic > -1:
-					screen.attachImageButton(panelName, "", gc.getCivicInfo(iCivic).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1, False)
-					return
-		draw_none_text(screen, self.top, self.X_SOURCE_CIVIC, self.Y_SOURCE_CIVIC, self.W_SOURCE_CIVIC, self.H_SOURCE_CIVIC)
+					entries.append((gc.getCivicInfo(iCivic).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1))
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "None" were written out here by hand, as on about 59 Sevopedia panel methods; the early return after the button went with them, as the entries now decide the "None" (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE_CIVIC_PANEL", ()), self.X_SOURCE_CIVIC, self.Y_SOURCE_CIVIC, self.W_SOURCE_CIVIC, self.H_SOURCE_CIVIC, entries)
 
 	def placeForceCivics(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_FORCE_CIVICS", ()), "", False, True, self.X_FORCE_CIVICS, self.Y_FORCE_CIVICS, self.W_FORCE_CIVICS, self.H_FORCE_CIVICS, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		voteInfo = gc.getVoteInfo(self.iVote)
-		bFound = False
+		entries = []
 		if voteInfo:
 			# <!-- custom: panel is sized for one civic button in AdvCiv-SAS because votes are expected to force at most one civic; if modders add multiple forced civics later, extra buttons are still appended in sequence. (GPT-5.4?) -->
 			for iCivic in range(gc.getNumCivicInfos()):
 				if voteInfo.isForceCivic(iCivic):
 					ci = gc.getCivicInfo(iCivic)
-					screen.attachImageButton(panelName, "", ci.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1, False)
-					bFound = True
-		if not bFound:
-			draw_none_text(screen, self.top, self.X_FORCE_CIVICS, self.Y_FORCE_CIVICS, self.W_FORCE_CIVICS, self.H_FORCE_CIVICS)
+					entries.append((ci.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1))
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_FORCE_CIVICS", ()), self.X_FORCE_CIVICS, self.Y_FORCE_CIVICS, self.W_FORCE_CIVICS, self.H_FORCE_CIVICS, entries)
 
 	def placeVoteNameLegend(self):
 		screen = self.top.getScreen()

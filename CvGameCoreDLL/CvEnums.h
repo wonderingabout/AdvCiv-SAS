@@ -1196,6 +1196,43 @@ enum TechAcquisitionCause
 #undef SAS_DIAGNOSTIC_ENUM
 };
 
+// <!-- custom: Added for SGR223's PROJECT_COUNT_CHANGED row, to say why a team's project count changed; DLL-only, not XML-indexed, Python-exposed, saved or used by the AI.
+// An enum from one list, as the war and tech causes above, rather than the strings the first draft passed, so a misspelt cause fails to compile (the user's review); UNKNOWN for a caller that passes none. (Claude code Opus 5.5) -->
+#define SAS_PROJECT_COUNT_CAUSE_ROWS(DO) \
+	DO(PROJECT_COUNT_UNKNOWN, UNKNOWN) \
+	DO(PROJECT_COUNT_PRODUCTION, PRODUCTION) \
+	DO(PROJECT_COUNT_ESPIONAGE, ESPIONAGE) \
+	DO(PROJECT_COUNT_TEAM_MERGE, TEAM_MERGE) \
+	DO(PROJECT_COUNT_VICTORY_RESET, VICTORY_RESET) \
+	DO(PROJECT_COUNT_DEBUG, DEBUG) \
+	DO(PROJECT_COUNT_PYTHON, PYTHON)
+enum ProjectCountCause
+{
+#define SAS_DIAGNOSTIC_ENUM(NAME, LABEL) NAME,
+	SAS_PROJECT_COUNT_CAUSE_ROWS(SAS_DIAGNOSTIC_ENUM)
+#undef SAS_DIAGNOSTIC_ENUM
+};
+
+// <!-- custom: Added in SGR225 for CvPlayer::checkExpireEvent, whose reason was a string its caller compared with "NON_QUEST_TIMEOUT"; from one list as the causes above, the labels the record wrote before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+#define SAS_EVENT_EXPIRY_REASON_ROWS(DO) \
+	DO(SAS_EVENT_EXPIRY_UNKNOWN, UNKNOWN) \
+	DO(SAS_EVENT_EXPIRY_NOT_EXPIRED, NOT_EXPIRED) \
+	DO(SAS_EVENT_EXPIRY_PYTHON_EXPIRE_CHECK, PYTHON_EXPIRE_CHECK) \
+	DO(SAS_EVENT_EXPIRY_NON_QUEST_TIMEOUT, NON_QUEST_TIMEOUT) \
+	DO(SAS_EVENT_EXPIRY_STATE_RELIGION_CHANGED, STATE_RELIGION_CHANGED) \
+	DO(SAS_EVENT_EXPIRY_CIVIC_CHANGED, CIVIC_CHANGED) \
+	DO(SAS_EVENT_EXPIRY_CITY_MISSING, CITY_MISSING) \
+	DO(SAS_EVENT_EXPIRY_UNIT_MISSING, UNIT_MISSING) \
+	DO(SAS_EVENT_EXPIRY_OTHER_PLAYER_DEAD, OTHER_PLAYER_DEAD) \
+	DO(SAS_EVENT_EXPIRY_OTHER_CITY_MISSING, OTHER_CITY_MISSING) \
+	DO(SAS_EVENT_EXPIRY_OBSOLETE_TECH, OBSOLETE_TECH)
+enum SASEventExpiryReason
+{
+#define SAS_DIAGNOSTIC_ENUM(NAME, LABEL) NAME,
+	SAS_EVENT_EXPIRY_REASON_ROWS(SAS_DIAGNOSTIC_ENUM)
+#undef SAS_DIAGNOSTIC_ENUM
+};
+
 // <!-- custom: DLL-only shared metadata for why an already selected research target is intentionally reconsidered or replaced.
 // This is not XML-indexed, Python-exposed, savegame-serialized, or itself an AI decision; SASGameRecord uses it now and other diagnostics can reuse the same factual cause vocabulary. (ChatGPT-5.6-Sol) -->
 // <!-- custom: Generate this SAS-owned cause enum and its existing schema labels from one list instead of maintaining both separately; preserve numeric order and any valid UNKNOWN state. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
@@ -1938,6 +1975,74 @@ enum CustomMapOptionTypes
 enum DiploCommentTypes
 {
 	NO_DIPLOCOMMENT = -1
+};
+
+// <!-- custom: The AI's diplomacy lines the DLL names, spelled as in CIV4DiplomacyInfos.xml, for getAIDiploCommentType in CvGlobals.
+// They were strings such as "OFFER_DEAL", in 5 files: a misspelt one compiled and then showed no line, and each use searched the XML's types by text (the user's remark, 2026-12-04).
+// Not the XML's row numbers, so its rows can be reordered; a new line used by the DLL goes here too. See KI#269 and KI#128.12. (Claude code Opus 5.5) -->
+#define SAS_AI_DIPLO_COMMENT_ROWS(DO) \
+	DO(AI_DIPLOCOMMENT_ACCEPT_ASK) \
+	DO(AI_DIPLOCOMMENT_ACCEPT_DEMAND) \
+	DO(AI_DIPLOCOMMENT_ASK_FOR_HELP) \
+	DO(AI_DIPLOCOMMENT_CANCEL_DEAL) \
+	DO(AI_DIPLOCOMMENT_CIVIC_PRESSURE) \
+	DO(AI_DIPLOCOMMENT_CURRENT_DEALS) \
+	DO(AI_DIPLOCOMMENT_DECLARE_WAR) \
+	DO(AI_DIPLOCOMMENT_DEMAND_TRIBUTE) \
+	DO(AI_DIPLOCOMMENT_FIRST_CONTACT) \
+	DO(AI_DIPLOCOMMENT_GIVE_HELP) \
+	DO(AI_DIPLOCOMMENT_GREETINGS) \
+	DO(AI_DIPLOCOMMENT_JOIN_WAR) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL) \
+	DO(AI_DIPLOCOMMENT_NUKES) \
+	DO(AI_DIPLOCOMMENT_OFFER_CITY) \
+	DO(AI_DIPLOCOMMENT_OFFER_DEAL) \
+	DO(AI_DIPLOCOMMENT_OFFER_PEACE) \
+	DO(AI_DIPLOCOMMENT_OFFER_VASSAL) \
+	DO(AI_DIPLOCOMMENT_RELIGION_PRESSURE) \
+	DO(AI_DIPLOCOMMENT_STOP_TRADING) \
+	DO(AI_DIPLOCOMMENT_TRADING) \
+	DO(AI_DIPLOCOMMENT_UNIT_BRAG) \
+	DO(AI_DIPLOCOMMENT_WORST_ENEMY) \
+	DO(AI_DIPLOCOMMENT_WORST_ENEMY_TRADING)
+
+enum SASAIDiploCommentTypes
+{
+#define SAS_AI_DIPLO_COMMENT_ENUM(NAME) NAME,
+	SAS_AI_DIPLO_COMMENT_ROWS(SAS_AI_DIPLO_COMMENT_ENUM)
+#undef SAS_AI_DIPLO_COMMENT_ENUM
+	NUM_SAS_AI_DIPLO_COMMENTS
+};
+
+// <!-- custom: The colors the DLL names, spelled as in CIV4ColorVals.xml, for getColorType in CvGlobals, as SASAIDiploCommentTypes does for diplomacy lines.
+// They were looked up as text, "RED"; SAS first hoisted each into a static const per function, 116 times the same few lines in 13 files, and still missed some (the user's remark, 2026-12-04).
+// A misspelt color now does not compile, and each is looked up in the XML once. See KI#128.12. (Claude code Opus 5.5) -->
+#define SAS_COLOR_ROWS(DO) \
+	DO(COLOR_ALT_HIGHLIGHT_TEXT) \
+	DO(COLOR_BLACK) \
+	DO(COLOR_BUILDING_TEXT) \
+	DO(COLOR_CITY_BLUE) \
+	DO(COLOR_CLEAR) \
+	DO(COLOR_DARK_GREY) \
+	DO(COLOR_EMPTY) \
+	DO(COLOR_GREEN) \
+	DO(COLOR_HIGHLIGHT_TEXT) \
+	DO(COLOR_LIGHT_GREY) \
+	DO(COLOR_NEGATIVE_RATE) \
+	DO(COLOR_RED) \
+	DO(COLOR_TECH_TEXT) \
+	DO(COLOR_UNIT_TEXT) \
+	DO(COLOR_WARNING_TEXT) \
+	DO(COLOR_WAR_TRADE_ALERT) \
+	DO(COLOR_WHITE) \
+	DO(COLOR_YELLOW)
+
+enum SASColorTypes
+{
+#define SAS_COLOR_ENUM(NAME) NAME,
+	SAS_COLOR_ROWS(SAS_COLOR_ENUM)
+#undef SAS_COLOR_ENUM
+	NUM_SAS_COLORS
 };
 
 enum SymbolTypes

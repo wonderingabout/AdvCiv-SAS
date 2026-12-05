@@ -49,16 +49,19 @@ def _getHillTerrain():
 		_TERRAIN_HILL = getInfoTypeOrFail("TERRAIN_HILL")
 	return _TERRAIN_HILL
 
+# <!-- custom: The live table of every player's rows: change a row only through _sanitizeEntry.
+# This used to return a copy with every value of every row converted to int again, and saving converted them all once more, at each combat, so wars grew slower with each battle: at turn 386 of a Huge game it took a quarter of the turn time.
+# Rows are now converted once, when they are written, as a save's rows were converted when saved. See KI#1121. (Claude code Opus 5.5) -->
 def _getEntriesByPlayer():
 	table = BugData.getTable(_TABLE_ID)
 	if table.hasValue(_ENTRIES_KEY):
 		entries = table.getValue(_ENTRIES_KEY)
 		if isinstance(entries, dict):
-			return _sanitizeEntriesByPlayer(entries)
+			return entries
 	return {}
 
 def _saveEntriesByPlayer(entriesByPlayer):
-	BugData.getTable(_TABLE_ID).setValue(_ENTRIES_KEY, _sanitizeEntriesByPlayer(entriesByPlayer))
+	BugData.getTable(_TABLE_ID).setValue(_ENTRIES_KEY, entriesByPlayer)
 
 def _sanitizeEntry(entry):
 	# <!-- custom: BugData pickles this table; Civ4 enum objects such as PlayerTypes are not pickle-safe, so force stored rows to plain Python ints. (GPT-5.5) -->
@@ -78,20 +81,10 @@ def _sanitizeEntry(entry):
 		aValues.append(int(value))
 	return tuple(aValues)
 
-def _sanitizeEntriesByPlayer(entriesByPlayer):
-	safeEntriesByPlayer = {}
-	for szPlayer, entries in entriesByPlayer.items():
-		if isinstance(entries, list):
-			safeEntries = []
-			for entry in entries:
-				safeEntries.append(_sanitizeEntry(entry))
-			safeEntriesByPlayer[str(szPlayer)] = safeEntries
-	return safeEntriesByPlayer
-
 def _appendEntry(entriesByPlayer, iPlayer, entry, iMaxEntries):
 	szPlayer = str(iPlayer)
 	entries = entriesByPlayer.get(szPlayer, [])
-	entries.append(entry)
+	entries.append(_sanitizeEntry(entry))
 	if iMaxEntries > 0 and len(entries) > iMaxEntries:
 		entries = entries[-iMaxEntries:]
 	entriesByPlayer[szPlayer] = entries
@@ -164,7 +157,7 @@ def _patchCapturedEntry(entries, iCapturingPlayer, iOldOwner, iX, iY, iCapturedU
 	iIndex = len(entries) - 1
 	while iIndex >= 0:
 		if _matchesCapturedBattle(entries[iIndex], iCapturingPlayer, iOldOwner, iX, iY):
-			entries[iIndex] = _getEntryWithCapture(entries[iIndex], iCapturingPlayer, iCapturedUnitType)
+			entries[iIndex] = _sanitizeEntry(_getEntryWithCapture(entries[iIndex], iCapturingPlayer, iCapturedUnitType))
 			return True
 		iIndex -= 1
 	return False
@@ -180,7 +173,7 @@ def _patchCityCapturedEntry(entries, iPreviousOwner, iNewOwner, iX, iY):
 	iIndex = len(entries) - 1
 	while iIndex >= 0:
 		if _matchesCityCapturedBattle(entries[iIndex], iPreviousOwner, iNewOwner, iX, iY):
-			entries[iIndex] = _setEntryCityContext(entries[iIndex], iX, iY, _PLOT_CONTEXT_CITY_CAPTURED)
+			entries[iIndex] = _sanitizeEntry(_setEntryCityContext(entries[iIndex], iX, iY, _PLOT_CONTEXT_CITY_CAPTURED))
 			return True
 		iIndex -= 1
 	return False

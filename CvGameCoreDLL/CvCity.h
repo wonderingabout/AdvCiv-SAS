@@ -381,6 +381,8 @@ public:
 	// </advc.004b>
 	int calculateCorporationMaintenanceTimes100(CorporationTypes eCorporation) const;							// Exposed to Python
 	int calculateCorporationMaintenanceTimes100() const;														// Exposed to Python
+	// <!-- custom: One corporation's maintenance in this city as the corporation hover shows it, the base with the city's maintenance modifier and K-Mod's inflation, times 100; split from CvGameTextMgr::setCorporationHelpCity so SASPilot's 'corporations' reads the hover's own figure (2026-11-29). (Claude code Opus 5.5) -->
+	int calculateShownCorporationMaintenanceTimes100(CorporationTypes eCorporation) const; // Exposed to Python
 	int calculateBaseMaintenanceTimes100(PlayerTypes eOwner = NO_PLAYER) const; // advc.ctr
 	int getMaintenanceModifier() const { return m_iMaintenanceModifier; }										// Exposed to Python
 	void changeMaintenanceModifier(int iChange);
@@ -837,6 +839,8 @@ public:
 
 	PlayerTypes getBuildingOriginalOwner(BuildingTypes eBuilding) const { return m_aeBuildingOriginalOwner.get(eBuilding); } // Exposed to Python
 	int getBuildingOriginalTime(BuildingTypes eBuilding) const { return m_aiBuildingOriginalTime.get(eBuilding); } // Exposed to Python
+	// <!-- custom: Whether getBuildingOriginalTime holds a real year rather than the unknown marker, so Python asks the DLL instead of copying the marker's value, which KI#915 changed from MIN_SHORT to MIN_INT; comparing with the game's start year instead failed once WorldBuilder moved the start year after buildings were dated (Codex's review). See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool hasBuildingOriginalTime(BuildingTypes eBuilding) const { return getBuildingOriginalTime(eBuilding) != iBuildingOriginalTimeUnknown; } // Exposed to Python
 
 	int getUnitProduction(UnitTypes eUnit) const { return m_aiUnitProduction.get(eUnit); } // Exposed to Python
 	void setUnitProduction(UnitTypes eUnit, int iNewValue);														// Exposed to Python
@@ -1186,8 +1190,12 @@ protected:
 	ListEnumMap<BuildingTypes,int,short> m_aiBuildingProductionTime;
 	ListEnumMap<BuildingTypes,PlayerTypes> m_aeBuildingOriginalOwner;
 	// advc: Was MIN_INT as a magic number
-	static int const iBuildingOriginalTimeUnknown = MIN_SHORT;
-	EagerEnumMap<BuildingTypes,int,short,iBuildingOriginalTimeUnknown> m_aiBuildingOriginalTime;
+	// <!-- custom: AdvCiv stored these years as short with MIN_SHORT for unknown; SAS starts in 50000 BC, so a building placed before 32768 BC, such as an Advanced Start Monument, wrapped to a year in the far future, and its advc.098 commerce doubling never came.
+	// Now int with MIN_INT for unknown, as BtS had it; the map's saved values widen too, so older saves stop loading.
+	// An int should be no slower than a short, being the CPU's natural size, as ChatGPT-5 had noted on the found-value short in 2025 (practical 5014), a point GPT-5.2-Codex's widening of that pipeline repeated (practical 5314, KI#304); not measured here.
+	// The map was already on the heap, its keys being the loaded buildings, so the wider entries add no allocation (Codex's review). See KI#915. (ChatGPT-5 + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	static int const iBuildingOriginalTimeUnknown = MIN_INT;
+	EagerEnumMap<BuildingTypes,int,int,iBuildingOriginalTimeUnknown> m_aiBuildingOriginalTime;
 	EagerEnumMap<BuildingTypes,int,char> m_aiNumRealBuilding;
 	ArrayEnumMap<BuildingTypes,int,char> m_aiNumFreeBuilding;
 	ListEnumMap<UnitTypes,int> m_aiUnitProduction;

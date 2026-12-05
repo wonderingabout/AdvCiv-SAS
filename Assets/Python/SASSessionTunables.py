@@ -53,6 +53,13 @@ SAS_MAIN_UI_UNITS_WAITING_ON = 1
 # <!-- custom: 1 shows in the city screen's title the city's place in our city list, the order its arrows cycle through, such as "[4/17]" (2026-11-27). (Claude code Opus 5.5) -->
 SAS_MAIN_UI_CITY_POSITION_ON = 1
 
+# <!-- custom: The city screen's lines under Maintenance with what each source gives the city (2026-12-04): trade routes, bonuses, buildings, specialists.
+# 0 hides a line and leaves its space to the building list. (Claude code Opus 5.5) -->
+SAS_MAIN_UI_CITY_TOTALS_TRADE_ON = 1
+SAS_MAIN_UI_CITY_TOTALS_BONUS_ON = 1
+SAS_MAIN_UI_CITY_TOTALS_BLDG_ON = 1
+SAS_MAIN_UI_CITY_TOTALS_SPEC_ON = 1
+
 # <!-- custom: enable compact top-left civ flag (hover/click) and matching left-text spacing shift (e.g. treasury); set to 0 to hide the flag and keep left text at base position. (GPT-5.3-Codex (summarized)) -->
 SAS_MAIN_UI_TOP_LEFT_FLAG_TEXT_SHIFT = 0
 
@@ -96,7 +103,8 @@ SAS_MAIN_UI_CITY_COMMERCE_ANCHOR_RIGHT = 0
 SAS_MAIN_UI_CITY_COMMERCE_RIGHT_X_OFFSET = 14
 
 # <!-- custom: vertical offset for the same commerce block while city screen is open; negative moves up, positive moves down. (GPT-5.3-Codex) -->
-SAS_MAIN_UI_CITY_COMMERCE_RIGHT_Y_OFFSET = 12
+# <!-- custom: Was 12 until 2026-12-04, which left the sliders lower than the resources across the screen (the user's remark). (Claude code Opus 5.5) -->
+SAS_MAIN_UI_CITY_COMMERCE_RIGHT_Y_OFFSET = 0
 
 
 # <!-- custom: The other settings only Python reads, moved from GlobalDefines_advciv_sas.xml in their XML order: the Sevopedia, the advisors, the scoreboard and map generation among others.
@@ -112,6 +120,10 @@ SAS_BILLBOARD_SCALE_PCT_FONT_2 = 120
 SAS_BILLBOARD_SCALE_PCT_FONT_3 = 140
 
 SAS_BILLBOARD_SCALE_PCT_FONT_4 = 160
+
+# <!-- custom: How much of the screen's height above 1080 px the city billboards follow, in percent, so they stay readable at 4K: 50 would make them 1.5 times as large at 2160, 100 twice.
+# 0 keeps one pixel size at every resolution, as in base AdvCiv; was 100 at first, which looked too large at 4K, then 50, a little small, and 75, a little large. See KI#123.9. (Claude code Opus 5.5) -->
+SAS_BILLBOARD_SCALE_PCT_HEIGHT = 60
 
 
 # <!-- custom: disable the Sevopedia Leader custom item-list width when screen width is at or above this threshold (>=).
@@ -138,7 +150,7 @@ SAS_SEVO_SPEED_FIELD_COL_WIDTH_FONT_1 = 180
 
 SAS_SEVO_SPEED_FIELD_COL_WIDTH_FONT_2 = 180
 
-SAS_SEVO_SPEED_FIELD_COL_WIDTH_FONT_3 = 150
+SAS_SEVO_SPEED_FIELD_COL_WIDTH_FONT_3 = 225
 
 SAS_SEVO_SPEED_FIELD_COL_WIDTH_FONT_4 = 80
 
@@ -201,6 +213,24 @@ SAS_TECH_UI_LOW_RES_SCOREBOARD_RIGHT_SPACE = 206
 # <!-- custom: optional low-res top-space replacement paired with the low-res width swap; useful to keep map-view advisor buttons accessible when Tech Chooser is widened. (GPT-5.3-Codex) -->
 SAS_TECH_UI_LOW_RES_TECH_BAR_TOP_SPACE = 52
 
+# <!-- custom: What the Technology Advisor draws behind each era's columns: 0 a plain dark background, or base AdvCiv's beige with the old arrows (SAS_TECH_UI_PREREQ_LINES_ON); 1 each era's plain color; 2 each era's picture.
+# Each era's color and picture are the diplomacy screen's, SAS_EXE_P_DYNAM_DIPLO_COLOR_* and _PIC_* in GlobalDefines_advciv_sas.xml, so an era's look is chosen in one place; changed there during play through SASLiveDefineOverrides, they show at the advisor's next opening.
+# After the user saw Caveman2Cosmos's tech tree, which draws a picture per era behind its columns (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
+SAS_TECH_UI_ERA_BG = 1
+
+# <!-- custom: 1 gives each tech's and promotion's lines a color of their own in the Technology Advisor and the Sevopedia's trees, as on a metro map (the user's words); 0 draws them all white. See KI#1082.6. (Claude code Opus 5.5) -->
+SAS_GRAPH_LINE_COLORS_ON = 1
+
+# <!-- custom: 1 draws SAS's lines for what each tech needs, which go around the boxes; 0 draws the old arrows, as in base AdvCiv. See KI#1082.6. (Claude code Opus 5.5) -->
+SAS_TECH_UI_PREREQ_LINES_ON = 1
+
+# <!-- custom: 1 shows the techs a tech needs besides its arrows as small icons on its box, as in base AdvCiv; 0 draws a solid line from each instead.
+# The old arrows always have the icons. See KI#1082.6. (Claude code Opus 5.5) -->
+SAS_TECH_UI_REQUIRED_ICONS = 0
+
+# <!-- custom: The size in pixels of the Technology Advisor's bulbing indicators, the bulb and each Great Person's and tech's icon, centred in its 55 px bottom bar; it was 24, with a 36 px bulb, which the user found too small for the bar, then 36, where the 64 px buttons came out a little blurred: half their size keeps them sharp (the user, 2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
+SAS_TECH_UI_PREF_ICON_SIZE = 32
+
 # <!-- custom: Foreign Advisor Glance tab: number of rival columns shown per page.
 # Page size 16 fits worldsize Huge and displays fine at 1080p, and suits worldsize SAS48 with 3 pages at 1080p. See KI#134. (Claude code Opus 4.7) -->
 SAS_FOREIGN_UI_GLANCE_MAX_PLAYERS_PER_PAGE = 16
@@ -210,6 +240,16 @@ SAS_FOREIGN_UI_GLANCE_MAX_PLAYERS_PER_PAGE = 16
 # Set to 0 to always use compact rows.
 # Base AdvCiv's two-line rows crowded into each other with 48 civilizations. See KI#134.5. (GPT-5.5-Thinking + GPT-5.5? + Claude code Opus 5.5) -->
 SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH = 17
+
+# <!-- custom: The Details tab's settings are named SAS_FOREIGN_UI_DETAILS_*, as the Glance and Espionage settings above are SAS_FOREIGN_UI_GLANCE_* and SAS_FOREIGN_UI_ESP_*, so one prefix finds every Foreign Advisor setting; a bare DETAILS could match a Details tab of another advisor (2026-11-30). (Claude code Opus 5.5) -->
+
+# <!-- custom: Foreign Diplomacy Advisor's Details tab: 1 ends each row with the player's name and civilization as text, such as "Frederick of the Holy Roman Empire"; 0 leaves the portrait and flag alone, for a player who knows them by sight.
+# The rows' right side was empty, so the text costs no room. (Claude code Opus 5.5) -->
+SAS_FOREIGN_UI_DETAILS_NAMES_ON = 1
+
+# <!-- custom: Foreign Diplomacy Advisor's Details tab: 1 shows [0] in the R# and C# attitude columns of a met rival when nothing counts; 0 leaves the cell empty, as the user found a column of zeros distracting (2026-11-29).
+# The columns stay either way. (Claude code Opus 5.5) -->
+SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON = 0
 
 
 # <!-- custom: Zero-based position of the Military Advisor tab shown on its first opening in a Civ4 session: 0 is the first tab (as of now Summary), then add 1 for each following tab (as of now Map is one tab after Summary, so Map = 1). Map is the most useful initial view for locating and reviewing current units; subsequent close/reopen retains the last selected tab. See KI#129 (Update). (GPT-5.5 + GPT-5.6-Sol) -->
@@ -337,7 +377,7 @@ SAS_SEVO_HANDICAP_CHART_FILL_PCT = 90
 SAS_SEVO_HANDICAP_CHART_HEADER_ICONS = 1
 
 # <!-- custom: set the game speed chart table fill percent for the columns area; 100 uses full width, lower leaves empty space on the right for tighter reading. (GPT-5.2-Codex). -->
-SAS_SEVO_SPEED_CHART_FILL_PCT = 100
+SAS_SEVO_SPEED_CHART_FILL_PCT = 99
 
 SAS_SEVO_SPEED_CHART_HEADER_ICONS = 1
 
@@ -391,6 +431,10 @@ SAS_VICT_UI_SHOW_AI_MAP_HEAVINESS = 1
 # It ships off: the game keeps only whether each resolution is in force now, not what an inactive source decided, so its section is mostly empty (2026-11-21, Civ4ScreenShot0383).
 # It stays a switch for players who want every source listed, and for modmods whose sources turn on and off during a game. (Claude code Opus 5.5) -->
 SAS_VICT_UI_SHOW_INACTIVE_VOTE_SOURCES = 0
+
+# <!-- custom: 1 shows, on the Victories tab's Space Race rows, the icons of what our team still lacks for a part it cannot build yet, such as the Apollo Program and Space Exploration for the Docking Bay; 0 leaves those cells blank, as BUG's rows did, for players who find the icons distracting (the user, 2026-11-29).
+# There is no Apollo Program row either way; the tab's Legend gives the rule. See KI#327.2. (Claude code Opus 5.5) -->
+SAS_VICT_UI_SHOW_SPACE_REQUIREMENTS = 1
 
 
 # <!-- custom: 1 uses AdvCiv's standard TerrainGenerator adjustments: no guaranteed equatorial Grassland belt, slightly more and differently clustered Plains, Deserts biased toward Plains, and a tiny hills increase.
@@ -609,7 +653,7 @@ SAS_UI_DAWN_OF_MAN_ON = 1
 
 # <!-- custom: 1 shows the tech splash when a tech is acquired, as in base AdvCiv; 0 skips it.
 # The event log still says "You have discovered ...".
-# At turn 148 of a pilot playthrough (2026-11-13), a tech bought from an AI put its splash on display at once and the window waited on its Continue button; agents and unattended runs only click through these screens.
+# At turn 148 of a SASPilot playthrough (2026-11-13), a tech bought from an AI put its splash on display at once and the window waited on its Continue button; agents and unattended runs only click through these screens.
 # Ships as 1; LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on sets 0 locally. (Claude code Opus 5.5) -->
 SAS_UI_TECH_SPLASH_ON = 1
 
@@ -634,3 +678,14 @@ SAS_UI_PROJECT_MOVIE_ON = 1
 # Either way its ranking is recorded as a Timeline row in the save, so nothing is lost; at turn 82 of the 2026-11-19 validation run it waited on its Exit button in an agent game.
 # Ships as 1; LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on sets 0 locally. (Claude code Opus 5.5) -->
 SAS_UI_TOP_CIVS_ON = 1
+
+
+# <!-- custom: 1 opens SASPilotConsole beside each Civ4 that SASPilotClient.py drives, and reopens it at the next command if it was closed, so the user can follow what agents do; 0 opens none.
+# Read only by SASPilotClient.py, outside the game. It replaced the SAS_PILOT_WATCH=0 environment variable, which agents set by hand in interactive tests while the user watched (2026-11-20, then 2026-11-27, eleven times past its warning), and the user found no console.
+# Here, turning it off is an edit the user sees in git status, and hands_free_defaults.py keeps it at 1 in commits. (Claude code Opus 5.5) -->
+SAS_PILOT_CONSOLE_ON = 1
+
+# <!-- custom: 1 places each Civ4 that SASPilot starts or attaches to beside its console; 0 leaves both windows where they are, such as a game filling its screen or windows arranged by hand.
+# 'SASPilotClient.py layout' places them either way.
+# Read by SASPilotClient.py, outside the game. (Claude code Opus 5.5) -->
+SAS_PILOT_PLACE_WINDOWS_ON = 1

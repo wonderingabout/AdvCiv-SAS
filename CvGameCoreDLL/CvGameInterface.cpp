@@ -13,12 +13,19 @@
 #include "CvInfo_GameOption.h"
 #include "RiseFall.h" // advc.700
 #include "CvPopupInfo.h"
+#include "CvDiploParameters.h" // <!-- custom: tableSASPilotDeal opens the diplomacy screen with offer lists, as CvPlayer::contact does; CvGame.h only forward-declares the class. (Claude code Opus 5.5) -->
+#include "CvDLLButtonPopup.h" // <!-- custom: chooseSASPilotFreeTech finds and removes the exact held free-tech chooser with the held-popup helpers declared there; Codex found that closing choosers by type and count could discard another award. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 #include "CvGameTextMgr.h"
 #include "CvMessageControl.h"
 #include "CvBugOptions.h"
 #include "SASGameRecordLog.h" // <!-- custom: Native view-control transitions and city-circle submissions are recorded at their actual application points; avoid inferring live UI state from configured values or rescoring plots for diagnostics. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 #include "SelfMod.h" // advc.092b
+#include "CvArea.h" // <!-- custom: The SASPilot native prototype writes each plot's area ID; CvPlot only forward-declares CvArea, and the first build failed with C2027. (Claude code Opus 5.5) -->
+#include "CvInfo_Civics.h" // <!-- custom: getSASPilotTradeItemsJson names a tradeable civic by its CvCivicInfo type; the /Zs check failed with C2027 without it, as nothing here defined the class. (Claude code Opus 5.5) -->
+#include "CvTalkingHeadMessage.h" // <!-- custom: getSASPilotMessagesJson reads each message's text, turn and plot; CvPlayer.h only forward-declares the class, and the first build failed with C2027. (Claude code Fable 5.2) -->
 #include <fstream> // advc.003d
+#include <errno.h> // <!-- custom: errno and ERANGE for readSASPilotInt's overflow check (Codex's review of SASPilot's trade lists). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+#include <limits.h> // <!-- custom: INT_MIN and INT_MAX for the same check. (Claude code Opus 5.5) -->
 
 /*  advc: This file was added by patch 3.17, moving some UI functionality
 	out of the EXE and thus exposing it to mods.
@@ -89,6 +96,7 @@ void CvGame::updateColoredPlots()
 				}
 			}
 			// <!-- custom: even in debugging (if i understood it correctly), these are confusing and needlessly taking computing power too, we use CvUnitAI::AI_bestCityBuild now anyway instead to choose our best plots to build on and all for AI workers, so try to gradually remove old code influence, while increasing performance if we can do so as well or functionality -->
+			// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 			// // Plot improvement replacement circles for debugging
 			// FOR_EACH_ENUM(PlotNum)
 			// {
@@ -106,7 +114,7 @@ void CvGame::updateColoredPlots()
 			// 				eImprovement != GC.getInfo(eBestBuild).getImprovement())
 			// 			{
 			// 				kEngine.addColoredPlot(kPlot.getX(), kPlot.getY(),
-			// 						GC.getInfo(GC.getColorType("RED")).getColor(),
+			// 						GC.getInfo(GC.getColorType(COLOR_RED)).getColor(),
 			// 						PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_BASE);
 			// 			}
 			// 		}
@@ -114,13 +122,6 @@ void CvGame::updateColoredPlots()
 			// }
 		}
 	} // BETTER_BTS_AI_MOD: END
-
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-	static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-	static const ColorTypes eColorYellow = (ColorTypes)GC.getColorType("YELLOW");
 
 	// City circles when in Advanced Start
 	if (kUI.isInAdvancedStart())
@@ -146,20 +147,20 @@ void CvGame::updateColoredPlots()
 				if (eStartingPlayer != NO_PLAYER)
 				{
 					kEngine.addColoredPlot(kPlot.getX(), kPlot.getY(),
-							GC.getInfo(eColorWarningText).getColor(),
+							GC.getInfo(GC.getColorType(COLOR_WARNING_TEXT)).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					if (bLogSASCityRecommendations) addSASGameRecordCityRecommendation(kPlot, iCityCost, eStartingPlayer);
 				}
 				else if (GET_PLAYER(getActivePlayer()).AI_isPlotCitySite(kPlot))
 				{
 					kEngine.addColoredPlot(kPlot.getX(), kPlot.getY(),
-							GC.getInfo(eColorHighlightText).getColor(),
+							GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					if (bLogSASCityRecommendations) addSASGameRecordCityRecommendation(kPlot, iCityCost);
 				}
 				if (kPlot.isRevealed(getActiveTeam()))
 				{
-					NiColorA color(GC.getInfo(eColorWhite).getColor());
+					NiColorA color(GC.getInfo(GC.getColorType(COLOR_WHITE)).getColor());
 					color.a = 0.4f;
 					kEngine.fillAreaBorderPlot(kPlot.getX(), kPlot.getY(),
 							color, AREA_BORDER_LAYER_CITY_RADIUS);
@@ -173,7 +174,7 @@ void CvGame::updateColoredPlots()
 	{
 		if (kUI.isCityScreenUp())
 		{
-			NiColorA color(GC.getInfo(eColorWhite).getColor());
+			NiColorA color(GC.getInfo(GC.getColorType(COLOR_WHITE)).getColor());
 			color.a = 0.7f; // advc: Moved out of the loop below
 			for (WorkingPlotIter it(*pHeadSelectedCity); it.hasNext(); ++it)
 			{
@@ -196,7 +197,7 @@ void CvGame::updateColoredPlots()
 				if (pRallyPlot != NULL)
 				{
 					kEngine.addColoredPlot(pRallyPlot->getX(), pRallyPlot->getY(),
-							GC.getInfo(eColorYellow).getColor(),
+							GC.getInfo(GC.getColorType(COLOR_YELLOW)).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_BASE);
 				}
 			}
@@ -223,7 +224,8 @@ void CvGame::updateColoredPlots()
 				{
 					if (kPlot.getWorkingCity() != NULL)
 					{
-						NiColorA color(GC.getInfo(eColorHighlightText
+						// <!-- custom: Its color was a static const; see SASColorTypes and KI#128.12. (Claude code Opus 5.5) -->
+						NiColorA color(GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)
 								/*(GC.getInfo(GET_PLAYER(pHeadSelectedUnit->getOwner()).getPlayerColor()).getColorTypePrimary())*/
 								).getColor());
 						color.a = 1.0f;
@@ -259,7 +261,7 @@ void CvGame::updateColoredPlots()
 					&kTargetPlot, pHeadSelectedUnit->getTeam(), iMaxAirRange,
 					pHeadSelectedUnit->getFacingDirection(true))*/))
 				{
-					NiColorA color(GC.getInfo(eColorYellow).getColor());
+					NiColorA color(GC.getInfo(GC.getColorType(COLOR_YELLOW)).getColor());
 					color.a = 0.5f;
 					kEngine.fillAreaBorderPlot(kTargetPlot.getX(), kTargetPlot.getY(),
 							color, AREA_BORDER_LAYER_RANGED);
@@ -275,6 +277,7 @@ void CvGame::updateColoredPlots()
 	{
 		// <!-- custom: also disable worker plot to improve recommendations, we save computation this way, reduce the interference of old very inefficient and perhaps needlessly computationally expensive, on top of tiles shown not necessarily being the best as well.
 		// We only want to see city sites and such and not have too many needless circles that are confusing as well on top of using needless computing power; located code spot to remove thanks to claude ai after i found first one above in this function -->
+		// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 		// CvUnitAI const& kRecommendUnit = pHeadSelectedUnit->AI(); // advc.003u
 		// if (kRecommendUnit.AI_getUnitAIType() == UNITAI_WORKER ||
 		// 	kRecommendUnit.AI_getUnitAIType() == UNITAI_WORKER_SEA)
@@ -290,7 +293,7 @@ void CvGame::updateColoredPlots()
 		// 			{
 		// 				FAssert(pBestPlot != NULL);
 		// 				kEngine.addColoredPlot(pBestPlot->getX(), pBestPlot->getY(),
-		// 						GC.getInfo(GC.getColorType("HIGHLIGHT_TEXT")).getColor(),
+		// 						GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 		// 						PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 		// 				CvPlot* pNextBestPlot = NULL;
 		// 				if (kRecommendUnit.AI_bestCityBuild(*pCity, &pNextBestPlot, NULL, pBestPlot) &&
@@ -298,7 +301,7 @@ void CvGame::updateColoredPlots()
 		// 				{
 		// 					FAssert(pNextBestPlot != NULL);
 		// 					kEngine.addColoredPlot(pNextBestPlot->getX(), pNextBestPlot->getY(),
-		// 							GC.getInfo(GC.getColorType("HIGHLIGHT_TEXT")).getColor(),
+		// 							GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 		// 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 		// 				}
 		// 			}
@@ -328,7 +331,7 @@ void CvGame::updateColoredPlots()
 					if (sitePath.getPathTurns() + i > iMaxPathTurns + 1)
 						continue; // </advc.004>
 					kEngine.addColoredPlot(kSite.getX(), kSite.getY(),
-							GC.getInfo(eColorHighlightText).getColor(),
+							GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					if (bLogSASCityRecommendations && !kUI.isInAdvancedStart()) addSASGameRecordCityRecommendation(kSite, -1);
 				}
@@ -356,7 +359,7 @@ void CvGame::updateColoredPlots()
 					if (sitePath.generatePath(kLoopPlot))
 					{
 						kEngine.addColoredPlot(kLoopPlot.getX(), kLoopPlot.getY(),
-								GC.getInfo(eColorHighlightText).getColor(),
+								GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 								PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					}
 				}
@@ -401,16 +404,12 @@ void CvGame::updateBlockadedPlots()
 	kEngine.clearAreaBorderPlots(AREA_BORDER_LAYER_BLOCKADED);
 	CvMap const& kMap = GC.getMap();
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorBlack = (ColorTypes)GC.getColorType("BLACK");
-
 	for (int i = 0; i < kMap.numPlots(); ++i)
 	{
 		CvPlot& kPlot = kMap.getPlotByIndex(i);
 		if (kPlot.getBlockadedCount(getActiveTeam()) > 0 && kPlot.isRevealed(getActiveTeam()))
 		{
-			NiColorA color(GC.getInfo(eColorBlack).getColor());
+			NiColorA color(GC.getInfo(GC.getColorType(COLOR_BLACK)).getColor());
 			color.a = 0.35f;
 			kEngine.fillAreaBorderPlot(kPlot.getX(), kPlot.getY(), color, AREA_BORDER_LAYER_BLOCKADED);
 		}
@@ -1601,7 +1600,7 @@ void CvGame::doControl(ControlTypes eControl)
 	{
 		bool const bOldValue = kEngine.GetGridMode();
 		kEngine.SetGridMode(!bOldValue);
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GRID", "grid", bOldValue, kEngine.GetGridMode());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GRID", SGR_RUNTIME_VIEW_GRID, bOldValue, kEngine.GetGridMode());
 		break;
 	}
 
@@ -1610,7 +1609,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kUI.isBareMapMode();
 		kUI.toggleBareMapMode();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_BARE_MAP", "bareMap", bOldValue, kUI.isBareMapMode());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_BARE_MAP", SGR_RUNTIME_VIEW_BARE_MAP, bOldValue, kUI.isBareMapMode());
 		break;
 	}
 
@@ -1619,7 +1618,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kUI.isShowYields();
 		kUI.toggleYieldVisibleMode();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_YIELDS", "yields", bOldValue, kUI.isShowYields());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_YIELDS", SGR_RUNTIME_VIEW_YIELDS, bOldValue, kUI.isShowYields());
 		break;
 	}
 
@@ -1636,7 +1635,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kEngine.isGlobeviewUp();
 		kEngine.toggleGlobeview();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBELAYER", "globeView", bOldValue, kEngine.isGlobeviewUp());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBELAYER", SGR_RUNTIME_VIEW_GLOBE_VIEW, bOldValue, kEngine.isGlobeviewUp());
 		break;
 	}
 
@@ -1645,7 +1644,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kUI.isScoresVisible();
 		kUI.toggleScoresVisible();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_SCORES", "scores", bOldValue, kUI.isScoresVisible());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_SCORES", SGR_RUNTIME_VIEW_SCORES, bOldValue, kUI.isScoresVisible());
 		break;
 	}
 
@@ -1701,14 +1700,18 @@ void CvGame::doControl(ControlTypes eControl)
 	}
 
 	case CONTROL_QUICK_LOAD:
+	{
 		if (bLogSASControl) logSASGameRecordControlRequest(eControl, !isNetworkMultiPlayer());
 		if (isNetworkMultiPlayer()) // SP only!
 			break;
+		// <!-- custom: A quick load during an Advanced Start crashed Civ4 each time, in the EXE.
+		// Leaving its WorldBuilder mode first, in which the Advanced Start runs, and loading as AdvCiv does in fullscreen ended it; leaving that mode alone did not. See KI#1084.2. (Claude code Opus 5.5) -->
+		bool const bAdvancedStart = kUI.isInAdvancedStart();
 		// <advc.003d>
 		/*  Loading works fine in windowed mode, and when a debugger is
 			attached, exitingToMainMenu can actually be quite slow.
 			(Fullscreen pretty much rules out that a debugger is attached.) */
-		if (gDLL->getGraphicOption(GRAPHICOPTION_FULLSCREEN))
+		if (bAdvancedStart || gDLL->getGraphicOption(GRAPHICOPTION_FULLSCREEN))
 		{
 			/*  On my system, it's "C:\\Users\\Administrator\\Documents\\My Games\\Beyond the Sword\\Saves\\single\\quick\\QuickSave.CivBeyondSwordSave";
 				the user directory can vary. */
@@ -1720,14 +1723,20 @@ void CvGame::doControl(ControlTypes eControl)
 				std::ifstream quickSaveFile(szQuickSavePath);
 				if (quickSaveFile.good())
 				{
+					// <!-- custom: Only with a save to load, or the Advanced Start would lose its screen for nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if (bAdvancedStart)
+						kUI.setWorldBuilder(false);
 					kUI.exitingToMainMenu(szQuickSavePath.c_str());
 					break;
 				}
 			}
 			FErrorMsg("Failed to find quicksave");
 		} // </advc.003d>
-		gDLL->QuickLoad();
+		// <!-- custom: Never during an Advanced Start, where it crashes. See KI#1084.2. (Claude code Opus 5.5) -->
+		if (!bAdvancedStart)
+			gDLL->QuickLoad();
 		break;
+	}
 
 	// <!-- custom: Revision 151 pairs the existing camera control requests with authoritative Boolean result changes for modes that expose cheap getters.
 	// Cycle-flying-mode and camera rotation remain request-only because they have no equivalent Boolean result contract. (ChatGPT-5.6-Sol) -->
@@ -1853,7 +1862,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kEngine.isGlobeviewUp();
 		kEngine.toggleGlobeview();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBE_VIEW", "globeView", bOldValue, kEngine.isGlobeviewUp());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBE_VIEW", SGR_RUNTIME_VIEW_GLOBE_VIEW, bOldValue, kEngine.isGlobeviewUp());
 		break;
 	}
 
@@ -1994,7 +2003,7 @@ void CvGame::setGlobeView(bool b)
 	{
 		gDLL->getEngineIFace()->toggleGlobeview();
 		// <!-- custom: Rise & Fall can change globe state through this wrapper rather than a ControlTypes command; sample the actual post-toggle value only behind the level/initialization gate so this path is tracked without polling. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
-		if (gGameRecordLogLevel >= 2 && isFinalInitialized()) logSASGameRecordRuntimeViewBoolChange("SET_GLOBE_VIEW", "globeView", bOldValue, gDLL->getEngineIFace()->isGlobeviewUp());
+		if (gGameRecordLogLevel >= 2 && isFinalInitialized()) logSASGameRecordRuntimeViewBoolChange("SET_GLOBE_VIEW", SGR_RUNTIME_VIEW_GLOBE_VIEW, bOldValue, gDLL->getEngineIFace()->isGlobeviewUp());
 	}
 }
 
@@ -2350,11 +2359,10 @@ ColorTypes CvGame::getPlotHighlightColor(CvPlot* pPlot) const
 {
 	if (pPlot == NULL)
 		return NO_COLOR;
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eDefaultColor = GC.getColorType("GREEN");
+	ColorTypes const eDefaultColor = GC.getColorType(COLOR_GREEN);
 	if (gDLL->GetWorldBuilderMode())
 		return eDefaultColor;
-	static const ColorTypes eNegativeColor = GC.getColorType("DARK_GREY");
+	ColorTypes const eNegativeColor = GC.getColorType(COLOR_DARK_GREY);
 
 	switch (gDLL->UI().getInterfaceMode())
 	{
@@ -2399,8 +2407,7 @@ bool CvGame::updateNukeAreaOfEffect(CvPlot const* pCenter) const
 	}
 
 	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorYellow = (ColorTypes)GC.getColorType("YELLOW");
-	NiColorA const& kColor = GC.getInfo(eColorYellow).getColor();
+	NiColorA const& kColor = GC.getInfo(GC.getColorType(COLOR_YELLOW)).getColor();
 
 	for (SquareIter itPlot(*pCenter, pNuke->nukeRange()); itPlot.hasNext(); ++itPlot)
 	{
@@ -2416,15 +2423,12 @@ void CvGame::updateSeaPatrolColors(CvUnit const& kSelectedUnit)
 	gDLL->getEngineIFace()->clearAreaBorderPlots(AREA_BORDER_LAYER_PATROLLED);
 	if (!kSelectedUnit.isSeaPatrolling())
 		return;
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorCityBlue = (ColorTypes)GC.getInfoTypeForString("COLOR_CITY_BLUE");
 	for (SquareIter itPlot(kSelectedUnit, GC.getMAX_SEA_PATROL_RANGE(), false);
 		itPlot.hasNext(); ++itPlot)
 	{
 		if (kSelectedUnit.canReachBySeaPatrol(*itPlot))
 		{
-			gDLL->getEngineIFace()->fillAreaBorderPlot(itPlot->getX(), itPlot->getY(), GC.getInfo(eColorCityBlue).getColor(), AREA_BORDER_LAYER_PATROLLED);
+			gDLL->getEngineIFace()->fillAreaBorderPlot(itPlot->getX(), itPlot->getY(), GC.getInfo(GC.getColorType(COLOR_CITY_BLUE)).getColor(), AREA_BORDER_LAYER_PATROLLED);
 		}
 	}
 }
@@ -2492,7 +2496,8 @@ void CvGame::cheatSpaceship() const
 				int iNumReqProjects = kProject.getProjectsNeeded(eReqProject);
 				while (kTeam.getProjectCount(eReqProject) < iNumReqProjects)
 				{
-					kTeam.changeProjectCount(eReqProject, 1);
+					// <!-- custom: Passes DEBUG since SGR223, so the PROJECT_COUNT_CHANGED row tells this cheat apart from a project built in a city. (Claude code Opus 5.5) -->
+					kTeam.changeProjectCount(eReqProject, 1, true, NULL, PROJECT_COUNT_DEBUG);
 				}
 			}
 
@@ -2504,7 +2509,8 @@ void CvGame::cheatSpaceship() const
 			//cheat one space component
 			if (kTeam.getProjectCount(eProject) < kProject.getMaxTeamInstances())
 			{
-				kTeam.changeProjectCount(eProject, 1);
+				// <!-- custom: Passes DEBUG since SGR223, so the PROJECT_COUNT_CHANGED row tells this cheat apart from a project built in a city. (Claude code Opus 5.5) -->
+				kTeam.changeProjectCount(eProject, 1, true, NULL, PROJECT_COUNT_DEBUG);
 				CvPopupInfo* pInfo = new CvPopupInfo(BUTTONPOPUP_PYTHON_SCREEN, eProject);
 				pInfo->setText(L"showSpaceShip");
 				gDLL->UI().addPopup(pInfo, getActivePlayer());
@@ -3018,8 +3024,7 @@ void CvGame::handleDiplomacySetAIComment(DiploCommentTypes eComment) const
 {
 	PlayerTypes eOtherPlayer = (PlayerTypes) gDLL->getDiplomacyPlayer();
 	FAssert(eOtherPlayer != NO_PLAYER);
-	if (GC.getAIDiploCommentType("ACCEPT_ASK") == eComment ||
-		GC.getAIDiploCommentType("ACCEPT_DEMAND") == eComment)
+	if (GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ACCEPT_ASK) == eComment || GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ACCEPT_DEMAND) == eComment)
 	{
 		if (!GET_TEAM(getActiveTeam()).isAVassal() && !GET_TEAM(eOtherPlayer).isAVassal())
 		{
@@ -3032,7 +3037,7 @@ void CvGame::handleDiplomacySetAIComment(DiploCommentTypes eComment) const
 		}
 	}
 	// advc.072:
-	m_bShowingCurrentDeals = (eComment == GC.getAIDiploCommentType("CURRENT_DEALS"));
+	m_bShowingCurrentDeals = (eComment == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CURRENT_DEALS));
 }
 
 // advc.092c:
@@ -3068,6 +3073,10 @@ void CvGame::setScreenDimensions(int iWidth, int iHeight)
 		a plot indicator gets created for the initially selected units. */
 	if (m_iScreenHeight > 0)
 		smc::BtS_EXE.patchPlotIndicatorSize(); // </advc.092b>
+	// <!-- custom: The diplomacy screen's sizes follow the resolution too. (Claude code Opus 5.5) -->
+	smc::BtS_EXE.patchDiploScreenSize();
+	// <!-- custom: The EXE gives the window the new resolution's size, so a borderless one fills its monitor again here. See KI#7.3. (Claude code Opus 5.5) -->
+	sasUpdateBorderlessWindow();
 }
 
 int CvGame::getScreenWidth() const
@@ -3121,4 +3130,1199 @@ void CvGame::onCityScreenChange()
 			}
 		}
 	} // </advc.092>
+}
+
+// <!-- custom: SASPilot writes plots as JSON here, for CyGame.getSASPilotPlotsJson: 0.32 ms for 441 plots against 8 ms in Python (2026-11-13).
+// A mailbox served from the DLL was tried too and dropped: the EXE called the DLL only about four times a second, so requests waited about 200 ms, against 2 ms for SASPilot's Python, served every frame.
+// See "Would the DLL be faster?"
+// in README_SASPilot.md. (Claude code Opus 5.5) -->
+namespace
+{
+	void appendSASPilotJsonType(std::string& szOut, char const* szType)
+	{
+		if (szType == NULL)
+			szOut += "null";
+		else
+		{
+			szOut += '"';
+			szOut += szType;
+			szOut += '"';
+		}
+	}
+
+	void appendSASPilotJsonInt(std::string& szOut, int i)
+	{
+		char szBuffer[16];
+		_snprintf(szBuffer, sizeof(szBuffer), "%d", i);
+		szBuffer[sizeof(szBuffer) - 1] = '\0';
+		szOut += szBuffer;
+	}
+
+	// <!-- custom: Escapes exactly as the Python writer does, so the two outputs can be compared byte for byte. (Claude code Opus 5.5) -->
+	void appendSASPilotJsonWide(std::string& szOut, wchar const* sz)
+	{
+		szOut += '"';
+		for (; *sz != 0; sz++)
+		{
+			unsigned int const c = (unsigned int)*sz;
+			if (c == '"')
+				szOut += "\\\"";
+			else if (c == '\\')
+				szOut += "\\\\";
+			else if (c == '\n')
+				szOut += "\\n";
+			else if (c == '\r')
+				szOut += "\\r";
+			else if (c == '\t')
+				szOut += "\\t";
+			else if (c < 32 || c > 126)
+			{
+				char szBuffer[8];
+				_snprintf(szBuffer, sizeof(szBuffer), "\\u%04x", c);
+				szBuffer[sizeof(szBuffer) - 1] = '\0';
+				szOut += szBuffer;
+			}
+			else
+				szOut += (char)c;
+		}
+		szOut += '"';
+	}
+
+	// <!-- custom: The brief unit of _unitBrief in SASPilotCore.py, keys sorted as the Python writer sorts them; used inside plots and by getSASPilotUnitsJson. (Claude code Opus 5.5) -->
+	// <!-- custom: eFogTeam added with the unit's state (activity, automation, head mission and its target plot, fortify turns, a ready promotion), which the user asked for after the islands replay (2026-11-15), where 'units' gave none of it and 'unit' had to be read one by one.
+	// The state is written for every unit in the full view (NO_TEAM) and for the viewing team's own units under fog, as the game shows rivals' states nowhere. (Claude code Opus 5.5) -->
+	void appendSASPilotUnitJson(std::string& szOut, CvUnit const& kUnit, TeamTypes eFogTeam)
+	{
+		CvSelectionGroup const* pGroup = kUnit.getGroup();
+		bool const bState = (pGroup != NULL && (eFogTeam == NO_TEAM || kUnit.getTeam() == eFogTeam));
+		if (bState)
+		{
+			szOut += "{\"activity\":";
+			appendSASPilotJsonType(szOut, getSASActivityType(pGroup->getActivityType()));
+			szOut += ",\"automate\":";
+			AutomateTypes const eAutomate = pGroup->getAutomateType();
+			appendSASPilotJsonType(szOut, eAutomate == NO_AUTOMATE ? NULL : GC.getAutomateTypes(eAutomate).GetCString());
+			szOut += ",\"damage\":";
+		}
+		else szOut += "{\"damage\":";
+		// <!-- custom: experience, level and a unit's own name (BUG Unit Naming's or a Great General's; left out when it has none) added after a look at the Military Advisor's individual-unit list, which shows them, while 'units' needed one 'unit' request per unit for them (2026-11-14). (Claude code Opus 5.5) -->
+		appendSASPilotJsonInt(szOut, kUnit.getDamage());
+		// <!-- custom: Under fog a rival's experience, level, group and moves left are not written: the hover shows a rival's base moves, keeps exact experience to its own team and group IDs to Debug Mode (Codex's review, 2026-11-28, after the play role let 'units' name another team). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bOwnView = (eFogTeam == NO_TEAM || kUnit.getTeam() == eFogTeam);
+		if (bOwnView)
+		{
+			szOut += ",\"experience\":";
+			appendSASPilotJsonInt(szOut, kUnit.getExperience());
+		}
+		if (bState)
+		{
+			szOut += ",\"fortifyTurns\":";
+			appendSASPilotJsonInt(szOut, kUnit.getFortifyTurns());
+		}
+		if (bOwnView)
+		{
+			szOut += ",\"group\":";
+			appendSASPilotJsonInt(szOut, kUnit.getGroupID());
+		}
+		szOut += ",\"id\":";
+		appendSASPilotJsonInt(szOut, kUnit.getID());
+		if (bOwnView)
+		{
+			szOut += ",\"level\":";
+			appendSASPilotJsonInt(szOut, kUnit.getLevel());
+		}
+		if (bState)
+		{
+			CLLNode<MissionData> const* pNode = pGroup->headMissionQueueNode();
+			szOut += ",\"mission\":";
+			appendSASPilotJsonType(szOut, pNode == NULL ? NULL : GC.getInfo(pNode->m_data.eMissionType).getType());
+			// <!-- custom: The head mission target, not lastMissionPlot: that was the end of the queue, and for Move To Unit the live position of a rival out of sight (Codex's review, 2026-11-15). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+			CvPlot const* pDest = getSASHeadMissionPlot(*pGroup, eFogTeam);
+			if (pDest != NULL)
+			{
+				szOut += ",\"missionPlot\":[";
+				appendSASPilotJsonInt(szOut, pDest->getX());
+				szOut += ',';
+				appendSASPilotJsonInt(szOut, pDest->getY());
+				szOut += ']';
+			}
+		}
+		if (bOwnView)
+		{
+			szOut += ",\"movesLeft\":";
+			appendSASPilotJsonInt(szOut, kUnit.movesLeft());
+		}
+		if (!kUnit.getNameNoDesc().empty())
+		{
+			szOut += ",\"name\":";
+			appendSASPilotJsonWide(szOut, kUnit.getNameNoDesc().GetCString());
+		}
+		szOut += ",\"owner\":";
+		// <!-- custom: The owner the viewing team sees, so a Privateer shows as the Barbarian it flies as, as on the map, even in Debug Mode (getSASFogVisualOwner; Codex's reviews, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		appendSASPilotJsonInt(szOut, eFogTeam == NO_TEAM ? kUnit.getOwner() : kUnit.getSASFogVisualOwner(eFogTeam));
+		if (bState)
+			szOut += (kUnit.isPromotionReady() ? ",\"promotionReady\":true" : ",\"promotionReady\":false");
+		szOut += ",\"type\":";
+		appendSASPilotJsonType(szOut, GC.getInfo(kUnit.getUnitType()).getType());
+		szOut += ",\"x\":";
+		appendSASPilotJsonInt(szOut, kUnit.getX());
+		szOut += ",\"y\":";
+		appendSASPilotJsonInt(szOut, kUnit.getY());
+		szOut += '}';
+	}
+
+	// <!-- custom: The one writer of a plot's fields for SASPilot since it replaced the Python writer on 2026-11-13, keys in the sorted order SASPilot's JSON writer uses; it had said it mirrored _plotFull, a wrapper of this function removed as unused on 2026-11-28. (Claude code Opus 5.5) -->
+	// <!-- custom: eFogTeam added so SASPilot can also see the map as a player of that team does, to play as a person would rather than with full information (the user's request, 2026-11-13); NO_TEAM keeps the full view.
+	// With fog, a plot the team has not revealed is left out by the caller, so a big map costs only what is known; a revealed plot out of sight gives what the team last saw (owner, improvement, route) and no units; a plot in sight hides invisible units; a bonus shows only once its tech reveals it.
+	// The feature is the plot's current one even out of sight. (Claude code Fable 5.2) -->
+	void appendSASPilotPlotJson(std::string& szOut, CvPlot const& kPlot, TeamTypes eActiveTeam, TeamTypes eFogTeam)
+	{
+		bool const bFog = (eFogTeam != NO_TEAM);
+		bool const bSeen = (!bFog || kPlot.isVisible(eFogTeam));
+		// <!-- custom: The area ID is null with fog: it comes from the true map, so in the scouting trial (2026-11-14) the bay by the capital and a sea seen far south-west shared one ID, telling that they connect through plots nobody had seen. (Claude code Opus 5.5) -->
+		szOut += "{\"area\":";
+		if (bFog)
+			szOut += "null";
+		else appendSASPilotJsonInt(szOut, kPlot.getArea().getID());
+		szOut += ",\"bonus\":";
+		BonusTypes const eBonus = kPlot.getBonusType(eFogTeam);
+		appendSASPilotJsonType(szOut, eBonus == NO_BONUS ? NULL : GC.getInfo(eBonus).getType());
+		if (kPlot.isCity() && (!bFog || kPlot.getPlotCity()->isRevealed(eFogTeam)))
+		{
+			szOut += ",\"city\":";
+			appendSASPilotJsonWide(szOut, kPlot.getPlotCity()->getName().GetCString());
+		}
+		szOut += ",\"feature\":";
+		FeatureTypes const eFeature = kPlot.getFeatureType();
+		appendSASPilotJsonType(szOut, eFeature == NO_FEATURE ? NULL : GC.getInfo(eFeature).getType());
+		szOut += ",\"freshWater\":";
+		szOut += (kPlot.isFreshWater() ? "true" : "false");
+		szOut += ",\"improvement\":";
+		ImprovementTypes const eImprovement = (bSeen ? kPlot.getImprovementType() : kPlot.getRevealedImprovementType(eFogTeam));
+		appendSASPilotJsonType(szOut, eImprovement == NO_IMPROVEMENT ? NULL : GC.getInfo(eImprovement).getType());
+		szOut += ",\"isCity\":";
+		szOut += (kPlot.isCity() && (!bFog || kPlot.getPlotCity()->isRevealed(eFogTeam)) ? "true" : "false");
+		szOut += ",\"owner\":";
+		appendSASPilotJsonInt(szOut, bSeen ? kPlot.getOwner() : kPlot.getRevealedOwner(eFogTeam));
+		szOut += ",\"plotType\":";
+		// <!-- custom: Was the PlotTypes number (2 for land), the one type in a plot given as a number; the fog-on playthrough (2026-11-13) needed CvEnums.h to read it.
+		// getSASPlotType gives PLOT_LAND and the like, as SGR writes it. (Claude code Opus 5.5) -->
+		appendSASPilotJsonType(szOut, getSASPlotType(kPlot.getPlotType()));
+		if (eActiveTeam != NO_TEAM)
+		{
+			szOut += ",\"revealed\":";
+			szOut += (kPlot.isRevealed(eActiveTeam, false) ? "true" : "false");
+		}
+		szOut += ",\"river\":";
+		szOut += (kPlot.isRiver() ? "true" : "false");
+		szOut += ",\"route\":";
+		RouteTypes const eRoute = (bSeen ? kPlot.getRouteType() : kPlot.getRevealedRouteType(eFogTeam));
+		appendSASPilotJsonType(szOut, eRoute == NO_ROUTE ? NULL : GC.getInfo(eRoute).getType());
+		szOut += ",\"terrain\":";
+		TerrainTypes const eTerrain = kPlot.getTerrainType();
+		appendSASPilotJsonType(szOut, eTerrain == NO_TERRAIN ? NULL : GC.getInfo(eTerrain).getType());
+		szOut += ",\"units\":[";
+		// <!-- custom: getUnitByIndex is protected; this walks the same list in the same order. (Claude code Opus 5.5) -->
+		bool bFirstUnit = true;
+		FOR_EACH_UNIT_IN(pUnit, kPlot)
+		{
+			if (bFog && (!bSeen || pUnit->isInvisible(eFogTeam, false)))
+				continue;
+			if (!bFirstUnit)
+				szOut += ',';
+			bFirstUnit = false;
+			appendSASPilotUnitJson(szOut, *pUnit, eFogTeam);
+		}
+		szOut += ']';
+		if (eActiveTeam != NO_TEAM)
+		{
+			szOut += ",\"visible\":";
+			szOut += (kPlot.isVisible(eActiveTeam, false) ? "true" : "false");
+		}
+		szOut += ",\"x\":";
+		appendSASPilotJsonInt(szOut, kPlot.getX());
+		szOut += ",\"y\":";
+		appendSASPilotJsonInt(szOut, kPlot.getY());
+		// <!-- custom: Under fog, another team's plot gives the yields the hover text shows: the true ones told of a resource the viewer could not see yet, such as Iron, and of improvements built out of sight (Codex's review).
+		// The team is always the active player's, which calculateYield's display mode reads. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bShownYield = (bFog && kPlot.getTeam() != eFogTeam);
+		szOut += ",\"yields\":[";
+		FOR_EACH_ENUM(Yield)
+		{
+			if (eLoopYield > 0)
+				szOut += ',';
+			appendSASPilotJsonInt(szOut, bShownYield ? kPlot.calculateYield(eLoopYield, true, false) : kPlot.getYield(eLoopYield));
+		}
+		szOut += "]}";
+	}
+}
+
+
+// <!-- custom: Codex's review noted that an unchecked radius fed the reserve size and loops, so a huge one could overflow or stall the game; beyond the larger map side it adds nothing. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+bool isSASPilotRadiusValid(int iRadius)
+{
+	return (iRadius >= 0 && iRadius <= std::max(GC.getMap().getGridWidth(), GC.getMap().getGridHeight()));
+}
+
+
+// <!-- custom: iFogTeam added: -1 gives every plot in full, a team gives what that team knows; see appendSASPilotPlotJson. (Claude code Fable 5.2) -->
+std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)
+{
+	// <!-- custom: "null" for SASPilot to report; an assertion here would stop assertion builds on a mistyped argument (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	if (!isSASPilotRadiusValid(iRadius) || iFogTeam < -1 || iFogTeam >= MAX_TEAMS)
+		return "null";
+	TeamTypes const eFogTeam = (TeamTypes)iFogTeam;
+	std::string szOut;
+	szOut.reserve(300 * (2 * iRadius + 1) * (2 * iRadius + 1));
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	TeamTypes const eActiveTeam = (eActive == NO_PLAYER ? NO_TEAM : TEAMID(eActive));
+	szOut += '[';
+	bool bFirst = true;
+	for (int iDY = -iRadius; iDY <= iRadius; iDY++)
+	{
+		for (int iDX = -iRadius; iDX <= iRadius; iDX++)
+		{
+			CvPlot const* pPlot = plotXY(iX, iY, iDX, iDY);
+			if (pPlot == NULL || (eFogTeam != NO_TEAM && !pPlot->isRevealed(eFogTeam)))
+				continue;
+			if (!bFirst)
+				szOut += ',';
+			bFirst = false;
+			appendSASPilotPlotJson(szOut, *pPlot, eActiveTeam, eFogTeam);
+		}
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
+// <!-- custom: Whether kItem is on the diplomacy table kGiver shows eReceiver: canTradeItem and, for a war, peace or embargo, the rule CvPlayer::buildTradeTable adds, which canTradeItem leaves out: a major civ other than the two talking, offered by an AI only.
+// Without it, SASPilot listed Mehmed II stopping trade with us, to us, and could have proposed it, at turn 387 of the ASOKA save (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+namespace
+{
+	bool isSASPilotTableItem(CvPlayer const& kGiver, PlayerTypes eReceiver, TradeData const& kItem)
+	{
+		if (kItem.m_eItemType == TRADE_WAR || kItem.m_eItemType == TRADE_PEACE || kItem.m_eItemType == TRADE_EMBARGO)
+		{
+			TeamTypes const eThirdTeam = (TeamTypes)kItem.m_iData;
+			if (kGiver.isHuman() || eThirdTeam == kGiver.getTeam() || eThirdTeam == TEAMID(eReceiver) || !GET_TEAM(eThirdTeam).isMajorCiv())
+				return false;
+		}
+		return kGiver.canTradeItem(eReceiver, kItem, false);
+	}
+}
+
+
+// <!-- custom: What iGiver could put on the diplomacy table for iReceiver, for SASPilot's 'trade' and 'techs': per item kind, each entry canTradeItem allows, with the AI's getTradeDenial.
+// Written in C++ as the Python loop took 3.5 ms of game time per 'trade' at turn 176 against 0.23 ms for a bare request, the only list command measured well above it (2026-11-13); the user prefers the faster version even for a small measured gain.
+// Same entries as the Python writer it replaces, in enum order rather than alphabetical; "what" is the XML type, the city name or the team ID; gold kinds give the most the giver could give. (Claude code Opus 5.5) -->
+// <!-- custom: iKind added: one TradeableItems kind, or -1 for all.
+// 'techs' read the whole table eight times for its tech rows and took 3.3 ms against 0.77 ms for the Python loop it replaced, as Codex predicted from the code (2026-11-13). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
+{
+	if (iKindOnly < -1 || iKindOnly >= NUM_TRADEABLE_ITEMS)
+		return "null";
+	if (iGiver < 0 || iGiver >= MAX_CIV_PLAYERS || iReceiver < 0 || iReceiver >= MAX_CIV_PLAYERS || iGiver == iReceiver)
+		return "null";
+	CvPlayerAI const& kGiver = GET_PLAYER((PlayerTypes)iGiver);
+	PlayerTypes const eReceiver = (PlayerTypes)iReceiver;
+	if (!kGiver.isAlive() || !GET_PLAYER(eReceiver).isAlive())
+		return "null";
+	bool const bDenial = !kGiver.isHuman();
+	std::string szOut;
+	szOut.reserve(8192);
+	szOut += '[';
+	bool bFirst = true;
+	for (int iKind = 0; iKind < NUM_TRADEABLE_ITEMS; iKind++)
+	{
+		if (iKindOnly >= 0 && iKind != iKindOnly)
+			continue;
+		TradeableItems const eKind = (TradeableItems)iKind;
+		// <!-- custom: The data values to try, and how the reply's "what" field names each: not at all (gold), by its XML type, by the city's name or by the team's ID.
+		// It was a bare int, iLabel, coded 0 to 3, which the user found confusing while grepping (2026-11-30): vague, as "label" says nothing of what is written and reads like a UI label such as SAS_UI_FONT_LABEL's, and brittle, as 'iLabel == 2' further down was unclear at a glance and only a comment far above gave its meaning.
+		// Named values say at each branch what it writes, and a kind added later cannot reuse a number by mistake.
+		// It is TradeItemNaming rather than a type: eKind is already the item's type, tech, resource or city, which the reply gives as "item". (Claude code Opus 5.5) -->
+		std::vector<int> aiEntries;
+		enum TradeItemNaming { NAMED_BY_NONE, NAMED_BY_XML_TYPE, NAMED_BY_CITY_NAME, NAMED_BY_TEAM_ID };
+		TradeItemNaming eNaming = NAMED_BY_NONE;
+		switch (eKind)
+		{
+		case TRADE_TECHNOLOGIES: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumTechInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_RESOURCES: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumBonusInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_CIVIC: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumCivicInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_RELIGION: eNaming = NAMED_BY_XML_TYPE; for (int i = 0; i < GC.getNumReligionInfos(); i++) aiEntries.push_back(i); break;
+		case TRADE_CITIES:
+		{
+			eNaming = NAMED_BY_CITY_NAME;
+			FOR_EACH_CITY(pCity, kGiver)
+				aiEntries.push_back(pCity->getID());
+			break;
+		}
+		case TRADE_WAR:
+		case TRADE_PEACE:
+		case TRADE_EMBARGO:
+			eNaming = NAMED_BY_TEAM_ID;
+			for (int i = 0; i < MAX_CIV_TEAMS; i++)
+			{
+				if (GET_TEAM((TeamTypes)i).isAlive())
+					aiEntries.push_back(i);
+			}
+			break;
+		case TRADE_GOLD: aiEntries.push_back(kGiver.AI_maxGoldTrade(eReceiver)); break;
+		case TRADE_GOLD_PER_TURN: aiEntries.push_back(kGiver.AI_maxGoldPerTurnTrade(eReceiver)); break;
+		default: aiEntries.push_back(0); break;
+		}
+		for (size_t i = 0; i < aiEntries.size(); i++)
+		{
+			int const iData = aiEntries[i];
+			TradeData const kItem(eKind, iData);
+			if (!isSASPilotTableItem(kGiver, eReceiver, kItem))
+				continue;
+			if (!bFirst)
+				szOut += ',';
+			bFirst = false;
+			szOut += "{\"data\": ";
+			appendSASPilotJsonInt(szOut, iData);
+			if (bDenial)
+			{
+				szOut += ", \"denial\": ";
+				DenialTypes const eDenial = kGiver.getTradeDenial(eReceiver, kItem);
+				appendSASPilotJsonType(szOut, eDenial == NO_DENIAL ? NULL : getSASDenialType(eDenial));
+			}
+			szOut += ", \"item\": ";
+			appendSASPilotJsonType(szOut, getSASTradeItemType(eKind));
+			if (eNaming == NAMED_BY_XML_TYPE)
+			{
+				char const* szType = NULL;
+				if (eKind == TRADE_TECHNOLOGIES) szType = GC.getInfo((TechTypes)iData).getType();
+				else if (eKind == TRADE_RESOURCES) szType = GC.getInfo((BonusTypes)iData).getType();
+				else if (eKind == TRADE_CIVIC) szType = GC.getInfo((CivicTypes)iData).getType();
+				else szType = GC.getInfo((ReligionTypes)iData).getType();
+				szOut += ", \"what\": ";
+				appendSASPilotJsonType(szOut, szType);
+			}
+			else if (eNaming == NAMED_BY_CITY_NAME)
+			{
+				szOut += ", \"what\": ";
+				appendSASPilotJsonWide(szOut, kGiver.getCity(iData)->getName().GetCString());
+			}
+			else if (eNaming == NAMED_BY_TEAM_ID)
+			{
+				szOut += ", \"what\": ";
+				appendSASPilotJsonInt(szOut, iData);
+				// <!-- custom: The team's leader too, as the window names it: a bare team number meant looking each one up (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+				szOut += ", \"whatName\": ";
+				appendSASPilotJsonWide(szOut, GET_TEAM((TeamTypes)iData).getName().GetCString());
+			}
+			szOut += '}';
+		}
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
+namespace
+{
+	// <!-- custom: One espionage choice: the mission, and for a two-phase one its target and the target's name, with the cost the window shows. (Claude code Opus 5.5) -->
+	void appendSASPilotSpyChoice(std::string& szOut, bool& bFirst, EspionageMissionTypes eMission, int iData, char const* szTargetType, wchar const* szTargetName, int iCost)
+	{
+		if (!bFirst)
+			szOut += ',';
+		bFirst = false;
+		szOut += "{\"cost\": ";
+		appendSASPilotJsonInt(szOut, iCost);
+		szOut += ", \"data\": ";
+		appendSASPilotJsonInt(szOut, iData);
+		szOut += ", \"mission\": ";
+		appendSASPilotJsonType(szOut, GC.getInfo(eMission).getType());
+		if (szTargetType != NULL)
+		{
+			szOut += ", \"what\": ";
+			appendSASPilotJsonType(szOut, szTargetType);
+		}
+		else if (szTargetName != NULL)
+		{
+			szOut += ", \"what\": ";
+			appendSASPilotJsonWide(szOut, szTargetName);
+		}
+		szOut += '}';
+	}
+}
+
+// <!-- custom: The espionage missions a spy could run where it stands, for SASPilot's 'spy': what the window's two popups offer, the mission list (launchDoEspionagePopup) and, for a two-phase mission, its targets (launchDoEspionageTargetPopup), each with the cost the window shows.
+// Written in C++ as the cost depends on the spy (getEspionageUnit and getEspionageMissionCost with that unit), which the Python bindings do not pass.
+// Missions with no target data give data -1; the mission is then run with 'mission' as the window's click does, MISSION_ESPIONAGE with the mission and data (2026-11-14). (Claude code Opus 5.5) -->
+std::string getSASPilotEspionageJson(int iPlayer, int iUnit)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return "null";
+	CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+	CvUnit const* pSpy = kPlayer.getUnit(iUnit);
+	if (pSpy == NULL || pSpy->getGroup() == NULL)
+		return "null";
+	CvSelectionGroup const& kGroup = *pSpy->getGroup();
+	CvPlot const& kPlot = pSpy->getPlot();
+	PlayerTypes const eTarget = kPlot.getOwner();
+	if (eTarget == NO_PLAYER || kGroup.getEspionageUnit() == NULL)
+		return "[]";
+	std::string szOut;
+	szOut += '[';
+	bool bFirst = true;
+	for (int i = 0; i < GC.getNumEspionageMissionInfos(); i++)
+	{
+		EspionageMissionTypes const eMission = (EspionageMissionTypes)i;
+		CvEspionageMissionInfo const& kMission = GC.getInfo(eMission);
+		if (kMission.isPassive() || kGroup.getEspionageUnit(eMission) == NULL)
+			continue;
+		if (!kMission.isTwoPhases())
+		{
+			int const iCost = kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, -1, kGroup.getEspionageUnit(eMission));
+			if (iCost > 0)
+				appendSASPilotSpyChoice(szOut, bFirst, eMission, -1, NULL, NULL, iCost);
+			continue;
+		}
+		// <!-- custom: Each branch is the target popup's, in its order. (Claude code Opus 5.5) -->
+		if (kMission.getDestroyBuildingCostFactor() > 0)
+		{
+			CvCity const* pCity = kPlot.getPlotCity();
+			for (int iBuilding = 0; pCity != NULL && iBuilding < GC.getNumBuildingInfos(); iBuilding++)
+			{
+				CvUnit const* pTargetSpy = kGroup.getEspionageUnit(eMission, iBuilding);
+				if (pTargetSpy != NULL && pCity->getNumRealBuilding((BuildingTypes)iBuilding) > 0)
+					appendSASPilotSpyChoice(szOut, bFirst, eMission, iBuilding, GC.getInfo((BuildingTypes)iBuilding).getType(), NULL, kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, iBuilding, pTargetSpy));
+			}
+		}
+		else if (kMission.getDestroyUnitCostFactor() > 0)
+		{
+			FOR_EACH_UNIT_IN(pTargetUnit, kPlot)
+			{
+				if (pTargetUnit == NULL || pTargetUnit->getTeam() != TEAMID(eTarget))
+					continue;
+				CvUnit const* pTargetSpy = kGroup.getEspionageUnit(eMission, pTargetUnit->getID());
+				if (pTargetSpy != NULL)
+					appendSASPilotSpyChoice(szOut, bFirst, eMission, pTargetUnit->getID(), pTargetUnit->getUnitInfo().getType(), NULL, kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, pTargetUnit->getID(), pTargetSpy));
+			}
+		}
+		else if (kMission.getDestroyProjectCostFactor() > 0)
+		{
+			FOR_EACH_ENUM(Project)
+			{
+				CvUnit const* pTargetSpy = kGroup.getEspionageUnit(eMission, eLoopProject);
+				if (pTargetSpy != NULL && GET_TEAM(TEAMID(eTarget)).getProjectCount(eLoopProject) > 0)
+					appendSASPilotSpyChoice(szOut, bFirst, eMission, eLoopProject, GC.getInfo(eLoopProject).getType(), NULL, kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, eLoopProject, pTargetSpy));
+			}
+		}
+		else if (kMission.getBuyTechCostFactor() > 0)
+		{
+			FOR_EACH_ENUM(Tech)
+			{
+				CvUnit const* pTargetSpy = kGroup.getEspionageUnit(eMission, eLoopTech);
+				if (pTargetSpy != NULL)
+					appendSASPilotSpyChoice(szOut, bFirst, eMission, eLoopTech, GC.getInfo(eLoopTech).getType(), NULL, kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, eLoopTech, pTargetSpy));
+			}
+		}
+		else if (kMission.getSwitchCivicCostFactor() > 0)
+		{
+			FOR_EACH_ENUM(Civic)
+			{
+				CvUnit const* pTargetSpy = kGroup.getEspionageUnit(eMission, eLoopCivic);
+				if (pTargetSpy != NULL)
+					appendSASPilotSpyChoice(szOut, bFirst, eMission, eLoopCivic, GC.getInfo(eLoopCivic).getType(), NULL, kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, eLoopCivic, pTargetSpy));
+			}
+		}
+		else if (kMission.getSwitchReligionCostFactor() > 0)
+		{
+			FOR_EACH_ENUM(Religion)
+			{
+				CvUnit const* pTargetSpy = kGroup.getEspionageUnit(eMission, eLoopReligion);
+				if (pTargetSpy != NULL)
+					appendSASPilotSpyChoice(szOut, bFirst, eMission, eLoopReligion, GC.getInfo(eLoopReligion).getType(), NULL, kPlayer.getEspionageMissionCost(eMission, eTarget, &kPlot, eLoopReligion, pTargetSpy));
+			}
+		}
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
+// <!-- custom: Each plot of a city's radius with the build the city AI would have a Worker make there and that build's value, for SASPilot's 'workers' command.
+// Until then SASPilot could only automate Workers: the user wanted it to choose builds itself and compare them with the AI's choice (2026-11-14).
+// CvCityAI keeps these per plot (AI_updateBestBuild, each turn), and Python had no getter for them. (Claude code Opus 5.5) -->
+std::string getSASPilotCityBuildsJson(int iPlayer, int iCity)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+		return "null";
+	CvCity const* pCity = GET_PLAYER((PlayerTypes)iPlayer).getCity(iCity);
+	if (pCity == NULL)
+		return "null";
+	CvCityAI const& kCity = pCity->AI();
+	std::string szOut;
+	szOut.reserve(4096);
+	szOut += '[';
+	bool bFirst = true;
+	FOR_EACH_ENUM(CityPlot)
+	{
+		CvPlot const* pPlot = kCity.getCityIndexPlot(eLoopCityPlot);
+		if (pPlot == NULL)
+			continue;
+		if (!bFirst)
+			szOut += ',';
+		bFirst = false;
+		BuildTypes const eBest = kCity.AI_getBestBuild(eLoopCityPlot);
+		szOut += "{\"bestBuild\": ";
+		if (eBest == NO_BUILD)
+			szOut += "null";
+		else appendSASPilotJsonType(szOut, GC.getInfo(eBest).getType());
+		szOut += ", \"bestValue\": ";
+		appendSASPilotJsonInt(szOut, kCity.AI_getBestBuildValue(eLoopCityPlot));
+		szOut += ", \"worked\": ";
+		szOut += (kCity.isWorkingPlot(eLoopCityPlot) ? "true" : "false");
+		szOut += ", \"x\": ";
+		appendSASPilotJsonInt(szOut, pPlot->getX());
+		szOut += ", \"y\": ";
+		appendSASPilotJsonInt(szOut, pPlot->getY());
+		szOut += '}';
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
+// <!-- custom: A player's units for SASPilot's 'units' command, or every living player's with iPlayer -1.
+// On a Huge map at turn 300, Python took 2 ms to read the 876 units and 6 ms to write them as JSON (2026-11-13). (Claude code Opus 5.5) -->
+// <!-- custom: iFogTeam added: with a team, only the units that team sees now, as on the map. (Claude code Fable 5.2) -->
+std::string getSASPilotUnitsJson(int iPlayer, int iFogTeam)
+{
+	if (iPlayer < -1 || iPlayer >= MAX_PLAYERS || iFogTeam < -1 || iFogTeam >= MAX_TEAMS)
+		return "null";
+	TeamTypes const eFogTeam = (TeamTypes)iFogTeam;
+	std::string szOut;
+	szOut += '[';
+	bool bFirst = true;
+	// <!-- custom: Under fog, player= matches the owner the viewing team sees (getSASFogVisualOwner, which Debug Mode does not change), as the map shows it, so every player's units are read and a hidden-nationality unit is listed under the owner it flies as (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool const bByVisualOwner = (eFogTeam != NO_TEAM && iPlayer != -1);
+	for (int i = 0; i < MAX_PLAYERS; i++)
+	{
+		if (iPlayer != -1 && i != iPlayer && !bByVisualOwner)
+			continue;
+		CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)i);
+		if ((iPlayer == -1 || bByVisualOwner) && !kPlayer.isAlive())
+			continue;
+		FOR_EACH_UNIT(pUnit, kPlayer)
+		{
+			if (eFogTeam != NO_TEAM && (!pUnit->getPlot().isVisible(eFogTeam) || pUnit->isInvisible(eFogTeam, false)))
+				continue;
+			if (bByVisualOwner && pUnit->getSASFogVisualOwner(eFogTeam) != (PlayerTypes)iPlayer)
+				continue;
+			if (!bFirst)
+				szOut += ',';
+			bFirst = false;
+			appendSASPilotUnitJson(szOut, *pUnit, eFogTeam);
+		}
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
+// <!-- custom: The route a unit's group would take to a plot, step by step, for SASPilot's 'path' command: a person sees it drawn on the map before committing, while Python's generatePath gives only whether a path exists and its turns.
+// Each step has the plot, the turn of the path it is reached on (1 is this turn) and the moves left there, as the pathfinder's nodes hold them.
+// A pathfinder of its own, so the shared one that missions and the AI rely on is untouched, and CvSelectionGroup::generatePath is not used because it asserts that the group is AI-controlled.
+// "null" for a missing unit or plot. (Claude code Fable 5.2) -->
+std::string getSASPilotPathJson(int iPlayer, int iUnit, int iX, int iY, int iFlags)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return "null";
+	CvUnit const* pUnit = GET_PLAYER((PlayerTypes)iPlayer).getUnit(iUnit);
+	CvPlot const* pTo = GC.getMap().plot(iX, iY);
+	// <!-- custom: A unit without a group or a plot, such as one being created or removed, has no path to ask for (Codex's review). (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+	if (pUnit == NULL || pTo == NULL || pUnit->getGroup() == NULL || pUnit->plot() == NULL)
+		return "null";
+	GroupPathFinder kFinder;
+	kFinder.setGroup(*pUnit->getGroup(), (MovementFlags)iFlags);
+	if (!kFinder.generatePath(pUnit->getPlot(), *pTo))
+		return "{\"found\":false}";
+	std::vector<GroupPathNode const*> apNodes;
+	for (GroupPathNode const* pNode = kFinder.getEndNode(); pNode != NULL; pNode = pNode->m_pParent)
+		apNodes.push_back(pNode);
+	std::string szOut = "{\"found\":true,\"steps\":[";
+	// <!-- custom: The nodes run from the destination back to the start; the start plot itself is not a step. (Claude code Fable 5.2) -->
+	for (int i = (int)apNodes.size() - 2; i >= 0; i--)
+	{
+		szOut += "{\"moves\":";
+		appendSASPilotJsonInt(szOut, apNodes[i]->getMoves());
+		szOut += ",\"turn\":";
+		appendSASPilotJsonInt(szOut, apNodes[i]->getPathTurns());
+		szOut += ",\"x\":";
+		appendSASPilotJsonInt(szOut, apNodes[i]->getPlot().getX());
+		szOut += ",\"y\":";
+		appendSASPilotJsonInt(szOut, apNodes[i]->getPlot().getY());
+		szOut += '}';
+		if (i > 0)
+			szOut += ',';
+	}
+	szOut += "],\"turns\":";
+	appendSASPilotJsonInt(szOut, kFinder.getPathTurns());
+	szOut += '}';
+	return szOut;
+}
+
+
+// <!-- custom: The city sites the window circles when a person selects this Settler, for SASPilot's 'sites' command; Python cannot reach CvPlayerAI's site list (fog-on playthrough, 2026-11-13).
+// Same rules as CvGame::updateColoredPlots: the active player's AI_getCitySite list in its order, only sites the unit's group reaches within 7 turns, and a weaker site (later in the list) only while turns plus its index stay within 8 (advc.004).
+// Each site has its found value for the player, as AI_foundValue gives it, and the path turns; "null" for a unit that cannot found a city or is missing. (Claude code Opus 5.5) -->
+std::string getSASPilotCitySitesJson(int iPlayer, int iUnit)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return "null";
+	CvPlayerAI const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+	CvUnit const* pUnit = kPlayer.getUnit(iUnit);
+	if (pUnit == NULL || pUnit->getGroup() == NULL || pUnit->plot() == NULL || !pUnit->isFound())
+		return "null";
+	int const iMaxPathTurns = 7;
+	GroupPathFinder sitePath;
+	sitePath.setGroup(*pUnit->getGroup(), NO_MOVEMENT_FLAGS, iMaxPathTurns, GC.getMOVE_DENOMINATOR());
+	std::string szOut = "[";
+	bool bFirst = true;
+	for (int i = 0; i < kPlayer.AI_getNumCitySites(); i++)
+	{
+		CvPlot const& kSite = kPlayer.AI_getCitySite(i);
+		if (!sitePath.generatePath(kSite))
+			continue;
+		if (sitePath.getPathTurns() + i > iMaxPathTurns + 1)
+			continue;
+		if (!bFirst)
+			szOut += ',';
+		bFirst = false;
+		szOut += "{\"foundValue\":";
+		appendSASPilotJsonInt(szOut, kPlayer.AI_foundValue(kSite.getX(), kSite.getY()));
+		szOut += ",\"rank\":";
+		appendSASPilotJsonInt(szOut, i);
+		szOut += ",\"turns\":";
+		appendSASPilotJsonInt(szOut, sitePath.getPathTurns());
+		szOut += ",\"x\":";
+		appendSASPilotJsonInt(szOut, kSite.getX());
+		szOut += ",\"y\":";
+		appendSASPilotJsonInt(szOut, kSite.getY());
+		szOut += '}';
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
+namespace
+{
+	// <!-- custom: Points the text manager at a record list for one scope and clears it on leaving, however the scope ends: set and cleared by hand, an exception in a tooltip would have left the shared manager pointing at a destroyed list, which a later hover would write through (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	class SASHelpRecordScope
+	{
+	public:
+		explicit SASHelpRecordScope(std::vector<CvGameTextMgr::SASHelpLine>& kRecord) { GAMETEXT.setSASHelpRecord(&kRecord); }
+		~SASHelpRecordScope() { GAMETEXT.setSASHelpRecord(NULL); }
+	};
+
+	// <!-- custom: One tooltip's lines as a JSON array, for getSASPilotCityConditionsJson. (Claude code Opus 5.5) -->
+	void appendSASPilotHelpLines(std::string& szOut, std::vector<CvGameTextMgr::SASHelpLine> const& kLines)
+	{
+		szOut += '[';
+		for (size_t i = 0; i < kLines.size(); i++)
+		{
+			if (i > 0)
+				szOut += ',';
+			szOut += "{\"source\":\"";
+			szOut += kLines[i].szSource;
+			szOut += "\",\"amount\":";
+			appendSASPilotJsonInt(szOut, kLines[i].iAmount);
+			if (kLines[i].iTurns >= 0)
+			{
+				szOut += ",\"turns\":";
+				appendSASPilotJsonInt(szOut, kLines[i].iTurns);
+			}
+			// <!-- custom: The id a line names, by its kind: a civic or specialist by its XML type, a player by ID. (Claude code Opus 5.5) -->
+			// <!-- custom: Switched on SASHelpTypeKind since 2026-12-01, where it compared a kind string and took any other text for a specialist; the JSON keys are unchanged. (Claude code Opus 5.5) -->
+			if (kLines[i].iType >= 0)
+			{
+				switch (kLines[i].eTypeKind)
+				{
+				case CvGameTextMgr::SAS_HELP_TYPE_PLAYER:
+					szOut += ",\"player\":";
+					appendSASPilotJsonInt(szOut, kLines[i].iType);
+					break;
+				case CvGameTextMgr::SAS_HELP_TYPE_CIVIC:
+					szOut += ",\"civic\":\"";
+					szOut += GC.getInfo((CivicTypes)kLines[i].iType).getType();
+					szOut += '"';
+					break;
+				case CvGameTextMgr::SAS_HELP_TYPE_SPECIALIST:
+					szOut += ",\"specialist\":\"";
+					szOut += GC.getInfo((SpecialistTypes)kLines[i].iType).getType();
+					szOut += '"';
+					break;
+				default:
+					break;
+				}
+			}
+			if (kLines[i].iCount >= 0)
+			{
+				szOut += ",\"count\":";
+				appendSASPilotJsonInt(szOut, kLines[i].iCount);
+			}
+			szOut += '}';
+		}
+		szOut += ']';
+	}
+}
+
+
+// <!-- custom: A city's unhappiness, happiness, unhealthiness and health by source, as the city screen's tooltips list them, for SASPilot's 'city detail=conditions' (the user asked on 2026-11-28 whether advisors' hover details were covered; Codex suggested these first).
+// It runs the four tooltip functions with a record list, so each line comes from the tooltip's own code, the stepwise anger from percentages included, rather than a copy of it; their text is thrown away. "null" for a missing city. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+std::string getSASPilotCityConditionsJson(int iPlayer, int iCity)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return "null";
+	CvCity const* pCity = GET_PLAYER((PlayerTypes)iPlayer).getCity(iCity);
+	if (pCity == NULL)
+		return "null";
+	std::vector<CvGameTextMgr::SASHelpLine> aUnhappy, aHappy, aUnhealthy, aHealthy;
+	CvWStringBuffer szDiscard;
+	{
+		SASHelpRecordScope scope(aUnhappy);
+		GAMETEXT.setAngerHelp(szDiscard, *pCity);
+	}
+	{
+		SASHelpRecordScope scope(aHappy);
+		GAMETEXT.setHappyHelp(szDiscard, *pCity);
+	}
+	{
+		SASHelpRecordScope scope(aUnhealthy);
+		GAMETEXT.setBadHealthHelp(szDiscard, *pCity);
+	}
+	{
+		SASHelpRecordScope scope(aHealthy);
+		GAMETEXT.setGoodHealthHelp(szDiscard, *pCity);
+	}
+	std::string szOut = "{\"unhappy\":";
+	appendSASPilotHelpLines(szOut, aUnhappy);
+	szOut += ",\"happy\":";
+	appendSASPilotHelpLines(szOut, aHappy);
+	szOut += ",\"unhealthy\":";
+	appendSASPilotHelpLines(szOut, aUnhealthy);
+	szOut += ",\"healthy\":";
+	appendSASPilotHelpLines(szOut, aHealthy);
+	szOut += '}';
+	return szOut;
+}
+
+
+// <!-- custom: The Domestic Advisor Finance tab's tooltips by source, for SASPilot's 'finance detail=sources' (Codex suggested maintenance by source, deals and paid against free units after the city conditions, 2026-11-28).
+// Each section runs one Finance tooltip function with a record list, as getSASPilotCityConditionsJson does, so the figures are the tooltip's own, inflation included; "null" for a missing player. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+std::string getSASPilotFinanceJson(int iPlayer)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS || !GET_PLAYER((PlayerTypes)iPlayer).isAlive())
+		return "null";
+	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
+	std::vector<CvGameTextMgr::SASHelpLine> aUnits, aSupply, aCities, aCivics, aDeals, aInflation, aSpecialists;
+	CvWStringBuffer szDiscard;
+	{
+		SASHelpRecordScope scope(aUnits);
+		GAMETEXT.buildFinanceUnitCostString(szDiscard, ePlayer);
+	}
+	{
+		SASHelpRecordScope scope(aSupply);
+		GAMETEXT.buildFinanceAwaySupplyString(szDiscard, ePlayer);
+	}
+	{
+		SASHelpRecordScope scope(aCities);
+		GAMETEXT.buildFinanceCityMaintString(szDiscard, ePlayer);
+	}
+	{
+		SASHelpRecordScope scope(aCivics);
+		GAMETEXT.buildFinanceCivicUpkeepString(szDiscard, ePlayer);
+	}
+	{
+		SASHelpRecordScope scope(aDeals);
+		GAMETEXT.buildFinanceForeignIncomeString(szDiscard, ePlayer);
+	}
+	{
+		SASHelpRecordScope scope(aInflation);
+		GAMETEXT.buildFinanceInflationString(szDiscard, ePlayer);
+	}
+	{
+		SASHelpRecordScope scope(aSpecialists);
+		GAMETEXT.buildFinanceSpecialistGoldString(szDiscard, ePlayer);
+	}
+	std::string szOut = "{\"unitCost\":";
+	appendSASPilotHelpLines(szOut, aUnits);
+	szOut += ",\"supply\":";
+	appendSASPilotHelpLines(szOut, aSupply);
+	szOut += ",\"cityMaintenance\":";
+	appendSASPilotHelpLines(szOut, aCities);
+	szOut += ",\"civicUpkeep\":";
+	appendSASPilotHelpLines(szOut, aCivics);
+	szOut += ",\"deals\":";
+	appendSASPilotHelpLines(szOut, aDeals);
+	szOut += ",\"inflation\":";
+	appendSASPilotHelpLines(szOut, aInflation);
+	szOut += ",\"specialistGold\":";
+	appendSASPilotHelpLines(szOut, aSpecialists);
+	szOut += '}';
+	return szOut;
+}
+
+
+// <!-- custom: Trade routes with one player as the scoreboard's and Foreign Advisor's trade tooltip gives them: the commerce and count of the routes, or the reasons there are none (not connected, closed borders, no foreign trade on either side, no city known), for SASPilot's 'finance detail=sources'. "null" for a missing player. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+std::string getSASPilotTradeJson(int iPlayer, int iWithPlayer)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS || iWithPlayer < 0 || iWithPlayer >= MAX_PLAYERS)
+		return "null";
+	std::vector<CvGameTextMgr::SASHelpLine> aLines;
+	CvWStringBuffer szDiscard;
+	{
+		SASHelpRecordScope scope(aLines);
+		GAMETEXT.buildTradeString(szDiscard, (PlayerTypes)iPlayer, (PlayerTypes)iWithPlayer, false, false, false);
+	}
+	std::string szOut;
+	appendSASPilotHelpLines(szOut, aLines);
+	return szOut;
+}
+
+
+namespace
+{
+	// <!-- custom: canTradeItem assumes valid data: a tech, resource, civic or religion index in range, a team, a city of the giver, a positive amount (Codex's review of the first version, which passed anything that parsed). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	bool isSASPilotTradeDataValid(CvPlayer const& kGiver, TradeData const& kItem)
+	{
+		int const iData = kItem.m_iData;
+		switch (kItem.m_eItemType)
+		{
+		case TRADE_GOLD:
+		case TRADE_GOLD_PER_TURN:
+			return (iData > 0);
+		case TRADE_TECHNOLOGIES:
+			return (iData >= 0 && iData < GC.getNumTechInfos());
+		case TRADE_RESOURCES:
+			return (iData >= 0 && iData < GC.getNumBonusInfos());
+		case TRADE_CIVIC:
+			return (iData >= 0 && iData < GC.getNumCivicInfos());
+		case TRADE_RELIGION:
+			return (iData >= 0 && iData < GC.getNumReligionInfos());
+		case TRADE_PEACE:
+		case TRADE_WAR:
+		case TRADE_EMBARGO:
+			return (iData >= 0 && iData < MAX_CIV_TEAMS && GET_TEAM((TeamTypes)iData).isAlive());
+		case TRADE_CITIES:
+			return (kGiver.getCity(iData) != NULL);
+		// <!-- custom: Was "default: return true".
+		// Flag terms take the payload the window's table gives them, setTradeItem's 0 (CvPlayer::buildTradeTable); anything else can mean something internal, as a positive TRADE_OPEN_BORDERS payload marks a bookkeeping row in CvDeal::startTrade that opens no borders (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		default:
+			return (iData == 0);
+		}
+	}
+
+	// <!-- custom: An int read with strtol, refused when it overflows, which sscanf's %d left undefined (Codex's review); long is 32 bits in VC2003, so ERANGE covers int.
+	// Sets *pEnd past the digits. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	bool readSASPilotInt(char const* p, int& iValue, char const** pEnd)
+	{
+		char* szEnd = NULL;
+		errno = 0;
+		long const lValue = strtol(p, &szEnd, 10);
+		if (szEnd == p || errno == ERANGE || lValue < INT_MIN || lValue > INT_MAX)
+			return false;
+		iValue = (int)lValue;
+		*pEnd = szEnd;
+		return true;
+	}
+
+	// <!-- custom: Reads "kind:data,kind:data" (TradeableItems and iData as numbers, from SASPilotCore.py) into a trade list; false on a malformed entry, a kind out of range, invalid data, or an item given twice.
+	// Duplicates are refused because canTradeItem checks each item alone: two gold items could each pass and together overspend, and a singleton term such as Open Borders makes no sense twice (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	bool readSASPilotTradeList(char const* szItems, CvPlayer const& kGiver, CLinkList<TradeData>& kList)
+	{
+		char const* p = szItems;
+		while (*p != '\0')
+		{
+			int iKind = 0;
+			int iData = 0;
+			char const* szAfter = NULL;
+			if (!readSASPilotInt(p, iKind, &szAfter) || *szAfter != ':' || !readSASPilotInt(szAfter + 1, iData, &szAfter) || iKind < 0 || iKind >= NUM_TRADEABLE_ITEMS)
+				return false;
+			TradeData const kItem((TradeableItems)iKind, iData);
+			if (!isSASPilotTradeDataValid(kGiver, kItem))
+				return false;
+			bool const bListKind = (iKind == TRADE_TECHNOLOGIES || iKind == TRADE_RESOURCES || iKind == TRADE_CITIES || iKind == TRADE_PEACE || iKind == TRADE_WAR || iKind == TRADE_EMBARGO || iKind == TRADE_CIVIC || iKind == TRADE_RELIGION);
+			FOR_EACH_TRADE_ITEM(kList)
+			{
+				if (pItem->m_eItemType == kItem.m_eItemType && (!bListKind || pItem->m_iData == kItem.m_iData))
+					return false;
+			}
+			kList.insertAtEnd(kItem);
+			p = szAfter;
+			if (*p == ',')
+				p++;
+			else if (*p != '\0')
+				return false;
+		}
+		return true;
+	}
+}
+
+
+// <!-- custom: A deal SASPilot's player proposes to an AI, as the diplomacy screen's Propose button does: the AI weighs it through AI_considerOfferExternal, the EXE's own entry, so SASGameRecord records it like a person's offer, and an accepted deal is implemented.
+// Python could list what each side can trade (canTradeItem, getTradeDenial) but not ask the AI or make the deal (fog-on playthrough, 2026-11-13).
+// Each item must pass canTradeItem for its giver; "null" on bad players or items. (Claude code Opus 5.5) -->
+namespace
+{
+	// <!-- custom: The checks proposeSASPilotDeal and tableSASPilotDeal share: both players alive, the other an AI the player can contact, not a network game, both lists well formed, not both empty, and each item on its giver's table (isSASPilotTableItem).
+	// Split out of proposeSASPilotDeal on 2026-11-13 when tableSASPilotDeal needed the same rules, so the two cannot drift apart. (Claude code Opus 5.5) -->
+	bool readSASPilotDeal(int iPlayer, int iOther, std::string const& szWeGive, std::string const& szTheyGive, CLinkList<TradeData>& kWeGive, CLinkList<TradeData>& kTheyGive)
+	{
+		if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iOther < 0 || iOther >= MAX_CIV_PLAYERS || iPlayer == iOther)
+			return false;
+		CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+		CvPlayer const& kOther = GET_PLAYER((PlayerTypes)iOther);
+		if (!kPlayer.isAlive() || !kOther.isAlive() || kOther.isHuman() || !kPlayer.canContact(kOther.getID()))
+			return false;
+		// <!-- custom: The deal is made directly, as SASPilot's other orders are; in a network game that would bypass the net messages that keep the clients in sync (Codex's review), so refuse there. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		if (GC.getGame().isNetworkMultiPlayer())
+			return false;
+		if (!readSASPilotTradeList(szWeGive.c_str(), kPlayer, kWeGive) || !readSASPilotTradeList(szTheyGive.c_str(), kOther, kTheyGive))
+			return false;
+		if (kWeGive.getLength() + kTheyGive.getLength() == 0)
+			return false;
+		// <!-- custom: Each loop in its own block, as FOR_EACH_TRADE_ITEM declares a node variable in the enclosing scope. (Claude code Opus 5.5) -->
+		{
+			FOR_EACH_TRADE_ITEM(kWeGive)
+			{
+				if (!isSASPilotTableItem(kPlayer, kOther.getID(), *pItem))
+					return false;
+			}
+		}
+		{
+			FOR_EACH_TRADE_ITEM(kTheyGive)
+			{
+				if (!isSASPilotTableItem(kOther, kPlayer.getID(), *pItem))
+					return false;
+			}
+		}
+		return true;
+	}
+}
+
+
+std::string proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
+{
+	CLinkList<TradeData> kWeGive;
+	CLinkList<TradeData> kTheyGive;
+	if (!readSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive, kWeGive, kTheyGive))
+		return "null";
+	CvPlayer& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+	CvPlayer& kOther = GET_PLAYER((PlayerTypes)iOther);
+	bool const bAccepted = kOther.considerSASPilotOffer(kPlayer.getID(), kWeGive, kTheyGive);
+	if (bAccepted)
+		GC.getGame().implementDeal(kPlayer.getID(), kOther.getID(), kWeGive, kTheyGive);
+	return bAccepted ? "{\"accepted\":true}" : "{\"accepted\":false}";
+}
+
+
+// <!-- custom: Opens the diplomacy screen with an AI on its trade table, with the given items already on it, as Ctrl+clicking the leader and then clicking the items does; CvPlayer::contact opens the same table under Ctrl, and AI offers fill it the same way.
+// 'propose' skipped the screen, so "What would you want?"
+// and the AI's counter-offer, which only the screen's replies reach (CyDiplomacy::counterPropose in CvDiplomacy.py), were out of SASPilot's reach (fog-on playthrough, 2026-11-13); Python cannot add items to the EXE's table.
+// "Our" list is what the player gives, "their" list what the AI gives, as in the AI's own offers (CvPlayerAI::AI_proposeWarTrade and others).
+// false when readSASPilotDeal refuses or the player's turn is done, as contact itself requires. (Claude code Opus 5.5) -->
+bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
+{
+	CLinkList<TradeData> kWeGive;
+	CLinkList<TradeData> kTheyGive;
+	if (!readSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive, kWeGive, kTheyGive))
+		return false;
+	if (iPlayer != GC.getGame().getActivePlayer() || GET_PLAYER((PlayerTypes)iPlayer).isTurnDone())
+		return false;
+	CvDiploParameters* pDiplo = new CvDiploParameters((PlayerTypes)iOther);
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_TRADING));
+	pDiplo->setOurOfferList(kWeGive);
+	pDiplo->setTheirOfferList(kTheyGive);
+	gDLL->UI().setDiploQueue(pDiplo, (PlayerTypes)iPlayer);
+	return true;
+}
+
+
+// <!-- custom: Opens the diplomacy screen as an AI does with a line of its own, such as DEMAND_TRIBUTE or ASK_FOR_HELP, for tests: in about 40 turns played to meet those lines, neither came up (2026-12-03).
+// Setting the line from Python, with no screen open, only raised errors in BUG's diplomacy events.
+// The lines about another leader or a civic name it in their text, as AI_contactJoinWar and AI_contactCivics pass it; iData is that team, while the civic is the AI's favorite, which accepting adopts (Codex's review).
+// Both war lines need a third team: accepting JOIN_WAR hands it to declareWar, which assumes a valid one (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive)
+{
+	if (GC.getGame().isNetworkMultiPlayer() || iPlayer < 0 || iPlayer != GC.getGame().getActivePlayer() || iOther < 0 || iOther >= MAX_CIV_PLAYERS || iPlayer == iOther)
+		return false;
+	CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+	CvPlayer const& kOther = GET_PLAYER((PlayerTypes)iOther);
+	if (kPlayer.isTurnDone() || !kOther.isAlive() || kOther.isHuman() || !kPlayer.canContact(kOther.getID()))
+		return false;
+	CLinkList<TradeData> kWeGive;
+	CLinkList<TradeData> kTheyGive;
+	if ((!szWeGive.empty() || !szTheyGive.empty()) && !readSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive, kWeGive, kTheyGive))
+		return false;
+	DiploCommentTypes const eLine = GC.getAIDiploCommentType(szLine.c_str());
+	if (eLine == NO_DIPLOCOMMENT)
+		return false;
+	CvDiploParameters* pDiplo = new CvDiploParameters((PlayerTypes)iOther);
+	if (eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_JOIN_WAR) || eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_STOP_TRADING))
+	{
+		if (iData < 0 || iData >= MAX_CIV_TEAMS || iData == kPlayer.getTeam() || iData == kOther.getTeam() || !GET_TEAM((TeamTypes)iData).isAlive())
+		{
+			delete pDiplo;
+			return false;
+		}
+		CvPlayer const& kAbout = GET_PLAYER(GET_TEAM((TeamTypes)iData).getLeaderID());
+		pDiplo->setDiploComment(eLine, kAbout.getCivilizationAdjectiveKey(), kAbout.getNameKey(), "");
+		pDiplo->setData(iData);
+	}
+	else if (eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CIVIC_PRESSURE))
+	{
+		CivicTypes const eFavCivic = kOther.getFavoriteCivic();
+		if (eFavCivic == NO_CIVIC)
+		{
+			delete pDiplo;
+			return false;
+		}
+		pDiplo->setDiploComment(eLine, GC.getInfo(eFavCivic).getTextKeyWide());
+	}
+	else pDiplo->setDiploComment(eLine);
+	pDiplo->setAIContact(true);
+	pDiplo->setOurOfferList(kWeGive);
+	pDiplo->setTheirOfferList(kTheyGive);
+	gDLL->UI().setDiploQueue(pDiplo, (PlayerTypes)iPlayer);
+	return true;
+}
+
+
+// <!-- custom: The items on the diplomacy screen's table, both sides, as "kind:data,...|kind:data,...", the active player's first; empty for another partner.
+// CyDiplomacy's getPlayerTradeOffer and getTheirTradeOffer returned only the first item: with Physics and Romanticism on the table, index 1 gave None, yet the gift handed over both.
+// So 'diplo' showed one item of a deal, and 'table', which rebuilds it, would have dropped the rest (2026-12-03). (Claude code Opus 5.5) -->
+namespace
+{
+	PlayerTypes g_eSASPilotTableOther = NO_PLAYER;
+	std::string g_szSASPilotTable;
+
+	std::string joinSASPilotTradeItems(CLinkList<TradeData> const& kItems)
+	{
+		std::string szItems;
+		FOR_EACH_TRADE_ITEM(kItems)
+		{
+			szItems += CvString::format("%s%d:%d", szItems.empty() ? "" : ",", (int)pItem->m_eItemType, pItem->m_iData).c_str();
+		}
+		return szItems;
+	}
+}
+
+
+void recordSASPilotTable(PlayerTypes eGiver, PlayerTypes eOther, CLinkList<TradeData> const& kGive, CLinkList<TradeData> const& kReceive)
+{
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	if (eGiver != eActive && eOther != eActive)
+		return;
+	bool const bOurs = (eGiver == eActive);
+	g_eSASPilotTableOther = (bOurs ? eOther : eGiver);
+	g_szSASPilotTable = joinSASPilotTradeItems(bOurs ? kGive : kReceive) + "|" + joinSASPilotTradeItems(bOurs ? kReceive : kGive);
+}
+
+
+std::string getSASPilotTable(int iOther)
+{
+	return (iOther == g_eSASPilotTableOther ? g_szSASPilotTable : "");
+}
+
+
+// <!-- custom: Groups a unit with another on the same plot, as selecting both in the window does, or splits it off alone with iHeadUnit -1; for SASPilot's 'group' command.
+// Python has no joinGroup, and at turn 91 of the fog-on playthrough (2026-11-13) a Settler could not be escorted.
+// canJoinGroup is the game's own test (same owner, plot and domain, no group about to split); refused in network games, as a direct change would bypass the net messages.
+// "null" on a refusal, else the unit's group ID. (Claude code Opus 5.5) -->
+std::string joinSASPilotGroup(int iPlayer, int iUnit, int iHeadUnit)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS || GC.getGame().isNetworkMultiPlayer())
+		return "null";
+	CvPlayer& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
+	CvUnit* pUnit = kPlayer.getUnit(iUnit);
+	if (pUnit == NULL || pUnit->getGroup() == NULL || pUnit->plot() == NULL)
+		return "null";
+	if (iHeadUnit < 0)
+		pUnit->joinGroup(NULL, true);
+	else
+	{
+		CvUnit* pHead = kPlayer.getUnit(iHeadUnit);
+		if (pHead == NULL || pHead == pUnit || pHead->getGroup() == NULL || !pUnit->canJoinGroup(pUnit->plot(), pHead->getGroup()))
+			return "null";
+		pUnit->joinGroup(pHead->getGroup(), true);
+	}
+	std::string szOut;
+	appendSASPilotJsonInt(szOut, pUnit->getGroupID());
+	return szOut;
+}
+
+
+// <!-- custom: Chooses a free tech, such as the Oracle's, as the window's tech chooser does: CvNetResearch with iDiscover > 0 grants it (CvMessageData.cpp), which Python cannot send, as CyMessageControl.sendResearch always passes -1.
+// At turn 105 of the fog-on playthrough (2026-11-13) the Oracle's free tech waited in a held choose-tech popup that 'todo' did not show.
+// Only while the player is choosing a free tech, for a tech its chooser would list (canResearch); false otherwise. (Claude code Opus 5.5) -->
+// <!-- custom: iHeldId added in place of iDiscover after Codex's review: two separate one-tech awards both had data1 1, so the Python side closed both choosers after spending one, and the binding trusted any positive count.
+// The exact chooser now decides: a held one by its ID, which alone is removed, or with -1 the one on display, which a load can open before SASPilot holds popups again.
+// Its data1 is the count, as the window's buttons pass it. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+bool chooseSASPilotFreeTech(int iTech, int iHeldId)
+{
+	PlayerTypes const ePlayer = GC.getGame().getActivePlayer();
+	if (ePlayer == NO_PLAYER || iTech < 0 || iTech >= GC.getNumTechInfos() || GC.getGame().isNetworkMultiPlayer())
+		return false;
+	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
+	if (!kPlayer.isChoosingFreeTech() || !kPlayer.canResearch((TechTypes)iTech))
+		return false;
+	// <!-- custom: Only a held chooser: the first version also took the one on display, reading its count and leaving it on screen, and Codex's review found that a later award, or the rest of a two-tech award, makes the player choosing again and that old chooser usable once more.
+	// The DLL cannot consume a displayed popup: calling killAll(BUTTONPOPUP_CHOOSETECH, iDiscover) after the grant left it on screen (2026-11-13), as Fable had found (see launchButtonPopup).
+	// Holding now starts at the load, so SASPilot asks for a held one. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	if (iHeldId < 0)
+		return false;
+	int const iHeldIndex = findSASPilotHeldPopup(iHeldId);
+	if (iHeldIndex < 0)
+		return false;
+	CvPopupInfo const& kHeld = getSASPilotHeldPopup(iHeldIndex);
+	if (kHeld.getButtonPopupType() != BUTTONPOPUP_CHOOSETECH || kHeld.getData1() <= 0)
+		return false;
+	int const iDiscover = kHeld.getData1();
+	removeSASPilotHeldPopup(iHeldIndex);
+	kPlayer.changeChoosingFreeTechCount(-1);
+	CvMessageControl::getInstance().sendResearch((TechTypes)iTech, iDiscover, false);
+	return true;
+}
+
+
+// <!-- custom: The messages the game showed a player at the top of the screen (combat results, a city growing, a rival's border), which SASPilot never saw without the window: from iSinceTurn on, oldest first.
+// The game drops a message once its display time has passed, so this is what is still listed, not a full history; SASGameRecord keeps the lasting record. (Claude code Fable 5.2) -->
+std::string getSASPilotMessagesJson(int iPlayer, int iSinceTurn)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return "null";
+	CvMessageQueue const& kMessages = GET_PLAYER((PlayerTypes)iPlayer).getGameMessages();
+	std::string szOut = "[";
+	bool bFirst = true;
+	for (CvMessageQueue::const_iterator it = kMessages.begin(); it != kMessages.end(); ++it)
+	{
+		if (it->getTurn() < iSinceTurn)
+			continue;
+		if (!bFirst)
+			szOut += ',';
+		bFirst = false;
+		szOut += "{\"from\":";
+		appendSASPilotJsonInt(szOut, it->getFromPlayer());
+		szOut += ",\"messageType\":";
+		appendSASPilotJsonInt(szOut, it->getMessageType());
+		szOut += ",\"text\":";
+		appendSASPilotJsonWide(szOut, it->getDescription());
+		szOut += ",\"turn\":";
+		appendSASPilotJsonInt(szOut, it->getTurn());
+		szOut += ",\"x\":";
+		appendSASPilotJsonInt(szOut, it->getX());
+		szOut += ",\"y\":";
+		appendSASPilotJsonInt(szOut, it->getY());
+		szOut += '}';
+	}
+	szOut += ']';
+	return szOut;
 }

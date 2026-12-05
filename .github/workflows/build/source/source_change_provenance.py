@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[4]
 CPP_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}
 PY_SUFFIXES = {".py"}
 XML_SUFFIXES = {".xml"}
+# <!-- custom: Theme files carry the SAS header too, for the two header rules alone: of the six SAS changed or wrote, none had one (the user noticed, 2026-12-03). (Claude code Opus 5.5) -->
+THEME_SUFFIXES = {".thm"}
 SOURCE_SUFFIXES = CPP_SUFFIXES | PY_SUFFIXES | XML_SUFFIXES
 
 CUSTOM_OPEN = "<!-- custom:"
@@ -115,7 +117,7 @@ def changed_paths(repo: Path, base_ref: str) -> list[str]:
 def maintained_source_path(path: str) -> bool:
     posix = path.replace("\\", "/")
     suffix = Path(posix).suffix.lower()
-    if suffix not in SOURCE_SUFFIXES:
+    if suffix not in SOURCE_SUFFIXES | THEME_SUFFIXES:
         return False
     lower = posix.lower()
     if "/context/" in lower or lower.startswith("_snapshot_context/"):
@@ -128,9 +130,14 @@ def maintained_source_path(path: str) -> bool:
             lower.startswith("assets/python/")
             or lower.startswith("privatemaps/")
             or lower.startswith("llm_helpers/")
+            # <!-- custom: SASPilot moved from LLM_Helpers to the root on 2026-11-20; Codex's review found it had left this check's scope. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+            or lower.startswith("saspilot/")
             or lower.startswith("tests/")
             or lower.startswith(".github/workflows/")
         )
+    # <!-- custom: Codex's review found the theme files' header rules unreachable, as this left them out. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    if suffix in THEME_SUFFIXES:
+        return lower.startswith("resource/")
     return lower.startswith("assets/xml/")
 
 
@@ -353,16 +360,21 @@ def credit_spelling_errors(path: str, block: CommentBlock) -> list[str]:
 
 # <!-- custom: A Claude model's name alone, such as "Opus 5.5" or "code Opus 5.5", leaves out which family and app wrote the comment, so the credit reads "Claude code Opus 5.5" in full.
 # On 2026-11-26 Claude Code Opus 5.5 wrote "(Claude code Opus 4.6 + Opus 5.5)" while restoring an earlier credit, which the user caught in review; the credit parser skipped "Opus 5.5" as no known family, so no rule saw it. (Claude code Opus 5.5) -->
-INCOMPLETE_CREDIT_RE = re.compile(r"^(?:code\s+)?(?:Opus|Sonnet|Haiku|Fable)\b", re.IGNORECASE)
+# <!-- custom: Merging main into the SASPilot branch on 2026-11-27 met that branch's own rule for the same slip, from 2026-11-20, whose tests main's rule failed: it missed a part with its own note, such as "+ Opus 5.5 (review)", and flagged a closing aside such as "(Opus 5.5 reproduced this)".
+# So a part's notes are dropped first and the whole remaining label must be a bare model name, as that rule did. (Claude code Opus 5.5) -->
+# <!-- custom: Codex's review of that merge found the first combined version too loose: it needed a version, so "+ Opus" and "+ code Sonnet" passed, which main's prefix check rejected, and it split on + before dropping notes, so "+ Opus 5.5 (review + test)" passed too.
+# The notes are now dropped from the whole list before it is split, and the version is optional. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+INCOMPLETE_CREDIT_RE = re.compile(r"(?:code\s+)?(?:Opus|Sonnet|Haiku|Fable|Mythos)(?:[ \t-]+\d+(?:\.\d+)*)?", re.IGNORECASE)
 
 
 def incomplete_credit_errors(path: str, block: CommentBlock) -> list[str]:
     errors = []
-    for credit in re.finditer(r"\(([^()]*)\)\s*-->", block.raw):
-        for part in re.split(r"\s*[+,;/]\s*|\s+(?:and|&)\s+", credit.group(1)):
-            if INCOMPLETE_CREDIT_RE.match(part.strip()):
+    for credit in re.finditer(r"\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*-->", block.raw):
+        for part in re.split(r"\s*[+,;/]\s*|\s+(?:and|&)\s+", re.sub(r"\s*\([^()]*\)", "", credit.group(1))):
+            label = part.strip()
+            if INCOMPLETE_CREDIT_RE.fullmatch(label):
                 line = block.start + block.raw.count("\n", 0, credit.start())
-                errors.append("%s:%d: model credit '%s' leaves out the model family; name it in full, such as Claude code Opus 5.5" % (path, line, part.strip()))
+                errors.append("%s:%d: model credit '%s' leaves out the model family; name it in full, such as Claude code Opus 5.5" % (path, line, label))
     return errors
 
 
@@ -847,11 +859,17 @@ def python_bindings(text: str):
     return result
 
 
+# <!-- custom: A theme file's leading comments, written as C++ ones: inherited themes open with Scaleform's block notice. (Claude code Opus 5.5) -->
+def theme_header(text: str) -> str:
+    return re.match(r"\ufeff?(?:\s+|/\*.*?\*/|//[^\n]*)*", text, re.S).group()
+
+
 # <!-- custom: Check the leading comment metadata of changed Python/XML files, rather than requiring a bulk header edit across inherited source.
 # Keep original owners' notices; the SAS notice identifies our modifications and must not be satisfied by a string literal or a later explanatory comment. (GPT-6.1-Sol) -->
+# <!-- custom: Theme files joined Python and XML. (Claude code Opus 5.5) -->
 def modification_header_errors(path: str, text: str) -> list[str]:
     suffix = Path(path).suffix.lower()
-    if suffix not in PY_SUFFIXES | XML_SUFFIXES:
+    if suffix not in PY_SUFFIXES | XML_SUFFIXES | THEME_SUFFIXES:
         return []
     remaining = text.lstrip("\ufeff \t\r\n")
     header = []
@@ -860,6 +878,8 @@ def modification_header_errors(path: str, text: str) -> list[str]:
             line, _separator, remaining = remaining.partition("\n")
             header.append(line)
             remaining = remaining.lstrip()
+    elif suffix in THEME_SUFFIXES:
+        header.append(theme_header(text))
     else:
         if remaining.startswith("<?xml"):
             _declaration, _separator, remaining = remaining.partition("?>")
@@ -876,7 +896,7 @@ def modification_header_errors(path: str, text: str) -> list[str]:
         and re.search(r"(?:\(c\)|copyright)\s+\d{4}(?:\s*-\s*\d{4})?\s+wonderingabout\s*&\s*AI/LLM helpers", metadata, re.I)
     ):
         return []
-    return [f"{path}:1: changed Python/XML file lacks the SAS modification copyright header; preserve inherited notices and add our standard header"]
+    return [f"{path}:1: changed Python, XML or theme file lacks the SAS modification copyright header; preserve inherited notices and add our standard header"]
 
 
 # <!-- custom: Follow Python's indented-suite convention even for logging guards; the compact C++ if/log rule does not apply to Python.
@@ -963,10 +983,12 @@ def modification_header_order_errors(path: str, old: str, new: str) -> list[str]
                 else:
                     break
             header = "\n".join(lines)
+        if Path(path).suffix.lower() in THEME_SUFFIXES:
+            header = theme_header(text)
         sas = header.find("modifications first developed in AdvCiv-SAS")
         owners = owner_notices(header)
         return sas, owners, prose_gap
-    if Path(path).suffix.lower() not in PY_SUFFIXES | XML_SUFFIXES:
+    if Path(path).suffix.lower() not in PY_SUFFIXES | XML_SUFFIXES | THEME_SUFFIXES:
         return []
     sas, owners, prose_gap = positions(new)
     old_sas, old_owners, old_prose_gap = positions(old)
@@ -1117,7 +1139,11 @@ def has_base_game_copy_header(text: str, sources: dict[str, str]) -> bool:
 
 
 # <!-- custom: base_copy added: True for a file new in the range that is a manifest-listed base-game copy, whose original comments and imports are then not reported. (Claude code Opus 5.5) -->
-def check_change(path: str, old_text: str | None, new_text: str | None, warnings: list[str] | None = None, restored_comment=None, base_copy: bool = False) -> list[str]:
+# <!-- custom: Gains moved_directives, the import and include lines removed and added across all changed files, which check() gathers, so a directive moved between files with its code is not taken for a new or dropped dependency (2026-11-28). (Claude code Opus 5.5) -->
+# <!-- custom: Gains moved_comments and header_comments, which check() gathers: an inherited comment removed from one changed file and added to another moved with its code, and a changed file's header comment may be copied into another file's header, so neither is taken for new prose.
+# Splitting CvForeignAdvisor.py into the Foreign Trade and Diplomacy advisors (KI#1110) failed 174 unchanged inherited comments as rewritten, the Firaxis and K-Mod header lines each new file keeps among them (2026-11-30).
+# A first version accepted any wording a changed file held at the base; Codex's review found that let one comment be replaced by another file's unrelated text, so a moved comment must now have left another file, once per removal, and a copy is allowed only between headers. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def check_change(path: str, old_text: str | None, new_text: str | None, warnings: list[str] | None = None, restored_comment=None, base_copy: bool = False, moved_directives: tuple[set, set] = (set(), set()), moved_comments: Counter | None = None, header_comments: frozenset = frozenset()) -> list[str]:
     suffix = Path(path).suffix.lower()
     if suffix not in SOURCE_SUFFIXES or new_text is None:
         return []
@@ -1168,6 +1194,11 @@ def check_change(path: str, old_text: str | None, new_text: str | None, warnings
             continue
         if removed_without_header[without_sas_header(block)] > 0:
             removed_without_header[without_sas_header(block)] -= 1
+            continue
+        if moved_comments is not None and moved_comments[block.normalized] > 0:
+            moved_comments[block.normalized] -= 1
+            continue
+        if block.normalized in header_comments and block.start < first_code_line(new_text):
             continue
         errors.append(
             "%s:%d: new/rewritten non-custom comment; preserve inherited wording (reflow-only is allowed) "
@@ -1224,7 +1255,10 @@ def check_change(path: str, old_text: str | None, new_text: str | None, warnings
     # Check proximity to each directive, not the entire diff hunk: a new-file hunk spans the whole file and would otherwise accept an unrelated distant comment. (GPT-6.1-Sol) -->
     if suffix in CPP_SUFFIXES | PY_SUFFIXES and not base_copy:
         for _start, _end, directives in import_include_changes(old_text, new_text, suffix):
-            for action, line, _kind, target, _raw in directives:
+            for action, line, _kind, target, raw in directives:
+                # <!-- custom: A directive removed from one changed file and added, word for word, to another moved with its code and is no new dependency: splitting SASPilotCore.py by topic moved function-local imports such as "import BugPath" with their functions, and each counted as removed there (2026-11-28). (Claude code Opus 5.5) -->
+                if raw in moved_directives[0 if action == "added" else 1]:
+                    continue
                 position = line if action == "added" else map_old_line_to_new(line, opcodes)
                 nearby = nearby_added_custom(added_custom, position, position, radius=5)
                 if not nearby:
@@ -1307,6 +1341,17 @@ def merged_parents(repo: Path, base: str) -> list[str]:
     return list(dict.fromkeys(parents))
 
 
+# <!-- custom: The first line that is code, an import or include, a definition or an XML element, so the comments above it are the file's header. (Claude code Opus 5.5) -->
+FIRST_CODE_RE = re.compile(r"^\s*(import |from |#\s*include|class |def |<[A-Za-z?])")
+
+
+def first_code_line(text: str) -> int:
+    for number, line in enumerate(text.splitlines(), 1):
+        if FIRST_CODE_RE.match(line):
+            return number
+    return len(text.splitlines()) + 1
+
+
 def check(repo: Path, base_ref: str | None, event_name: str | None = None, warnings: list[str] | None = None) -> tuple[list[str], int]:
     base = ensure_base(repo, base_ref, event_name)
     if base is None:
@@ -1316,6 +1361,26 @@ def check(repo: Path, base_ref: str | None, event_name: str | None = None, warni
     renamed = renamed_paths(repo, base)
     upstream_parents = merged_parents(repo, base)
     base_game_paths = base_game_manifest_paths(repo)
+    # <!-- custom: The import and include lines removed and added across all changed files, so a directive that moved from one file to another is told apart from a new or dropped dependency (see check_change). (Claude code Opus 5.5) -->
+    moved_directives = (set(), set())
+    # <!-- custom: The inherited comment blocks removed from each changed file, deleted files included, and the inherited blocks of each one's header at the base, so check_change can tell a comment moved, or a header copied, between them from new prose. (Claude code Opus 5.5) -->
+    moved_comments = Counter()
+    header_comments = set()
+    for path in changed_paths(repo, base):
+        suffix = Path(path).suffix.lower()
+        if suffix in SOURCE_SUFFIXES:
+            base_text = git_text(repo, base, renamed.get(path, path)) or ""
+            base_blocks = comments(base_text, suffix)
+            moved_comments.update(block.normalized for block in unmatched_blocks(base_blocks, comments(current_text(repo, path) or "", suffix), custom=False)[0])
+            header_end = first_code_line(base_text)
+            header_comments.update(block.normalized for block in base_blocks if not block.custom and block.start < header_end)
+        if suffix not in CPP_SUFFIXES | PY_SUFFIXES:
+            continue
+        old = git_text(repo, base, renamed.get(path, path)) or ""
+        new = current_text(repo, path) or ""
+        for _start, _end, directives in import_include_changes(old, new, suffix):
+            for action, _line, _kind, _target, raw in directives:
+                moved_directives[0 if action == "removed" else 1].add(raw)
     for path in changed_paths(repo, base):
         old = git_text(repo, base, renamed.get(path, path))
         new = current_text(repo, path)
@@ -1325,6 +1390,9 @@ def check(repo: Path, base_ref: str | None, event_name: str | None = None, warni
         count += 1
         if old != new:
             errors.extend(modification_header_errors(path, new))
+            # <!-- custom: check_change, which calls the order rule for source files, skips theme files. (Claude code Opus 5.5) -->
+            if Path(path).suffix.lower() in THEME_SUFFIXES:
+                errors.extend(modification_header_order_errors(path, old or "", new))
         history_path = renamed.get(path, path)
         # <!-- custom: A multiline block's raw text joins its lines without their indentation, so PerfectMongoose.py's indented two-line getCirclePoints note never matched upstream byte for byte; compare stripped lines, which must still appear in the same order and next to each other.
         # A comment after code on its line, such as "} // </advc.003p>", is matched as plain text instead. (Claude code Opus 5.5) -->
@@ -1345,7 +1413,7 @@ def check(repo: Path, base_ref: str | None, event_name: str | None = None, warni
                         return True
             return False
         base_copy = old is None and path in base_game_paths and has_base_game_copy_header(new, base_game_paths[path])
-        errors.extend(check_change(path, old, new, warnings, restored_comment, base_copy))
+        errors.extend(check_change(path, old, new, warnings, restored_comment, base_copy, moved_directives, moved_comments, frozenset(header_comments)))
     return errors, count
 
 
@@ -1389,6 +1457,8 @@ def repo_wide_rule_errors(repo: Path) -> list[str]:
         if not path or not maintained_source_path(path):
             continue
         suffix = Path(path).suffix.lower()
+        if suffix in THEME_SUFFIXES:
+            continue
         text = current_text(repo, path)
         if text is None:
             continue

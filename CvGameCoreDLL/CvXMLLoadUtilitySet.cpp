@@ -81,6 +81,7 @@ bool CvXMLLoadUtility::ReadGlobalDefines(TCHAR const* szXMLFileName, CvCacheObje
 									if (strcmp(szNodeType,"")!=0)
 									{
 										// if the node type of the current tag is a float then
+										// <!-- custom: sas-ci-string-compare-exemption: the node type read from the XML file. (Claude code Opus 5.5) -->
 										if (strcmp(szNodeType,"float")==0)
 										{	// <advc.test>
 											#if CHECK_FOR_REDEFINES
@@ -810,6 +811,8 @@ bool CvXMLLoadUtility::LoadPreMenuGlobals()
 	GC.setXMLLoadUtility(this); // advc.003v
 	// <!-- custom: Resize the pre-game setup screens here, before the main menu can open one; GlobalDefines are loaded by now. See KI#1082. (Claude code Opus 5.5) -->
 	smc::BtS_EXE.patchSetupScreenSize();
+	// <!-- custom: Likewise before the first Simple Game: reset its option page when the options are entered. See KI#106. (Claude code Opus 5.5) -->
+	smc::BtS_EXE.patchSimpleGameOptionPage();
 
 	return true;
 }
@@ -1955,7 +1958,11 @@ CvXMLLoadUtility::XMLTagPairRateIterator<EncodableMap>::next()
 				{
 					EncodableMap rateMap;
 					for (int i = 0; i < iENUM_LEN; i++)
+					{
 						rateMap.insert(i, m_aiRates[i]);
+						// <!-- custom: Report a rate its compact map cannot hold, with the entry it belongs to. See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						m_util.checkStoredXmlValue(rateMap, i, m_aiRates[i], m_szRateTagName.c_str(), iKey);
+					}
 					nextPair = std::make_pair(iKey, rateMap.encode());
 				}
 			}

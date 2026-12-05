@@ -35,6 +35,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#6 - (now worked around) Too long XML code comments cause errors or game crashes](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-6)\
 [KI#7 - Screenshots on multi screen display (if playing civ4 with "windowed" and not fullscreen as well) don't work if not taken in primary screen](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7)\
 [KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.2)\
+[KI#7.3 - (Improved) BtS offers a window that can leave part of the screen unused, or a fullscreen mode that makes switching to other programs awkward; a borderless window now fills the monitor at any resolution, switched while playing](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3)\
 [KI#8 - Do not edit python files while running the game, even modifying unused/unreached code may cause weird errors](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-8)\
 [KI#9 - Art (and maybe other assets too or not) XML assets silently causing a game crash during init/game load/startup instead of telling us which asset was missing (no error)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-9)\
 [KI#10 - some text characters in XML TXT_KEY tags are not displayed correctly ingame (as `?` or causing other arti(e?)facts maybe too indeed for example), while some like `&` cause an XML error and asset failing to load entirely](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-10)\
@@ -87,6 +88,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#38.5 - (Fixed/Diagnosed DLL build-tooling defect) fastdep access-violated on a redundant include with a trailing custom comment](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.5)\
 [KI#38.6 - (Observed transient CI failure; cause undetermined) GitHub fixture cleanup failed, then an identical-tree retry passed](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.6)\
 [KI#38.7 - (Fixed in SAS's build provenance step of the Makefile, guarded by CI) A DLL build started from Git Bash ran Git's Unix find for the Makefile's FIND and stalled while it scanned the C drive](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.7)\
+[KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)\
 [KI#39 - (Seemingly fixed or enhanced) Make AI workers move sooner to City B or City C or such, and vice versa, if current city is already improved enough and don't need to be over improved, while other cities are not improved enough and would much rather need it](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-39)\
 [KI#40 - (Seemingly fixed / addressed) Tremendous/Major Plot allocation improvement 2: If we are high in happiness, favour food tiles much more, and hammer tiles much less if happiness is really high (favour growth dynamically and plot allocation of these the more we can afford it), even if production is slightly reduced short term as a result, it auto corrects at high happiness, with seemingly much stronger AI and developped cities as a result (excluded if food is production (e.g. worker, settler, etc))](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-40)\
 [KI#41 - (Seemingly fixed) Beyond Tremendously Improved AI worker mobility, flexibility, and reliability, now favouring minimal big city improvement (come back to it later but don't delay improving smaller ones), quick moving to smaller ones, and spending longer to improve smaller ones as they grow fast, as well as being braver in our own cultural borders or moving to other cities needing improvements rather than being parked in current city and such other changes to increase AI efficiency reliably, and other changes if any thanks to chatgpt 5 and me too](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-41)\
@@ -167,6 +169,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#83 - (Tremendously Improved) AIs not trading techs more aggressively and cheaply when rivals discover them too and there is a risk they will beat us to the sale, leaving us with nothing rather than little gold or such which would have been much better](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-83)\
 [KI#84 - (Added missing feature) Rivals of the active/human player that are willing to become the active/human player's vassal not showing an icon to quickly indicate that at a glance, in the Foreign advisor's glance tab (no pun)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-84)\
 [KI#85 - (Corrected Explanation) BUG Tech Advisor's Bulbing Indicators causing preGameStart (CvAppInterface) error at turn 0 so as in base advciv it is disabled at this turn and enabled only from turn 1 onwards, but base advciv's explanation about it affecting very large maps was incorrect: happened on a standard size map as well](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85)\
+[KI#85.2 - (Fixed and simplified) The bulbing indicators were hidden for a whole game started at a later turn, as the elapsed-turns guard of KI#85 counted 0 turns, small, and the Technology Advisor's translucent top and bottom bars showed the map and main interface behind them, such as a stray vertical line among the indicators; they now show from turn 0 in one simple row of larger icons, over opaque bars](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)\
 [KI#86 - (Fixed) Base AdvCiv bug, in Sevopedia bonus, in the aluminium bonus' entry, of all project tooltips showing the Apostolic Palace and redirecting to it instead of showing the project's tooltip and redirecting to said project, with the help of chatgpt 5.2 thanks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-86)\
 [KI#87 - (Fixed and Generalized) Cannot open BUG Mod Help-ENG.chm on windows in AdvCiv-SAS, but can open it on windows in base AdvCiv, even though path is the same](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-87)\
 [KI#88 - (Tremendously Improved) AI always upgrading way too much units and not teching at all, sometimes for dozen turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-88)\
@@ -188,7 +191,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#103 - (Retired tentative fix after a side effect, see KI#136) Base AdvCiv crash variant of the CvCity::getProductionBarPercentages crash](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-103)\
 [KI#104 - (Tremendously Improved) Base AdvCiv issue of the weird back and forth of declaring war, moving a stack, then withdrawing without attacking which is extremely inefficient](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-104)\
 [KI#105 - (Fixed) Base AdvCiv bug of most bonuses (e.g., Deer) sometimes not appearing at first Civ4 launch in some maps (e.g. Boreal)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-105)\
-[KI#106 - (Worked Around) Base AdvCiv bug of having an option number error in Simple Game (e.g. in Highlands, Boreal), if we started another simple Game map before that had a lot of options (e.g. BTG_Lagoon and Planet_Generator_068 have around 15+ options), but Custom game works fine](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)\
+[KI#106 - (Fixed inherited vanilla Civ4 EXE bug with an AdvCiv-SAS EXE memory patch) A Simple Game on a map with few options, such as Highlands, opened past its last option screen, with no choices and a KeyError, after a Simple Game started from a later option screen of a map with many, such as BTG_Cross's 12th; Custom Game was fine](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)\
 [KI#107 - (Retired tentative fix) Base AdvCiv crash after loading a save file, returning to main menu, opening sevopedia (index since first time opened) and typing a sequence like "xsv"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-107)\
 [KI#108 - (Fixed) Base AdvCiv diplomacy inconsistency: AI can refuse "tribute" for pure Vassal/Surrender, then accept the same deal through "What do you want in exchange?" with nothing added](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-108)\
 [KI#109 - (Reworked/Improved) AI bonus trading: dynamic value replaces named dominated-resource exclusions](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-109)\
@@ -215,6 +218,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#123.4 - (Fixed inherited AdvCiv) The map's bonus bubbles drew at a size meant for another field of view: AdvCiv's size patch ran before the field of view for the resolution was set, so it used the XML's 42 when a game was loaded and the previous resolution's after a change in game](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.4)\
 [KI#123.5 - (Fixed incomplete inherited AdvCiv solution) Vanilla's Replay screen stays a 1024 x 768 box at any resolution; AdvCiv made it scale with the resolution, but laid it out only once per session: after 1920 x 1080 to 2560 x 1440, the reopened replay stayed at 1920 x 1080 until a tedious Civ4 restart](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.5)\
 [KI#123.6 - (Fixed inherited AdvCiv) Turning BUG's Scale Up HUD off kept the main interface scaled until a Civ4 restart: AdvCiv's advc.092 set its scale factors only while the option was on, so a game load or resolution change kept the previous build's](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.6)\
+[KI#123.7 - (Fixed inherited vanilla Civ4, exposed by SASPilot) A resolution change made without the Options screen raised a Python error: the screen's refresh after the change read names and widgets that only drawing the screen creates](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.7)\
+[KI#123.8 - (Fixed inherited K-Mod/AdvCiv) After a resolution change in game, the map kept the old resolution's view until the player zoomed: after 4K to 1920 x 1080 it stayed about twice as wide, with tiny cities, as the EXE draws with a new field of view only once the zoom is set](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8)\
+[KI#123.9 - (Improved) The city billboards keep one pixel size at every resolution, so at 4K the city names were hard to read; they now grow with the screen's height and follow a resolution change without a restart](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)\
 [KI#124 - (Fixed) Likely Base AdvCiv issue: map-view unit bar overflows into hovered/expanded scoreboard](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-124)\
 [KI#125 - (Fixed) Base AdvCiv issue: Sevopedia Back/Next history is lost on exit](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-125)\
 [KI#126 - (Fixed) Sevopedia footer navigation controls looked active even when they had no effect](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-126)\
@@ -230,7 +236,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#128.9 - (Improved SAS and inherited, guarded by CI) Python read defines by name with no caching rule, unlike the DLL: a read through gc cost 279 ns, and five ran once per leader or per tech inside a loop; they now go through a cache, SASCurrentDefines' reads went from 167 ns to about 80 ns, while a kept self.x, at 18 ns, stays the faster choice for a hot path, and CI requires a cache or a stated reason for each read, as in C++](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.9)\
 [KI#128.10 - (Improved SAS and inherited, guarded by CI) Python looked the same fixed text up again at each pass of a loop, 93 times in 20 files, such as the Victory screen's "Unknown" team name once per vote source: a fixed-key getText cost about 0.8 microseconds in game against 0.02 for a kept local, and each is now read once before its loop](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.10)\
 [KI#128.11 - (AdvCiv-SAS design, guarded by CI) The 152 SAS settings only Python reads, such as SAS_MAIN_UI_UNITS_WAITING_ON, SAS_SEVO_TECHS_GROUP_BY_ERA or SAS_MAPGEN_STANDARD_MARSH_PCT, moved from GlobalDefines_advciv_sas.xml, whose about 770 defines made a setting slow to find, to one plain Python file, SASSessionTunables.py](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.11)\
+[KI#128.12 - (Improved inherited and SAS, guarded by CI) The DLL has looked its colors up by name since vanilla, such as "COLOR_RED", in 183 places by BtS; AdvCiv cached two and SAS 116, each in its own function, and one list now names each color once](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12)\
 [KI#129 - (Fixed) Military Advisor Map tab minimap disappeared after switching tabs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129)\
+[KI#129.2 - (Improved SAS) Late in a game, the Battles, Timeline and Changes tabs opened slowly, up to 2.4 s: their tables are now hidden while they fill, so they open about twice as fast](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2)\
 [KI#130 - (Fixed) Base AdvCiv bug of unit rows showing build player name instead of improvement text (Military Advisor Map tab)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-130)\
 [KI#131 - (Fixed) Base AdvCiv bug of live unit build action text not being space-separated from its turn timer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-131)\
 [KI#132 - (Enhanced) Base AdvCiv issue of not showing rival gold-per-turn on Foreign Trade Advisor Bonuses tab when not connected to their trade network](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-132)\
@@ -240,9 +248,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#134.3 - (Fixed inherited AdvCiv, SAS48) With 48 civilizations the Info screen Graph tab's legend ran up over the title, the player dropdown and the Score and Entire History dropdowns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.3)\
 [KI#134.4 - (Fixed inherited AdvCiv, SAS48) With 48 civilizations the Military Advisor's leader buttons spilled a third row below their panel, over the map's frame](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.4)\
 [KI#134.5 - (Fixed inherited AdvCiv, SAS48) With 48 civilizations the Espionage screen's two-line rows crowded each leader's weight and "per Turn" into the next row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.5)\
-[KI#134.6 - (Improved inherited AdvCiv, SAS48) With 48 civilizations the Foreign Advisor's Relations web overlaps its leaders' portraits and attitude labels, still as of now though less than in base AdvCiv](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)\
+[KI#134.6 - (Fixed inherited AdvCiv) The Foreign Advisor's Relations web was hard to read, with hundreds of thin lines on a beige background and, with 48 civilizations, leaders covering one another; they now sit around an oval, and a click on one shows its relations](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)\
 [KI#134.7 - (Fixed SAS48 enhancement, Debug Mode only) With 48 civilizations the Debug Mode screen CvDebugInfoScreen.py (Shift + F2) could show only up to 19 of the civilization columns of Team Relations and its other per-civilization tabs, even at the full-screen size that fits a Huge map's 16 on one page; it pages them, as the Glance tab does since KI#134](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.7)\
-[KI#134.8 - (Open inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, has its ring of leaders cover its own portraits and names](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)\
+[KI#134.8 - (Fixed inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, had its ring of leaders cover its own portraits and names](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)\
 [KI#135 - (Fixed) Likely Base AdvCiv issue: turn-status text collided with the diplomacy screen](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-135)\
 [KI#136 - (Fixed SAS red-circle regression; the popup was minimized by the Minimize Pop-Ups option, not missing) Choose-production popup does not re-fire when a city finishes production; city then sits idle for many turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-136)\
 [KI#137 - (Fixed) Beyond the Game mod issue: BTG Cross reused Huge grid size for every world size of Huge and below](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-137)\
@@ -481,6 +489,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#299 - (Fixed AdvCiv-SAS bug) Movie-to-Music left the user's No Movies option disabled](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-299)\
 [KI#300 - (Fixed AdvCiv-SAS bug after incomplete repair) Timeline could reveal a razed hidden holy city's name](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300)\
 [KI#300.2 - (Fixed AdvCiv-SAS bug) Timeline gap: public events from players not met were hidden, though the game announces them to everyone and the Religions and Wonders tabs list them](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.2)\
+[KI#300.3 - (Fixed SAS slip) SAS's Timeline read the replay's player numbers as game players: in a three-player game the Barbarians' messages came as player 3, an empty slot, so SASPilot's timeline failed with "unidentifiable C++ exception"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.3)\
 [KI#301 - (Fixed AdvCiv-SAS compatibility bug) Non-Sevopedia Build links opened unrelated Improvements](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-301)\
 [KI#302 - (Fixed AdvCiv-SAS bug) Terrain Units (Any Build) omitted Hill and water builders](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-302)\
 [KI#303 - (Fixed AdvCiv-SAS issue) Specialist Extra Yields omitted building-wide specialist commerce](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-303)\
@@ -512,6 +521,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#325 - (Fixed inherited BtS bug, broadened by AdvCiv-SAS) Past city-name identity depended on the current language](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-325)\
 [KI#326 - (Fixed minor inherited K-Mod diagnostic issue; no gameplay effect) OOS attitude checksum used invalid high-player shifts](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-326)\
 [KI#327 - (Rejected finding; hidden inherited BUG/K-Mod poll) Exact diplomatic-vote prediction was not a desirable repair](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327)\
+[KI#327.2 - (Fixed inherited K-Mod choice) BUG's colored Victories rows stayed hidden behind an option whose checkbox K-Mod had commented out, so players saw a bare 0 beside each spaceship part](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2)\
+[KI#327.3 - (Pending latent inherited BUG, modmods only) The Members poll's vote totals and percentages count out of the first vote that has possible votes, not the election shown: a modmod weighing a source's votes differently per resolution would show the wrong total](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.3)\
 [KI#328 - (Fixed minor inherited Planet/C2C bug) getGridSize returned a float to Civ4's integer callback](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-328)\
 [KI#329 - (Defensively hardened inherited BTG robustness hazards; no supported trigger reproduced) Grid retry and Cross/Grid forced-Silver fallback](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-329)\
 [KI#330 - (Fixed AdvCiv-SAS bug) Master/vassal tech-contact power-bias exemption depended on an unrelated toggle](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-330)\
@@ -839,7 +850,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#629 - (Fixed minor SAS BBAI logging defect; repair expanded across BBAI and SASGameRecord) Distinguish process and game/load UTC identities](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-629)\
 [KI#630 - (Provisional Pending AdvCiv random-event popup regression) Revalidation creates and leaks a second randomized trigger](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-630)\
 [KI#631 - (Provisional Pending inherited BtS lead-unit popup defect) Teammate units can alias an own unit by player-local ID](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-631)\
-[KI#632 - (Provisional Pending inherited BtS election-popup defect) None can leak its selection or propose an unrelated resolution](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-632)\
+[KI#632 - (Fixed inherited BtS) As U.N. or Apostolic Palace secretary, choosing to put no resolution to the vote could propose one anyway, and left the stored proposals in the game for good](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-632)\
 [KI#633 - (Provisional Pending inherited team-vote defect) Stale ballots can elect an ineligible team](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-633)\
 [KI#634 - (Provisional Pending inherited K-Mod popup defect) Stale vassal tribute refusal can declare war after vassalage ends](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-634)\
 [KI#635 - (Provisional Pending inherited transport-popup defect) A transport ordinal can retarget after the popup opens](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-635)\
@@ -1125,7 +1136,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#912 - (Provisional Pending AdvC city-count side-effect defect) Major-city additions suppress Barbarian founding](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-912)\
 [KI#913 - (Provisional Pending inherited BUG/K-Mod yield-preview defect) Global sea-plot yield is omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-913)\
 [KI#914 - (Provisional Pending inherited BUG/K-Mod city-preview defect) Global happiness and health are omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-914)\
-[KI#915 - (Provisional Pending AdvC storage-width defect amplified by SAS chronology) Early building years wrap](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)\
+[KI#915 - (Fixed AdvC storage-width defect amplified by SAS chronology) Early building years wrap: a Monument built in 50000 BC stored 15536 AD, so its 1000-year culture doubling never came](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)\
+[KI#915.2 - (Fixed AdvC storage-width regression from BtS; inherited 32-bit commerce math documented as pending) A city's yield and commerce totals and a player's commerce wrapped past 32,767, and the commerce math still wraps past about 214,000: base commerce 400,108 gave the capital -93,385 research](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)\
+[KI#915.3 - (Addressed AdvC compact XML storage: now reported at load, the storage unchanged) A building's XML yield or commerce above 127 wrapped silently: Palace gold 200 read back as -56](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.3)\
 [KI#916 - (Provisional Pending inherited unit-conversion defect) Gifting clears event immobility](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-916)\
 [KI#917 - (Provisional Pending inherited unit-conversion defect) Gifting clears the anti-double-move timestamp](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-917)\
 [KI#918 - (Provisional Pending inherited gift-legality defect) Loaded cargo can remain on a foreign transport](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-918)\
@@ -1139,7 +1152,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#926 - (Provisional Pending AdvCiv-SAS activation of inherited withdrawal semantics) Gunship loses withdrawal on water](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-926)\
 [KI#927 - (Provisional Pending AdvCiv-SAS content/engine contradiction) Defensive recon units advertise unusable withdrawal](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-927)\
 [KI#928 - (Provisional Pending AdvCiv-SAS content/engine contradiction) Flat-movement recon units receive useless Mobility Cost](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-928)\
-[KI#929 - (Provisional Pending inherited AdvC air-bomb assumption invalidated by SAS) Building defense amplifies bombardment](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929)\
+[KI#929 - (Fixed AdvCiv mod-mod incompatibility) AdvCiv's DLL assumed that air units always ignore Walls/Castle defense (`bIgnoreBuildingDefense` 1). But AdvCiv-SAS changed `bIgnoreBuildingDefense` to 0, which the DLL did not check, so a Bomber's Air Bomb mission incorrectly caused an 80% depreciation of a city's defense, instead of the correct 32%](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929)\
 [KI#930 - (Provisional Pending inherited BtS/K-Mod combat-state defect) Paratrooper interceptors receive no experience](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-930)\
 [KI#931 - (Provisional Pending AdvCiv-SAS Fast Save defect) Victory save records GAMESTATE_ON](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-931)\
 [KI#932 - (Provisional Pending AdvC terrain-reveal regression) Advanced Start skips requested plot-group refresh](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-932)\
@@ -1207,7 +1220,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#994 - (Provisional Pending inherited ACO probability defect) Attacker Unharmed omits lethal-hit retreats](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-994)\
 [KI#995 - (Provisional Pending inherited K-Mod ACO localization defect) Condensed defender health duplicates the HP token](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-995)\
 [KI#996 - (Provisional Pending AdvCiv multiplayer diagnostic defect) One matching FP checksum masks later incompatible peers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996)\
-[KI#996.2 - (Observed) Initial autosave can fail when two LAN clients run on the same Windows computer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)\
+[KI#996.2 - (Fixed incomplete inherited AdvCiv workaround) Two LAN clients on one computer both wrote the initial autosave, and one showed a Save Error: AdvCiv's advc.135c left one writer only in its debug test games, as it could not tell that the clients shared a computer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)\
 [KI#997 - (Provisional Pending inherited BtS network group-state defect) A stale JoinGroup target becomes an ungroup command](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-997)\
 [KI#998 - (Provisional Pending AdvCiv XML-loader regression partly masked by SAS) Great Wall conditional abilities never switch](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-998)\
 [KI#999 - (Provisional Pending inherited AdvCiv replay-compatibility defect) Taurus version 132 is parsed as AdvC format](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-999)\
@@ -1230,6 +1243,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1015 - (Provisional Pending inherited AdvC diagnostic defect) Turn deactivation is logged as Turn ON](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1015)\
 [KI#1016 - (Provisional Pending UI inherited AdvC Rise/Fall defect) An endless final chapter appears already scored](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1016)\
 [KI#1017 - (Provisional Pending UI inherited AdvC Rise/Fall defect) A negative no-score sentinel is rendered as an ancient turn](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017)\
+[KI#1017.2 - (Fixed latent inherited vanilla, made reachable by SAS's calendar) The Info screen's Wonders lists stored -9999 for a missing year or a wonder in progress, a real year since SAS starts in 50000 BC: a wonder built in 9999 BC would have shown no date, or as still being built](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.2)\
+[KI#1017.3 - (Fixed inherited vanilla Civ4 gap) A completed project had no year or city: Civ4 kept only each team's project count, so the Info screen listed the Manhattan Project with no date, and SASGameRecord alone knew when and where](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3)\
 [KI#1018 - (Provisional Pending inherited AdvC startup robustness defect) Theme warning treats the mod name as a printf format](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1018)\
 [KI#1019 - (Provisional Pending inherited AdvC Rise/Fall numeric defect) Very negative totals enter fractional pow outside its real domain](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1019)\
 [KI#1020 - (Provisional Pending UI inherited AdvC Rise/Fall defect) Negative handicap modifiers are displayed with plus signs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1020)\
@@ -1300,8 +1315,14 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1081 - (Worked around in the SAS run tools) Civ4 clients started with `multiple` share PythonErr.log, PythonDbg.log and autosaves, so one client's errors and saves show up as another's](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)\
 [KI#1082 - (Fixed with an EXE patch ported from Realism Invictus) BtS's EXE opened Simple Game in a fixed 850 x 569 box, so SAS had hidden its title to fit more maps](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082)\
 [KI#1082.2 - (Fixed AdvCiv-SAS bug) SAS's port of RI's setup-size patch measured the game window before Civ4 showed it, so a scenario launched with /FXSLOAD kept BtS's 840 x 560 on its Civilization step while Your Details grew to 904 x 984](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2)\
+[KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)\
+[KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
+[KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.5)\
+[KI#1082.6 - (Improved inherited) The tech tree drew no line for many of a tech's needs, and the Sevopedia's promotion and unit trees crossed theirs like a web; all three now read like a metro map, with solid lines for what is required and dotted ones where one of several is enough](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)\
+[KI#1082.7 - (Fixed inherited) Graphs drew light lines on a beige background, where they could hardly be seen; the tech tree, the Graph and Relations tabs and the Sevopedia's trees now have dark ones](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.7)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
+[KI#1084.2 - (Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2)\
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
 [KI#1085.2 - (Fixed inherited vanilla, untested in SAS) The Pitboss server's patch dialog would ask its question as TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC, a key vanilla's PbWizard.py uses but base-game text lacks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085.2)\
 [KI#1086 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's move of the Sevopedia colors into SASVisuals missed one reader, so Down in the Index after a search raised a Python exception](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1086)\
@@ -1314,7 +1335,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1091.2 - (Fixed inherited vanilla Civ4, BtS and AdvCiv Python bindings) Ten more Python wrappers crashed on None where the native function takes NULL](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.2)\
 [KI#1091.3 - (Fixed inherited vanilla Civ4 bug) Asking from Python whether a unit could airlift, air bomb or nuke, with no target, read past the map: SASPilot's `unit` raised "unidentifiable C++ exception" for a Paratrooper in a city](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)\
 [KI#1092 - (Fixed AdvCiv-SAS bug) The Military Advisor's Summary counted only direct upgrades, so units the game lets upgrade through a chain, such as an Archer to Musketman, were left out](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1092)\
-[KI#1093 - (Fixed AdvCiv-SAS bug in SASPilot's code, on its own branch; a pitfall for any Python inside Civ4) Inside Civ4, Python's time.time() moves in 128-second steps, so SASPilot's queued contact never expired and blocked every later contact](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1093)\
+[KI#1093 - (Fixed AdvCiv-SAS bug; a pitfall for any Python inside Civ4) Inside Civ4, Python's time.time() moves in 128-second steps, so SASPilot's queued contact never expired and blocked every later contact](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1093)\
 [KI#1094 - (Fixed AdvCiv-SAS bug) Asking an AI for peace while either side is a victory-denial threat: the AI offered a peace treaty and said it was accepted, but CvDeal silently dropped it and the war went on](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1094)\
 [KI#1095 - (Fixed inherited AdvCiv bug) advc.056 marked the player slots it adds after a WorldBuilder file with fewer players as `neverAlive`, but its reader checks `bNeverAlive`, so those slots were never skipped](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1095)\
 [KI#1096 - (Fixed AdvCiv-SAS bug in SASPilot's code, on its own branch) SASPilot's `save` to `...\update_T0.CivBeyondSwordSave` failed with "truncated \UXXXXXXXX escape", while `...\preserve_T0` worked: the request reader took the path's `\u` for a unicode escape](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1096)\
@@ -1324,7 +1345,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1098.3 - (Fixed SAS dead stores, and inherited BtS, K-Mod and BUG ones, guarded by CI) Python layout values were set, then set again before anything read them: SAS's Sevopedia Terrain page wrote H_RELEVANT_UNITS twice from the same sum, and SAS's full-screen layouts left vanilla's 1024 x 768 values unread in three screens' `__init__`, as BtS had in Dawn of Man's](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1098.3)\
 [KI#1099 - (Guarded by CI, inherited BtS code fixed by AdvCiv) Non-standard C++ that VC2003 accepts, such as CyPlayer::disbandUnit returning a void call or NULL through ?:, kept the DLL from building with a standard-conforming compiler](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1099)\
 [KI#1100 - (Fixed AdvCiv-SAS bug) The World Advisor's Changes tab listed an Advanced Start Automate row above the buys it made, as its row was written once the AI had spent the points](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1100)\
-[KI#1101 - (Fixed AdvCiv-SAS merge slip, SASPilot branch only) The Info Screen's Timeline tab raised "global name 'iNumMessages' is not defined" on the SASPilot branch; main is not affected](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1101)\
+[KI#1101 - (Fixed AdvCiv-SAS merge slip, SASPilot branch only) The Info Screen's Timeline tab raised "global name 'iNumMessages' is not defined", as a merge of main put its Greatest Civilizations filter, twice, into a method without that variable](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1101)\
+[KI#1101.2 - (Fixed AdvCiv-SAS slip, SASPilot branch only) SASPilot's `timeline` failed with "CvInfoScreen instance has no attribute 'IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON'" whenever the Info Screen had not been opened that session, as the Greatest Civilizations filter's setting was read only when the screen opens](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1101.2)\
 [KI#1102 - (Open, a Steam client bug outside the mod's code) A closed Civ4 sometimes never finishes exiting, as Steam's steamclient.dll waits forever while unloading, so Steam still sees the game running and the shortcut starts nothing](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1102)\
 [KI#1103 - (AdvCiv-SAS design rule) Layouts give 1920 x 1080 at font 3 and 2560 x 1440 up to font 4 their full room; the rare 1920 x 1080 at font 4 gets workarounds instead of taking room from every layout](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1103)\
 [KI#1103.2 - (Fixed SAS) The scoreboard's left edge moved whenever an advisor opened or closed, even at 1920 x 1080 and font 3: it cut leader names to the advisors' space only while one was open, so on the map it kept its full width, 10 to 60 px wider in debug mode](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1103.2)\
@@ -1339,7 +1361,24 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1107.2 - (Fixed AdvCiv-SAS bug, Debug Mode only) SAS's move onto the SASVisualUtils cache had broken GameFontDisplay.py's lookup of each glyph's religion, corporation or bonus with .index() on the cache's tuples, which Python 2.4 lacks, hidden behind KI#1107's empty table until its fix let rows draw](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107.2)\
 [KI#1108 - (Gated inherited AdvCiv) Default builds compiled the unused implementation of ReproTest.cpp, base AdvCiv's reproducibility test, though its ENABLE_REPRO_TEST switch is off by default](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108)\
 [KI#1108.2 - (Fixed inherited BtS) The Foreign Advisors rebuilt BtS's tech prerequisite graph, TechTree, on every opening and tab click, pairing each of the 92 techs, as in BtS, base AdvCiv and, as of now, SAS, with every tech, 92 x 92 = 8,464 pairs, a count growing with the square of a mod's techs, though it was unread even in BtS's own Foreign Advisor](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108.2)\
-[KI#1109 - (Fixed inherited AdvCiv regression) Setting a string define from Python stored a bool instead: after `setDefineSTRING`, the next `getDefineSTRING` of that define raised "unidentifiable C++ exception", as AdvCiv's FVariableSystem refactor had no `char const*` setter, so the value fell to `setValue(bool)`](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1109)
+[KI#1109 - (Fixed inherited AdvCiv regression) Setting a string define from Python stored a bool instead: after `setDefineSTRING`, the next `getDefineSTRING` of that define raised "unidentifiable C++ exception", as AdvCiv's FVariableSystem refactor had no `char const*` setter, so the value fell to `setValue(bool)`](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1109)\
+[KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
+[KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)\
+[KI#1111 - (Fixed latent inherited AdvCiv regression) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)\
+[KI#1112 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)\
+[KI#1112.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)\
+[KI#1113 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
+[KI#1114 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)\
+[KI#1115 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)\
+[KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)\
+[KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)\
+[KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)\
+[KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)\
+[KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)\
+[KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)\
+[KI#1122 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)\
+[KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)\
+[KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)
 
 <a id="ki-1"></a>
 
@@ -1647,6 +1686,39 @@ Update (2026-11-24): the rule is broader than a second screen. The user noticed 
 - Not saved: a window fully on the second monitor, one straddling onto it (2000 to 5844 px with the second monitor from 3840 px), and one running past the primary monitor's bottom edge, where no monitor is.
 - So Civ4 saves a screenshot only while its window lies entirely on the primary monitor. A game as large as the screen, such as 4K on a 4K monitor, overflows at the bottom unless maximized, likely because Civ4's window is not borderless: its title bar and frame add to its size; a smaller one, such as 1440p there, needs nothing.
 
+Update (2026-11-28): fitting the window has a cost, so no option is free. Switched to 3840 x 2160 during play with SASPilot's `resolution` command, on the same 3840 x 2100 work area:
+
+- As it is, the window was 3846 x 2200: the text stays sharp, pixel for pixel, but about 100 pixels of the game run below the screen, so a person watching misses them and Print Screen saves nothing.
+- Fitted to the work area, as maximizing or the SASPilot console's start-up layout does, it was 3844 x 2102: the 2160 lines of the game picture are scaled into about 2062, some 5% smaller, so the text is softer; screenshots work. The Game Runs Guide's 2026-11-20 note saw the same stretching, with blurry text, when a game window was resized to 1920 x 1080.
+- The same holds at any game resolution equal to the monitor's, such as 1080p on a 1080p monitor, not only at 4K.
+- Agents' window captures (`desktop_windows.py screenshot`, PrintWindow) show the whole game either way, the part below the screen included, so the choice matters for a person watching and for Civ4's own screenshots.
+- Tried the same day, with Print Screen pressed through `desktop_windows.py` in each state and a window capture of the scoreboard compared side by side:
+  - Native, 3846 x 2200: sharp text; Print Screen saved nothing.
+  - Maximized, 3846 x 2106: the scoreboard's text about 5% smaller and a little softer and thinner, still readable; Print Screen saved.
+  - Borderless, the title bar and frame removed through the window's style and the window placed at the monitor's exact 3840 x 2160: the picture 1:1, as sharp as native; Print Screen saved. The game kept running and went back to its normal style and to 1920 x 1080 afterwards.
+  - Repeated with a Sevopedia page open, whose small text shows it more clearly (the user's suggestion): India's history read the same in native and borderless, and smaller and a little softer maximized; Print Screen gave the same results.
+  - The borderless window also covers the taskbar's strip: a capture of the screen's bottom 180 pixels, with the taskbar at the bottom, showed the game's own Sevopedia footer (BACK, NEXT, EXIT) and no taskbar, so the whole game was in view.
+- So the rule is about the player's screen, not 4K: whenever the game's window does not fit the monitor's work area, a borderless window at the monitor's size keeps both the sharp text and Civ4's screenshots, where maximizing keeps only the screenshots.
+  - The worst spot was small text: maximized, the Sevopedia's city list lost whole pixel rows, half the "m" of Bombay and the middle of Madras (first image, zoomed twice); the second shows India's history and the third the scoreboard, native, maximized and borderless in each.
+  - Each crop is taken at the same place in the game picture. The first crops took the same fractions of each window, but a framed window starts its picture 3 pixels right and 37 down, under its title bar, so the borderless crop began 37 pixels further down the game and seemed to show less text (the user noticed); a comparison of framed and borderless captures must offset by the frame, as `desktop_windows.client_rect` gives it.
+  - The labels sit on a purple strip with white text, a colour neither the game's panels nor a window's frame use, so no strip reads as part of what is compared: on white it looked like the title bar the images are about, Windows' blue was too close to its own frames, the game's tan close to amber, and white on dark red hard to read (the user's review, 2026-11-28).
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (1).PNG" alt="1.989_window_modes_4k_game_4k_screen (1).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (2).PNG" alt="1.989_window_modes_4k_game_4k_screen (2).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (3).PNG" alt="1.989_window_modes_4k_game_4k_screen (3).PNG" width="250">
+
+- Workaround, the same day: [`desktop_windows.py borderless --pid <pid>`](/LLM_Helpers/README.md#desktop_windowspy) drops the window's title bar and frame and places it on its whole monitor; `--off` gives back the frame it had, around the same picture.
+  - SASPilot's `resolution` command does it by itself when the new size equals the monitor's, and gives the frame back at a smaller size: at 3840 x 2160 the window became exactly 3840 x 2160 and Print Screen saved, and back at 1920 x 1080 it was again the original 1926 x 1120.
+  - The first `--off` added a resizable frame Civ4's window never had, and sized the frame for an unscaled display, so on the user's 150% one the window came back 1942 x 1136; the frame styles are now kept on the window and the size measured.
+  - `SASPilotClient.py start --resolution` does the same for a game started at the monitor's size: started at 3840 x 2160, the window came up borderless at exactly 3840 x 2160, with no step by hand, and Print Screen saved.
+  - The SASPilot console no longer shrinks a game that fills its monitor, nor moves to the next monitor: it opens just behind the game and gives it the focus back, as it first opened in front of it, and the taskbar then showed over the game (the user).
+- Codex's (GPT-6.2-Sol) review the same day found three slips, fixed and retested at turn 307 of the Asoka save:
+  - `desktop_windows.py borderless` read the style before restoring the window, so a maximized window got `WS_MAXIMIZE` written back, and it reported the old rectangle as success when a Win32 call failed. It now reads the style after the restore, checks each call and the final geometry, and removes the saved frame property after `--off`.
+  - `resolution` returned before fitting the window when the mode was unchanged, and skipped a borderless window moved off its monitor. Both are fitted now: moved to (40,30), the window went back to (0,0,3840,2160), with no key pressed. A fitting failure at `start` is reported in the reply rather than raised, as the client would otherwise lose the PID of a running Civ4.
+  - The console counted a game as filling its monitor when it reached either dimension; it now needs the game's own monitor's full width and work-area height, so a tall narrow game keeps its console beside it.
+
+Update (2026-12-03): the game can now do this by itself, at any resolution, with `SAS_BORDERLESS_WINDOW_ON`; see [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
+
+Update (2026-12-03): a 3840 x 2160 game started by SASPilot had kept its frame since 2026-12-01, when the fit moved before the wait for the game and measured Civ4's small loading window; a screenshot missing its last 37 rows showed it. `start` now fits the window again once the game is up.
+
 <a id="ki-7.2"></a>
 
 ## KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients
@@ -1658,6 +1730,32 @@ After Second exited to Windows, First remained in the game and showed a dialog w
 First's observer recorded them, but the shared `SASRuntimeStatus.json` still described Second's clean exit, so those rows reported `STATUS_IDENTITY_MISMATCH` for the Runtime context.
 
 The reason First's view was missing while both clients ran is unconfirmed, as is any connection to the monitor-specific behavior in KI#7. [Two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md#screenshot-and-exit-observations)
+
+<a id="ki-7.3"></a>
+
+## KI#7.3 - (Improved) BtS offers a window that can leave part of the screen unused, or a fullscreen mode that makes switching to other programs awkward; a borderless window now fills the monitor at any resolution, switched while playing
+
+- Asked for by the user on 2026-12-03: a 1080p or 1440p game that looks fullscreen on a 4K monitor, but stays a window, so the Start key and other programs work as usual.
+- `SAS_BORDERLESS_WINDOW_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), 0 by default, or in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt) while playing, which took about 10 seconds to apply. Civ4's Full Screen option must be off.
+  - The DLL takes the window's frame away and places it on its whole monitor, then gives the frame back when switched off. It does so again after a resolution change.
+  - The game keeps its resolution and Windows stretches the picture. The mouse still hits what it points at: hovering a city and a unit button gave their own tooltips at 1080p on a 4K monitor.
+- The picture is sharpest at the monitor's own resolution. At 4K, 1080p is exactly 2 times larger and close to sharp, while 1440p, 1.5 times, is visibly blurry, as the user noticed.
+  - Compared with a maximized window with its frame, on the Sevopedia's India page as KI#7's 4K comparison was (2026-12-03, the user's question): maximized, the game picture is shown at 3840 x 2066 under the title bar, while borderless shows it at the monitor's 3840 x 2160. So maximized stretches it less in height than in width: 1920 x 1080 by 2 in width and 1.91 in height, 2560 x 1440 by 1.5 and 1.43.
+    - At 1080p borderless matched the reference, the game's own pixels each doubled, while maximized lost pixel rows: the city names were thinner and narrower.
+    - At 1440p both were soft, as 1.5 blends neighbouring pixels, but borderless kept the letters' proportions, while maximized squeezed them in height.
+    - So borderless is the sharper of the two at either size, and fully sharp at exact halves of the monitor, such as 1080p or 720p on 4K.
+    - The images show the city list at 1080p, then at 1440p, each pixel doubled: the game's own picture with each pixel repeated, as a perfect stretch would show it, then maximized, then borderless. They were made with [`contact_sheet.py`](/LLM_Helpers/README.md#contact_sheetpy)'s new `--stretch`, `--even`, `--label` and `--gap`.
+    - Each label gives the exact sizes and the factor, as agents read the text rather than the images (the user). KI#7's three 4K images were relabeled the same way: 3840 x 2160 at its own size (x1), maximized at 3840 x 2066 (x1 wide, x0.96 high), borderless at 3840 x 2160 (x1).
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1080p_game_4k_screen.PNG" alt="1.989_window_modes_1080p_game_4k_screen.PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1440p_game_4k_screen.PNG" alt="1.989_window_modes_1440p_game_4k_screen.PNG" width="250">
+
+- The taskbar stays hidden while the game is the active window, and shows again while another program is.
+- SASPilot's main-menu clicks are measured on a 1920 x 1080 window, so switch the setting off before it drives the menus.
+- Made with the help of Claude Code Opus 5.5.
+- Codex's (GPT-6.2-Sol) review of the commit the same day found three slips, fixed:
+  - The DLL kept the window's outer rectangle only, so a maximized window got its frame back at its maximized corner with `WS_MAXIMIZE` still set. It now keeps the whole placement, restores a maximized window before taking its frame, and maximizes it again when the frame comes back.
+  - Switching off forgot the frame even when giving it back failed; it is now forgotten only once the frame is back, so the next update tries again.
+  - SASPilot's `resolution`, leaving a borderless monitor-sized game for a smaller size, gave the frame back first, and a failure after the game took the request, such as the keep dialog unseen and the old size coming back, left the game framed at the monitor's size. It now waits for the revert and fits the window to the size the game kept.
 
 <a id="ki-8"></a>
 
@@ -1911,6 +2009,7 @@ Update (2026-11-22): rejected as a false positive, as the user suspected: these 
 - BUG's `calculateWondersList_BUG` there lists other civilizations' wonders in progress whenever Debug Mode is on (its `bDebug`), as well as through an Investigate City mission; base AdvCiv's advc.001d only stops it listing the active team's twice.
 - So in Debug Mode, every civilization building the same world wonder shows it with a hammer, which fits the report. Read from the code by Claude Code Opus 5.5; the report saw it after turning Debug Mode off, which the screen may not have redrawn for.
 - The entry's own screenshots confirm it: in `Civ4ScreenShot0664` (turn 90, 1300 BC) the World Wonders list shows Shwedagon Paya for Rome (Antium), Holy Rome (Aachen), Babylon (Akkad) and the Ottomans (Istanbul), and Stonehenge for Mongolia, each with the in-progress icon in the Date column, while the wonders actually built, such as the Pagan Shrine and the Colossus, show their years; Antium's city banner on the map reads Shwedagon Paya, its current build, and no city had completed it (taken with an older SAS interface).
+- Update (2026-11-29): the `-9999` named above is now `WONDER_YEAR_IN_PROGRESS` in the plain list and `WONDER_YEAR_NONE` for a project's missing date, as `-9999` is a real year under SAS's calendar (KI#1017.2); BUG's list, which this entry's screenshots show, marks a wonder in progress by the row it comes from, not by its year.
 
 <a id="ki-11.3"></a>
 
@@ -3831,7 +3930,7 @@ See the [DLL Compilation Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL
 
 Diagnosed and fixed with GPT-6.1-Sol (Codex) and ChatGPT-5.6-Sol, thanks.
 
-Follow-up (2026-11-15): the same `0xC0000005` came back with no include involved. Adding the unit-state hover help (`setSASUnitStateHelp`), still on the SASPilot branch, to `CvGameTextMgr.cpp` put five new comment lines with apostrophes in the file, such as `// A Worker's build already shows with its turns before this`, and `nmake fastdep` crashed again before `cl.exe` ran.
+Follow-up (2026-11-15): the same `0xC0000005` came back with no include involved. Adding the unit-state hover help (`setSASUnitStateHelp`) to `CvGameTextMgr.cpp` put five new comment lines with apostrophes in the file, such as `// A Worker's build already shows with its turns before this`, and `nmake fastdep` crashed again before `cl.exe` ran.
 
 Running `bin\fastdep.exe -q -O x <file>` on each edited translation unit isolated `CvGameTextMgr.cpp` in seconds; the other edited files passed.
 
@@ -4025,6 +4124,25 @@ Found by Claude code Opus 5.5 on 2026-11-11, and again on 2026-11-13, when wonde
 Update (2026-11-13, later session): writing that fix through Claude Code's Bash had turned `\find.exe` into a form feed and `ind.exe`, in the Makefile and in the workflows README, so the repository-wide [`control_characters.py`](/.github/workflows/README.md#buildhygienecontrol_characterspy) should have failed.
 
 It passed, because it allowed form feed as an old page break, although no text file held one. It now rejects form feed too; a scan of all 2,018 text files found none.
+
+<a id="ki-38.8"></a>
+
+## KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for
+
+On 2026-11-29 a binding for SASPilot's `corporations`, `CyCity.calculateShownCorporationMaintenanceTimes100`, was added beside `calculateCorporationMaintenanceTimes100` in `CyCityInterface1.cpp`.
+
+The Debug-opt build then stopped with `C:\Program Files (x86)\Civ4SDK\Microsoft Visual C++ Toolkit 2003\include\memory(498) : fatal error C1067: compiler limit : debug information module size exceeded`, reported in a system header though the cause was the binding file.
+
+- The same binding in `CyCityInterface2.cpp` built: that file exists for this limit, as its header says ("kekm.34/advc: Added in order to reduce the size of CyCityInterface1.cpp"), and `CyPlayerInterface2.cpp` and the four `CyGlobalContextInterface` files are split likewise.
+- The [DLL Compilation Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Compilation.md#binding-files-at-the-debug-information-limit) says where a new binding goes.
+- CI cannot measure debug information without compiling, so [`python_binding_file_size.py`](/.github/workflows/README.md#buildsourcepython_binding_file_sizepy) caps each numbered binding file at its count of `.def` lines when the limit was found, a proxy rather than proof: a new binding there fails CI, with a pointer to the class's next file.
+
+Found and worked around with the help of Claude Code Opus 5.5, 2026-11-29.
+
+- Update (2026-12-02): `CyGameInterface.cpp` reached the limit too. Two bindings for SASPilot's `setup`, reading and writing a slot's leader and civilization names, failed the Debug-opt build with the same C1067, at 371 `.def` calls where 369 had built.
+  - CyGame had no second file, as its class was bound in one chain, so the class is now named in `CyGameInterface.cpp` and continued in a new `CyGameInterface2.cpp`, as `CyCityInterface2.cpp` does for CyCity.
+  - SASPilot's main-menu setup bindings moved there with the two new ones, which leaves `CyGameInterface.cpp` at 361, and `python_binding_file_size.py` caps it at that count.
+  - The C1067 line names a system header, not the file at fault, so `build_with_report.ps1` now names the source compiled just before it and points to the guide; the limit itself cannot be predicted, so no other file is capped in advance.
 
 <a id="ki-39"></a>
 
@@ -10054,7 +10172,7 @@ This is another very nice feature that was missing in base advciv 1.12 and very 
 
 I had noted the issue as example 145 in base advciv 1.12 issues i had listed gradually here in [this CFC forum post](https://forums.civfanatics.com/threads/ai-city-placement-and-misc-suggestions.695343/page-7#post-16782814).
 
-Now added with the very nice help of gemini 3 pro and claude sonnet 4.5, in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py), with as of now a star icon for players who want to become vassal to us, and as of now a strength icon if they are our vassal.
+Now added with the very nice help of gemini 3 pro and claude sonnet 4.5, in [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), with as of now a star icon for players who want to become vassal to us, and as of now a strength icon if they are our vassal.
 
 Update: now also added a tooltip (on hover), in [CvDLLWidgetData.cpp](/CvGameCoreDLL/CvDLLWidgetData.cpp) with gemini 3 pro's help as well thanks.
 
@@ -10117,6 +10235,31 @@ Hopefully regardless of which, this helps document and confirm the issue, as wel
 Update: somehow sometimes they appear at turn 0 and sometimes not, what matters is we reverted to base advciv code as the key information there. and that code seemingly no longer crashes now.
 
 It also did happen on a standard size map if i remember it correctly not just very large ones, and works fine as is now so leaving it as is.
+
+<a id="ki-85.2"></a>
+
+## KI#85.2 - (Fixed and simplified) The bulbing indicators were hidden for a whole game started at a later turn, as the elapsed-turns guard of KI#85 counted 0 turns, small, and the Technology Advisor's translucent top and bottom bars showed the map and main interface behind them, such as a stray vertical line among the indicators; they now show from turn 0 in one simple row of larger icons, over opaque bars
+
+- The user noticed on 2026-12-03, during the era backdrops' work ([KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)), that the bulbing indicators were gone, and asked to delete their old code and display them simply, without the stray thing at the bottom left that looked like a vertical line.
+- Missing: the turn-403 test save, started at that turn, counts 0 elapsed turns, so the `getElapsedGameTurns() > 0` guard kept from base AdvCiv after KI#85 skipped them for the whole game; the backdrops were not the cause, as they were missing with the backdrops off too.
+  - KI#85's error came from the TechPrefs that [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py) built when the module was imported, before the XML had any tech, so it had no `lTechsByFlavor` when the tech chooser was preloaded at `preGameStart`.
+  - `updateTechPrefs` now builds a TechPrefs on each draw, which costs little for our few techs, so the guard is gone, and with it `resetTechPrefs` and the OnLoad and GameStart events in [init.xml](/Assets/Config/init.xml) that called it.
+  - Built for the shown player, the TechPrefs now trims that player's known techs, the debug dropdown's player included, where the old one trimmed the active player's.
+- The stray line: the opaque background stopped 45 px above the screen's bottom, so the translucent bottom bar showed the main interface behind it, the unit panel's border as a vertical line and its "Experience" text. The background now runs under the bar.
+- The row is drawn simply, in [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py)'s `updateTechPrefs` and `addTechPrefIcon`: the bulb at the icons' size, where it was larger than them and drawn higher, then for each Great Person its icon, the next tech that would make it, or a cancel icon when none is left, and the one after the research queue only when it differs, all centred in the bottom bar with a 12 px gap between Great People (`PREF_ICON_GROUP_GAP`).
+  - The old code hid and showed fixed names; the icons are now named in order and deleted before each draw. AdvCiv's comment had doubted showing the queue's tech when the same; it now shows only when the queue changes it.
+- Tested on 2026-12-03 on the turn-403 save at 1920 x 1080, with each icon's hover read through SASPilot's `uihover`, and on a new Standard Pangaea game at turn 0, where the indicators showed and the client's `PythonErr2.log` held no traceback from `preGameStart`.
+- Update (2026-12-03, the same day): the user saw that the map showing through the title bar, such as a city's name beside the title, was the same issue at the top: the background started 51 px below the top. It now covers the whole screen, added before both bars; the first try added it after the top bar, which it then hid entirely.
+- Update (2026-12-03): at 24 px the icons were small for the bar and hard to read, one of their old downsides, the user found; the size is now `SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py), first 36 px, which the user chose from 24, 30 and 36 side by side, the sizes Claude Code Opus 5.5 had offered, then 32 px.
+  - The user asked why 36 and not 32, an exact half of the 64 px buttons, as 1920 x 1080 is of 3840 x 2160, and as a texture's smaller copies (mipmaps) halve each time. Enlarged side by side in game, 32 px was sharper, each pixel being an exact half, where 36 px blurred the edges a little.
+  - Centred in the bar's whole 55 px, the 36 px icons sat 5 px high, as the bar shows blue only below its frame's top edge; they now centre in that visible part, 46 px measured on a 1920 x 1080 screenshot (`TECH_BOTTOM_BAR_VISIBLE_HEIGHT`).
+  - The Technology Advisor's screenshots in the root README, `1.516_technology_advisor (1)` to `(5)`, all named `_blue_com_sliders`, were taken again with them, on a turn-201 game with the commerce sliders' blue background.
+    - Update (2026-12-04): one remains, `1.516_technology_advisor_era_colors_blue_com_sliders.JPG`, as images of the whole tree now show its looks.
+- The indicators are now computed by `collectTechPrefs`, which the screen draws from and SASPilot's `bulbs` returns, so an agent reads what each Great Person would discover (2026-12-03).
+- Codex's review (GPT-6.2-Sol) on 2026-12-03 found two bugs, fixed the same day:
+  - The draw stopped with an `AttributeError` when the research queue made a Great Person's first tech available: with no current tech, `pQueuedTech != pTech` compared a tech with `None`, which BUG's `Tech` cannot do. Confirmed fixed in game by unlearning Code of Laws and Writing on the turn-403 save and queueing Writing.
+  - With another player shown through the debug dropdown, the current tech's hover still filtered its missing techs by the active player's era.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
 
 <a id="ki-86"></a>
 
@@ -11109,6 +11252,14 @@ Also added in the main interface's building list as part of adding it in AdvCiv-
 
 Change in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp) and [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py).
 
+2026-11-29 follow-up (with the help of Claude code Opus 5.5 and GPT-6.2-Sol thanks): the city screen's Great Person breakdown became a collector, `collectGreatPeopleBreakdown` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py), which SASPilot's `greatpeople` reads too.
+
+- A review first read obsolete wonders as no longer earning their points, against this entry's finding; in game Aachen's obsolete Great Wall still gave its 2, and the user recalled this entry's Oracle.
+- The DLL's obsolete path settles it: `CvTeam::changeObsoleteBuildingCount` runs `CvCity::processBuilding` with `bObsolete` true, which skips the block that changes the Great Person rate, while adding or removing a building runs it.
+- The collector and the building list now also count points only when the city's civilization has a unit for the Great Person class, as the DLL adds them only then; in all 17 cities of the test save, buildings plus specialists then equal the DLL's base rate.
+- The same day the breakdown's turns stopped going negative: one Great Person is born a turn at most, so overflow can leave progress above the next threshold, and it showed (-2) for 710 of 684 at 10 a turn; they now stop at 0, as the DLL's `GPTurnsLeft` does.
+- See also [KI#308](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-308), which fixed the same breakdown's modifier, then inferred from the rounded rate.
+
 <a id="ki-102"></a>
 
 ## KI#102 - (Retired tentative fix) Base AdvCiv crash related to CvCity::getProductionBarPercentages
@@ -11254,13 +11405,28 @@ See [commit/accf8702ebf916e999fd07a56211e9aec98af9d7](https://github.com/wonderi
 
 <a id="ki-106"></a>
 
-## KI#106 - (Worked Around) Base AdvCiv bug of having an option number error in Simple Game (e.g. in Highlands, Boreal), if we started another simple Game map before that had a lot of options (e.g. BTG_Lagoon and Planet_Generator_068 have around 15+ options), but Custom game works fine
+## KI#106 - (Fixed inherited vanilla Civ4 EXE bug with an AdvCiv-SAS EXE memory patch) A Simple Game on a map with few options, such as Highlands, opened past its last option screen, with no choices and a KeyError, after a Simple Game started from a later option screen of a map with many, such as BTG_Cross's 12th; Custom Game was fine
 
 Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/13kb0UBefgFoOKjN7qxpJDhqnNYXGCSTf?usp=sharing).
 
 Confirmed in base AdvCiv too by minimally adding BTG_Lagoon map only, so issue is not caused by any of our changes to Highlands or Boreal or such it seems.
 
 Currently worked around by warning once that in Simple Gaùme, pressing Esc key many times solves the issue then options are selectable again
+
+- Update (2026-12-02): reproduced through SASPilot on the GOG game, which showed that the stale value is the Simple Game's option page, not the number of options.
+  - The Simple Game shows one screen per visible map option, so BTG_Cross, with 12 options and none hidden, has 12 option screens.
+    - A Simple Game on it, left from its last option screen (option 11) to start a Duel game, then `menu` back to the main menu and a new Simple Game on Highlands (5 options, 2 hidden): its first option screen showed no choices and raised `KeyError: ... (requested option 11, real options 5)` from `getCustomMapOptionName`, then `KeyError: 11` from `getCustomMapOptionDefault`.
+  - One Go Back then asked for option 10 (`KeyError: 10`), so the EXE keeps its option page from the previous Simple Game and steps it down by one per Go Back or Esc, which is why pressing Esc many times reaches a valid option.
+  - So it happens when the previous Simple Game ended on a later option screen than the next map has; Custom Game shows all options on one screen, so it has no page to keep.
+  - The page lives in the EXE, which calls the map script for it and calls no DLL function with it, so neither the DLL nor Python can reset it; a fix would be an EXE patch resetting the page when the Simple Game opens.
+- Fix (2026-12-02, later the same day): an EXE memory patch of AdvCiv-SAS's own sets the Simple Game back to a map's first option screen each time it enters the map's options, which BtS never did. Going back from the Civilization step still returns to the last option screen, as before.
+  - It is on by default and switched by `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), and `SAS_EXE_P_ON` turns every EXE patch off. Like the others, it checks the EXE first and leaves an EXE it does not recognize alone; the [disclaimer on the game's executable](/LICENSE.md#the-games-executable) applies.
+  - Tested on the GOG and the Steam game: after a game started from BTG_Cross's 12th option screen, a Simple Game on Highlands opened on its first option, Mountain Pattern, with its choices and no Python error, and on Steam it went on through Highlands' three option screens to a started game.
+    - Also tested on Steam: within one Simple Game, BTG_Cross's 6th option screen, Go Back to the map step and Highlands, which opened on its first option and went through to the last setup step.
+  - The once-per-session KeyError notice from `sas_warn_simple_game_stale_option_once` in [SAS_WorldSizeUtils.py](/Assets/Python/SAS_WorldSizeUtils.py) now shows only when the patch is off or did not recognize the EXE; its text was reworded to say so, and to say that it comes on the stale screen itself, not on the next Simple Game as it first said.
+  - Where it came from: the vanilla Civilization IV EXE (1.74) already kept the page this way, and the Warlords (2.13) and BtS (3.19) EXEs kept it unchanged, so every BtS mod, base AdvCiv included, has it unless it patches the EXE. Maps with many options, such as those AdvCiv-SAS added, likely made it show: BtS's own map scripts have few, though no stock-map reproduction was tried.
+  - How it was found, the EXE's addresses for both builds, the patch's checks and each test step are in the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#simple-game-option-page-ki106).
+  - Found and fixed with the help of Claude code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-107"></a>
 
@@ -11838,6 +12004,11 @@ Files changed:
 
 - [Assets/Python/Contrib/Sevopedia/SevoPediaMain.py](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py)
 
+Update (2026-12-04): a category without an item list, which the fix above leaves out, emptied when clicked while it was open: the Eras, Handicaps, Speeds and World Sizes charts, the Hints, the Unit and Promotion Trees and the Index.
+
+- `showContents` clears the page, then skipped drawing a category already shown; for these, its list generator draws the whole page.
+- Found as the screenshot runner opened the Speeds chart twice and took a blank picture, which the user also noticed. It now draws them again: all 36 categories stayed filled on a second click, and BACK, NEXT and the search bar work as before. A second click on the Index clears its search, where it had emptied the page.
+
 <a id="ki-120"></a>
 
 ## KI#120 - (Documented) Known Limitation: Per-era leader art shows the lowest-index player's era when the same leader is assigned to multiple players
@@ -11975,6 +12146,13 @@ Update (2026-11-24): five option tooltips still said a restart was needed, and n
 - The tech splash layout: base AdvCiv's "Restart required." was already stale there, as K-Mod's change hook, which AdvCiv routes through `BugScreenInit.py` (advc.009b), drops the splash screen, so the next one shown uses the new layout.
 - Scale Up HUD: the main interface reads it in `initState`, which runs on each game load and resolution change, so it takes effect then rather than after a restart; switching it off needed a restart until [KI#123.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.6).
 - Codex (GPT-6.2-Sol) reviewed the tooltips: it found KI#123.6, and corrected the tech splash hook's origin and the resolution wording.
+- Update (2026-11-28): with the screens following a resolution change, agents switch it during play too, through SASPilot's `resolution` command, so a test game no longer needs two launches to be checked at two sizes.
+  - The screens that follow: the Sevopedia ([KI#123.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.2)), the main interface ([KI#123.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.3)), the bonus bubbles ([KI#123.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.4)) and the Replay screen ([KI#123.5](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.5)).
+  - Its first use found [KI#123.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.7), the Options screen's refresh failing when the screen was never drawn.
+  - SASPilot's console now reopens at the new size, so its lines wrap rather than scroll sideways. The [Game settings](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#game-settings) section of the SASPilot guide covers both.
+Update (2026-12-03): the map's view ([KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8)), the city billboards ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)) and the diplomacy screen ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) follow a resolution change too.
+
+Update (2026-12-04): a screen already open keeps its old size until it is reopened, such as the Military Advisor, over which Ctrl+O opens the Options. Left as it is, as reopening the screen is enough (found with SASPilot).
 
 <a id="ki-123.2"></a>
 
@@ -12023,6 +12201,7 @@ Screenshots/files for this issue: [google drive folder link](https://drive.googl
   - A first fix drafted the day before cleared the caches only when the resolution differed from the last build's, reset advc.092's Enlarge HUD scale factors too, which only matters at 1024 x 768 or below, and missed the end-turn button; this one was redone from a fresh reproduction on the current code.
   - Each rebuild at a new resolution writes a `MAIN_INTERFACE_RESOLUTION_CHANGE` row to `PythonDbg.log`, with the old and new sizes; SASGameRecord already records the change itself in its `CIV4_GRAPHICS_PROFILE` settings.
 - Tested (2026-11-24) by Claude Code Opus 5.5 through `desktop_windows.py`, both ways between 2560 x 1440 and 1920 x 1080, changing on the map and then visiting a city, and changing with the city screen open and then leaving it; each view matched the same save loaded at that resolution, with no Python error.
+- Update (2026-12-03): the map's view width and the city billboards now follow a resolution change too, with no restart; see [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8) and [KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9).
 
 <a id="ki-123.4"></a>
 
@@ -12043,6 +12222,7 @@ Screenshots/files for this issue: [google drive folder link](https://drive.googl
   - The globe redraw also runs when the patch is off or BUG's "BtS" size, which ignores the FoV, is chosen; Codex's review noted it, and it is at most one per interface build, so it is kept.
   - With the FoV-sensitive patch on, that is any BUG Plot Indicator Size other than "BtS", a game loaded above 1080p now sizes the bubbles from its own FoV, so they are smaller than before, as AdvCiv's formula intends; BUG's Plot Indicator Size option still sets the size by hand.
 - Tested on 2026-11-24 by Claude Code Opus 5.5, with a temporary log row: a game loaded at 1920 x 1080 sized them again with FoV 39, and after a change to 2560 x 1440 with 52, the new resolution's own, with no Python error.
+- Update (2026-12-03): the field of view itself was set for the new resolution, but the EXE kept drawing with the old one until the next zoom; see [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8).
 
 <a id="ki-123.5"></a>
 
@@ -12072,6 +12252,52 @@ Screenshots/files for this issue: [google drive folder link](https://drive.googl
 - Found (2026-11-24) by Codex's (GPT-6.2-Sol) review of SAS's rewrite of that tooltip, under [KI#123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123), to say the option applies at the next game load or resolution change: true when turning it on, not off.
 - Fixed (2026-11-24): `initState` resets the factors to 1.0 before each build, then scales only with the option on.
 - Tested the same day: a game loaded at 1920 x 1080 with the option on; the option turned off in the BUG menu, then the resolution changed in Options. The main interface rebuilt unscaled: the unit panel went from about 395 to 345 pixels wide, and the minimap and buttons shrank to match.
+
+<a id="ki-123.7"></a>
+
+## KI#123.7 - (Fixed inherited vanilla Civ4, exposed by SASPilot) A resolution change made without the Options screen raised a Python error: the screen's refresh after the change read names and widgets that only drawing the screen creates
+
+- The error, in `PythonErr.log` at 09:29:25 UTC on 2026-11-28:
+
+```text
+File "CvOptionsScreenCallbackInterface", line 31, in refresh
+File "CvOptionsScreen", line 92, in refreshScreen
+File "CvOptionsScreen", line 39, in getGameOptionsTabName
+AttributeError: CvOptionsScreen instance has no attribute 'szGameOptionsTabName'
+ERR: Python function refresh failed, module CvOptionsScreenCallbackInterface
+```
+
+- What it was: after a resolution change, the EXE calls `refresh()` in [CvOptionsScreenCallbackInterface.py](/Assets/Python/EntryPoints/CvOptionsScreenCallbackInterface.py), which calls `refreshScreen` in [CvOptionsScreen.py](/Assets/Python/Screens/CvOptionsScreen.py). That reads the tab names `initText` sets and the tab control `interfaceScreen` creates, both only when the screen is drawn.
+- Where it came from, checked in each layer's copy: vanilla Civ4's `refreshScreen` already read them with no guard, and Warlords, BtS (both in Civ4CE) and K-Mod kept it unchanged.
+  - Base AdvCiv added only its first line, `UserProfile = CyUserProfile()` for advc.076 (practical 1435, `56127bdb6d`, 2019-03-02), and SAS's commits only reflowed its spacing.
+  - In every layer a resolution change came only from that screen's dropdown, so the screen always existed. SASPilot's `resolution` command calls `CyUserProfile.setResolution` as the dropdown does, with the screen never opened, and the first switch of a client raised the error. The switch itself held.
+- Found by the user, who saw the error while the borderless work of [KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7) was being tested.
+- Fixed (2026-11-28): `refreshScreen` returns when the screen has no tab control yet, as there is nothing to refresh; the next opening draws it from the profile.
+
+<a id="ki-123.8"></a>
+
+## KI#123.8 - (Fixed inherited K-Mod/AdvCiv) After a resolution change in game, the map kept the old resolution's view until the player zoomed: after 4K to 1920 x 1080 it stayed about twice as wide, with tiny cities, as the EXE draws with a new field of view only once the zoom is set
+
+- Found by the user on 2026-12-03, while the diplomacy screen of [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) was being tested: after 4K to 1920 x 1080, the map was "too wide for 1080p".
+- What it was: the main interface sets the field of view from the screen's height, 39 at 1080 and 78 at 2160, through the `FIELD_OF_VIEW` define. The EXE draws with a new value only once the camera's zoom is set.
+  - So the define said 39, and the map was still drawn with 78. Setting the define again changed nothing; a zoom step of 0.02 applied it at once.
+- Origin: BtS's field of view is a fixed 42, so it never changes. K-Mod sized it from the screen's width, then AdvCiv's advc.004m from its height, and neither set the zoom again after a resolution change.
+- Fixed (2026-12-03): `_setFieldofView` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py) sets the zoom to its own value after a new field of view, which applies it and leaves the camera where it is.
+- Tested the same day on a turn-403 game, 1920 x 1080 to 3840 x 2160 to 1920 x 1080 to 2560 x 1440 to 1920 x 1080: each size drew its own view, and the last matched the first.
+- Found and fixed with the help of Claude Code Opus 5.5.
+
+<a id="ki-123.9"></a>
+
+## KI#123.9 - (Improved) The city billboards keep one pixel size at every resolution, so at 4K the city names were hard to read; they now grow with the screen's height and follow a resolution change without a restart
+
+- The user noticed on 2026-12-03 that the billboards were "really small" at 4K, while the map's yield icons are scaled up.
+- What it was: `CITYBILLBOARD_SCALE` in [CIV4DetailManager.xml](/Assets/XML/Misc/CIV4DetailManager.xml) gives a size per camera distance and ignores the resolution. [SASBillboardScale.py](/Assets/Python/SASBillboardScale.py) adjusted it for the font size only, once when Civ4 starts.
+- Changed (2026-12-03): the main interface applies it on each build, at a game load and after a resolution change, and it follows part of the screen's height above 1080 px, `SAS_BILLBOARD_SCALE_PCT_HEIGHT` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py).
+  - The first version followed all of it, twice as large at 2160, which the user found a bit too coarse, then 50%, a little small, and 75%, a little large, so 60%, 1.6 times at 2160, lies between.
+  - The EXE reads that file again by itself when it changes: with the scales doubled in the file, the names doubled on screen within 8 seconds.
+  - The file is tracked by Git, so a developer who plays above 1080 px sees it as changed until the next game at 1080; it ships with the 1080 values, which CI's `detail_manager.py` checks.
+- Tested the same day with the resolution changes of [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8): the scale at distance 2500 went 1.42, 2.83, 1.42, 1.89, 1.42, as the first version set it.
+- Made with the help of Claude Code Opus 5.5.
 
 <a id="ki-124"></a>
 
@@ -12376,6 +12602,7 @@ The other four font sizes followed (2026-11-26): `SAS_UI_FONT_TINY`, `SAS_UI_FON
   - An open Domestic Advisor kept the text it had drawn after the label went from 4 to 3, and showed 3 when reopened, so advisors follow at their next opening.
   - A line equal to its XML value still counts as a change, logged as `SAS_UI_FONT_BODY:xml2->2`, so adding the shipped lines redrew the interface once.
 - `SAS_UI_FONT_BODY` does not reach the city billboards: `SASBillboardScale.py` writes them into `CIV4DetailManager.xml` from the body size once at load, which is why its `SAS_BILLBOARD_SCALE_PCT_FONT_*` multipliers are in NoEntry.
+  - Update (2026-12-03): they are now written on each main interface build ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)), so a body size changed during play reaches them at the next game load or resolution change.
 - Label 4 at this width crowded the scoreboard's left column. A restart at label 4 likely looks the same, as the scoreboard reads the size at each redraw, but this was not compared.
 
 BBAI's category levels followed next (2026-11-26). `cacheSASBBAILogSettings` copies them into `gSASBBAILogSettings` once at XML load, so an override reached none of BBAI's gates.
@@ -12740,6 +12967,8 @@ Update (2026-11-27): the other fixed lookups, outside loops, are left as they ar
 - So the next step, when taken, is to count the real calls per second while hovering units and cycling, then cache what shows up, extending the caches that already refresh on a language change, as the main interface's and the Foreign Advisor's do, rather than adding one per module.
 - The check stays lexical: following helpers that a loop calls would meet method overrides and aliasing for a sub-microsecond cost, so Codex advised a report-only pass first, should a repeated pattern turn up.
 - The same day, [`python_runtime_placement.py`](/.github/workflows/README.md#buildsourcepython_runtime_placementpy) began failing on game Python outside the folders `lib/runtime_python.py` lists, which would escape every runtime Python check at once.
+- Update (2026-11-29): the same mechanism with tests rather than texts, in the Info screen's Wonders list: `calculateWondersList_BUG` tested every building in every city for each of its three modes, so SASPilot's `world`, which asks all three, took 69 ms at turn 310 of a Huge game once it read the list (KI#1113).
+  - Finding the mode's buildings once, then testing in each city only those whose class its owner holds and the one it is building, brought it to 16.3 ms with the same reply; the tab draws each mode that much faster too. The owner's class count stays exact with free copies since KI#1115, which Codex's review (GPT-6.2-Sol) found.
 
 <a id="ki-128.11"></a>
 
@@ -12768,6 +12997,25 @@ The user's idea; implemented with the help of Claude Code Opus 5.5 and Codex (GP
 
 - Update (2026-11-27): [`toggle_dev_diagnostics.py`](/LLM_Helpers/README.md#toggle_dev_diagnosticspy) now switches a setting in whichever file holds it, the XML or `SASSessionTunables.py`, so the seven informing screens' switches, `SAS_UI_DAWN_OF_MAN_ON`, `SAS_UI_TECH_SPLASH_ON`, `SAS_UI_ERA_MOVIE_ON`, `SAS_UI_WONDER_MOVIE_ON`, `SAS_UI_RELIGION_MOVIE_ON`, `SAS_UI_PROJECT_MOVIE_ON` and `SAS_UI_TOP_CIVS_ON`, moved there too, with [`move_defines_to_tunables.py`](/LLM_Helpers/README.md#move_defines_to_tunablespy); four settings only Python reads stay in the XML, the three font sizes and `SAS_LIVE_DEFINE_OVERRIDES_ON`, which the live overrides need there.
   - `CvScreensInterface.py` looks five of them up by a name it is given, which the helper reports rather than rewrites, so it reads them with `getattr(SASSessionTunables, szDefine)`.
+
+<a id="ki-128.12"></a>
+
+## KI#128.12 - (Improved inherited and SAS, guarded by CI) The DLL has looked its colors up by name since vanilla, such as "COLOR_RED", in 183 places by BtS; AdvCiv cached two and SAS 116, each in its own function, and one list now names each color once
+
+Screenshots/files for this issue: none, as nothing changes on screen.
+
+- The issue: each color a message, a border or a tooltip uses was searched for by its XML name every time, and a misspelt name showed only when its line ran.
+  - Vanilla: 122 lookups such as `GC.getInfoTypeForString("COLOR_RED")`, none of them cached. Warlords had 126, BtS 183 and K-Mod 192, as new messages were written the same way.
+  - AdvCiv: a shorter form, `GC.getColorType("RED")` (`e56a410158`, 2020-03-14), which still searched by name, and a `static const` for the minimap's two colors (`c4fb85431e`, 2020-12-28).
+  - SAS: a `static const` for most of the others (from `00866a0741`, 2025-08-14). It was as fast, but repeated the same few lines 116 times in 13 files, and some lookups were missed.
+- The fix (2026-12-04): `SASColorTypes` in [`CvEnums.h`](/CvGameCoreDLL/CvEnums.h) names the 18 colors the DLL uses, and the code asks for `GC.getColorType(COLOR_RED)`.
+  - `CvGlobals` looks each color up once and keeps it, as the statics did; the DLL is 260 lines shorter, and a misspelt color no longer compiles.
+  - AI diplomacy lines, such as `AI_DIPLOCOMMENT_OFFER_DEAL`, work the same way through `SASAIDiploCommentTypes`, and both share one lookup function.
+  - A static is safe here, unlike in [KI#128.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.2) and [KI#128.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.4), as a color's place in the XML cannot change while Civ4 runs.
+- Was it worth it? Barely for speed: asked from Python in game, 200,000 times each, one lookup by name took 0.12 to 0.27 microseconds, Python's own cost included, and the colors used most were already cached. The gain is mostly simpler code, at little cost and no risk for gameplay, as a color only changes how something looks.
+- [`cpp_type_catalogs.py`](/.github/workflows/README.md#buildsourcecpp_type_catalogspy) fails on a color or diplomacy line looked up by name again.
+
+The user's idea, on seeing the same lines repeated in so many functions; implemented with the help of Claude Code Opus 5.5.
 
 <a id="ki-129"></a>
 
@@ -12817,6 +13065,44 @@ Update 2:
 File changed:
 
 - [Assets/Python/Screens/CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py)
+
+Update 3 (2026-12-04): the Battles tab is faster again, without keeping the advisor alive this time. See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
+
+<a id="ki-129.2"></a>
+
+## KI#129.2 - (Improved SAS) Late in a game, the Battles, Timeline and Changes tabs opened slowly, up to 2.4 s: their tables are now hidden while they fill, so they open about twice as fast
+
+Follow-up to [KI#129](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129), where an earlier way to speed up the Battles tab had broken the minimap.
+
+| Tab | Before | After |
+| --- | --- | --- |
+| World Advisor's Changes, 1,299 changes (an Advanced Start in the Modern era on SAS24) | 2,436 ms | 1,345 ms |
+| Military Advisor's Battles, 270 battles | 850 ms | 420 ms |
+| Info screen's Timeline, 835 events (its first opening in a turn, turn 387 of a Huge game) | 90 ms | 48 ms |
+
+- The EXE takes 2.3 to 2.8 times as long to fill a wide table that is shown, at 30, 270 and 1,080 rows alike. So each table is now hidden while its rows are added, then shown again.
+- Sorting, icons, font tags and setting the number of rows first made no clear difference.
+- The Timeline gained most from its Python.
+  - For each of the game's 8,531 messages, it worked out whether to hide it, although 7,636 have no text and were dropped right after. They are now skipped first.
+  - It also compared each text with 120 phrases one by one, such as "completes the Parthenon". It now looks up how the text ends instead.
+  - Its entries were the same before and after, for three players and with everything revealed.
+
+Why it does not bring the minimap bug back:
+
+- The earlier way, `screen.setPersistent(True)`, kept the whole advisor alive after closing, which broke the minimap. It came with practical 5859 (`f2ca08ee13`, 2026-05-22) and was set back to `False` in practical 5860 (`1548510c78`, 2026-05-24).
+- Here only the table is hidden, for less than a second, and the advisor still closes normally.
+- The steps that broke it before were repeated, as the user worried they might return: switching tabs, closing and reopening the advisor, and Debug Mode on and off. The minimap was right in all 24 runs of 8 sequences. The tabs were pressed through SASPilot, not with the mouse.
+  - [`SASPilotMinimapCheck.py`](/LLM_Helpers/README.md#saspilot) repeats them.
+  - The minimap was blank only when SASPilot reopened the advisor in the same instant it had closed it, with the old code too.
+- [`python_history_tables.py`](/.github/workflows/README.md#buildsourcepython_history_tablespy) now fails in CI when a table built from the game's history is not hidden while it fills, or a screen with its own minimap is made persistent (the user's idea).
+
+With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+Update (2026-12-05):
+
+- The three tables' reuse had a second effect, on SASPilot rather than the game: while a cache key matches, the Timeline, Battles and Changes tabs only show the table built on an earlier open, so SASPilot's widget recorder, whose record `uiopen` clears, saw no table and knew no area for it, and the new `uiscrollbar` found no list to scroll on a reopened Timeline.
+  - SASPilotUI now keeps each recorded list's area apart from the screen's record and restores it when a known widget is shown again; see [Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars).
+  - Found with the help of the user, who pointed to the Timeline's cache and its cousins.
 
 <a id="ki-130"></a>
 
@@ -12886,7 +13172,7 @@ For some unknown AdvCiv-SAS-specific reason the pre-existing "Not Connected to T
 
 File changed:
 
-- [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+- [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignTradeAdvisor.py](/Assets/Python/Screens/CvForeignTradeAdvisor.py)
 
 <a id="ki-133"></a>
 
@@ -12989,7 +13275,7 @@ Fix applied:
 
 Files changed:
 
-- [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+- [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)
 
 Update (2026-11-23): [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) to [KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8) compare the other screens with 48 civilizations, base AdvCiv beside SAS48, one follow-up per screen; KI#134.2 also shows the Glance tab's three pages.
 
@@ -13025,7 +13311,7 @@ The Glance tab's three pages (KI#134) and the Info tab in SAS48, for completenes
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page1.JPG" alt="1.513_foreign_advisor (2)_sas48_page1.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page2.JPG" alt="1.513_foreign_advisor (2)_sas48_page2.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page3.JPG" alt="1.513_foreign_advisor (2)_sas48_page3.JPG" width="250">
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_sas48.JPG" alt="1.513_foreign_advisor (3)_sas48.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_details_sas48.JPG" alt="1.513_foreign_advisor (3)_details_sas48.JPG" width="250">
 
 <a id="ki-134.3"></a>
 
@@ -13058,7 +13344,7 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
 - Base AdvCiv: the list scrolls, about 17 rows at a time, but its rows are too short for their two lines, so the text of one row runs into the next.
-- SAS: the Espionage tab's compact one-line rows fit about 28 of the 47 rivals on screen at 1080p, so a SAS48 list scrolls less, and read cleanly, with a Legend link for the fields, in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py); `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches them on above 17 met rivals.
+- SAS: the Espionage tab's compact one-line rows fit about 28 of the 47 rivals on screen at 1080p, so a SAS48 list scrolls less, and read cleanly, with a Legend link for the fields, in [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py); `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches them on above 17 met rivals.
 
 <img src="/_0_Legacy/Images/advisors/0.440_espionage_screen%20(2)_huge_48civs.JPG" alt="0.440_espionage_screen (2)_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(4)_sas48.JPG" alt="1.513_foreign_advisor (4)_sas48.JPG" width="250">
@@ -13067,16 +13353,29 @@ Update (2026-11-27): `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` moved with the oth
 
 <a id="ki-134.6"></a>
 
-## KI#134.6 - (Improved inherited AdvCiv, SAS48) With 48 civilizations the Foreign Advisor's Relations web overlaps its leaders' portraits and attitude labels, still as of now though less than in base AdvCiv
+## KI#134.6 - (Fixed inherited AdvCiv) The Foreign Advisor's Relations web was hard to read, with hundreds of thin lines on a beige background and, with 48 civilizations, leaders covering one another; they now sit around an oval, and a click on one shows its relations
 
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
 - Base AdvCiv: the known leaders sit on a half-ring in a small panel, so at 48 the portraits pile up and their names and attitudes become unreadable.
-- SAS: the larger radius of [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py), 64% of the screen height, spreads them more, but the portraits and labels still overlap; the user finds the tab hard to read.
+- SAS: the larger radius of [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), 64% of the screen height, spreads them more, but the portraits and labels still overlap; the user finds the tab hard to read.
 - A possible extension would be the web-style layout the user suggested, with us at the centre, reusing the UN screen's ring.
+- Update (2026-12-04): reworked after that idea, as Civ3's was easier to read; the user then preferred an oval with nobody in the middle, which uses a wide screen's space and lets no leader block the lines.
+  - It was hard to read well below 48. A turn-403 game with 24 civilizations drew about 270 lines, 1 pixel wide and most of them plain contact, as one mass; white and yellow ones hardly showed on the beige.
+  - Every leader now sits around the oval, ours at the top and each master between its vassals, on a dark background. Past 26 leaders, every other one moves inwards, so 48 fit without touching.
+  - At first only wars, defensive pacts, teams and vassals show. A click on a leader or its name shows all of its relations, a second click returns, and Shift adds leaders.
+  - A click on a type in the legend, such as Open Borders, shows or hides it, and the choice is remembered in later games, apart for the overview and for selected leaders. With every type on, a turn-200 game with 43 living civilizations draws about 900 relations, most of them open borders and contact, so they start hidden.
+  - Labels are shorter: a symbol for a vassal or master instead of the word and, with many leaders, only the attitude's icon and score.
+  - The selection had changed at each redraw rather than on a click, so a refresh of the tab by the game selected our own leader.
+  - [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) places the leaders, for the UN screen too ([KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)).
+  - Codex's review (GPT-6.2-Sol) found that the new tab failed for an eliminated player who plays on, and that a selected leader eliminated meanwhile hid every line; both are fixed.
+  - Tested with 12, 24 and 48 civilizations at 1920 x 1080.
+- Why lines can be hidden (2026-12-04): a web shows how everyone relates only while each line can be followed. With 48 civilizations nearly everyone has open borders with everyone, which buries the few wars and vassals one looks for, so each type can be hidden, and a click on a leader shows its relations alone. The Info screen's Graph tab has the same trouble with 48 lines, so a click on a name hides one there, and Show None then two names compares two leaders.
+- In Debug Mode both tabs show every civilization, met or not, and the graph needs no espionage, as the Military Advisor's map shows the whole world ([KI#142](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142)). There one is omniscient and wants to know everything, such as to find why an AI did something, or to take a screenshot of the whole web.
 
 <img src="/_0_Legacy/Images/advisors/0.400_foreign_advisor_relations_huge_48civs.JPG" alt="0.400_foreign_advisor_relations_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48.JPG" alt="1.513_foreign_advisor (1)_sas48.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48_all.JPG" alt="1.513_foreign_advisor (1)_sas48_all.JPG" width="250">
 
 <a id="ki-134.7"></a>
 
@@ -13095,7 +13394,7 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 
 <a id="ki-134.8"></a>
 
-## KI#134.8 - (Open inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, has its ring of leaders cover its own portraits and names
+## KI#134.8 - (Fixed inherited vanilla, SAS48) With 48 civilizations the UN screen, shown after a diplomatic victory, had its ring of leaders cover its own portraits and names
 
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
@@ -13104,6 +13403,7 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 - The game shows it when a United Nations or Apostolic Palace vote wins the game: `CvGame.cpp` adds the `showUnVictoryScreen` popup for a victory whose `isDiploVote()` holds, beside the victory movie's branch. It only greets the winner, with no effect on the game.
   - Debug Mode's Shift + F4 (AdvCiv's `advc.007b` keys in `BugEventManager.py`) also opens it at any time.
 - Correction (2026-11-23): Claude Code Opus 5.5 first wrote that only Debug Mode opens this screen, as the Shift + F4 key was the only caller it had looked at. Later the same day, listing which screens the DLL opens by name, while weighing which base-game Python files to carry, found the diplomatic-victory popup in `CvGame.cpp`, so a player who wins by vote sees it too.
+- Update (2026-12-04): the screen fills the game window, and its leaders sit around the same oval as the Relations tab's ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)), with the winner still in the middle.
 
 <img src="/_0_Legacy/Images/ui_other/0.988_un_screen_huge_48civs.JPG" alt="0.988_un_screen_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.988_un_screen_sas48.JPG" alt="1.988_un_screen_sas48.JPG" width="250">
@@ -13127,6 +13427,17 @@ Fix applied:
 Files changed:
 
 - [Assets/Python/Screens/CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py)
+
+Update (2026-12-03): the diplomacy screen of [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) reaches the window's bottom and covers the text, which its nearly solid panels hide, so the two no longer mix.
+
+Update 2 (2026-12-04): the text is now at the top right, under the commerce sliders, with or without a diplomacy screen (the user's idea).
+
+- Why there: KI#1082.3's diplomacy screen fills the space from the window's left edge to the sliders and down to the bottom, so the old place above the bottom panel was hidden behind it. The screen leaves the column of the sliders and the scoreboard free.
+- In normal play the old place also ran over the units of the selected plot.
+- The first version moved the text only while the diplomacy screen was open; the user found it still at the bottom in normal play.
+- Seen in game with the scoreboard full on an SAS48 map, at 1920 x 1080, 2560 x 1440 and 3840 x 2160: it stays clear of the scoreboard's first row.
+
+With the help of Claude Code Opus 5.5, thanks.
 
 <a id="ki-136"></a>
 
@@ -13307,7 +13618,7 @@ Fix applied:
 
 File changed:
 
-- [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+- [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)
 
 <a id="ki-141"></a>
 
@@ -13523,6 +13834,8 @@ File changed:
 - [Assets/Python/Screens/CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py)
 
 See also (2026-11-22), the other issues Debug Mode reaches or causes, each with its own cause: [KI#11](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-11), [KI#11.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-11.3), [KI#622](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-622), [KI#1067](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1067), [KI#1080](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1080), [KI#1105](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1105).
+
+See also (2026-12-04) the Foreign Advisor's Relations tab and the Info screen's Graph tab, which show every civilization in Debug Mode for the same reason: [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
 
 <a id="ki-143"></a>
 
@@ -16027,6 +16340,8 @@ The C++ File Audit Album's C031-WIP551 / Queue 049 reader-sanity-check census ex
 That replay audit did not identify the `-10000` bound's mismatch with SAS's configured `START_YEAR=-50000`. KI#166.3 records the later cross-file/runtime finding while leaving the completed album audit unchanged.
 
 Investigated and fixed with ChatGPT-5.6-Sol and GPT-6.1-Sol; ChatGPT supplied the dynamic calendar-arithmetic bounds, with subsequent review refining intermediate-overflow coverage and keeping legacy/foreign rejection from triggering current-SAS assertions.
+
+Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
 
 <a id="ki-167"></a>
 
@@ -21649,6 +21964,8 @@ The regression was introduced by AdvCiv-SAS practical 5722 (`7de906fcdd`) when s
 
 Found and investigated through the systematic AdvCiv-SAS archaeology with the help of ChatGPT-5.6-Sol; fixed and documented with the help of GPT-5.6-Sol thanks.
 
+Update (2026-12-01): Civ4 tables do have a date-sorted cell, `setTableDate`, which KI#229 restored for the Hall of Fame; so the Founded column reads "3125 BC" again, in a date cell, beside a new Turn column, and sorts chronologically either way; the World Advisor's BFC 1 tab got the same.
+
 <a id="ki-224"></a>
 
 ## KI#224 - (Fixed AdvCiv-SAS bug) World Advisor vassal perspective could expose the vassal team's hidden map and resource knowledge
@@ -23680,6 +23997,22 @@ Found by Claude Code Opus 5.5 while mapping public information through SASPilot,
 
 - Side note: the save kept in the Drive folder, `sas_pilot_sas48_islands_t120` (turn 120, 2 of 47 rivals met), was worth keeping beyond this issue: the same day it also exposed KI#118.2 and showed most of what a player can know about rivals not met (wonders, top cities, religions, vote sources, rival averages), which the SASPilot `world` command now reads.
 
+<a id="ki-300.3"></a>
+
+## KI#300.3 - (Fixed SAS slip) SAS's Timeline read the replay's player numbers as game players: in a three-player game the Barbarians' messages came as player 3, an empty slot, so SASPilot's timeline failed with "unidentifiable C++ exception"
+
+Found on 2026-11-30 while testing the project replay message of [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3): SASPilot's `timeline`, on a Tiny modern-era game of three players, failed in `cmd_timeline` on `gc.getPlayer(iPlayer).getName()` with "RuntimeError: unidentifiable C++ exception".
+
+- `CvReplayInfo::createInfo` numbers the replay's players anew, skipping every slot never alive, as vanilla Civ4's already did (its `mapPlayers`), through Warlords and BtS; AdvCiv only rewrote the loop and noted "Not sure if this is really needed". So its player 3 was the Barbarians (game player 48), while game player 3 was an empty slot with no civilization.
+- `getTimelineRecords` in [`CvInfoScreen.py`](/Assets/Python/Screens/CvInfoScreen.py) read that number as a game player, and also asked `replayInfo.getColor` with game players for the colours of unmet players.
+  - The Barbarian test, which hides a Barbarian message without a seen plot, never matched; the met test ran on an empty slot, which it skipped, and an empty slot before a live player would have tested the met status of the wrong player.
+  - The slip is SAS's own: the Timeline, first the History tab of SAS practical 5382 (`beac43db40`, 2026-01-25), read `getReplayMessagePlayer` as a game player from the start, while base AdvCiv has no such tab and its Replay screen passes the number only to `replayInfo.getColor`, which is right.
+    - SASPilot's `timeline` reads the same method; games where every slot up to the last player is alive differed only for the Barbarians.
+- Each replay number is now mapped back to its game player in `createInfo`'s order, and back again for `getColor`; this holds for a replay made of the live game, which is all the Timeline reads.
+- Test: the same game's `timeline` listed its messages, the Barbarians' named "Barbarian".
+
+Implemented with the help of Claude Code Opus 5.5, 2026-11-30.
+
 <a id="ki-301"></a>
 
 ## KI#301 - (Fixed AdvCiv-SAS compatibility bug) Non-Sevopedia Build links opened unrelated Improvements
@@ -23763,6 +24096,8 @@ Because the callback is disabled by default, this validates the compiled integra
 This is a narrow AdvCiv-SAS found-value migration regression rather than a broader surviving `short`-storage problem.
 
 Found and investigated through the systematic archaeology with the help of ChatGPT-5.6-Sol; fixed and documented with the help of GPT-5.6-Sol and compile/runtime-tested with the help of wonderingabout, thanks.
+
+Update (2026-11-30): other `short` storage did survive elsewhere: building years, widened to `int` as this pipeline was ([KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)), and a player's commerce and a city's yield and commerce totals, widened to plain `int` as this pipeline's maps were, their 32-bit commerce arithmetic left as documented ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)).
 
 <a id="ki-305"></a>
 
@@ -23878,6 +24213,10 @@ Runtime testing in screenshot 0180 showed 49 raw Great Person Points, +275% and 
 
 This is an AdvCiv-SAS City Screen display regression introduced with the Specialist Breakdown. Found and investigated through the systematic archaeology with the help of ChatGPT-5.6-Sol; fixed and documented with the help of GPT-5.6-Sol and runtime-tested with the help of wonderingabout, thanks.
 
+2026-11-29 follow-up (with the help of Claude code Opus 5.5 thanks): the Specialist Breakdown, the city screen's Great Person breakdown, became a collector, `collectGreatPeopleBreakdown` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py), which SASPilot's `greatpeople` reads too; it keeps this fix's exact modifier.
+
+See also [KI#101](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-101), where that breakdown's other changes of the day are recorded.
+
 <a id="ki-308.2"></a>
 
 ## KI#308.2 - (Fixed AdvCiv-SAS bug) City Screen Culture Breakdown inferred its modifier from a truncated base rate
@@ -23895,6 +24234,8 @@ Runtime follow-up across multiple cities showed only the expected 25-point modif
 Update: KI#1063 subsequently completed the same Culture Breakdown's source accounting. Exact slider commerce now appears among the pre-modifier sources, while Build Culture and No-Espionage's transferred Espionage rate appear separately after the modifier so the displayed terms reconcile with the native final rate.
 
 This is a sibling AdvCiv-SAS City Screen display regression discovered while validating KI#308. Found and runtime-tested with the help of wonderingabout; fixed and documented with the help of GPT-5.6-Sol, thanks.
+
+2026-11-29 follow-up (with the help of Claude code Opus 5.5 thanks): the Culture Breakdown became a collector, `collectCultureBreakdown` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py), which SASPilot's `culture` reads too; it keeps this fix's exact modifier.
 
 <a id="ki-309"></a>
 
@@ -24459,6 +24800,137 @@ The retained hidden poll remains imperfect inherited BUG/K-Mod code, but it is n
 
 Reopened from discarded archaeology hints and investigated with the help of ChatGPT-5.6-Sol; implemented, reviewed, rejected and documented with the help of GPT-5.6-Sol and runtime-tested with the help of wonderingabout, thanks.
 
+<a id="ki-327.2"></a>
+
+## KI#327.2 - (Fixed inherited K-Mod choice) BUG's colored Victories rows stayed hidden behind an option whose checkbox K-Mod had commented out, so players saw a bare 0 beside each spaceship part
+
+The Victories tab's Space Race rows showed `Build 1-5 SS Casing` with a bare `0` for us and the best rival's count, with no sign of how close either was to launching.
+
+BUG's Victory screen (Ruff_Hi) has a richer view behind its `Advisors__BugVictoriesTab` option (`AdvisorOpt.isVictories()` in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py)):
+
+- an Apollo Program row saying who built it;
+- the part counts colored green once complete, yellow once at the launch minimum and orange for a rival seen to know the part's tech;
+- and, on the Conquest row, how many rivals are our vassals or unmet.
+
+The option was off by default, and its checkbox was commented out in [BugAdvisorOptionsTab.py](/Assets/Python/BUG/Tabs/BugAdvisorOptionsTab.py), so players could reach it only by editing `BUG Advisors.ini`; the user's own settings held `Victories = False`.
+
+Archaeology (2026-11-29):
+
+- The checkbox, beside the `Members` one of KI#327, is already commented out in K-Mod's first snapshot in our history (`KMod_4_593c549b51` in the `commit_diffs` corpus), so K-Mod's reason is not recorded there.
+- Among the installed mods, every plain BUG-based one shows it, such as BASE, Taurus, LoR, Rise of Mankind and Caveman2Cosmos, while K-Mod and its derivatives (AdvCiv, Civ4 Reimagined) comment it out. So the hiding comes from K-Mod, not from BUG.
+- Unlike the Members poll of KI#327, the Victories rows were thought to reveal nothing hidden: the best rival is chosen among met teams, and the orange color uses `TechUtil.getVisibleKnownTechs`, what the viewer can see of the rival's techs. Codex later found that it never asks `canSeeTech`, so the tab could reveal a tech the Foreign Advisor hides; see the end of this entry.
+
+The user saw the colored rows in a SASPilot test of the option (2026-11-29) and asked for them.
+
+The steps below follow the user's iterations of that day; several were intermediate and later replaced, as the later paragraphs say: our orange first meant "tech known", our blank cells first named the missing tech, and an Apollo Program row first counted "0 / 1" before it was removed. The shipped result is the requirement icons, `canCreate` orange and no Apollo row.
+
+They are now the tab's only rows, without the option, and each count reads "have / full target", such as `0 / 5`, with the leader icons the other rows have. Once a known team has built the Apollo Program, our counts show even before we build our own, where BUG left them blank.
+
+Our counts turn orange too once we know the part's tech, as BUG colored only the rival's: orange then means the tech is known but the count is below the launch minimum in both columns, not that the part is buildable, as the Apollo Program may still be missing (Codex's review).
+
+- Then the user took exactly that orange for "buildable": at turn 310 our parts read orange, so the Apollo row's orange `0 / 1` looked wrong, as if Charlemagne needed no Apollo of his own.
+- The game settled it: `canCreate` was true for the Apollo Program and false for the Cockpit and Casing, whose techs he knew, as each team needs its own Apollo.
+- So our orange now follows `CvPlayer::canCreate`, buildable now, and uncolored means not buildable yet; at turn 310 only the Apollo row is orange. The rival's orange stays a tech we see it know, which for the best team, always holding the gateway, means buildable as far as we can tell.
+
+The user then asked what a player needs next, which the plain `0 / 1` of a part waiting on our own Apollo did not say.
+
+- Asked whether one Apollo anywhere was enough, the user and the agent first disagreed; the rule is per team, so teammates share one, and each other team builds its own.
+- So, where we cannot build an item yet, our cell now shows the icons of everything it still needs, from the game's rules for it (`getProjectsNeeded`, `getAnyoneProjectPrereq`, its tech): the Apollo Program for each part at turn 310, plus Space Exploration for the Docking Bay and Fusion for the Engine, and Rocketry for the Apollo row at turn 100.
+- The cell links the item's Sevopedia page, which lists them all, as a cell carries one link. These icons replaced the tech's name alone, giving room for whatever prerequisites a modmod's rules set. The user asked whether red should mark that, then preferred the same orange.
+
+Where BUG left our count blank because we lack the part's tech, the cell names that tech, with its icon, hover and Sevopedia link, such as `Fusion` for the Engine at turn 310, so the tab tells which tech to research (the user's suggestion).
+
+The user then wondered whether our Apollo cell's "Not yet built" was right, as one Apollo Program might be enough.
+
+- `CvPlayer::canCreate` has two such rules: a part's `AnyonePrereqProject` must be built by anyone in the game (`getProjectCreatedCount`), and its `PrereqProjects` by our own team (`getProjectsNeeded` against the team's count).
+- The first draft read only the world-wide rule, made our cell "Parts unlocked" and dropped the met-team gate; in game the Apollo row then vanished, which showed that no SAS spaceship part sets `AnyonePrereqProject` (only SDI does, with the Manhattan Project). They list the Apollo Program under `PrereqProjects`, so each team needs its own, and "Not yet built" was right; the draft was undone.
+- The same check found that the row's link, added in the Sevopedia-hover work, read `getAnyoneProjectPrereq` and so pointed at no project. The row now names and links the project from the part's `PrereqProjects`, from the XML rather than BUG's fixed `TXT_KEY_PROJECT_APOLLO_PROGRAM` text, so a modmod gating the parts behind another project shows that one.
+
+The user also asked that the rows follow the team rules: spaceship parts, like the score, population, land and buildings there, are counted per team, while the rows named the team's first player. They now name the team as `CvTeam::getName` does, its members joined such as `A/B`, which is the player's own name in a one-player team, so ordinary games read as before. Not tried in a team game.
+
+The user then asked for the same treatment where it fit:
+
+- The Apollo row got its icon and counts like the part rows: ours `0 / 1` in orange once we know its tech, else that tech (`Rocketry` at turn 150 of a Huge Pangaea save, where the row showed alone), and the best rival's `1 / 1` in green. "Not yet built" beside "Built by Suleiman" had read as a contradiction to the user, although it was right.
+- Conquest's rivals read `13 / 15`: those left of the civilization teams ever alive but ours (`isEverAlive`), by current team membership, so a revived team counts once, and a colony or a Permanent Alliance changes the count (Codex's review).
+- Comparing a turn-100 save, the user saw "3 unknown" beside it, so our vassals and the rivals we have not met read out of the rivals left too, `1 / 13 vassaled` and `3 / 15 unknown`, through two SAS texts, as BUG's `TXT_KEY_BUG_VICTORY_VASSALED` and `TXT_KEY_BUG_VICTORY_UNKNOWN` take one number.
+  - Codex then found that BtS started the rivals-left count at -1 for our own team, so seen from an eliminated player, as the debug dropdown allows, one surviving met rival read `0` rivals left and `-1 / 0 unknown`; both counts now start at 0 and skip our team.
+- The user then spotted the Settings tab's "3 Unknown Rivals" (AdvCiv's advc.190c), which now reads `3 / 15 Unknown Players`, out of every other player listed there, met or not; "Players", as teammates and the eliminated count too (Codex's review); one text serves a single unknown rival too, where AdvCiv had `TXT_KEY_ONE_UNKNOWN_RIVAL`.
+
+As rules can change in a modmod or a later SAS, the rows follow the XML throughout: the parts, their targets, their techs and the project they need. The world-wide `AnyonePrereqProject` is set only for SDI in SAS's XML, as in base AdvCiv and BtS; the spaceship parts use the per-team `PrereqProjects`.
+
+- Codex then found that BUG's `isApolloBuiltbyTeam` tested only the first spaceship part's needs, and that one Apollo row and its early stop assumed every part needs the same project. With parts gated differently, as a modmod could set them, the row could name the wrong project or hide rows.
+- So the collector now finds the one project every part needs (`gateway`, with its count) and tests teams against it; when the parts need none or different ones, there is no Apollo row and every part shows. BUG's two Apollo methods and their cache were removed.
+
+With those icons on every part, the user found the Apollo row more noise than help: it was incomplete, showing one requirement without saying whether each team needs its own, while the icons show each part's actual requirements from the rules, more completely.
+
+- The row is gone, with BUG's wait for a known team to build the Apollo Program before the parts showed; at turn 100 each part now shows the Apollo Program and its own tech.
+- `SAS_VICT_UI_SHOW_SPACE_REQUIREMENTS` 0 in `SASSessionTunables.py` leaves those cells blank, as BUG's were, for players who find the icons distracting (the user); the row stays gone then too, as restoring it for that case alone would add little.
+- A Legend link on the tab (`CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND`) explains the counts, colors and icons, and that, as of now and as in BtS and base AdvCiv, each team needs its own Apollo Program, pointing to the parts' Sevopedia pages for a modmod's rules.
+- Those pages were the next gap the user saw: Requires showed only the tech, and the Effects text said "Requires Apollo Program (1)" in red, whose 1 was the count each team needs and whose red, BtS's warning color, showed in the Sevopedia whatever the viewer had.
+- So project pages now have Requires and Required For panels side by side, as building pages do, with numTxt labels under needed projects: "1/T" for the parts' Apollo Program, "1/All" for SDI's Manhattan Project, explained by the Sevopedia numTxt Legend now linked from project pages.
+  - Required For also lists the buildings a project allows everyone, such as the Bomb Shelter, and labels only what differs from one per team, as Apollo's seven labels overlapped one another.
+  - The numTxt labels went through "1 per team", too wide under one button, "1 / team", which read like the tab's have / target counts, and "Any" and "1/W", which read like an amount and like one per win.
+- The user asked for one shared rule and a reusable panel: `getProjectRequirements` in `SASUtils.py` now gives the project rules both the tab's icons and the page's panels read, and `place_icon_panel` in `_sevopedia_helpers.py` draws an icon panel with numTxt labels, sized by `get_icon_panel_height` so a second row's labels stay inside it, which Codex found they did not. The project page uses it first; about 35 such panels on 14 Sevopedia pages still draw their own.
+- SAS's own `TXT_KEY_PROJECT_REQUIRES_NO_CITY` makes the Effects line "Requires Apollo Program (1 per team)", uncolored.
+  - BtS's `TXT_KEY_PROJECT_REQUIRES_ANYONE`, "Requires Someone to Create Manhattan Project", left open whether someone meant a teammate or anyone, met or not; `getProjectCreatedCount` counts every team's, so SAS's version reads "built once by anyone in the world", uncolored too, as a city's hover lists it only while nobody has built the project.
+  - "Met or not" is only in the Legend: the user found that on this one line it suggested the other requirements count only met teams.
+
+Codex's last review found two more points:
+
+- BUG's rival orange could leak a tech: `TechUtil.getVisibleKnownTechs` keeps the rival's techs we know or could research, but never asks `canSeeTech` (advc.120d), which the Foreign Advisor's Techs tab and SASPilot's `victory` already check.
+  - The collector now reads the rival's techs only where `canSeeTech` allows, or in Debug Mode outside SASPilot's fog, else the rival's counts stay uncolored below the minimum.
+- When the Sevopedia project panels reach their height cap, their numTxt labels are dropped rather than drawn over Effects.
+
+The Members checkbox stays hidden, as KI#327 decided.
+
+Investigated, implemented and documented with the help of Claude code Opus 5.5, reviewed with the help of GPT-6.2-Sol and suggested by wonderingabout, thanks.
+
+Update (2026-11-29): the user found the `:` after each name ugly, as in `Charlemagne:` beside its leader icon.
+
+- BtS and base AdvCiv already drew the value in the next column, as Codex checked in both installed copies, so the colon was inherited punctuation, which beside the leader icons SAS added read only as noise.
+- Names of leaders, teams, religions and cities now drop it, while labels such as `Rivals left:` and `U.N. Secretary General:` keep theirs.
+
+Update (2026-11-29): the Settings tab's Other Players panel, with its `3 / 15 Unknown Players` line, moved to the Foreign Diplomacy Advisor's Details tab, where each player whose leader the setup does not reveal gets a row of its own with the game's unknown-leader portrait (`LEADERHEAD_RANDOM`, a white question mark on blue) in the Leader column, so the unknown players can be counted there.
+
+Update (2026-12-05): 15 more Sevopedia icon panels now use `place_icon_panel`, on the Building, Unit, Promotion, Bonus, Feature and Terrain pages, such as a building's Requires, Required For and free bonuses, and a unit's modifier panels.
+
+- The helper took two options for them: an entry can put its numTxt between its button and the one before, as the "or" between alternative bonuses or projects is, and an empty panel can have its own text, such as Required For's "Nothing".
+- It now creates the multilist before an empty panel's "None" text too, as those pages did; the project page's two panels had none in that case, an invisible difference.
+- [`pedia_page_shots.py`](/LLM_Helpers/README.md#pedia_page_shotspy), written for this, captured 34 pages before and after: the same recorded widget fields on each, the call, area, text, widget type, data1, data2 and parent, though not selectability, a button's art or the widgets' order, and the screenshots compared for visual differences showed the same pixels apart from the animated unit models, and an SS Casing page with the empty multilist added.
+  - Its one other difference, a Medic 2 page missing "Required for Medic 3", came from BtS's promotion help, which leaves out promotions the selected unit cannot take, as the two clients had different units selected.
+- The other icon panels still draw their own, as they differ from the template:
+  - most attach image buttons one by one (`attachImageButton`), such as a unit's Requires with its "and(", "or" and ")" labels, a different kind of panel;
+  - four create no multilist when empty, a bonus's buildings and projects, a route's techs, and the feature and build pages' Feature Production;
+  - three show nothing when empty, the religion and civic pages' favourite leaders and the trait page's leaders;
+  - the event trigger pages place their "or" before a button, with a fixed correction.
+- Asked whether that was all, the user recalled the religion page, rightly: [`sevopedia_panel_inventory.py`](/LLM_Helpers/README.md#sevopedia_panel_inventorypy), written then, listed 172 panel methods on the Sevopedia's pages by kind, of which 59 attached image buttons and 11 drew a multilist by hand, while the agents converting the pages had reported only on what they were asked about.
+  - The religion page's leaders panel, now `placeFavorites`, was the first multilist panel: SAS practical 4869 (`f7729f4168`) moved the unit and building pages' panels to `addMultiListControlGFC` "as in sevopedia religion's leaders panel", as its title says.
+- So a second template, `place_image_button_panel`, now draws the image-button panels: a panel, a two-space padding label, then a button per entry or a text label between them, such as "and(" and "or", and the "None" text when no button was attached. Options keep each page's own: no padding, no "None" text, and `enableSelect(panel, False)` for the civic and leader pages' panels that had it.
+  - `place_icon_panel` took the multilist leftovers too, with an empty multilist where those pages had skipped it and a no-"None" option for the favourite-leaders panels.
+- 82 panel methods on 19 pages now use the templates, 86 calls in all with [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)'s `place_button_label_panel`, checked with `pedia_page_shots.py --per-kind 6`, 134 pages sampled across every Sevopedia kind before and after: the same recorded widget fields and pixels apart from animated models and the six pages' empty multilists.
+- 7 still draw their own, each for a reason the templates do not take, such as the tech page's 46-pixel buttons (`BUTTON_SIZE_46`) and its red crosses over obsolete buildings, a unit's promotions in a scrollable multilist of their own size, or the event trigger pages' connectors placed before a button; `sevopedia_panel_inventory.py --kind "image buttons"` and `--kind multilist` list them.
+- Found along the way: the Bonus page's Obsolete With tests `if techInfo > -1:`, comparing a tech's info object with a number, left as it was.
+- The Improvement page's TerrainMakesValids and FeatureMakesValids panels set a "No Restriction in ImprovementInfo 's TerrainMakesValids" text, and its FeatureMakesValids twin, that was never drawn, so they showed the plain "None".
+  - CI's text-reference check had not flagged the two keys, as it counts a key's name anywhere in active code, and the dead assignment named them; dropping the assignment in this refactor made them unused, which the check then caught.
+  - The text would also have been wrong: `CvPlot::canHaveImprovement` makes a plot valid only through a listed terrain or feature, hills, fresh water or a river side, so an empty list allows nothing by itself, as for a Mine, valid on hills, or a Plantation, valid only on its bonuses.
+  - At the user's suggestion, the keys went and a new Sevopedia Improvements Legend, linked from each improvement's page, explains the two panels and None in them, with the bonus and other rules beside.
+
+<a id="ki-327.3"></a>
+
+## KI#327.3 - (Pending latent inherited BUG, modmods only) The Members poll's vote totals and percentages count out of the first vote that has possible votes, not the election shown: a modmod weighing a source's votes differently per resolution would show the wrong total
+
+Found by Codex's review (GPT-6.2-Sol, 2026-11-29) while each candidate's vote total in BUG's Members poll on the Victory screen was given as x / y, out of the votes possible, `iMaxVotes`.
+
+- `iMaxVotes` is `countPossibleVote` for the first vote type of the source with any possible votes, not the Secretary General election or diplomatic victory vote the poll shows, and the poll's percentages divide by it too.
+- With SAS's XML every resolution of a source counts the same votes, so the figure is right; a modmod giving a source's resolutions different weights would get the wrong total and percentages.
+- The fix Codex outlined: find the vote shown, by `isSecretaryGeneral()` for the election or `isVictory()` for the victory vote, and use that one vote ID for `countPossibleVote`, each player's `getVotes` and `getVoteRequired`, guarding the divisions where no vote matches or the total is zero; the poll's own `iVoteIdx` finds only the chair vote and is -1 before a chair exists.
+- Left pending as no SAS game reaches it; the x / y total shares `iMaxVotes` with the percentages, so both would follow such a fix.
+- Same poll as KI#327, whose exact-prediction repair was rejected; this is its vote count, not its prediction.
+- Checked in game the same day on the turn-310 space race save: the poll is hidden (BUG's Members option is off and has no checkbox), so SASPilot's `option name=bug:Advisors__BugMembersTab value=1` showed it, and the Members tab then drew it after the screen was closed and reopened; it draws whenever a vote source is active, with no election needed.
+  - Charlemagne's total read `229 / 930` and Cyrus's `288 / 930`, matching its `Cyrus (31.0%) leads by 6.3%`; the option was set back to 0 after.
+
+Found with the help of GPT-6.2-Sol; documented with the help of Claude Code Opus 5.5, 2026-11-29.
+
 <a id="ki-328"></a>
 
 ## KI#328 - (Fixed minor inherited Planet/C2C bug) getGridSize returned a float to Civ4's integer callback
@@ -24682,6 +25154,10 @@ Fresh SAS32 save file 489 completed its autoplay smoke test after the DLL compil
 The exact notification and Timeline branches therefore remain source-verified rather than directly reproduced in this run.
 
 This is an inherited AdvCiv `advc.004u` information-visibility bug with an AdvCiv-SAS KI#204 persistence amplification. Found through the current-tree C++ File Audit Album with the help of ChatGPT-5.6-Sol; independently reviewed, repaired and documented with the help of GPT-5.6-Sol, thanks.
+
+- Checked again on 2026-11-15, as the user remembered general deaths missing from the Timeline even in debug mode: in a Huge Pangaea autoplay saved at turn 299 (SAS 6749), the replay held "The Great General Subutai (United States) has died in combat!" at turn 197, and the Info screen's Timeline listed it both without debug mode (624 entries, the United States met) and with everything revealed as debug mode does (688 entries).
+  - The Timeline still hides it when the general's owner is not met, as the text names the civilization.
+  - Which case the user had seen was not found; earlier games may predate this fix.
 
 <a id="ki-335"></a>
 
@@ -31499,6 +31975,8 @@ The same full Donut autoplay completed successfully. Its ordinary default calend
 
 Found as F271 during ChatGPT-5.6-Sol's C022/C023 `CvGameCoreUtils.cpp` audit; independently reviewed, fixed and documented with the help of GPT-5.6-Sol, thanks.
 
+Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
+
 <a id="ki-595"></a>
 
 ## KI#595 - (Fixed inherited AdvCiv replay-compatibility defect) Foreign replay colors wrapped into the skipped system-color prefix
@@ -32333,7 +32811,7 @@ Found and documented provisionally during ChatGPT-5.6-Sol's C030 `CvDLLButtonPop
 
 <a id="ki-632"></a>
 
-## KI#632 - (Provisional Pending inherited BtS election-popup defect) None can leak its selection or propose an unrelated resolution
+## KI#632 - (Fixed inherited BtS) As U.N. or Apostolic Palace secretary, choosing to put no resolution to the vote could propose one anyway, and left the stored proposals in the game for good
 
 Album F309 finds the human Secretary-General's None/Early Election button encoded with `GC.getNumVoteInfos()` rather than an explicit semantic choice.
 
@@ -32346,6 +32824,17 @@ The design is inherited from BtS/Civ4CE through K-Mod and Base AdvCiv; SAS's 48-
 Pending an explicit no-choice branch that synchronizes `-1`, performs normal cleanup and range-checks ordinary indices.
 
 Found and documented provisionally during ChatGPT-5.6-Sol's C030 `CvDLLButtonPopup.cpp` audit; disposition reconciled with the help of GPT-5.6-Sol, thanks.
+
+Update (2026-12-04): fixed as prepared, when SASPilot's `answer` learned this popup. None takes the number after the last proposal, so it cannot be one, and sends `-1`, which deletes the stored proposals.
+
+- A turn-304 Huge game offered its secretary 13 proposals, with None as button 22; from 23 proposals on, as with wars between many civilizations, None would have been the 23rd.
+- It happens in real games too, not only with SASPilot: a human secretary who clicks None always leaves the stored proposals in the game, and with 23 or more proposals can put one to the vote.
+- Origin: a BtS regression, seen in Civ4CE's SDK copies.
+  - In vanilla and Warlords the popup listed one button per VoteInfo, so the number after the last one meant None safely.
+  - BtS replaced that list with one of proposals, several per VoteInfo, such as one per civilization to make peace with, and kept the old number for None; it also began to store the proposals, which None never deleted.
+  - Better BTS AI, K-Mod and AdvCiv kept it.
+
+Album F309 had found it first; it was found again on its own while testing the popup, then recognized here. Implemented with the help of Claude code Opus 5.5 and reviewed by Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-633"></a>
 
@@ -36481,11 +36970,132 @@ Found as F591 during ChatGPT-5.6-Sol's C031-WIP396 audit; reconciled into Known 
 
 <a id="ki-915"></a>
 
-## KI#915 - (Provisional Pending AdvC storage-width defect amplified by SAS chronology) Early building years wrap
+## KI#915 - (Fixed AdvC storage-width defect amplified by SAS chronology) Early building years wrap: a Monument built in 50000 BC stored 15536 AD, so its 1000-year culture doubling never came
 
 AdvC stores original building calendar years in signed 16-bit `short`. SAS begins at -50,000, so early dates wrap and can suppress the 1000-year commerce doubling for the whole normal game; use a wide year representation and update the current save schema.
 
 Found as F592 during ChatGPT-5.6-Sol's C031-WIP398 audit; reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
+
+- The fix is planned with the numeric-range storage audit, as both widen `short` fields that saves store, so saves break once; a check in game on the turn-310 save found its earliest wonder in 2850 BC, but an Advanced Start building placed on turn 0 stores 50000 BC, past the `short`'s 32768 BC.
+
+Update (2026-11-30): fixed, as the user asked once the advisor tab work was done: `CvCity::m_aiBuildingOriginalTime` is `int` again, with `MIN_INT` for unknown, as BtS had it before AdvCiv's narrowing, so this was a regression from BtS's `int` rather than a limit of the base game.
+
+- Checked in game on a new Pangaea game: a Monument given to the capital on turn 0 stores -50000 (it had wrapped to 15536 AD), a building not held reads `MIN_INT`, and at turn 3 (35000 BC) the Monument's culture doubled from 1 to 2, which the wrapped year never allowed; the values survived a save and reload.
+- Every save made before it stops loading; the user's were moved to `Saves/single/old_before_ki915_int_widening/`, as the KI#304 era's went to `old_before_short_to_int/`, and the test saves were regenerated.
+- An `int` should be no slower than a `short`, being the CPU's natural size, as ChatGPT-5 noted on the found-value `short` in 2025 (practical 5014) and GPT-5.2-Codex's widening of that pipeline repeated (practical 5314, KI#304); not measured here. The map was already on the heap, its keys being the loaded buildings, so the wider entries add no allocation (Codex's review).
+- Codex (GPT-6.2-Sol)'s review found two Python readers of the old -32768: the Victory screen compared the year with it, which would have hidden a real 32768 BC date, and the Info screen's Wonders lists passed the year to their formatter, which would have shown an unknown one as 2147483648 BC.
+  - Both now ask the DLL through a new `CyCity.hasBuildingOriginalTime`, so Python holds no copy of the marker; the Wonders lists show no date in their detail pane too, where a missing year had raised a `TypeError`.
+  - A first version copied `MIN_INT` into `SASMagicNumbers.py`, which the user questioned; a second treated any year before `getStartYear()` as unknown, which Codex showed hides a real 50000 BC date once WorldBuilder moves the start year to 4000 BC.
+- Fixed with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, thanks.
+
+Update (2026-11-30, later): a sweep for the rest of this family, limits written for a 4000 BC start, found one more, in WorldBuilder, now fixed.
+
+- DLL: no year is stored narrower than `int`, and the only year bound left, the replay reader's, was already made dynamic by KI#166.3; the other matches for -10000 or -99999 are scores or weights, not years.
+- Python: the screens that show a year (the Info screen's Top Cities and Wonders, the Military Advisor, the Victory screen) format it from the game's own value; the Dawn of Man screen and `CvAdvisorUtils` compare the year with the `START_YEAR` define on purpose, to tell a game started at the default year; two inherited trailing comments in the Info screen still name the Wonders lists' old -6666 and -9999, beside the KI#1017.2 notes that replaced them.
+- Searched for -9999, -6666, -10000, -32768, -4000, years compared with fixed numbers and years kept in `short` or `char`, at the user's suggestion after the four calendar issues above.
+- Codex (GPT-6.2-Sol)'s review of the sweep found the one it missed: WorldBuilder's start-year spinner in [`CvEventManager.py`](/Assets/Python/CvEventManager.py), inherited from BtS, was fixed at -5000 to 5000, so it opened on SAS's -50000, outside its own range, and confirming it could move the start year to -5000.
+  - Its range now reaches the game's start year and the `START_YEAR` define; opened through SASPilot on a turn-308 save, it showed -50000, and the start year stayed -50000 with no Python error. Confirming it through WorldBuilder's own menu was not tried.
+  - Also found, and left: `CvWBDesc.py` reads a WorldBuilder scenario file without a `StartYear` as 4000 BC, a fallback for vanilla-era files; files that give their year are read as written.
+
+<a id="ki-915.2"></a>
+
+## KI#915.2 - (Fixed AdvC storage-width regression from BtS; inherited 32-bit commerce math documented as pending) A city's yield and commerce totals and a player's commerce wrapped past 32,767, and the commerce math still wraps past about 214,000: base commerce 400,108 gave the capital -93,385 research
+
+Limits that SAS games stay far below, reproduced and left unfixed on 2026-11-30 so the code stays simple; a ruleset or modmod that approaches them starts from here.
+
+- Storage: `CvPlayer::m_aiCommerceRate`, a player's whole commerce per type, is `EagerEnumMap<CommerceTypes,int,short>`, and `CvCity`'s yield totals (`m_aiBaseYieldRate`, `m_aiTradeYield`, `m_aiCorporationYield`, `m_aiExtraSpecialistYield`) and commerce totals (`m_aiBuildingCommerce`, `m_aiSpecialistCommerce`, `m_aiReligionCommerce`, `m_aiCorporationCommerce`) are `YieldTotalMap` and `CommerceTotalMap`, AdvCiv's percent maps packing three or four `short`s into 64 bits. Past 32,767 a value wraps negative.
+- Arithmetic: `CvCity::updateCommerce` multiplies the times-100 base commerce by the percent modifier in 32 bits, wrapping once a city's commerce passes about 214,748, the scale of Caveman2Cosmos issue #1604's failure around 210,000; `getCommerceFromPercent` (yield times 100 times the slider percent), `getYieldRate` (base yield times its modifier), the BUG previews, the commerce tooltip, the Culture Breakdown and the player's times-100 running sum of its cities share the pattern at higher values.
+- Why it is out of reach: real SAS games peak around 300 commerce per city and 2,000 per player (the audit's captures: city gold 282, research 289, player research 1,948), so a city's totals have about a hundredfold margin and the player's about sixteenfold before 32,767.
+
+How it was investigated (2026-11-29 to 2026-11-30):
+
+- A read-only audit by ChatGPT-5.6-Sol (2026-10-27), prompted by the C2C report, found both families; it is now in the repository as [`numeric_range_review.md`](/_1_AdvCiv-SAS/Docs/Source_Analysis/numeric_range_review.md), with a dated comparison at its end. The user asked to widen its storage items together with KI#915, so saves would break once.
+- The storage widening was done first, from a short summary of the audit in the agent's working notes. Tested with SASPilot on a new game, a city's base commerce of 40,011, specialist gold of 50,000 and the player's 50,000 gold and 40,012 research read back unchanged and survived a save and reload.
+- The user then asked whether the audit itself had been read, recalling that the C2C failures were at much higher numbers.
+  - Read in full, it put the arithmetic first: widening the storage alone only moved the first failure from 32,767 to about 214,000.
+  - SASPilot reproduced it on a regenerated turn-308 save with one live `py` call, no XML edit or restart ([SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)): base commerce 150,108 at a 210% research modifier gave 126,111 research; 400,108 gave -93,385, and the player -92,989.
+- 64-bit intermediates were then tried, step by step, each step exposing the next 32-bit product: `updateCommerce` (300,108 then gave 252,111, but 1,000,108 still -61,831), `getCommerceFromPercent`, `getYieldRate` (10,000,108 had given 282,623), and the player's sum. With all of them, 1,000,108 gave 840,111 and 10,000,108 gave 8,400,111.
+- Codex (GPT-6.2-Sol)'s review then found the chain still incomplete: the player's new 64-bit sum read the cities' rates after their No Espionage fold of espionage into culture, while the cache it was checked against holds them raw, so a debug assertion could fail and a city's own 32-bit fold could wrap before the sum, re-summing every city on each change could cost up to 160,000 reads with 100 cities, the tooltip and the Culture Breakdown kept the old math (840,000 against -18,993 in its check), and the previews and rounding saturated at the wrong steps.
+- The user, preferring simple code without complication for no gain, asked whether `short` had been fine all along but for SASPilot's injected values; Codex agreed, recommending to keep only KI#915's building years, a real bug in ordinary SAS games, and to record these limits here.
+  - A partial fix would also be awkward: the screens and previews that compute the same figures would disagree with the city's rate, as in Codex's check, so the fix has to cover every such place or none, and with no game needing it, none was chosen.
+  - The whole attempt was reverted; its diff is kept outside the repository, in `Downloads/AdvCiv-SAS_diff_backups/unstaged_ki915_optionC_20261130T150713.diff`.
+
+A fix, when needed, has to be coherent across rates, rounding, previews and tooltips, unlike KI#850's single widened product:
+
+- Widen the storage to `int`; three or four `int`s pass `EagerEnumMap`'s 8-byte inline limit, so give the two typedefs a 16-byte budget, or accept one heap allocation per map (Codex's review).
+- Use 64-bit intermediates through `getYieldRate`, `getCommerceFromPercent`, `getBaseCommerceRateTimes100` and `updateCommerce`, and route the tooltip, the Culture Breakdown and the BUG previews through the same results, clamping each previewed endpoint before subtracting.
+- Keep the player's total as a wide running sum of raw city rates, folding espionage into culture once at the output, rather than re-summing the cities on each change.
+- Caveman2Cosmos, compared: its rates are BtS's plain `int*` arrays, so it never had the 16-bit cap, but it multiplies in 32 bits, caps at `CITY_MAX_YIELD_RATE` (99,000,000) and treats a negative product as an overflow afterwards, relying on signed wrapping, which C++ does not guarantee; its issue #1604 is still open.
+- Production and research multiply whole units, not hundredths, so they reach `INT_MAX` only around 10 to 21 million.
+- With the final DLL, the same SASPilot test shows the limit as recorded: a city's base commerce raised by 40,000 reads -25,526, its specialist gold of 50,000 reads -15,536, and the player's research -25,525.
+- Guarding it: a CI check cannot see it, as CI runs no game and the risk is in values rather than code (the user asked). If a ruleset ever pushes economies up, a scan of autoplay SASGameRecord logs for city or player rates nearing 32,767 is the cheap first step; AdvCiv's `ENUM_MAP_EXTRA_ASSERTS` would also assert on any value that does not fit its compact storage.
+
+Investigated with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, from ChatGPT-5.6-Sol's audit, thanks.
+
+Update (2026-11-30, later the same day): the storage half was reconsidered, apart from the arithmetic, as the user worked through the trade-offs.
+
+- The user asked whether a partial raise is not better than none, 214,748 being better than 32,767. Codex had first preferred keeping only KI#915 because the storage fix leaves the arithmetic limit in place; on this point it changed to widening the storage, as the storage fix stands on its own.
+  - A first argument for doing it now, that saves break in this change anyway, was set aside by the user: this is a draft branch whose saves nobody else depends on, so the decision rests on what is best for the code.
+- Codex recommended `int` with a 16-byte inline budget (`EagerEnumMap<...,int,void*,0,16>`) to keep the values inside the city.
+  - The user questioned it: a hand-picked byte count tied to today's 3 yields and 4 commerce types, which a fifth commerce type would silently void, used almost nowhere else in the code, and with no measured gain.
+  - Practical 5314's widening of the found-value pipeline (GPT-5.2-Codex, KI#304) had used plain `int` maps, `ArrayEnumMap<PlayerTypes,int>` on every plot, though those maps were already on the heap, so it does not show the cost of moving these totals off the city (Codex's review); its message noted that `int` is at least as fast as `short`, a point ChatGPT-5 had made in practical 5014 (2025-09-26).
+- The user asked whether the yields, the commerce and anything else qualify. Most other `short` maps in `CvCity`, `CvPlayer`, `CvTeam`, `CvUnit`, `CvPlot` and `CvArea`, beyond ranks and percent modifiers, count things with natural ceilings (units or buildings per class, improvements, specialists, bonuses, turns at peace); a few are rates or grow with an empire, such as the gold per turn from each trading partner, a city's Great Person rate per unit type and a player's population in one area (Codex's review). The audit found no other field with comparable evidence for widening.
+- Highest values in a sample of 2,839 SASGameRecord logs of past autoplays, for the outputs they log: player research 5,696 per turn (turn 403), city gold 1,250, city culture 838, city research 661, city commerce yield 285; a sample's maxima, not bounds on every stored component (Codex's review).
+  - The player's commerce has about sixfold headroom, and SAS48 maps, long game speeds or conquest empires raise it with the number of cities; a city's totals grow with its own plots, specialists and buildings, not with the map, so they stay 26 times or more below the limit.
+- The user asked why one set of values is `int` and the other not. BtS stored all of these as plain `int`, as Caveman2Cosmos still does; AdvCiv's compact maps (advc.enum, measured elsewhere as a speed gain for AI turns) packed the running totals into `short`s but left the outputs they feed as `int`, the city's commerce rate and the player's times-100 sum, so the inputs wrap before the outputs. That is an inconsistency, not a game rule.
+- Cost of plain `int`: saves store 56 more bytes per city before compression (28 values, 2 bytes each).
+  - In memory, the wider values plus one small heap block per map come to an estimated 150 to 250 bytes per city, depending on the allocator, about 100 KB in a Huge game of 540 cities and 300 KB in a 1,500-city SAS48 game, against several hundred MB to 1 or 2 GB of game memory.
+  - A read through the heap block adds one pointer step; not measured.
+- The user judged AdvCiv's narrowing here too aggressive an optimization for a base meant for mods: a negligible gain bought with silent wrapping, in a game whose mods change start years and economies.
+  - A 50,000 BC start or thousands of commerce per turn are not far-fetched, as SAS itself shows, and the building years were a regression from BtS's `int`, as AdvCiv's own comment ("Was MIN_INT") records.
+  - SAS's other calendar issues share the pattern of limits written for a 4000 BC start: KI#166.3 (AdvCiv), KI#594 (BtS, carried through K-Mod and AdvCiv) and KI#1017.2 (vanilla Civ4); a sweep for the remaining year bounds and sentinels is a possible follow-up.
+- Proposed from this: the city yield totals, the city commerce totals and the player's commerce as plain `int`, as BtS had them, with KI#915's building years; no inline budget and no 64-bit arithmetic, the arithmetic limit staying as recorded above.
+- Codex agreed: the inline budget avoids eight allocations per city and keeps the values beside other city data, but no measurement showed that to matter, so plain maps are a reasonable default, and with a fifth commerce type the 16-byte version would fall back to the heap anyway, with no correctness change.
+- Done: `YieldTotalMap` and `CommerceTotalMap` in [`EnumMap.h`](/CvGameCoreDLL/EnumMap.h) are `EagerEnumMap<YieldTypes,int>` and `EagerEnumMap<CommerceTypes,int>`, and `CvPlayer::m_aiCommerceRate` is a `CommerceTotalMap`.
+  - The storage limit of 32,767 is gone from these fields; the 32-bit arithmetic limits above remain, about 214,748 for the city's modifier product and others at their own thresholds, so this is not a guaranteed safe range up to 200,000.
+- Checked in game on a new Pangaea game with SASPilot, past 32,767 each: a city's base commerce raised by 40,000 read 40,010, its specialist gold 50,000, and the player's gold and research 50,000 and 40,011, all unchanged after a save and reload, where the 16-bit storage had given -25,526, -15,536 and -25,525.
+- Implemented with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, thanks.
+
+<a id="ki-915.3"></a>
+
+## KI#915.3 - (Addressed AdvC compact XML storage: now reported at load, the storage unchanged) A building's XML yield or commerce above 127 wrapped silently: Palace gold 200 read back as -56
+
+Found on 2026-11-30 while checking KI#915.2: the user asked whether a fake XML building with giant values had been tried. AdvCiv stores a building's XML yield and commerce changes compactly, such as `CommerceChange` and `YieldChange` in `CvInfo_Building.h` as `CommerceChangeMap` and `YieldChangeMap`, one signed `char` each, so -128 to 127 per building.
+
+- Test: the Palace's gold `iCommerce` set to 200 in `CIV4BuildingInfos.xml` read back through `gc.getBuildingInfo(...).getCommerceChange(COMMERCE_GOLD)` as -56 in a Debug-opt build, with nothing in `xml.log`; the XML was put back afterwards.
+- The XML loader reads an `int` and puts it into the map, which narrows it to `char`, checked only by an assertion under `ENUM_MAP_EXTRA_ASSERTS` (Codex's review), so a modmod writing 200 gold on a building would get -56 gold without a word, where AGENTS.md prefers a loud failure.
+- A building's value is capped here before the totals' own 16-bit limit ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)) is reached; many buildings, plots or specialists still add up in those totals.
+- Possible fixes: report an out-of-range XML value in `xml.log` or fail the load, which keeps the storage and the save layout as they are (the info maps are not saved), or widen the info maps where a larger value is wanted.
+
+Update (2026-11-30, later): the loader now reports such a value at load, and the storage stays as it is, as only a modmod's values would reach these limits.
+
+- Each place the XML loader puts a value into a compact map reads it back, and a value that came back different is reported: the tag pairs, the per-yield lists and the yield and commerce rate lists in [`CvXMLLoadUtility.h`](/CvGameCoreDLL/CvXMLLoadUtility.h), the rate pairs in [`CvXMLLoadUtilitySet.cpp`](/CvGameCoreDLL/CvXMLLoadUtilitySet.cpp), and the plain `char` and `short` reads in [`CvXMLLoadUtilityGet.cpp`](/CvGameCoreDLL/CvXMLLoadUtilityGet.cpp), whose `safeIntCast` only asserted.
+- The report, `reportXmlValueDoesNotFit` in [`CvXMLLoadUtility.cpp`](/CvGameCoreDLL/CvXMLLoadUtility.cpp), writes an `XML_VALUE_DOES_NOT_FIT` row to `xml.log` and shows the loader's usual "XML Error" box, which waits for OK before the load goes on.
+- `key` is the map's index, such as 0 for gold, or -1 for a plain `char` or `short` read; `outerKey` names the entry of a two-level list, such as the specialist of a building's `SpecialistYieldChanges`, or -1 elsewhere, as the inner index alone did not say which entry (Codex's review).
+  - A plain read's tag is its storage type alone, as naming its element would mean handing the EXE a buffer of unknown needed size (Codex's review).
+- Test: the same Palace gold 200, with Angkor Wat's Priest commerce yield set to 300, in a Debug-opt build stopped the load with this box, verbatim:
+
+```text
+XML Error
+XML value does not fit its storage: file=xml\Buildings/CIV4BuildingInfos.xml tag=CommerceChanges outerKey=-1 key=0 value=200 stored=-56
+```
+
+- then, after OK, a second box for the Priest, and `xml.log` gained:
+
+```text
+[60066.984] utc=20261130T222115.717Z record=XML_VALUE_DOES_NOT_FIT file=xml\Buildings/CIV4BuildingInfos.xml tag=CommerceChanges outerKey=-1 key=0 value=200 stored=-56
+[60082.562] utc=20261130T222131.289Z record=XML_VALUE_DOES_NOT_FIT file=xml\Buildings/CIV4BuildingInfos.xml tag=YieldChanges outerKey=1 key=2 value=300 stored=44
+```
+
+- `outerKey=1` is `SPECIALIST_PRIEST` and `key=2` commerce's slot in the yield list; no other value in SAS's XML raised it, so none was being cut before, and the XML was put back afterwards.
+- A plain `char` or `short` read was compiled but not reached in the test, as no SAS XML element read that way was given an oversized value.
+- Update (2026-12-01): asked whether other paths narrow an XML value, Codex found one more: `CvXMLInfo::read` in [`CvInfo_Base.cpp`](/CvGameCoreDLL/CvInfo_Base.cpp) reads each named integer element, such as True Starts' `iStartOfReign`, into an `int` and stores it in a `short` through `set`, which only asserts; it now reports the same way, with the element's own name as `tag`.
+  - Not tested with an oversized value.
+  - No other narrowing was found in the info classes, where a search found no other `safeIntCast` to `char` or `short`.
+  - The check is preventive: no game or XML of SAS reached these limits, which only the deliberate 200-gold test showed; it costs a read-back at load and turns a modmod's silent wrong value into an error, so it was kept (the user and Codex's review).
+
 <a id="ki-916"></a>
 
 ## KI#916 - (Provisional Pending inherited unit-conversion defect) Gifting clears event immobility
@@ -36592,11 +37202,111 @@ Found as F605 during ChatGPT-5.6-Sol's C031-WIP423 audit; reconciled into Known 
 
 <a id="ki-929"></a>
 
-## KI#929 - (Provisional Pending inherited AdvC air-bomb assumption invalidated by SAS) Building defense amplifies bombardment
+## KI#929 - (Fixed AdvCiv mod-mod incompatibility) AdvCiv's DLL assumed that air units always ignore Walls/Castle defense (`bIgnoreBuildingDefense` 1). But AdvCiv-SAS changed `bIgnoreBuildingDefense` to 0, which the DLL did not check, so a Bomber's Air Bomb mission incorrectly caused an 80% depreciation of a city's defense, instead of the correct 32%
 
 AdvC air-bomb damage unconditionally applies an IgnoreBuildingDefense compensation ratio, but SAS removed that capability from every current unit. Ordinary air bombardment can therefore be amplified by defensive buildings and reaches a zero-denominator boundary.
 
 Found as F606 during ChatGPT-5.6-Sol's C031-WIP424 audit; reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+Update (2026-12-04): how it came about, noted while clarifying SAS's building defense rule, [KI#1120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120). It is still pending.
+
+- In BtS, an air bombing lowers a city's defense by the aircraft's bomb rate.
+- AdvCiv scaled it up where buildings add to the defense (`c01c07e94b`, 2017-06-20), which was right there, as all its aircraft ignore buildings' defense.
+- SAS then let no unit ignore it (`bf2f1f4367`, 2025-04-12), but the scaling stayed, so Walls and Castles now make air bombing more effective.
+
+With the help of Claude Code Opus 5.5, thanks.
+
+Update 2 (2026-12-04): fixed. The rules come first, then the bug.
+
+### How Walls/Castle defense works
+
+A city's defense makes the units inside it stronger. It comes from buildings such as Walls/Castle, or from culture, but the two do not add up: only the higher one counts.
+
+However, in BtS, K-Mod and AdvCiv, Walls/Castle only work against pre-Renaissance units. So, for example, if a city has 50% defense from Walls/Castle and 20% from culture:
+
+| Attacker | In BtS, K-Mod and AdvCiv | In AdvCiv-SAS |
+| --- | --- | --- |
+| Axeman (Ancient) | faces 50% | faces 50% |
+| Musketman (Renaissance) | faces 20%, because only culture counts | faces 50% |
+
+This is because each unit has a `bIgnoreBuildingDefense` value in `CIV4UnitInfos.xml`: with 0, Walls/Castle work against the unit, but with 1, the unit ignores them.
+
+But since the value is set for each unit, and not for a whole era, a later unit can also have 0:
+
+- By mistake: for example, a mod-mod adds a new Renaissance unit, but its author forgets to set 1. So Walls/Castle work against that unit, but not against Musketmen.
+- On purpose: for example, AdvCiv-SAS sets 0 for every unit. This is meant to represent that units can still hide behind Walls, which would still somewhat protect them against guns. But the actual reason is balance: otherwise, late-game wars were too one-sided, a boring stomp.
+
+Anyway, in AdvCiv, as in K-Mod and BtS, `bIgnoreBuildingDefense` is 1 for land units from the Renaissance on, and for air units and later ships. This is why AdvCiv's text for Walls says that their defense works "against pre-Renaissance Units".
+
+Attackers can also lower a city's defense before they attack: for example, Cannons with Bombard missions, or Bombers with Air Bomb missions, which is where the bug was.
+
+### What went wrong in Air Bomb missions
+
+In `CvUnit::airBombDefenseDamage` (`CvUnit.cpp`), which calculates how much an Air Bomb mission lowers a city's defense, AdvCiv's comment said that `IgnoreBuildingDefense` "doesn't have to be checked here b/c all air units have that". This is the `bIgnoreBuildingDefense` value of the bombing unit, such as a Bomber, in `CIV4UnitInfos.xml`.
+
+The problem is that this is brittle. Even though BtS, K-Mod and AdvCiv all set `bIgnoreBuildingDefense` to 1 for air units, no one can say that a mod-mod, or a later rule change in AdvCiv itself, would not set it to 0.
+
+For example, AdvCiv-SAS set it to 0 for every unit, so that units can hide behind Walls against guns too. Air units, such as Bombers, are units too, so they also got 0.
+
+But air units do not march into a city like Musketmen, who fight its defenders and win or die. They stay at their base and fly missions from there. So there are two different missions that lower a city's defense, one for land units and ships and one for air units:
+
+| Mission | Used by | `bIgnoreBuildingDefense` in AdvCiv | Did AdvCiv's DLL check it? |
+| --- | --- | --- | --- |
+| "Bombard" (`MISSION_BOMBARD`) | Catapult, Cannon | Catapult 0, Cannon 1 | Yes, because they differ |
+| "Air Bomb" (`MISSION_AIRBOMB`) | Fighter, Bomber | 1 for all | No, because they were all the same |
+
+So when AdvCiv-SAS set 0 for every unit, Cannons followed, but Bomber units did not. This is because, when Bomber units did Air Bomb missions, the DLL did not check their `bIgnoreBuildingDefense` in the XML. It assumed that the value would always be 1. But a mod-mod, such as AdvCiv-SAS, may want to change it to 0, and then the DLL ignores that change.
+
+- In AdvCiv, the XML says 1, so the assumption happened to be right, and the bug did not show.
+- In AdvCiv-SAS, the XML says 0, so the assumption was wrong, and the bug showed.
+
+So in AdvCiv-SAS, Bomber units still did Air Bomb missions as if they ignored Walls/Castle: one mission lowered the defense of the city above from 50% to 10%, instead of 34%. This is how both are calculated, with a Bomber's `iBombRate` of 16. The city starts at 50%, because its Walls/Castle give 50% and its culture gives 20%, and only the higher one counts:
+
+- With 0, as AdvCiv-SAS wants it to be: the mission should have lowered the defense by 16, so 50 - 16 = 34%.
+- With 1, because of the DLL's hardcoded assumption that `bIgnoreBuildingDefense` is always 1:
+  - First, we generally want to weaken a city before attacking it. A Bomber can do that with an Air Bomb mission. Then Musketmen can do the actual fight.
+  - An Air Bomb mission subtracts 16 from Walls/Castle defense: 50 - 16 = 34%. The DLL saves this as 16 x 100 / 50 = 32 defense damage, which means that the 50% Walls/Castle defense has lost 32% of its former value (i.e. depreciation of 32%).
+  - This resulting 32 defense damage value is also applied to culture defense: 32% of 20 is 6.4, so 20 - 6.4 = 13.6%, which the DLL rounds down to 13%.
+  - So the depreciation is the same 32%, but what it removes depends on the defense at the start:
+    - Walls/Castle defense starts at 50%, so it loses 32% of 50, which is 16.
+    - Culture defense starts at 20%, so it only loses 32% of 20, which is 6.4.
+  - Then, Musketmen attack the city. In AdvCiv, Musketmen have `bIgnoreBuildingDefense` 1, so they ignore Walls/Castle's higher 34% defense and instead only face the 13% culture defense. So the Air Bomb mission effectively only helped Musketmen by 7, not by 16.
+  - The bug was introduced here, because AdvCiv seemingly wanted the Air Bomb mission to help Musketmen by 16 instead of merely 7, so AdvCiv made the Air Bomb mission stronger.
+  - To help Musketmen by 16, the 20% culture defense must lose 16, so only 4% is left: 20 - 16 = 4%. Losing 16 out of 20 is a depreciation of 16 / 20 = 80%, as losing 16 out of 50 was a depreciation of 16 / 50 = 32% above.
+  - But the depreciation is always the same for Walls/Castle defense and culture defense, so the 50% Walls/Castle defense must lose 80% too, and 80% of 50 is 40. The DLL calculates this 40 directly: 16 x 50 / 20 = 40.
+  - So the Air Bomb mission lowered Walls/Castle defense by 40 instead of 16: 50 - 40 = 10%, instead of the expected 50 - 16 = 34%.
+  - Where the bug was no longer latent like in base AdvCiv, but became active, was once a mod-mod, such as AdvCiv-SAS, changed the `bIgnoreBuildingDefense` of units that are not pre-Renaissance, such as Musketmen and Bombers, from 1 to 0.
+    - Before, with 1, Musketmen faced the 20% culture defense, which a normal Air Bomb mission lowers to 20 - 7 = 13%. So the mission helped Musketmen by 7.
+    - Now, with 0, Musketmen face the 50% Walls/Castle defense instead, which the same normal Air Bomb mission lowers to 50 - 16 = 34%. So the mission helps Musketmen by 16, which is already what AdvCiv wanted.
+    - But the DLL does not know that Musketmen now have `bIgnoreBuildingDefense` 0, because an Air Bomb mission only involves the Bomber. The DLL could have known it from the Bomber's own `bIgnoreBuildingDefense`, which is now 0 too. However, the DLL did not check the Bomber's `bIgnoreBuildingDefense`, since AdvCiv assumed that "all air units have that". This is the bug.
+    - As a result of ignoring the Bomber's actual `bIgnoreBuildingDefense` value, which is 0, the DLL mistakenly made the Air Bomb mission stronger (16 x 50 / 20 = 40, instead of the Bomber's normal `iBombRate` of 16), even though the mission should have stayed normal with 0. So the mission helped Musketmen by 40, which is too much.
+
+In short, for one Air Bomb mission of a Bomber on this city:
+
+| | Musketmen face | Before the mission | After the mission | The mission helped Musketmen by |
+| --- | --- | --- | --- | --- |
+| BtS and K-Mod | culture defense | 20% | 13% | 7 |
+| AdvCiv, stronger mission | culture defense | 20% | 4% | 16 |
+| AdvCiv-SAS, with the bug | Walls/Castle defense | 50% | 10% | 40 |
+| AdvCiv-SAS, fixed | Walls/Castle defense | 50% | 34% | 16 |
+
+The stronger mission is advc.004c in [AdvCiv's manual](/_0_Legacy/Docs/AdvCiv/manual.txt).
+
+### The fix
+
+The DLL now checks the `bIgnoreBuildingDefense` of the air unit that does the Air Bomb mission, instead of assuming 1. So now, whether the value is 0 or 1, both work:
+
+- With 0, as in AdvCiv-SAS, the Air Bomb mission is normal: a Bomber lowers the defense of the city above by 16.
+- With 1, as in AdvCiv, the Air Bomb mission is stronger: a Bomber lowers the defense of the city above by 16 x 50 / 20 = 40.
+
+So a mod-mod can choose either value in the XML, with no DLL change. For example, in AdvCiv-SAS, a Bomber lowered Tokyo's defense from 100% to 84%, so by 16, while the old formula would have lowered it by 27.
+
+Two related issues were fixed too:
+
+- If a city has Walls/Castle defense but no culture defense, the old formula divided by 0: 16 x 50 / 0. The mission is now normal there, even with 1.
+- For such a city, the preview shown when choosing the target said that a Bomber would do no damage, because it only counted culture defense. The preview now counts Walls/Castle defense too (found by Codex's review).
+
+With the help of ChatGPT-5.6-Sol, whose audit had found it, Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-930"></a>
 
@@ -37420,7 +38130,7 @@ Found as F674/provisional KI#996 during ChatGPT-5.6-Sol's C031-WIP541 `CvMessage
 
 <a id="ki-996.2"></a>
 
-## KI#996.2 - (Observed) Initial autosave can fail when two LAN clients run on the same Windows computer
+## KI#996.2 - (Fixed incomplete inherited AdvCiv workaround) Two LAN clients on one computer both wrote the initial autosave, and one showed a Save Error: AdvCiv's advc.135c left one writer only in its debug test games, as it could not tell that the clients shared a computer
 
 Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1rFvzNX7hYv2IZvHQ9CFRtKOu3i6-n7zn?usp=sharing).
 
@@ -37429,6 +38139,23 @@ In two local Steam LAN tests on 2026-11-10, the right window showed a **Save Err
 The first run left an initial autosave in the shared saves directory. The cause of the error and the identity of the client that wrote the file are unconfirmed. A useful comparison is to repeat the setup with shared and verified separate save directories.
 
 The same two-client setup also exposed a separate screenshot behavior. [KI#7.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.2) [Two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md#host-and-join-a-lan-match)
+
+Update (2026-12-02): the error came back on GOG in a LAN game started through SASPilot, on the host this time, as `Error creating file ...\Saves\multi\auto\AutoSave_Initial_BC-50000.CivBeyondSwordSave`, while the guest's file was written.
+
+The user noted that it does not happen every time, which fits two clients writing one file at once: both clients' autosaves go to the same `Saves/multi/auto` folder, under the same name.
+
+- AdvCiv had met the same clash: `CvGame::autoSave` skips the autosave of an even-numbered active player in a network game (advc.135c), but only when its debug tools are allowed, which its test games named `chipotle` turn on, so an ordinary LAN game on one computer was not covered.
+  - Its comment: "Avoid overlapping auto-saves in test games played on a single machine. Don't know how to check this properly".
+- SAS can check it: SASGameRecord's `GAME_RECORD_PEER_CLIENTS` row already listed the other `Civ4BeyondSword.exe` processes ([KI#1081](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)).
+  - That scan moved, unchanged, to `getSASPeerCivProcessIds` in [CvGameCoreUtils.cpp](/CvGameCoreDLL/CvGameCoreUtils.cpp); SGR revision 226 records the move, and its rows are the same.
+- The first fix reused advc.135c's rule in `CvGame::autoSave` ([CvGame.cpp](/CvGameCoreDLL/CvGame.cpp)), the even-numbered player skipping, now whenever the scan found another client.
+  - In a LAN game on one computer both clients' records showed `peerClients=1`, naming each other, the launch showed no Save Error, and one initial autosave was written.
+  - Codex's review the same day showed that parity is the wrong pick: clients in slots 1 and 3 would both still write, in slots 0 and 2 neither, and an observer, `NO_PLAYER` being -1, never skipped.
+  - So in a network game only the oldest Civ4 client on the computer writes its autosaves (`getSASOlderLocalCivClient`, by process creation time, then process ID): one writer whatever the slots. advc.135c's own rule for its debug games stays as it was.
+- As the error came and went before, a clean launch alone could not tell a fix from luck, the user asked. So SASGameRecord now writes a `GAME_RECORD_AUTOSAVE` row for each skipped autosave and each initial one, naming the older client that writes instead, which shows the decision in every run; see the SGR revision 226 entry.
+  - Tested the same day with the younger client hosting, to tell age from the host role: the host (player 0) recorded `initial=1 passedToExe=0 skipReason=OLDER_LOCAL_CLIENT olderClientProcessId=23876` and the guest, process 23876, `initial=1 passedToExe=1 skipReason=-`, so one client wrote the file whichever hosted; neither showed a Save Error.
+- Limits: a client beside an unrelated older Civ4, such as another mod's, skips its autosaves too; players on separate computers are unaffected, as each finds no older client; hot seat and PBEM games are not network games.
+- The user asked whether this could be fixed as [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106) had been; this one needed no EXE patch.
 
 <a id="ki-997"></a>
 
@@ -37828,6 +38555,82 @@ Native score timing itself remains correct.
 AdvC practical 1271 introduced the negative penultimate sentinel and incomplete final-chapter-only display case together; Base AdvC 1.14/SAS retain them. Pending handling every negative score turn semantically before numeric comparison, with explicit text for the finished-but-unscheduled penultimate state.
 
 Found as F696/provisional KI#1017 during ChatGPT-5.6-Sol's C031-WIP608 `RFChapter.cpp` cross-layer audit; reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+<a id="ki-1017.2"></a>
+
+## KI#1017.2 - (Fixed latent inherited vanilla, made reachable by SAS's calendar) The Info screen's Wonders lists stored -9999 for a missing year or a wonder in progress, a real year since SAS starts in 50000 BC: a wonder built in 9999 BC would have shown no date, or as still being built
+
+The user asked what the `-9999` in the Info screen's Wonders code stood for, while it was split into collectors for SASPilot's `world` (KI#1113), and whether it was akin to the packed sort weights of KI#1114 (2026-11-29).
+
+- It is another kind of magic number: a fake year. The Wonders lists of [`CvInfoScreen.py`](/Assets/Python/Screens/CvInfoScreen.py) keep each row's year built, and where there is none they stored `-9999`, for a project, which has no date, and in the plain list (BUG's Wonders option off) for a wonder in progress, while `-6666` marked a project in progress there.
+- With BtS's start in 4000 BC no real year comes near them, but SAS's `START_YEAR` is -50000: BUG's list would have shown a wonder built in 9999 BC with no date, and the plain list's stats panel would have called it still being built.
+  - `-6666` could not collide, as only project rows, which never carry a real year, were compared with it; it became a constant with the rest.
+  - Neither year occurs in SAS's eight game speeds as of 2026-11-29 (the turn years computed from `CIV4GameSpeedInfo.xml`), so nothing showed wrong; a retuned calendar or a modmod's would reach them.
+- Like KI#1017, a negative sentinel that SAS's long BC calendar turns into a plausible date, hence its family; there a score turn, here a year.
+- Archaeology: vanilla Civ4's own `CvInfoScreen.py` (Civ4CE's `Civ4/` copy) has both, kept by BtS, and BUG's `calculateWondersList_BUG` reused `-9999` for its project rows, which AdvCiv kept. SAS made them reachable with its start year, -100000 in its branch's practical 4438 (`8b84454382`, 2025-03-31), then -50000 in 4789 (`357017c68e`, 2025-05-30).
+- The lists now store the class constants `WONDER_YEAR_NONE`, which is `None`, and `WONDER_YEAR_IN_PROGRESS`, a string, neither of which can be a year.
+  - `None` sorts below every year in Python 2, while `-9999` sorted above years such as -50000; the order is unchanged only because the sorted lists hold `None` on project rows alone, none of which has a year (Codex's review).
+  - In game at turn 310 the tab's three modes drew as before: 48 world wonders with their years, 21 national wonders, 22 projects without a date.
+- Its siblings, limits that SAS's 50000 BC start outruns, are KI#166.3 (replays), KI#594 (fractional BC years) and KI#915. The DLL side of the same calendar is KI#915: each building's year is stored in a 16-bit `short`, with `MIN_SHORT` for unknown, so SAS's early years wrap; Codex pointed to it while reviewing this fix.
+- A search of the runtime Python for other such numbers (`-9999`, `-6666`, `10000` and the like) found none standing for a year or a turn: the others are random ranges, units such as hundredths, or a minimum's or maximum's starting value no real value reaches. The Victory screen's `10000 - votes` only reverses a field of a list sort, which holds at any vote count.
+
+Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-29.
+
+<a id="ki-1017.3"></a>
+
+## KI#1017.3 - (Fixed inherited vanilla Civ4 gap) A completed project had no year or city: Civ4 kept only each team's project count, so the Info screen listed the Manhattan Project with no date, and SASGameRecord alone knew when and where
+
+Raised on 2026-11-30 by the user, while choosing what data to collect next ("project recording, it's very handy, and then SGR it too").
+
+KI#1017.2 had left project rows without a date, as there was none to show: `CvTeam` keeps only, as in vanilla Civ4 and BtS, `m_aiProjectCount`, so a save did not say when or where a project was completed. SASGameRecord already wrote a `PROJECT_BUILT` row at level 2, with the turn and city, but only for games logged at that level.
+
+- [`CvGame`](/CvGameCoreDLL/CvGame.h) now saves one row per completion: project, team, player, city ID, turn, year, the copy slot it made (the team's count after it, from 1), the turn it stopped counting (-1 while it counts) and the city's name as it was, since the city can later be razed or renamed.
+  - [`CvCity`](/CvGameCoreDLL/CvCity.cpp) adds it beside the team's count; `CyGame.getNumSASProjectCompletions` and `getSASProjectCompletion*` read it, raising `IndexError` for an index out of range rather than reading past the list, which `FAssertBounds` alone left to crash a Release build (Codex's review).
+- A completion stops counting when its slot is gone: a lowered count, such as a failed space launch's parts or a project destroyed by espionage, removes a team's last copies, so `CvTeam::changeProjectCount` marks the completions above the new count, kept for the history.
+  - Two drafts guessed which copy went, the newest record, then copies given without a record first, and each dated the wrong copy in one order of a built copy and one given by WorldBuilder or a team merge (Codex's reviews); the slot settles it.
+- A defeated player's slot reused for a colony, which a human may do when no unused slot remains, reinitializes its team and clears its counts without `changeProjectCount`, so `CvPlayer::initInGame` marks that team's completions removed too; they would otherwise date the new team's copies (Codex's review). Not tested in game.
+- The Info screen's Projects lists date each team's copy by its slot, so a copy given without a completion, such as by WorldBuilder or a team merge, shows no date.
+  - The plain list had shown the city name its wonder loop read last, another city's, and had sorted by the year without showing it; it now shows the year in its detail pane, and the city, as the BUG table does, only while the city stands and is revealed, as meeting a team does not reveal its cities (Codex's review).
+  - SASPilot's `world` gives each project's `year`, `city` and team `copy` number, through the same collector.
+- A project's replay message now carries the completing city's plot, as a wonder's did, so the Replay screen and the Timeline can place it; `changeProjectCount` takes the city (the user: "maybe replay info too").
+  - A project completion is announced to every major civ with its team's name, so the Timeline keeps it as a public announcement, like a world wonder: with a plot, an unrevealed one would have hidden it (Codex's review).
+- Update (2026-12-01): the user found the Timeline's two identical lines in one year, "Ramesses II completes the SS Casing!", looked like a doubled message, and that the Top 5 tab showed a city the Timeline did not. Both now name the city and number the copy, through text keys of SAS's own (`TXT_KEY_MISC_COMPLETES_PROJECT_CITY`, `_NUMBERED` and `_THE`):
+  - The replay message reads "Bismarck (Cologne*) completes the Internet!", the user's wording. Under Civ4's rules a project belongs to the team, not to a city, so "completes the Internet in Cologne" was avoided, as "in" suggests the city holds it and that taking the city takes the project; the `*` marks the city that completed it, and the Projects table shows `Cologne*` the same way.
+  - A project one team can hold several of, such as the SS Casing (five per team) but not the Apollo Program (one per team) or the Manhattan Project (one in the world), carries the team's copy number, its count once this copy was completed: "the SS Casing (2)", and "SS Casing (2)" in the Projects table.
+    - `CvProjectInfo::isSeveralCopiesPerTeam` decides it for both.
+    - The maximum, such as "(2 of 5)", was left out: it is a rule a modmod can change and the Sevopedia gives it, and the count being the team's would have needed saying too (the user and Codex's review).
+  - Codex advised writing the number into the replay text in the DLL rather than matching each message to the saved completions in Python, as the DLL knows the exact count then, while a match by turn, team and project would miss copies lost since and those counted without a completion.
+  - The Timeline drops the city for a player who has not seen the city or met its team, as the announcement to every civ names the team only (Codex's review): it matches each localized form of the message, rendered with sentinels for the team, city and number, and shows the same text without the city. The name kept is the city's at completion, so a later rename is not shown.
+    - The first draft tested whether the city's plot was revealed, but a plot explored before the city was founded is revealed though the city was never seen; it now asks the city itself, and leaves the name out once the city is razed or when the city on the plot was founded at or after the completion's turn, another city, as no city is founded and completes a project in one turn (Codex's reviews).
+      - The Projects table and SASPilot's `world` likewise leave out the city of a team not met, as the plain list did.
+    - A form whose translation repeats a placeholder or writes the number with separators is skipped rather than break the tab, and a city-free form is tried only on a message without a plot, as the DLL gives a plot only to one naming the city: with the city form skipped, the city-free form had taken "Bismarck (Cologne*)" for the team, keeping the city whatever the viewer knew (Codex's reviews).
+      - The patterns follow the current language, as the religion, corporation and wonder matching does, so after a language switch a line saved in another language is handled as an ordinary line; a known limit, as SAS adds English text only.
+    - The Replay screen after the game and the Hall of Fame show the stored text, the city included, and flash its plot, as they show every city then; the Timeline is the in-game view that filters.
+  - A copy announced without a city, such as one given through Python's `changeProjectCount`, keeps Civ4's city-free text, numbered where the project allows several copies; WorldBuilder and a team merge announce none, so their copies show only in the Projects list, without a city or year (Codex's review).
+  - A legend explains the `*`, the copy number, lost copies and the city's visibility: `CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND`, linked from each tab's own legend, `CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND` and `CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND`.
+    - A first draft linked both tabs to one Info screen legend; each tab now has its own, as the other advisors' tabs do, so a later note about the tab has its place (the user).
+- A `GAME_RECORD_REPLAY_MESSAGE` SASGameRecord row mirroring each replay message (draft revision 222) was tried and dropped on 2026-12-01: in a Huge Pangaea autoplay's log, which ended at turn 224, it was 462 rows, 67 KB of 41 MB (Codex's review corrected an earlier "384-turn"), and nearly every kind already had a structured row of its own, such as `WONDER_BUILT`, `GREAT_PERSON_BORN`, `RELIGION_FOUNDED` or `DIPLO_VOTE_RESULT`, with eras in `GAME_RECORD_PLAYER`; SGR keeps compact data for analysis, not the wording players see (the user and Codex's review). `CvGame::addReplayMessage` notes it, so a later reader need not try it again.
+- Update (2026-12-01, later): two choices of the update above were reversed at the user's review.
+  - The maximum is shown after all, "the SS Casing (2/5)" and `SS Casing (2/5)`, as looking it up in the Sevopedia was tedious: `CvProjectInfo::getSASCopyLabel` reads the per-team maximum from the XML, so a modmod's rule shows as it is, and a project limited only world-wide or not at all shows "(2)".
+    - The legend says what 5 is: the configured per-team limit, which a world-wide limit can restrict further, not what a launch needs (Codex's review).
+  - A city since captured or razed was left blank in the Projects list, as Codex advised, since a revealed tile does not prove the player knew the city; the user preferred to leave that to the player, as the name was handy.
+    - Its saved ID no longer finds it, as a captured city gets a new ID under its new owner, so each completion now also saves the city's plot, and a lost city is named by its name at completion, with its `*`, once the player has met its team and seen its tile, on the Timeline as in the Projects list; a city still standing is named once the city itself was seen, as before.
+    - The cost, named in the code: a tile explored only before the city was founded counts as seen.
+  - A city still standing shows its current name, as the Wonders table does for a wonder's city, so a rename made since the player last saw it shows too (Codex's review); kept, as the projects follow the wonders there.
+  - SASPilot's `world` gives a lost city's name with `cityLost: true`. Saves from before the plot was saved no longer load; the Huge Pangaea test saves were played again from turn 0.
+- Tests, in modern-era games through SASPilot:
+  - The Manhattan Project completed in Timbuktu recorded `["PROJECT_MANHATTAN_PROJECT", 0, 0, 8192, 325, 1950, "Timbuktu"]` at the end of turn 325, the same after a save and reload; `world` gave `{"builder": "SASPilot", "city": "Timbuktu", "project": "PROJECT_MANHATTAN_PROJECT", "year": 1950}`.
+  - Its replay message was `[325, 30, 22, "SASPilot completes the Manhattan Project!"]`; index 99 raised "IndexError: SAS project completion index out of range".
+  - With BUG's Wonders table turned off, the Manhattan Project completed in Babylon gave the list row "Manhattan Project (Babylon)" and the detail pane "Babylon, Built, 1956 AD"; BUG's option was turned back on afterwards.
+  - SS Casings, with copies given through `changeProjectCount` as WorldBuilder gives them: a given copy, then one built at turn 325 in slot 2, which `world` dated 1950 in Thebes beside an undated one; lowering the count by one marked the built copy removed at turn 326.
+    - Then one built at turn 326 in slot 1 and a given copy: lowering the count by one kept the built copy counting, lowering it again marked it removed at turn 327.
+  - Not tested: a rival's project in an unrevealed city on the Timeline, as the test games had none.
+  - After the 2026-12-01 update, the Huge Pangaea autoplay's turn-300 save, played to turn 316, wrote `Ramesses II (Marseilles*) completes the SS Casing (2)!`, `Ramesses II (Alexandria*) completes the SS Casing (3)!` and `Ramesses II (Akhetaten*) completes the SS Cockpit!`; the Timeline showed them, public, and the Projects table showed `SS Casing (3)`, `SS Casing (2)` with `Marseilles*`, `SS Casing (1)`, `Internet` with `Cologne*`, and Alexandria's row without a city, as Germany had taken it.
+  - Every living player had seen those plots by then, so the Timeline's city-free path was tested on its matcher alone: "Ramesses II (Marseilles*) completes the SS Casing (2)!" gave "Ramesses II completes the SS Casing (2)!", "Holy Roman Empire (New (York)*) completes the SS Casing (12)!" gave "Holy Roman Empire completes the SS Casing (12)!", and "Pericles completes the Parthenon", a wonder, matched nothing.
+- Testing the Timeline found [KI#300.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.3).
+- Saves from before this change no longer load, as the row list is saved in `CvGame`.
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-30 to 2026-12-01.
 
 <a id="ki-1018"></a>
 
@@ -39232,6 +40035,175 @@ The window search now uses `IsWindowVisible(hWnd) || sasIsGameWindow(hWnd)`, so 
 
 Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
 
+<a id="ki-1082.3"></a>
+
+## KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era
+
+- What it was: the EXE lays out the screen's ten panels on a 1024 x 768 canvas in the middle of the window, so a larger window only adds map around it.
+- Changed (2026-12-03): the screen fills the window from the left edge to the commerce sliders and the scoreboard, from the top bar to its bottom, never less than 1024 x 768 unless the window is smaller. The portrait keeps its proportions, and the trade lists and the conversation get the room left, so both lists fit at 1920 x 1080 without scrolling.
+  - The first version was centred, 64% of the width and 78% of the height, and covered the commerce sliders while the left side stayed unused, as the user noted.
+  - Height is what runs short, not width, as the user put it: rows are narrow but many, and a window is wider than tall. So it also covers the unit panel and its buttons, which cannot be used during diplomacy.
+  - The map, city names and unit panel showed through the half-transparent panels, so these now have a nearly solid background, made of the same art drawn three times in [Civ4Theme_Custom.thm](/Resource/Civ4Theme_Custom.thm).
+    - `SAS_EXE_P_DYNAM_DIPLO_BG` picks the background, also while playing: 0 keeps BtS's transparent panels for players who prefer them, 1 a plain color for the leader's era and 2 a picture for it.
+      - It was 0 to 5 at first, with 1 to 4 one color for every era, blue, dark, green and red, and 5 the pictures. The user asked why only these, as a color chosen per era gives a player the whole choice in each era, so `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE` now choose among 12 distinct colors, shared by all eras in `Assets/Art/AdvCiv_SAS/Diplomacy/Colors` rather than copied into each era's folder (2026-12-03).
+      - The setting was named `SAS_EXE_P_DYNAM_DIPLO_BACKGROUND` and the pictures' `SAS_EXE_P_DYNAM_DIPLO_BG_*` before that, which the user found long and inconsistent; they became `SAS_EXE_P_DYNAM_DIPLO_BG` and `SAS_EXE_P_DYNAM_DIPLO_PIC_*`.
+      - The defaults, pictures and colors alike, follow one idea per era, the user's: Ancient the ochre of mud, dirt, desert and cave drawings; Classical the blue-green of galleys, early exploration and the first civilizations; Medieval the light gray of a sword's iron or of stone, as the first slate looked like cinders; Renaissance red, of life and a theatre's curtain; Industrial a dark gray, of coal's ash and of steel, as the first brown echoed Ancient; Modern Civ4's own blue for the color, while its picture stays the city lights the user preferred; Future purple, of space and stars, with the aurora (8) also liked as its picture.
+      - After trying both in game, the user preferred the plain colors as the default, as the text reads more easily on them; the pictures stay, chosen with 2. The colors grew to 32, a multiple of 8, with more earthy ones to try for Ancient.
+    - The era pictures (the user's idea): one per era, whoever the leader is, with about a dozen to choose from in each era's folder of [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), such as cave paintings, classical temples, stained glass or a steam engine, drawn by [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+      - Each is darkened until the trade tables' red text can be read on it. The first Future circuits were as bright as the text crossing them, and the first Classical marble looked like Modern's steel, as the user noted, so each era's default also has its own color.
+      - The first Classical ones, Greek keys, laurels and columns, were hard to recognize as the era and only Western, as the user noted, so they now show the classical world from Rome to China, such as its temples, the Silk Road and the Great Wall.
+      - The first Industrial cogs were flat and looked like a phone's settings icon, too modern for steam, so machines are now drawn as cast iron, lit from one side.
+      - `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE` choose each era's picture by the number its file starts with, also while playing; the next diplomacy screen shows it in single player, while multiplayer's screen keeps the style last set, as the style is chosen on the single-player path only (Codex's review, 2026-12-03).
+        - A number with no picture gives plain grey panels, without a crash (tested with 55), so a mistake shows at once.
+        - The first version used one fixed file per era, read only when Civ4 starts, so each try took a restart, as the user noted. Now all are in the theme from the start, in [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm), and the DLL asks for one by name.
+        - To use your own, replace a file, or add one with the script's `--add`, such as `--add modern my_picture.dds`, then restart Civ4 once.
+      - The theme reads only a `.tga` with an alpha channel (32-bit): a `.dds` showed nothing, and so did 24-bit `.tga` files, tried to save space, which left the panels see-through until the user noticed. The script always writes the right kind.
+      - The EXE asks for the panels' styles by name as the screen opens, so the DLL writes the era's name just before.
+  - A thin line of map still showed at the window's left side, where the panels' outer pixels are see-through, so the screen sticks out of the window by 3 px there and at the bottom.
+  - The middle column is wider than the portrait's frame (`SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`, the user's idea): the trade lists had width to spare, and narrower rows are easier to read, while the header's buttons and the conversation get more room.
+    - It is 200 px wider, which fits Roosevelt's header, the longest seen: 4 buttons, his name, "United States", his era, his attitude and 6 more buttons.
+    - A wider portrait was tried first, but the EXE enlarged the leader to fill it and cut off heads and crowns, so the portrait keeps BtS's shape, 353 x 452.
+  - The offers take 17% of the height, 26% at first: an offer rarely holds more than 1 to 4 items, as the user noted, while a trade table lists dozens.
+    - Since 2026-12-04 the setting is a number of items, 5 as in BtS (`SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS`): 17% gave 5 rows at 1080 pixels, but the "Clear Table" button covered the last one, so only 4 items showed, as the user's screenshot had it.
+  - The header (the user's ideas): at the left, the leader's, the civilization's and the traits' buttons; then the name and era, the attitude's smiley and its exact value, such as "Cautious (-2)"; at the right, the state religion and the civics. Hovering a button explains it.
+    - BtS showed the religion at the left, the full civilization name and the attitude's name only. The buttons are 32 px instead of 20, like the trade rows' icons (`SAS_EXE_P_DYNAM_DIPLO_ICON_SIZE`).
+    - The smiley is a button between the two texts: inside the text, a picture stood above its line, and the font's own smiley was small.
+    - The traits' and smileys' pictures are GameFont.tga's symbols, written by [`gamefont_tga.py dds`](/LLM_Helpers/README.md#gamefont_tgapy). The EXE drew the header as plain text, where `<img>` tags were written out and font symbols came out blank.
+  - Mansa Musa's header text doubled while this was made, but only on the first visit after a load, following two other leaders. The draft added up the modifiers of his attitude's hover, which refreshed his outdated stored attitude; that told the EXE to rebuild the header, inside the header's own building.
+    - A log of the EXE's calls showed it at once, and is kept commented out in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp); [`capture_diplomacy.py`](/LLM_Helpers/README.md#capture_diplomacypy) repeats the visits.
+    - Now the attitude is refreshed before the header is built, in `beginDiplomacy`, and the header only reads it.
+  - The lists stop at 600 px wide, as their text keeps its size: at 4K they had grown to about 1,100 px, mostly empty, over the map.
+  - Size, place, the conversation's and offers' shares, gaps, header and icon size are `SAS_EXE_P_DYNAM_DIPLO_*` defines in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml). They can be changed during play in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), for the next diplomacy screen opened.
+  - `SAS_EXE_P_DYNAM_DIPLO_X_PCT` and `_Y_PCT` anchor it, 0 and 100 being the bottom left corner.
+- The patch, after Realism Invictus's; read the corresponding disclaimers first, notably [this one](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md) and [this one](/LICENSE.md#the-games-executable): [Diplomacy screen size](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#diplomacy-screen-size-ki10823).
+- The turn-status text of [KI#135](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-135) is now behind the screen: the nearly solid panels hide it, and the transparent ones let it show through.
+- Tested on GOG on 2026-12-03 in single player, at 1920 x 1080, 2560 x 1440 and 3840 x 2160, with resolution changes, live changes and the patch switched off during play.
+  - A scenario launched with `/FXSLOAD`, whose setup steps had kept a stock size in [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2), gets the same size too: the DLL takes the resolution from the main interface, not from measuring the window.
+  - Not tested: the multiplayer variant of the screen, and Steam in game.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+- Codex's (GPT-6.2-Sol) review of the commit the same day found four slips, fixed:
+  - [`capture_diplomacy.py`](/LLM_Helpers/README.md#capture_diplomacypy) ignored failed commands, so a background that did not switch could be saved under the expected one's fingerprint, which CI accepted, and a failure left the game in another era; each command is now checked and the game put back in a `finally`.
+  - The portrait's frame art was indented by a fixed 100 px, half of `SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`'s 200, so another value left a gap; the generated theme now takes it from the XML, and CI checks the hand-written frames in Civ4Theme_Custom.thm. A live override still moves only the portrait, as themes are read once.
+  - CI checked the pictures for duplicate numbers and 32-bit headers, but not the colors; it checks both now.
+  - The next screen shows a live background change in single player only: the style is chosen on the single-player path, so multiplayer's screen keeps the last one set. The text above says so now.
+- Update (2026-12-03): new pictures, as the user found Medieval's blocks too geometric and Industrial's and Classical's reliefs drawn as on a computer:
+  - Medieval: walls after photographs the user sent, with stones of every size packed without rows and old, patchy mortar. Uneven rows, then crooked joints, still looked geometric, and an even pale mortar looked like modern cement.
+    - Castle wall (20) takes the cool grey blocks of Empire Earth's castles, whose art the user likes.
+  - Industrial: a beam engine and a locomotive in fine ink lines with hatched shading, as engraved plates of the time show them.
+  - Classical: warships as Greek potters painted them, on the teal of the era's plain color.
+  - They are the defaults now (Classical 20, Medieval 15, Industrial 14); the earlier ones keep their numbers.
+  - The theme file that lists them was `Civ4Theme_DiploEras.thm` until then, and no theme file SAS changed carried its copyright header, as the user noticed; CI now asks for it in changed theme files too.
+- Update (2026-12-04): a resolution change resizes the next diplomacy screen, not one already open, as the EXE lays it out only while opening it (the user's finding). Reopening it is enough. A player cannot change the resolution during diplomacy, as Ctrl+O does nothing there and Esc closes it; SASPilot could, and its `resolution` now asks to close it first.
+
+<a id="ki-1082.4"></a>
+
+## KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns
+
+- Asked for by the user on 2026-12-03, after the diplomacy screen's era backgrounds ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) and screenshots of Caveman2Cosmos's tech tree, which draws a picture per era behind its columns.
+  - Only the idea was taken, as the user asked for our own way that keeps the advisor's proportions: no code or art of C2C's is used, and its parallax layers, minimap and Python tooltip were left out.
+- [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py)'s `drawEraBackdrops` attaches one panel per run of columns of one era inside the tech list's scroll panel, so it scrolls with the techs; each starts half a gap before its first column, and the tech boxes and arrows stay where they were.
+  - Each era uses the diplomacy screen's choice, `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` or `_PIC_*`, so an era's look is set in one place. `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) picks colors (1, the default), pictures (2) or none (0).
+  - [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm) has a fourth style per background for it, `TechEra`, the picture or color alone, written by [`era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+  - Each column takes the era most of its techs belong to, the earlier one on a tie. The first version started each era at its first column, but our eras overlap: Classical starts in column 4 among three Ancient techs, and Medieval in column 7 among three Classical ones, so those columns took the later era's backdrop. The user asked whether convoluted trees were handled, which found it.
+    - An era whose columns are apart gets a backdrop for each run, and a tech of another era, such as Classical's Water Wheel in Medieval's column 8, sits on its column's backdrop.
+  - An eighth era, as a modmod could add, keeps the plain background, as the theme has styles for seven.
+- The first try hid the prerequisite arrows: they are images in the scroll panel, which stayed under the backdrop panels whatever their order, and `moveToFront`, `moveToBack` or hiding and showing them again changed nothing. They are now drawn into a transparent panel added over the backdrops; the tech boxes, added after it, still cover the arrows' ends as before.
+- The backdrops first filled the scroll panel's whole height, which added a vertical scrollbar, as its view is smaller than the panel; they now stop 6 px above (`ERA_BACKDROP_BOTTOM_MARGIN`), which filled the view without one at 1920 x 1080.
+- Tested on 2026-12-03 on a turn-403 game at 1920 x 1080 with colors and pictures, and at 3840 x 2160 with pictures, where Ancient to Industrial show at once.
+  - The BUG bulbing indicators did not show on that game with or without the backdrops, which showed only that they stayed absent (Codex's review, GPT-6.2-Sol); the cause was the elapsed-turns guard of [KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85), and with [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)'s fix they show over the backdrops.
+- Codex's review (GPT-6.2-Sol) on 2026-12-03 found three more points, fixed the same day:
+  - The persistent screen's shortcut skipped the backdrops' settings, though the era colors and pictures may change during play through SASLiveDefineOverrides; the screen now redraws when `SAS_TECH_UI_ERA_BG` or the overrides' change count moved since its last draw, which a switch from colors to none without a forced redraw confirmed.
+  - The last draw's backdrops and arrow layer are deleted before each draw, rather than left to the next draw's names.
+  - The first backdrop was forced to start at 0, which would have given a tree starting in column 3 its first era's backdrop across columns 1 and 2; it now keeps its own start.
+  - It also asked whether the AND-prerequisite icons on the tech boxes, drawn in the scroll panel as the arrows were, stayed visible and hoverable. They did: a real mouse hover over Meditation's Polytheism icon showed its tooltip over the backdrop.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+
+<a id="ki-1082.5"></a>
+
+## KI#1082.5 - (Improved) A rival's era showed nowhere but in the diplomacy screen's header; the Info screen's Score tab now has a sortable Era column
+
+- Asked for by the user on 2026-12-03, after the diplomacy screen's era backgrounds ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)).
+- The column shows the era's number, from 0 for Ancient, as a name had no room; its hover names the era, its click opens the Sevopedia's Eras chart, and BUG's era color option colors it. A player not met shows nothing.
+- The V/M column gives up the width; the cells are numbers to the table, so they sort as such. Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py).
+- SASPilot's `scores` gives the era too, as `era` and `eraType`, and sorts by it.
+- Made with the help of Claude Code Opus 5.5.
+
+<a id="ki-1082.6"></a>
+
+## KI#1082.6 - (Improved inherited) The tech tree drew no line for many of a tech's needs, and the Sevopedia's promotion and unit trees crossed theirs like a web; all three now read like a metro map, with solid lines for what is required and dotted ones where one of several is enough
+
+- The issue, in every Civ4 version since vanilla:
+  - An arrow meant an OR prerequisite. A tech's AND prerequisites were only small icons at the top right of its box, such as Writing's on Code of Laws, whose own box had to be found by eye, columns away. So a tech could look reachable from its one arrow while it needed more, or hang with no line from what it needed, and its requirements had to be guessed. The icons also hid the end of long names, such as "Mounted Combat".
+  - Two arrows into one box, as into Writing, mean that one of the two is enough, but looked the same as a single arrow, which is simply required. Of our 87 techs with prerequisites, only 9 offer such a choice.
+- The user's idea (2026-12-04): a solid line for what a tech needs, a dotted one where one of several is enough, and no more icons.
+- [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans the lines and [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them.
+  - The old arrows had one fixed shape per distance, such as "2 columns right, 2 rows up". With about 45 more lines, some across five columns, they would have run over boxes and over each other.
+  - Each line now passes between the boxes, lines sharing a gap are spread over it, and a tech's lines share their first stretch; a dot marks where they part, to tell it from two lines crossing.
+  - Planning the 147 lines takes about a millisecond, and works for any tree, such as a modmod's; a need no line can show, such as a tech in the same column, keeps its icon.
+  - Each tech's lines have a color of their own, the one least used by the techs whose lines pass the same gaps. The seven colors are all light and none is red, as every background under them is dark and the Renaissance one red. `SAS_GRAPH_LINE_COLORS_ON` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) turns them off.
+- The Sevopedia's promotion and unit trees ([`UnitUpgradesGraph.py`](/Assets/Python/Contrib/UnitUpgradesGraph.py), inherited from BUG) were hard to read too, as the user put it:
+  - the lines were slanted and fanned out like rays, up to ten from one promotion, touching and crossing each other and other buttons like a web;
+  - nothing told "or" from "and", though some promotions need all of theirs and others one of three;
+  - they were pale lines on a beige background.
+  - They now use the same lines. Their rows and columns are further apart to leave room, and a dark panel lies under them, as white lines were hard to see on the parchment.
+- A legend says what the two kinds mean: beside Exit in the advisor, at the top right of the promotion tree.
+- `SAS_TECH_UI_REQUIRED_ICONS` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the icons back in place of their lines.
+- [`test_graph_plan.py`](/.github/workflows/tests/source/test_graph_plan.py) checks our tree: an arrow for each prerequisite, no line over a box and no two lines on each other.
+- Codex's review (GPT-6.2-Sol) found that a tree with every way blocked, or a prerequisite outside it, stopped the planner with an error, and that a need without a line would have vanished; all three are fixed and tested.
+- Tested on a turn-403 game at 1920 x 1080, with and without the icons.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+- Update (2026-12-04): the beige background made other graphs hard to read too, so they got the same dark one:
+  - the Info screen's Graph tab, whose lighter players' lines hardly showed; each line now takes the player's text color, which AdvCiv lightens for dark backgrounds. A click on a leader's name now hides or shows its line, as only BUG's graphs option did before, and the graph rescales to the lines left;
+  - the Relations tab, reworked as a whole in [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
+- [`tech_tree_image.py`](/LLM_Helpers/README.md#tech_tree_imagepy) draws another mod's tech tree in the same style from its XML. For comparison, base AdvCiv's:
+
+<img src="/_0_Legacy/Images/advisors/0.612_tech_tree_advciv.png" alt="0.612_tech_tree_advciv.png" width="250">
+
+- Update (2026-12-04): `SAS_TECH_UI_PREREQ_LINES_ON = 0` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the Technology Advisor's old arrows back, with their icons, as some players may prefer them (the user's idea).
+  - The inherited code wrote out each of its six shapes image by image. They differ only in where the arrow leaves the box, where it turns and how high it goes, so `drawOldArrows` takes these from a small table and draws the same arrows.
+  - The Sevopedia's trees keep the lines, as their old ones crossed each other and needed the old spacing too.
+- Before and after: [base AdvCiv's old arrows](/_0_Legacy/Images/advisors/0.600_technology_advisor.JPG) and [the new lines](/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png).
+  - On our tree, the old arrows leave out what a tech also needs, such as Agriculture's Pottery: it is only the small icon on Agriculture's box, and the icons cover the end of names such as Mounted Combat.
+  - They also show a choice as they show a need, such as Writing, for which Agriculture or Calendar is enough: the new lines are dotted there.
+- The image of base AdvCiv's tree above first showed the same button for every newer tech, such as Laser: their XML names `Corporation.dds` before the button's place in an atlas, and the script took that file.
+  - `tech_tree_image.py` alone worked around it at first. The reader it shares with the other art scripts, `art_preview.py`'s `resolve`, now takes the atlas first, as the game does (the user's question); see the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#button-strings-and-atlases).
+- Update (2026-12-04): the lines' colors now follow how far apart the lines really run, and there are 9 of them instead of 7.
+  - What confused: Mysticism's green line entered Polytheism, and Metal Casting's green one left its box a little below and to the right, so Polytheism seemed to go on there (the user's remark). Chivalry's and Medicine's lines even touched in one color.
+  - Why: a color was chosen by the gaps between columns that two techs' lines share, which says nothing of a line that starts where another has just ended, past a box.
+  - Tried on our tree, pairs of lines in one color that come closer than 200 px, about a box:
+
+    | Colors | Chosen by | Pairs |
+    | --- | --- | --- |
+    | 7 | shared gaps (before) | 31 |
+    | 7 | distance | 15 |
+    | 9 | distance (now) | 4 |
+    | 12 | distance | 1 |
+
+  - 12 would be hard to tell apart on lines 2 px wide. The 9 were picked to differ as much as possible to the eye, with none red, as the Renaissance background is.
+  - The Sevopedia's separate trees also take the colors of those above into account: each had been colored alone, so the promotions' last two trees both went white, then yellow (the user's remark).
+  - Planning takes about 27 ms in Civ4's Python, when the screen opens, where it took about 1; nearly all of it chooses the colors, so `SAS_GRAPH_LINE_COLORS_ON = 0`, all lines white, skips that.
+  - Codex's review (GPT-6.2-Sol) had the arrow heads counted in the distances, and the colors skipped when they are off.
+  - The tech tree reads like the other graphs: light lines on a dark background. Without era backdrops (`SAS_TECH_UI_ERA_BG = 0`) it still had the inherited beige, where the lines hardly showed, so it now has one plain dark background; the old arrows keep the beige.
+  - See [KI#1082.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.7) for the beige backgrounds.
+
+<a id="ki-1082.7"></a>
+
+## KI#1082.7 - (Fixed inherited) Graphs drew light lines on a beige background, where they could hardly be seen; the tech tree, the Graph and Relations tabs and the Sevopedia's trees now have dark ones
+
+- Inherited: the tech tree's beige and white arrows from vanilla, the Graph and Relations tabs' beige backgrounds, and the Sevopedia trees' pale lines on parchment, which BUG drew.
+- Colored or white, thin light lines need a dark background. On the beige, our colored lines are worse than the old white arrows: in the picture below, Agriculture's dotted line to Writing can hardly be seen.
+- Every graph had it, and to some extent the advisors whose text sits on that beige too (the user's remark).
+- Fixed one screen at a time, then seen as one issue (the user, 2026-12-04):
+  - the tech tree has each era's color, its picture, or with `SAS_TECH_UI_ERA_BG = 0` one plain dark color ([KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4), [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)); the old arrows keep the beige they were made for;
+  - the Info screen's Graph tab and the Sevopedia's promotion and unit trees have a dark background ([KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6));
+  - so has the Foreign Advisor's Relations tab ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
+- For reference, the new lines on the old beige, colored, then white:
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor_old_bg.JPG" alt="1.516_technology_advisor_old_bg.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor_old_bg_white_lines.JPG" alt="1.516_technology_advisor_old_bg_white_lines.JPG" width="250">
+
+- Made with the help of Claude Code Opus 5.5.
+
 <a id="ki-1083"></a>
 
 ## KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix
@@ -39274,8 +40246,23 @@ So the crash comes from leaving this game, not from loading it, and from none of
 - The saves are `huge_t305_civic.CivBeyondSwordSave` and `held_roundtrip.CivBeyondSwordSave`, made by SASPilot on 2026-11-13 from a Pangaea Huge game with fixed seeds autoplayed to turn 300.
 - Workaround for agents: in a big late game, load a save with `SASPilotClient.py close` and `SASPilotClient.py start --save` rather than `SASPilotClient.py menu path=`; a fresh Civ4 loaded both saves without trouble.
 - Steps to take it further: try the same reload in base AdvCiv, leave the game through the main menu as a player would, and compare a Huge game at turn 100 and 200 to see whether size or unit count sets it off.
+- Update (2026-11-28): leaving a Huge game in place worked once more, from the ASOKA Huge Pangaea game at turn 325 (Suleiman's Space Race win, 510 units in our team's sight) to its turn-301 save, through `start --save`, which since then loads in the open client and relaunches only if that client dies during the load; the user found relaunching only to load a save wasteful.
 
 Found and narrowed down by Claude code Opus 5.5 on 2026-11-13, after Codex (GPT-6.1-Sol) suggested the save-and-reload check; wonderingabout saw the first crash and asked for it to be captured and debugged.
+
+<a id="ki-1084.2"></a>
+
+## KI#1084.2 - (Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there
+
+On 2026-12-03, testing SASPilot's `advancedstart`, a save loaded in the open game while an Advanced Start was under way crashed Civ4 on each of three tries, in the EXE's main loop: a null pointer at `0x41BE2B`, with no DLL code on the stack.
+
+- Hiding the Advanced Start's screen first did not help. Going to the main menu from there worked, and so did loading the same save from the menu or in a fresh client.
+- On 2026-12-04, `CyInterface().setWorldBuilder(False)` before the load ended the crash: the Advanced Start runs in the EXE's WorldBuilder mode, which the load otherwise left on. SASPilot's `menu path=` and `start --save` now do so; six loads out of six worked, one of them from an Advanced Start into another.
+- The user asked whether it was inherited, so the game's own ways were tried the same day: a quick load during an Advanced Start crashed too, twice out of two, while one in an ordinary game and a load through the game's Load Game dialog during an Advanced Start worked.
+  - The DLL only asks the EXE to quick load (`gDLL->QuickLoad()`), and the crash is in the EXE, so it is most likely as old as BtS; base BtS and AdvCiv were not run.
+  - Leaving the WorldBuilder mode first did not help there. Loading the quick save as AdvCiv does in fullscreen (`exitingToMainMenu`, advc.003d) after leaving it did, three out of three, so `CvGame::doControl` now does both during an Advanced Start.
+
+Found and fixed by Claude code Opus 5.5; wonderingabout made the full dumps and asked whether players could meet it.
 
 <a id="ki-1085"></a>
 
@@ -39359,7 +40346,7 @@ Found by Claude code Opus 5.5 on 2026-11-13, following up Codex's (GPT-6.1-Sol) 
   - **Screen closed first:** 8 of 8 loads worked, five of them right after a trade made through the screen.
   - **Screen open:** the screen stayed open over the reloaded game with the old partner and offers each time, and 1 of 4 loads crashed.
 - A person cannot do this: the diplomacy screen is modal, so the game's menu cannot be reached while it is open. Only SASPilot's `menu path=` could load past it.
-- The SASPilot work, on its own branch as of 2026-11-16, avoids it: its `SASPilotCommands.py` `menu` refuses while a diplomacy screen is open and asks for its Farewell first, as the window does. Whether the open screen caused both crashes, and whether KI#1084's EXE crash in a Huge game shares the cause, was not shown.
+- The SASPilot work, on its own branch as of 2026-11-16, avoids it: its `SASPilotCore.py` `menu` refuses while a diplomacy screen is open and asks for its Farewell first, as the window does. Whether the open screen caused both crashes, and whether KI#1084's EXE crash in a Huge game shares the cause, was not shown.
 - Dumps, each with the DLL and PDB of the Debug-opt build that crashed, outside the repository:
   - `Downloads/AdvCiv-SAS_LLM/crash_dumps/20261113_small_t148_reload_plotgroups`: the first crash, a normal dump (22 MB), so the heap and the plot-group list cannot be read.
   - `Downloads/AdvCiv-SAS_LLM/crash_dumps/20261113_small_t148_reload_with_diplomacy_open`: the second, a full dump (1.38 GB, written in about a dozen seconds), with its SASRuntime exit and history files.
@@ -39486,10 +40473,10 @@ Found by Claude Code Opus 5.5 during a visual pass over the advisors that the us
 
 <a id="ki-1093"></a>
 
-## KI#1093 - (Fixed AdvCiv-SAS bug in SASPilot's code, on its own branch; a pitfall for any Python inside Civ4) Inside Civ4, Python's time.time() moves in 128-second steps, so SASPilot's queued contact never expired and blocked every later contact
+## KI#1093 - (Fixed AdvCiv-SAS bug; a pitfall for any Python inside Civ4) Inside Civ4, Python's time.time() moves in 128-second steps, so SASPilot's queued contact never expired and blocked every later contact
 
 - Direct3D sets the Civ4 process's floating point unit to single precision, so doubles computed there keep only about 24 bits: a timestamp near 1.79 billion seconds moves in steps of 128 seconds. In the running game, `time.time()` returned 1794652928.0 a minute after a contact was queued at the same value, and `1794652928.0 + 1.5` printed `1794652928.0`.
-- Found through the SASPilot work, on its own branch, at turn 291 of its modern-era baseline (2026-11-14): two `SASPilotClient.py price` calls during a war left a contact queued whose screen never opened, and `contact` then refused every new contact with "a contact is already queued", as the 10-second expiry in `SASPilotCommands._pendingContact` measured nothing.
+- Found through the SASPilot work, on its own branch, at turn 291 of its modern-era baseline (2026-11-14): two `SASPilotClient.py price` calls during a war left a contact queued whose screen never opened, and `contact` then refused every new contact with "a contact is already queued", as the 10-second expiry in `SASPilotCore._pendingContact` measured nothing.
 - Fixed there with `time.clock()`, which counts from the process start, small enough to stay precise.
 - For any Python inside Civ4:
   - No in-game Python on main calls `time.time()` (2026-11-17); measure intervals with `time.clock()`.
@@ -39530,8 +40517,8 @@ Found by Claude Code Opus 5.5 while asking for peace through SASPilot.
 
 ## KI#1096 - (Fixed AdvCiv-SAS bug in SASPilot's code, on its own branch) SASPilot's `save` to `...\update_T0.CivBeyondSwordSave` failed with "truncated \UXXXXXXXX escape", while `...\preserve_T0` worked: the request reader took the path's `\u` for a unicode escape
 
-- `SASPilotCommands.fromJson` read the client's JSON as a Python 2 literal and decoded `\uXXXX` escapes afterwards. A Windows path whose backslash comes before a "u" looks the same, so `...\save_transplants\sas4986_249_variants\update_T0` broke the request, while the `preserve_T0` save in the same folder had worked minutes before.
-- Found on 2026-11-16 in SASSaveTransplanter's first `--map-variants both` run, on its own branch. Requests are now read by `requestFromJson` in SASPilot's `SASPilotCommands.py`, which reads every JSON string as a Python unicode literal (both escapes known) and returns plain ASCII strings as before; checked under Python 2.4 with `\update` and a literal `\u`. The DLL's replies still go through `fromJson`, as they carry no backslash paths.
+- `SASPilotCore.fromJson` read the client's JSON as a Python 2 literal and decoded `\uXXXX` escapes afterwards. A Windows path whose backslash comes before a "u" looks the same, so `...\save_transplants\sas4986_249_variants\update_T0` broke the request, while the `preserve_T0` save in the same folder had worked minutes before.
+- Found on 2026-11-16 in SASSaveTransplanter's first `--map-variants both` run, on its own branch. Requests are now read by `requestFromJson` in SASPilot's `SASPilotCore.py`, which reads every JSON string as a Python unicode literal (both escapes known) and returns plain ASCII strings as before; checked under Python 2.4 with `\update` and a literal `\u`. The DLL's replies still go through `fromJson`, as they carry no backslash paths.
 - Exactly which strings it hit: `_unescapeStrings` decoded a string only when it held a lowercase `\u`, and then decoded the whole string with `unicode_escape`.
   - The error came from the path's `C:\Users`, read as a `\U` escape once `\update` had triggered the decoding; without a `\u`, the same `C:\Users` path passed untouched, as in every earlier `save`.
   - A triggered string would also have turned `\t` or `\n` in a folder name into a tab or a line break.
@@ -39735,6 +40722,7 @@ warning: in the working copy of '_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md
   - `CvPlot.cpp`'s two `iTurnsLeft++` look like one too, but in BtS the first sits in an `if` block and the second follows a blank line: one rounds the build time up and the other adds the current turn. AdvCiv dropped the braces, which put them side by side.
   - It and `CvXMLLoadUtilitySet.cpp`'s two `SetToParent` calls, as in BtS, each moving the XML cursor up one level, now carry a comment saying they are meant.
   - XML files are not checked: their lists repeat rows on purpose, such as several `<iCommerce>0</iCommerce>` or `<GoodyType>GOODY_TECH</GoodyType>` in a row, 213 and 17 times across the tracked XML, so a repeated row there is data, not a slip.
+- Update (2026-11-20): a 13-line block repeated whole, from a branch merge, slipped past this check, which compares single adjacent lines; see [KI#1101](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1101).
 
 <a id="ki-1098.2"></a>
 
@@ -39820,11 +40808,41 @@ Found by wonderingabout; fixed by Claude Code Opus 5.5.
 
 <a id="ki-1101"></a>
 
-## KI#1101 - (Fixed AdvCiv-SAS merge slip, SASPilot branch only) The Info Screen's Timeline tab raised "global name 'iNumMessages' is not defined" on the SASPilot branch; main is not affected
+## KI#1101 - (Fixed AdvCiv-SAS merge slip, SASPilot branch only) The Info Screen's Timeline tab raised "global name 'iNumMessages' is not defined", as a merge of main put its Greatest Civilizations filter, twice, into a method without that variable
 
-The merge of main into the SASPilot branch on 2026-11-20 put main's Greatest Civilizations filter into the branch's `CvInfoScreen.getTimelineRecords`, which lacks the variable it reads; it was fixed there, and the SASPilot branch's copy of this file holds the full entry.
+On 2026-11-20 the first full run of `SASPilotUISweep.py`, which presses every advisor's footer tabs through SASPilotUI, stopped at the Info Screen's Timeline tab:
 
-- main has no `getTimelineRecords`, so it is not affected; this short entry keeps the KI numbers continuous on main until the SASPilot branch is merged.
+```text
+uipress {'widget': 'InfoTabButton2'}: NameError: global name 'iNumMessages' is not defined
+```
+
+- main added the `SAS_INFO_UI_TIMELINE_TOP_CIVS_ON` filter, which hides the Greatest Civilizations rankings, inside `CvInfoScreen.buildTimelineCache`, where `iNumMessages` is a local (`ec029819d`).
+  - The SASPilot branch had moved that method's filter loop into `getTimelineRecords`, so SASPilot's `timeline` command reads the same entries as the tab, and carried its own copy of the filter there (`7d42a5762`).
+  - The 2026-11-20 merge of main into the SASPilot branch (`8f24208b7`) kept both copies in `getTimelineRecords`, one after the other, where `iNumMessages` was never defined. The Timeline tab and the `timeline` command both failed from then on.
+- main is not affected: it has no `getTimelineRecords`.
+- Fixed by reading `iNumMessages` in `getTimelineRecords` and removing the second copy; the sweep then pressed every tab of the 13 advisors with no problem, on the turn-402 SAS24 Pangaea save.
+- The repeated block was 13 lines, so [KI#1098](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1098)'s check, which compares single adjacent lines, could not see it.
+
+Found by `SASPilotUISweep.py`; fixed by Claude Code Opus 5.5, the user asking for this entry.
+
+<a id="ki-1101.2"></a>
+
+## KI#1101.2 - (Fixed AdvCiv-SAS slip, SASPilot branch only) SASPilot's `timeline` failed with "CvInfoScreen instance has no attribute 'IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON'" whenever the Info Screen had not been opened that session, as the Greatest Civilizations filter's setting was read only when the screen opens
+
+On 2026-11-28, while deciding whether the Timeline's entries should join SASPilot's news, `timeline limit=6` on the turn-322 Asoka game raised:
+
+```text
+AttributeError: CvInfoScreen instance has no attribute 'IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON'
+  File "CvInfoScreen", line 976, in getTimelineRecords
+```
+
+- `timeline` reads the records through `CvInfoScreen.getTimelineRecords` on a copy of the screen object, so SASPilot and the tab share one filter (see [KI#1101](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1101)).
+  - The screen sets its session settings, such as that switch, in `initText`, which runs only when the screen opens; `initText` also sizes the layout, so `timeline` could not call it and already set the one text it needed by hand.
+  - The Greatest Civilizations filter (`ec029819d`, merged into the SASPilot branch on 2026-11-20) added `IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON` to `initText` and read it in `getTimelineRecords`, so `timeline` failed from then on in any session where the Info Screen was not opened first.
+  - The fix for KI#1101 did not show it, as `SASPilotUISweep.py` opens the screen before reading it.
+- Fixed by reading the six session settings, which do not depend on the layout, in the screen's `__init__` in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py), rather than setting one more attribute by hand in `timeline`, which the next setting added to `initText` would have broken again.
+
+Found and fixed by Claude Code Opus 5.5.
 
 <a id="ki-1102"></a>
 
@@ -39942,7 +40960,7 @@ Not a bug but a rule, written down so the files it covers can point to it.
   - Those came in when SAS changed or offered them, often fixed in the same commit, such as "Fix Oasis.py" (2026-02-08). A first commit that copies the file unchanged keeps the later diff to SAS's own change; the base copy also stays in the Civ4 install to diff against.
   - So what decides is whether SAS uses a file, not whether SAS has changed it yet: a file SAS uses should be in the repository, greppable and diffable for every agent, and ready for a later change; doing it once ends the question.
   - A first payoff the same day: once in the repository, the copies met SAS's CI, and its duplicate-line check on `CvDebugInfoScreen.py` led to [KI#1105](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1105), a vanilla table bug that had gone unseen while the file ran from the install, where no check or search of ours reached it.
-  - An unused file stays out, even when something imports it: [`CvForeignAdvisor.py`](/Assets/Python/Screens/CvForeignAdvisor.py) imports `TechTree` and constructs it (`self.objTechTree = TechTree.TechTree()`), and nothing then reads the stored object.
+  - An unused file stays out, even when something imports it: [`CvForeignAdvisor.py`, now `CvForeignAdvisorCommon.py`](/Assets/Python/Screens/CvForeignAdvisorCommon.py) imports `TechTree` and constructs it (`self.objTechTree = TechTree.TechTree()`), and nothing then reads the stored object.
   - Runtime does not change: the game takes a mod's file before BtS's, Warlords' and vanilla's, so an unchanged copy loads the same code. See [Which copy runs](/_1_AdvCiv-SAS/Docs/Source_Analysis/inherited_files_audit.md#which-copy-runs) in the inherited files audit, which also records the loading claims corrected on the way.
   - Base AdvCiv and K-Mod ship only base-game files they changed: on 2026-11-22, none of their 81 and 50 Python and XML files sharing a BtS path was byte-identical to it.
 - Done (2026-11-22): the files the logs above showed loading, other than `TechTree.py`, were copied, each with the SAS header and a comment naming its source's layer and full path, and which layers ship it, such as BtS's `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\Python\Screens\CvWorldBuilderScreen.py` (the newest of the vanilla Civ4, Warlords and BtS copies).
@@ -40250,7 +41268,7 @@ Found by Claude Code Opus 5.5 while fixing KI#1107, and split from it at the use
   - With 92 techs, as in BtS, base AdvCiv and, as of now, SAS, and 4 AND plus 4 OR prerequisite slots per tech, that is 736 prerequisite reads, each two calls into the DLL, then 92 x 92 = 8,464 tech pairs with up to two list checks each, so up to 16,928, on every opening and every tab click of both Foreign Advisors, Diplomacy (F3) and Trade (F4), which share the class, as the DLL routes each tab click through `showForeignAdvisorScreen` and so `interfaceScreen`; not once per game, load or instance.
   - The pairs grow with the square of the tech count; with the mods installed locally on 2026-11-23: BtS, base AdvCiv and SAS 92 x 92 = 8,464, Middle-earth 88 x 88 = 7,744, BASE 6.4 159 x 159 = 25,281, Realism Invictus 203 x 203 = 41,209 and Caveman2Cosmos 943 x 943 = 889,249.
   - It offers `RequiredPrereqs`, `OptionalPrereqs`, `RequiredLeadsTo` and `OptionalLeadsTo`; a search of the installed Python of vanilla, Warlords, BtS, K-Mod, base AdvCiv and SAS on 2026-11-23 found them called nowhere but in `TechTree.py` itself.
-- Where: [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py) imported it and built `self.objTechTree = TechTree.TechTree()` in `interfaceScreen`, and nothing read `objTechTree`.
+- Where: [CvForeignAdvisor.py, now CvForeignAdvisorCommon.py](/Assets/Python/Screens/CvForeignAdvisorCommon.py) imported it and built `self.objTechTree = TechTree.TechTree()` in `interfaceScreen`, and nothing read `objTechTree`.
   - The Foreign Advisor's Techs tab, `drawTechDeals`, never used it.
 - Origin: BtS's own `CvExoticForeignAdvisor.py` already built it and never read it. No layer had a use for it; each took the whole file and changed other parts, so the unread line rode along. From the `commit_diffs` corpus:
   - Better BTS AI's r381 (2008-08-07) added its copy of the file, line included, and r529 (2010-03-01) removed that copy again.
@@ -40278,3 +41296,356 @@ Found by Claude Code Opus 5.5 while fixing KI#1107, and split from it at the use
 - Retested the same day with a Debug-opt DLL holding the fix: overriding `SAS_SGR_MAP_ASCII_GEOGRAPHY_SYMBOLS`, changing it, deleting the line, then setting a value with an escaped quote and deleting it again each logged `outcome=APPLIED`, the deletions restoring the XML's text, with `PythonErr.log` empty.
 
 Found and fixed by Claude Code Opus 5.5; Codex (GPT-6.2-Sol) reviewed the change set holding it and kept the fix in scope.
+
+<a id="ki-1110"></a>
+
+## KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers
+
+- Each tabbed advisor kept its own tab list in its own shape:
+  - the Military and Policy advisors a widget-ID list beside a list of labels, and Domestic its labels as English literals ("OVERVIEW 1" to "OVERVIEW 4");
+  - the World Advisor and the Info screen a list of text keys, with widget IDs and labels built while drawing (the Info screen's tab bar is K-Mod's rewrite);
+  - the Foreign Advisor two key sets in one class, and the Victory screen names built at draw time, with advc.703's Rise and Fall tab added only under that game option;
+  - and five of them their page numbers as literals repeating that order (`PAGE_OVERVIEW1 = 0`, `iTerritoryID = 2`...).
+- So code that needed every tab had to open each screen and read what it drew: SASPilot's `uitabs`, the UI sweep's hand-counted minimum per screen, and on 2026-11-22 the audit of which tabs have a command. Agents before `uitabs` guessed tab numbers, which the user found tedious.
+- Fix (the user's idea, 2026-11-22, modelled on `SevoScreenEnums`): [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py)'s `ADVISOR_TABS` lists every tabbed advisor in hotkey order (F1 to F9) with its control, and each tab's key, label text key and the game option it needs.
+  - The screens draw their labels from it (`getAdvisorTabLabels` and `getAdvisorTabTextKeys`, the first in [`SASUtils.py`](/Assets/Python/SASUtils.py)) and take their page numbers from it (`getAdvisorTabIndex`), resolved when each advisor is initialized, so per-frame code still compares integers; their widget names and input handling are unchanged.
+  - SASPilot's `uitabs all=1` reads it without opening a screen, with each tab's command; `uiopen tab=` takes a tab key; [`SASPilotTabAudit.py`](/LLM_Helpers/saspilot/SASPilotTabAudit.py) opens every tab by key; [`SASPilotUISweep.py`](/LLM_Helpers/saspilot/SASPilotUISweep.py) compares the drawn tabs with it instead of a hand count.
+  - [`advisor_tab_registry.py`](/.github/workflows/README.md#buildsourceadvisor_tab_registrypy) fails when a screen draws tabs without the registry or from a literal list, when a hotkey comment differs from `CIV4ControlInfos.xml`, when a label text key exists nowhere, or when SASPilot's command map misses a tab.
+- The November 22 candidate was tested in game at turn 307 of the ASOKA Huge save: every label matched the previous drawing, the sweep found 0 problems over 12 screens, and the audit opened all 35 tabs shown (the Rise and Fall tab is hidden there).
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), who reviewed it, 2026-11-22.
+
+- Rechecked on 2026-11-27 with a Debug-opt DLL in the play role with fog. The audit opened all 35 visible tabs in both Asoka's turn-307 Huge save at 1920 x 1080 and Hammurabi's SAS24 save at turn 403 at 2560 x 1440.
+  - On the Asoka save, the 14-screen sweep found no problems and the APIs matched the 143 Battles, 14 UN Members and 13 UN Resolutions rows.
+  - On the Hammurabi save, reading list boxes through `uiitems` found entries in 18 of the 21 Treaties lists. The audit had read them as tables and called them all empty.
+  - The Rise and Fall tab was hidden in both saves. Eight visible tabs still lack a dedicated command, including parts of World and the Info screen's Statistics.
+  - The first exhaustive Sevopedia sweep reached 721 pages before a claimed mailbox request timed out. Civ4 still answered later requests and logged no Python error.
+    - A test reproduced one way to leave that claim behind: a read error after renaming it into the running queue. The poll now reads first, then claims before dispatch, so a transient read can be retried without dispatching a withdrawn request.
+    - The rerun opened all 943 linked pages across 36 categories, with no sweep problems or Python errors.
+
+Rechecked, and the mailbox fixed, by Codex (GPT-6.2-Sol), 2026-11-27.
+
+- Update (2026-11-30): the Foreign Advisor was the last screen with tab numbers of its own, `SCREEN_DICT`, one numbering across F3 and F4 in BUG's order with SAS's tabs added (Bonuses 0, Techs 1, Relations 2, Treaties 3, Details 4, Glance 5, advc.ctr's Cities 6, Espionage 7).
+  - The numbers had to be unique across both advisors because their footer tabs were BUG's `WIDGET_FOREIGN_ADVISOR`: a click went through the DLL back to `showForeignAdvisorScreen(number)`, which told F3 from F4 by the number alone, and `CvScreensInterface.py` listed F3's four numbers by key a second time.
+  - The two had been kept as one advisor's code, a leftover of BUG's Foreign and Exotic Foreign Advisors from before the registry; the registry, the F3 and F4 keys, the screen IDs and SASPilot already treated them as two.
+  - Each now counts its own pages from the registry, 0 to 3, and handles its own footer clicks (`WIDGET_GENERAL`, as the Policy advisor's), each page staying its own screen, named by its key, such as `ForeignTradeAdvisorBONUS`, so switching pages leaves nothing of the old one; F4's widgets took the prefix `ForeignTradeAdvisor`, as page numbers now repeat between the two.
+  - `showForeignAdvisorScreen` opens F4 alone, as the DLL's F4 key calls it, and other screens open a tab by advisor and key with `showForeignAdvisorTab`, such as Info's Glance link and the Espionage shortcut; SASPilot's `screen` command takes it in the play role, where a number had opened F3 for 2, 4, 5 and 7.
+  - SASGameRecord's `primary=` follows the new numbers ([revision 220](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#revision-220---sas-practical-7021-saspilot-branch)).
+- Checked in game on Asoka's turn-200 save: every tab of both advisors by footer press, back and forth, with the same widget count on each return; a real mouse click on F4's Techs tab; F4 reopening on Techs and F3 on Glance; the Espionage key and Glance by key; no Python error.
+
+Raised by wonderingabout; designed with Codex (GPT-6.2-Sol), whose review proposed each advisor's own pages and footer handling, and implemented with the help of Claude Code Opus 5.5, 2026-11-30.
+
+- Update 2 (2026-11-30): the code followed. F3 had been a subclass of the one class that held both advisors' pages, so each held the other's tabs, texts and options unused.
+  - The pages now split by game topic: [`CvForeignDiplomacyAdvisor.py`](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py) holds Relations, Details, Glance and Espionage, and [`CvForeignTradeAdvisor.py`](/Assets/Python/Screens/CvForeignTradeAdvisor.py), which was `CvForeignAdvisor.py`, holds Treaties, Bonuses, Techs and Cities.
+  - What both use, opening, layout, the footer, redrawing, cleanup and input dispatch, is in [`CvForeignAdvisorCommon.py`](/Assets/Python/Screens/CvForeignAdvisorCommon.py), which each subclasses with its own hooks, so neither inherits the other's pages and the shared code is not copied twice.
+  - The Trade file took the old one's history (`git mv`), as most of its code had been F4's; the old name would have kept implying one advisor, and the common code had no BtS counterpart to keep its name.
+  - The BUG options followed: one "Foreign [F4]" section had held F3's Glance Attitudes and War Trades with F4's Deal Turns Left; they are now a Foreign Diplomacy [F3] and a Foreign Trade [F4] section, with their option IDs and INI keys unchanged.
+  - The renamed file is listed in the [renamed repository paths](/_1_AdvCiv-SAS/Docs/Deprecated/repository_paths.md#foreign-advisors).
+  - Weighed before finishing, as the user questioned whether the split was worth it beyond step 1's routing: step 1 had already removed `SCREEN_DICT`, but kept one class serving both advisors, with F3 built on F4's class, unlike Policy, Domestic and Military, each one class for one advisor.
+    - The split leaves two advisors that depend on nothing of each other, over shared screen code; the March 2026 merge of the Exotic Foreign Advisor had joined two files that made up one advisor, a different case.
+  - Codex's reviews found the first split still carrying F3's state in the common code, which moved to F3: the Relations portrait, legend and line sizes, the leader selection, the Shift key and the Relations lines.
+    - Fields nothing read, the `ForeignAdvisorPrint` helper and the imports each file no longer used went, and the footer reads its labels from `getAdvisorTabLabels`.
+    - The debug drop-down's name is kept from its drawing, cleared at each page's opening, so a page opened after debug mode was turned off no longer accepts the earlier page's drop-down event.
+    - `NUM_FOREIGN_SCREENS = 8`, the shared count, became each advisor's page count from the registry.
+  - The split had made F3's title keep its old size after a live font change, as the common code cached it with its font tag once per language; the cache now holds the translated text, and the tag is added at each opening.
+  - Left as they are, as nothing showed them wrong: each page as its own screen, pages told apart by key, the one `Foreign_Screen_DIRTY_BIT` (opening F3 hid F4, so one is active at a time), and `SASUtils.py`, which a later change could split into advisor and general helpers.
+- Checked in game on the same save: each tab's widget count matched the unsplit code's; SASPilot's `foreigndetails`, `bonustrade`, `techs`, `deals` and `espionage` read the new classes; Espionage's + and - buttons changed a weight and restored it; BUG's Advisors options showed both sections; no Python error.
+  - After the cleanup, on Asoka's turn-204 save: all 8 tabs and reopening; a Relations portrait's left click selected its leader and redrew the lines, and a right click on another leader closed the advisor for diplomacy; an F4 portrait's left click kept the advisor open; a Glance attitude cell opened the Info screen's Score tab, whose attitude cell opened Glance back; `uifont title=2` showed F3's title at font 2 on the next opening, and `reset=1` at 4 again; no Python error.
+
+Questioned and weighed by wonderingabout; reviewed by Codex (GPT-6.2-Sol), and implemented with the help of Claude Code Opus 5.5, 2026-11-30.
+
+- Update 3 (2026-11-30): with each tab named in the registry, SASGameRecord now records the tab every tabbed advisor shows, by its key, on opening and on a tab change ([revision 221](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#revision-221---sas-practical-7022-saspilot-branch)); it had only which advisor a request opened.
+- Update 4 (2026-11-30): every advisor's footer tabs now follow the registry alone, each widget named from the registry as the advisor's short name, `Tab` and the tab key, such as `militaryTabBATTLES`, where Domestic, Policy, Military, World and Info had numbered names, typed lists of their pages and, in Policy and Military, typed widget names, and every advisor, the Foreign ones and Victory included, typed its own prefix, such as `MilitaryAdvisorTab` (the user, 2026-11-30).
+  - Domestic and Military switched tabs on any `WIDGET_GENERAL` click whose `data1` happened to be a page number; they now check the tab prefix too.
+  - SASPilot gets a stable widget name per tab; the click handlers match the prefix and read the page from `data1`, so a trailing digit Civ4 may split off a key such as `OVERVIEW1` does not matter (Codex's review). All eight advisors' tabs were pressed by name in game, each showing its page.
+
+<a id="ki-1110.2"></a>
+
+## KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page
+
+- Two lists named the XML tables the Sevopedia has a page per entry for:
+  - [`SevoPediaMain.py`](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py)'s `SAS_linkMatchDefs`, the count and info getters and the category that `link()` searches to follow a `<link>` in game text;
+  - [`SASPilotCore.py`](/SASPilot/game/SASPilotCore.py)'s `_PEDIA_KINDS`, written on 2026-11-28 for `types`, `pedia` and `uiopen name=pedia item=`, with the same getters plus an XML type prefix, the name of a `pediaJumpTo*` entry point and the categories a page lands in.
+- How the Sevopedia got there, the same step repeated as its tables were shared more widely:
+  - BUG's Sevopedia, as base AdvCiv has it, matched links in `link()` with an `if/elif` per category key (`PEDIA_MAIN_TECH`, `PEDIA_MAIN_UNIT`...), then one loop per XML table.
+  - SAS practical 5298 (`aca1924815`, 2026-01-05) made the categories one `SAS_CATEGORY_DEFS` table, with order, list, page and link key per row. The per-table loops became `SAS_linkMatchDefs`, so a category is added or moved in one row.
+  - Practical 5345 (`44f109a5ab`, 2026-01-16) added the traits row, so a trait name in game text opens its page.
+  - Practical 6687 (`70d73a41e1`, 2026-10-26) kept only what each consumer needs and built the link matching once per Sevopedia instance.
+  - On 2026-11-28 SASPilot wrote its own copy, which is the duplication this entry removes. The table moved out of the Sevopedia into `CvScreenEnums.py`, as the advisors' tabs had in KI#1110.
+- Each lacked kinds the other had: SASPilot had no `UNITCOMBAT_` or concepts, and `link()` has no eras or handicaps. Neither had votes or event triggers, whose pages the Sevopedia has.
+- Fix (the user's idea, 2026-11-28, after `ADVISOR_TABS` in KI#1110): [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py)'s `PEDIA_ITEM_KINDS` holds one row per kind: prefix, getters, the category `pediaJump` takes, the categories the page may land in, and whether `link()` matches it.
+  - `link()` takes the rows it matches from there, the same 21 in the same order, checked against the old list, as the first match wins.
+  - SASPilot reads the table directly. It now jumps through `pediaJump` with the row's category, as each `pediaJumpTo*` entry point does when the Sevopedia is in use, so it keeps no list of entry point names.
+  - `CONCEPT_` starts the types of both concept tables, so SASPilot finds a type's table by the entry's own type rather than by its prefix alone, and `types kind=CONCEPT_` lists both tables, 103 types.
+  - The landing column exists because `pediaJump` moves a building into a Wonders category and a new concept that is a shortcut into Shortcuts.
+- Two other duplicated SASPilot lists went with it:
+  - The screens a player opens were one list in [`SASPilotUI.py`](/SASPilot/game/SASPilotUI.py) and their controls a second. The play role's allowed `screen` calls were a third, in `SASPilotCore.py`. They are now one `_OPENERS` table (short name, show function, control), and the play role's list is derived from it.
+  - `uiitems` now gives each build button the order it pushes, such as `order=ORDER_TRAIN`, as `CvDLLWidgetData`'s `doTrain` to `doMaintain` do. [`SASPilotCityScreenAudit.py`](/LLM_Helpers/saspilot/SASPilotCityScreenAudit.py) filters on it instead of keeping its own list of the four widgets.
+- Tested on 2026-11-28 at turn 307 of the ASOKA Huge save, play role with fog, at 1920 x 1080:
+  - `uiopen name=pedia item=` landed on the expected category for 12 types: one of each new kind, both concept tables with `CONCEPT_SHORTCUTS_UNITS` under Shortcuts, `BUILDING_PYRAMID` under World Wonders, `BUILDING_PALACE` under National Wonders, and `ERA_ANCIENT` in the Era chart.
+  - `HANDICAP_NOBLE` and `BUILDINGCLASS_PALACE` were refused with their reasons.
+  - The Sevopedia's `link()`, called on Aggressive, Mysticism, Pyramids and Recon, opened the Traits, Techs, World Wonders and Unit Categories pages, from its 21 derived rows.
+  - The city screen audit passed on Aachen, with 45 build buttons found through `order`.
+  - The advisors opened by control or show function as before, and the play role still refused `screen name=showReplay`.
+- [`pedia_item_kinds.py`](/.github/workflows/README.md#buildsourcepedia_item_kindspy) guards the table from then on: a `pediaJumpTo*` entry point whose Sevopedia page has no row fails CI, the rule that would have caught the missing votes and event triggers, as does either consumer writing a list of its own.
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-28.
+
+- Update (2026-11-28, later the same day): `_PEDIA_KINDS`, with `types`, `pedia` and `info`, moved to [`SASPilotCatalog.py`](/SASPilot/game/SASPilotCatalog.py), the first part of `SASPilotCore.py` moved out by topic; `pedia_item_kinds.py` reads it there.
+
+<a id="ki-1111"></a>
+
+## KI#1111 - (Fixed latent inherited AdvCiv regression) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again
+
+BULL's fractional trade routes give each route's commerce times 100, so a total must be divided by 100 once.
+
+- In short: 211 commerce of foreign trade, already divided by the helper, was divided again with integer division, 211 // 100 = 2, so the tab would have read 2 instead of 211, not 2.11 or 200. BUG had it right; AdvCiv's helper change introduced the second division, a regression rather than an unfinished fix; SAS carried it, unseen.
+- No before and after screenshots exist: neither AdvCiv nor SAS ever turned fractional trade on (see below), so the tab always drew the right figure.
+
+- AdvCiv's advc.001 put that division inside `TradeUtil.calculateTradeRoutes`, per city, so fractions add up within a city before they are cut; base AdvCiv's Exotic Foreign Advisor has its own division commented out.
+  - Base AdvCiv's `EconomicsAdvisor.py`, the Finance tab SAS moved into the Domestic Advisor, kept its `iDomesticTrade //= 100` and `iForeignTrade //= 100` after that call, so its trade lines would read a hundredth of the commerce, and its Buildings line, the remainder of the total, the rest.
+- Archaeology through the `commit_diffs` corpus:
+  - K-Mod's first snapshot (`KMod_4_593c549b51`) carries BUG's `EconomicsAdvisor.py` dividing the sum, which was right then: BUG's `calculateTradeRoutes` returned fractional trade times 100, as its comment still says.
+  - AdvCiv practical 1402 (`bd47281d75`, "More UI/accessibility changes") added advc.001's per-city division inside `calculateTradeRoutes`, which introduced the double division; the helper's BUG comment went stale with it, and SAS's note beside it now says so.
+  - AdvCiv 1423 (`9ef6229f10`, advc.004g "Always show this to avoid confusion") edited those very lines of the advisor and kept the division; SAS 5600 (`d25484e2bb`) carried it into the Domestic Advisor's Finance tab.
+- Codex noticed a second inherited quirk in the same advc.001 code: it divides once after summing when a partner is given, but tests the partner ID for truth, so partner 0 is divided per city like the whole; the Finance tab passes none, and the helper's note says so.
+- It never showed: `FRACTIONAL_TRADE` stays False, as the DLL does not expose `calculateTradeProfitTimes100`, so a turn-310 test cannot catch it either. The 2 against 211 in the title is that test's foreign trade, as the tab would have shown it with the option on.
+- Found by Codex (GPT-6.2-Sol) reviewing the Finance tab's split into `collectFinanceData` in [`CvDomesticAdvisor.py`](/Assets/Python/Screens/CvDomesticAdvisor.py) for SASPilot's `finance`, which had read the helper's figures without the second division. The collector now divides once, in the helper, for the tab and the command alike.
+
+Found with the help of GPT-6.2-Sol; fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1112"></a>
+
+## KI#1112 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list
+
+BUG's Raw Yields view of the city screen breaks a yield down by source: worked tiles, trade, buildings, corporations, specialists. Its Tracker adds tiles, specialists and corporations itself, while `CvMainInterface.updateCityScreen` added each building's yields as it drew the building list.
+
+- SAS's building list filter buttons (SAS 5384, `978e8252b3`: All, Regular, National Wonders, World Wonders) skip the buildings they hide before that loop, so the hidden buildings never reached the tracker.
+- Confirmed at turn 310 of the space-race save: Aachen's commerce breakdown read worked tiles 58, domestic trade 2, foreign trade 12, buildings 8, total 80; with the list filtered to world wonders the Buildings line was gone, total 72.
+- Found while splitting the city screen into per-panel collectors for SASPilot (the collector audit): `collectBuildingRows` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) gives every building the city has, the list filters only what it draws, and `fillRawYieldTracker` adds the buildings and trade routes from the rows. With the filter on, the breakdown now reads 80, and both lists drew as before.
+- SASPilot's `city` returns the same rows (`buildingEffects`) and the breakdown (`yieldBreakdown`).
+- Codex's review found an inherited slip on the same lines: the list showed a building's class yield change times the number of copies on every copy, and the tracker added that per copy, 14 for two copies of a +1 building with a +3 class change, where `CvCity` gives 8. Rows now hold the per-copy change `CvCity` counts, which only stacked copies, as WorldBuilder or a modmod can give, ever showed.
+
+Found and fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1112.2"></a>
+
+## KI#1112.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1WV2_d9Nw5mldm3e4WnTxRooeVErrrlLM?usp=sharing).
+
+The user's screenshots at turn 310 (2026-11-29): Aachen with the Raw Yields view (`Civ4ScreenShot0813.JPG`) beside Prague with the trade route panel (`Civ4ScreenShot0814.JPG`).
+
+- The view's rows, Worked Tiles, Domestic Trade, Foreign Trade and Buildings, are drawn in BUG's small font by `RawYields.Tracker.fillTable`, which does not use SAS's `SASTextScale`, while the panels around them are upscaled.
+- Its Food, Production and Commerce buttons, which switch the yield shown, are laid over the Worked Tiles row, so clicks did not reach them.
+- The view is off by default (BUG's Show Raw Yields option), and SAS's own panels already show the city's yields, so it is listed under [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas): known, not fixed. KI#1112 fixed its figures.
+- Should it be wanted later, the user's idea from the screenshots: the commerce sliders panel above it could move up, leaving room for the buttons on their own row, or for one more trade route or building row; or the view could merge into the trade route panel with a toggle button.
+
+Reported by wonderingabout, 2026-11-29.
+
+<a id="ki-1113"></a>
+
+## KI#1113 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not
+
+A copied formula is brittle: each copy has to be found and changed with every rule change, by hand, which is tedious and error-prone, and a missed one drifts silently, as these had.
+
+AGENTS.md's collector rule (2026-11-28): a SASPilot command that gives what a screen shows reads it through the screen's own code, and where a screen computes its values while drawing, that part becomes a collector the screen draws from and the command returns.
+
+A survey of every screen-like command on 2026-11-29 found 14 that read their screens cleanly and the rest copying formulas, some already disagreeing.
+
+- Each fix is listed, with what the copy got wrong and how it was checked in game, in the SASPilot Guide's [Screens' own figures](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-own-figures): `greatpeople`, `rivaltechs`, `civics`, `military`, `relations`, `victory`, `bonustrade`, `finance`, `settings`, `techs`, `battles`, `hurry` and `citizens`, `city`'s maintenance, trade routes, buildings, yield breakdown and resources, `deals` and `canceldeal`, `builds` and `corporations`.
+- The city screen's panel collectors are gathered by `collectCityScreen` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py), which `city` reads in one call, at the user's suggestion; [`python_city_screen_collectors.py`](/.github/workflows/README.md#buildsourcepython_city_screen_collectorspy) fails when a new panel's collector is left out of it.
+- The collectors' comments in the screens give their contract; this entry and the guide keep the history, so each comment ends with `See KI#1113.`
+- Splitting the screens found bugs of their own: the Finance tab's double division of fractional trade (KI#1111), the Raw Yields breakdown losing filtered buildings (KI#1112), and packed sort keys (KI#1114). Codex's reviews of each split found fog leaks in the copies, such as `battles` giving a battle's plot the tab hides (KI#335).
+- Two traps came up twice, each recorded beside the rule in the guide: a collector reading what `initText` sets, which SASPilot's fresh advisor object never runs (`PROCESS_WEALTH`, the Battles tab's `RESULT_` codes), and a binding file at the compiler's debug-information limit (KI#38.8).
+- A CI check for the first trap was tried (2026-11-29, at the user's suggestion): flag a `collect*` method's `self.X` reads that neither the class body nor `__init__` sets.
+  - Over the screens it found 28, nearly all fine by contract, as SASPilot sets a screen's perspective, such as `iActivePlayer`, before calling, or calls a copy of the live screen, which has run `initText`.
+  - Telling those apart needs what the caller does, so the check was dropped and the guide's note kept.
+- Open: `world`, whose Info screen rules live partly in layout and drawing code. The power ratio in `relations` and `turn` keeps its own formula on purpose, with the scoreboard's gate.
+- Update (2026-11-29, later): `world` reads the Info screen's collectors now, its last open case; its wonder modes became class constants and the investigate mission a module function, as SASPilot's copy of the screen runs neither the layout code nor `showScreen` that set them. It gained the wonders under construction the tab lists, which the copy had left out.
+  - Codex's reviews (GPT-6.2-Sol) found its fog gaps, a finished game's reveal-all and another team's perspective, the debug dropdown leaving the new `bRevealDebug` stale, and the free-copy gap behind KI#1115.
+- Update (2026-11-29, later still): [`SASPilotCollectorAudit.py`](/LLM_Helpers/README.md#saspilot)'s 22 leads, triaged by Codex, were mostly commands reading the game functions their screens call; the gaps were fog boundaries in `trade`, `topcivs`, `signs`, `espionage`, `targets`, `routes`, `hover` and `rivalcities`, now closed.
+  - The script follows helpers into SASPilotCore and lists the commands reviewed by hand. The guide's [Screens' own figures](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-own-figures) lists each; the script reports no lead left.
+
+Raised by wonderingabout (the collector rule); implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-28 to 2026-11-29.
+
+<a id="ki-1114"></a>
+
+## KI#1114 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break
+
+The user asked about `10000 * pCity.getBonusHappiness(iBonus) - 9000 * pCity.getBonusHealth(iBonus)` in `collectCityBonusRows` (2026-11-29): what do the weights stand for, and could a larger value break them?
+
+- They pack several sort fields into one integer, each weight meant to dominate the next: the resource panel's key (advc.004) is `-10000 x happiness - 9000 x health - 1000 x amount + ID`, and the building list's (advc.097) `ID - 2000 x active + 1000 x free`.
+- That holds only while each field stays small against the weight above it. In the health column a resource held 11 times with +1 health weighs 20000, above one giving +2 health and held once, 19000, so it would sort first; +2 health, 18000, likewise outweighs +1 happiness, 10000. Building IDs reach 1000 only in a large modmod, past which active and free buildings would mix.
+  - At turn 310 it showed in Aachen's flat order: Pig, +2 health, came before Dye, +1 happiness, which the tuple key now puts first. The panel looked the same either way, as it files happiness and health resources in separate columns, each of which kept its order; SASPilot's `city`, which lists them in one sequence, now follows the intended order.
+- Archaeology through the `commit_diffs` corpus: AdvCiv brought both, the resource key with practical 3784 (`e491d6d576`, the merge of its `scalable-hud` branch into 1.06, advc.004) and the building key with 3890 (`1d337ea3a2`, "List free and obsolete city buildings last", advc.097). SAS moved them unchanged, last into the collectors of KI#1113.
+- Whether it deserved a KI was borderline, as nothing misordered on screen; it stands as the record of why the keys changed shape, and of the search for others.
+- Python 2.4 sorts tuples field by field, with no such limits: the keys are now `(-happiness, -health, -amount, ID)` and `(-active copies, free copies, ID)`, the same order within the old limits.
+- A search of the runtime Python for sort keys adding weighted fields (`key=lambda ...: ... 1000 * ...`, and `sort(lambda` with such weights) found only these two; a packed value built elsewhere and sorted later would not match that search.
+
+Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1115"></a>
+
+## KI#1115 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1
+
+Codex's review of the Info screen's Wonders collector (KI#1113, 2026-11-29) found that its filter, which tests in each city only the wonders whose class the owner holds, could miss a free wonder in a modmod where a city may hold two copies of a building.
+
+- The cause is in `CvCity::setNumFreeBuilding`: it processed `iNewValue - iOldNumBuilding`, the new free count less the old count of real and free copies (`getNumBuilding`, capped by `CITY_MAX_NUM_BUILDINGS`).
+  - That is the change in copies only while a city holds at most one, as shipped. With the cap at 2, a free copy added beside a real one took the city from 1 copy to 2 but processed 1 - 1 = 0: `processBuilding` never ran its +1, so the player's and team's class counts, and the copy's yields, commerce and other effects, missed it, and removing the real copy later took the class count to 0 while the free copy stood.
+  - `setNumRealBuilding` beside it processes `getNumBuilding() - iOldNumBuilding`, the actual change, and `setNumFreeBuilding` now does the same.
+- The C++ File Audit Album had checked this setter twice (WIP349, then a re-hit) and judged it safe, as cities only switch a free copy between 0 and 1; that holds only with the cap at 1, which the album did not weigh.
+- Archaeology: vanilla and Warlords kept a yes/no free flag (`setFreeBuilding`, Civ4CE's `Civ4/` and `Warlords/` copies); BtS made it a count beside `CITY_MAX_NUM_BUILDINGS`, and its `CvCity::setNumFreeBuilding` (Civ4CE's `BtS/` copy) has `processBuilding(eIndex, iNewValue - iOldNumBuilding)` beside `processBuilding(eIndex, getNumBuilding(eIndex) - iOldNumBuilding)` in its real-building setter; K-Mod and AdvCiv kept it.
+- Not tested in game: Python cannot set a free building, and the shipped cap of 1 never reaches the case. The fixed line compiled in a Debug-opt build.
+- The fix stops new drift only: a save made before it, in a modmod with the cap at 2, keeps its stale class count, which a later removal can lower again (Codex's review). Saves are not kept across commits, and shipped games never reach the case.
+
+Raised by Codex's review; fixed with the help of Claude Code Opus 5.5 and GPT-6.2-Sol, 2026-11-29.
+
+<a id="ki-1116"></a>
+
+## KI#1116 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building
+
+When the Foreign Diplomacy Advisor's Details tab first showed each leader's traits as buttons (2026-11-29), the user read them as a promotion, a tech, a building and a city, and asked for the traits' characters instead, the ones the Info screen's Score tab shows.
+
+- The buttons came from BUG's `TraitUtil.py` (EmperorFool), which SAS had merged into [SASVisualUtils.py](/Assets/Python/SASVisualUtils.py): `Promotions/Combat1.dds` for Aggressive, `TechTree/MassMedia.dds` for Charismatic, `TechTree/Music.dds` for Creative, `TechTree/Banking.dds` for Financial, `Actions/FoundCity.dds` for Imperialistic, `TechTree/Industrialism.dds` for Industrious, `Buildings/Courthouse.dds` for Organized, `TechTree/Philosophy.dds` for Philosophical, `Promotions/CityGarrison1.dds` for Protective and `TechTree/Meditation.dds` for Spiritual.
+  - The traits' XML has no button of its own in BtS, base AdvCiv or SAS.
+  - Base AdvCiv had already commented out their one use, the Sevopedia trait page's icon (`SevoPediaTrait.py`), so the Details tab was the first to show them in SAS.
+- Other mods were looked at for trait buttons that look like the characters: Caveman2Cosmos has its own for all 11 BtS traits, in the BtS button style, but too unlike the characters and the civic buttons beside them; Realism Invictus has some, as photos; no other installed mod defines any.
+- The Details tab shows the characters, and the buttons, with `getButton`, `buttons()` and the unused `GENERIC_BUTTON`, were removed, so a new caller fails loudly rather than showing a promotion.
+
+Suggested by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1117"></a>
+
+## KI#1117 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner
+
+The user asked (2026-12-04) whether WorldBuilder can show on hover how many and which units stand on a plot, while its edits were becoming SASPilot commands. It could not.
+
+- The game draws one unit per stack, and the plot hover that names the others belongs to the main interface, which is hidden there. One had to leave WorldBuilder, or open Edit Unit mode's dropdown, before placing or erasing more.
+- Origin: vanilla's, Warlords' and BtS's `CvWorldBuilderScreen.py` follow the plot under the mouse only to highlight it and place on it, and none writes a text for it. SAS carried BtS's file ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)).
+- [`CvWorldBuilderScreen.py`](/Assets/Python/Screens/CvWorldBuilderScreen.py) now writes it at the bottom left (`updatePlotInfo`, `getPlotInfo`): the coordinates, terrain, feature, resource, improvement and route, the city, then one line per owner with each unit type's number and, when wounded, its health, such as `SASPilot: Cannon, Trebuchet`.
+  - It is off in an Advanced Start, which uses the same screen and would show plots the player does not know.
+  - Owner names are plain text: in their player colors, a purple one was unreadable on the dark background.
+- SASPilot's `wbplot` gives the same lines as data, from `getPlotInfo` itself.
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.992_worldbuilder_plot_info.JPG" alt="1.992_worldbuilder_plot_info.JPG" width="250">
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-12-04.
+
+<a id="ki-1118"></a>
+
+## KI#1118 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner
+
+Codex's review of SASPilot's WorldBuilder commands (2026-12-04) found that `wbplot owner=NONE` on a city would crash.
+
+- Reproduced on a turn-201 game with Rome's plot: `RuntimeError: unidentifiable C++ exception`.
+- `CvPlot::setOwner` hands a city on the plot to the new owner through `GET_PLAYER(eNewValue)`, which `NO_PLAYER` sent to index -1.
+- WorldBuilder's [`CvWorldBuilderScreen.py`](/Assets/Python/Screens/CvWorldBuilderScreen.py) makes the same call, `setOwner(-1)`, for a right-click in the Territory tab, whatever stands on the plot. The click itself was not tried.
+- Origin: vanilla, with the same lines in Warlords, BtS, K-Mod and AdvCiv.
+- Python's `setOwner` and `setOwnerNoUnitCheck` now leave a city's plot as it is for `NO_PLAYER` ([CyPlot.cpp](/CvGameCoreDLL/CyPlot.cpp)); `wbplot` refuses it and says why.
+
+Found by Codex (GPT-6.2-Sol); fixed with the help of Claude Code Opus 5.5, 2026-12-04.
+
+<a id="ki-1119"></a>
+
+## KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind
+
+Found on 2026-12-04, while adding to the city screen what the city's trade routes, bonuses, buildings and specialists each give it. The first version of those lines appeared on the wrong side of the screen.
+
+- The totals began as a short city reply for SASPilot: the buildings, and one total of what they give instead of each one's effects. The user then noticed that players had no such total either, and it is as handy for them.
+  - Both read `collectCityTotals`, so they cannot differ, and the rows' hover lists the amounts it adds up (`listCityEffects`).
+  - The first hover named every building and ran off the top of the screen at 1920 x 1080, so buildings are now added up by kind. Civ4's hovers have a fixed width.
+  - Bonuses were then icons alone and specialists names alone. They now have both, as the small icons had to be deciphered, and a Great Artist was hard to tell from an Artist at a glance.
+- AdvCiv's layout (advc.092) places each part relative to another, but reckons it once, for the map view. SAS then gave the city screen its own slider position and raised its bottom panels, which that layout did not know:
+  - The totals copied the Maintenance line's position, which in the map view is at the right, beside the sliders.
+  - Raising the sliders by 12 pixels left their background, the trade routes and the buildings where they were.
+  - The building list ended about 50 pixels lower than it could be seen, under the raised corner panel, and on a sliver of a row, as it reckoned with rows of 26 pixels where they are 24.
+- `layoutCityLeftPanel` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) now lays the panel out for the city shown: the background, the totals, the trade routes and the buildings each follow the part above.
+  - The trade routes had room for 5 and now take the rows they need, which is most of what the totals use.
+  - Codex's review found that BUG's Raw Yields buttons stayed behind, so they move with their table, and that the trade total could differ from the city's by 1 under a trade modifier.
+- Why under the sliders: the totals make up the rates listed there. A row in the building list would not fit, as the list already cuts the Palace's effects, and the free strip over the production queue is far from the other figures.
+- Why this order: trade routes come first, as their food and production read on from the food and production bars beside the panel, then the bonuses, which are short, then the long buildings and specialists.
+- The text keeps the label size (the user's rule): a line too long for the panel drops its commas, then its spaces, then goes on in a second row, which the building list gives up. Checked at 1920 x 1080 and 2560 x 1440, and at `SAS_UI_FONT_LABEL` 3 and 4.
+- The right panel was not changed. BUG's Raw Yields view keeps its known limits ([KI#1112.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)).
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), 2026-12-04.
+
+<a id="ki-1120"></a>
+
+## KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"
+
+In BtS and base AdvCiv, a Musketman attacks a city as if its Walls were not there. In SAS the Walls work against it too, but their page still doubted it: "against pre-Renaissance Units (only? Not sure.)".
+
+- The rule: `bIgnoreBuildingDefense` in `CIV4UnitInfos.xml` says which units ignore buildings' defense. 48 units have it in BtS, K-Mod and base AdvCiv 1.14, and none in SAS since 2025-04-12 (`bf2f1f4367`).
+- The text: vanilla's said "Except vs. Gunpowder-based Units", and AdvCiv reworded it to "against pre-Renaissance Units" on 2019-10-30 (`c0439987e0`). SAS added the "Not sure" on 2025-05-21 (`e82115dc5a`), after its rule had changed.
+- The building pages now name no units. Instead, each land unit that can attack, and each ship that can bombard, says on its own page whether defensive buildings reduce its attack, with `bIgnoreBuildingDefense` and its value. The Sevopedia's legend explains the rule too.
+- Air Bomb missions now follow `bIgnoreBuildingDefense` too, which they ignored until 2026-12-04: see [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929).
+
+Found in the Sevopedia audit the user asked for (2026-12-04), who suggested saying it on the unit pages. Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+<a id="ki-1121"></a>
+
+## KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s
+
+The Military Advisor's Battles tab (2026-05-04, `62ceac98ee`) records each battle of every player, and by default it keeps them all.
+
+- When a unit won a battle, `SASBattleHistory.py` read the history of every player, converted each value of each row to a plain number, added one row, then converted each value again to save it.
+- So with each battle, the next battle had more rows to convert. In the test save, 5,000 rows were converted at every battle, so wars became slower and slower.
+- The conversion is needed, because a save cannot hold Civ4's own number types, but only for the new row: the older rows were already converted when they were written. So now only a new or changed row is converted.
+
+Tested on an autoplay of 5 turns from turn 386 of a Huge Pangaea game, three times with each version and in alternating order, in the same running game:
+
+| | 5 turns | Battle history after them |
+| --- | --- | --- |
+| Before | 11.2 to 11.6 s | 5,020 rows |
+| After | 7.7 s | the same 5,020 rows |
+
+Found with [`profile_civ4.py`](/LLM_Helpers/README.md#profile_civ4py), which showed that 25% of the turn time went to this conversion. It was written to answer another question, whether SASPilot would be faster in the DLL, and was then tried on the AI's turns.
+
+With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+<a id="ki-1122"></a>
+
+## KI#1122 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list
+
+A right click on any scrollbar the game draws opens its own scroll menu, with items such as Top and Bottom chosen by their underlined letter; the [Game Runs Guide's Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars) lists them.
+
+- In the Sevopedia, the search box above its item list (SAS's, after Realism Invictus's) receives those letters as well: the user typed "tttbt" there while choosing Top and Bottom (2026-12-05), and later "sb" from a unit's Background panel.
+  - The menu still scrolls, but the list is then filtered by the typed letters, and the CLEAR beside the box empties it again.
+- Left as is: the arrow keys and Enter choose an item too, and the scrollbar's arrows and track scroll without the menu, so the letters are not needed. A fix would have to know that the menu is open when a key arrives, which Python's `handleInput` was not seen to receive; it was not tried.
+- SASPilot's `uiscrollbar` is not affected, as it scrolls by posted clicks on the arrows and the track and sends no keys.
+
+Found by the user while testing the scrollbar menu (2026-12-05). With the help of Claude Code Opus 5.5, thanks.
+
+<a id="ki-1123"></a>
+
+## KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter
+
+A screen's `handleInput` gets every input, and `inputClass.getData()` holds a key code only for a key press, `NOTIFY_CHARACTER`. A table row's selection arrives as `NOTIFY_LISTBOX_ITEM_SELECTED` with the row number there: a probe on the Info Screen's `handleInput` saw clicks on the Timeline's rows send 39, 40, 47 and 44 (2026-12-05).
+
+- Vanilla Civ4's Info Screen, Top Civs and Tech Splash screens closed on `inputClass.getData() == int(InputTypes.KB_RETURN)` alone, without the notify code, so any input with the value 44, `KB_RETURN`'s, closed them, such as a click on a table's row 44.
+  - BUG's TechWindow and TechWindowWide, which base AdvCiv carries, copied the Tech Splash's check, and SAS's World Advisor used the same pattern, where its Changes tab can list hundreds of rows.
+- The Info Screen's check was fixed first, in the SASPilot work on the advisor tabs (GPT-6.2-Sol's review), with no KI then; the other five now test `NOTIFY_CHARACTER` too, so Enter still closes them and a row click does not.
+  - A posted Enter still closed the World Advisor, the Info Screen and the Tech Splash after the change (2026-12-05); Top Civs did not open when called from SASPilot's `py`, and BUG's tech windows were not opened, so their Enter was not tried, though their check is the same line.
+- [`python_key_checks_notified.py`](/.github/workflows/README.md#buildsourcepython_key_checks_notifiedpy) now fails CI on a key-code comparison of `getData()` outside a `NOTIFY_CHARACTER` test; the advisors' Shift checks and the Sevopedia's keys already sat in such blocks.
+- Not reproduced on the five screens themselves: the test save had no World Advisor changes, and no other table of theirs reached 45 rows; the Timeline's probe shows the value they received.
+
+Found while documenting the game's scrollbar menu in the Game Runs Guide's [Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars), where Enter after a menu choice closed the Info Screen. With the help of Claude Code Opus 5.5, thanks.
+
+<a id="ki-1124"></a>
+
+## KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1--e52oM7zdQUa14qVt_Bj3j2N80WFrCf?usp=sharing).
+
+Five Sevopedia panels show a button with a text beside it per row: the Bonus page's improvement yields, the Improvement page's Most Yield Changes and Bonus' Yields, and the Specialist page's Extra Slots and Extra Yields.
+
+- Each row was a sub-panel attached to a scrollable panel, holding a padding label, the button and the text, and the engine laid them out: the buttons' left edges differed from row to row, such as about 30 and 17 px on a Farm's Most Yield Changes, and the rows were spread far apart.
+  - The Bonus page's version ran sideways, one column sub-panel per improvement after a run of 20 spaces, so its first button touched the panel's left edge and the second started far to the right, as on Oil's Well and Offshore Platform. Its notes said it needed debugging and left padding; the user had tried to align it long ago and could not.
+  - The spread also pushed rows past the panel's bottom: the Artist page's Extra Slots showed 4 rows of 5, its "Unlimited" civic out of view, and a Farm's Most Yield Changes 2 of 3.
+- `place_button_label_panel` in `_sevopedia_helpers.py` now places each button and its text at computed positions: 8 px from the panel's box, rows 8 px apart, the text centered on its button, and the Bonus page's entries left to right with 32 px between them, measured from each text's width; a column that runs past the panel's bottom continues to its right.
+  - It replaced `attach_button_label_row`, the shared row helper of the Improvement and Specialist pages.
+- Checked with [`pedia_page_shots.py`](/LLM_Helpers/README.md#pedia_page_shotspy) on the Bonus, Improvement and Specialist pages: the same recorded buttons, links and texts as before, now placed rather than attached, and the screenshots checked for the new layout.
+- The panel's width is not checked: placed widgets sit on the screen, not in the panel, so they cannot scroll as the attached ones could, and a page with more or longer entries than its panel holds would draw past its right side. No page did in the captures (GPT-6.2-Sol's review).
+
+Reported by the user, who found it during the Sevopedia panel refactor of [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2) (2026-12-05). With the help of Claude Code Opus 5.5, thanks.

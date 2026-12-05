@@ -16,6 +16,7 @@
 
 
 CvDLLWidgetData* CvDLLWidgetData::m_pInst = NULL;
+bool CvDLLWidgetData::m_bSASPilotHelpQuery = false; // <!-- custom: see the header. (Claude code Opus 5.5) -->
 
 CvDLLWidgetData& CvDLLWidgetData::getInstance()
 {
@@ -936,7 +937,9 @@ void CvDLLWidgetData::parseHelp(CvWStringBuffer &szBuffer, CvWidgetDataStruct &w
 			widgetDataStruct.m_eWidgetType == WIDGET_TRADE_ROUTES_SCOREBOARD ||
 			widgetDataStruct.m_eWidgetType == WIDGET_POWER_RATIO)
 		{
-			GET_PLAYER(getActivePlayer()).setScoreboardExpanded(true);
+			// <!-- custom: Not for SASPilot's tooltip queries: putting the flag back afterwards still restarted the expansion's timers and redraws (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (!m_bSASPilotHelpQuery)
+				GET_PLAYER(getActivePlayer()).setScoreboardExpanded(true);
 		}
 	} // </advc.085>
 }
@@ -6075,7 +6078,7 @@ void CvDLLWidgetData::parseBonusTradeHelp(CvWidgetDataStruct &widgetDataStruct, 
 			I'm adding +1000 to the bonus id in Python (CvForeignAdvisor.
 			drawResourceDeals) to signal that the widget is in the import column,
 			Proper solution: Two separate widget types - probably wouldn't be that
-			much work to implement either.; <!-- custom: removed "Exotic" since it is now unified in a single file --> */
+			much work to implement either.; <!-- custom: removed "Exotic" since it is now unified in a single file; since 2026-11-30 split by topic into CvForeignTradeAdvisor.py and CvForeignDiplomacyAdvisor.py, see KI#1110 (Claude code Opus 5.5) --> */
 	{
 		bool bImport = false;
 		if(widgetDataStruct.m_iData1 >= 1000)
@@ -6537,7 +6540,7 @@ bool CvDLLWidgetData::parseCityTradeHelp(CvWidgetDataStruct const& kWidget, CvCi
 	// bListMore, eOwner and eWhoTo are all folded into data1
 	int iPlayerCode = kWidget.m_iData1;
 	FAssert(iPlayerCode >= 100);
-	// Undo the computation in drawCityDeals (CvForeignAdvisor.py); <!-- custom: removed "Exotic" since it is now unified in a single file -->
+	// Undo the computation in drawCityDeals (CvForeignAdvisor.py); <!-- custom: removed "Exotic" since it was then unified in a single file; since 2026-11-30 drawCityDeals is in CvForeignTradeAdvisor.py, see KI#1110. (Claude code Opus 5.5) -->
 	if (iPlayerCode >= 10000)
 	{
 		bListMore = true;

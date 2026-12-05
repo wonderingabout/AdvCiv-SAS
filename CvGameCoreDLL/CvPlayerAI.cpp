@@ -1129,7 +1129,7 @@ bool CvPlayerAI::AI_negotiatePeace(PlayerTypes eOther, int iTheirBenefit, int iO
 				// advc.134a: Times 4/3 (too tedious to change in XML)
 				(4 * AI_getContactDelay(CONTACT_PEACE_TREATY)) / 3);
 		CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-		pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_PEACE"));
+		pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_PEACE));
 		pDiplo->setAIContact(true);
 		pDiplo->setOurOfferList(theyGive);
 		pDiplo->setTheirOfferList(weGive);
@@ -1269,7 +1269,7 @@ void CvPlayerAI::AI_offerCapitulation(PlayerTypes eTo, bool bUWAI)
 			// advc.134a: Double the delay
 			2 * AI_getContactDelay(CONTACT_PEACE_TREATY));
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_PEACE"));
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_PEACE));
 	pDiplo->setAIContact(true);
 	pDiplo->setOurOfferList(theyGive);
 	pDiplo->setTheirOfferList(weGive);
@@ -8346,11 +8346,11 @@ void CvPlayerAI::AI_chooseFreeTech(/* advc.121: */ bool bEndOfTurn)
 		{
 			SASTechChoiceContext kSASChoice(gGameRecordLogLevel >= 3);
 			eBestTech = AI_bestTech(1, true, false, NO_TECH, NO_ADVISOR, NO_PLAYER, &kSASChoice);
-			logSASGameRecordAIResearchDecision(*this, "FREE_TECH", "AI_BEST_TECH", eBestTech, 1, NO_PLAYER, &kSASChoice);
+			logSASGameRecordAIResearchDecision(*this, true, "AI_BEST_TECH", eBestTech, 1, NO_PLAYER, &kSASChoice);
 		}
 		else eBestTech = AI_bestTech(1, true);
 	}
-	else if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, "FREE_TECH", "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
+	else if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, true, "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
 
 	if (eBestTech != NO_TECH)
 	{
@@ -8392,7 +8392,7 @@ void CvPlayerAI::AI_chooseResearch()
 
 	if (getCurrentResearch() != NO_TECH)
 	{
-		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, "RESEARCH", "TEAM_COORDINATION", getCurrentResearch(), 0, eSASCoordinatingPlayer, NULL);
+		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, false, "TEAM_COORDINATION", getCurrentResearch(), 0, eSASCoordinatingPlayer, NULL);
 		return;
 	}
 
@@ -8417,7 +8417,7 @@ void CvPlayerAI::AI_chooseResearch()
 					(instead prod the human each turn to pick a tech him/herself) */
 				pushResearch(eBestTech, false, false);
 			}
-			logSASGameRecordAIResearchDecision(*this, "RESEARCH", "AI_BEST_TECH", eBestTech, iResearchDepth, NO_PLAYER, &kSASChoice);
+			logSASGameRecordAIResearchDecision(*this, false, "AI_BEST_TECH", eBestTech, iResearchDepth, NO_PLAYER, &kSASChoice);
 		}
 		else
 		{
@@ -8432,7 +8432,7 @@ void CvPlayerAI::AI_chooseResearch()
 	else
 	{
 		pushResearch(eBestTech, false, false);
-		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, "RESEARCH", "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
+		if (bLogSASResearchDecision) logSASGameRecordAIResearchDecision(*this, false, "PYTHON", eBestTech, 0, NO_PLAYER, NULL);
 	}
 	// <!-- custom: Pair research selection with RESEARCH_NO_TARGET_OVERFLOW_STORED and the queue-invalidation diagnostics in CvTeam.
 	// This reveals whether currentResearch=- in an end-of-round summary was harmless timing, exhaustion of all technologies, or an actual failure to find a researchable target. (GPT-5.6-Sol) -->
@@ -8447,7 +8447,7 @@ DiploCommentTypes CvPlayerAI::AI_getGreeting(PlayerTypes ePlayer) const
 	// <!-- custom: Clear any unconsumed old handoff before selecting this greeting.
 	// If UNIT_BRAG is chosen below, retain the exact randomized unit for its [OUR_BEST_UNIT] replacement. See KI#692. (GPT-5.6-Sol) -->
 	m_eGreetingBragUnit = NO_UNIT;
-	DiploCommentTypes eDefaultGreeting = GC.getAIDiploCommentType("GREETINGS");
+	DiploCommentTypes eDefaultGreeting = GC.getAIDiploCommentType(AI_DIPLOCOMMENT_GREETINGS);
 	if (TEAMID(ePlayer) == getTeam())
 		return eDefaultGreeting; // advc
 
@@ -8485,7 +8485,7 @@ DiploCommentTypes CvPlayerAI::AI_getGreeting(PlayerTypes ePlayer) const
 						{
 							m_aeLastBrag[ePlayer] = eBragUnit;
 							m_eGreetingBragUnit = eBragUnit;
-							return GC.getAIDiploCommentType("UNIT_BRAG");
+							return GC.getAIDiploCommentType(AI_DIPLOCOMMENT_UNIT_BRAG);
 						} // else: Use BtS code below
 					} // Never brag about this unit to ePlayer
 					//else bBrag = false;
@@ -8506,17 +8506,17 @@ DiploCommentTypes CvPlayerAI::AI_getGreeting(PlayerTypes ePlayer) const
 		if (kPlayer.AI_hasTradedWithTeam(eWorstEnemy) &&
 			!atWar(TEAMID(ePlayer), eWorstEnemy))
 		{
-			return GC.getAIDiploCommentType("WORST_ENEMY_TRADING");
+			return GC.getAIDiploCommentType(AI_DIPLOCOMMENT_WORST_ENEMY_TRADING);
 		}
-		return GC.getAIDiploCommentType("WORST_ENEMY");
+		return GC.getAIDiploCommentType(AI_DIPLOCOMMENT_WORST_ENEMY);
 	}
 	if (getNumNukeUnits() > 0 && GC.getASyncRand().get(4) == 0)
-		return GC.getAIDiploCommentType("NUKES");
+		return GC.getAIDiploCommentType(AI_DIPLOCOMMENT_NUKES);
 	if (/* <advc.079> */ bBrag && /* </advc.079> */ GC.getASyncRand().get(4) == 0)
 	{
 		// <!-- custom: When the AdvCiv fallback repeats the already remembered unit, preserve that same selection for the rendered brag too. See KI#692. (GPT-5.6-Sol) -->
 		m_eGreetingBragUnit = eBragUnit;
-		return GC.getAIDiploCommentType("UNIT_BRAG");
+		return GC.getAIDiploCommentType(AI_DIPLOCOMMENT_UNIT_BRAG);
 	}
 	return eDefaultGreeting;
 }
@@ -12288,14 +12288,15 @@ bool CvPlayerAI::AI_counterPropose(PlayerTypes ePlayer, CLinkList<TradeData>& kT
 		// K-Mod function - set m_bOffering on each item offered
 		kPlayer.markTradeOffers(theirInventory, kTheyGive);
 		// hide what should be excluded
-		kPlayer.updateTradeList(getID(), theirInventory, kTheyGive, kWeGive);
+		// <!-- custom: hideTradeItems, here and below, was updateTradeList, which now also keeps the table on display for SASPilot. (Claude code Opus 5.5) -->
+		kPlayer.hideTradeItems(getID(), theirInventory, kTheyGive, kWeGive);
 		rLeniency.flipFraction(); // advc.705
 	}
 	if(bWeMayGiveMore)
 	{
 		buildTradeTable(ePlayer, ourInventory);
 		markTradeOffers(ourInventory, kWeGive);
-		updateTradeList(ePlayer, ourInventory, kWeGive, kTheyGive);
+		hideTradeItems(ePlayer, ourInventory, kWeGive, kTheyGive);
 	}
 	if(AI_counterPropose(ePlayer, kTheyGive, kWeGive,
 		theirInventory, ourInventory,
@@ -23490,7 +23491,7 @@ bool CvPlayerAI::AI_doDeals(PlayerTypes eOther)
 					TRADE_GOLD_PER_TURN, iHumanGaveGold - iHumanReceivedGold));
 		}
 		CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-		pDiplo->setDiploComment(GC.getAIDiploCommentType("CANCEL_DEAL"));
+		pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CANCEL_DEAL));
 		pDiplo->setAIContact(true);
 		pDiplo->setOurOfferList(humanGave);
 		pDiplo->setTheirOfferList(humanReceived);
@@ -23647,7 +23648,7 @@ void CvPlayerAI::AI_doDiplo()
 						if (!abContacted[kPlayer.getTeam()])
 						{
 							pDiplo = new CvDiploParameters(getID());
-							pDiplo->setDiploComment(GC.getAIDiploCommentType("GIVE_HELP"));
+							pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_GIVE_HELP));
 							pDiplo->setAIContact(true);
 							pDiplo->setTheirOfferList(weGive);
 							if (gGameRecordLogLevel >= 2)
@@ -23731,7 +23732,7 @@ void CvPlayerAI::AI_doDiplo()
 						if (!abContacted[kPlayer.getTeam()])
 						{
 							pDiplo = new CvDiploParameters(getID());
-							pDiplo->setDiploComment(GC.getAIDiploCommentType("GIVE_HELP"));
+							pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_GIVE_HELP));
 							pDiplo->setAIContact(true);
 							pDiplo->setTheirOfferList(weGive);
 							if (gGameRecordLogLevel >= 2)
@@ -23851,7 +23852,7 @@ void CvPlayerAI::AI_doDiplo()
 								AI_changeContactTimer(ePlayer, CONTACT_PERMANENT_ALLIANCE,
 										AI_getContactDelay(CONTACT_PERMANENT_ALLIANCE));
 								pDiplo = new CvDiploParameters(getID());
-								pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_DEAL"));
+								pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_DEAL));
 								pDiplo->setAIContact(true);
 								pDiplo->setOurOfferList(theyGive);
 								pDiplo->setTheirOfferList(weGive);
@@ -23893,7 +23894,7 @@ void CvPlayerAI::AI_doDiplo()
 								AI_changeContactTimer(ePlayer, CONTACT_PERMANENT_ALLIANCE,
 										AI_getContactDelay(CONTACT_PERMANENT_ALLIANCE));
 								pDiplo = new CvDiploParameters(getID());
-								pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_VASSAL"));
+								pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_VASSAL));
 								pDiplo->setAIContact(true);
 								pDiplo->setOurOfferList(theyGive);
 								pDiplo->setTheirOfferList(weGive);
@@ -24033,7 +24034,7 @@ void CvPlayerAI::AI_doDiplo()
 											AI_changeContactTimer(ePlayer, CONTACT_GIVE_HELP,
 													AI_getContactDelay(CONTACT_GIVE_HELP));
 											pDiplo = new CvDiploParameters(getID());
-											pDiplo->setDiploComment(GC.getAIDiploCommentType("GIVE_HELP"));
+											pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_GIVE_HELP));
 											pDiplo->setAIContact(true);
 											pDiplo->setTheirOfferList(weGive);
 											if (gGameRecordLogLevel >= 2)
@@ -24153,7 +24154,7 @@ void CvPlayerAI::AI_doDiplo()
 							AI_changeContactTimer(ePlayer, CONTACT_OPEN_BORDERS,
 									AI_getContactDelay(CONTACT_OPEN_BORDERS));
 							pDiplo = new CvDiploParameters(getID());
-							pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_DEAL"));
+							pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_DEAL));
 							pDiplo->setAIContact(true);
 							pDiplo->setOurOfferList(theyGive);
 							pDiplo->setTheirOfferList(weGive);
@@ -24202,7 +24203,7 @@ void CvPlayerAI::AI_doDiplo()
 									AI_changeContactTimer(ePlayer, CONTACT_DEFENSIVE_PACT,
 											AI_getContactDelay(CONTACT_DEFENSIVE_PACT));
 									pDiplo = new CvDiploParameters(getID());
-									pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_DEAL"));
+									pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_DEAL));
 									pDiplo->setAIContact(true);
 									pDiplo->setOurOfferList(theyGive);
 									pDiplo->setTheirOfferList(weGive);
@@ -24502,7 +24503,7 @@ void CvPlayerAI::AI_doDiplo()
 										AI_changeContactTimer(ePlayer, CONTACT_TRADE_TECH,
 												AI_getContactDelay(CONTACT_TRADE_TECH));
 										pDiplo = new CvDiploParameters(getID());
-										pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_DEAL"));
+										pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_DEAL));
 										pDiplo->setAIContact(true);
 										pDiplo->setOurOfferList(theyGive);
 										pDiplo->setTheirOfferList(weGive);
@@ -24606,7 +24607,7 @@ void CvPlayerAI::AI_doDiplo()
 										AI_changeContactTimer(ePlayer, CONTACT_TRADE_MAP,
 												AI_getContactDelay(CONTACT_TRADE_MAP));
 										pDiplo = new CvDiploParameters(getID());
-										pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_DEAL"));
+										pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_DEAL));
 										pDiplo->setAIContact(true);
 										pDiplo->setOurOfferList(theyGive);
 										pDiplo->setTheirOfferList(weGive);
@@ -24762,9 +24763,7 @@ bool CvPlayerAI::AI_proposeJointWar(PlayerTypes eHuman)
 		handled by beginDiplomacy */
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
 	CvPlayer const& kTargetLeader = GET_PLAYER(GET_TEAM(eBestTarget).getLeaderID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("JOIN_WAR"),
-			kTargetLeader.getCivilizationAdjectiveKey(),
-			kTargetLeader.getNameKey(), ""); // advc.mnai (lfgr 11/2021)
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_JOIN_WAR), kTargetLeader.getCivilizationAdjectiveKey(), kTargetLeader.getNameKey(), ""); // advc.mnai (lfgr 11/2021)
 	pDiplo->setAIContact(true);
 	pDiplo->setData(eBestTarget);
 	if (gGameRecordLogLevel >= 2)
@@ -25127,9 +25126,7 @@ bool CvPlayerAI::AI_proposeEmbargo(PlayerTypes eHuman)
 			AI_getContactDelay(CONTACT_STOP_TRADING));
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
 	CvPlayer const& kTargetLeader = GET_PLAYER(GET_TEAM(eBestTeam).getLeaderID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("STOP_TRADING"),
-			kTargetLeader.getCivilizationAdjectiveKey(),
-			kTargetLeader.getNameKey(), ""); // advc.mnai (lfgr 11/2021)
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_STOP_TRADING), kTargetLeader.getCivilizationAdjectiveKey(), kTargetLeader.getNameKey(), ""); // advc.mnai (lfgr 11/2021)
 	pDiplo->setAIContact(true);
 	pDiplo->setData(eBestTeam);
 	if (gGameRecordLogLevel >= 2)
@@ -25309,7 +25306,7 @@ bool CvPlayerAI::AI_proposeResourceTrade(PlayerTypes eTo)
 		AI_changeContactTimer(eTo, CONTACT_TRADE_BONUS,
 				AI_getContactDelay(CONTACT_TRADE_BONUS));
 		CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-		pDiplo->setDiploComment(GC.getAIDiploCommentType("OFFER_DEAL"));
+		pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_DEAL));
 		pDiplo->setAIContact(true);
 		pDiplo->setOurOfferList(theyGive);
 		pDiplo->setTheirOfferList(weGive);
@@ -25333,7 +25330,7 @@ bool CvPlayerAI::AI_contactReligion(PlayerTypes eHuman)
 	AI_changeContactTimer(eHuman, CONTACT_RELIGION_PRESSURE,
 			AI_getContactDelay(CONTACT_RELIGION_PRESSURE));
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("RELIGION_PRESSURE"));
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_RELIGION_PRESSURE));
 	pDiplo->setAIContact(true);
 	if (gGameRecordLogLevel >= 2)
 	{
@@ -25361,8 +25358,7 @@ bool CvPlayerAI::AI_contactCivics(PlayerTypes eHuman)
 	AI_changeContactTimer(eHuman, CONTACT_CIVIC_PRESSURE,
 			AI_getContactDelay(CONTACT_CIVIC_PRESSURE));
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("CIVIC_PRESSURE"),
-			GC.getInfo(eFavoriteCivic).getTextKeyWide());
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CIVIC_PRESSURE), GC.getInfo(eFavoriteCivic).getTextKeyWide());
 	pDiplo->setAIContact(true);
 	if (gGameRecordLogLevel >= 2)
 	{
@@ -25470,7 +25466,7 @@ bool CvPlayerAI::AI_askHelp(PlayerTypes eHuman, SASGameRecordAIHelpRequestContex
 	AI_changeContactTimer(eHuman, CONTACT_ASK_FOR_HELP,
 			AI_getContactDelay(CONTACT_ASK_FOR_HELP));
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("ASK_FOR_HELP"));
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ASK_FOR_HELP));
 	pDiplo->setAIContact(true);
 	pDiplo->setOurOfferList(humanGives);
 	pDiplo->setTheirOfferList(weGive); // advc.104m
@@ -25752,7 +25748,7 @@ bool CvPlayerAI::AI_demandTribute(PlayerTypes eHuman, AIDemandTypes eDemand, SAS
 	AI_changeContactTimer(eHuman, CONTACT_DEMAND_TRIBUTE,
 			AI_getContactDelay(CONTACT_DEMAND_TRIBUTE));
 	CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-	pDiplo->setDiploComment(GC.getAIDiploCommentType("DEMAND_TRIBUTE"));
+	pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_DEMAND_TRIBUTE));
 	pDiplo->setAIContact(true);
 	pDiplo->setOurOfferList(humanGives);
 	pDiplo->setTheirOfferList(weGive); // advc.104m
@@ -25961,8 +25957,7 @@ bool CvPlayerAI::AI_proposeCityTrade(PlayerTypes eToPlayer)
 				AI_changeContactTimer(eToPlayer, CONTACT_GIVE_HELP, 10);
 			}
 			CvDiploParameters* pDiplo = new CvDiploParameters(getID());
-			pDiplo->setDiploComment(GC.getAIDiploCommentType(bAllowNegotiation ?
-					"OFFER_DEAL" : "OFFER_CITY"));
+			pDiplo->setDiploComment(GC.getAIDiploCommentType(bAllowNegotiation ? AI_DIPLOCOMMENT_OFFER_DEAL : AI_DIPLOCOMMENT_OFFER_CITY));
 			pDiplo->setAIContact(true);
 			pDiplo->setTheirOfferList(weGive);
 			pDiplo->setOurOfferList(theyGive);

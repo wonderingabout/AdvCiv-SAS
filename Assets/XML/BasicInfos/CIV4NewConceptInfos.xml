@@ -27,6 +27,27 @@
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_VERSION_SOURCE_INFO_PEDIA</Civilopedia>
 		</NewConceptInfo>
 		<!-- custom: Hall-of-Fame legend explains reading/filtering results and current-XML limitations of older replays. See KI#166.2 and KI#166.3. (GPT-6.1-Sol) -->
+		<!-- custom: The Info screen's Timeline and Top 5 Cities / Wonders tabs each have their own legend, which link the projects' entry they share. See KI#1017.3. (Claude code Opus 5.5) -->
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_GRAPH_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
 		<NewConceptInfo>
 			<Type>CONCEPT_SAS_HALL_OF_FAME_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_HALL_OF_FAME_LEGEND</Description>
@@ -48,6 +69,12 @@
 			<Description>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VOTES_LEGEND</Description>
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VOTES_LEGEND_PEDIA</Civilopedia>
 		</NewConceptInfo>
+		<!-- custom: Explain the Victory screen's Victories tab: its columns, the counts and their colors, the requirement icons and the space rule they rest on. See KI#327.2. (Claude code Opus 5.5) -->
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
 		<NewConceptInfo>
 			<Type>CONCEPT_SAS_WORLD_ADVISOR_TERRITORY_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_WORLD_ADVISOR_TERRITORY_LEGEND</Description>
@@ -66,9 +93,20 @@
 		</NewConceptInfo>
 		<!-- custom: Foreign Advisor Espionage legend explains compact target-row fields after the crowded SAS48 layout removed repeated labels/icons. (GPT-5.5-Thinking + GPT-5.5?) -->
 		<NewConceptInfo>
+			<Type>CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
 			<Type>CONCEPT_SAS_FOREIGN_ADVISOR_GLANCE_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_GLANCE_LEGEND</Description>
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_GLANCE_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<!-- custom: The Details tab's legend, so its glyph columns and abbreviated headers can stay short. (Claude code Opus 5.5) -->
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_FOREIGN_ADVISOR_DETAILS_LEGEND_PEDIA</Civilopedia>
 		</NewConceptInfo>
 		<NewConceptInfo>
 			<Type>CONCEPT_SAS_FOREIGN_ADVISOR_ESPIONAGE_LEGEND</Type>
@@ -134,6 +172,11 @@
 			<Type>CONCEPT_SAS_SEVOPEDIA_ROUTES_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_SEVOPEDIA_ROUTES_LEGEND</Description>
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_SEVOPEDIA_ROUTES_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_SEVOPEDIA_IMPROVEMENTS_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_SEVOPEDIA_IMPROVEMENTS_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_SEVOPEDIA_IMPROVEMENTS_LEGEND_PEDIA</Civilopedia>
 		</NewConceptInfo>
 		<!-- advc.004y: Shortcut categories restored (originally by
 			 Ekmek) -->

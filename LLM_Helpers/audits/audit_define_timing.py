@@ -19,6 +19,7 @@ import sys
 import tokenize
 
 REPO = Path(__file__).resolve().parents[2]
+# <!-- custom: ci_checkout_only: reuses the define-cache CI check's C++ comment blanker, so the audit and the check agree; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(REPO / ".github" / "workflows" / "build" / "source"))
 sys.path.insert(0, str(REPO / ".github" / "workflows" / "lib"))
 # <!-- custom: The C++ comment blanker the define-cache CI check uses, so a name in a comment is no reader. (Claude code Opus 5.5) -->

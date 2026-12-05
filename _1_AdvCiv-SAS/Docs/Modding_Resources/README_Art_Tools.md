@@ -65,9 +65,25 @@ An XML `<Button>` is either a plain path, such as `Art/AdvCiv_SAS/Bonuses/Peat/P
 
 The column and row count from 1. On 2026-11-08, cell 2,9 of that atlas matched BtS's standalone `BuildQuarry.dds` more closely than any other cell.
 
+The game shows the atlas cell, and the standalone file can be another button's. Several of BtS's newer techs name Corporation's file there, so reading it first, as the art scripts did until 2026-12-04, gave them all the same button; the first image of base AdvCiv's tech tree showed it. Two examples from `CIV4TechInfos.xml`:
+
+```text
+Laser:              ,Art/Interface/Buttons/TechTree/Corporation.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,4,16
+Military Tradition: ,Art/Interface/Buttons/TechTree/Corporation.dds,Art/Interface/Buttons/Beyond_the_Sword_Atlas.dds,1,16
+```
+
+| Read first | Laser | Military Tradition |
+| --- | --- | --- |
+| The standalone file (before) | `Corporation.dds`: Corporation's button | `Corporation.dds`: Corporation's button |
+| The atlas cell (now, as the game does) | cell 4,16: its own button | cell 1,16: its own button |
+
+From left to right, what both gave before, then Laser and Military Tradition now:
+
+<img src="/_1_AdvCiv-SAS/Images/LLM/llm_atlas_before_standalone.PNG" alt="llm_atlas_before_standalone.PNG" width="250">
+
 ### Comparing art side by side
 
-[`art_preview.py`](/LLM_Helpers/README.md#art_previewpy) puts several images in one labelled PNG. It accepts file paths or `<Button>` strings, and for an atlas string uses the standalone file if found, else cuts the cell out of the atlas.
+[`art_preview.py`](/LLM_Helpers/README.md#art_previewpy) puts several images in one labelled PNG. It accepts file paths or `<Button>` strings, and for an atlas string cuts the cell out of the atlas, else uses the standalone file. Scripts that need a button call its `resolve`, as [`tech_tree_image.py`](/LLM_Helpers/README.md#tech_tree_imagepy) does, rather than read the string themselves.
 
 It searches like the game, ignoring case: the mod, then BtS, Warlords and the original game, loose files before their `.FPK` archives, and finally the extracted Caveman2Cosmos, History Rewritten and Realism Invictus folders in the [local LLM working folder](/AGENTS.md#local-llm-working-folder).
 
@@ -80,7 +96,7 @@ python LLM_Helpers/art_viewing/art_preview.py art/craft/art/peatgatherer.dds ",A
 Run the helper commands from the mod root. For examples that use base-game assets, set this absolute path in PowerShell once per session. Adjust it if Civ IV is installed elsewhere.
 
 ```powershell
-$civ4Assets = 'C:/Program Files (x86)/Steam/steamapps/common/Sid Meier''s Civilization IV Beyond the Sword/Assets'
+$civ4Assets = 'C:/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Assets'
 ```
 
 BtS's own art is packed in `.FPK` archives: `Assets/Art0.FPK` under the Civ4 install holds the base game's buttons, atlases and models, and the `Beyond the Sword/Assets/STArt*.FPK` files hold the Final Frontier scenario's. Other mods ship their art the same way.
@@ -654,6 +670,8 @@ python LLM_Helpers/art_viewing/art_search.py "MARSH|SWAMP" marshes.png --kind fe
 `--exclude` leaves named mods out of a search. On 2026-11-09 the first pattern found 35 marsh-like terrains and features in 20 mods: Caveman2Cosmos alone has a swamp, a mangrove and a peat bog as features and a marsh and muddy ground as terrains, and Sengoku and RFCEurope have a marsh feature and a wetland terrain.
 
 The sheet below leaves out two installed mods by the maintainer's choice: RFC Dawn of Civilization, as under its [section of the license](/LICENSE.md#rfc-dawn-of-civilization-and-leoreth-controlled-project-restrictions), and Dawn of Civilization: America, whose bog and swamp models are byte-identical to RFC Dawn of Civilization's marsh models under other names.
+
+- The sheet's two "Rhye's and Fall of Civilization" tiles come from Rhye's original mod, a different mod from RFC Dawn of Civilization, which the GOG game ships among its BtS mods; they joined the sheet when it was first rendered from the GOG install on 2026-12-02.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_search_marshes.png" alt="llm_search_marshes.png" width="600">
 

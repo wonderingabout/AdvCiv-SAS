@@ -12,6 +12,7 @@
 [Credits](/_1_AdvCiv-SAS/Docs/README_References.md#credits)\
 &emsp;[Game Mods](/_1_AdvCiv-SAS/Docs/README_References.md#game-mods)\
 &emsp;[Other Tools and Projects](/_1_AdvCiv-SAS/Docs/README_References.md#other-tools-and-projects)\
+&emsp;[Art drawn for AdvCiv-SAS](/_1_AdvCiv-SAS/Docs/README_References.md#art-drawn-for-advciv-sas)\
 [Starting your mod](/_1_AdvCiv-SAS/Docs/README_References.md#starting-your-mod)\
 [Some Useful tools while doing this](/_1_AdvCiv-SAS/Docs/README_References.md#some-useful-tools-while-doing-this)
 
@@ -109,6 +110,7 @@ too too, thanks,
   - RI's EXE memory patches, in its `GameCore/CvGameCoreDLL/SelfMod.cpp` by Walter Hawkwood and team (grown from AdvCiv's own `SelfMod.cpp` by f1rpo), are the source of AdvCiv-SAS's setup-screen size patch (2026-11-12): its EXE address, expected bytes and patching approach come from RI's `setSetupScreenSize` (r5619/r5620), which we then made follow the game window's size.
     - Their SVN history also taught us which patches work where. See the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md) and [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082). Thanks a lot for finding and sharing these!
 - Doto mod, which we took one or a few things from, for example the C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\Doto\Assets\modules_old\ExtraBonus\ExtraBonus_CIV4BuildingInfos.xml infos which may help, thanks
+  - Note: AdvCiv-SAS and the other mods moved from the Steam game to the GOG one on 2026-12-02, where that `Mods` folder is `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods`; see the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md).
 - Chronicles of Mankind (which i may call COM) from which i took for example the air_bombers of advciv-sas button, from their rom_promotion_atlas2.dds atlas that i found in their UNITCOMBAT_BOMBERS, thanks
 - the sword of islam mod, from which i took art like the arabia's stable in advciv-sas thanks.
 - Rise of Mankind a New Dawn mod (which i also abbreviated as ROM a new dawn mod), from which i took assets like the asatru monastery thanks as of now for the german_longhouse thanks
@@ -121,6 +123,10 @@ too too, thanks,
 ### Other Tools and Projects
 
 - civ4-advisor (that i as of now found to be [seemingly on here chris-h-sg's github](https://github.com/chris-h-sg/civ4-advisor)), notably as of now for some SASGameRecord ideas in revision 81, thanks.
+
+### Art drawn for AdvCiv-SAS
+
+- The diplomacy screen's era backgrounds, about 100 pictures from cave paintings to circuits in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), and its 32 plain colors in [Assets/Art/AdvCiv_SAS/Diplomacy/Colors](/Assets/Art/AdvCiv_SAS/Diplomacy/Colors): drawn by Claude Code Opus 5.5 with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) (2026-12-03), after wonderingabout's idea of one background per era and many of its subjects, with no other artist's work in them; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 ## Starting your mod
 

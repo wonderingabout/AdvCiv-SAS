@@ -36,6 +36,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_resource_api.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
 
+      - name: Docs and comments name only existing defines
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/define_mentions.py
+
       - name: Fail-fast XML identity lookups
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/raw_getinfotype.py
@@ -43,6 +47,14 @@ jobs:
       - name: Sevopedia pages read only defined self.top attributes
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/sevopedia_top_attributes.py
+
+      - name: Advisor footer tabs come from one registry
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/advisor_tab_registry.py
+
+      - name: Sevopedia item kinds come from one table
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/pedia_item_kinds.py
 
       - name: Copies of base-game files and inherited Python imports match the inherited files audit
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -80,6 +92,18 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/unicode_button_paths.py
 
+      - name: Runtime Python reads a key from getData() only for a key press
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_key_checks_notified.py
+
+      - name: The DLL names its colors and diplomacy lines by enum
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/cpp_type_catalogs.py
+
+      - name: New bare numbers are named, made a setting or say why
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/bare_numbers.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
+
       - name: Runtime Python string comparisons say why
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/string_label_compares.py
@@ -87,6 +111,10 @@ jobs:
       - name: Runtime Python never formats an integer division with %.Nf
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/float_format_int_division.py
+
+      - name: History tables are hidden while they fill, and minimap screens are not persistent
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_history_tables.py
 
       - name: Runtime Python writes each call on one line
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
@@ -127,6 +155,14 @@ jobs:
       - name: Python bindings point at their own enumerator or method
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_binding_targets.py
+
+      - name: Python binding files near the debug-information limit do not grow
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_binding_file_size.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
+
+      - name: The city screen's collectors are all gathered for SASPilot
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_city_screen_collectors.py
 
       - name: Python wrappers pass None on where the native call takes NULL
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

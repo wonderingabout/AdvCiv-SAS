@@ -1,6 +1,10 @@
 TOOLKIT=$(PROGRAMFILES)\Civ4SDK\Microsoft Visual C++ Toolkit 2003
 PSDK=$(PROGRAMFILES)\Civ4SDK\WindowsSDK
-CIV4_PATH=$(PROGRAMFILES)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword
+# <!-- custom: Was the Steam path, $(PROGRAMFILES)\Steam\..., until we moved to the GOG game on 2026-12-02.
+# GOG's path is written out in full because, for nmake, $(PROGRAMFILES) means "C:\Program Files (x86)", where Steam is, but GOG is in "C:\Program Files".
+# In practice this line is not used: the Makefile uses the CIV4_LIB_INSTALL_PATH environment variable instead, which points to Civ4Libs (Boost and Python, see below).
+# Changing CIV4_LIB_INSTALL_PATH was not needed for the move, because Civ4Libs is a separate folder outside the Steam and GOG installs. (Claude code Opus 5.5) -->
+CIV4_PATH=C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4
 #
 # <!-- custom: note with the help of chatgpt thanks, also note below that Civ4Libs folder is just an example, it could be any folder name other than "Civ4Libs" and path other than program files if you prefer as long as it has the required Boost 1.32.0 and Python24 folders (and their files obviously not just empty folders), just i wanted them to be outside of git so that it doesn't clutter and in case we do manual backups too as i do quite some/many times. -->
 # CIV4_LIB_INSTALL_PATH is not set here.

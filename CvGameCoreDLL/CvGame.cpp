@@ -32,6 +32,7 @@
 #include "CvGameCoreUtils.h" // <!-- custom: Save-checkpoint provenance reuses the shared UTC formatter so serialized checkpoint identity and diagnostics use the same stable timestamp syntax. (ChatGPT-5.6-Sol) -->
 #include "ModName.h" // <!-- custom: Persist the cached runtime version/SHA identity into each game's source-transition history. (ChatGPT-5.6-Sol) -->
 #include "CvBugOptions.h" // K-Mod
+#include "CvDLLButtonPopup.h" // <!-- custom: reset clears SASPilot's held popups, and setActivePlayer asks whether it holds them. (Claude code Opus 5.5) -->
 
 /*	<advc.007c> Use this CvGame instance instead of GC.getGame() for RNG calls.
 	(Won't matter so long as CvGame is a singleton class.) */
@@ -138,6 +139,8 @@ CvGame::~CvGame()
 	// <!-- custom: Mark only orderly CvGame destruction as a clean process exit; a crash leaves the previous RUNNING status plus PID/process-start identity for stale-state detection.
 	// Intentional exception to caller pre-gating: this no-argument function checks only Runtime's existing cached switch internally; calling the normal lazy predicate here could trigger a first XML lookup during global teardown. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	updateSASRuntimeStatusCleanExit();
+	// <!-- custom: Stops SASPilot's main-menu timer before teardown, so no queued tick calls Python into a game being destroyed. (Claude code Opus 5.5) -->
+	releaseSASPilotMenuTimer(true);
 	uninit();
 	SAFE_DELETE(m_pRiseFall); // advc.700
 	SAFE_DELETE(m_pSpah); // advc.250b
@@ -640,10 +643,44 @@ void CvGame::showDawnOfMan()
 }
 
 
+// <!-- custom: Saves the year, turn and city of a completed project, which BtS's team count alone lost, so the Info screen and SASPilot can date and place each copy. See KI#1017.3. (Claude code Opus 5.5) -->
+void CvGame::addSASProjectCompletion(CvCity const& kCity, ProjectTypes eProject)
+{
+	SASProjectCompletion kCompletion;
+	kCompletion.iProject = eProject;
+	kCompletion.iTeam = kCity.getTeam();
+	kCompletion.iPlayer = kCity.getOwner();
+	kCompletion.iCityId = kCity.getID();
+	kCompletion.iTurn = getGameTurn();
+	kCompletion.iYear = getGameTurnYear();
+	kCompletion.iRemovedTurn = -1;
+	// <!-- custom: Called after the team's count rose, so the count is this copy's slot. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	kCompletion.iSlot = GET_TEAM(kCity.getTeam()).getProjectCount(eProject);
+	kCompletion.iX = kCity.getX();
+	kCompletion.iY = kCity.getY();
+	kCompletion.szCityName = kCity.getName();
+	m_aSASProjectCompletions.push_back(kCompletion);
+}
+
+// <!-- custom: Mark the completions whose copy slot is gone as removed, rather than delete them, so the history stays; a lowered count removes a team's last copies, so a slot above the new count is gone.
+// Two drafts guessed which copy went: the newest record, then undated copies first, and each lost the wrong date in one order of a built copy and a WorldBuilder or team-merge copy (Codex's reviews); the slot each record keeps settles it. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void CvGame::removeSASProjectCompletions(TeamTypes eTeam, ProjectTypes eProject, int iNewCount)
+{
+	for (int i = 0; i < getNumSASProjectCompletions(); i++)
+	{
+		SASProjectCompletion& kCompletion = m_aSASProjectCompletions[i];
+		if (kCompletion.iTeam == eTeam && kCompletion.iProject == eProject && kCompletion.iRemovedTurn < 0 && kCompletion.iSlot > iNewCount)
+			kCompletion.iRemovedTurn = getGameTurn();
+	}
+}
+
+
 void CvGame::uninit()
 {
 	m_aszPastCities.clear();
 	m_aszGreatPeopleBorn.clear();
+	// <!-- custom: The project completion rows, emptied with the game's other history lists. See KI#1017.3. (Claude code Opus 5.5) -->
+	m_aSASProjectCompletions.clear();
 
 	m_deals.uninit();
 	// <advc.072> This also frees dynamically allocated memory
@@ -726,6 +763,7 @@ void CvGame::reset(HandicapTypes eHandicap, bool bConstructorCall)
 		if (isSASGameRecordLogEnabled()) finalizeSASGameRecordLogSession("GAME_RESET");
 		else if (isSASBBAILogEnabled()) flushSASDiagnosticLogs(true);
 	}
+	clearSASPilotHeldPopups(); // <!-- custom: SASPilot's held popups belong to the game being replaced, on a load or a new game. (Claude code Opus 5.5) -->
 	uninit();
 
 	m_bAllGameDataRead = false; // advc;
@@ -3468,7 +3506,24 @@ void CvGame::autoSave(bool bInitial)
 	/*	<advc.135c> Avoid overlapping auto-saves in test games played on a
 		single machine. Don't know how to check this properly. */
 	if (isNetworkMultiPlayer() && isDebugToolsAllowed(false) && getActivePlayer() % 2 == 0)
-		return; // </advc.135c>
+	{
+		// <!-- custom: SGR records the skip, as below. (Claude code Opus 5.5) -->
+		if (gGameRecordLogLevel >= 2) logSASGameRecordAutoSave(bInitial, false, "DEBUG_TOOLS_EVEN_PLAYER", 0);
+		return;
+	} // </advc.135c>
+	// <!-- custom: What advc.135c could not check ("Don't know how to check this properly"), so it skipped only in its debug-tools test games: two clients of one LAN game on one computer share Saves/multi/auto, and both wrote AutoSave_Initial_BC-50000 at once, so one showed a Save Error dialog (Steam, 2026-11-10; the host on GOG through SASPilot, 2026-12-02).
+	// So in a network game only the oldest Civ4 client on this computer writes its autosaves, which leaves one writer whatever the clients' player slots.
+	// The first version reused advc.135c's rule, the even-numbered player skipping, which Codex's review showed leaves two writers for slots 1 and 3 and none for 0 and 2, and skips an observer's never, as NO_PLAYER is -1.
+	// A client beside an unrelated older Civ4, such as another mod's, skips too; players on separate computers are unaffected, as each finds no older client.
+	// Hot seat and PBEM games are not network games. See KI#996.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: SGR's GAME_RECORD_AUTOSAVE row records each skip and each initial autosave, with the older client that writes instead: the Save Error came and went, so a launch without it could not tell a fix from luck, while the row shows the decision in every run (the user's question, 2026-12-02). See KI#996.2. (Claude code Opus 5.5) -->
+	DWORD const dwOlderClientProcessId = (isNetworkMultiPlayer() ? getSASOlderLocalCivClient() : 0);
+	if (dwOlderClientProcessId != 0)
+	{
+		if (gGameRecordLogLevel >= 2) logSASGameRecordAutoSave(bInitial, false, "OLDER_LOCAL_CLIENT", dwOlderClientProcessId);
+		return;
+	}
+	if (gGameRecordLogLevel >= 2 && bInitial) logSASGameRecordAutoSave(bInitial, true, "-", 0);
 	CvEventReporter::getInstance().preAutoSave();
 	gDLL->getEngineIFace()->AutoSave(bInitial);
 	// BULL - AutoSave - start
@@ -5527,6 +5582,7 @@ bool CvGame::isDebugToolsAllowed(bool bWB) const
 // advc.135c:
 bool CvGame::isGameNameEnableDebugTools(CvWString const& kGameName) const
 {
+	// <!-- custom: sas-ci-string-compare-exemption: the game name the player typed, BtS's chipotle debug code. (Claude code Opus 5.5) -->
 	return (kGameName.compare(L"chipotle") == 0);
 }
 
@@ -5644,8 +5700,15 @@ void CvGame::setActivePlayer(PlayerTypes eNewValue, bool bForceHotSeat)
 		// <!-- custom: Active-player defeat can transfer human control while AI Auto Play still has hundreds of turns remaining.
 		// The EXE's handoff/password call then displays an OK-only "it's your turn" prompt and pauses the run; skip only that no-decision prompt during automation. See KI#203. (GPT-5.6-Sol) -->
 		static const bool bSASAutoDismissAutoPlayInformationalPopups = (GC.getDefineINT("SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON") > 0);
+		// <!-- custom: Also when SASPilot changes the player (changeplayer) in a game with one human, unless the player has a password: the prompt is drawn by the EXE, which then answers no command, and a change of player left SASPilot waiting its whole 60 s (2026-12-04).
+		// Finding its OK button in a picture of the window worked too; the user asked whether the game itself could tell, and this call is what opens it.
+		// A Hot Seat or PBEM handoff between people keeps its prompt (Codex's review). See KI#203. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bSASPilotDrives = (isSASPilotPopupsHeld() && !isHotSeat() && !isPbem() && GC.getInitCore().getCivPassword(eNewValue).empty());
 		if (!bSASAutoDismissAutoPlayInformationalPopups || getAIAutoPlay() <= 0)
-			gDLL->getPassword(eNewValue);
+		{
+			if (!bSASPilotDrives)
+				gDLL->getPassword(eNewValue);
+		}
 		else if (bLogActivePlayerChange) logSASGameRecordAutoPlayPopupDismissed("PLAYER_HANDOFF_PASSWORD");
 		setHotPbemBetweenTurns(false);
 		gDLL->getInterfaceIFace()->dirtyTurnLog(eNewValue);
@@ -5808,14 +5871,12 @@ void CvGame::setWinner(TeamTypes eNewWinner, VictoryTypes eNewVictory)
 	{
 		if (getWinner() != NO_TEAM)
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
 			CvWString szBuffer(gDLL->getText("TXT_KEY_GAME_WON",
 					GET_TEAM(getWinner()).getReplayName().GetCString(),
 					GC.getInfo(getVictory()).getTextKeyWide()));
 			addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
 					GET_TEAM(getWinner()).getLeaderID(), szBuffer,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 		}
 		if ((getAIAutoPlay() > 0 || gDLL->GetAutorun()) &&
 			!isOption(GAMEOPTION_RISE_FALL)) // advc.707
@@ -6218,15 +6279,13 @@ void CvGame::makeSpecialBuildingValid(SpecialBuildingTypes eSpecialBuilding, boo
 	m_abSpecialBuildingValid.set(eSpecialBuilding, true);
 	if (bAnnounce)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
 		CvWString szBuffer = gDLL->getText("TXT_KEY_SPECIAL_BUILDING_VALID",
 				GC.getInfo(eSpecialBuilding).getTextKeyWide());
 		for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
 		{
 			gDLL->UI().addMessage(itObs->getID(), false, -1, szBuffer,
 					"AS2D_PROJECT_COMPLETED", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 		}
 	}
 }
@@ -6301,9 +6360,6 @@ void CvGame::setHolyCity(ReligionTypes eReligion, CvCity* pCity, bool bAnnounce)
 	if (!bAnnounce || !isFinalInitialized() || gDLL->GetWorldBuilderMode())
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 	CvWString szMsgRevealed(gDLL->getText("TXT_KEY_MISC_REL_FOUNDED",
 			GC.getInfo(eReligion).getTextKeyWide(), pHolyCity->getNameKey()));
 	CvWString szMsgUnknown(gDLL->getText("TXT_KEY_MISC_REL_FOUNDED_UNKNOWN",
@@ -6321,7 +6377,7 @@ void CvGame::setHolyCity(ReligionTypes eReligion, CvCity* pCity, bool bAnnounce)
 				bRevealed ? szMsgRevealed : szMsgUnknown,
 				GC.getInfo(eReligion).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
 				GC.getInfo(eReligion).getButton(),
-				eColorHighlightText,
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 				bRevealed ? pHolyCity->getX() : -1, bRevealed ? pHolyCity->getY() : -1,
 				false, bRevealed);
 	}
@@ -6349,9 +6405,6 @@ void CvGame::setHeadquarters(CorporationTypes eCorp, CvCity* pCity, bool bAnnoun
 	if (!bAnnounce || !isFinalInitialized() || gDLL->GetWorldBuilderMode())
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 	CvWString szMsgRevealed(gDLL->getText("TXT_KEY_MISC_CORPORATION_FOUNDED",
 			GC.getInfo(eCorp).getTextKeyWide(), pHeadquarters->getNameKey()));
 	CvWString szMsgUnknown(gDLL->getText("TXT_KEY_MISC_CORPORATION_FOUNDED_UNKNOWN",
@@ -6369,7 +6422,7 @@ void CvGame::setHeadquarters(CorporationTypes eCorp, CvCity* pCity, bool bAnnoun
 				bRevealed ? szMsgRevealed : szMsgUnknown,
 				GC.getInfo(eCorp).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
 				GC.getInfo(eCorp).getButton(),
-				eColorHighlightText,
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 				bRevealed ? pHeadquarters->getX() : -1,
 				bRevealed ? pHeadquarters->getY() : -1,
 				false, bRevealed);
@@ -6735,22 +6788,19 @@ void CvGame::doGlobalWarming()
 	{
 		setGwEventTally(0);
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		// Send a message saying that the threshold has been passed
 		CvWString szBuffer;
 
 		szBuffer = gDLL->getText("TXT_KEY_MISC_GLOBAL_WARMING_ACTIVE");
 		// add the message to the replay
 		addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, NO_PLAYER, szBuffer,
-				eColorHighlightText);
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 
 		for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
 		{
 			gDLL->UI().addMessage(itObs->getID(), false, -1, szBuffer,
 					"AS2D_GLOBALWARMING", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					eColorHighlightText);
+					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 			// Tell human players that the threshold has been reached
 			if (itObs->isHuman() && !isNetworkMultiPlayer())
 			{
@@ -7049,6 +7099,33 @@ void CvGame::doGlobalWarming()
 					aszGWEffects.push_back(gDLL->getText(
 							"TXT_KEY_GW_DESTROYED",
 							GC.getInfo(eOldImprov).getDescription()));
+				}
+				// <!-- custom: The cities in whose radius the plot lies, where the strike can change what they work, or that it lies in none: "strikes near Ulundi (Grassland to Plains)" said neither (the user, 2026-11-28).
+				// Every such city, not only the named one: radii overlap, and the nearest city named need not be among them (the user's follow-up).
+				// Only cities of this player's team or on a plot it sees now: a plot stays revealed out of sight, and a city founded or renamed there since would have leaked its current name (Codex's review), so "outside" reads "any known city's radius".
+				// The radius is symmetric, so they are the cities on CityPlotIter's plots around this one: at most 21 plots per announced strike.
+				// SAS_GW_MSG_CITY_RADIUS_ON turns it off, a matter of taste (the user). (Claude code Opus 5.5) -->
+				static const bool bSAS_GW_MSG_CITY_RADIUS_ON = GC.getDefineBOOL("SAS_GW_MSG_CITY_RADIUS_ON");
+				if (bSAS_GW_MSG_CITY_RADIUS_ON)
+				{
+					// <!-- custom: A known city out of sight, such as Edirne in the test, may hold the plot, so the first wording, "outside any known city's radius", was wrong beside its name: with only such cities in range nothing is added, as the player cannot tell. (Claude code Opus 5.5) -->
+					CvWString szRadiusCities;
+					bool bFirstRadiusCity = true;
+					bool bUnseenRadiusCity = false;
+					for (CityPlotIter it(kPlot); it.hasNext(); ++it)
+					{
+						CvCity const* pRadiusCity = it->getPlotCity();
+						if (pRadiusCity == NULL)
+							continue;
+						if (pRadiusCity->getTeam() == itPlayer->getTeam() || it->isVisible(itPlayer->getTeam()))
+							setListHelp(szRadiusCities, L"", pRadiusCity->getName().GetCString(), L", ", bFirstRadiusCity);
+						else if (it->isRevealed(itPlayer->getTeam()))
+							bUnseenRadiusCity = true;
+					}
+					if (!bFirstRadiusCity)
+						aszGWEffects.push_back(gDLL->getText("TXT_KEY_SAS_GW_IN_CITY_RADIUS", szRadiusCities.GetCString()));
+					else if (!bUnseenRadiusCity)
+						aszGWEffects.push_back(gDLL->getText("TXT_KEY_SAS_GW_OUTSIDE_CITY_RADIUS"));
 				}
 				bool bFirst = true;
 				for (size_t j = 0; j < aszGWEffects.size(); j++)
@@ -9321,15 +9398,12 @@ void CvGame::doFPCheck(int iChecksum, PlayerTypes ePlayer)
 	if (iChecksum == FPChecksum())
 		return; // Active player is able to reproduce checksum received over the net
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-
 	gDLL->UI().addMessage(getActivePlayer(), true, -1,
 			CvWString::format(L"Your machine's FP test computation has yielded a"
 			L" different result than that of %s. The game may frequently go"
 			L" out of sync due to floating point calculations in the AdvCiv mod.",
 			GET_PLAYER(ePlayer).getName()), NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL,
-			eColorWarningText);
+			GC.getColorType(COLOR_WARNING_TEXT));
 } // </advc.003g
 
 // advc.003r:
@@ -9381,13 +9455,12 @@ void CvGame::addReplayMessage(ReplayMessageTypes eType, PlayerTypes ePlayer, CvW
 	pMessage->setText(szText);
 	if (NO_COLOR == eColor)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-		eColor = eColorWhite;
+		eColor = GC.getColorType(COLOR_WHITE);
 	}
 	pMessage->setColor(eColor);
 	m_listReplayMessages.push_back(pMessage);
 	m_auiReplayMessageVisibility.push_back(uiVisibilityMask);
+	// <!-- custom: Not mirrored into SASGameRecord: a GAME_RECORD_REPLAY_MESSAGE row was tried (2026-11-30) and dropped, as SGR already holds these events as data, such as WONDER_BUILT, GREAT_PERSON_BORN or DIPLO_VOTE_RESULT, and keeps the player-facing wording out (the user and Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 }
 
 // advc: Wrapper with CvPlot param
@@ -9610,6 +9683,26 @@ void CvGame::read(FDataStreamBase* pStream)
 		{
 			pStream->ReadString(szBuffer);
 			m_aszGreatPeopleBorn.push_back(szBuffer);
+		}
+
+		// <!-- custom: Project completions, saved after the great people. See KI#1017.3. (Claude code Opus 5.5) -->
+		m_aSASProjectCompletions.clear();
+		pStream->Read(&iSize);
+		for (uint i = 0; i < iSize; i++)
+		{
+			SASProjectCompletion kCompletion;
+			pStream->Read(&kCompletion.iProject);
+			pStream->Read(&kCompletion.iTeam);
+			pStream->Read(&kCompletion.iPlayer);
+			pStream->Read(&kCompletion.iCityId);
+			pStream->Read(&kCompletion.iTurn);
+			pStream->Read(&kCompletion.iYear);
+			pStream->Read(&kCompletion.iRemovedTurn);
+			pStream->Read(&kCompletion.iSlot);
+			pStream->Read(&kCompletion.iX);
+			pStream->Read(&kCompletion.iY);
+			pStream->ReadString(kCompletion.szCityName);
+			m_aSASProjectCompletions.push_back(kCompletion);
 		}
 	}
 
@@ -9932,6 +10025,24 @@ void CvGame::write(FDataStreamBase* pStream)
 		for (it = m_aszGreatPeopleBorn.begin(); it != m_aszGreatPeopleBorn.end(); ++it)
 		{
 			pStream->WriteString(*it);
+		}
+
+		// <!-- custom: The project completion rows, after the great people, in the order read() expects. See KI#1017.3. (Claude code Opus 5.5) -->
+		pStream->Write(m_aSASProjectCompletions.size());
+		for (size_t i = 0; i < m_aSASProjectCompletions.size(); i++)
+		{
+			SASProjectCompletion const& kCompletion = m_aSASProjectCompletions[i];
+			pStream->Write(kCompletion.iProject);
+			pStream->Write(kCompletion.iTeam);
+			pStream->Write(kCompletion.iPlayer);
+			pStream->Write(kCompletion.iCityId);
+			pStream->Write(kCompletion.iTurn);
+			pStream->Write(kCompletion.iYear);
+			pStream->Write(kCompletion.iRemovedTurn);
+			pStream->Write(kCompletion.iSlot);
+			pStream->Write(kCompletion.iX);
+			pStream->Write(kCompletion.iY);
+			pStream->WriteString(kCompletion.szCityName);
 		}
 	}
 	REPRO_TEST_END_WRITE();
@@ -10446,8 +10557,23 @@ void CvGame::recordSASWorldBuilderScriptEdit(SASWorldChangesHistoryCategory eCat
 	recordSASWorldBuilderEdit(eCategory, "SET_SCRIPT", iX, iY, eTargetPlayer, iObjectId, "SCRIPT", bRecordText ? szAppliedScript.c_str() : "-", -1, -1, !bRecordText, false, false);
 }
 
+// <!-- custom: The Changes tab showed "Name: Withheld" for each rename, with no setting to show it, while a script's text was shown by default (the user's remark, 2026-12-04).
+// The old name is kept beside the new one, such as "NovaRoma (was Rome)", as names are short. (Claude code Opus 5.5) -->
+void CvGame::recordSASWorldBuilderNameEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, CvWString const& szOldName, CvWString const& szNewName)
+{
+	static bool const bRecordText = GC.getDefineBOOL("SAS_WORLD_CHANGES_SCRIPT_TEXT_ON");
+	CvWString szWideName(szNewName);
+	if (!szOldName.empty())
+		szWideName += L" (was " + szOldName + L")";
+	// <!-- custom: As UTF-8, which the Changes tab reads back: CvString lost letters outside Windows' own code page (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	std::vector<char> aBuffer(szWideName.length() * 3 + 1, '\0');
+	WideCharToMultiByte(CP_UTF8, 0, szWideName.c_str(), -1, &aBuffer[0], (int)aBuffer.size(), NULL, NULL);
+	CvString szName(&aBuffer[0]);
+	recordSASWorldBuilderEdit(eCategory, "SET_NAME", iX, iY, eTargetPlayer, iObjectId, "NAME", bRecordText ? szName.c_str() : "-", -1, -1, !bRecordText, false, false);
+}
+
 // <!-- custom: Persist one ordered WorldBuilder event for each actual changed wrapper result, independently of SGR settings.
-// Stable target tokens and optionally applied script text are saved; free-form names remain withheld. (GPT-6.1-Sol)
+// Stable target tokens and optionally applied script text and names are saved. (GPT-6.1-Sol + Claude code Opus 5.5)
 // Optional SGR projection adds wall-clock/session context without becoming the source of truth. (ChatGPT-5.6-Sol) -->
 void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, char const* szTargetKind, char const* szTarget, int iOldValue, int iNewValue, bool bContentWithheld, bool bOldValueValid, bool bNewValueValid, TeamTypes eTargetTeam)
 {
@@ -10472,7 +10598,7 @@ void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory,
 	kEntry.iObjectId = iObjectId;
 	if (eCategory == SAS_WORLD_CHANGES_HISTORY_CITY)
 		kEntry.iCityId = iObjectId;
-	kEntry.szAction = (szAction == NULL ? "-" : szAction);
+	kEntry.szAction = getSASDiagnosticOrDash(szAction);
 	kEntry.szOperation = "EDIT";
 	kEntry.szTargetKind = (szTargetKind == NULL ? "NONE" : szTargetKind);
 	kEntry.szTarget = (bContentWithheld || szTarget == NULL ? "-" : szTarget);
@@ -10867,9 +10993,6 @@ void CvGame::setVoteSourceReligion(VoteSourceTypes eVoteSource, ReligionTypes eR
 	m_aeVoteSourceReligion.set(eVoteSource, eReligion);
 	if (bAnnounce && eReligion != NO_RELIGION)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		CvWString szBuffer = gDLL->getText("TXT_KEY_VOTE_SOURCE_RELIGION",
 				GC.getInfo(eReligion).getTextKeyWide(),
 				GC.getInfo(eReligion).getAdjectiveKey(),
@@ -10881,7 +11004,7 @@ void CvGame::setVoteSourceReligion(VoteSourceTypes eVoteSource, ReligionTypes eR
 					itPlayer->getTeam(), true); // </advc.127>
 			gDLL->UI().addMessage(itPlayer->getID(), false, -1, szBuffer,
 					GC.getInfo(eReligion).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
-					NULL, eColorHighlightText,
+					NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 					iiXY.first, iiXY.second); // advc.127b
 		}
 	}
@@ -11219,9 +11342,6 @@ void CvGame::doVoteResults()
 		qword uiDefiers = 0;
 		qword uiEndorsers = 0;
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-
 		if (!canDoResolution(eVoteSource, subdata))
 		{
 			// <!-- custom: A triggered vote can become invalid before resolution; preserve that cancellation instead of silently deleting its history. (ChatGPT-5.6-Sol) -->
@@ -11238,7 +11358,7 @@ void CvGame::doVoteResults()
 				std::pair<int,int> xy = getVoteSourceXY(eVoteSource, itObs->getTeam());
 				gDLL->UI().addMessage(itObs->getID(), false, -1, szMessage,
 						"AS2D_NEW_ERA", MESSAGE_TYPE_INFO, NULL,
-						eColorHighlightText,
+						GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 						xy.first, xy.second); // advc.127b
 			}
 		}
@@ -11504,7 +11624,7 @@ void CvGame::doVoteResults()
 						uiReplayVisibility |= ((qword)1 << itObs->getID());
 				}
 				addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, NO_PLAYER, szMessage,
-						eColorHighlightText, INVALID_PLOT_COORD, INVALID_PLOT_COORD,
+						GC.getColorType(COLOR_HIGHLIGHT_TEXT), INVALID_PLOT_COORD, INVALID_PLOT_COORD,
 						uiReplayVisibility);
 			} // </advc.150b>
 			for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
@@ -11554,7 +11674,7 @@ void CvGame::doVoteResults()
 							// <advc.127b>
 							eVSBuilding == NO_BUILDING ? NULL :
 							GC.getInfo(eVSBuilding).getButton(), // </advc.127b>
-							eColorHighlightText,
+							GC.getColorType(COLOR_HIGHLIGHT_TEXT),
 							iiXY.first, iiXY.second); // advc.127b
 				}
 			}

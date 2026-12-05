@@ -1,7 +1,10 @@
 #include "CvGameCoreDLL.h"
 #include "CvGameCoreUtils.h"
+#include "CvDLLPythonIFaceBase.h" // <!-- custom: The menu timer calls SASPilot.onMenuTick through the EXE's Python interface. (Claude code Opus 5.5) -->
+#include "CvGame.h" // <!-- custom: The menu timer skips its tick once a game is final-initialised. (Claude code Opus 5.5) -->
 #include "SASBuildProvenance.generated.h" // <!-- custom: Generated in the active target's temp directory before precompilation; embeds pre-build evidence so copying the DLL alone preserves it, with no sidecar dependency. (GPT-6.1-Sol) -->
 #include <winver.h> // <!-- custom: VS_FIXEDFILEINFO describes the binary resource version; version.dll APIs are resolved dynamically for optional diagnostics without a linker dependency. (GPT-6.1-Sol) -->
+#include <tlhelp32.h> // <!-- custom: getSASPeerCivProcessIds lists the other Civ4BeyondSword.exe processes, by executable name only. (Claude code Opus 5.5) -->
 #include <map> // <!-- custom: Index diagnostic buffers by filename so repeated loads do not add a linear history scan to every logged row; map nodes also avoid copying existing pending batches. (GPT-6.1-Sol) -->
 #include "ReproTest.h" // <!-- custom: Read ENABLE_REPRO_TEST from its owning header so DLL diagnostics report the actual serialization instrumentation switch, including a source-enabled build. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 #include "CoreAI.h"
@@ -21,14 +24,22 @@
 
 // <!-- custom: Centralize second-precision UTC formatting for diagnostic identities and filenames.
 // The explicit-time overload lets a caller reuse one sampled clock reading; the no-argument overload samples it here. See KI#629. (GPT-5.6-Sol) -->
+// <!-- custom: Added in SGR225: getSASPETimestampUtc compared the result with "unknown_time" to tell a failed conversion; it asks this one instead, which says so. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static bool formatSASUtcTimestamp(const time_t kTime, CvString& szTimestamp)
+{
+	char szBuffer[32];
+	struct tm* pUtcTime = gmtime(&kTime);
+	if (pUtcTime == NULL || strftime(szBuffer, sizeof(szBuffer), "%Y%m%dT%H%M%SZ", pUtcTime) <= 0)
+		return false;
+	szTimestamp = szBuffer;
+	return true;
+}
+
 CvString createSASUtcTimestamp(const time_t kTime)
 {
 	CvString szTimestamp;
-	char szBuffer[32];
-	struct tm* pUtcTime = gmtime(&kTime);
-	if (pUtcTime != NULL && strftime(szBuffer, sizeof(szBuffer), "%Y%m%dT%H%M%SZ", pUtcTime) > 0)
-		szTimestamp = szBuffer;
-	else szTimestamp = "unknown_time";
+	if (!formatSASUtcTimestamp(kTime, szTimestamp))
+		szTimestamp = "unknown_time";
 	return szTimestamp;
 }
 
@@ -115,6 +126,62 @@ CvString getSASProcessStartUtc(DWORD dwProcessId, FILETIME const* pNotAfter)
 	CvString const szStartUtc = formatSASProcessStartUtc(hProcess, pNotAfter);
 	CloseHandle(hProcess);
 	return szStartUtc;
+}
+
+// <!-- custom: Moved from SASGameRecordLog.cpp's logSASGameRecordPeerClients, unchanged, for CvGame::autoSave as well (KI#996.2).
+// The installed Windows 7.0A SDK declares only the wide Process32FirstW/Process32NextW.
+// A scan that stops before ERROR_NO_MORE_FILES is incomplete, so it returns false with no IDs rather than a false short list. See KI#1081. (Claude code Opus 5.5) -->
+bool getSASPeerCivProcessIds(std::vector<DWORD>& aPeerProcessIds)
+{
+	aPeerProcessIds.clear();
+	DWORD const dwOwnProcessId = GetCurrentProcessId();
+	bool bComplete = false;
+	HANDLE const hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	if (hSnapshot != INVALID_HANDLE_VALUE)
+	{
+		PROCESSENTRY32W kEntry;
+		ZeroMemory(&kEntry, sizeof(kEntry));
+		kEntry.dwSize = sizeof(kEntry);
+		if (Process32FirstW(hSnapshot, &kEntry))
+		{
+			do
+			{
+				if (kEntry.th32ProcessID != dwOwnProcessId && _wcsicmp(kEntry.szExeFile, L"Civ4BeyondSword.exe") == 0) aPeerProcessIds.push_back(kEntry.th32ProcessID);
+			}
+			while (Process32NextW(hSnapshot, &kEntry));
+			bComplete = (GetLastError() == ERROR_NO_MORE_FILES);
+		}
+		CloseHandle(hSnapshot);
+	}
+	if (!bComplete) aPeerProcessIds.clear();
+	return bComplete;
+}
+
+// <!-- custom: Compares creation times from GetProcessTimes, the same times getSASProcessStartUtc formats; a peer that cannot be opened is passed over, and equal times fall to the lower process ID, so two clients never both count as oldest. See KI#996.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+DWORD getSASOlderLocalCivClient()
+{
+	std::vector<DWORD> aPeerProcessIds;
+	if (!getSASPeerCivProcessIds(aPeerProcessIds) || aPeerProcessIds.empty())
+		return 0;
+	FILETIME kCreation, kExit, kKernel, kUser;
+	if (!GetProcessTimes(GetCurrentProcess(), &kCreation, &kExit, &kKernel, &kUser))
+		return 0;
+	DWORD const dwOwnProcessId = GetCurrentProcessId();
+	for (size_t i = 0; i < aPeerProcessIds.size(); ++i)
+	{
+		HANDLE const hPeer = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, aPeerProcessIds[i]);
+		if (hPeer == NULL)
+			continue;
+		FILETIME kPeerCreation;
+		bool const bTimes = (GetProcessTimes(hPeer, &kPeerCreation, &kExit, &kKernel, &kUser) != FALSE);
+		CloseHandle(hPeer);
+		if (!bTimes)
+			continue;
+		LONG const iOrder = CompareFileTime(&kPeerCreation, &kCreation);
+		if (iOrder < 0 || (iOrder == 0 && aPeerProcessIds[i] < dwOwnProcessId))
+			return aPeerProcessIds[i];
+	}
+	return 0;
 }
 
 CvString const& getSASExecutableProcessStartUtc()
@@ -863,8 +930,8 @@ static CvString getSASPETimestampUtc(DWORD uiTimestamp)
 {
 	if (uiTimestamp == 0)
 		return CvString("-");
-	CvString const szTimestamp = createSASUtcTimestamp((time_t)uiTimestamp);
-	return (szTimestamp == "unknown_time" ? CvString("-") : szTimestamp);
+	CvString szTimestamp;
+	return (formatSASUtcTimestamp((time_t)uiTimestamp, szTimestamp) ? szTimestamp : CvString("-"));
 }
 
 static CvString getSASBinaryFingerprint(SASBinaryDiagnosticContext const& kContext)
@@ -991,6 +1058,7 @@ static CvString getSASBuildProjectRoot()
 	if (iAssetsSlash == CvString::npos)
 		return CvString("-");
 	CvString const szAssetsName = szDllDirectory.substr(iAssetsSlash + 1);
+	// <!-- custom: sas-ci-string-compare-exemption: a folder name on disk. (Claude code Opus 5.5) -->
 	if (stricmp(szAssetsName.GetCString(), "Assets") != 0)
 		return CvString("-");
 	return CvString(szDllDirectory.substr(0, iAssetsSlash) + "\\CvGameCoreDLL\\Project");
@@ -1539,12 +1607,11 @@ CvString getSASTradeDataText(TradeData const& kItem, PlayerTypes eFromPlayer)
 		if (kItem.m_iData >= 0 && kItem.m_iData < GC.getNumBonusInfos())
 			return CvString(GC.getInfo((BonusTypes)kItem.m_iData).getType());
 		break;
+	// <!-- custom: Was cityId=%d, so a trade list read TRADE_CITIES:cityId=8192, a key=value inside one list item, which SGR222's packed-field rule forbids (Codex's review); the plain ID matches the other items' TYPE:value form, the giver's city ID. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	case TRADE_CITIES:
 	{
-		CvString szValue;
 		CvCity* pCity = GET_PLAYER(eFromPlayer).getCity(kItem.m_iData);
-		szValue.Format("cityId=%d", pCity == NULL ? kItem.m_iData : pCity->getID());
-		return szValue;
+		return getSASDiagnosticIntText(pCity == NULL ? kItem.m_iData : pCity->getID());
 	}
 	case TRADE_PEACE:
 	case TRADE_WAR:
@@ -2114,6 +2181,55 @@ char const* getSASPlotType(PlotTypes ePlotType)
 	}
 }
 
+// <!-- custom: The first version used CvSelectionGroup::lastMissionPlot, the end of the whole queue.
+// Codex found two faults: with Move To A then Route To B, the hover named the head mission with B; and for MISSION_MOVE_TO_UNIT it is the live position of the target unit, so the JSON of our own unit could reveal a rival that had left our sight.
+// So the head mission only: its plot for Move To and Route To, and for Move To Unit the target unit plot only while eViewTeam sees that unit. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+CvPlot const* getSASHeadMissionPlot(CvSelectionGroup const& kGroup, TeamTypes eViewTeam)
+{
+	CLLNode<MissionData> const* pNode = kGroup.headMissionQueueNode();
+	if (pNode == NULL)
+		return NULL;
+	MissionData const& kData = pNode->m_data;
+	switch (kData.eMissionType)
+	{
+	case MISSION_MOVE_TO:
+	case MISSION_ROUTE_TO:
+		return GC.getMap().plot(kData.iData1, kData.iData2);
+	case MISSION_MOVE_TO_UNIT:
+	{
+		if (kData.iData1 < 0 || kData.iData1 >= MAX_PLAYERS)
+			return NULL;
+		CvUnit const* pTarget = GET_PLAYER((PlayerTypes)kData.iData1).getUnit(kData.iData2);
+		if (pTarget == NULL || pTarget->plot() == NULL)
+			return NULL;
+		if (eViewTeam != NO_TEAM && pTarget->getTeam() != eViewTeam && (!pTarget->getPlot().isVisible(eViewTeam) || pTarget->isInvisible(eViewTeam, false)))
+			return NULL;
+		return pTarget->plot();
+	}
+	default:
+		return NULL;
+	}
+}
+
+char const* getSASActivityType(ActivityTypes eActivity)
+{
+	switch (eActivity)
+	{
+	case NO_ACTIVITY: return "NO_ACTIVITY";
+	case ACTIVITY_AWAKE: return "ACTIVITY_AWAKE";
+	case ACTIVITY_HOLD: return "ACTIVITY_HOLD";
+	case ACTIVITY_SLEEP: return "ACTIVITY_SLEEP";
+	case ACTIVITY_HEAL: return "ACTIVITY_HEAL";
+	case ACTIVITY_SENTRY: return "ACTIVITY_SENTRY";
+	case ACTIVITY_INTERCEPT: return "ACTIVITY_INTERCEPT";
+	case ACTIVITY_MISSION: return "ACTIVITY_MISSION";
+	case ACTIVITY_PATROL: return "ACTIVITY_PATROL";
+	case ACTIVITY_PLUNDER: return "ACTIVITY_PLUNDER";
+	case ACTIVITY_BOARDED: return "ACTIVITY_BOARDED";
+	default: return "UNKNOWN_ACTIVITY";
+	}
+}
+
 char const* getSASWarPlanType(WarPlanTypes eWarPlan)
 {
 	switch (eWarPlan)
@@ -2186,6 +2302,29 @@ char const* getSASWarDeclarationCause(WarDeclarationCause eCause)
 	{
 #define SAS_DIAGNOSTIC_LABEL(NAME, LABEL) case NAME: return #LABEL;
 	SAS_WAR_DECLARATION_CAUSE_ROWS(SAS_DIAGNOSTIC_LABEL)
+#undef SAS_DIAGNOSTIC_LABEL
+	default: return "UNKNOWN";
+	}
+}
+
+// <!-- custom: Added for the PROJECT_COUNT_CHANGED row's cause= field; generated from SAS_PROJECT_COUNT_CAUSE_ROWS, so a new cause gets its label without a second list to update. (Claude code Opus 5.5) -->
+char const* getSASEventExpiryReason(SASEventExpiryReason eReason)
+{
+	switch (eReason)
+	{
+#define SAS_DIAGNOSTIC_LABEL(NAME, LABEL) case NAME: return #LABEL;
+	SAS_EVENT_EXPIRY_REASON_ROWS(SAS_DIAGNOSTIC_LABEL)
+#undef SAS_DIAGNOSTIC_LABEL
+	default: return "UNKNOWN";
+	}
+}
+
+char const* getSASProjectCountCause(ProjectCountCause eCause)
+{
+	switch (eCause)
+	{
+#define SAS_DIAGNOSTIC_LABEL(NAME, LABEL) case NAME: return #LABEL;
+	SAS_PROJECT_COUNT_CAUSE_ROWS(SAS_DIAGNOSTIC_LABEL)
 #undef SAS_DIAGNOSTIC_LABEL
 	default: return "UNKNOWN";
 	}
@@ -3484,4 +3623,59 @@ void getUnitAIString(CvWString& szString, UnitAITypes eUnitAI)
 
 	default: szString = CvWString::format(L"unknown(%d)", eUnitAI); break;
 	}
+}
+
+// <!-- custom: SASPilot's main-menu pump.
+// Nothing called SASPilot at the main menu, as its mailbox was served only from game updates and Python screen updates, so an agent could neither tell it was there nor act on it.
+// A thread timer on the menu's thread now calls SASPilot.onMenuTick, through CvScreensInterface.onSASPilotMenuTick, while no game is set up or loading; Python decides whether SASPilot is on and whether the main menu shows, and a 0 reply or a failed call stops the timer for the process.
+// Codex's design review: arm it from the menu scene getter without calling Python there, guard against WM_TIMER dispatched inside a modal loop while a tick runs, and ignore a queued WM_TIMER of a timer already killed; the runtime status recorder's message hooks stay observation-only. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+namespace
+{
+	UINT_PTR g_uiSASPilotMenuTimer = 0;
+	// <!-- custom: Ticks the timer waits for Python before it stops for good, from SAS_PILOT_MENU_PY_WAIT_MS and SAS_PILOT_MENU_TICK_MS when armed. (Claude code Opus 5.5) -->
+	int g_iSASPilotMenuTimerMaxWaits = 0;
+	bool g_bSASPilotMenuTimerOff = false;
+	bool g_bSASPilotMenuTickRunning = false;
+	int g_iSASPilotMenuTimerWaits = 0;
+}
+
+void releaseSASPilotMenuTimer(bool bForGood)
+{
+	if (g_uiSASPilotMenuTimer != 0)
+		KillTimer(NULL, g_uiSASPilotMenuTimer);
+	g_uiSASPilotMenuTimer = 0;
+	if (bForGood)
+		g_bSASPilotMenuTimerOff = true;
+}
+
+static void CALLBACK onSASPilotMenuTimer(HWND hWnd, UINT uiMessage, UINT_PTR uiTimer, DWORD uiTime)
+{
+	if (uiTimer != g_uiSASPilotMenuTimer || g_bSASPilotMenuTickRunning)
+		return;
+	if (!gDLL->getPythonIFace()->isInitialized())
+	{
+		g_iSASPilotMenuTimerWaits++;
+		if (g_iSASPilotMenuTimerWaits > g_iSASPilotMenuTimerMaxWaits)
+			releaseSASPilotMenuTimer(true);
+		return;
+	}
+	if (gDLL->isGameInitializing() || GC.getGame().isFinalInitialized())
+		return;
+	g_bSASPilotMenuTickRunning = true;
+	long lResult = 0;
+	bool const bCalled = gDLL->getPythonIFace()->callFunction(PYScreensModule, "onSASPilotMenuTick", NULL, &lResult);
+	g_bSASPilotMenuTickRunning = false;
+	if (!bCalled || lResult == 0)
+		releaseSASPilotMenuTimer(true);
+}
+
+void armSASPilotMenuTimer()
+{
+	if (g_uiSASPilotMenuTimer != 0 || g_bSASPilotMenuTimerOff)
+		return;
+	// <!-- custom: XML defines, so the interval and the wait are tuned without a compile (the user, 2026-12-01); the XML is loaded by the time the EXE asks for the menu scene. (Claude code Opus 5.5) -->
+	static int const iSAS_PILOT_MENU_TICK_MS = GC.getDefineINT("SAS_PILOT_MENU_TICK_MS");
+	static int const iSAS_PILOT_MENU_PY_WAIT_MS = GC.getDefineINT("SAS_PILOT_MENU_PY_WAIT_MS");
+	g_iSASPilotMenuTimerMaxWaits = iSAS_PILOT_MENU_PY_WAIT_MS / iSAS_PILOT_MENU_TICK_MS;
+	g_uiSASPilotMenuTimer = SetTimer(NULL, 0, iSAS_PILOT_MENU_TICK_MS, onSASPilotMenuTimer);
 }

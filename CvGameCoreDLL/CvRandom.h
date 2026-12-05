@@ -38,6 +38,7 @@ public:
 		// So a branch in AI_chooseProduction computed iNum = -4 and passed it to getSorenRandNum(iNum, …).
 		// Safety net (tiny, future-proof)
 		// Make CvRandom::getInt(int …) tolerant so you can keep playing while you hunt the caller:
+		// <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 		if (iNum <= 0)
 		{
 			FAssertMsg(iNum >= 0, CvString::format(

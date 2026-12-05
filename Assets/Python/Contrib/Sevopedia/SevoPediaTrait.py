@@ -239,7 +239,6 @@ class SevoPediaTrait:
 
 	def placeLeaders(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 		leaderIds, leaderToCiv, totalRealLeaders = get_real_leader_maps_and_count(EXCLUDED_LEADER_TYPES_FROM_SEVOPEDIA)
 		leadersWithTrait = []
 		for iLeader in leaderIds:
@@ -248,17 +247,15 @@ class SevoPediaTrait:
 
 		headerLabel = localText.getText("TXT_KEY_CONCEPT_LEADERS", ())
 		headerText = format_leaders_header_text(len(leadersWithTrait), totalRealLeaders, headerLabel)
-		screen.addPanel( panelName, headerText, "", False, True, self.X_LEADERS, self.Y_LEADERS, self.W_LEADERS, self.H_LEADERS, PanelStyles.PANEL_STYLE_BLUE50 )
-		rowListName = self.top.getNextWidgetName()
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(self.X_LEADERS, self.Y_LEADERS, self.W_LEADERS, self.H_LEADERS)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
+		# <!-- custom: Drawn by place_icon_panel, the template for multilist icon panels: its panel and multilist were written out here by hand; ICON_PANEL_NO_NONE_TEXT keeps the empty panel blank, as it was (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iLeader in leadersWithTrait:
 			self.iLeader = iLeader
 			iCiv = leaderToCiv.get(iLeader, -1)
 			if iCiv == -1:
 				continue
-			screen.appendMultiListButton(rowListName, gc.getLeaderHeadInfo(iLeader).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, iCiv, False)
+			entries.append((gc.getLeaderHeadInfo(iLeader).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, iCiv, None))
+		place_icon_panel(screen, self.top, headerText, self.X_LEADERS, self.Y_LEADERS, self.W_LEADERS, self.H_LEADERS, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	# <!-- custom: Statistics panel with two charts:
 	# Left: Trait pairings for current trait (trait, paired count, total, leaders)

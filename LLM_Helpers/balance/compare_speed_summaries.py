@@ -6,6 +6,11 @@ import argparse
 import csv
 import io
 import os
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
+import civ4_paths
 import re
 from datetime import datetime, timezone
 
@@ -283,7 +288,7 @@ def run(args):
     print("Saved: %s" % out_path)
 
 def main():
-    default_log = os.path.join(os.path.expanduser("~"), "Documents", "My Games", "beyond the sword", "Logs", "PythonDbg.log",)
+    default_log = str(civ4_paths.LOGS_DIR / "PythonDbg.log")
 
     parser = argparse.ArgumentParser(description="Compare Sevopedia summary rows between Normal and a selected speed")
     parser.add_argument("--log", default=default_log, help="Path to PythonDbg.log")

@@ -14,6 +14,8 @@ Record a rename here when it is significant, not when it is old (the user, 2026-
 - [Dev logs](#dev-logs)
 - [Better BTS AI's SVN history](#better-bts-ais-svn-history)
 - [Text files with base AdvCiv's names](#text-files-with-base-advcivs-names)
+- [Foreign advisors](#foreign-advisors)
+- [Repository root](#repository-root)
 
 ## Legacy documentation
 
@@ -78,6 +80,7 @@ On the same day, Better BTS AI's SVN export moved into the `commit_diffs` corpus
 | `LLM_Helpers/context/svn_history/bbai/INDEX.txt` | its rows, segment `BBAI`, in `LLM_Helpers/context/commit_diffs/INDEX.txt` |
 | `LLM_Helpers/context/svn_history/bbai/PATH_HISTORY_INDEX.txt` | its rows, `BBAI r<revision> …`, in `LLM_Helpers/context/commit_diffs/PATH_HISTORY_INDEX.txt` |
 | `LLM_Helpers/formatting/apply_replacements.py` (renamed 2026-11-23, after the heredoc trap it avoids) | `LLM_Helpers/formatting/heredoc_safe_replace.py` |
+| `Resource/Civ4Theme_DiploEras.thm` (renamed 2026-12-03, so its name says it is SAS's) | `Resource/Civ4Theme_SASDiploEras.thm` |
 
 - Why: we used to keep separate homes for SVN and Git history, its diffs in `svn_history/` and our Git commits in `commit_diffs/`. That was brittle, easy to forget and needless: whichever system recorded it, it is all our history, and in one home a single grep covers every layer.
   - The `BBAI_r*.diff` files stay tracked there, while everything else in `commit_diffs/` is generated and Git-ignored, because our Git cannot regenerate SVN history.
@@ -133,3 +136,26 @@ On 2026-11-22 the 37 text files SAS had renamed, on 2025-04-02 to `BUG_` prefixe
 - Why: the [inherited files audit](/_1_AdvCiv-SAS/Docs/Source_Analysis/inherited_files_audit.md#removed-or-renamed-from-base-advciv) listed them as removed from SAS, and with base AdvCiv's names each compares with its upstream copy by name.
 - They shipped in releases and modmods may cite them, so they are recorded here.
 - See also [KI#118](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-118): a rule naming game files with `_` was drafted with these renames and dropped, and its update note says why.
+
+## Foreign advisors
+
+On 2026-11-30 the Foreign advisors' one file was split by game topic (KI#1110):
+
+| Old path | Current path |
+| --- | --- |
+| `Assets/Python/Screens/CvForeignAdvisor.py` | `Assets/Python/Screens/CvForeignTradeAdvisor.py` (F4), with F3's pages in `CvForeignDiplomacyAdvisor.py` and the shared code in the new `CvForeignAdvisorCommon.py` |
+
+- Why: one class held both advisors' pages, and F3 was a subclass of it; the file name, kept since BtS, implied one advisor. See [KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110).
+- The old name shipped in releases, BtS and base AdvCiv use it, and many records cite it, so it is recorded here.
+
+## Repository root
+
+On 2026-12-02 development moved from the Steam Civ4 to the GOG one, so the repository's own folder moved:
+
+| Old path | Current path |
+| --- | --- |
+| `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS` | `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS` |
+
+- Why: the GOG EXE lets a debugger stop in, step through and catch crashes in the DLL, which Steam's hides from it; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
+- Records, logs and sample outputs written before the move keep the Steam path as recorded; scripts read the install from [`civ4_paths.py`](/LLM_Helpers/README.md#civ4_pathspy) rather than spelling it out.
+- Claude Code names its per-project session folder after the repository's path, so sessions from before the move stay in the old folder; [`chat_export_paths.py`](/LLM_Helpers/chat_exports/chat_export_paths.py) reads both.

@@ -178,6 +178,8 @@ public:
 	int maxHitPoints();
 	int currHitPoints();
 	bool isHurt();
+	// <!-- custom: Turns to full health resting at a plot, as CvUnit::healTurns counts them; see the binding. (Claude code Opus 5.5) -->
+	int healTurnsAt(int iX, int iY);
 	bool isDead();
 	void setBaseCombatStr(int iCombat);
 	int baseCombatStr();
@@ -351,6 +353,8 @@ public:
 	void setMadeInterception(bool bNewValue);
 
 	bool isPromotionReady();
+	// <!-- custom: The damage promoting heals now (half, none for a leader promotion), as CvUnit::promotionHeal decides; SASPilot's 'unit' had copied the 50% and could not follow a modmod changing it (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	int promotionHeal(int /*PromotionTypes*/ ePromotion);
 	void setPromotionReady(bool bNewValue);
 	int getOwner();
 	int getVisualOwner();

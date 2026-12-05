@@ -386,7 +386,7 @@ void RiseFall::atTurnEnd(PlayerTypes civId) {
 		abandonPlans(currentCh.getCiv());
 		CvWString replayText = gDLL->getText("TXT_KEY_RF_INTERLUDE_STARTED");
 		g.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getActivePlayer(),
-				replayText, GC.getColorType("HIGHLIGHT_TEXT"));
+				replayText, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 	}
 }
 
@@ -537,7 +537,7 @@ void RiseFall::setUIHidden(bool b) {
 	{
 		gDLL->UI().toggleBareMapMode();
 		// <!-- custom: This programmatic interlude transition bypasses CONTROL_BARE_MAP; sample its result only behind the level/initialization gate, without recurring UI sampling. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
-		if (gGameRecordLogLevel >= 2 && GC.getGame().isFinalInitialized()) logSASGameRecordRuntimeViewBoolChange("RISE_FALL_UI_HIDDEN", "bareMap", bOldBareMap, gDLL->UI().isBareMapMode());
+		if (gGameRecordLogLevel >= 2 && GC.getGame().isFinalInitialized()) logSASGameRecordRuntimeViewBoolChange("RISE_FALL_UI_HIDDEN", SGR_RUNTIME_VIEW_BARE_MAP, bOldBareMap, gDLL->UI().isBareMapMode());
 	}
 	/*  toggleScoresVisible(): Isn't actually hidden b/c CvMainInterface.py doesn't
 		update itself during interlude.
@@ -558,7 +558,7 @@ void RiseFall::setPlayerName() {
 		CvWString replayText = gDLL->getText("TXT_KEY_RF_REPLAY_NEXT_CHAPTER",
 				pos + 1, GET_PLAYER(activeCiv).getReplayName());
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, activeCiv, replayText,
-				GC.getColorType("HIGHLIGHT_TEXT"));
+				GC.getColorType(COLOR_HIGHLIGHT_TEXT));
 	}
 }
 
@@ -648,7 +648,7 @@ void RiseFall::showDoW() {
 		if(!enemy.isAlive() || enemy.isMinorCiv() || !activeTeam.isAtWar(enemy.getTeam()))
 			continue;
 		gDLL->UI().addMessage(getActivePlayer(), true, -1, gDLL->getText("TXT_KEY_YOU_AT_WAR",
-				enemy.getName()), NULL, MESSAGE_TYPE_INFO, NULL, GC.getColorType("WARNING_TEXT"),
+				enemy.getName()), NULL, MESSAGE_TYPE_INFO, NULL, GC.getColorType(COLOR_WARNING_TEXT),
 				// advc.127b:
 				enemy.getCapitalX(activeTeam.getID(), true), enemy.getCapitalY(activeTeam.getID(), true));
 	}
@@ -1562,5 +1562,5 @@ void RiseFall::shutOff(CvWString errorMsg) {
 void RiseFall::showError(CvWString errorMsg) {
 
 	gDLL->UI().addMessage(getActivePlayer(), true, 1, errorMsg,
-			NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL, GC.getColorType("RED"));
+			NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL, GC.getColorType(COLOR_RED));
 }

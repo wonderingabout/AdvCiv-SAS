@@ -12,6 +12,8 @@ class CvSelectionGroupAI; // advc.003u
 
 // <!-- custom: Optional SASGameRecord output from the existing espionage chooser; definition remains recorder-owned in SASGameRecordLog.h. (ChatGPT-5.6-Sol) -->
 struct SASEspionageChoiceContext;
+// <!-- custom: Added in SGR224 for AI_bestCityBuild's optional pSASChoice; defined in SASGameRecordLog.h. (Claude code Opus 5.5) -->
+struct SASGameRecordWorkerChoice;
 
 // <!-- custom: Great-General helper signatures use an opaque optional SASGameRecord output context; the recorder owns its fields/schema.
 // AI_generalMove passes NULL unless level 2+ recording is active, so ordinary helper calls keep their legacy candidate/search work only. (ChatGPT-5.6-Sol) -->
@@ -46,7 +48,7 @@ public:
 	int AI_opportuneOdds(int iActualOdds, CvUnit const& kDefender) const; // advc
 
 	// <!-- custom: pOnlyPlot/bIgnorePath let maritime Worker transport test the current SAS evaluator for an off-area BFC plot before the Worker can path there; the optional chain-step output is diagnostic provenance for the eventual Worker assignment. (GPT-5.6-Sol + ChatGPT-5.6-Sol) -->
-	bool AI_bestCityBuild(CvCityAI const& kCity, CvPlot** ppBestPlot = NULL, BuildTypes* peBestBuild = NULL, CvPlot* pIgnorePlot = NULL, CvUnit* pUnit = NULL, int* piBestValue = NULL, BuildTypes* peFollowupBuild = NULL, CvPlot const* pOnlyPlot = NULL, bool bIgnorePath = false, bool* pbIrrigationChainStep = NULL) const;
+	bool AI_bestCityBuild(CvCityAI const& kCity, CvPlot** ppBestPlot = NULL, BuildTypes* peBestBuild = NULL, CvPlot* pIgnorePlot = NULL, CvUnit* pUnit = NULL, int* piBestValue = NULL, BuildTypes* peFollowupBuild = NULL, CvPlot const* pOnlyPlot = NULL, bool bIgnorePath = false, bool* pbIrrigationChainStep = NULL, SASGameRecordWorkerChoice* pSASChoice = NULL) const; // <!-- custom: Added pSASChoice in SGR224, filled for the task row only when the caller passes it, behind the level-2 gate (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	bool AI_isCityAIType() const;
 	// <advc>
 	bool AI_mayAttack(TeamTypes eTeam, CvPlot const& kPlot) const; // Renamed from AI_potentialEnemy
@@ -213,7 +215,8 @@ protected:
 	bool AI_goToTargetCity(MovementFlags eFlags = NO_MOVEMENT_FLAGS, int iMaxPathTurns = MAX_INT, CvCity* pTargetCity = NULL);
 	//bool AI_goToTargetBarbCity(int iMaxPathTurns = 10); // disabled by K-Mod. (duplicate code ftl)
 	bool AI_pillageAroundCity(CvCity* pTargetCity, int iBonusValueThreshold = 0, MovementFlags eFlags = NO_MOVEMENT_FLAGS, int iMaxPathTurns = MAX_INT);
-	bool AI_bombardCity();
+	// <!-- custom: Added ppSASBombardedCity in SGR224: true can also mean a war declaration used the move, and the bombard can pick another adjacent city, so the hold row needs the city actually bombarded (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool AI_bombardCity(CvCity const** ppSASBombardedCity = NULL);
 	bool AI_cityAttack(int iRange, int iOddsThreshold, MovementFlags eFlags = NO_MOVEMENT_FLAGS, bool bFollow = false);
 	bool AI_anyAttack(int iRange, int iOddsThreshold, MovementFlags eFlags = NO_MOVEMENT_FLAGS, int iMinStack = 0, bool bAllowCities = true, bool bFollow = false);
 	// BETTER_BTS_AI_MOD: END

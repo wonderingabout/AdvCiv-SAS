@@ -84,7 +84,7 @@ def install(configuration: str, close: bool) -> int:
 		return 1
 	clients = running_mod_clients()
 	if clients and close:
-		subprocess.call([sys.executable, str(DESKTOP_WINDOWS), "close", "--mod", "AdvCiv-SAS", "--wait", "30", "--force"])
+		subprocess.call([sys.executable, str(DESKTOP_WINDOWS), "close", "--mod", "AdvCiv-SAS", "--wait", "30", "--force", "--reason", "dll: a new build to install"])
 		clients = running_mod_clients()
 	# <!-- custom: Refused whenever a client is left, closed or not: the first version went on after --close without looking again (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if clients:

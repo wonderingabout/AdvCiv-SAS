@@ -11,6 +11,7 @@ To install and play this mod AdvCiv-SAS, you can follow the steps in this docume
 &emsp;[Any version](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#any-version)\
 [Extract the mod to your civ4 BTS/BTS/Mods folder](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#extract-the-mod-to-your-civ4-btsbtsmods-folder)\
 [Place a shortcut of the mod on your desktop](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#place-a-shortcut-of-the-mod-on-your-desktop)\
+[If the game is stretched, such as the GOG one at 1920 x 1080 windowed looking like a blurry 1440p on a 4K screen, and Civ4 screenshots incorrectly capture part of the desktop](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#if-the-game-is-stretched-such-as-the-gog-one-at-1920-x-1080-windowed-looking-like-a-blurry-1440p-on-a-4k-screen-and-civ4-screenshots-incorrectly-capture-part-of-the-desktop)\
 [If nothing happens when launching the mod](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#if-nothing-happens-when-launching-the-mod)\
 [Configure the mod](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#configure-the-mod)\
 &emsp;[Disable the Steam overlay](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#disable-the-steam-overlay)\
@@ -30,9 +31,12 @@ To install and play this mod AdvCiv-SAS, you can follow the steps in this docume
 
 First you need to install (or have it installed already) Civilization 4 Beyond the Sword. (skip if already done)
 
-If you don't have the game, i recommend buying it from GOG rather than Steam (i have no affiliation with either xd, although i have the steam version myself for convenience and such, as the executable or whatever they call it is cleaner and closer if not entirely unmodified unlike the Steam one, but check to be sure).
+If you don't have the game, i recommend buying it from GOG rather than Steam (i have no affiliation with either xd).
 
-It should work fine with the Steam one too, but given the choice again i may have bought it from GOG rather hehe, although it is not certain as Steam one is convenient too for library access of other games or centralized games library for me i mean or such, but i hope this information helps you decide, check i mean too or for extra or updated info if any change has been made since maybe.
+- Until 2026-12-02 i used the Steam version, partly for the convenience of one library for all games.
+- From that date, AdvCiv-SAS development moved to the GOG version, which i now have too: its executable is the 2009 build, without the DRM wrapper of Steam's, which is a later rebuild.
+  - For modders, this notably lets a debugger stop inside the mod's DLL, which the Steam one does not; see the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#what-works-on-the-steam-and-gog-games).
+- The Steam version is likely to still work, as it did until then, but it is no longer tested, so a Steam-only issue may go unnoticed; see [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas).
 
 ## Download this mod AdvCiv-SAS
 
@@ -65,21 +69,30 @@ With github you can actually download the mod at any version/commit if i'm not m
 
 ## Extract the mod to your civ4 BTS/BTS/Mods folder
 
-Extract the archive in the Mods folder of your civ4 BTS/BTS folder (be careful twice BTS (i.e. "Beyond The Sword")), for example, using Steam the path of AdvCiv-SAS should be **(remove version name such as "-5860" or any name like "-main" (git branch name, remove when extracting to your civ4 mods folder)** or similar or anything else xd in your folder destination name so it is **strictly "AdvCiv-SAS"**):
+Extract the archive in the Mods folder of your civ4 BTS/BTS folder (be careful twice BTS (i.e. "Beyond The Sword")), for example, using GOG the path of AdvCiv-SAS should be **(remove version name such as "-5860" or any name like "-main" (git branch name, remove when extracting to your civ4 mods folder)** or similar or anything else xd in your folder destination name so it is **strictly "AdvCiv-SAS"**):
+
+```C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\```
+
+Or, using Steam:
 
 ```C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\```
 
-If you don't use Steam you can still play this AdvCiv-SAS mod, you'll just have to change the path to where civ4 was installed (and might have less DRMs at the same time so may be even better as you prefer).
+If you installed civ4 elsewhere, you'll just have to change the path to where civ4 was installed.
 
-Note: be careful while extracting, a common error (which i made too having no clue why it didn't work...) is to extract with an extra subfolder, then i don't think the game would function. So for example for the steam version of the game, one of the mod files such as AdvCiv-SAS.ini should be found in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS.ini` and NOT in `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS\AdvCiv-SAS.ini` (i.e. don't do this `\AdvCiv-SAS\AdvCiv-SAS\`).
+- Note: be careful while extracting, a common error (which i made too having no clue why it didn't work...) is to extract with an extra subfolder, then i don't think the game would function.
+  - So for example for the GOG version of the game, one of the mod files such as AdvCiv-SAS.ini should be found in `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS.ini` and NOT in `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\AdvCiv-SAS\AdvCiv-SAS.ini` (i.e. don't do this `\AdvCiv-SAS\AdvCiv-SAS\`).
 
 ## Place a shortcut of the mod on your desktop
 
-Finally, add a shortcut to your desktop which link is, for example for Steam:
+Finally, add a shortcut to your desktop which link is, for example for GOG:
+
+```"C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Civ4BeyondSword.exe" mod=\AdvCiv-SAS```
+
+Or for Steam:
 
 ```"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Civ4BeyondSword.exe" mod=\AdvCiv-SAS```
 
-For convenience i have also provided a steam shortcut of this same link just above (since this is the version i have i.e. the steam one of the game), ready to use, (AdvCiv-SAS - Steam shortcut.lnk: see [Windows_shortcuts](/_1_AdvCiv-SAS/Windows_shortcuts/)). You can just move it to the desktop for your convenience.
+For convenience i have also provided both shortcuts of this same link, ready to use (`_AdvCiv-SAS (game) - GOG shortcut.lnk` and `_AdvCiv-SAS (game) - Steam shortcut.lnk`: see [Windows_shortcuts](/_1_AdvCiv-SAS/Windows_shortcuts/)). You can just move the one for your version to the desktop for your convenience.
 
 Note: Make sure you run AdvCiv-SAS from the windows shortcut and not another way.
 
@@ -90,6 +103,27 @@ If you don't see the same main menu wallpaper as below when opening AdvCiv-SAS, 
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.300_main_menu_home%20(1).JPG" alt="1.300_main_menu_home (1).JPG" width="250"></img>
 
 Note 2: you can do this same process (download and install a Civ 4 mod(s), then place a shortcut of it to desktop or wherever you want/prefer) for any number of mods you want, just extract it in same Mods folder but with a different folder name, for example you could play Cavemen2Cosmos, Middle-earth mod, even AdvCiv alongside AdvCiv-SAS as long they are in different folders, they are/should be totally independent in theory if i'm not mistaken, the settings or files of one will/should not override or affect the other mods, thanks to the very awesome design of Civ 4, thanks!
+
+## If the game is stretched, such as the GOG one at 1920 x 1080 windowed looking like a blurry 1440p on a 4K screen, and Civ4 screenshots incorrectly capture part of the desktop
+
+This happened on 2026-12-02, when moving development from the Steam game to the GOG game, on a 4K screen that Windows scales at 150% (Windows Settings, Display, Scale): the game windowed at 1920 x 1080 looked like a blurry 1440p one, and Civ4's screenshots captured part of the desktop instead of the whole game.
+
+- Steam: the Steam game on the same computer does not seem to show this issue as it is set up today, but whether it did before, and whether it has or had a setting like the one below, is unknown.
+
+- Before the fix: the screenshot below is a real Civ4 one, `Civ4ScreenShot0886.JPG`, taken with the game windowed at 1920 x 1080 on a 4K screen at 150%. The image is 1920 x 1080 too, but it shows the Windows desktop above and left of the game, and the game itself enlarged and blurry, with its window title bar showing and the Options screen cut off at the right and bottom.
+
+<img src="/_1_AdvCiv-SAS/Images/tools/1.285_gog_bts_options_before_dpi_fix.JPG" alt="1.285_gog_bts_options_before_dpi_fix.JPG" width="250">
+
+- Cause: Windows stretches a program that does not say it handles scaling itself. The GOG executable, `Beyond the Sword\Civ4BeyondSword.exe` in the GOG install folder, had no such setting, so a 1920 x 1080 game was drawn 1.5 times larger.
+- Fix: right click the `Civ4BeyondSword.exe` your shortcut starts, in your install's `Beyond the Sword` folder, then Properties, the Compatibility tab, "Change high DPI settings", tick "Override high DPI scaling behavior" and choose "Application" for "Scaling performed by", then OK twice. The screenshots below are from a French Windows.
+
+<img src="/_1_AdvCiv-SAS/Images/tools/1.286_gog_bts_exe_properties.PNG" alt="1.286_gog_bts_exe_properties.PNG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/tools/1.287_gog_bts_exe_compatibility_tab.PNG" alt="1.287_gog_bts_exe_compatibility_tab.PNG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/tools/1.288_gog_bts_exe_high_dpi_override.PNG" alt="1.288_gog_bts_exe_high_dpi_override.PNG" width="250">
+
+- Result: the next launch drew the game sharp at its own size, and its screenshots showed the whole game again. The screenshot below, `Civ4ScreenShot0888.JPG`, is the same Graphics tab in the same 1920 x 1080 windowed game: its 1920 x 1080 image now holds the whole game screen, sharp, with no desktop and nothing cut off.
+
+<img src="/_1_AdvCiv-SAS/Images/tools/1.289_gog_bts_options_after_dpi_fix.JPG" alt="1.289_gog_bts_options_after_dpi_fix.JPG" width="250">
 
 ## If nothing happens when launching the mod
 
@@ -122,6 +156,8 @@ Change your config as you prefer. As for me i find these to work well for exampl
 - i play at 1920x1080 (seems to display best ingame, even though i have a larger screen actually (4K) i also optimized Sevopedia features like the AI personality panel for 1920x1080 (but may work as well for higher resolutions although i didn't test it))
 - in full screen, but when i need to debug or test the windowed mode is so much more practical.
 - skip the intro movie at civ4 launch (`nointromovie = 1` in `Documents\My Games\beyond the sword\CivilizationIV.ini`).
+- the Graphics Level on High, in the in-game Options' Graphics tab, as Civ4 may pick a lower level for your computer on its own.
+- let Civ4 offer a crash dump when it crashes (`generatecrashdumps = 1` in the same file): its "Program Execution Problem" prompt then saves a dump, which shows where the game failed, so a crash can be reported and fixed rather than guessed at; see the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#crash-dumps).
 
 There are some ingame options i use personally in ingame settings that like (not exhaustive as i don't remember or rechecked them all), as you prefer:
 

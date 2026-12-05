@@ -256,22 +256,21 @@ class SevoPediaLeader:
 			self._drawAttitudeRowAt(screen, iAttX, iAttY, iAttW, iAttH)
 
 	# <!-- custom: originally derived in part from RFC Dawn of Civilization's CvPediaLeader.py; subsequently modified for AdvCiv-SAS. (ChatGPT-5.6-Sol) -->
+	# <!-- custom: Drawn by place_image_button_panel, not selectable and blank when empty as before; its panel, padding label and buttons were written out here by hand (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeFavorites(self):
 		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
-		screen.addPanel(panel, localText.getText("TXT_KEY_PEDIA_FAVOURITE_CIVICS_AND_RELIGIONS", ()), "", False, True, self.X_FAVORITES, self.Y_FAVORITES, self.W_FAVORITES, self.H_FAVORITES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.enableSelect(panel, False)
-		screen.attachLabel(panel, "", "  ")
+		entries = []
 
 		# Civic
 		iCivic = gc.getLeaderHeadInfo(self.iLeader).getFavoriteCivic()
 		if iCivic > -1:
-			screen.attachImageButton(panel, "", gc.getCivicInfo(iCivic).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1, False)
+			entries.append((gc.getCivicInfo(iCivic).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1))
 
 		# Religion
 		iReligion = gc.getLeaderHeadInfo(self.iLeader).getFavoriteReligion()
 		if iReligion > -1:
-			screen.attachImageButton(panel, "", gc.getReligionInfo(iReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iReligion, 1, False)
+			entries.append((gc.getReligionInfo(iReligion).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iReligion, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_FAVOURITE_CIVICS_AND_RELIGIONS", ()), self.X_FAVORITES, self.Y_FAVORITES, self.W_FAVORITES, self.H_FAVORITES, entries, ICON_PANEL_NO_NONE_TEXT, True, False)
 
 	def placeMusic(self):
 		screen = self.top.getScreen()

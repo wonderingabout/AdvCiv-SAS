@@ -21,7 +21,8 @@ public:
 		return gs_GameTextMgr;
 	}
 
-	CvGameTextMgr() {}
+	// <!-- custom: m_pSASHelpRecord starts empty, so the tooltips only write text unless SASPilot asks for the lines. (Claude code Opus 5.5) -->
+	CvGameTextMgr() : m_pSASHelpRecord(NULL) {}
 	virtual ~CvGameTextMgr() {}
 
 	DllExport void Initialize() {} // allocate memory
@@ -48,6 +49,7 @@ public:
 	// <!-- custom: hoisted from multiline signature between `bIndicator` and `iPromotionIconSize` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
 	// <!-- custom: Promotion icon size was hardcoded inside setUnitHelp; expose it as a parameter so Python UI callers can request a clean advisor-specific size instead of rewriting emitted image markup. (GPT-5.5) -->
 	// <!-- custom: hoisted from multiline signature between `bIndicator` and `iPromotionIconSize` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+	void setSASUnitStateHelp(CvWStringBuffer& szString, CvUnit const& kUnit); // <!-- custom: A unit's automation, activity or mission and a ready promotion as text, for setUnitHelp. (Claude code Opus 5.5) -->
 	void setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit, bool bOneLine = false, bool bShort = false, bool bColorAllegiance = false, bool bOmitOwner = false, bool bIndicator = false, int iPromotionIconSize = 16);
 	// advc.004 (Exposed to Python, replacing redundant code in CyMainInterface.py)
 	void setHurtUnitStrength(CvWString& szBuffer, CvUnit const& kUnit, int iHP = -1); // advc.048c
@@ -122,6 +124,26 @@ public:
 // BUG - Building Additional Health - end
 	void setAngerHelp(CvWStringBuffer &szBuffer, CvCity const& kCity);
 	void setHappyHelp(CvWStringBuffer &szBuffer, CvCity const& kCity);
+	// <!-- custom: One tooltip line as data: a stable source name, its amount and, where the line has them, the turns left, the civic, player or specialist it names (iType, of szTypeKind) and a count (2026-11-28); first for a city's conditions, then the Finance tab's tooltips, so it is named for tooltips in general.
+	// While setSASHelpRecord has a list, setAngerHelp, setHappyHelp, setBadHealthHelp and setGoodHealthHelp also add each line they write to it, so SASPilot's 'city detail=conditions' reads the tooltip's own figures rather than a copy of its formulas. See CvGameInterface.cpp's getSASPilotCityConditionsJson. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: Was a "player", "civic" or "specialist" string that SASPilot's JSON writer compared to read iType, any other text falling through to specialist; an enum since 2026-12-01 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	enum SASHelpTypeKind
+	{
+		SAS_HELP_TYPE_NONE,
+		SAS_HELP_TYPE_PLAYER,
+		SAS_HELP_TYPE_CIVIC,
+		SAS_HELP_TYPE_SPECIALIST,
+	};
+	struct SASHelpLine
+	{
+		char const* szSource;
+		int iAmount;
+		int iTurns;
+		int iType;
+		SASHelpTypeKind eTypeKind;
+		int iCount;
+	};
+	void setSASHelpRecord(std::vector<SASHelpLine>* pRecord) { m_pSASHelpRecord = pRecord; }
 // BUG - Building Additional Happiness - start
 	bool setBuildingAdditionalHappinessHelp(CvWStringBuffer &szBuffer, const CvCity& kCity, const CvWString& szStart, bool bStarted = false);
 // BUG - Building Additional Happiness - end
@@ -257,6 +279,12 @@ public:
 
 	DllExport void getTradeScreenTitleIcon(CvString& szButton, CvWidgetDataStruct& widgetData, PlayerTypes ePlayer);
 	DllExport void getTradeScreenIcons(std::vector< std::pair<CvString, CvWidgetDataStruct> >& aIconInfos, PlayerTypes ePlayer);
+	// <!-- custom: New: whether the diplomacy screen's header has several buttons at its left, and whether the EXE should ask getTradeScreenTitleIcon for another one; SelfMod.cpp's patch calls the latter. See KI#1082.3. (Claude code Opus 5.5) -->
+	bool isTradeScreenTitleIcons(PlayerTypes ePlayer) const;
+	bool isNextTradeScreenTitleIcon();
+	bool isNextTradeScreenHeaderPart();
+	// <!-- custom: New: the header's formatted text, which getTradeScreenHeader prepares and SelfMod.cpp's patch shows. (Claude code Opus 5.5) -->
+	CvWString const& getTradeScreenHeaderText() const { return m_szTradeScreenHeaderText; }
 	DllExport void getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlayer, PlayerTypes eOtherPlayer, bool bAttitude);
 	// BULL - Finance Advisor - start
 	void buildDomesticTradeString(CvWStringBuffer& szDetails, PlayerTypes ePlayer);
@@ -309,6 +337,7 @@ public:
 	int getHelpFontSize() const; // </advc.002b>
 
 private:
+	CvWString m_szTradeScreenHeaderText; // <!-- custom: see getTradeScreenHeaderText (Claude code Opus 5.5) -->
 	void eventTechHelp(CvWStringBuffer& szBuffer, EventTypes eEvent, TechTypes eTech, PlayerTypes ePlayer, PlayerTypes eOtherPlayer);
 	void eventGoldHelp(CvWStringBuffer& szBuffer, EventTypes eEvent, PlayerTypes ePlayer, PlayerTypes eOtherPlayer);
 	// BULL - Leaderhead Relations - start  // advc: private
@@ -361,6 +390,9 @@ private:
 	  static bool listFirstUnitTypeBeforeSecond(UnitTypes eFirst, UnitTypes eSecond);
 	// </advc.061>
 	std::vector<int*> m_apbPromotion;
+	// <!-- custom: The list the condition tooltips add their lines to, NULL for the window's tooltips; see setSASHelpRecord. (Claude code Opus 5.5) -->
+	std::vector<SASHelpLine>* m_pSASHelpRecord;
+	void recordSASHelp(char const* szSource, int iAmount, int iTurns = -1, int iType = -1, SASHelpTypeKind eTypeKind = SAS_HELP_TYPE_NONE, int iCount = -1);
 };
 
 // Singleton Accessor

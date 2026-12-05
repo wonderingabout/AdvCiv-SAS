@@ -17,6 +17,10 @@ import SASVisualUtils as SASVisuals
 from SASUtils import *
 # <!-- custom: SASSessionTunables holds the settings only Python reads, moved out of GlobalDefines_advciv_sas.xml. (Claude code Opus 5.5) -->
 import SASSessionTunables
+# <!-- custom: CvScreenEnums holds ADVISOR_TABS, the shared tab registry this screen's tab text and page numbers come from. See KI#1110. (Claude code Opus 5.5) -->
+import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
 PyPlayer = PyHelpers.PyPlayer
 PyInfo = PyHelpers.PyInfo
@@ -32,7 +36,15 @@ class CvMilitaryAdvisor:
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
+	# <!-- custom: The Battles tab's result codes, class constants since 2026-11-29: getBattleEntryColumns reads them, and SASPilot's 'battles' calls it on a fresh advisor object, where initText, which set them, has not run. (Claude code Opus 5.5) -->
+	RESULT_WON = 0
+	RESULT_LOST = 1
+	RESULT_RETREAT = 2
+
 	def __init__(self, screenId):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "military", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(screenId)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_MILITARY_ADVISOR
 
 		self.screenId = screenId
 		self.MILITARY_SCREEN_NAME = "MilitaryAdvisor"
@@ -61,15 +73,19 @@ class CvMilitaryAdvisor:
 		# The same support/composition/deployment numbers live elsewhere in Civ4 (Finance hover, Composition tab) but are scattered and discoverable only by hover; this tab consolidates them for diagnosis at a glance.
 		# Each numeric label still binds the matching WIDGET_HELP_FINANCE_* widget where applicable so the engine's per-line breakdown hover stays available.
 		# Named "Summary" rather than "Overview" to avoid confusion with the Domestic Advisor's OVERVIEW 1-4 tabs. (Claude code Opus 4.7) -->
-		self.PAGE_SUMMARY = 0
-		self.PAGE_MAP = 1
-		self.PAGE_BATTLES = 2
-		self.PAGE_COMPOSITION = 3
+		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
+		self.PAGE_SUMMARY = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "SUMMARY")
+		self.PAGE_MAP = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "MAP")
+		self.PAGE_BATTLES = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "BATTLES")
+		self.PAGE_COMPOSITION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "COMPOSITION")
 		# <!-- custom: Apply the XML default on this advisor object's first opening, then retain the selected tab across close/reopen within the Civ4 session. See KI#129 (Update). (GPT-5.6-Sol) -->
 		self.iActivePage = None
-		self.PAGE_TAB_IDS = ["MilitaryAdvisorTabButton0", "MilitaryAdvisorTabButton1", "MilitaryAdvisorTabButton2", "MilitaryAdvisorTabButton3"]
-		self.PAGE_IDS = [self.PAGE_SUMMARY, self.PAGE_MAP, self.PAGE_BATTLES, self.PAGE_COMPOSITION]
-		self.PAGE_LINK_WIDTH = [0, 0, 0, 0]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been four typed names, MilitaryAdvisorTabButton0 to 3, with the valid pages a typed list of the four page constants and four typed link widths. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(self.PAGE_TAB_IDS))
+		self.PAGE_LINK_WIDTH = [0] * len(self.PAGE_TAB_IDS)
 		self.SUMMARY_PANEL_ID = "MilitaryAdvisorSummaryPanel"
 		self.COMPOSITION_UNITS_TABLE_ID = "MilitaryAdvisorCompositionUnitsTable"
 		self.COMPOSITION_PROMOTIONS_TABLE_ID = "MilitaryAdvisorCompositionPromotionsTable"
@@ -233,11 +249,8 @@ class CvMilitaryAdvisor:
 		self.TEXT_ALL_UNITS = localText.getText("TXT_KEY_PEDIA_ALL_UNITS", ()).upper()
 		self.TEXT_UNIT_TOGGLE_ON = localText.getText("TXT_KEY_MILITARY_ADVISOR_UNIT_TOGGLE_ON", ())
 		self.TEXT_UNIT_TOGGLE_OFF = localText.getText("TXT_KEY_MILITARY_ADVISOR_UNIT_TOGGLE_OFF", ())
-		self.TEXT_TAB_SUMMARY = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_TAB", ()).upper()
-		self.TEXT_TAB_MAP = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_MAP_TAB", ()).upper()
-		self.TEXT_TAB_BATTLES = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_BATTLES_TAB", ()).upper()
-		self.TEXT_TAB_COMPOSITION = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_COMPOSITION_TAB", ()).upper()
-		self.PAGE_NAME_LIST = [self.TEXT_TAB_SUMMARY, self.TEXT_TAB_MAP, self.TEXT_TAB_BATTLES, self.TEXT_TAB_COMPOSITION]
+		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry. See KI#1110. (Claude code Opus 5.5) -->
+		self.PAGE_NAME_LIST = getAdvisorTabLabels(self.ADVISOR_KEY)
 		self.TEXT_SUMMARY_SUPPORT = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_SUPPORT", ())
 		self.TEXT_SUMMARY_ARMY = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_ARMY", ())
 		self.TEXT_SUMMARY_DEPLOYMENT = localText.getText("TXT_KEY_SAS_MILITARY_ADVISOR_SUMMARY_DEPLOYMENT", ())
@@ -339,9 +352,7 @@ class CvMilitaryAdvisor:
 		# <!-- custom: a red plain fairly uniform emoji like this one conveys very well visually the idea of lost/death and scans very fast -->
 		# <!-- custom: this left arrow variant is fairly clearly distinguishable from the other 2 result emojis; it is plain and dense so fills the cell nicely for retreat.
 		# Person Running was not chosen because it is too thin and visually non-homogenous, making it harder to scan quickly. (GPT-5.5) -->
-		self.RESULT_WON = 0
-		self.RESULT_LOST = 1
-		self.RESULT_RETREAT = 2
+		# <!-- custom: The RESULT_ codes these emojis stand for are class constants, at the top of the class. (Claude code Opus 5.5) -->
 
 	def updateRuntimeLayout(self, screen):
 		# <!-- custom: compute runtime shell bounds/anchors through shared helpers so Military Advisor follows the same runtime layout flow as Foreign/Info/Domestic. (GPT-5.3-Codex) -->
@@ -425,6 +436,12 @@ class CvMilitaryAdvisor:
 			screen.deleteWidget(self.getLeaderButton(iPlayer))
 
 	# Screen construction function
+	# <!-- custom: A tab change of the open advisor, shared by its footer and the Great General bar's shortcut (showMilitaryAdvisorTab), which had set the page and redrawn on its own, so it wrote no TAB_SHOWN row (Codex's review, SGR221). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def showPage(self, iPage):
+		self.iActivePage = iPage
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActivePage)
+		self.redrawContents()
+
 	def interfaceScreen(self):
 
 		# Create a new screen
@@ -445,6 +462,8 @@ class CvMilitaryAdvisor:
 		# Use it only on the first opening; this advisor object then retains later tab selections across close/reopen. See KI#129 (Update). (GPT-5.6-Sol) -->
 		if self.iActivePage is None:
 			self.iActivePage = self.iSAS_MILIT_UI_DEFAULT_TAB
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActivePage)
 		self.initText()
 		self.updateRuntimeLayout(screen)
 		self.bMapMinimapInitDone = False
@@ -581,12 +600,18 @@ class CvMilitaryAdvisor:
 			return u"%d.%d" % (iStrength / 100, (iStrength % 100) / 10)
 		return u"%d" % (iStrength / 100)
 
-	def getBattleEntryColumns(self, entry):
+	# <!-- custom: Whether the tab shows an entry at all, split from getBattleEntryColumns so SASPilot's 'battles' can count the shown entries without decoding each (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def isBattleEntryShown(self, entry):
 		if len(entry) < 7:
+			return False
+		iWinnerUnit = entry[3]
+		iLoserUnit = entry[4]
+		return not (iWinnerUnit < 0 or iWinnerUnit >= gc.getNumUnitInfos() or iLoserUnit < 0 or iLoserUnit >= gc.getNumUnitInfos())
+
+	def getBattleEntryColumns(self, entry):
+		if not self.isBattleEntryShown(entry):
 			return None
 		iTurn, iWinner, iLoser, iWinnerUnit, iLoserUnit, iX, iY = entry[:7]
-		if iWinnerUnit < 0 or iWinnerUnit >= gc.getNumUnitInfos() or iLoserUnit < 0 or iLoserUnit >= gc.getNumUnitInfos():
-			return None
 		if SASBattleHistory.isRetreatEntry(entry):
 			iResult = self.RESULT_RETREAT
 			iColor = SASVisuals.Color.YELLOW
@@ -630,6 +655,21 @@ class CvMilitaryAdvisor:
 			iDefenderUnit = iLoserUnit
 		return (iTurn, iResult, iColor, iAttacker, iAttackerUnit, iAttackerCurrStr, iAttackerEndStr, iAttackerMaxStr, iDefender, iDefenderUnit, iDefenderCurrStr, iDefenderEndStr, iDefenderMaxStr, iX, iY)
 
+	# <!-- custom: One battle-history entry as the Battles tab reads it, by name, for SASPilot's 'battles' (2026-11-29): the tab drops an entry whose unit types are invalid (None here), and for an entry saved before attacker and defender were recorded it shows the winner as attacker, which roleKnown False marks.
+	# Strengths are times 100, 0 where not recorded; won is from self.iActivePlayer's side, as the tab colours it.
+	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot.
+	# iObserverTeam and bRevealAll default to the tab's, the real active team and Debug Mode. See KI#1113. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def collectBattleEntry(self, entry, iObserverTeam=None, bRevealAll=None):
+		tColumns = self.getBattleEntryColumns(entry)
+		if tColumns is None:
+			return None
+		iTurn, iResult, iColor, iAttacker, iAttackerUnit, iAttackerCurrStr, iAttackerEndStr, iAttackerMaxStr, iDefender, iDefenderUnit, iDefenderCurrStr, iDefenderEndStr, iDefenderMaxStr, iX, iY = tColumns
+		iX, iY, iTerrain, iFeature, iHillPeakTerrain, iCityContext = self.getBattleObserverPlotContext(entry, iX, iY, iObserverTeam, bRevealAll)
+		bRoleKnown = False
+		if len(entry) >= 9:
+			bRoleKnown = ((entry[7] == entry[1] and entry[8] == entry[2]) or (entry[7] == entry[2] and entry[8] == entry[1]))
+		return {"turn": iTurn, "retreat": iResult == self.RESULT_RETREAT, "won": iResult == self.RESULT_WON, "winner": entry[1], "loser": entry[2], "attacker": iAttacker, "defender": iDefender, "roleKnown": bRoleKnown, "attackerUnit": iAttackerUnit, "defenderUnit": iDefenderUnit, "attackerStart": iAttackerCurrStr, "attackerMax": iAttackerMaxStr, "attackerEnd": iAttackerEndStr, "defenderStart": iDefenderCurrStr, "defenderMax": iDefenderMaxStr, "defenderEnd": iDefenderEndStr, "endRecorded": len(entry) >= 18, "winnerUnit": entry[3], "loserUnit": entry[4], "x": iX, "y": iY, "terrain": iTerrain, "feature": iFeature, "hillPeakTerrain": iHillPeakTerrain, "cityContext": iCityContext}
+
 	def getBattlePerspectiveColumns(self, entry):
 		tColumns = self.getBattleEntryColumns(entry)
 		if tColumns is None:
@@ -660,14 +700,18 @@ class CvMilitaryAdvisor:
 		return None
 
 	# <!-- custom: Centralize subject-versus-observer plot privacy so every Battles consumer receives the same permitted coordinates and context. See KI#335. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-	def getBattleObserverPlotContext(self, entry, iX, iY):
+	# <!-- custom: iObserverTeam and bRevealAll added for SASPilot's 'battles' (2026-11-29), whose observer is the requesting team and whose fog decides Debug Mode's reveal; by default the real active team and Debug Mode, as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getBattleObserverPlotContext(self, entry, iX, iY, iObserverTeam=None, bRevealAll=None):
+		if bRevealAll is None:
+			bRevealAll = CyGame().isDebugMode()
+		if iObserverTeam is None:
+			iObserverTeam = gc.getPlayer(CyGame().getActivePlayer()).getTeam()
 		iTerrain, iFeature, iHillPeakTerrain, iCityContext = SASBattleHistory.getPlotContext(entry)
-		if CyGame().isDebugMode():
+		if bRevealAll:
 			return (iX, iY, iTerrain, iFeature, iHillPeakTerrain, iCityContext)
 		kMap = CyMap()
 		if 0 <= iX < kMap.getGridWidth() and 0 <= iY < kMap.getGridHeight():
 			pPlot = kMap.plot(iX, iY)
-			iObserverTeam = gc.getPlayer(CyGame().getActivePlayer()).getTeam()
 			if pPlot is not None and not pPlot.isNone() and pPlot.isRevealed(iObserverTeam, False):
 				return (iX, iY, iTerrain, iFeature, iHillPeakTerrain, iCityContext)
 		return (-1, -1, -1, -1, -1, 0)
@@ -845,7 +889,8 @@ class CvMilitaryAdvisor:
 			screen.moveToFront(self.BATTLE_TABLE_ID)
 			return
 		screen.deleteWidget(self.BATTLE_TABLE_ID)
-		self.BATTLE_TABLE_CACHE_KEY = battleTableCacheKey
+		# <!-- custom: The key is set once the table is filled, so a table left half-filled by an error is built again (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		self.BATTLE_TABLE_CACHE_KEY = None
 		self.BATTLE_ROW_PLOTS = {}
 		screen.addTableControlGFC(self.BATTLE_TABLE_ID, self.BATTLE_NUM_COLS, iTableX, iTableY, iTableW, iTableH, True, True, 24, 24, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(self.BATTLE_TABLE_ID)
@@ -925,9 +970,16 @@ class CvMilitaryAdvisor:
 		if not aEntries:
 			iRow = screen.appendTableRow(self.BATTLE_TABLE_ID)
 			SASTextScale.setTableTextLabel(screen, self.BATTLE_TABLE_ID, 1, iRow, self.TEXT_BATTLES_EMPTY, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: The table is complete here too, with its one "no battles" row, so it can be reused. (Claude code Opus 5.5) -->
+			self.BATTLE_TABLE_CACHE_KEY = battleTableCacheKey
 			return
+		# <!-- custom: Hidden only while its rows are added, then shown again, as the EXE takes more than twice as long to fill a table that is shown.
+		# This is not the setPersistent(True) described above, which kept the whole advisor alive after closing and broke the Map tab's minimap: the advisor still closes normally. See KI#129.2. (Claude code Opus 5.5) -->
+		screen.hide(self.BATTLE_TABLE_ID)
 		for entry in reversed(aEntries):
 			self.addBattleHistoryTableRow(screen, entry)
+		screen.show(self.BATTLE_TABLE_ID)
+		self.BATTLE_TABLE_CACHE_KEY = battleTableCacheKey
 
 	def addBattleHistoryTableRow(self, screen, entry):
 		tColumns = self.getBattlePerspectiveColumns(entry)
@@ -1152,6 +1204,10 @@ class CvMilitaryAdvisor:
 		iNumPromotionInfos = gc.getNumPromotionInfos()
 		# <!-- custom: build the upgrade-cost list rather than just the running total so we can compute min/avg/max afterwards. (Claude code Opus 4.7) -->
 		aUpgradeCosts = []
+		# <!-- custom: The units behind the tab's Wounded and Upgradeable counts, for SASPilot's 'military', which had counted them itself and disagreed with the tab: its wounded included civilians, and its upgrades were only those affordable where the unit stands this turn (the collector audit of 2026-11-29).
+		# The tab draws only the counts. (Claude code Opus 5.5) -->
+		aWoundedRows = []
+		aUpgradeRows = []
 		# <!-- custom: do NOT track an "average strength gained per upgrade" stat.
 		# CvUnitInfo::getCombat() returns base XML strength only and excludes combat modifiers (collateral, city attack, withdraw, first strikes).
 		# E.g. Catapult vs Trebuchet are concurrent siege units (not an upgrade chain in AdvCiv-SAS), with Trebuchet having lower base strength but stronger city-attack/collateral modifiers; either picked over the other for a real strategic reason that a base-strength delta would read as flat or negative.
@@ -1195,6 +1251,7 @@ class CvMilitaryAdvisor:
 					iAir += 1
 				if pUnit.getDamage() > 0:
 					iWounded += 1
+					aWoundedRows.append({"id": pUnit.getID(), "type": pUnitInfo.getType(), "damage": pUnit.getDamage(), "x": pUnit.getX(), "y": pUnit.getY()})
 				# <!-- custom: getCombat() is land/sea base strength, getAirCombat() is air; take the larger of the two so an Air-domain unit isn't compared on its 0 land combat. (Claude code Opus 4.7) -->
 				iBaseStr = pUnitInfo.getCombat()
 				iAirStr = pUnitInfo.getAirCombat()
@@ -1277,6 +1334,7 @@ class CvMilitaryAdvisor:
 						iCheapest = iPrice
 				if iCheapest >= 0:
 					aUpgradeCosts.append(iCheapest)
+					aUpgradeRows.append({"id": pUnit.getID(), "type": pUnitInfo.getType(), "x": pUnit.getX(), "y": pUnit.getY(), "to": [gc.getUnitInfo(iToUnit).getType() for iToUnit in aTargets], "cheapest": iCheapest})
 
 			(pUnit, iter) = pPlayer.nextUnit(iter, False)
 
@@ -1538,6 +1596,8 @@ class CvMilitaryAdvisor:
 			"spy_units": iSpyUnits,
 			"hidden_nat_units": iHiddenNatUnits,
 			"upgradeable": iUpgradeable,
+			"upgrade_rows": aUpgradeRows,
+			"wounded_rows": aWoundedRows,
 			"upgrade_min": iUpgradeMin,
 			"upgrade_avg": iUpgradeAvg,
 			"upgrade_max": iUpgradeMax,
@@ -2051,8 +2111,12 @@ class CvMilitaryAdvisor:
 		szBestDefendedRow = u"-"
 		if dStats["best_defense_city"] and dStats["best_defense"] > 0:
 			szBestDefendedRow = u"%s (+%d%%)" % (dStats["best_defense_city"], dStats["best_defense"])
+		# <!-- custom: Each place's units as a share of all our units, which these seven rows split between them, in the tab's own count (share%) form so they total 100%; bare counts left the whole to add up (the user's x / y idea, 2026-11-29).
+		# The whole is the seven counts' sum, not dStats["total"], which also counts a unit with no plot while it is being removed, whose share would go to the largest row (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		aDeploymentCounts = [dStats["in_cities"], dStats["in_own_territory"], dStats["in_allied"], dStats["in_neutral"], dStats["in_enemy"], dStats["in_wild"], dStats["at_sea"]]
+		aDeploymentCells = _partPct(aDeploymentCounts, sum(aDeploymentCounts))
 		aDeployment = [
-			(self.TEXT_SUMMARY_IN_CITIES, unicode(dStats["in_cities"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_CITIES, aDeploymentCells[0], eNone, -1, -1),
 			(self.TEXT_SUMMARY_BEST_DEFENDED, szBestDefendedRow, eNone, -1, -1, 1, -1),
 			(self.TEXT_SUMMARY_AVG_DEFENSE, u"+%d%%" % dStats["avg_defense"], eNone, -1, -1, 1, -1),
 		]
@@ -2061,14 +2125,14 @@ class CvMilitaryAdvisor:
 		# In Own Territory keeps its own blank separator above as it's a different category (our own land, no diplomatic relation involved).
 		# Wild + At Sea also stay paired but get a separator from the diplomatic block since they're unowned plots, not "foreign". (Claude code Opus 4.7) -->
 		aDeployment.extend([
-			(self.TEXT_SUMMARY_IN_OWN_TERRITORY, unicode(dStats["in_own_territory"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_OWN_TERRITORY, aDeploymentCells[1], eNone, -1, -1),
 			(None, None, eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_ALLIED, unicode(dStats["in_allied"]), eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_NEUTRAL, unicode(dStats["in_neutral"]), eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_ENEMY, unicode(dStats["in_enemy"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_ALLIED, aDeploymentCells[2], eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_NEUTRAL, aDeploymentCells[3], eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_ENEMY, aDeploymentCells[4], eNone, -1, -1),
 			(None, None, eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_WILD, unicode(dStats["in_wild"]), eNone, -1, -1),
-			(self.TEXT_SUMMARY_AT_SEA, unicode(dStats["at_sea"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_WILD, aDeploymentCells[5], eNone, -1, -1),
+			(self.TEXT_SUMMARY_AT_SEA, aDeploymentCells[6], eNone, -1, -1),
 			(None, None, eNone, -1, -1),
 			# <!-- custom: Defenses live in Deployment beside best-defended city rather than Support cost math; concrete fortification rows are appended below from XML effects rather than named building classes. (Claude code Opus 4.7 + GPT-5.5 + ChatGPT-5.6-Sol) -->
 			(self.TEXT_SUMMARY_DEFENSES, u"", eNone, -1, -1, 0, -1),
@@ -2197,11 +2261,11 @@ class CvMilitaryAdvisor:
 				self.hideScreen()
 				CyCamera().JustLookAtPlot(CyMap().plot(iX, iY))
 			return 1
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL:
+		# <!-- custom: Only a footer tab, by its prefix: any WIDGET_GENERAL click whose data1 happened to be a page number had switched tabs. (Claude code Opus 5.5) -->
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 			iPage = inputClass.getData1()
 			if iPage in self.PAGE_IDS and iPage != self.iActivePage:
-				self.iActivePage = iPage
-				self.redrawContents()
+				self.showPage(iPage)
 				return 1
 		if ( inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getFunctionName() in (self.UNIT_BUTTON_ID, self.UNIT_BUTTON_LABEL_ID)) :
 			self.bUnitDetails = not self.bUnitDetails

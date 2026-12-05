@@ -33,6 +33,7 @@ import light_source_python24_linux
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code_history"))
 from svn_history_to_diffs import read_revision_headers
 # <!-- custom: advciv_release, in CI's shared lib folder, holds the release-branch name pattern this script's upstream detection shares with the CI checks (2026-11-22). (Claude code Opus 5.5) -->
+# <!-- custom: ci_checkout_only: packages the checkout and its Git history, with CI's advciv_release for the release branches; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
 from advciv_release import release_version
 
@@ -54,6 +55,8 @@ ROOT_SUBDIRS = (
     # <!-- custom: Keep inherited docs plus the curated base-AdvCiv UI reference screenshots in external review archives. (ChatGPT-5.6-Sol) -->
     "_0_Legacy",
     "LLM_Helpers",
+    # <!-- custom: SASPilot moved out of LLM_Helpers to the root on 2026-11-20. (Claude code Opus 5.5) -->
+    "SASPilot",
     # <!-- custom: Local platform-specific test sources moved out of LLM_Helpers; keep them in review archives so external agents can inspect the writer harness and its requirements. (GPT-6.1-Sol) -->
     "tests",
     "Resource",

@@ -28,16 +28,30 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 format_json = import_module("formatting.json_format").format_json
+# <!-- custom: civ4_paths holds where the Civ4 install is, shared with the other scripts. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
+import civ4_paths
 
 USER32 = ctypes.windll.user32
+# <!-- custom: The mouse messages post_click sends, and the button flag a button-down carries. (Claude code Opus 5.5) -->
+WM_MOUSEMOVE = 0x0200
+WM_LBUTTONDOWN = 0x0201
+WM_LBUTTONUP = 0x0202
+WM_CHAR = 0x0102
+WM_KEYDOWN = 0x0100
+WM_KEYUP = 0x0101
+MK_LBUTTON = 0x0001
+WM_RBUTTONDOWN = 0x0204
+WM_RBUTTONUP = 0x0205
+MK_RBUTTON = 0x0002
 WM_CLOSE = 0x0010
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
 
-# <!-- custom: Civ4 lives here on the development machine; pass --civ4-dir elsewhere. (Claude Code Opus 5.5) -->
-DEFAULT_CIV4_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword")
-EXE_NAME = "Civ4BeyondSword.exe"
+# <!-- custom: Held the Steam folder and found the install from the repository's place itself until 2026-12-02; civ4_paths, in LLM_Helpers/lib, now does that for every script, so a move of the mod needs no change here. (Claude code Opus 5.5) -->
+EXE_NAME = civ4_paths.EXE_NAME
+DEFAULT_CIV4_DIR = civ4_paths.BTS_DIR
 
 
 def make_dpi_aware():
@@ -186,6 +200,20 @@ def window_point(pid, x, y):
 	return hwnd, left + x, top + y
 
 
+def client_offset(pid):
+	# <!-- custom: Where the game area starts inside pid's window, as a window-relative point: Civ4's own screenshots and its 1920 x 1080 layouts count from there, while click, hover and screenshot count from the window's corner, title bar and border included (3, 37 for a windowed 1920 x 1080 client on 2026-11-21). (Claude Code Opus 5.5) -->
+	make_dpi_aware()
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no visible window for process %d" % pid)
+	left, top, _right, _bottom = window_rect(hwnd)
+	origin = wt.POINT(0, 0)
+	# <!-- custom: ClientToScreen's result is checked, as a failure left the point at 0, 0 and gave a wrong offset rather than an error (Codex's review of the main port). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not USER32.ClientToScreen(hwnd, ctypes.byref(origin)):
+		raise RuntimeError("ClientToScreen failed for process %d's window" % pid)
+	return origin.x - left, origin.y - top
+
+
 def window_pid(hwnd):
 	owner = wt.DWORD()
 	USER32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
@@ -215,10 +243,19 @@ def process_elevated(pid):
 		kernel32.CloseHandle(process)
 
 
+def raise_window(hwnd):
+	# <!-- custom: Puts a window above the others without giving it the keyboard, which Windows allows at any time: made topmost, then an ordinary window again, it stays in front of them.
+	# For a borderless 4K game left under SASPilot's console, when the user's other app kept the focus (2026-12-03). (Claude code Opus 5.5) -->
+	for after in (-1, -2):
+		USER32.SetWindowPos(hwnd, ctypes.c_void_p(after), 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010)
+
+
 def bring_to_front(hwnd, pid, allow_click=True):
 	# <!-- custom: Focus restoration passes allow_click=False so returning to the user's window never presses its title bar. (GPT-6.1-Sol) -->
 	# <!-- custom: Windows' foreground lock refuses SetForegroundWindow from a background process: on 2026-11-10 pastes between the Codex and Claude apps failed twice, each time leaving the app last typed into in front.
 	# Retrying with this thread attached to the foreground window's input thread, the usual workaround, lets the switch through; the click and paste checks still refuse if it does not. (Claude Code Opus 5.5) -->
+	# <!-- custom: An empty mouse move first: Windows lets the process that sent the last input change the foreground, so the request below is refused less often (2026-12-03). (Claude code Opus 5.5) -->
+	USER32.mouse_event(0x0001, 0, 0, 0, 0)
 	USER32.SetForegroundWindow(hwnd)
 	time.sleep(0.15)
 	foreground = USER32.GetForegroundWindow()
@@ -253,7 +290,91 @@ def bring_to_front(hwnd, pid, allow_click=True):
 	return USER32.GetForegroundWindow()
 
 
-def click(pid, x, y, modifiers=(), double=False, give_back=False):
+def post_click(pid, x, y, pause=0.05, button="left"):
+	# <!-- custom: A left click sent to the game window as window messages, so neither the user's pointer nor the foreground moves: the Civ4 main menu took such a click on 2026-12-01, opening Advanced while the user kept using the mouse, whose moves had made click refuse twice.
+	# x and y are window-relative like click's, turned into the client coordinates the messages carry.
+	# Only the main menu was tried; a game's own map and screens may read the mouse otherwise. (Claude code Opus 5.5) -->
+	# <!-- custom: pause is the wait after each message; a run of clicks on a list's scroll arrow can use a short one, as the messages queue in order (2026-12-03). (Claude code Opus 5.5) -->
+	# <!-- custom: button="right" posts the right button instead: a right click on a screen's scrollbar opens the game's own scroll menu, Scroll Here, Top, Bottom, Page Up, Page Down, Line Up and Line Down, which the user found by accident and a posted right click opened too (2026-12-05). (Claude code Opus 5.5) -->
+	if button not in ("left", "right"):
+		raise ValueError("post_click takes button left or right")
+	down, up, flag = WM_LBUTTONDOWN, WM_LBUTTONUP, MK_LBUTTON
+	if button == "right":
+		down, up, flag = WM_RBUTTONDOWN, WM_RBUTTONUP, MK_RBUTTON
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	left, top, _right, _bottom = window_rect(hwnd)
+	point = wt.POINT(left + x, top + y)
+	USER32.ScreenToClient(hwnd, ctypes.byref(point))
+	position = (point.y << 16) | (point.x & 0xFFFF)
+	for message, keys in ((WM_MOUSEMOVE, 0), (down, flag), (up, 0)):
+		if not USER32.PostMessageW(hwnd, message, keys, position):
+			raise ctypes.WinError()
+		time.sleep(pause)
+	return point.x, point.y
+
+
+WM_MOUSEWHEEL = 0x020A
+
+
+def post_wheel(pid, x, y, clicks):
+	# <!-- custom: Wheel notches posted to the game window, as post_click does for a click, so the user's pointer stays put; positive clicks scroll up, negative down, as scroll's.
+	# Unlike a click's, a wheel message carries screen coordinates.
+	# Added on 2026-12-03 to scroll the menu's long lists, such as the Load Game dialog's saves, for rows past the screen. (Claude code Opus 5.5) -->
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	left, top, _right, _bottom = window_rect(hwnd)
+	screen_x, screen_y = left + x, top + y
+	client = wt.POINT(screen_x, screen_y)
+	USER32.ScreenToClient(hwnd, ctypes.byref(client))
+	if not USER32.PostMessageW(hwnd, WM_MOUSEMOVE, 0, (client.y << 16) | (client.x & 0xFFFF)):
+		raise ctypes.WinError()
+	time.sleep(0.05)
+	step = 120 if clicks > 0 else -120
+	for _ in range(abs(clicks)):
+		if not USER32.PostMessageW(hwnd, WM_MOUSEWHEEL, (step & 0xFFFF) << 16, ((screen_y & 0xFFFF) << 16) | (screen_x & 0xFFFF)):
+			raise ctypes.WinError()
+		time.sleep(0.05)
+
+
+def post_type(pid, text, pause=0.02):
+	# <!-- custom: Text posted to the game window as WM_CHAR messages, into whatever field has Civ4's focus, moving neither the focus nor the user's keyboard: at the main menu it filled the Load Game dialog's file name box, whose OK then loaded that save (2026-12-01), where typing with real keys had failed on 2026-11-11. (Claude code Opus 5.5) -->
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	# <!-- custom: pause is the wait after each character: 1 ms typed 132 characters into the Load Game dialog's file name box whole in 0.25 s, where 20 ms took about 2.6 s (2026-12-03).
+	# Pasting was tried first, as the user suggested: a posted WM_PASTE did nothing, and a posted Ctrl+V typed a plain "v", as posted keys carry no modifier state; a real Ctrl+V would need the user's keyboard and focus. (Claude code Opus 5.5) -->
+	for character in text:
+		if not USER32.PostMessageW(hwnd, WM_CHAR, ord(character), 1):
+			raise ctypes.WinError()
+		time.sleep(pause)
+	return len(text)
+
+
+def post_key(pid, name, count=1, pause=0.03):
+	# <!-- custom: A key posted to the game window as WM_KEYDOWN and WM_KEYUP, with no modifier, moving neither the focus nor the user's keyboard, as post_click does for the mouse; named as key's KEYS.
+	# Added on 2026-12-02 to try Enter and Esc as a setup screen's OK and Go Back, which hold at any window size where clicks need the map's points. (Claude code Opus 5.5) -->
+	# <!-- custom: pause is the wait after each message; posted messages queue in order, so a long run such as the hundreds of Backspaces that clear the Load Game dialog's file name box can use a short one, where 0.03 s took about 30 s for 500 keys (2026-12-03). (Claude code Opus 5.5) -->
+	virtual_key, modifiers = parse_key(name)
+	if modifiers:
+		raise ValueError("post_key takes a key without modifiers, as posted messages carry no modifier state")
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no window for process %d" % pid)
+	scan = USER32.MapVirtualKeyW(virtual_key, 0)
+	extended = (1 << 24) if virtual_key in EXTENDED_KEYS else 0
+	for _ in range(count):
+		for message, flags in ((WM_KEYDOWN, 1 | (scan << 16) | extended), (WM_KEYUP, 1 | (scan << 16) | extended | (1 << 30) | (1 << 31))):
+			if not USER32.PostMessageW(hwnd, message, virtual_key, ctypes.c_long(ctypes.c_uint32(flags).value).value):
+				raise ctypes.WinError()
+			time.sleep(pause)
+
+
+def click(pid, x, y, modifiers=(), double=False, give_back=False, button="left"):
+	# <!-- custom: button picks the mouse button from DRAG_BUTTONS; a right click opens the Sevopedia from many Civ4 widgets, which agents could not test before (2026-11-20). (Claude code Opus 5.5) -->
+	_, button_down_flag, button_up_flag = DRAG_BUTTONS[button]
 	# <!-- custom: give_back returns the focus to the user's window after the click.
 	# Only the command line sets it: paste calls click first, and giving the focus back there made Ctrl+V land in the user's window on 2026-11-17. (Claude code Opus 5.5) -->
 	# <!-- custom: The caller can request a chord or double click so both forms use the same bounds and ownership checks. (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
@@ -290,15 +411,15 @@ def click(pid, x, y, modifiers=(), double=False, give_back=False):
 			time.sleep(0.04)
 		# <!-- custom: double presses twice within the double-click time, as opening a city from its banner needs. (Claude Code Opus 5.5) -->
 		for _ in range(2 if double else 1):
-			USER32.mouse_event(MOUSEEVENTF_LEFTDOWN, 0, 0, 0, 0)
+			USER32.mouse_event(button_down_flag, 0, 0, 0, 0)
 			button_down = True
 			time.sleep(0.05)
-			USER32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
+			USER32.mouse_event(button_up_flag, 0, 0, 0, 0)
 			button_down = False
 			time.sleep(0.05)
 	finally:
 		if button_down:
-			USER32.mouse_event(MOUSEEVENTF_LEFTUP, 0, 0, 0, 0)
+			USER32.mouse_event(button_up_flag, 0, 0, 0, 0)
 		for modifier in reversed(pressed):
 			key_event(modifier, up=True)
 	# <!-- custom: key, type and paste gave the focus back to the user's window, but click left the target in front, so a user working in VS Code during an agent's clicks found Civ4 in front (2026-11-17).
@@ -401,10 +522,12 @@ KEYEVENTF_KEYUP = 0x0002
 VK_CONTROL = 0x11
 # <!-- custom: Each key is (virtual key, modifiers); ctrl+enter queues a message in the Claude app or Codex while it works ("Ctrl+Enter to queue for later"); ctrl+a then backspace clears a box the agent filled itself. (Claude Code Opus 5.5) -->
 KEYS = {"enter": (0x0D, ()), "esc": (0x1B, ()), "ctrl+enter": (0x0D, (VK_CONTROL,)), "ctrl+a": (ord("A"), (VK_CONTROL,)), "backspace": (0x08, ()),
-	"left": (0x25, ()), "up": (0x26, ()), "right": (0x27, ()), "down": (0x28, ()), "pgup": (0x21, ()), "pgdn": (0x22, ()), "home": (0x24, ()), "end": (0x23, ())}
+	"left": (0x25, ()), "up": (0x26, ()), "right": (0x27, ()), "down": (0x28, ()), "pgup": (0x21, ()), "pgdn": (0x22, ()), "home": (0x24, ()), "end": (0x23, ()),
+	# <!-- custom: Print Screen makes Civ4 save its own screenshot of the game area, in the format the INI names (JPG by default), to ScreenShots (2026-11-21, for the docs' screenshots). (Claude Code Opus 5.5) -->
+	"printscreen": (0x2C, ())}
 KEYEVENTF_EXTENDEDKEY = 0x0001
 # <!-- custom: Arrow, page, home, end, insert and delete keys sit on the extended keyboard, so their events need KEYEVENTF_EXTENDEDKEY, or a program reading scan codes sees the number pad's keys instead. (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
-EXTENDED_KEYS = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2D, 0x2E}
+EXTENDED_KEYS = {0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2C, 0x2D, 0x2E}
 
 
 def clipboard_text():
@@ -678,6 +801,62 @@ def find_button(pid, label, title_prefix=None):
 
 	USER32.EnumWindows(proc_type(top), 0)
 	return found[0] if found else None
+
+
+# <!-- custom: The titles of the error boxes Civ4 opens as it loads: Python's, and the XML ones of CvXMLLoadUtility's errorMessage and its caching, which 'start' had waited out unseen (2026-12-04). (Claude code Opus 5.5) -->
+LOADING_ERROR_TITLES = ("Python Exception", "XML Load Error", "XML Error", "XML Caching Error")
+
+
+# <!-- custom: The whole error behind Civ4's loading error boxes as (title, text), or None without one.
+# While Civ4's Python loads, each line of an error is a Windows dialog of its own, so PythonErr.log held only "Traceback (most recent call last):" until each was clicked away (the user's screenshot, 2026-12-04).
+# Read and closed one after another until none comes back for a second.
+# In a game they are drawn in its window instead; see SASPilotClient.py's closeerrors. (Claude code Opus 5.5) -->
+def loading_error(pid, limit=200):
+	lines = []
+	title = None
+	quiet_since = time.monotonic()
+	while len(lines) < limit:
+		dialogs = []
+
+		def top(hwnd, _lparam):
+			owner = wt.DWORD()
+			USER32.GetWindowThreadProcessId(hwnd, ctypes.byref(owner))
+			if owner.value == pid and USER32.IsWindowVisible(hwnd) and window_title(hwnd) in LOADING_ERROR_TITLES:
+				dialogs.append(hwnd)
+			return True
+
+		proc_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+		USER32.EnumWindows(proc_type(top), 0)
+		if not dialogs:
+			if not lines or time.monotonic() - quiet_since > 1.0:
+				break
+			time.sleep(0.05)
+			continue
+		texts = []
+
+		def child(hwnd, _lparam):
+			buffer = ctypes.create_unicode_buffer(4096)
+			result = ctypes.c_size_t()
+			if USER32.SendMessageTimeoutW(hwnd, 0x000D, 4096, buffer, 0x0002, 1000, ctypes.byref(result)) and buffer.value not in ("", "OK"):
+				texts.append(buffer.value.rstrip())
+			return True
+
+		USER32.EnumChildWindows(dialogs[0], proc_type(child), 0)
+		lines.extend(texts or [""])
+		shown = window_title(dialogs[0])
+		title = title or shown
+		button = find_button(pid, "OK", shown)
+		if button is None:
+			break
+		USER32.PostMessageW(button, 0x00F5, 0, 0)
+		closing = time.monotonic() + 2.0
+		while USER32.IsWindow(dialogs[0]) and time.monotonic() < closing:
+			time.sleep(0.02)
+		# <!-- custom: A dialog that stays open would be read again up to the limit, two seconds each (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if USER32.IsWindow(dialogs[0]):
+			break
+		quiet_since = time.monotonic()
+	return (title, "\n".join(lines)) if lines else None
 
 
 def visible_windows(predicate):
@@ -998,18 +1177,74 @@ def civ4_processes():
 # <!-- custom: Python and XML saved under Assets while an AdvCiv-SAS client runs break that game, so an agent closes such clients first; on 2026-11-20 an agent edited advisor Python while the user's own client ran, which the user said agents should simply close themselves.
 # --mod picks every client of that mod, whose command line ends in mod=\<name>, so a client of another mod is left alone; a stuck client once ignored WM_CLOSE, hence --force after --wait. (Claude Code Opus 5.5) -->
 # <!-- custom: A client's mod is its mod= argument, or for an agent-started client the Mod line of its ini= file, as SASPilot and run_autoplay.py pass no mod=: the first --mod matched only mod= and missed them (2026-11-20). (Claude Code Opus 5.5) -->
+# <!-- custom: The folder of a client's EXE, from the start of its command line, or None; added on 2026-12-02 once the user's GOG copy ran SAS beside the Steam game, so a client's install can be told apart (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def client_exe_dir(cmd):
+	m = re.match(r'\s*"([^"]+)"|\s*(\S+)', cmd or "")
+	if not m:
+		return None
+	return Path(m.group(1) or m.group(2)).parent
+
+
 def client_mod(cmd):
 	m = re.search(r'"mod=\\?([^"]+)"|mod=\\?(\S+)', cmd, re.IGNORECASE)
 	if m:
 		return m.group(1) or m.group(2)
 	m = re.search(r'ini="?([^" ]+)', cmd, re.IGNORECASE)
 	if m:
-		ini = DEFAULT_CIV4_DIR / m.group(1)
+		# <!-- custom: Read beside the client's own EXE, as Civ4 resolves ini= there: the Steam folder alone misread a client of the user's GOG copy (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		ini = (client_exe_dir(cmd) or DEFAULT_CIV4_DIR) / m.group(1)
 		if ini.exists():
 			line = re.search(r'(?mi)^\s*mod\s*=\s*(.+?)\s*$', ini.read_bytes().decode('latin-1'))
 			if line:
 				return line.group(1).split('\\')[-1]
 	return ''
+
+
+# <!-- custom: What an agent reads when it closes Civ4 without a valid reason, here and in SASPilotClient.py's close (the user's notes, 2026-12-03). (Claude code Opus 5.5) -->
+CLOSE_NOTE = (
+	"Restarting Civ4 is usually unnecessary and wasteful: another save, the resolution, Debug Mode, the diplomacy screen's look and SASPilot's own files and code all change in the running game, and a game started without SASPilot takes 'SASPilotClient.py attach'. "
+	"If a setting often makes you restart, such as a font size, consider adding it to the live define overrides."
+)
+
+# <!-- custom: What does need Civ4 closed.
+# Any two words passed as a reason before, and an agent closed it just to take screenshots (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+CLOSE_REASONS = {
+	"edit": "an XML, theme or Assets .py edit, which breaks a running game; name the file. To try a Python change first, SASPilot's 'swap' puts it into the running game",
+	"dll": "a DLL to install",
+	"git": "a Git step that rewrites files the game uses",
+	"launch": "something only a launch takes, such as an EXE patch, an INI value or a scenario",
+	"stuck": "a client that hangs, crashed or no longer answers",
+	"end": "a run that started its own client and is over",
+	"user": "the user asked for it",
+}
+
+
+# <!-- custom: The folders whose files a running game uses. (Claude code Opus 5.5) -->
+RUNTIME_DIRS = ("Assets", "PrivateMaps", "Resource")
+
+
+# <!-- custom: Whether a close reason names a file or folder that the running game uses, as a SASPilot/game or C++ file can be edited while it runs. (Claude code Opus 5.5) -->
+def names_runtime_file(detail):
+	# <!-- custom: Each name is looked for in the text, not each word among the names, so a path with spaces is found too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	text = detail.replace(chr(92), "/").lower()
+	for folder in RUNTIME_DIRS:
+		for path in (civ4_paths.REPO_ROOT / folder).rglob("*"):
+			# <!-- custom: A folder counts by its path, as a plain word such as "python" names one too. (Claude code Opus 5.5) -->
+			name = (path.name if path.suffix else path.relative_to(civ4_paths.REPO_ROOT).as_posix()).lower()
+			if name in text and re.search(r"(?<!\w)%s(?!\.?\w)" % re.escape(name), text):
+				return True
+	return False
+
+
+def close_reason_error(reason):
+	(kind, colon, detail) = (reason or "").partition(":")
+	kind = kind.strip().lower()
+	if kind in CLOSE_REASONS and colon and detail.strip():
+		if kind != "edit" or names_runtime_file(detail):
+			return None
+		# <!-- custom: The refusal comes last, after the note: with the note last, an agent reading the output's last line through "| tail -1" saw only the advice, took the close as done, and edited Sevopedia files under Assets while the client ran, which broke its Python ("Failed to load python module CvScreensInterface", then a Runtime Error, 2026-12-05); "SevoPedia*.py" had named no file. (Claude code Opus 5.5) -->
+		return "%s\nclose refused: %r names no file of %s, and only those need Civ4 closed to be edited. Name the file, or for a new one its folder, such as Assets/Python/Screens." % (CLOSE_NOTE, detail.strip(), ", ".join(RUNTIME_DIRS))
+	return "%s\nThe kinds:\n%s\nclose refused: close needs a reason as KIND: DETAIL, such as \"edit: CvInfoScreen.py\"." % (CLOSE_NOTE, "\n".join("- %s: %s" % item for item in CLOSE_REASONS.items()))
 
 
 def close_clients(pid, mod, wait, force):
@@ -1059,9 +1294,81 @@ def close_clients(pid, mod, wait, force):
 			sys.exit("process %d still runs after %g s; add --force to end it" % (p, wait))
 
 
+def read_process_memory(pid, address, size):
+	# <!-- custom: size bytes at address in another process, or None when they cannot be read; added on 2026-12-02 so SASPilot can read which main-menu screen the EXE shows (civ4_menu_screens.json), which nothing in Python or the DLL is told.
+	# Read-only: PROCESS_VM_READ and PROCESS_QUERY_LIMITED_INFORMATION. (Claude code Opus 5.5) -->
+	handle = _KERNEL32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION | 0x0010, False, pid)
+	if not handle:
+		return None
+	try:
+		# <!-- custom: Argument types declared, as a 64-bit handle passed as a bare int can overflow ctypes' default C int. (Claude code Opus 5.5) -->
+		read_memory = _KERNEL32.ReadProcessMemory
+		read_memory.argtypes = (wt.HANDLE, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t))
+		read_memory.restype = wt.BOOL
+		buffer = ctypes.create_string_buffer(size)
+		read = ctypes.c_size_t()
+		if not read_memory(handle, address, buffer, size, ctypes.byref(read)) or read.value != size:
+			return None
+		return buffer.raw
+	finally:
+		_KERNEL32.CloseHandle(handle)
+
+
+def steam_state():
+	# <!-- custom: (running, logged in) from what Steam writes under HKCU\Software\Valve\Steam\ActiveProcess while it runs: its PID, and ActiveUser, which stays 0 until someone is logged in.
+	# The PID must still name steam.exe: Codex's review (GPT-6.2-Sol) noted that a stale PID reused by another process would otherwise read as a running Steam. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: winreg reads those values. (Claude code Opus 5.5) -->
+	import winreg
+	try:
+		with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam\ActiveProcess") as key:
+			pid = winreg.QueryValueEx(key, "pid")[0]
+			user = winreg.QueryValueEx(key, "ActiveUser")[0]
+	except OSError:
+		return (False, False)
+	identity = process_identity(pid) if pid else None
+	running = identity is not None and (identity[0] or "").lower() == "steam.exe" and process_alive(pid)
+	return (running, running and bool(user))
+
+
+def is_steam_wrapped(exe):
+	# <!-- custom: True if the EXE carries Steam's DRM wrapper, whose mark is a ".bind" section (README_EXE_Patches.md, "Steam and GOG EXEs"); read from the PE section table, so a Steam library on another drive counts too, which a test of the default Steam folder missed (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	with open(exe, "rb") as file:
+		header = file.read(4096)
+	pe = struct.unpack_from("<I", header, 0x3C)[0]
+	sections = struct.unpack_from("<H", header, pe + 6)[0]
+	table = pe + 24 + struct.unpack_from("<H", header, pe + 20)[0]
+	return any(header[table + 40 * i:table + 40 * i + 8].rstrip(b"\0") == b".bind" for i in range(sections))
+
+
+def ensure_steam_running(exe, timeout=120.0):
+	# <!-- custom: Steam's EXE is wrapped by its DRM, which, when Steam is not running, starts Steam and has it relaunch the game under a new PID; the relaunch lost our arguments.
+	# On 2026-12-02 a SASPilot start on Steam with Steam closed came back as a new process whose command line kept ini= and multiple but not "mod=\AdvCiv-SAS"; it ran fullscreen, never loaded the mod (no EXE patch applied, no SASPilot mailbox) and so ignored the per-run INI too.
+	# The same launch with Steam already running kept its PID and came up windowed with the mod, so Steam is started first and waited for. GOG's EXE has no wrapper and needs none of this. (Claude code Opus 5.5) -->
+	if not is_steam_wrapped(exe):
+		return
+	running, logged_in = steam_state()
+	if logged_in:
+		return
+	# <!-- custom: A Steam already running but signed out is only waited for, not started again (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not running:
+		# <!-- custom: winreg finds steam.exe where Steam recorded it. (Claude code Opus 5.5) -->
+		import winreg
+		with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+			steam_exe = winreg.QueryValueEx(key, "SteamExe")[0]
+		print("Steam is not running; starting it before Civ4, as the Steam EXE's DRM would otherwise relaunch the game without our arguments")
+		subprocess.Popen([steam_exe, "-silent"], creationflags=0x00000008 | 0x00000200)
+	deadline = time.monotonic() + timeout
+	while not steam_state()[1]:
+		if time.monotonic() > deadline:
+			raise RuntimeError("Steam did not report a logged-in user within %d s; log in to Steam, then launch again" % timeout)
+		time.sleep(1.0)
+
+
 def launch_detached(arguments, civ4_dir=DEFAULT_CIV4_DIR):
 	# <!-- custom: Start Civ4 through WMI so it is not a child of the caller: an agent stopping its shell command once killed the game and its Runtime observers with it. (Claude Code Opus 5.5) -->
 	exe = Path(civ4_dir) / EXE_NAME
+	# <!-- custom: Started before the game when the EXE is Steam's; see ensure_steam_running. (Claude code Opus 5.5) -->
+	ensure_steam_running(exe)
 	command_line = '"%s" %s' % (exe, arguments)
 	ps = "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:SAS_LAUNCH_CMD; CurrentDirectory = $env:SAS_LAUNCH_DIR }; \"$($r.ReturnValue) $($r.ProcessId)\""
 	env = dict(__import__("os").environ, SAS_LAUNCH_CMD=command_line, SAS_LAUNCH_DIR=str(civ4_dir))
@@ -1225,10 +1532,105 @@ def place_frame(pid, left, top, right, bottom):
 	return place_window(hwnd, left, top, right, bottom)
 
 
+# <!-- custom: The title bar and the resizable frame, the two window styles a borderless window drops: WS_CAPTION and WS_THICKFRAME. See KI#7. (Claude code Opus 5.5) -->
+FRAME_STYLES = 0xC00000 | 0x40000
+# <!-- custom: The window property that keeps which of FRAME_STYLES the window had, so --off gives back exactly those: Civ4's window has no WS_THICKFRAME, and the first --off, adding both, left a 1920 x 1080 game in a 1942 x 1136 window instead of 1926 x 1120 (2026-11-28). See KI#7. (Claude code Opus 5.5) -->
+FRAME_PROPERTY = "SASFrameStyles"
+
+
+def monitor_rect(hwnd):
+	# <!-- custom: The whole monitor holding most of the window, taskbar included, where monitors() gives work areas without it: a borderless game covers the whole monitor. See KI#7. (Claude code Opus 5.5) -->
+	class MONITORINFO(ctypes.Structure):
+		_fields_ = [("cbSize", wt.DWORD), ("rcMonitor", wt.RECT), ("rcWork", wt.RECT), ("dwFlags", wt.DWORD)]
+
+	make_dpi_aware()
+	info = MONITORINFO()
+	info.cbSize = ctypes.sizeof(MONITORINFO)
+	if not USER32.GetMonitorInfoW(USER32.MonitorFromWindow(hwnd, 2), ctypes.byref(info)):
+		raise OSError("GetMonitorInfo failed")
+	return info.rcMonitor.left, info.rcMonitor.top, info.rcMonitor.right, info.rcMonitor.bottom
+
+
+def client_rect(hwnd):
+	# <!-- custom: The game picture inside the window, as left, top, width and height counted from the window's corner, so a point can be taken from the picture's centre whether the window has a frame or not. See KI#7. (Claude code Opus 5.5) -->
+	make_dpi_aware()
+	client = wt.RECT()
+	if not USER32.GetClientRect(hwnd, ctypes.byref(client)):
+		raise OSError("GetClientRect failed")
+	origin = wt.POINT(0, 0)
+	if not USER32.ClientToScreen(hwnd, ctypes.byref(origin)):
+		raise OSError("ClientToScreen failed")
+	left, top, _right, _bottom = window_rect(hwnd)
+	return origin.x - left, origin.y - top, client.right, client.bottom
+
+
+def is_borderless(hwnd):
+	# <!-- custom: Whether the window lacks both of FRAME_STYLES, as borderless leaves it. See KI#7. (Claude code Opus 5.5) -->
+	USER32.GetWindowLongW.restype = ctypes.c_long
+	return not (USER32.GetWindowLongW(hwnd, -16) & FRAME_STYLES)
+
+
+def borderless(pid, on=True):
+	# <!-- custom: Drop a window's title bar and frame and place it on its whole monitor, or (on=False) give them back around the same picture size.
+	# Why: windowed Civ4 at the monitor's own resolution, such as 3840 x 2160 on a 3840 x 2160 monitor, runs past the screen's bottom with its title bar and frame, 3846 x 2200 there, so the player misses the bottom and Civ4's Print Screen saves nothing (KI#7).
+	# Maximizing fits it but scales the picture: at 4K, the Sevopedia's city list lost pixel rows, half the "m" of Bombay.
+	# Borderless, tested the same day (2026-11-28), kept the picture 1:1, saved Print Screen and covered the taskbar's strip; the game went on running and took its frame back without trouble. See KI#7. (Claude code Opus 5.5) -->
+	make_dpi_aware()
+	hwnd = find_window(pid)
+	if hwnd is None:
+		raise RuntimeError("no visible window for process %d" % pid)
+	USER32.GetWindowLongW.restype = ctypes.c_long
+	# <!-- custom: A maximized window is restored first, as moving it while maximized keeps the maximized size. (Claude code Opus 5.5) -->
+	# <!-- custom: The style is read after the restore: read before it, it still had WS_MAXIMIZE, which writing it back set again (Codex's review, 2026-11-28).
+	# Each step's result is checked and the window measured at the end, as the first version returned the old rectangle as success when SetPropW or SetWindowPos failed. See KI#7. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	USER32.ShowWindow(hwnd, 9)
+	style = USER32.GetWindowLongW(hwnd, -16)
+	if on:
+		left, top, right, bottom = monitor_rect(hwnd)
+		if style & FRAME_STYLES and not USER32.SetPropW(hwnd, FRAME_PROPERTY, style & FRAME_STYLES):
+			raise OSError("SetPropW failed, so --off could not give back the frame; the window is unchanged")
+		USER32.SetWindowLongW(hwnd, -16, style & ~FRAME_STYLES)
+		if not USER32.SetWindowPos(hwnd, None, left, top, right - left, bottom - top, 0x0020 | 0x0004):
+			raise OSError("SetWindowPos failed")
+		# <!-- custom: The picture is checked too, as an exact outer rectangle can still hold an inset picture (Codex's second review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not is_borderless(hwnd) or window_rect(hwnd) != (left, top, right, bottom) or client_rect(hwnd) != (0, 0, right - left, bottom - top):
+			raise OSError("the window is %s with style 0x%08x, not borderless on its monitor %s" % (window_rect(hwnd), USER32.GetWindowLongW(hwnd, -16) & 0xFFFFFFFF, (left, top, right, bottom)))
+		return window_rect(hwnd)
+	# <!-- custom: The frame goes back around the current picture, which fit_client keeps the same size, and the window keeps its top-left corner.
+	# Only the styles the window had come back, from FRAME_PROPERTY, which is then removed; a window borderless before this helper knew it gets a title bar alone. See KI#7. (Claude code Opus 5.5) -->
+	(_x, _y, width, height) = client_rect(hwnd)
+	kept = USER32.GetPropW(hwnd, FRAME_PROPERTY) or 0xC00000
+	# <!-- custom: The frame bits are set to exactly the saved ones, as OR-ing them in kept any the EXE had added meanwhile (Codex's second review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	USER32.SetWindowLongW(hwnd, -16, (style & ~FRAME_STYLES) | (kept & FRAME_STYLES))
+	if not USER32.SetWindowPos(hwnd, None, 0, 0, 0, 0, 0x0020 | 0x0004 | 0x0001 | 0x0002):
+		raise OSError("SetWindowPos failed")
+	rect = fit_client(hwnd, width, height)
+	if is_borderless(hwnd) or client_rect(hwnd)[2:] != (width, height):
+		raise OSError("the frame did not come back around a %d x %d picture: window %s, picture %s" % (width, height, rect, client_rect(hwnd)[2:]))
+	USER32.RemovePropW(hwnd, FRAME_PROPERTY)
+	return rect
+
+
+def fit_client(hwnd, width, height):
+	# <!-- custom: Size a window so its picture is width x height, by measuring the frame rather than computing it: AdjustWindowRectEx gave frame sizes for an unscaled display, and on the user's 150% one a framed 1920 x 1080 game came out with a 1933 x 1096 picture (2026-11-28).
+	# Two passes at most: set, measure the picture, correct by the difference.
+	# The window keeps its top-left corner. See KI#7. (Claude code Opus 5.5) -->
+	make_dpi_aware()
+	for _attempt in range(2):
+		(left, top, right, bottom) = window_rect(hwnd)
+		(_x, _y, picture_width, picture_height) = client_rect(hwnd)
+		if (picture_width, picture_height) == (width, height):
+			break
+		USER32.SetWindowPos(hwnd, None, left, top, right - left + width - picture_width, bottom - top + height - picture_height, 0x0004)
+	return window_rect(hwnd)
+
+
 def place_window(hwnd, left, top, right, bottom):
 	# <!-- custom: place_frame by window handle, for a window no process ID names reliably: a classic console window belongs to its console host, so SASPilotConsole.py passes GetConsoleWindow()'s handle (Codex's review, 2026-11-14). (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
 	make_dpi_aware()
-	USER32.ShowWindow(hwnd, 9)
+	# <!-- custom: Restored only when minimized or maximized, the case a move needs it for: SW_RESTORE also activates, so the SASPilot console, laid out while the game waited to press Enter on its keep dialog, took the focus from it (2026-11-28). (Claude code Opus 5.5) -->
+	if USER32.IsIconic(hwnd) or USER32.IsZoomed(hwnd):
+		USER32.ShowWindow(hwnd, 9)
 	frame = wt.RECT()
 	ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(frame), ctypes.sizeof(frame))
 	outer = window_rect(hwnd)
@@ -1298,6 +1700,53 @@ def window_by_title(title):
 	return found[0]
 
 
+def windows_top_first():
+	# <!-- custom: Every visible top-level window, the topmost first, as EnumWindows lists them in z-order; monitor_screenshot draws them in reverse, so a window in front stays in front. (Claude code Opus 5.5) -->
+	found = []
+	proc_type = ctypes.WINFUNCTYPE(wt.BOOL, wt.HWND, wt.LPARAM)
+
+	def callback(hwnd, _):
+		if USER32.IsWindowVisible(hwnd):
+			found.append(hwnd)
+		return True
+
+	USER32.EnumWindows(proc_type(callback), 0)
+	return found
+
+
+def monitor_screenshot(monitor, out_path, hwnds=None, scale=1.0):
+	# <!-- custom: A PNG of one monitor's work area, the screen minus the taskbar, so the taskbar's open apps and notifications stay out of a shared picture (the user's ask, 2026-12-02, for screenshots of the SASPilot window layouts).
+	# Without hwnds, the work area as it shows on screen, whatever is in front there.
+	# With hwnds, the private one: only those windows, each drawn by PrintWindow at its place on a plain background, keeping their order front to back, so nothing else on that monitor shows, such as a browser maximized over them, which the screen grab of the gathered layout first caught (2026-12-02).
+	# The user had cropped the taskbar off a capture of the gathered layout by hand. (Claude code Opus 5.5) -->
+	from PIL import Image, ImageGrab
+	make_dpi_aware()
+	areas = monitors()
+	if monitor < 1 or monitor > len(areas):
+		raise SystemExit("monitor takes 1 to %d" % len(areas))
+	left, top, right, bottom = areas[monitor - 1]
+	if hwnds is None:
+		image = ImageGrab.grab(bbox=(left, top, right, bottom), all_screens=True)
+	else:
+		image = Image.new("RGB", (right - left, bottom - top), (32, 32, 32))
+		order = windows_top_first()
+		missing = [hwnd for hwnd in hwnds if hwnd not in order]
+		if missing:
+			raise SystemExit("not visible windows: %s" % missing)
+		# <!-- custom: A minimized window counts as visible to IsWindowVisible, but PrintWindow then draws only its title bar, so the picture would lack it while the command reported success (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		minimized = [window_title(hwnd) for hwnd in hwnds if USER32.IsIconic(hwnd)]
+		if minimized:
+			raise SystemExit("minimized windows, restore them first: %s" % minimized)
+		for hwnd in sorted(hwnds, key=order.index, reverse=True):
+			window_left, window_top = window_rect(hwnd)[:2]
+			image.paste(print_window_image(hwnd), (window_left - left, window_top - top))
+	if scale != 1.0:
+		image = image.resize((int(image.width * scale), int(image.height * scale)))
+	out_path = Path(out_path)
+	image.save(out_path)
+	return out_path, (left, top, right, bottom)
+
+
 def hwnd_frame(hwnd):
 	frame = wt.RECT()
 	ctypes.windll.dwmapi.DwmGetWindowAttribute(hwnd, 9, ctypes.byref(frame), ctypes.sizeof(frame))
@@ -1351,6 +1800,13 @@ def main():
 	shot.add_argument("--crop-name", help="named crop from the selected desktop usage layout")
 	shot.add_argument("--scale", type=float, default=1.0, help="shrink the result, e.g. 0.5; crops read far cheaper than full windows")
 	shot.add_argument("--page", action="store_true", help="in Chrome, keep only the web page, without the tabs, address and bookmarks bars")
+	whole = sub.add_parser("monitor", help="save a PNG of one monitor's work area, without the taskbar; with --pid or --title, only those windows on a plain background, so nothing else on the monitor shows")
+	whole.add_argument("--monitor", type=int, default=1, help="the monitor, 1 the leftmost (default 1)")
+	whole.add_argument("--pid", type=int, action="append", default=[], help="draw this process's main window; repeat for several")
+	whole.add_argument("--title", action="append", default=[], help="draw the visible window whose title ends with this, such as \"SASPilotConsole - Civ4 client 21068\"; repeat for several")
+	whole.add_argument("--saspilot", action="store_true", help="with --pid, also draw each Civ4 client's SASPilotConsole")
+	whole.add_argument("--out", type=Path, required=True)
+	whole.add_argument("--scale", type=float, default=1.0)
 	clip = sub.add_parser("clipboard", help="save the image on the clipboard, such as the user's screen capture")
 	clip.add_argument("--out", type=Path, required=True)
 	clip.add_argument("--crop", type=int, nargs=4, metavar=("LEFT", "TOP", "RIGHT", "BOTTOM"))
@@ -1358,7 +1814,7 @@ def main():
 	shot.add_argument("--pid", type=int, required=True)
 	shot.add_argument("--out", required=True)
 	shot.add_argument("--method", choices=("window", "screen"), default="window", help="window: PrintWindow, works while covered; screen: bring to front and grab the screen area")
-	press = sub.add_parser("click", help="left-click a window-relative point (physical pixels, as in screenshots)")
+	press = sub.add_parser("click", help="click a window-relative point (physical pixels, as in screenshots), with the left button unless --button says otherwise")
 	press.add_argument("--pid", type=int, required=True)
 	press.add_argument("x", type=int, nargs="?")
 	press.add_argument("y", type=int, nargs="?")
@@ -1366,6 +1822,8 @@ def main():
 	press.add_argument("--layout", help="desktop usage layout from app_layouts.json")
 	press.add_argument("--with", dest="modifiers", action="append", choices=("ctrl", "shift", "alt"), default=[], help="hold this key during the click; repeat for several")
 	press.add_argument("--double", action="store_true", help="double-click")
+	press.add_argument("--button", choices=sorted(DRAG_BUTTONS), default="left", help="the mouse button, such as right for a Sevopedia link's right click")
+	press.add_argument("--post", action="store_true", help="send a left click to the window as messages, moving neither the pointer nor the foreground; tried on the Civ4 main menu")
 	point = sub.add_parser("hover", help="move the pointer to a window-relative point without clicking or focusing, e.g. to show a tooltip")
 	point.add_argument("--pid", type=int, required=True)
 	point.add_argument("--front", action="store_true", help="bring the window forward first, through its title bar; Civ4's plot help needs it")
@@ -1425,6 +1883,7 @@ def main():
 	close = sub.add_parser("close", help="send WM_CLOSE, as the title bar's X does, to one client or to every client running --mod")
 	close.add_argument("--pid", type=int)
 	close.add_argument("--mod", help="every Civ4 client whose command line names this mod, such as AdvCiv-SAS")
+	close.add_argument("--reason", help="why a Civ4 client must close, as KIND: DETAIL, such as \"edit: CvInfoScreen.py\"; without it the command lists the kinds")
 	close.add_argument("--wait", type=float, default=0.0, help="wait up to this many seconds for each to exit")
 	close.add_argument("--force", action="store_true", help="end a client still running after --wait")
 	keep = sub.add_parser("positions", help="save, restore or list named window layouts of the Claude app, the Codex app (ChatGPT.exe) and Civ4, found by program name; kept in layouts/window_positions.json")
@@ -1432,6 +1891,9 @@ def main():
 	keep.add_argument("name", nargs="?", default="default", help="the layout's name (default 'default')")
 	keep.add_argument("--apps", nargs="+", choices=sorted(POSITION_APPS), default=sorted(POSITION_APPS), help="save: which windows (default all three)")
 	sub.add_parser("monitors", help="list each monitor's work area, the screen minus the taskbar, numbered from the left")
+	edges = sub.add_parser("borderless", help="drop the window's title bar and frame and place it on its whole monitor, so a game at the monitor's own resolution fits it pixel for pixel and Civ4's Print Screen works (KI#7); --off gives them back")
+	edges.add_argument("--pid", type=int, required=True)
+	edges.add_argument("--off", action="store_true", help="give the title bar and frame back around the same picture size")
 	place = sub.add_parser("move", help="place the window on one monitor's work area: the full area, or its left or right half")
 	place.add_argument("--pid", type=int, required=True)
 	place.add_argument("--monitor", type=int, default=1, help="1 is the leftmost monitor")
@@ -1449,7 +1911,7 @@ def main():
 	if args.command == "type" and args.us_keys and any(character not in US_KEYS for character in args.text):
 		parser.error("--us-keys accepts only printable ASCII")
 	# <!-- custom: Mapped desktop hovers and scrolls move the user's pointer too, so wait for idle just as for clicks. (GPT-6.1-Sol) -->
-	waits_for_idle = args.command in ("click", "drag", "paste", "key", "type") or (args.command in ("hover", "scroll") and args.layout)
+	waits_for_idle = (args.command == "click" and not args.post) or args.command in ("drag", "paste", "key", "type") or (args.command in ("hover", "scroll") and args.layout)
 	if waits_for_idle and args.idle_seconds > 0 and not wait_for_idle_user(args.idle_seconds, args.idle_timeout):
 		sys.exit("the user kept typing or moving the mouse for %d s; nothing was sent" % args.idle_timeout)
 
@@ -1462,6 +1924,17 @@ def main():
 		crop = usage_geometry(args.pid, args.crop_name, args.layout, "crops") if args.crop_name else args.crop
 		path, box = screenshot(args.pid, args.out, args.method, crop, args.scale, args.page)
 		print("saved %s window=%s" % (path, box))
+	elif args.command == "monitor":
+		hwnds = None
+		titles = args.title + (args.saspilot and ["SASPilotConsole - Civ4 client %d" % pid for pid in args.pid] or [])
+		if args.pid or titles:
+			hwnds = [find_window(pid) for pid in args.pid] + [window_by_title(title) for title in titles]
+			if None in hwnds:
+				parser.error("no visible window for %s" % [name for (name, hwnd) in zip(args.pid + titles, hwnds) if hwnd is None])
+		elif args.saspilot:
+			parser.error("--saspilot needs --pid")
+		path, area = monitor_screenshot(args.monitor, args.out, hwnds, args.scale)
+		print("saved %s work area %d,%d to %d,%d" % ((path,) + area))
 	elif args.command == "clipboard":
 		path, size = save_clipboard_image(args.out, args.crop, args.scale)
 		print("saved %s size=%dx%d" % ((path,) + size))
@@ -1474,8 +1947,10 @@ def main():
 			args.x, args.y = named_point(args.pid, args.point)
 		elif args.x is None or args.y is None:
 			sys.exit("%s needs x and y, or --point NAME" % args.command)
-		if args.command == "click":
-			print("clicked screen point %d,%d" % click(args.pid, args.x, args.y, tuple(MODIFIER_VKS[m] for m in args.modifiers), args.double, give_back=True))
+		if args.command == "click" and args.post:
+			print("posted a click at client point %d,%d" % post_click(args.pid, args.x, args.y))
+		elif args.command == "click":
+			print("clicked screen point %d,%d" % click(args.pid, args.x, args.y, tuple(MODIFIER_VKS[m] for m in args.modifiers), args.double, give_back=True, button=args.button))
 		else:
 			print("pointer at screen point %d,%d" % hover(args.pid, args.x, args.y, args.front))
 	elif args.command == "drag":
@@ -1506,6 +1981,13 @@ def main():
 	elif args.command == "close":
 		if (args.pid is None) == (args.mod is None):
 			sys.exit("close needs exactly one of --pid or --mod")
+		# <!-- custom: Other apps' windows close as before. (Claude code Opus 5.5) -->
+		if args.mod is not None or args.pid in dict(civ4_processes()):
+			error = close_reason_error(args.reason)
+			if error:
+				sys.exit(error)
+		if args.reason:
+			print("closing: %s" % args.reason)
 		close_clients(args.pid, args.mod, args.wait, args.force)
 	elif args.command == "button":
 		if (args.pid is None) == (args.title is None):
@@ -1559,6 +2041,8 @@ def main():
 			print(format_json(restore_positions(args.name), indent=1))
 		else:
 			print(format_json(load_positions(), indent=1, sort_keys=True))
+	elif args.command == "borderless":
+		print("window now at %s" % (borderless(args.pid, not args.off),))
 	elif args.command == "move":
 		# <!-- custom: The user asked that the tools never shrink a window to unreadable, after a SASPilot console was squeezed into a sliver (2026-11-20); refuse a size below 640 x 400 rather than place it.
 		# Growing a window, such as a 1920 x 1080 Civ4 to fill a 4K monitor, is useful: on 2026-11-20 the user's 4K view showed the few px left between advisors and the scoreboard, which took the scoreboard's width from 395 to 393, and windows close to the 4K screen's size measured how the main-menu setup screens scale for the EXE patch of KI#1082 (2026-11-12).

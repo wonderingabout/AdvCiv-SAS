@@ -15,6 +15,7 @@ import sys
 # <!-- custom: read_revision_headers reads Better BTS AI's revision headers in commit_diffs/. (Claude code Opus 5.5) -->
 from svn_history_to_diffs import read_revision_headers
 
+# <!-- custom: ci_checkout_only: reads the commit_diffs corpus built from Git history, with CI's advciv_release for the release branches; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent / ".github" / "workflows" / "lib"))
 # <!-- custom: advciv_release finds the base AdvCiv release SAS last merged, which was "upstream/1.14" written into --upstream-ref's default (2026-11-22). (Claude code Opus 5.5) -->
 from advciv_release import merged_release_or_exit

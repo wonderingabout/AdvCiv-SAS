@@ -203,6 +203,8 @@ void CyPlayerPythonInterface1(python::class_<CyPlayer>& x)
 		.def("getTotalLand", &CyPlayer::getTotalLand, "int ()")
 		.def("getTotalLandScored", &CyPlayer::getTotalLandScored, "int ()")
 		.def("getGold", &CyPlayer::getGold, "int ()")
+		// <!-- custom: The gold a build costs, CvPlayer::getBuildCost, which SASPilot's 'builds' had copied (2026-11-29). (Claude code Opus 5.5) -->
+		.def("getBuildCost", &CyPlayer::getBuildCost, "int (CyPlot* pPlot, int eBuild) - gold eBuild costs on pPlot: 0 once begun, else the XML cost with inflation")
 		.def("setGold", &CyPlayer::setGold, "void (int iNewValue)")
 		.def("changeGold", &CyPlayer::changeGold, "void (int iChange)")
 		.def("getGoldPerTurn", &CyPlayer::getGoldPerTurn, "int ()")

@@ -17,11 +17,11 @@ If any images below in this readme mention a google drive link, you can access i
 
 ## Current Tech Tree ingame
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png" alt="1.5160_tech_tree_merged.png" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png" alt="1.5160_tech_tree_merged_era_colors.png" width="250"></img>
 
 ## Additional info about the tech tree
 
-In AdvCiv-SAS, history starts at -50 000 BCE (may not be accurate if not latest updated, view `<DefineName>START_YEAR</DefineName>` in (adjust to your mod path) `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\Assets\XML\GlobalDefines_advc.xml`, and the code comment just before `<GameTurnInfos>` (or the code in this xml tag too that this is indeed an xml tag) in (adjust to your mod path similarly) `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\Assets\XML\GameInfo\CIV4GameSpeedInfo.xml`) and quickly spans until bronze age, then gradually slowing down in the process (as in civ4 (base advciv too?)), perhaps a bit more gradual and less very slow endgame perhaps todo or would not be done.
+In AdvCiv-SAS, history starts at -50 000 BCE (may not be accurate if not latest updated, view `<DefineName>START_YEAR</DefineName>` in (adjust to your mod path) `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\Assets\XML\GlobalDefines_advc.xml`, and the code comment just before `<GameTurnInfos>` (or the code in this xml tag too that this is indeed an xml tag) in (adjust to your mod path similarly) `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\Assets\XML\GameInfo\CIV4GameSpeedInfo.xml`) and quickly spans until bronze age, then gradually slowing down in the process (as in civ4 (base advciv too?)), perhaps a bit more gradual and less very slow endgame perhaps todo or would not be done.
 
 At first and before doing a/the (more) simplified tech tree above, the original tech tree approach i had in mind for AdvCiv-SAS was a more complicated or rather complex one (see [README_Tech_Tree.md#abstract-timeline-tech-tree](/_1_AdvCiv-SAS/Docs/README_Tech_Tree.md#abstract-timeline-tech-tree)).
 

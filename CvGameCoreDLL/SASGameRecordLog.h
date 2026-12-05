@@ -47,10 +47,33 @@ void logSASGameRecordDiagnosticContext(int iRenderQualityLevel, int iAntiAliasin
 // <!-- custom: Python-owned configuration sources use one compact row family for the post-handler baseline and rare change callbacks.
 // Values are percent-encoded before crossing the bridge, so the native writer never parses or guesses arbitrary configuration text. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordSessionSettings(char const* szEvent, char const* szReason, char const* szSource, char const* szGroup, int iCount, char const* szValues);
+// <!-- custom: Added in SGR223 so callers pass a change's key, before and after as they are; the first draft passed KEY=old>new text that the recorder split again, which the user asked to drop. (Claude code Opus 5.5) -->
+struct SASGameRecordSettingChange
+{
+	SASGameRecordSettingChange(char const* szKeyIn, char const* szBeforeIn, char const* szAfterIn) : szKey(szKeyIn), szBefore(szBeforeIn), szAfter(szAfterIn) {}
+	// <!-- custom: Added so the bool callers' 1/0 spelling lives here: each of the three wrote its own pair of 1/0 ternaries once the change became three strings in SGR223. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordSettingChange(char const* szKeyIn, bool bBefore, bool bAfter) : szKey(szKeyIn), szBefore(bBefore ? "1" : "0"), szAfter(bAfter ? "1" : "0") {}
+	std::string szKey, szBefore, szAfter;
+};
+// <!-- custom: Added in SGR223 to replace the CHANGE rows' packed values=KEY=old>new;... with a GAME_RECORD_SESSION_SETTING_CHANGE or GAME_RECORD_INTERFACE_STATE_CHANGE row per changed key. (Claude code Opus 5.5) -->
+void logSASGameRecordSessionSettingChanges(char const* szReason, char const* szSource, char const* szGroup, std::vector<SASGameRecordSettingChange> const& aChanges);
+void logSASGameRecordInterfaceStateChanges(char const* szComponent, char const* szReason, std::vector<SASGameRecordSettingChange> const& aChanges);
 // <!-- custom: Runtime map-view state has authoritative native getters and exact application points, unlike configured profile preferences.
 // Keep one compact baseline plus change-only rows so support screenshots/view differences are reconstructible without UI polling. (ChatGPT-5.6-Sol) -->
+// <!-- custom: Added in SGR223 so each runtime-view key is spelled once: the snapshot's format string and eight change callers each typed it, so a typo at a caller compiled and left its change rows unmatched to the snapshot. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordRuntimeViewKey
+{
+	SGR_RUNTIME_VIEW_BARE_MAP,
+	SGR_RUNTIME_VIEW_GLOBE_LAYER,
+	SGR_RUNTIME_VIEW_GLOBE_VIEW,
+	SGR_RUNTIME_VIEW_GRID,
+	SGR_RUNTIME_VIEW_SCORES,
+	SGR_RUNTIME_VIEW_YIELDS,
+};
+char const* getSASGameRecordRuntimeViewKeyName(SASGameRecordRuntimeViewKey eKey);
 void logSASGameRecordRuntimeViewStateSnapshot(char const* szReason);
-void logSASGameRecordRuntimeViewBoolChange(char const* szReason, char const* szKey, bool bOldValue, bool bNewValue);
+// <!-- custom: Changed szKey to SASGameRecordRuntimeViewKey in SGR223, for the reason above. (Claude code Opus 5.5) -->
+void logSASGameRecordRuntimeViewBoolChange(char const* szReason, SASGameRecordRuntimeViewKey eKey, bool bOldValue, bool bNewValue);
 void logSASGameRecordRuntimeViewLayerChange(char const* szReason, GlobeLayerTypes eOldLayer, GlobeLayerTypes eNewLayer);
 // <!-- custom: Effective player options are applied asynchronously after the post-GameStart Python baseline.
 // Log the native CvPlayer application point so startup synchronization and real user changes are not misattributed to an unrelated options-screen exit. (ChatGPT-5.6-Sol) -->
@@ -124,14 +147,24 @@ void logSASGameRecordAdvancedStartChoice(PlayerTypes ePlayer, AdvancedStartActio
 void logSASGameRecordAdvancedStartResult(CvPlayer const& kPlayer, AdvancedStartActionTypes eAction, int iX, int iY, int iRequestedData, int iResolvedData, bool bAdd, int iQuotedCost, int iPointsBefore, int iGoldBefore, int iCityId, int iObjectId);
 // <!-- custom: Detailed WorldBuilder mutations mirror the save-persisted ordered edit event while adding session timing; callers pass controlled tokens/IDs plus optional script text under the shared capture policy; the writer quotes/escapes targets, and names stay withheld. (GPT-6.1-Sol) (ChatGPT-5.6-Sol) -->
 void logSASGameRecordWorldBuilderEdit(char const* szCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, TeamTypes eTargetTeam, int iObjectId, char const* szTargetKind, char const* szTarget, int iOldValue, int iNewValue, bool bContentWithheld = false, bool bOldValueValid = true, bool bNewValueValid = true);
-void logSASGameRecordScreenAction(char const* szScreen, char const* szAction, int iPrimary = -1, int iSecondary = -1);
+// <!-- custom: szTab added: the tab's key in CvScreenEnums.ADVISOR_TABS, such as GLANCE, on TAB_SHOWN rows; "-" otherwise, the default for native callers such as the city screen's (SGR221). (Claude code Opus 5.5) -->
+void logSASGameRecordScreenAction(char const* szScreen, char const* szAction, int iPrimary = -1, int iSecondary = -1, char const* szTab = "-");
 void logSASGameRecordInterfaceState(char const* szComponent, char const* szEvent, char const* szReason, int iCount, char const* szValues);
 // <!-- custom: Logical Alt+S annotation snapshots/deltas are observed at low-frequency Python boundaries; free-form captions stay withheld unless their dedicated opt-in is enabled. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordMapAnnotationSummary(char const* szEvent, char const* szReason, int iTotal, int iVisible, int iHidden, int iAdded, int iEdited, int iRemoved, bool bContentWithheld);
-void logSASGameRecordMapAnnotation(char const* szEvent, char const* szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, char const* szOldCaption, char const* szNewCaption, bool bContentWithheld);
+// <!-- custom: Was a compared string, "SNAPSHOT", "ADD", "EDIT" or "REMOVE", that decided which captions or colors a row writes, so a misspelt one wrote a row with neither; an enum since SGR225, converted once where Python passes it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordAnnotationOp
+{
+	SGR_ANNOTATION_SNAPSHOT,
+	SGR_ANNOTATION_ADD,
+	SGR_ANNOTATION_EDIT,
+	SGR_ANNOTATION_REMOVE,
+};
+bool getSASGameRecordAnnotationOp(char const* szName, SASGameRecordAnnotationOp& eOp);
+void logSASGameRecordMapAnnotation(SASGameRecordAnnotationOp eOp, char const* szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, char const* szOldCaption, char const* szNewCaption, bool bContentWithheld);
 // <!-- custom: BUG DotMap planning markers have stable player/plot identity and controlled XML color IDs; record snapshots/deltas separately from arbitrary caption annotations. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordDotMapSummary(char const* szEvent, char const* szReason, int iTotal, bool bOverlayVisible, int iAdded, int iEdited, int iRemoved);
-void logSASGameRecordDotMapMarker(char const* szEvent, char const* szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer);
+void logSASGameRecordDotMapMarker(SASGameRecordAnnotationOp eOp, char const* szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer);
 // <!-- custom: Each Greatest Civilizations ranking (CvTopCivs.py through SASGameRecordActions.logTopCivs): a summary row and one row per alive player with the value behind its rank, for the all-player record; the Timeline keeps only what the viewer read.
 // Placed after the DotMap pair, which the first draft split. (Claude code Opus 5.5) -->
 void logSASGameRecordTopCivs(char const* szCategory, char const* szHistorian, int iListed, int iRanked, int iUnknownListed, bool bShown);
@@ -386,6 +419,44 @@ void beginSASGameRecordAIWorkerTask(CvUnitAI const& kUnit, char const* szSource,
 void noteSASGameRecordAIWorkerMissionAttempted(CvSelectionGroup const& kGroup);
 void noteSASGameRecordAIWorkerMissionInserted(CvSelectionGroup const& kGroup, MissionData const* pMission);
 void finishSASGameRecordAIWorkerTask(PlayerTypes eOwner, int iGroupId);
+// <!-- custom: Added in SGR224: the task row named the job a Worker took but not how it scored, so a close call could not be told from a clear one.
+// iCompared is -1 where a source does not count its options; bHasOther is false where it keeps no runner-up, as AI_improveLocalPlot and AI_improveBonus skip a plot before its path once it cannot beat the best. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+struct SASGameRecordWorkerChoice
+{
+	SASGameRecordWorkerChoice() : bValid(false), iValue(0), bHasOther(false), iOtherValue(0), eOtherBuild(NO_BUILD), iOtherX(-1), iOtherY(-1), iCompared(-1) {}
+	bool bValid;
+	int iValue;
+	bool bHasOther;
+	int iOtherValue;
+	BuildTypes eOtherBuild;
+	int iOtherX, iOtherY, iCompared;
+};
+// <!-- custom: Added in SGR224; called right after beginSASGameRecordAIWorkerTask, pre-gated at level 2, with values the selection already computed.
+// scoreKind names the scale, as each source scores its own way. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void noteSASGameRecordAIWorkerTaskChoice(PlayerTypes eOwner, int iGroupId, char const* szScoreKind, SASGameRecordWorkerChoice const& kChoice);
+// <!-- custom: Added in SGR224: what an AI attack stack did instead of attacking its target city, one value per holding branch of CvUnitAI::AI_attackCityMove; compared when a hold repeats, so an enum. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordAttackCityHold
+{
+	SGR_ATTACK_HOLD_BOMBARD,
+	SGR_ATTACK_HOLD_RETREAT,
+	SGR_ATTACK_HOLD_PILLAGE,
+	SGR_ATTACK_HOLD_CHOKE,
+	SGR_ATTACK_HOLD_HEAL,
+	SGR_ATTACK_HOLD_WAIT_JOINERS,
+	SGR_ATTACK_HOLD_WAIT_UPGRADE,
+	SGR_ATTACK_HOLD_FINAL_SKIP,
+	SGR_ATTACK_HOLD_SPACE_CAPITAL_WAIT,
+};
+// <!-- custom: Added in SGR224: the stack as AI_attackCityMove found it, taken before it acts, as bombarding or healing can split a unit off or move the head into a city (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+struct SASGameRecordAttackStack
+{
+	SASGameRecordAttackStack() : eOwner(NO_PLAYER), iHeadId(-1), iGroupId(-1), iUnits(0), iX(-1), iY(-1) {}
+	PlayerTypes eOwner;
+	int iHeadId, iGroupId, iUnits, iX, iY;
+};
+// <!-- custom: Added in SGR224: writes the first turn of each hold, so a stack holding the same way at the same place for ten turns gives one row; a new hold, target, position, stack size, bombardTurns or targetTooStrong, or a turn without a hold, starts a new one (Codex's review); iTargetTooStrong is -1 where the city was not assessed.
+// Callers pre-gate at level 2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIAttackCityHold(SASGameRecordAttackStack const& kStack, CvCity const& kTarget, SASGameRecordAttackCityHold eHold, int iCompareNow, int iComparePostBombard, int iAttackRatio, int iBombardTurns, int iTargetTooStrong, int iStepDist);
 
 // <!-- custom: Revision 184 observes the real AI-upgrade chooser without rerunning synchronized RNG or candidate eligibility.
 // CvPlayerAI supplies the already-known budget/pass policy before the call; AI_upgrade fills only values/counters encountered in its existing loop.
@@ -868,7 +939,9 @@ void logSASGameRecordRandomEventBuildingModifierResults(CvPlayer const& kPlayer,
 // <!-- custom: Complete the EventInfo result layer with concrete stored-unit, player-wide and persistent free-promotion consequences; call only at level 2+ with state already captured around the authoritative gameplay operation. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 void logSASGameRecordRandomEventUnitResult(PlayerTypes ePlayer, int iTriggeredId, EventTypes eEvent, SASGameRecordRandomEventUnitState const& kBefore, SASGameRecordRandomEventUnitState const& kAfter);
 void logSASGameRecordRandomEventPlayerResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, PlayerTypes eOtherPlayer, SASGameRecordRandomEventPlayerState const& kBefore, SASGameRecordRandomEventPlayerState const& kAfter);
-void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, char const* szScope, int iScopeId, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter);
+// <!-- custom: Was one function taking a "UNIT_COMBAT" or "UNIT_CLASS" string it compared to read the scope ID; two overloads on the game's own types since SGR225, so the scope cannot be misspelt (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, UnitCombatTypes eScope, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter);
+void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, UnitClassTypes eScope, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter);
 void logSASGameRecordRandomEventFreeUnitsResult(PlayerTypes ePlayer, PlayerTypes eAffectedPlayer, EventTypes eEvent, int iTriggeredId, UnitClassTypes eUnitClass, UnitTypes eUnit, int iRequestedCount, int iCreatedCount, CvCity const* pSpawnCity);
 void logSASGameRecordRandomEventOccurrenceCleared(CvPlayer const& kPlayer, EventTypes eSourceEvent, EventTypes eClearedEvent, int iTriggeredId, int iClearChance, char const* szScope, TeamTypes eScopeTeam, int iScopePlayerSlots, int iScopeEverAlivePlayers, int iClearedOccurrences);
 void logSASGameRecordRandomEventExpired(CvPlayer const& kPlayer, EventTypes eEvent, EventTriggeredData const& kTriggeredData, char const* szReason);
@@ -1195,7 +1268,8 @@ void logSASGameRecordAICityTradeIntent(CvPlayerAI const& kPlayer, PlayerTypes eT
 // <!-- custom: Preserve one resolved AI peace-negotiation boundary rather than copying the full UWAI/BBAI utility trace; callers pre-gate at level 2 so disabled/lower-detail runs do not build logging-only trade context. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordAIPeaceDecision(PlayerTypes ePlayer, PlayerTypes eOther, int iAtWarTurns, bool bUWAI, int iInitialOurBenefit, int iInitialTheirBenefit, int iFinalOurBenefit, int iFinalTheirBenefit, int iGiveGold, int iReceiveGold, TechTypes eGiveTech, TechTypes eReceiveTech, int iGiveCityId, int iReceiveCityId, bool bCounterProposal, char const* szOutcome, CLinkList<TradeData> const* pWeGive, CLinkList<TradeData> const* pTheyGive);
 // <!-- custom: Preserve the real research/free-tech source and, for AI_bestTech, the already-computed selected/runner-up path values and optional level-3 candidate paths; caller and chooser gates ensure no technology valuation or chooser RNG is repeated for SASGameRecord. (ChatGPT-5.6-Sol) -->
-void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, char const* szKind, char const* szSource, TechTypes eRequestedTech, int iResearchDepth, PlayerTypes eCoordinatingPlayer, SASTechChoiceContext const* pChoice);
+// <!-- custom: Changed szKind to bFreeTech in SGR225: the recorder compared it with "RESEARCH" to decide whether to read the current research; the row's kind= stays RESEARCH or FREE_TECH. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, bool bFreeTech, char const* szSource, TechTypes eRequestedTech, int iResearchDepth, PlayerTypes eCoordinatingPlayer, SASTechChoiceContext const* pChoice);
 // <!-- custom: Revision 181 records final AI_doCommerce rationale at GameRecord level 2: changed allocations and periodic unchanged observations.
 // The context carries live chooser values and fixed before-state percentages; predicate fields use -1 for not evaluated, while numeric rates retain their normal signed meanings.
 // Keep formatting and interpretation in SASGameRecord, while AI_doCommerce retains ownership of slider policy and never reruns espionage/culture/research evaluation for logging. (ChatGPT-5.6-Sol) -->
@@ -1457,6 +1531,12 @@ void logSASGameRecordCivicChanged(PlayerTypes ePlayer, CivicOptionTypes eCivicOp
 void logSASGameRecordLastStateReligionChanged(PlayerTypes ePlayer, ReligionTypes eOldReligion, ReligionTypes eNewReligion);
 void logSASGameRecordBuildingCompletedByProduction(CvCity const* pCity, BuildingTypes eBuilding, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedOverflowCapacity, int iOverflowGold);
 void logSASGameRecordBuildingBuilt(CvCity const* pCity, BuildingTypes eBuilding);
+void logSASGameRecordAIUnitOrder(CvCity const& kCity, UnitTypes eRequestedUnit, UnitAITypes eRequestedUnitAI, UnitTypes eUnit, UnitAITypes eUnitAI);
+// <!-- custom: Added in SGR224 for AI_juggleCitizens' swaps while the city is starving; each job is a specialist type or a city plot index, as the juggling holds it.
+// Callers pre-gate at level 2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIStarvingCitizenSwap(CvCity const& kCity, bool bFromSpecialist, int iFromJob, bool bToSpecialist, int iToJob, int iFoodBefore, int iFoodAfter);
+void logSASGameRecordWorkerBuildFinished(CvUnit const& kUnit, BuildTypes eBuild);
+void logSASGameRecordProjectCountChanged(TeamTypes eTeam, ProjectTypes eProject, int iBefore, int iAfter, ProjectCountCause eCause, CvCity const* pCity);
 void logSASGameRecordProjectBuilt(CvCity const* pCity, ProjectTypes eProject, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedOverflowCapacity, int iOverflowGold);
 // <!-- custom: City snapshots expose stored overflow and interval production-flow rows summarize it.
 // Level-3 production-completion rows additionally preserve the exact overflow result of each completed unit/building/project; the standalone hook remains for aggregation plus lower-level exceptional/Barbarian rows. (ChatGPT-5.6-Sol) -->
@@ -1480,8 +1560,23 @@ void logSASGameRecordVictory(TeamTypes eWinner, VictoryTypes eVictory);
 void logSASGameRecordRunStatus(char const* szReason);
 void logSASGameRecordPlayerEliminated(PlayerTypes ePlayer);
 void logSASGameRecordPlayerAliveChanged(PlayerTypes ePlayer, bool bRevived);
+// <!-- custom: A player's four names as the Esc menu's Your Details sets them, in its order, logged under GAME_RECORD_PLAYER_SETUP's keys. (Claude code Opus 5.5) -->
+enum SASGameRecordPlayerNameField
+{
+	SGR_PLAYER_NAME_FIELD_PLAYER,
+	SGR_PLAYER_NAME_FIELD_CIV,
+	SGR_PLAYER_NAME_FIELD_CIV_SHORT,
+	SGR_PLAYER_NAME_FIELD_CIV_ADJECTIVE,
+	NUM_SGR_PLAYER_NAME_FIELDS
+};
+// <!-- custom: The name as the game shows it, read through CvPlayer as GAME_RECORD_PLAYER_SETUP reads it: CvInitCore keeps the short name and adjective empty until a player sets them, so its getters gave oldName="" for India's "India" and "Indian" in the first test (2026-12-05). (Claude code Opus 5.5) -->
+CvWString getSASGameRecordPlayerName(PlayerTypes ePlayer, SASGameRecordPlayerNameField eField);
+// <!-- custom: GAME_RECORD_PLAYER_NAME_CHANGE for one of a player's four names changed during a game; callers pre-gate on gGameRecordLogLevel >= 1 and pass getSASGameRecordPlayerName from before the change. (Claude code Opus 5.5) -->
+void logSASGameRecordPlayerNameChange(PlayerTypes ePlayer, char const* szSource, SASGameRecordPlayerNameField eField, CvWString const& szOldName);
 // <!-- custom: Record successful game-level Debug-mode toggles at their authoritative DLL boundary. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordDebugModeChanged(bool bOldDebugMode, bool bNewDebugMode);
+// <!-- custom: One row per autosave CvGame::autoSave skips, and per initial autosave whether skipped or passed on to the EXE; szSkipReason is "-" when passed on, and dwOlderClientProcessId names the client that writes instead, or 0. See KI#996.2. (Claude code Opus 5.5) -->
+void logSASGameRecordAutoSave(bool bInitial, bool bPassedToExe, char const* szSkipReason, DWORD dwOlderClientProcessId);
 // <!-- custom: Added eEndCause for explicit completion attribution; active-player changes update per-request and per-log-session control-transfer counts; callers remain logging-gated. See KI#203. (GPT-5.6-Sol) -->
 void logSASGameRecordAutoPlayChanged(int iOldValue, int iNewValue, bool bChangePlayerStatus, SASAutoPlayEndCause eEndCause);
 // <!-- custom: Level-3 control-handoff diagnostics bracket the actual setHumanDisabled transition, then observe only rare mutations that the existing autoplay boundary cannot explain.

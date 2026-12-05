@@ -686,6 +686,13 @@ bool CyUnit::isHurt()
 	return m_pUnit ? m_pUnit->isHurt() : false;
 }
 
+// <!-- custom: -1 for a missing unit or a plot off the map; MAX_INT when the plot does not heal it, as CvUnit::healTurns returns. (Claude code Opus 5.5) -->
+int CyUnit::healTurnsAt(int iX, int iY)
+{
+	CvPlot const* pPlot = GC.getMap().plot(iX, iY);
+	return (m_pUnit != NULL && pPlot != NULL) ? m_pUnit->healTurns(pPlot) : -1;
+}
+
 bool CyUnit::isDead()
 {
 	return m_pUnit ? m_pUnit->isDead() : false;
@@ -1517,6 +1524,15 @@ bool CyUnit::isPromotionReady()
 	return m_pUnit ? m_pUnit->isPromotionReady() : false;
 }
 
+// <!-- custom: The damage promoting heals now (half, none for a leader promotion), as CvUnit::promotionHeal decides; SASPilot's 'unit' had copied the 50% and could not follow a modmod changing it (the user, 2026-11-29). (Claude code Opus 5.5) -->
+int CyUnit::promotionHeal(int /*PromotionTypes*/ ePromotion)
+{
+	// <!-- custom: -1 (NO_PROMOTION) asks for an ordinary promotion; any other ID indexes the promotion infos, so one out of range is refused rather than read past the array (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (m_pUnit == NULL || ePromotion < NO_PROMOTION || ePromotion >= GC.getNumPromotionInfos())
+		return -1;
+	return m_pUnit->promotionHeal((PromotionTypes)ePromotion);
+}
+
 void CyUnit::setPromotionReady(bool bNewValue)
 {
 	if (m_pUnit)
@@ -1611,11 +1627,12 @@ void CyUnit::setName(std::wstring szNewValue)
 	{
 		bool const bWorldBuilderEdit = isSASWorldBuilderUnitEditContext();
 		CvWString szOldName;
-		if (bWorldBuilderEdit) szOldName = m_pUnit->getName();
+		// <!-- custom: Without the unit's type, which getName adds, as the row names the unit already. (Claude code Opus 5.5) -->
+		if (bWorldBuilderEdit) szOldName = m_pUnit->getNameNoDesc();
 		m_pUnit->setName(szNewValue);
-		if (bWorldBuilderEdit && szOldName != m_pUnit->getName())
+		if (bWorldBuilderEdit && szOldName != m_pUnit->getNameNoDesc())
 		{
-			GC.getGame().recordSASWorldBuilderEdit(SAS_WORLD_CHANGES_HISTORY_UNIT, "SET_NAME", m_pUnit->getX(), m_pUnit->getY(), m_pUnit->getOwner(), m_pUnit->getID(), "NAME", "-", -1, -1, true, false, false);
+			GC.getGame().recordSASWorldBuilderNameEdit(SAS_WORLD_CHANGES_HISTORY_UNIT, m_pUnit->getX(), m_pUnit->getY(), m_pUnit->getOwner(), m_pUnit->getID(), szOldName, m_pUnit->getNameNoDesc());
 		}
 	}
 }

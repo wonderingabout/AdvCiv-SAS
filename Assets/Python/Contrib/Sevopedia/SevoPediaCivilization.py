@@ -141,62 +141,50 @@ class SevoPediaCivilization:
 
 	def placeTech(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_FREE_TECHS", ()), "", False, True, self.X_TECH, self.Y_TECH, self.W_TECH, self.H_TECH, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-		# <!-- custom: An empty panel looked like missing content, e.g. the Barbarians' Starting Technologies after their free techs were removed; show "None" as other pedia panels do. (Claude code Opus 5.5) -->
-		bAnyFound = False
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iTech in range(gc.getNumTechInfos()):
 			if (gc.getCivilizationInfo(self.iCivilization).isCivilizationFreeTechs(iTech)):
-				bAnyFound = True
-				screen.attachImageButton(panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
-		if not bAnyFound:
-			draw_none_text(screen, self.top, self.X_TECH, self.Y_TECH, self.W_TECH, self.H_TECH)
+				entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
+		# <!-- custom: An empty panel looked like missing content, e.g. the Barbarians' Starting Technologies after their free techs were removed; show "None" as other pedia panels do. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_FREE_TECHS", ()), self.X_TECH, self.Y_TECH, self.W_TECH, self.H_TECH, entries)
 
 	def placeBuilding(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_UNIQUE_BUILDINGS", ()), "", False, True, self.X_BUILDING, self.Y_BUILDING, self.W_BUILDING, self.H_BUILDING, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-		# <!-- custom: Show "None" in an empty panel, as in placeTech, e.g. for the Minor Nation. (Claude code Opus 5.5) -->
-		bAnyFound = False
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iBuilding in range(gc.getNumBuildingClassInfos()):
 			iUniqueBuilding = gc.getCivilizationInfo(self.iCivilization).getCivilizationBuildings(iBuilding)
 			iDefaultBuilding = gc.getBuildingClassInfo(iBuilding).getDefaultBuildingIndex()
 			# advc.003l: Allow uniques w/o a default unit. Based on a change by Toffer90 in Inthegrave's mod.
 			#iDefaultBuilding > -1 and
 			if (iUniqueBuilding > -1 and iDefaultBuilding != iUniqueBuilding):
-				bAnyFound = True
-				screen.attachImageButton(panelName, "", gc.getBuildingInfo(iUniqueBuilding).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iUniqueBuilding, 1, False)
-		if not bAnyFound:
-			draw_none_text(screen, self.top, self.X_BUILDING, self.Y_BUILDING, self.W_BUILDING, self.H_BUILDING)
+				entries.append((gc.getBuildingInfo(iUniqueBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iUniqueBuilding, 1))
+		# <!-- custom: Show "None" in an empty panel, as in placeTech, e.g. for the Minor Nation. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_UNIQUE_BUILDINGS", ()), self.X_BUILDING, self.Y_BUILDING, self.W_BUILDING, self.H_BUILDING, entries)
 
 	def placeUnit(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_FREE_UNITS", ()), "", False, True, self.X_UNIT, self.Y_UNIT, self.W_UNIT, self.H_UNIT, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-		# <!-- custom: Show "None" in an empty panel, as in placeTech, e.g. for the Minor Nation. (Claude code Opus 5.5) -->
-		bAnyFound = False
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iUnit in range(gc.getNumUnitClassInfos()):
 			iUniqueUnit = gc.getCivilizationInfo(self.iCivilization).getCivilizationUnits(iUnit)
 			iDefaultUnit = gc.getUnitClassInfo(iUnit).getDefaultUnitIndex()
 			if (#iDefaultUnit > -1 and # advc.003l: See comment in placeBuilding
 			iUniqueUnit > -1 and iDefaultUnit != iUniqueUnit):
-				bAnyFound = True
-				screen.attachImageButton(panelName, "", gc.getUnitInfo(iUniqueUnit).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUniqueUnit, 1, False)
-		if not bAnyFound:
-			draw_none_text(screen, self.top, self.X_UNIT, self.Y_UNIT, self.W_UNIT, self.H_UNIT)
+				entries.append((gc.getUnitInfo(iUniqueUnit).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUniqueUnit, 1))
+		# <!-- custom: Show "None" in an empty panel, as in placeTech, e.g. for the Minor Nation. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_FREE_UNITS", ()), self.X_UNIT, self.Y_UNIT, self.W_UNIT, self.H_UNIT, entries)
 
 	def placeLeader(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_CONCEPT_LEADERS", ()), "", False, True, self.X_LEADER, self.Y_LEADER, self.W_LEADER, self.H_LEADER, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05); it never had a "None", hence ICON_PANEL_NO_NONE_TEXT. See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iLeader in range(gc.getNumLeaderHeadInfos()):
 			civ = gc.getCivilizationInfo(self.iCivilization)
 			if civ.isLeaders(iLeader):
-				screen.attachImageButton(panelName, "", gc.getLeaderHeadInfo(iLeader).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.iCivilization, False)
+				entries.append((gc.getLeaderHeadInfo(iLeader).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.iCivilization))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_CONCEPT_LEADERS", ()), self.X_LEADER, self.Y_LEADER, self.W_LEADER, self.H_LEADER, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded

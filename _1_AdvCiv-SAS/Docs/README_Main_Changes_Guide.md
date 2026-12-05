@@ -18,6 +18,8 @@ Exact values and balance numbers are generally given only as examples, so this g
 
 Many of these changes are partially or entirely tunable via [`GlobalDefines_advciv_sas.xml`](/Assets/XML/GlobalDefines_advciv_sas.xml), or, for the settings only Python reads, via [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py).
 
+Where each kind of setting lives is set out in the root README's [Tunability](/README.md#tunability), which also points to SASPilot's own guesses, kept apart in `SASPilotHeuristics.py` as they are not game settings.
+
 - **Player-tunable options (SAS defines):**
   - When this guide mentions DLL code locations (for example `CvUnitInfo::getTerrainAttackModifier`), that is just to document where the behavior comes from.
   - **Players do not need to modify or recompile the DLL** to change the behavior; you can instead change/tune the corresponding **SAS defines** (in the above mentioned **XML** file): for example the `SAS_UNIT_XML_TERRAIN_ATK_MODIFIERS` SAS define can be set to `0` to disable or `1` to enable this option.
@@ -50,6 +52,7 @@ Note: The main changes guide serves as an index that covers concisely most AdvCi
 &emsp;&emsp;[Runtime status and history](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#runtime-status-and-history)\
 &emsp;&emsp;[SAS assertion diagnostics](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#sas-assertion-diagnostics)\
 &emsp;&emsp;[Python and engine diagnostic logs](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#python-and-engine-diagnostic-logs)\
+&emsp;&emsp;[SASPilot command and console logs](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#saspilot-command-and-console-logs)\
 &emsp;&emsp;[Logging (Common)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#logging-common)\
 &emsp;&emsp;[BBAI log](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#bbai-log)\
 &emsp;&emsp;[SASGameRecord log](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#sasgamerecord-log)\
@@ -136,6 +139,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
 - "WFYABTA" → "We fear you are trading more than us." Same mechanic; the new text reflects that it’s about trading volume, not tech pace.
 - Fixed misleading event text such as "The forge has been destroyed" used even when building actually survives (e.g. "The forge has caught fire" instead).
 - Foreign Advisor's "Active" tab -> "Treaties" tab (no longer shows redundant bonuses).
+- (Requires AdvCiv-SAS 6892+) Foreign Advisor's "Info" tab -> "Details" tab: echoes the Glance tab beside it, one full row per player where Glance gives one cell per pair; "Info" fit poorly, as nearly all the tab shows varies during the game, and collided with the Info screen's name.
 - "All Units" → "No UnitCombat" in the Military Advisor: was inaccurate: this does not list all units (e.g. military units such as swordsmen), but only `<Combat>NONE</Combat>` units (e.g. Worker, Workboat, Missionary).
 - Rename UnitCombats for concision or accuracy: "Recon Units" -> "Recon"; "Siege Weapons" -> "Siege"; "Helicopter Units" -> "Helicopters"; "Armored Units" -> "Armor"; "Naval Units" -> "Naval"; "Gunpowder Units" -> "Gun" (was inaccurate since gunpowder is no longer used in modern guns).
 - Nuclear interception text clarifies that displayed chance is **adjusted** by nuke evasion; see the forum thread for context ([civfanatics](https://forums.civfanatics.com/threads/sdi-icbm-and-tactical-nukes.239415/)).
@@ -240,6 +244,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Several Civ4 instances can run at once with the `multiple` argument, each with its own autoplay and its own process-named logs; see [README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md).
     - The EXE's crash dump is the one file they all share; see [KI#1089](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1089).
   - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) takes screenshots of the game window, even under other windows, and clicks in it.
+- (Requires AdvCiv-SAS 7034+) **A run can be watched:** `run_autoplay.py` opens the client's [SASPilotConsole](/SASPilot/README.md) beside the game, showing each run's start and outcome; a run from a save loads it in the open client, so the game and its console stay up from one run to the next. `--no-console` leaves it closed.
 - (Requires AdvCiv-SAS 6747+) **Each run's report sits in Civ4's `Logs` folder** as `SASAutoplay_<launch UTC>_<runner PID>.json`, beside the SGR log and Runtime history it points to, so all of a run's text evidence is in one place. See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#autoplay-run-summary).
   - Optional screenshots, much heavier, stay out of `Logs`, in one `Downloads/AdvCiv-SAS_LLM/autoplay_screenshots/` folder named by capture time and Civ4 PID; `--no-screenshot` skips them.
   - [`archive_old_files.py`](/LLM_Helpers/README.md#archive_old_filespy) moves older logs, screenshots or reports into a dated subfolder; see the [Computer upkeep guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Computer_Upkeep.md).
@@ -393,7 +398,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
 - **External File Opening**: Access from Civ4 ingame local files in the system on Windows. See [KI#87](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-87).
 - (Requires AdvCiv-SAS 6374+) **Permanent automatic saves for ordinary play and AI Auto Play testing:**
   - Keep the beginning and outcome of a game without having to remember to save them yourself; this supports "hands-free" testing by preserving those checkpoints automatically.
-  - Tunable `SASFastSave` corresponding defines create ordinary saves at new-game start, actual game end/victory, and an AI Auto Play stop (whether the requested turns finish or you interrupt it manually).
+  - Tunable `SASFastSave` corresponding defines create ordinary saves at new-game start, actual game end/victory, and an AI Auto Play stop (whether the requested turns finish or you interrupt it manually) (`SAS_FAST_SAVE_GAME_START_ON` and `SAS_FAST_SAVE_AUTOPLAY_STOP_ON` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py), `SAS_FAST_SAVE_GAME_END_ON` in the XML).
   - These files stay in `My Games/Beyond the Sword/Saves/single`, separate from Civ4's rotating `Autosaves`, so a useful starting position or completed test is not lost as newer autosaves replace older ones.
   - Automatically descriptive names also avoid repeatedly handling generic names such as `PC 50000 BC`, choosing whether to overwrite them, or manually tediously inventing another filename or having to save or remember to save them everytime not to lose them.
   - Game-start and game-end saves work for ordinary single-player games too; the autoplay-stop option makes it easy to retain a test checkpoint and compare another run from the same starting save.
@@ -439,7 +444,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Each client's SASGameRecord, BBAI, assertion and Runtime files carry its process ID, and SGR and BBAI session headers name `processId` and `processStartUtc`, so logs from two clients running at once can be told apart. See the [Game Runs Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md).
 - **Autoplay runs now continue without being interrupted/paused when the active player dies or other notices:**
   - an active player's defeat could transfer human control during an ongoing autoplay and make the EXE pause behind an OK-only "it's your turn" prompt; ordinary informational text notices could also require an unnecessary click and unconveniently pause the run that can no longer complete unattended without user supervision or intervention.
-  - To fix this, an XML-tunable option now omits only these no-decision prompts during autoplay, without accepting or suppressing diplomacy, events, civics, war, launch, production, technology, or other gameplay choices. This supports "hands-free" runs by removing notices that otherwise wait for a click.
+  - To fix this, an XML-tunable option (`SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON`) now omits only these no-decision prompts during autoplay, without accepting or suppressing diplomacy, events, civics, war, launch, production, technology, or other gameplay choices. This supports "hands-free" runs by removing notices that otherwise wait for a click.
 - (Requires AdvCiv-SAS 6671+) **Hall of Fame** reads both older and newly written SAS `.CivBeyondSwordReplay` files from the shared replay folder (normally `Documents/My Games/Beyond the Sword/Replays`) and lists their recorded games, while excluding AdvCiv and other mods with the default settings. See [KI#166.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-166.2).
   - Note: previously, SAS replays using its `-50000` start year were rejected by AdvCiv's inherited `-10000` lower bound, so their results could not appear in Hall of Fame. Fixing that mismatch lets Hall of Fame list games from those existing SAS replay files too. See [KI#166.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-166.3).
   - Older replay files are read using today's XML definitions, not a snapshot of the mod as it was when the game was played:
@@ -479,11 +484,16 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
 - (Requires AdvCiv-SAS 6648+) **Centralized Python screen IDs:** [CvScreenEnums.py](/Assets/Python/Screens/CvScreenEnums.py) now contains general screens, vanilla Civilopedia pages and Sevopedia pages, making their definitions easier to browse and maintain together.
   - The separate `SevoScreenEnums.py` was removed; its definitions now live in class `SevoScreenEnums` within `CvScreenEnums.py`, and callers import that class. Existing numeric IDs and page navigation are preserved.
   - Vanilla Civilopedia and Sevopedia reuse some numbers for different pages, so their definitions stay distinct within the shared catalog; a reusable name lookup selects the active encyclopedia.
+- **Centralized advisor tabs:** CvScreenEnums.py's `ADVISOR_TABS` lists every tabbed advisor in hotkey order (F1 to F9) with each of its footer tabs, and the advisors draw their tab labels and take their page numbers from it ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
+  - Before, each advisor kept its tabs in its own shape (ID lists, text keys built while drawing, English literals for the Domestic Overview tabs, a Rise and Fall tab added in the Victory screen) and repeated their order as page numbers, so code that needed every tab had to open each screen. A new or renamed tab now changes one entry.
+  - A CI check ([`advisor_tab_registry.py`](/.github/workflows/README.md#buildsourceadvisor_tab_registrypy)) fails on a screen with its own list, a stale hotkey comment or a missing label text key.
 - (Requires AdvCiv-SAS 6629+) **Centralized save-stream writer markers** in [SASSaveStreamFormat.h](/CvGameCoreDLL/SASSaveStreamFormat.h) replace scattered numeric constants (for example, values assigned to `uiFlag`, `iSaveVersion`, `savegameVersion` and replay's `REPLAY_VERSION`) with named definitions shared by serialization and diagnostics.
   - This covers core/AI records (for example `CvGame`, `CvCity`, `CvPlayer` and their AI counterparts), statistics, `UWAICache` and its city records, `MilitaryBranch`, Rise & Fall records and `CvReplayInfo`.
   - For example, `CvCity` now assigns `uiFlag = SASSaveStreamFormat::CV_CITY` instead of `17`, and replay's `REPLAY_VERSION` uses `SASSaveStreamFormat::CV_REPLAY_INFO` instead of `6`; the shared definitions retain those values.
   - One iterable list makes the current markers easier to find and maintain; CI checks writer bindings and flags recognizable serializers missing from the list.
-- **Merged** the **old split/interdependent Foreign Advisor** implementation from the two-file setup (`CvForeignAdvisor.py` + `CvExoticForeignAdvisor.py`) into a **single unified** [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py) with the **full tab set** (as of now Relations/Glance/Active/Bonus/Info/Tech/Cities).
+- **Merged** the **old split/interdependent Foreign Advisor** implementation from the two-file setup (`CvForeignAdvisor.py` + `CvExoticForeignAdvisor.py`) into a **single unified** `CvForeignAdvisor.py` with the **full tab set** (then Relations/Glance/Active/Bonus/Info/Tech/Cities).
+  - On 2026-11-30, once the F3 and F4 advisors had their own tabs, that file was split by topic into [CvForeignTradeAdvisor.py](/Assets/Python/Screens/CvForeignTradeAdvisor.py) and [CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), over the screen code both share in [CvForeignAdvisorCommon.py](/Assets/Python/Screens/CvForeignAdvisorCommon.py).
+    - Neither advisor depends on the other, unlike the Foreign and Exotic Foreign pair merged here. See [KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110).
   - In our findings, **this was the only screen file** using that **interdependent split** pattern, so merging it into one file directly **fixes that inconsistency** and **reduces maintenance burden**; other major screen files such as [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py) and [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py) are lengthy but unified files.
   - By contrast, true alternatives use independent variants (for example BUG/non-BUG [CvBUGMilitaryAdvisor.py](/Assets/Python/Screens/CvBUGMilitaryAdvisor.py) / [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py) paths), not interdependent split files.
 - **Remove screen-dependent geometry computation** from `__init__` in advisors because this advisor object is created before a reliable screen context exists; doing layout in `interfaceScreen` **ensures correct values for the current resolution**.
@@ -573,7 +583,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - This keeps dormant test/debug code out of normal builds, may slightly reduce DLL/build size, and does **not** change gameplay.
   - Found with the help of the new [`find_cpp_dead_code_candidates.py`](/LLM_Helpers/audits/find_cpp_dead_code_candidates.py) LLM/manual-review helper. See [KI#1108](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108).
 - (Requires AdvCiv-SAS 6850+) **Python cleanup - disabled an unused tech prerequisite graph:** the Foreign Advisors rebuilt BtS's `TechTree` on every opening and tab click, pairing each of the 92 techs, as in BtS, base AdvCiv and, as of now, SAS, with every tech, 92 x 92 = 8,464 pairs, a count growing with the square of the techs (in larger mods as installed locally on 2026-11-23, Realism Invictus's 203 techs would make 41,209 and Caveman2Cosmos's 943 make 889,249), though nothing read it, not even in BtS's own Foreign Advisor.
-  - Its import and construction in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py) are kept as comments, like ReproTest above behind its switch, and do **not** change gameplay. See [KI#1108.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108.2).
+  - Its import and construction in [CvForeignAdvisorCommon.py](/Assets/Python/Screens/CvForeignAdvisorCommon.py) are kept as comments, like ReproTest above behind its switch, and do **not** change gameplay. See [KI#1108.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108.2).
 - **Civ4 GameText character check:**
   - added a GitHub workflow check for Unicode typography that creates visible artifacts in Civ4 text, such as the em dash (`U+2014`) formerly used in the Automobiles Civilopedia instead of a simple hyphen or other ASCII punctuation.
   - It also catches repeated question marks that indicate lost characters, while allowing readable accented letters and ignoring XML comments.
@@ -592,6 +602,10 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - **land/water bonus-specific builds/improvements caching** (`CvPlot::SAS_getBonusSpecificBuild`)
   - **feature-level caching** in the AI Personality Panel (see its [performance optimization notes](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#notes-about-performance-optimization-of-the-ai-personality-panel-caching))
   - refactored **extremely redundant code**, e.g. `refreshUnitSelection` in [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py)
+  - (Requires AdvCiv-SAS 7095+) **Sevopedia panel templates:** three helpers in [`_sevopedia_helpers.py`](/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py) now draw the panels of buttons that about 86 page methods had each written out by hand, so a new page or panel reuses them.
+    - `place_icon_panel` draws a multilist of buttons with labels under them, the kind SAS added to the Sevopedia; `place_image_button_panel` the inherited BtS/BUG kind, buttons attached one by one with texts such as "or" between them; `place_button_label_panel` a button with a text beside it per row, such as an improvement's yields on a Bonus page.
+    - Each page passes its entries, read from the XML as before, and the template draws the panel, its buttons and its "None" text, so the pages stay dynamic and only the layout moved.
+    - Checked by capturing 134 Sevopedia pages before and after with [`pedia_page_shots.py`](/LLM_Helpers/README.md#pedia_page_shotspy); see [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2) and [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124).
 - **Logging pre-gating:**
   - logging is generally pre-gated and diagnostic-only values are computed only when the relevant logging is enabled, so ordinary non-logging gameplay has minimal diagnostic overhead, ideally none.
   - (Requires AdvCiv-SAS 6584+) For example, **`AI_buildingValue` hot-path / diagnostic cleanup:** the authoritative construction-value cache is checked before gathering unrelated food, health, trade, rank and domain-throughput context, so cache hits stay cheap.
@@ -608,7 +622,11 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Expectation: more robust site values, fewer edge-case penalties/boosts from short overflow; no known negative gameplay change.
   - Performance: `int` is typically at least as fast as short on modern CPUs; no slowdown expected.
   - Tested: autoplay ran fine.
-  - See [Change from short to int the Found value pipeline](/README.md#change-from-short-to-int-the-found-value-pipeline).
+  - See [Found value pipeline](/README.md#found-value-pipeline).
+- (Requires AdvCiv-SAS 6892+) **Building years** are stored as `int` again, as BtS had them: SAS's 50000 BC start had wrapped a turn-0 building's year to AD 15536, so its culture never doubled. See [KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915) and [Building years](/README.md#building-years).
+- (Requires AdvCiv-SAS 6892+) A city's **yield and commerce totals** and a player's **commerce** are `int` too, where they wrapped past 32,767.
+  - The commerce math still wraps, past about 214,748 in one city for its modifier product, far above the rates seen in past autoplays.
+  - See [KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2) and [Yield and commerce totals](/README.md#yield-and-commerce-totals).
 - Removed the old clunky Base AdvCiv's `CONCEPT_TRAIT` XML clutter; (Requires AdvCiv-SAS 6734+) trait links use a native widget added in the DLL instead.
 - **Reduce reliance on hardcoded assumptions:** where a fixed value does not reliably represent the intended rule, SAS favors configured data or limits derived from the relevant calculation. Examples include:
   - Advisor civilization buttons use `gc.getCivilizationInfo(player.getCivilizationType()).getButton()` instead of a fixed `"Art/Interface/Buttons/Civilizations/Barbarian.dds"` path; eras also have their own XML `<Button>` field.
@@ -619,6 +637,9 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - (Requires AdvCiv-SAS 6676+) C++ confirmation popups use `SASPopupConfirmAction` in [`CvGameCoreUtils.h`](/CvGameCoreDLL/CvGameCoreUtils.h): for example, the formerly repeated `4` becomes `SAS_POPUP_CONFIRM_WORLD_BUILDER`. One catalog supplies action IDs and their readable names for popup creation, handling and SGR diagnostics, preserving the inherited values and behavior.
   - (Requires AdvCiv-SAS 6678+) [`SASPopupChoices.py`](/Assets/Python/SASPopupChoices.py) shares Python advisor/feat/event choices between button creation, gameplay handling and readable diagnostics, preserving their original labels and order.
     - For example, `CITY_RECOMMENDATION.ACCEPT_RECOMMENDATION` replaces a separately interpreted button `0`. Native civic/religion prompts use the equivalent enum/stringifier pattern in [`CvGameCoreUtils.h`](/CvGameCoreDLL/CvGameCoreUtils.h) and [`CvGameCoreUtils.cpp`](/CvGameCoreDLL/CvGameCoreUtils.cpp).
+  - (Requires AdvCiv-SAS 7065+) The DLL names the AI's diplomacy lines through `SASAIDiploCommentTypes` in [`CvEnums.h`](/CvGameCoreDLL/CvEnums.h), such as `AI_DIPLOCOMMENT_OFFER_DEAL` instead of the text `"OFFER_DEAL"`, so a misspelt one no longer compiles and each is looked up in the XML once.
+  - (Requires AdvCiv-SAS 7066+) Likewise for colors, with `SASColorTypes`: `GC.getColorType(COLOR_RED)` instead of the text `"RED"`.
+    - We had first moved each such lookup into a `static const` at the top of its function, for speed. That repeated the same few lines 116 times in 13 files and still missed some; one list for the whole DLL is as fast to read and shorter by about 260 lines. See [KI#128.12](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12).
 - (Requires AdvCiv-SAS 6347+) **Shared diagnostic provenance/time helpers:**
   - `CvGameCoreUtils` now centralizes canonical mod-context fields, exact loaded-DLL provenance fields, UTC timestamp formatting, millisecond UTC formatting, and the monotonic elapsed-millisecond helpers used by SAS diagnostics.
   - Unrelated core timing remains deliberately separate: Civ4 player-time/RNG uses and the high-resolution profiler keep their existing specialized clocks rather than being coupled to logging helpers.
@@ -629,6 +650,9 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Logging/refactor only; no gameplay-decision change.
 - **Shared DLL diagnostic metadata:** added `WarDeclarationCause` (as of now `WAR_DECLARATION_DIRECT`, `WAR_DECLARATION_GAME_SETUP`, `WAR_DECLARATION_ALWAYS_WAR`, `WAR_DECLARATION_PERMANENT_ALLIANCE`, `WAR_DECLARATION_DEFENSIVE_PACT`, `WAR_DECLARATION_VASSAL_ALIGNMENT`, `WAR_DECLARATION_DIPLOMACY`, `WAR_DECLARATION_VOTE`, and `WAR_DECLARATION_NUCLEAR_ATTACK`), `getSASWarDeclarationCause`, and `getSASMemoryType` for SASGameRecord war and diplomacy rows.
 - Similarly added `TechAcquisitionCause` (`TECH_ACQUISITION_UNKNOWN`, `TECH_ACQUISITION_RESEARCH`, `TECH_ACQUISITION_TRADE`, `TECH_ACQUISITION_FREE_CHOICE`, `TECH_ACQUISITION_GOODY`, `TECH_ACQUISITION_GREAT_PERSON`, `TECH_ACQUISITION_ESPIONAGE`, `TECH_ACQUISITION_RANDOM_EVENT`, `TECH_ACQUISITION_TECH_SHARE`, `TECH_ACQUISITION_TEAM_MERGE`, `TECH_ACQUISITION_INHERITANCE`, `TECH_ACQUISITION_ADVANCED_START`, `TECH_ACQUISITION_BARBARIAN_RESEARCH`, `TECH_ACQUISITION_GAME_SETUP`, and `TECH_ACQUISITION_DEBUG`) and `getSASTechAcquisitionCause` so technology-acquisition rows can identify how each technology was obtained.
+  - Logging only; no gameplay change.
+- (Requires AdvCiv-SAS 7033+) Similarly added `ProjectCountCause` (`PROJECT_COUNT_UNKNOWN`, `PROJECT_COUNT_PRODUCTION`, `PROJECT_COUNT_ESPIONAGE`, `PROJECT_COUNT_TEAM_MERGE`, `PROJECT_COUNT_VICTORY_RESET`, `PROJECT_COUNT_DEBUG` and `PROJECT_COUNT_PYTHON`) and `getSASProjectCountCause`, passed to `CvTeam::changeProjectCount` for SGR's project count rows, from one list as the other causes, so a misspelt cause does not compile.
+  - Likewise `SASGameRecordRuntimeViewKey` names the six runtime-view keys, such as `grid` and `globeLayer`, once for SGR's view snapshot and its change rows, which had each typed them, so a misspelt key at one of the eight change callers no longer compiles and leaves its rows unmatched.
   - Logging only; no gameplay change.
 - Added `getSASGameType` and `getSASGameMode` for shared raw names of the existing `GameType` and `GameMode` enums. Added shared `getSASCalendarType` for calendar context. Logging only; no gameplay change.
 - (Requires AdvCiv-SAS 6584+) **Canonical AI diagnostic descriptors:**
@@ -667,7 +691,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
 
 #### Runtime status and history
 
-- (Requires AdvCiv-SAS 6642+) **Optional external-agent runtime status:** lets agents check the latest reported game/session/autoplay state without searching historical logs. `SAS_RUNTIME_STATUS_ON=1` maintains `Logs/SASRuntimeStatus.json` independently from BBAI/SASGameRecord logging; the shipped default is 0.
+- (Requires AdvCiv-SAS 6642+) **Optional external-agent runtime status:** lets agents check the latest reported game/session/autoplay state without searching historical logs. `SAS_RUNTIME_STATUS_ON=1` maintains `Logs/SASRuntimeStatus.json`, and `SASRuntimeStatus_*.json` for each open Civ4, independently from BBAI/SASGameRecord logging; the shipped default is 0.
   - [`SASRuntimeStatus.cpp`](/CvGameCoreDLL/SASRuntimeStatus.cpp) maintains the current snapshot and history; [`SASRuntimeStatusReasons.h`](/CvGameCoreDLL/SASRuntimeStatusReasons.h) supplies the shared update-reason enum and its names.
   - Both runtime files report one compiled recorder revision, independent of SASGameRecord; its [revision history](/_1_AdvCiv-SAS/Docs/revisions/SASRuntime.md) explains the implementation changes.
   - (Requires AdvCiv-SAS 6690+) `SAS_RUNTIME_SOURCE_WATCH_ON=1` optionally launches an external event-driven mod-source/configuration disk-edit observer while Runtime diagnostics are enabled; shipped default is 0.
@@ -749,12 +773,15 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - The default `SAS_ASSERT_SILENT_ACTION=1` automatically chooses Ignore Once after startup, preserving each reached failure without waiting for a click. This extends "hands-free" autoplay to diagnostic builds, where repeated assertions could otherwise require thousands of manual popup clicks. Early assertions before the setting is available retain manual dialogs.
   - UTC timestamps, source locations, turn/player context and paired failure/action rows make repeated problems easier to trace. Process/session and loaded-DLL metadata identify the run being investigated; lazy startup, opening-menu, new-game and save-load files separate its stages.
   - Users and AI/LLM agents can read the output while Civ4 continues running, alongside BBAI and SASGameRecord.
-  - Manual dialogs, Ignore Always and stopping autoplay are also configurable. Continuing past an assertion does not repair its cause, and Ignore Always suppresses later occurrences at that site.
+  - Manual dialogs, Ignore Always and stopping autoplay are also configurable (other `SAS_ASSERT_SILENT_ACTION` values). Continuing past an assertion does not repair its cause, and Ignore Always suppresses later occurrences at that site.
   - Normal Release builds compile these checks out. In assertion-enabled builds, recording work happens only on failure; repeatedly failing checks can still produce substantial output.
   - See [README_Logging_Inventory.md (SAS assertion diagnostics)](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#sas-assertion-diagnostics) for settings, coverage, writer details and varied captured examples.
 
 #### Python and engine diagnostic logs
 
+- (Requires AdvCiv-SAS 7076+) **The text of the boxes Civ4 opens for a mistake in an XML file is kept** in `SASXMLErrors_*.log`; it was lost once someone clicked OK.
+  - `xml.log` could hold it, but Civ4 empties that file at each start, and one restarts right after an XML error.
+  - See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#xml-errors).
 - (Requires AdvCiv-SAS 6647+) **UTC Python diagnostic timestamps:** ordinary Python prints and module-loading messages often had no timestamp, while BUG messages used only local `HH:MM:SS`. Shared stdout/stderr formatting adds the UTC date and milliseconds so output can be correlated with game/runtime activity across runs and time zones.
   - The shared stream formatter is [`SASPythonLogging.py`](/Assets/Python/SASPythonLogging.py).
   - This covers Python-written rows in files such as `PythonDbg.log` and `PythonErr2.log`, including multiline error text passing through these streams. The DLL supplies the Windows clock because the embedded Python wall-clock readings stayed fixed during a measured game trial.
@@ -784,6 +811,16 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - These changes cover DLL-controlled rows; EXE-owned writers retain their formats.
 
 See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#before-and-after-shared-python-log-timestamps) for matched Before/After samples, file roles and historical/mod origins, enabling conditions, writer ownership and runtime start/end evidence.
+
+#### SASPilot command and console logs
+
+- (Requires AdvCiv-SAS 6892+) **What agents did through SASPilot is logged, as SASGameRecord logs the game:** each piloted Civ4 client gets its own files in `Logs`, named by its start time and process ID.
+  - `SASPilot_<start>_<pid>.jsonl`, the command log: one row per request an agent sent, with its arguments, the agent's note on why, the operator, the turn, and the result or error.
+    - Since 2026-11-28 it also holds the Python errors a reply reported and the client's own failures.
+    - [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes it; [`SASPilot.py`](/Assets/Python/SASPilot.py) answers in the game.
+  - `SASPilotConsole_<start>_<pid>.log`: what [`SASPilotConsole.py`](/SASPilot/SASPilotConsole.py), the window that shows that log to a person watching, printed, with its own notices and warnings. Its crashes go to `SASPilotConsole_errors.log`.
+  - `SASPilotReplay_<sequence>.json`: the accepted replies a regression replay compares with.
+  - See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#saspilot-command-log) for the fields and why each file exists.
 
 #### Logging (Common)
 
@@ -847,7 +884,7 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
   - One category list connects XML log-level defines to their cached settings, keeping startup loading, enabled-category detection and the recorded diagnostic profile consistent when categories are added or changed.
   - Runtime logging gates retain their direct cached reads, and CI recognizes the registry as real define usage only when its runtime lookup is present.
 - **BBAI logging is now XML-tunable:**
-  - BBAI AI-decision logging can now be enabled/disabled and adjusted through **SAS defines**, rather than editing and recompiling the DLL as in base AdvCiv.
+  - BBAI AI-decision logging can now be enabled/disabled and adjusted through **SAS defines** (`SAS_BBAI_LOG_ON` and the per-category `SAS_BBAI_*_LOG` levels), rather than editing and recompiling the DLL as in base AdvCiv.
   - This is deemed valuable **not only for modders, but also for users** who can now view or generate `BBAI.log` files for review.
   - (Requires AdvCiv-SAS 6869+) Each category's level is set in [`SASLiveDefineOverrides.txt`](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), which wins over the XML and applies during play, so a category can run only for the stretch audited; `SAS_BBAI_LOG_ON=1` in the XML starts the session's file, even with every category at 0. See [KI#128.5](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.5).
   - This allowed for example to surgically identify and fix the root cause of a city not producing its first settler until ~T90 at normal game speed, which is way too late (`bWarPlan` was too aggressively gating settler production; now it only blocks settler production after early expansion has reached enough cities (inefficient at that point, better switch strategy)).
@@ -942,6 +979,24 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
 - **SASGameRecord (SGR) currently acts like a game's black box:** a compact yet thorough record of what happens in a game, meant to be switched on and left on, unlike BBAI's heavier logs, turned on by category for an audit; so a run that turns out interesting already has its record.
 - **SASGameRecord (SGR) implementation:** [`SASGameRecordLog.cpp`](/CvGameCoreDLL/SASGameRecordLog.cpp) owns native row collection/formatting, with its caller interface declared in [`SASGameRecordLog.h`](/CvGameCoreDLL/SASGameRecordLog.h).
   - [`SASGameRecordConfig.py`](/Assets/Python/SASGameRecordConfig.py) shares the cached Python logging gates; [`SASGameRecordSettings.py`](/Assets/Python/SASGameRecordSettings.py) collects session configuration and later settings changes.
+- (Requires AdvCiv-SAS 7033+) **One fact per field, one row per item:** a list whose items hold several facts, such as each AI target city with its owner and position, is written as one row per item with its own `key=value` fields, linked to its event by `parentSeq=`, instead of a packed value such as `targets=A12=P3:C8192@41:27` that every reader had to parse itself.
+  - A parent row gives the count, such as `targetCount=`, so an empty list reads apart from a missing one; settings changes write `key= before= after=` rows; the record's [structured collection contract](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#structured-collection-contract) has the rule and which compact lists remain.
+  - CI keeps it so: [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) fails on a packed format in the recorder's source.
+- (Requires AdvCiv-SAS 7035+) **How the AI decided, in brief:** level-2 SGR records three decisions it showed only by their outcome; BBAI's logs keep the full reasoning, and the [SASGameRecord revision history](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md) has the fields.
+  - Each AI Worker task gives its score beside the best other job's, so a close call reads apart from a clear one.
+  - A row when an AI attack stack holds short of its target city, saying whether it bombards, waits for joiners or an upgrade, heals, chokes or retreats, with its strength against the city.
+  - A row for each citizen a starving city moves to change its food, with the food before and after.
+- (Requires AdvCiv-SAS 7033+) **Who finished what, and what the AI asked for:** level-2 SGR writes a row for each finished worker build, with the unit and group that a `GAME_RECORD_AI_WORKER_TASK` row names, so a task can be followed to its outcome; a row for each unit the AI queues, with the unit and role it asked for and the ones it queued after substitution; and a row for each change of a team's project count with its cause, such as production, an espionage mission, a team merge or a victory reset.
+- (Requires AdvCiv-SAS 7033+) **Which advisor tab a player looked at:** with level-2 action tracing, each of the eight advisors in the tab registry writes a `TAB_SHOWN` row when it shows a tab, on opening and on a tab change, and every screen action row names its tab, such as `tab=GLANCE`, where it had only the advisor and a page number.
+  - The Foreign Trade (F4) and Foreign Diplomacy (F3) advisors number their pages from 0 each, as the tab registry does.
+- (Requires AdvCiv-SAS 7033+) **What a team knows, builds and trades:**
+  - `GAME_RECORD_KNOWN_AREA` counts the improvements and routes of revealed plots as the team last saw them, rather than as they are now out of sight.
+  - `GAME_RECORD_ESPIONAGE_TEAM` gives the counterespionage turns left in each direction.
+  - `GAME_RECORD_VICTORY_PROJECT`, one row per team and project victory part: built, minimum and maximum, how many in production, its tech, and the team prerequisites still missing, such as the Apollo Program.
+  - `GAME_RECORD_CITY_TRADE_ROUTE`, one row per trade route, with the partner city, foreign or not, and its profit; `GAME_RECORD_CITY_CORPORATION`, one row per corporation in a city, with its yields, commerce and maintenance as its hover shows it.
+- (Requires AdvCiv-SAS 7072+) **What a city's buildings and specialists give it:** `GAME_RECORD_CITY_TOTALS` adds up their yields, commerce and Great Person points as the city screen's totals do, such as `buildingCulture=37`, before the city's percentage modifiers.
+- (Requires AdvCiv-SAS 7033+) **A master switch:** `SAS_SGR_LOG_ON` decides whether a record is written at all, and `SAS_SGR_LOG` sets its detail, 1 to 3, as BBAI's master stands above its categories.
+- (Requires AdvCiv-SAS 7033+) **Clients running side by side:** a record lists the other Civ4 clients open when it starts, so a record from a parallel run shows which clients ran beside it.
 - (Requires AdvCiv-SAS 6745+) **Typed chat context:** With level-2+ action tracing, SGR records the sender, target and turn when typed chat reaches the active player's message archive and matches its audience. The message body is withheld by default.
   - To include text for a channel, set its switch to `1` before launching Civ4. The switches are `SAS_SGR_CHAT_ALL_TEXT_ON`, `SAS_SGR_CHAT_TEAM_TEXT_ON`, `SAS_SGR_CHAT_DIRECT_TEXT_ON` for all-chat, team chat and direct messages, respectively. Civ4's own Chat Log and saved message archive are independent of this setting.
 - (Requires AdvCiv-SAS 6742+) **Soundtrack context:** Level-2+ SGR can identify the in-game soundtrack selected by the DLL, including the previous track when known. Audio playback is handled separately by the engine.
@@ -963,7 +1018,9 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
 - (Requires AdvCiv-SAS 6671+) **Replay/Hall-of-Fame diagnostics:** SGR records the configured replay writer identity/version and legacy candidate ID, and groups reader rejections by reason/field so a large replay collection can be investigated without copying repeated assertion dialogs.
   - Grouped summaries also work in Release builds; assertion-enabled builds retain individual field/value messages. See [KI#166.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-166.2).
 
-(Requires AdvCiv-SAS 6440+) Note: SASGameRecord (SGR; current recorder settings use the `SAS_SGR_*` define family) has its own revision system, see [`SASGameRecord.md`](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md) for details and miscellaneous information.
+(Requires AdvCiv-SAS 6440+) Note: SASGameRecord (SGR; current recorder settings use the `SAS_SGR_*` define family) has its own revision system: [`SASGameRecord.md`](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md) keeps each revision's changes and why.
+
+Its features are listed here too, as everywhere in this guide: an overview of what SGR records now, which a reader cannot easily piece together from the revision entries.
 
 - (Requires AdvCiv-SAS 6626+) **SASGameRecord helps distinguish attractive city plots from sustainable worked-plot combinations:**
   - At city founding, compact player-known Food budgets show how much surplus remains for small and larger worked-plot cores, both with potential improvements and with features retained before improvements.
@@ -1280,9 +1337,9 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
 - (Requires AdvCiv-SAS 6732+) **Land cover per terrain and plot type:** each landmass now reports how its terrain and plot types are covered by features, so a feature's share of the land it can occur on, such as Marsh on flat Grassland, can be read directly instead of guessed from whole-landmass totals.
 - (Requires AdvCiv-SAS 6733+) **Resource discoveries from clearing features:** SGR records the resource that appeared and counts such finds in its worker-build summary. Draining Marsh and uncovering Peat is the current example.
 - **Level-3 text-map previews:** `SASGameRecord` includes separate geography, terrain, bonus, feature, and political pictures so humans and LLMs can immediately see landmass shapes, islands, ice barriers, narrow passages, resource distribution, environmental cover, and player positions instead of reconstructing them from coordinates.
-- (Requires AdvCiv-SAS 6436+) Initial context also includes independently tunable 25%- and 50%-per-dimension geography overviews, sampled directly from the original plots, for quick small and medium impressions before inspecting the authoritative full pictures.
+- (Requires AdvCiv-SAS 6436+) Initial context also includes independently tunable 25%- and 50%-per-dimension geography overviews (`SAS_SGR_MAP_ASCII_SCALE_1_PCT`, `SAS_SGR_MAP_ASCII_SCALE_2_PCT`), sampled directly from the original plots, for quick small and medium impressions before inspecting the authoritative full pictures.
   - Either overview can be disabled, and malformed percentages are bounded safely.
-  - When the bounded full preview resamples a larger map, an independently tunable native-geography picture additionally preserves one logical cell per real plot and explicit coordinate extents; maps that already fit natively omit this duplicate automatically.
+  - When the bounded full preview resamples a larger map, an independently tunable native-geography picture (`SAS_SGR_MAP_ASCII_NATIVE_GEOGRAPHY_ON`) additionally preserves one logical cell per real plot and explicit coordinate extents; maps that already fit natively omit this duplicate automatically.
 - The terrain picture distinguishes Coast from Ocean and overlays ice: one character cannot show both ice and its underlying water terrain, but blocked naval access matters more strategically and the obscured Coast shape is normally inferable from adjacent Coast and land.
 - Terrain-letter case also shows natural food at a glance: uppercase plots can feed the population point working them, so `G` distinguishes flat Grass from a `g` Grass hill and `D` distinguishes Flood Plains/Oasis Desert from bare `d` Desert.
   - Geography shows broad land/water and plot shapes plus ice barriers without duplicating Coast terrain.
@@ -1295,7 +1352,7 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
 - Each layer also reports its logical-cell total, exact drawing-character total, and per-symbol cell counts, so broad composition and change can be measured without manually counting the picture; horizontal visual repetition does not inflate these cell counts.
   - Separate structured rows directly record player pollution, its sources, city health, global warming, and exact bonuses; the maps supply spatial context.
   - Clean fixed-width rows preserve the generated map's proportions in horizontal, square, or vertical maps; legends map configurable symbols and runtime numeric IDs to terrain/feature/bonus types, while political symbols map to player IDs whose setup rows provide the civilization and displayed player name.
-  - XML defines control the picture bounds, monospace-width correction, and validated symbols.
+  - XML defines control the picture bounds (`SAS_SGR_MAP_ASCII_MAX_WIDTH`, `SAS_SGR_MAP_ASCII_MAX_HEIGHT`), monospace-width correction (`SAS_SGR_MAP_ASCII_CHARS_PER_CELL`), and validated symbols (`SAS_SGR_MAP_ASCII_*_SYMBOLS`).
   - Each picture is enabled by default because the spatial context is useful to humans and LLMs, but can be disabled independently to reduce log size and clutter.
 - The initial text maps also include directional river edges, which show whether moving or attacking across each plot's southern or eastern boundary crosses a river instead of merely marking riverside plots.
   - This makes fresh-water settling corridors, river commerce, defensive lines, attack approaches, and later Levee opportunities visible.
@@ -1454,6 +1511,7 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
     - The first checkpoint with different state, call counts or stream fingerprint localizes where actual random consumption diverged; matching stream data with a different call-provenance fingerprint instead points to changed labels, data arguments or EXE-wrapper origin.
     - If the authoritative checkpoint states and fingerprints match while game state differs, investigate randomness or mutable state outside these two streams, such as Python or third-party code.
     - `LLM_Helpers/diagnostics/compare_sasgamerecord_rng.py` validates these invariants and reports the first divergence between two `.log` or single-log `.zip` records automatically.
+    - (Requires AdvCiv-SAS 6897+) For a change to SASGameRecord itself, `LLM_Helpers/diagnostics/compare_sasgamerecord_runs.py` compares a run before and after it on the same save: log size, rows added per record type, autoplay time, and history through the RNG comparer.
 - (Requires AdvCiv-SAS 6391+) SASGameRecord notably also preserves the production lifecycle behind AI target switching instead of treating every build choice as an isolated snapshot: compact interval history distinguishes normal completion from actual target switches/clears/resumptions, records invested production parked and later resumed plus target-type transitions, and periodically summarizes every city's active and parked unit/building/Wonder/project production, including food-produced units, completion progress and accumulated inactivity.
   - Actual production loss remains separately identified through decay, maxed/invalidated production and failure/overflow accounting, while obsolete-unit production transfers record both transferred production and any pre-existing destination production preserved when the banks are accumulated.
   - Exact per-city target changes and parked inventories remain level-3 detail.
@@ -1537,7 +1595,7 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
   - BBAI logging showed why the earlier SAS victory-denial rules did not produce a war: UWAI's ordinary contact rule rejected targets that needed more than about 3 cached path turns, removing around `100000` war value even though SAS separately allowed an emergency attack up to 10 turns away.
   - To fix this, stage-4 threats and qualifying launch countdowns now consistently use the wider SAS emergency limit.
   - Our first version of this update fix also gave that wider limit to the previous stage-3 change, substantially broadening it beyond its earlier close-contact behavior; at only 8/16 spaceship parts, this caused four independent declarations, followed by three vassals joining.
-  - The two stage-3 choices are therefore controlled separately: the earlier response remains enabled, so a qualified stage-3 Space threat still encourages preparation and can trigger direct war when it passes the normal close-contact limit, while extending those early direct wars to the wider emergency distance is disabled by default but remains XML-tunable.
+  - The two stage-3 choices are therefore controlled separately: the earlier response remains enabled, so a qualified stage-3 Space threat still encourages preparation and can trigger direct war when it passes the normal close-contact limit, while extending those early direct wars to the wider emergency distance is disabled by default but remains XML-tunable (`SAS_UWAI_VICT_DENY_S3_SPACE_BYPASS_ON`).
   - In the final confirming run, one close stage-3 threat triggered direct war without the wider limit, then four launched spaceships were stopped by capturing their owners' capitals; the fifth and strongest contender survived the response and won Space.
   - The AI therefore reacts effectively without making every stage-3 Space leader an automatic global target.
   - See [KI#184.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-184.2).
@@ -1550,7 +1608,7 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
   - In the confirming save-file 450 run, all 49 direct advances succeeded, 16 understrength armies deliberately waited, and two made final-turn assaults; Delhi was captured and razed on turn 265, Timbuktu on turn 279, and London had already been captured on turn 254.
   - Native America still won from well-defended Cahokia on turn 291 because it was strong enough to repel the attackers so it could complete the Space victory.
   - So this fix does not guarantee successful Space denial, but makes it more likely, especially against weaker contenders.
-  - Note 3: as it is gameplay-altering, it is tunable and can be disabled to restore the old Base AdvCiv/K-Mod behavior.
+  - Note 3: as it is gameplay-altering, it is tunable (`SAS_SPACE_VICT_DENY_CAPITAL_RUSH_ON`) and can be disabled to restore the old Base AdvCiv/K-Mod behavior.
   - See [KI#190](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-190).
 - (Requires AdvCiv-SAS 6448+) **AI finishes the spaceship parts it needs to launch instead of repeatedly interrupting them:**
   - **The original `SASGameRecord_20260907T142638Z_new1.log` already showed repeated interruptions:** Rome completed Apollo on turn 283, nearly 60 turns before Khmer, but repeatedly switched away from invested Engines and Docking Bays.
@@ -1577,25 +1635,25 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
   - As a result, the AI could spend production, specialists, and commerce on cities culturally ranked lower than the cultural-victory target group (i.e., the top 3 cities that must reach Legendary culture), on a target city already much closer to Legendary than another target city, or even on a city that had already become Legendary.
   - This was inefficient and could leave the AI dangerously underinvested in stronger economic, scientific, or military priorities.
   - To address these issues, the AI no longer treats its culture slider alone as a cultural-victory commitment, and early preparation no longer raises culture priority throughout the empire.
-  - Before serious cultural victory pursuit begins, at least 2 of the 3 target cities must now each have already accumulated a tunable share of the Legendary requirement (10% by default), and the AI must rank among the configured number of leading cultural contenders (No point pursuing culture if we won't win culturally anyway).
+  - Before serious cultural victory pursuit begins, at least 2 of the 3 target cities must now each have already accumulated a tunable share of the Legendary requirement (10% by default, `SAS_CULT_VICT_STAGE2_MIN_FOUNDATION_PCT`), and the AI must rank among the configured number of leading cultural contenders (`SAS_CULT_VICT_MAX_RACE_RANK`) (No point pursuing culture if we won't win culturally anyway).
   - Once committed, only the target cities receive victory-specific culture weight, shifted toward the city projected to take longest (no point having a city have 70% legendary culture and another 10% legendary culture only, as several legendary cities are required to win culturally, so have the spread be more even); a city that is already Legendary keeps only independent local-border value.
   - Converting production to culture remains available for first-ring expansion and strongly contested borders, but otherwise only to active target cities.
 - **Hopeless late cultural pursuits are abandoned:**
   - The new `SAS_BBAI_CULT_LOG` BBAI logging also showed a late cultural pursuit in which the least advanced target city was projected hundreds of turns from Legendary when the estimated game had little more than 100 turns remaining (e.g., Future Era at T~400 at Normal game speed), despite likely faster Space or other victory routes.
-  - The AI now returns to preparation when its maximum affordable culture-slider projection misses the estimated deadline beyond the tunable grace or falls too far behind competing cultural contenders, freeing resources for stronger victory routes.
+  - The AI now returns to preparation when its maximum affordable culture-slider projection misses the estimated deadline beyond the tunable grace (`SAS_CULT_VICT_MAX_DEADLINE_PCT`) or falls too far behind competing cultural contenders, freeing resources for stronger victory routes.
 - **Cultural pursuit gated by strong current or planned war enemies:**
   - no point investing heavily in a future cultural victory if the AI may lose the war first.
   - The AI no longer pursues serious culture-victory if its current or planned war enemies reach the shared `bEnemyStrong` power threshold (>=120% enemy power ratio by default) (the local `bDanger` is intentionally absent, because one threatened city should not veto an empire-wide victory strategy), reducing culture-victory pressure on production, specialists, and commerce while preserving ordinary local-border culture.
   - This is not an absolute ban but relative to military high enemy power and cultural advancement: Culture 2 can still remain available against weaker current or planned war opponents, culture can resume after peace if relevant, and a close late cultural win is not abandoned if all target cities already have credible high-culture countdowns.
   - In BBAI tests, a midgame map test showed the rule firing 25 times for Spain at 124% to 288% enemy power, blocking Culture 2+ pursuit despite otherwise meeting the new culture-victory foundation gates; Culture 2 remained available during a weaker war at 67% enemy power and resumed for four consecutive turns after peace.
 - **AI prioritizes a more advanced victory plan over an unprepared cultural bid:**
-  - when an AI has advanced far enough (a tunable AI Victory Stage as of now >= 3 (out of max 4) by default) toward another victory (Space, Conquest, Domination, or Diplomatic), it no longer diverts production, specialists, and commerce into serious cultural-victory spending unless all 3 required Legendary-city candidates are already advanced enough to keep culture credible.
+  - when an AI has advanced far enough (a tunable AI Victory Stage as of now >= 3 (out of max 4) by default, `SAS_CULT_VICT_COMPETING_VICT_MIN_STAGE`) toward another victory (Space, Conquest, Domination, or Diplomatic), it no longer diverts production, specialists, and commerce into serious cultural-victory spending unless all 3 required Legendary-city candidates are already advanced enough to keep culture credible.
   - Ordinary local-border culture remains unaffected, and an AI already close to winning culturally can still finish the job.
   - In a confirming save file 437 BBAI test, this stopped Rome's serious cultural spending 17 times after it reached Domination 3, when only 1 of its 3 required culture cities was advanced and a cultural win remained 499 to 737 turns away.
   - Rome could still experiment with culture before Domination 3, while Spain remained free to pursue culture because it had no similarly advanced alternative victory.
 - **AI abandons clearly impossible cultural deadlines sooner:**
   - once all 3 required cities have progressed far enough to produce a complete estimate at the maximum affordable culture slider, the AI now immediately compares its slowest city with the estimated turns remaining instead of waiting for the late game.
-  - AI drops from serious Culture 2+ investment to Culture 1 when the estimate exceeds the tunable grace (as of now 125% of the remaining turns): it stops victory-specific cultural spending for now, preserves ordinary local-border culture, and can reconsider later if conditions improve.
+  - AI drops from serious Culture 2+ investment to Culture 1 when the estimate exceeds the tunable grace (as of now 125% of the remaining turns, `SAS_CULT_VICT_MAX_DEADLINE_PCT`): it stops victory-specific cultural spending for now, preserves ordinary local-border culture, and can reconsider later if conditions improve.
   - Before all 3 prospective Legendary cities are developed enough for a reliable estimate, Culture 2 remains available to help the least-developed of them catch up.
   - Unlike the previous change, this does not require another victory plan to be more advanced; an impossible cultural timeline is enough.
   - Another save file 437 test's BBAI logging confirmed Spain entered Culture 2 while its third prospective Legendary city was still too undeveloped for a reliable three-city finish estimate; on one such turn, it raised the culture slider to 30% and gave that lagging city the strongest culture priority.
@@ -1662,7 +1720,7 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
 - **Optional first economic unit before the capital's first defender:**
   - when the first and only capital is not in danger, it can produce one immediately useful Work Boat or required land Worker before filling an empty city garrison.
   - This should be more efficient because it avoids delaying the first improvement and the growth, production, and bonuses it unlocks, and animals are not a serious city-capture threat.
-  - However, because a human can try an unusually early rush against the temporarily empty capital, this tradeoff is XML-tunable and can be disabled to restore Base AdvCiv's defender-first behavior.
+  - However, because a human can try an unusually early rush against the temporarily empty capital, this tradeoff is XML-tunable (`SAS_1ST_CITY_ECON_UNIT_BEFORE_DEFENDER_ON`) and can be disabled to restore Base AdvCiv's defender-first behavior.
   - This is as of now only applicable to the first city, so the unchanged no-defender priority resumes after this first economic unit.
 - **Prioritize useful Work Boats for seafood before land Workers:**
   - after producing an immediate defender when needed, a safe AI city now builds a Work Boat before its land Worker when it has seafood that can be improved now (unless immediate defense and danger/Turtle safeguards take precedence).
@@ -1708,7 +1766,7 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
 - **Reduce one-time corporation-founder pressure on recurring specialist selection:**
   - Before founding a corporation, K-Mod repeatedly used the full value of its headquarters when deciding how strongly cities should favor specialist jobs that generate the required Great Person type.
   - This helps produce the one founder, but a very valuable headquarters could make the AI assign too many of those specialists while waiting for that single Great Person (e.g., if at war but with many artist assignments).
-  - The AI now keeps the full value of eventually using the generated Great Person's Join City action, but counts only 50% (by default, tunable) of the corporation's additional value over Join City toward specialist selection.
+  - The AI now keeps the full value of eventually using the generated Great Person's Join City action, but counts only 50% (by default, tunable: `SAS_GP_CORP_FOUNDER_EXCESS_WEIGHT_PCT`) of the corporation's additional value over Join City toward specialist selection.
   - This reduces excessive pre-founder specialist pressure while retaining an incentive to produce the founder, and makes other specialist types or worked plots more competitive without forbidding the required Great Person type.
   - This applies to every Great Person type that can found a corporation, not only Great Artists.
   - Once generated, the Great Person still evaluates founding the corporation at full value.
@@ -1717,13 +1775,13 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
 - **Reduce empire-wide specialist pressure from one city's local Join City culture value, especially for Artists (as this specialist gives most culture):**
   - K-Mod uses the best value of having a Great Person Join City anywhere in the empire when weighting every specialist that can generate that Great Person type.
   - BBAI logging showed that one city's high local culture value could therefore make Artists look unusually valuable throughout an empire that was not pursuing cultural victory, including during war: at culture stage 0 with war as its focus, Egypt had 8-9 Artists in Thebes and 7 in Memphis while high Join City culture values elsewhere set its empire-wide Great Artist weight.
-  - Outside cultural-victory stages, the AI now counts only 50% of the Join City culture component by default (tunable) when calculating recurring Great Person weights, making other specialist types or worked plots more competitive; all other Join City components keep their full value.
+  - Outside cultural-victory stages, the AI now counts only 50% of the Join City culture component by default (tunable: `SAS_GP_JOIN_CITY_CULT_NON_VICT_WEIGHT_PCT`) when calculating recurring Great Person weights, making other specialist types or worked plots more competitive; all other Join City components keep their full value.
   - The rule checks every Great Person type and reduces any culture its Join City specialist provides, but Great Artists are affected most because their joined specialist provides much more culture.
   - Actual Great Person actions still use full value, and cultural-victory stages 1-4 retain 100% of the culture component.
   - Across directionally comparable but diverging BBAI autoplays, the maximum normalized Great Artist weight fell from 163 to 132 and entries above 130 fell from 111 to 11; the new run still included Join City, Discover, Golden Age, Great Work, and corporation-founding uses of Great Artists.
 - **Reduce direct Artist overvaluation in secure, non-cultural AI cities:**
   - After reducing empire-wide Great Artist weight pressure, BBAI diagnostics exposed a narrower local issue: wartime Mediolanum still assigned 5-6 Artists despite having full BFC control, no revolt risk, low culture pressure around 104-105, and an unworked **0 food / 7 hammers / 3 commerce** plot.
-  - In AI job comparisons, clean cities now count only 50% of an Artist specialist's direct culture commerce by default (tunable); the Artist's research, Great Person points, and other value remain unchanged.
+  - In AI job comparisons, clean cities now count only 50% of an Artist specialist's direct culture commerce by default (tunable: `SAS_ARTIST_CULT_CLEAN_NON_VICT_PCT`); the Artist's research, Great Person points, and other value remain unchanged.
   - Full Artist culture value is retained for cultural-victory investment, first-ring expansion, occupation/disorder or revolt risk, emergency culture pressure, an insecure city tile, or any unowned, foreign-owned, or culture-contested BFC plot.
   - In the tested autoplay, the 50% rule appeared in 100 secure-city records containing at most 4 Artists, while all 236 records with at least 5 Artists retained 100% because they still had local culture needs; this verifies the deliberately cautious scope rather than proving a controlled overall reduction.
 - Exception to the sanity guards rule, and AI enhancement: if a city hasn’t expanded to its **BFC** yet, auto-assign exactly **one Artist** to pop borders, then stop once secured. Implemented in `CvCity::AI_doTurn`.
@@ -1845,17 +1903,17 @@ This is why AdvCiv-SAS targets the capital more aggressively as the decisive tar
   - This rule never made normal civilization Settlers avoid Barbarian cities.
 - **Barbarian site evaluation can use the full BFC instead of mostly inner-ring scoring:**
   - inherited base AdvCiv Barbarian scoring intentionally focused on adjacent/inner plots and had coastal-specific logic to avoid one-off-coast Barbarian cities because some human players dislike them.
-  - AdvCiv-SAS makes that behavior tunable because our priority is stronger Barbarian cities for themselves and for later conquerors: for example, outer seafood, stronger hill plants, and better workable tiles are stronger and so they should be valued in Barbarian city-site evaluation too, unlike in base AdvCiv.
+  - AdvCiv-SAS makes that behavior tunable (`SAS_SITE_BARB_FULL_BFC_ON`) because our priority is stronger Barbarian cities for themselves and for later conquerors: for example, outer seafood, stronger hill plants, and better workable tiles are stronger and so they should be valued in Barbarian city-site evaluation too, unlike in base AdvCiv.
   - See [KI#177](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-177).
 - **Barbarian coastal pressure remains available but no longer has to dominate city quality:**
   - Base AdvCiv also had a hardcoded Barbarian coastal value bonus, seemingly to accomodate player taste of some disliking a non-coastal barbarian city site.
-  - However, AdvCiv-SAS does not care about this, so it keeps this, but it is now as an XML-tunable option.
+  - However, AdvCiv-SAS does not care about this, so it keeps this, but it is now as an XML-tunable option (`SAS_SITE_BARB_COASTAL_EXTRA_VAL`).
   - The old value is preserved (as of now of +350), but the rationale is rather that lone-island Barbarian cities are more useful when they can maintain Galley/naval pressure and threaten player land (else they are inert ingame).
   - See [KI#177](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-177).
 - **Barbarian city-site randomization is now tunable:**
   - Base AdvCiv/K-Mod used a random Barbarian city-site multiplier (effectively +0..49%), so a city site valued 1000 could spike up to 1490, and thus may beat a better site of e.g. 1100 or 1200 if they did not have such a lucky random variation gain.
   - While this can add variety, it can make clearly stronger nearby sites (e.g., missing a nearby seafood) lose and place Barbarian cities on weaker sites.
-  - AdvCiv-SAS fixes this by disabling such randomization, and makes it tunable if needed (so now the value is 0: disabled, 1000 has no chance of beating a 1001 site outside already existing edge cases).
+  - AdvCiv-SAS fixes this by disabling such randomization, and makes it tunable if needed (`SAS_SITE_BARB_CITY_SITE_RANDOM_PCT`, so now the value is 0: disabled, 1000 has no chance of beating a 1001 site outside already existing edge cases).
   - See [KI#177](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-177).
 - **Barbarian global city spawning no longer applies normal-civilization distance shaping:**
   - ordinary civilizations expand from their existing empire, while Barbarian cities are selected from a global map scan.
@@ -1899,7 +1957,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
   - In a sample run, Hatshepsut, strongest at ~turn 150, kept the lead to ~turn 200 with these checks (previously died before 200).
   - See **[KI#65](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-65)**.
 - Update: Later BBAI testing showed that the original AdvCiv-SAS rule treated any 3 wars as an emergency and tried to make peace with every opponent, which was good against strong coalitions, but bad and needlessly cautious when their combined power was, for example, only 70% of the AI's power and it could safely fight them all.
-  - So instead of a blunt total max wars formula, the AI now tries to end a war only when the combined power of its enemies is dangerous (a tunable gradual increase as of now of 25% for every simultaneous war beyond 2 wars because the more enemies there are the harder and riskier it is: for example, 4 enemies with 120% combined power count as 180% power).
+  - So instead of a blunt total max wars formula, the AI now tries to end a war only when the combined power of its enemies is dangerous (`SAS_UWAI_EMERG_PEACE_ENEMY_PWR_THRESH`, with `SAS_UWAI_EMERG_PEACE_EXTRA_WAR_THREAT_PCT` as a tunable gradual increase as of now of 25% for every simultaneous war beyond 2 wars because the more enemies there are the harder and riskier it is: for example, 4 enemies with 120% combined power count as 180% power).
   - When peace is needed, the AI first approaches the opponent whose war is least valuable to continue.
   - In the confirming run, Sumer safely continued 3 to 4 wars when their combined power was weak and captured five cities, then ended one war when 126% combined enemy power became 189% adjusted danger.
   - See [KI#65](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-65).
@@ -2052,7 +2110,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
 - Old AdvCiv-SAS default scrapping mode: Heavily increase the importance of **XML Unit Cost (Hammers)** (reliable reflection of a unit's overall strength: e.g. A 4 Strength Trebuchet at 80 Hammers Cost is stronger than a 5 Strength Axeman at 35 Hammers) when deciding which unit to scrap first, and **reduce the importance of experience**: A 0 XP swordsman is more valuable than a 10 XP we will likely never upgrade.
   - Also **account for map heaviness** (e.g. prioritize scrapping land units on archipelago, or galleys on pangea).
   - Change in `CvPlayerAI::AI_disbandValue`.
-- **AI scrapping update:** added an optional (as of now disabled) absolute XML kill switch to disable all AI scrapping for testing or preference. This is separate from the normal scrapping optimization toggle, so disabling optimization does not accidentally restore broad scrapping.
+- **AI scrapping update:** added an optional (as of now disabled) absolute XML kill switch (`SAS_SCRAP_AI_ABSOLUTELY_ON`) to disable all AI scrapping for testing or preference. This is separate from the normal scrapping optimization toggle (`SAS_SCRAP_ON`), so disabling optimization does not accidentally restore broad scrapping.
 - **AI scrapping update:**
   - block all AI scrapping, **except for units that have been obsolete for one or a few eras**.
   - Example: as of now Axemen obsolete at Civil Service can still be useful through Medieval, but can be scrapped from Renaissance; Knights obsolete in Renaissance can remain useful through Renaissance, but can be scrapped from Industrial.
@@ -2074,7 +2132,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
   - See [KI#147](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-147).
   - Update: now do not count as unowned the ones plausibly claimed by one of our existing cities' future BFC (see below bullet and [KI#178](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-178)).
 - **City-site bonus value now uses settlement-specific long-term value instead of broad trade value:** the old non-yield path reused `AI_bonusVal`, which is useful for immediate bonus trading but can be wrong for founding cities (for example health may be mostly useless early but very valuable late game, but short-term trading only the value of a bonus right now matters, the deal may be cancelled anytime or a bonus get obsolete later, but cities are founded generally early, and permanently, so `AI_bonusVal` seems unfit to be used for settler valuation).
-- So AdvCiv-SAS now values explicit bonus health/happiness plus ordinary early building effects such as Granary/Harbor, while excluding late/expensive buildings through a tunable prerequisite-era gate (e.g., we'll likely benefit from Health from Harbor if city is Coastal and has connected Crab, but the game may end before we build a Supermarket for some bonus' effect so don't value it).
+- So AdvCiv-SAS now values explicit bonus health/happiness plus ordinary early building effects such as Granary/Harbor, while excluding late/expensive buildings through a tunable prerequisite-era gate (`SAS_SITE_BONUS_BLDG_MAX_PREREQ_ERA`) (e.g., we'll likely benefit from Health from Harbor if city is Coastal and has connected Crab, but the game may end before we build a Supermarket for some bonus' effect so don't value it).
 - In save file 450 BBAI testing, `AI_bonusVal` was massively, seemingly incorrectly valuing Elephants over Crab, despite the Crab site being better locally (food from bonus and greener, vs a desert/plains/hill site to get Elephants), so the AI preferred `(18,40)` Elephants/Rice/Camel site instead of seemingly better stronger `(17,40)` with Crab/Rice/Camel, this change now helped Shaka successfully found uMgungundlovu at stronger `(17,40)`, the log showed Crab and Rice receiving explicit `happyHealth=300 buildingHappyHealth=150` instead of relying on one opaque `AI_bonusVal` spike.
 - (Requires AdvCiv-SAS 6577+) Update: Strategic importance is now added as a separate shared dynamic component rather than a static `iAIObjective` label, preserving the settlement-specific long-term health/happiness and yield layers while adapting military/infrastructure value to the civilization and current era.
   - See [Bonuses (AI)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#bonuses-ai) and [KI#178](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-178).
@@ -2082,7 +2140,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
 - **Bonuses that can be connected soon enough are no longer heavily devalued in city-site scoring:**
   - Following the special building formula rework, save-file 453 BBAI logging also showed that Base AdvCiv valued Barcelona's Incense at only 70% of its health/happiness city-site value, reducing it from 325 to 228, even though Spain completed Calendar on the same turn that it founded the city and could benefit from it very soon.
   - In AdvCiv-SAS, `TECH_CALENDAR` is an early Ancient technology, not Classical, but even in rulesets where Calendar is later, this Base AdvCiv blunt inflexible penalty did not properly account for the actual XML rules; if the required technology was not currently researchable, Base AdvCiv used an even harsher value of roughly 33% which seems very excessive.
-  - So the AI now applies a new XML-tunable penalty, as of now 15% per era until we can connect a bonus we can see, starting from the current era (so no penalty if it can be connected in this era, which seems correct as we'll be able to use it and benefit from it soon), one era ahead keeps 85%, two eras ahead keeps 70%, etc. In practice, most visible bonuses are no longer penalized because as of now in AdvCiv-SAS they can be connected soon after they are visible, while a bonus visible several eras before it can be connected still loses value gradually instead of falling into the old arbitrary 70% / 33% tiers.
+  - So the AI now applies a new XML-tunable penalty (`SAS_SITE_BONUS_CONNECT_ERA_VAL_LOSS_PCT`), as of now 15% per era until we can connect a bonus we can see, starting from the current era (so no penalty if it can be connected in this era, which seems correct as we'll be able to use it and benefit from it soon), one era ahead keeps 85%, two eras ahead keeps 70%, etc. In practice, most visible bonuses are no longer penalized because as of now in AdvCiv-SAS they can be connected soon after they are visible, while a bonus visible several eras before it can be connected still loses value gradually instead of falling into the old arbitrary 70% / 33% tiers.
   - The confirming run restored Incense to the intended full value of 325, preserved strong Barcelona at `(18,16)`, and gave all 66 logged connection evaluations no timing penalty because they were connectable in the current era.
   - See [KI#187](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-187).
   - Note: this changes only health/happiness valuation; Food, Production, and Commerce from improving the bonus tile, and the difficulty of accessing it on another landmass, retain their existing separate rules.
@@ -2098,7 +2156,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
   - Earlier SAS tables that named Grassland, Plains, Desert, Tundra, Snow, Flood Plains, Forest, and Jungle had reduced Base AdvCiv's tendency to consume valuable Grassland/Hill Grass plots or keep weak Desert/Snow plots in the BFC, but their fixed values could become wrong after any XML balance change; the computed model preserves that strategic intent without a duplicate terrain balance table.
   - See [KI#26](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-26).
 - (Requires AdvCiv-SAS 6569+) **Dynamic weak-plot and first-capital quality checks:**
-  - Candidate sites are significantly devalued, not automatically rejected, when too many non-home plots are impassable or remain below a tunable fraction of a sustainable productive plot after their best XML-valid improvement.
+  - Candidate sites are significantly devalued, not automatically rejected, when too many non-home plots (`SAS_SITE_MAX_OUTER_BAD_PLOTS_START`, `SAS_SITE_MAX_OUTER_BAD_PLOTS_LATER`) are impassable or remain below a tunable fraction of a sustainable productive plot (`SAS_SITE_MIN_OUTER_PLOT_POT_YIELD_SCORE`) after their best XML-valid improvement.
   - Visible usable bonuses remain separately valued rather than being called barren.
   - The first city additionally requires enough known good-enough or still-unrevealed plots, and its early growth decision uses the strongest six plot potentials rather than letting a playable core be diluted by every poor outer BFC plot.
   - See [KI#26.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-26.2) and [KI#144](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-144).
@@ -2188,7 +2246,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
 - (Requires AdvCiv-SAS 6569+) **First-city scouting, recheck, and efficient return:**
   - Starting Settlers can roam briefly for better information or a better capital, but strong openings now found promptly rather than spending ten turns walking away and returning to the same site.
   - Safe scout steps estimate information from the player-known fog mask and visibility envelope in shared XML-derived plot units, alongside known site quality and progress toward a stronger known candidate. Exact hidden-terrain line of sight is diagnostic only.
-  - Nearby candidates within the tunable local range are compared by full site and growth-core value without a redundant one-turn movement penalty.
+  - Nearby candidates within the tunable local range (`SAS_1ST_CITY_RECHECK_MAX_T_UNSCALED_GS`) are compared by full site and growth-core value without a redundant one-turn movement penalty.
   - Longer exploration remains bounded by the whole scouting-plus-return window; before another step, the Settler protects the strongest reachable known site and queues return movement plus founding together.
   - (Requires AdvCiv-SAS 6614+) A later continuation gate now asks whether one more scouting turn is worth delaying the best capital already known.
     - Uncertain fog information is discounted continuously as the best known best-6/best-10 growth core approaches a strong XML-derived reference, while delay cost rises with both elapsed share of the scouting window and settle-now core quality. Poor starts therefore remain cheap to investigate, while an already excellent capital becomes progressively harder to postpone.
@@ -2210,7 +2268,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
   - Empirical tests preserved or improved Berlin, Karakorum, Cuzco, Aztec, Aachen, and Wang Kon cases without map- or civilization-specific rules.
   - See [KI#144](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-144).
 - **Optional naval-heavy-map coastal settling bias:**
-  - Naval-heavy maps can now add a tunable first-city or later-city preference for coastal settling in naval-heavy maps.
+  - Naval-heavy maps can now add a tunable first-city or later-city preference for coastal settling in naval-heavy maps (`SAS_SITE_NAVAL_1ST_CITY_COAST_EXTRA_VAL`, `SAS_SITE_NAVAL_LATER_CITY_COAST_EXTRA_VAL`).
   - This should be more useful and strategically stronger in such maps, notably for coastal access, work boats, scouting/contact, trade, first galleys, Moai, or other water-focused strategies.
   - However, following the [KI#173](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-173) and related AI settler/found scoring changes, BBAI logging showed even a value of `0` correctly selects the strong Cuzco coastal site in save file 420, while Japan no longer favors the old tundra-heavy candidates that motivated this new feature.
   - So use only a fairly small naval settling bias positive value for additional strategic coastal preference.
@@ -2223,7 +2281,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
   - See [KI#68](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-68) and [KI#179](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-179).
 - **Settler city-escort reassignment and production coordination:**
   - an unescorted Settler parked in one of its own cities can reassign one healthy local defender as escort when the donor city keeps enough healthy defenders behind.
-  - (Requires AdvCiv-SAS 6401+) With the current tunable default of **2 healthy defenders remaining**, a city with 3 can lend 1 and keep 2.
+  - (Requires AdvCiv-SAS 6401+) With the current tunable default of **2 healthy defenders remaining** (`SAS_SETTLER_ESCORT_MIN_HEALTHY_DEF_LEFT`), a city with 3 can lend 1 and keep 2.
   - Production now understands the same safety requirement: if a completed unguarded Settler lacks a detachable escort, the city explicitly requests and preserves the missing real defender instead of letting offensive-unit substitution satisfy the request incorrectly.
   - For the **first trained Settler**, the capital can also prepare a quick defender first when it can finish within about **5 Normal-speed train turns**; a slow defender does not postpone the Settler, and the inherited AdvCiv 1.14 coarse "extra quick defense" fallback no longer silently overrides that more precise SAS decision.
   - The movement-side safety requirement itself is unchanged.
@@ -2296,19 +2354,19 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
   - AI cities rebuild enough Workers for each land area before other production priorities can leave them short indefinitely, without producing more than the AI calculates it needs.
   - Maintaining enough Workers throughout the game lets the AI improve food/production/commerce, connect bonuses and routes, repair pillaging, and develop new or underdeveloped cities sooner, especially after Worker losses or earlier underproduction.
   - This originally aimed for 1 Worker per city plus a capital-area reserve.
-    - As a refinement, a one-city empire needs at most 1 land Worker until its capital has ever reached a tunable population (5 by default), avoiding early double-Worker production and the resulting halted growth; normal demand resumes after the capital matures or another city is founded.
+    - As a refinement, a one-city empire needs at most 1 land Worker until its capital has ever reached a tunable population (5 by default, `SAS_WORKER_1ST_CITY_EXTRA_MIN_HIGHEST_POP`), avoiding early double-Worker production and the resulting halted growth; normal demand resumes after the capital matures or another city is founded.
     - Ordinary Worker choices, cases where a blocked Settler choice falls back to a Worker, general unit selection, and Worker scrapping now use the same centralized target.
     - Four BBAI test runs then completed exactly 1 early Worker per empire, with the only later automatic second Worker beginning when its capital reached population 5.
 - Update: **AI primary landmasses now maintain roughly 2 Workers per city instead of roughly 1:**
   - a [Base AdvCiv test report](https://forums.civfanatics.com/threads/ai-city-placement-and-misc-suggestions.695343/page-7#post-16782814) had already shown a long-established city remaining almost unimproved.
   - Save file 459 later reproduced this severely in AdvCiv-SAS: Russia still had only 3 Workers for 6 cities on turn 220, with 58 of its 91 worked plots unimproved on turn 200.
   - This exposed both a minor SAS Worker-demand mismatch and the old standing minimum of only 1 Worker per city plus 1 reserve being too low.
-  - To fix this, the AI now counts currently worked featureless land toward Worker demand, and its primary landmass keeps an XML-tunable floor of 2 Workers per city plus a signed reserve.
+  - To fix this, the AI now counts currently worked featureless land toward Worker demand, and its primary landmass keeps an XML-tunable floor of 2 Workers per city (`SAS_WORKER_PRIMARY_AREA_MIN_PCT_PER_CITY`) plus a signed reserve.
   - Worker demand, production limits and scrapping share this floor.
   - Initial testing with a +1 reserve greatly improved Russia's land but could delay its second Settler.
   - Further save-file 459 comparisons showed that producing more Workers developed plots sooner but generally hurt population, production, military and expansion.
   - Save file 463 confirmed the final reserve: raising only the 3+-city value from -1 to 0 improved more city-radius land on turn 100 (45.6% versus 39.5%), but left only 35 cities / 176 population / 167 production instead of 41 / 199 / 210; by turn 150 that improvement advantage had disappeared while -1 still led by 57 cities to 52 and 468 population to 415.
-    - The final independently tunable `-1 / -1 / -1` reserves provide 1 Worker at 1 city, 3 at 2 cities and 5 at 3 cities, then add 2 per additional city.
+    - The final independently tunable `-1 / -1 / -1` reserves (`SAS_WORKER_PRIMARY_AREA_RESERVE_1_CITY`, `SAS_WORKER_PRIMARY_AREA_RESERVE_2_CITIES`, `SAS_WORKER_PRIMARY_AREA_RESERVE_3_PLUS`) provide 1 Worker at 1 city, 3 at 2 cities and 5 at 3 cities, then add 2 per additional city.
     - A neglected jungle or new city may still reveal a local Worker-assignment issue, but globally producing another Worker proved worse.
     - The early one-city safeguard and demand-driven secondary landmasses remain.
     - See [KI#198](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-198).
@@ -2393,7 +2451,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
 - (Requires AdvCiv-SAS 6565+) Updated: **Workers plan and complete long irrigation routes for dry city Farms and other XML-defined carriers:**
   - BBAI logging had shown that the preceding short-chain hunt could select one nearby connector without preserving a complete route, and it excluded bonus-specific Farms. In save file 450, Mayapan's Maize consequently remained dry (i.e. not irrigated) from turn 121 through turn 312.
   - The AI calculates the least-cost owned route from an actual dry BFC carrier to available irrigation, builds the irrigation source-side improvement first, and recalculates after each completed link so the water advances toward the intended plot.
-  - (Requires AdvCiv-SAS 6565+) Owned flat cities can carry the route, while replacing valuable improvements is discouraged and excessive routes are prevented by an XML-tunable maximum.
+  - (Requires AdvCiv-SAS 6565+) Owned flat cities can carry the route, while replacing valuable improvements is discouraged and excessive routes are prevented by an XML-tunable maximum (`SAS_WORKER_IRRIG_MAX_PLOTS`).
     - Mayapan completed its five-link route by turn 162, and save files 449 and 452 confirmed longer bonus routes while leaving only targets genuinely blocked by geography or foreign/unowned plots.
     - Carrier and target discovery now follows every improvement whose XML sets `bCarriesIrrigation`, and replacement penalties follow configured XML upgrade chains; Farm remains the current ordinary carrier but is no longer a C++ requirement.
     - See [KI#196](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-196).
@@ -2413,7 +2471,7 @@ The aim is that, in many cases, they also benefit vassals (or at least do not cl
 
 - **Great People Golden Age wait cap:**
   - AI Great People can still wait a few turns for a Golden Age partner (i.e. another Great Person type necessary to start a Golden Age, because in Civ4, later Golden Ages can require more than one Great Person) when that is valuable, but no longer wait indefinitely when the partner does not arrive.
-  - After a tunable normal-speed (because it scales with game speed) **cap**, **Golden Age reservation stops blocking lower but useful actions**, so the existing Great Person logic can settle/join, discover, build, trade mission, Great Work, etc. instead.
+  - After a tunable normal-speed (because it scales with game speed) **cap** (`SAS_GP_MAX_GOLDEN_AGE_WAIT_T_NORM_GS`), **Golden Age reservation stops blocking lower but useful actions**, so the existing Great Person logic can settle/join, discover, build, trade mission, Great Work, etc. instead.
   - This fixed BBAI-log cases where Persia held Great People for 29-32 turns because **Golden Age value kept blocking all alternatives**, while **preserving useful short waits**.
   - See [KI#154](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-154).
 
@@ -2560,7 +2618,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - the same BBAI investigation exposed a separate strategic problem: a city can have excellent food, bonuses, population, and developed plots yet still be a poor long-term acquisition when it is too far from our nearest city on the same land area.
   - Defending it can exhaust units and split the army from the core; if a nearer rival then captures it, that rival receives an already-developed city without paying for its Settler or initial growth.
   - As for us, we lose diverted investments and end up thinner and weaker.
-  - `AI_isSASCityLikelyToBenefitUsLongTerm` therefore applies a tunable same-area distance limit independently of intrinsic quality.
+  - `AI_isSASCityLikelyToBenefitUsLongTerm` therefore applies a tunable same-area distance limit (`SAS_CITY_LONG_TERM_MAX_OWN_CITY_DIST`) independently of intrinsic quality.
   - Razing such an outpost lets the AI take the conquest gold and move on, avoiding its ongoing maintenance and defensive commitment, preserving more military flexibility, and forcing rivals to spend their own Settler and development time.
   - In the confirming run, Yue-Chi at same-area distance 17 and repeatedly conquered Orleans at distance 10 were razed, and neither location was resettled nearby through turn 300.
   - Save-file 453 also confirmed that even an attractive, seemingly moderate-distance capture can be a trap: temporarily raising the tunable limit from 8 to 9 made Inca keep population-17 Cordoba as a possible bridgehead, but two immediate Ottoman captures killed 10 advanced Incan units and left the developed city transferred back to Spain, so the tested default as of now remains 8.
@@ -2646,7 +2704,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - He gained no city and only some conquest gold, but lost troops and time that could have supported offense or defense.
   - Shaka, the only nearby player likely to keep the city, gained much more: he founded Bulawayo on the exact plot only 10 turns later without having to capture Libyan himself.
   - With the nearby Barbarian pressure removed, Shaka could also focus on his economy or build up his army without losing units to Barbarian attacks or becoming easier prey for other rivals, and he eventually won this run by Space.
-  - To fix this, the AI now avoids trips longer than the new XML-tunable limit of 3 path turns (to preserve quick tactical raids even when the city is not worth keeping) unless `AI_isSASCityLikelyToBenefitUsLongTerm` says the city is worth keeping (as of now, generally because it is close enough and has enough useful land and food after bonuses are considered).
+  - To fix this, the AI now avoids trips longer than the new XML-tunable limit of 3 path turns (`SAS_BARB_EXPEDITION_MAX_PATH_T_UNSCALED_GS`) (to preserve quick tactical raids even when the city is not worth keeping) unless `AI_isSASCityLikelyToBenefitUsLongTerm` says the city is worth keeping (as of now, generally because it is close enough and has enough useful land and food after bonuses are considered).
   - In the confirming run, Hannibal did not send his units to clear those distant Barbarian cities around turn 74.
   - Instead, he kept them available for potentially better attacks or defense.
   - Much later, between turns 168 and 195, he captured 5 Arabian cities, which now made capturing and not razing Libyan and Scythian now worth it as they became close enough (and are otherwise valuable enough to keep), which he did on turns 204 and 208.
@@ -2708,7 +2766,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - Established preparations also used a random roll to decide when to become direct war.
   - This could waste the military advantage and upkeep already committed to mobilization: 32 of 74 cancellations even selected the exact same target again later in the same team turn.
   - To fix this, the AI now keeps a newly chosen plan through its first two reviews unless a hard failure, such as an illegal target or expired unprofitable preparation, requires immediate cancellation.
-  - After that, it cancels only when the personality- and game-speed-adjusted evidence reaches the tunable maximum for a clearly bad plan.
+  - After that, it cancels only when the personality- and game-speed-adjusted evidence reaches the tunable maximum for a clearly bad plan (`SAS_UWAI_PREP_ABANDON_MIN_SEVERITY_PCT`).
   - It switches only when another rival is clearly better, uses a stable readiness threshold before beginning direct war, and cannot cancel and recreate the same target during one team turn; other targets remain available throughout.
   - In the final confirming save-file 452 run, cancellations fell from 74 to 34, target switches from 22 to 15, same-turn reselections from 32 to 0, and reselections within three turns from 41 to 5, while actual wars increased from 22 to 29.
   - Save file 450 independently confirmed no same-turn reselection, 39 preparations advancing to direct war, and 35 wars starting.
@@ -2725,7 +2783,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - For example, on turn 215 of save file 450, China rejected nearby Ethiopia (distance 4 and only 51% of China's power) despite rating it at 68% war drive, rejected England (distance 5 and 59% power) at 7%, and then selected faraway India (distance 11 and 38% power) at only 5%.
   - To fix this, the AI now only makes one personality-based roll for its highest final-drive target: if it fails, the AI prepares no war that turn instead of attacking someone it considers worse.
   - In the confirming save-file 450 and 452 runs, all 81 successful selections chose the highest final-drive target, while warfare remained active.
-  - This behavior is XML-tunable and can be disabled to restore the inherited independent rolls.
+  - This behavior is XML-tunable (`SAS_UWAI_ROLL_BEST_WAR_TARGET_ONLY_ON`) and can be disabled to restore the inherited independent rolls.
   - See [KI#191](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-191).
 - **AI no longer leaves potentially profitable wars to random peace rolls based on volatile estimates:**
   - BBAI logging showed that Base AdvCiv UWAI left a potentially profitable military outcome to a random roll whenever continuing the war briefly looked worse than peace.
@@ -2733,7 +2791,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - But another issue was also that UWAI rolled again on every such review, so even an unchanged 10% chance had about a 65% chance to end the war within ten turns (because with a e.g. 10% chance each turn, the chance of never rolling peace over 10 turns is 0.9^10 ≈ 35%; therefore, the chance of rolling peace at least once is 1 - 0.9^10 ≈ 65%).
   - Save-file 452 showed the problem: after Egypt captured population-12 Satsuma, it led Japan by 8 cities to 5, 762 power to 550 and war success 99 to 64, but its estimate briefly fell to `-32`; but then recovered to `+87` on the next turn.
   - To fix this, instead of gambling on each uncertain estimate, the AI now has a modest commitment and risk-tolerance margin: it pushes for further gains through a small deficit, but seeks peace immediately once the result becomes decisively bad.
-  - The default XML-tunable margin is as of now 40 points below the context-sensitive peace threshold, which is always 0 or negative for AI-vs-AI wars.
+  - The default XML-tunable margin (`SAS_UWAI_PEACE_DECISIVE_UTILITY_MARGIN`) is as of now 40 points below the context-sensitive peace threshold, which is always 0 or negative for AI-vs-AI wars.
   - In the confirming run, Egypt continued through the `-32` dip, captured population-7 Tokyo, and then successfully accepted Japan's later peace request after the extended fighting became costly.
   - Mali similarly continued through a `-7` dip but accepted India's request one turn later at `-70`.
   - Opponents can still offer an acceptable treaty or capitulation during the margin, emergency peace remains immediate, and human peace contact keeps personality-based timing.
@@ -2741,7 +2799,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
 - **Considering another war no longer makes the AI abandon an opponent it is decisively defeating:**
   - Base AdvCiv UWAI treated other possible wars as a reason to end the current war, but that cost could overwhelm all of the current advantage.
   - In save file 452, Mali had 7 cities against Maya's 3, 891 power against 397 and an 83-point war-success lead; nevertheless, beginning a separate preparation against India increased this cost from `-18` to `-96` and made Mali accept peace with Maya.
-  - To fix this, when the AI is already so clearly winning, a possible future war can still reduce the value of continuing the current one, but can no longer erase most of that value: the default XML-tunable limit as of now is 15%.
+  - To fix this, when the AI is already so clearly winning, a possible future war can still reduce the value of continuing the current one, but can no longer erase most of that value: the default XML-tunable limit (`SAS_UWAI_DISTRACTION_MAX_COST_PCT`) as of now is 15%.
   - An early before/after test on the same save file showed the intended result: instead of accepting peace, Mali continued fighting and captured another Maya city, turning its military advantage into immediate territory.
   - In the final-tuning run, history had already diverged before this decision (due to run variety or such), so the exact case did not recur, but the full run still confirmed that clearly bad wars ended quickly.
   - Note: this protection applies only when the current war is already profitable, the rival has fewer cities and at most half the AI's power, and the AI has a substantial war-success lead.
@@ -2774,7 +2832,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
 - **Risky AI stack attacks can use obsolete units as expendables / cannon fodder before current units:**
   - BBAI attack-order logging in save file 460 showed the SAS low-power selector could choose the first unit to attack to be obsolete unit, only for inherited Base AdvCiv/K-Mod sacrifice logic to replace it with a current unit first attacking instead; one sample had 189 obsolete-to-current replacements, including an obsolete Archer at 10% winning odds being replaced by a current (plus much stronger) Horse Archer.
   - To fix this, when the current unit would already take a risky attack, the AI can instead spend a tactically suitable obsolete unit first as cannon fodder/expendable, potentially weakening the defender while preserving current stronger units for safer follow-up attacks.
-  - Very safe current attacks (90%+ as of now) remain untouched, and XML-tunable sacrifice-value, tactical-role and odds safeguards prevent blanket weakest-unit-first behavior.
+  - Very safe current attacks (90%+ as of now, `SAS_GROUP_ATK_SAC_CURRENT_SAFE_ODDS_PCT`) remain untouched, and XML-tunable (`SAS_GROUP_ATK_SAC_*`) sacrifice-value, tactical-role and odds safeguards prevent blanket weakest-unit-first behavior.
   - Confirming runs showed expendables often damaged defenders or withdrew; in one sequence, obsolete attackers improved a preserved Mechanized Infantry's odds from 36% to 99%, after which it won without damage.
   - This also helps clear weak obsolete excess naturally instead of keeping it for unit support or often poor-value future upgrades.
   - See [KI#200](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-200).
@@ -2833,7 +2891,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - stack attacks now prefer **bombard/collateral** and **low-effective-strength/low-XP** units first (once the stack commits to attack), preserving elite finishers.
   - Rationale: economically efficient (older/weaker units cost upkeep but scale poorly) and strategically safer (keep high-value units for decisive blows or retreats).
   - Change in `CvSelectionGroupAI::AI_getBestGroupAttacker`.
-  - Toggle via SAS defines for A/B testing.
+  - Toggle via SAS defines (`SAS_GROUP_ATK_LOW_PWR_ON`) for A/B testing.
   - See [KI#89](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-89).
 - **Great Generals — prefer Military Instructor, focus on hammer hubs:**
   - AI favours settling Great Generals as **Military Instructors** over attaching them as unit leaders, as the instructor bonus scales better into the late game.
@@ -2844,10 +2902,10 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
   - See [KI#69](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-69).
 - Update: Rarely in games, for example in save file 450 with France AI, a Great General could be attached to a low-value Longbowman at ~T130.
   - BBAI logging showed the cause was Military Instructor joining was blocked by safety/path gates.
-  - To fix it, Great General unit-attachment branches now use tunable minimum target gates that default very high, so Great Generals effectively keep preferring Military Instructor or Military Academy unless these thresholds are deliberately lowered.
+  - To fix it, Great General unit-attachment branches now use tunable minimum target gates (`SAS_GG_ATTACH_MIN_STR_SCORE`, `SAS_GG_ATTACH_MIN_HEALING`) that default very high, so Great Generals effectively keep preferring Military Instructor or Military Academy unless these thresholds are deliberately lowered.
   - In the retest after fix, those low-value Longbowman attachments were rejected (and another Great General attachment to USA in the same run that newly occurred as well at ~T180 was successfully blocked) and the Great Generals joined cities as Military Instructors instead.
   - See [KI#69 (Update)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-69).
-  - Update 2: **Great General safety/reliability:** fixed several inherited Base AdvCiv pitfalls that could spawn, route or leave defenseless Great Generals in danger before the AI could use them, made the additional Military Instructor-first priority era-tunable, and allow an immediate Instructor join when the General is already standing in an otherwise safe city even if nearby radius-2 danger would block travel there.
+  - Update 2: **Great General safety/reliability:** fixed several inherited Base AdvCiv pitfalls that could spawn, route or leave defenseless Great Generals in danger before the AI could use them, made the additional Military Instructor-first priority era-tunable (`SAS_GG_INSTRUCTOR_PREFER_1ST_THROUGH_ERA`), and allow an immediate Instructor join when the General is already standing in an otherwise safe city even if nearby radius-2 danger would block travel there.
   - See [KI#204](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-204).
 
 #### Military - Naval (AI)
@@ -2902,7 +2960,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
 ### UI (Main Menu)
 
 - **Randomized Opening menu music:**
-  - opening-menu soundtrack now supports **randomized playback** from a **tunable** pool of multiple main menu scripts, using the **shuffle-bag** approach (i.e. **no repeat until all have been played**); once all configured entries have been played once, the **pool refills and shuffles again**.
+  - opening-menu soundtrack now supports **randomized playback** from a **tunable** pool of multiple main menu scripts (`SAS_MENU_MUSIC_SHUFFLE_ON`, `SAS_MENU_MUSIC_SHUFFLE_SCRIPT_1` to `_9`), using the **shuffle-bag** approach (i.e. **no repeat until all have been played**); once all configured entries have been played once, the **pool refills and shuffles again**.
   - Music is also playable via Sevopedia Music/Media Player.
   - Change in `CvMainMenuInfo::getSoundtrack` in [CvInfo_Misc.cpp](/CvGameCoreDLL/CvInfo_Misc.cpp).
 - Beautified Main Menu's home page: removed the **background blue panel**, added **dark and bold text**. See &emsp;[README.md (Home page)](/README.md#home-page).
@@ -2917,6 +2975,11 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
     - Great_Plains, whose picture fills the globe's whole area, was used to check that nothing overflows on any setup step at 1080p, 1440p and 4K.
   - Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp) and [Civ4Theme_Common.thm](/Resource/Civ4Theme_Common.thm).
     - See [README.md (Simple Game rework)](/README.md#simple-game-rework), [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082), [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2) and the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#patches-in-advciv-sas).
+- (Requires AdvCiv-SAS 7044+) **Simple Game map options open on the first option screen again**, fixing an EXE bug already in vanilla Civilization IV and kept in Warlords and BtS: BtS remembered the option screen reached in the previous Simple Game, so after a game started from a late option screen of a map with many options, such as BTG_Cross's 12th, a map with fewer, such as Highlands, opened past its last option, with no choices and a Python error, and Esc or Go Back stepped back only one screen at a time.
+  - Fixed with AdvCiv-SAS's first EXE memory patch of its own, which sets the option screen back to the first each time the Simple Game enters a map's options; going back from the Civilization step still returns to the last option screen. Tested on the GOG and the Steam game.
+  - On by default; `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches it off, and the [disclaimer on the game's executable](/LICENSE.md#the-games-executable) applies.
+  - Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp) and [SAS_WorldSizeUtils.py](/Assets/Python/SAS_WorldSizeUtils.py), whose once-per-session notice now shows only when the patch is off or did not recognize the EXE.
+    - See [README.md (Simple Game map options start on the first screen again)](/README.md#simple-game-map-options-start-on-the-first-screen-again-exe-memory-patch-of-our-own), [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106) and the [EXE Patches Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#simple-game-option-page-ki106).
 - Beautified the Main Menu's **Simple Game screens**: removed the **margins** and reduced the **radio buttons' vertical spacing** so **more information** is displayed and the **need for scrolling** is reduced.
   - Change in [Civ4Theme_Button.thm](/Resource/Civ4Theme_Button.thm) and [Civ4Theme_Common.thm](/Resource/Civ4Theme_Common.thm).
   - See [README.md (Simple Game rework)](/README.md#simple-game-rework).
@@ -2952,7 +3015,7 @@ Assuming the calculation is correct and reliable, the higher the drive, the more
 - **Upscaling adjustments** include generally to expand them so text does not overflow, or notably:
   - smaller sevopedia leaders item row (else AI Personality Panel's upscaled text overfills)
   - **smaller Sevopedia speeds first column** (only at **lower resolutions** since these don't have enough horizontal room per column to show them without clipping)
-  - **overwrite city `billboard` xml** in [CIV4DetailManager.xml](/Assets/XML/Misc/CIV4DetailManager.xml) **at runtime** via [SASBillboardScale.py](/Assets/Python/SASBillboardScale.py) (**tunable per font size**)
+  - **overwrite city `billboard` xml** in [CIV4DetailManager.xml](/Assets/XML/Misc/CIV4DetailManager.xml) **at runtime** via [SASBillboardScale.py](/Assets/Python/SASBillboardScale.py) (**tunable per font size**: `SAS_BILLBOARD_SCALE_PCT_FONT_1` to `_4` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py))
   - increase **GP bar size** and reduce **tech bar size** in **main interface (common)**
   - **do not upscale icons** in the Foreign Diplomacy Advisor's **Glance Tab** when text is upscaled and there are **>= 2 icons** (e.g., worst enemy + at war icons) (see [KI#116](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-116))
   - added **attitude icon chars** in [GameFont.tga](/Assets/Res/Fonts/GameFont.tga) (21x20 icon size): previously they existed only in [GameFont_75.tga](/Assets/Res/Fonts/GameFont_75.tga) (16x16 icon size), causing attitude icon chars to **disappear** (e.g., in Score Tab) **when font was upscaled (attitude font size >= 3)** (see [KI#117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-117))
@@ -2998,6 +3061,8 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
   - Note: Tree category pages (e.g., Promotions Tree, Units Tree) no longer use UP/DOWN arrow-key scrolling so LEFT/RIGHT Back/Next works correctly there too.
   - The code is in [SevoPediaMain.py](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py).
   - See [Sevopedia_reworks: keyboard (UP/DOWN and LEFT/RIGHT) navigation support](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-02-added-keyboard-arrow-updown-and-leftright-navigation-support-used-in-several-sevopedia-pages).
+- (Requires AdvCiv-SAS 7075+) **Spaceship parts** tell what **launching without some of them** costs: each missing **Thruster** or **Engine** makes the ship arrive later, and each missing **Casing** lowers its chance of success.
+  - See [Sevopedia reworks: projects](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-14-projects-category).
 - **Fix empty pages** in Sevopedia **category opening flow:**
   - opening a category now jumps **directly to the first real entry (if any)** instead of landing on a **blank header/spacer** row first; this makes **navigation easier** and avoids **needless and disruptive BACK/NEXT history pollution**.
   - See [KI#119](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-119).
@@ -3103,7 +3168,7 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
   - See also: [How to read the AI Personality panel](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#displaying-the-ai-attributes-in-the-ai-personality-panel-and-how-to-read-the-tablespanels).
   - Moved **BACK/NEXT/EXIT** buttons (in the **footer**) to **the left of the AI Personality Panel** so they are clickable despite intentional vertical overflow of the AI Personality Panel (to maximize usable space and show more rows/fields).
   - Note: **AI Personality Panel categories' organization** is adjusted depending on **vertical room** (**resolutionY**); e.g., since higher resolutions like 1440p have more vertical room that allows to show categories like ACL-related categories (that are not visible at 1080p), we optimize this further by moving **No War At** from `middle_categories` to `left_categories` so the middle column has enough room to fully show ACL-related categories.
-- Also, make **item bar shorter** with a **per font size tunable width** to accommodate the **AI Personality panel wider columns when text is upscaled**.
+- Also, make **item bar shorter** with a **per font size tunable width** (`SAS_SEVO_LEADER_ITEMS_WIDTH_FONT_1` to `_4` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)) to accommodate the **AI Personality panel wider columns when text is upscaled**.
   - Note: this applied **only for lower resolutions**, because higher resolutions have enough width to accommodate an enlarged AI Personality Panel when text is upscaled, so there is no need to reduce item bar width in Sevopedia Leader to accommodate it.
 - Sevopedia — Concepts (`ConceptInfos`) (placed under the "Outdated" *Sevopedia category*): added reference entries — e.g. `concept_rivers`, `concept_global_warming`, `concept_customization`.
   - **"Outdated" is a Sevopedia category label** we use for pages **not maintained** to match AdvCiv-SAS rules; these exist for general Civ4 background and UI reuse.
@@ -3145,6 +3210,16 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
 
 ### UI (In-game)
 
+- (Requires AdvCiv-SAS 6892+) **Project completions saved:** the Info Screen's **Wonders tab** now gives each project copy its **year**, the **city** that completed it, as `Cologne*`, and the team's **copy out of the configured per-team limit**, as `SS Casing (2/5)`, where Civ4 kept only each team's count, so projects had no year or city.
+  - Each completion is **saved with the game**, as the Battles and Changes tabs' histories are, independently of SASGameRecord: project, team, player, year, turn, the copy it made, and the city's name and plot as they were then.
+  - The **replay message**, on the Timeline and the Replay screen, reads "Bismarck (Cologne*) completes the SS Casing (2/5)!", where two copies in one year were two identical lines.
+  - **Why `*`:** under Civ4's current rules a project belongs to the team, not to the city that completed it, so taking or razing the city does not take the project, unlike a wonder; "in Cologne" would suggest otherwise, so the city is marked rather than placed.
+  - A city is named once you have met its team and seen it, or seen its tile once it is lost, as the announcement to every civilization names the team only; each tab's Legend links the shared Info Screen Projects Legend.
+  - See [Project completions](/README.md#project-completions-eg-wonders-tab-and-timeline-in-the-info-screen-advisor) in the root README, [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py), [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) and [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp), and [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3).
+- (Requires AdvCiv-SAS 6892+) **Turn beside the year:** the Info Screen's **Wonders tab** gains a sortable **Turn** column, wonders and projects alike, and the **Top 5 Cities** read "Founded in T43 (3875 BC)", as the Victory screen already gave a wonder "T297 (1894 AD)".
+  - The **World Advisor's BFC 1** tab and the **Domestic Advisor's Overview 4** gain a Turn column, and their year reads "3125 BC" instead of the signed `-3125` that kept it sortable: a date cell now sorts BC/AD chronologically.
+  - A wonder keeps only its year, so its turn is the one turn with that year under the current calendar, blank when several turns share it; cities and project copies keep their exact turn.
+  - See [SASUtils.py](/Assets/Python/SASUtils.py) (`getTurnYearText`), [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py), [CvWorldAdvisorScreen.py](/Assets/Python/Screens/CvWorldAdvisorScreen.py) and [CvDomesticAdvisor.py](/Assets/Python/Screens/CvDomesticAdvisor.py); the year's date cell is noted in [KI#223](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-223).
 - **Beautified** and **expanded**, and add **support for text upscaling** for miscellaneous **screens**:
   - [CvDawnOfMan.py](/Assets/Python/Screens/CvDawnOfMan.py) ("The sun rises on the Year" greeting new game screen) is **expanded laterally and vertically** to **avoid scrolling**, add **icons** for buildings and units, add icon **chars for traits**
   - [CvTechSplashScreen.py](/Assets/Python/Screens/CvTechSplashScreen.py) (when a new tech is discovered) is moderately **expanded** to **avoid scrolling**, vertically center screen (was slightly excentered)
@@ -3160,7 +3235,7 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
 - **Reorganized advisors**:
   - **merged** the **espionage** screen into the **Foreign Advisor**, the **Economic Advisor's Finance Tab** into the **Domestic Advisor**, moved away the **Environment Tab** from the former **Economic Advisor** (now removed), the **Religion** Advisor and **Corporation** Advisor (so it is always visible and easier to access) into the new **Policy Advisor**; so they are now **tabs of these instead** (deleted the old now obsolete lone advisor .py files)
   - **swap advisors**: **Victory screen** to F9 and **Info Screen** to F8 so the Info Screen is easier to split to F7 and F8 later on and so layout is **more logically organized** from internal to external advisors
-  - **split advisors**: the **Foreign Advisor** is now split into **Foreign Trade Advisor (F4)** (TREATIES, BONUSES, TECHS, CITIES), and **Foreign Diplomacy Advisor (F3)** (RELATIONS, GLANCE, INFO, ESPIONAGE) as it **was crowded** to reduce the need for **tab navigation** and for **clearer thematic differentiation**, using a shell (i.e. almost empty file for **linking only**) [CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py) file for the 2nd advisor
+  - **split advisors**: the **Foreign Advisor** is now split into **Foreign Trade Advisor (F4)** (TREATIES, BONUSES, TECHS, CITIES), and **Foreign Diplomacy Advisor (F3)** (RELATIONS, GLANCE, DETAILS, which was INFO until AdvCiv-SAS 6892 as described under the Foreign Advisor below, ESPIONAGE) as it **was crowded** to reduce the need for **tab navigation** and for **clearer thematic differentiation**, each in its own file, [CvForeignTradeAdvisor.py](/Assets/Python/Screens/CvForeignTradeAdvisor.py) and [CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), over their shared screen code in [CvForeignAdvisorCommon.py](/Assets/Python/Screens/CvForeignAdvisorCommon.py); until 2026-11-30 the 2nd advisor's file was a shell (i.e. almost empty file for **linking only**) over the first
 - Rearrange Advisor **keyboard shortcuts** (in [CIV4ControlInfos.xml](/Assets/XML/Units/CIV4ControlInfos.xml) and DLL files like [CvEnums.h](/CvGameCoreDLL/CvEnums.h), [CvEnums.h](/CvGameCoreDLL/CvEnums.h), [CvGameInterface.cpp](/CvGameCoreDLL/CvGameInterface.cpp), and [CyEnumsInterface.cpp](/CvGameCoreDLL/CyEnumsInterface.cpp)) and adjust the **order of advisor buttons** in map view and **Sevopedia shortcuts** corresponding text to match the advisors changes.
 - Add **debug mode support** (for player selection) in the Domestic Advisor. Add **Barbarian** to **selectable leaders** in debug mode in advisors where it is relevant: Domestic Advisor, Policy Advisor, World Advisor, and Info Screen.
 - Preserve **selected debug/vassal perspective** when reopening or switching tabs in supported advisors where the selected player is meaningful (all supported advisors except for the Victory Screen's **Settings tab**: it intentionally stays anchored to the **real active player**, because it describes that player's game setup rather than a selected rival's victory progress).
@@ -3213,16 +3288,51 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - See [KI#132](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-132) and [KI#241](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-241).
   - (Requires AdvCiv-SAS 6830+) The **Bonuses tab** now shows 12 players at 1920 x 1080 (17 at 2560 x 1440), as SAS's Techs and Cities tabs do; it showed 11, as the bonus panel above its table takes room they do not have.
     - The room came from an empty band above its column headers, left by advc.004w's blank group titles, which also kept that much height unused at the bottom: the band is gone ([IconGrid_BUG.py](/Assets/Python/Screens/IconGrid_BUG.py)) and the rows' border is 2 pixels instead of 3, with the same layout otherwise.
-- **Foreign Advisor**: Always use the unified **table-style info layout** (`drawInfoImproved`) for the Info Tab for stable column behavior: the old hardcoded text spacing (`drawInfoOriginal`) did not **scale with upscaled font text** nor **adjust depending on advisor screen size**.
+- **Foreign Advisor**: Always use the unified **table-style info layout** (`drawForeignDetailsTable`) for the **Details** tab for stable column behavior: the old hardcoded text spacing (`drawInfoOriginal`) did not **scale with upscaled font text** nor **adjust depending on advisor screen size**.
+  - (Requires AdvCiv-SAS 6892+) The **players moved there from the Victory screen's Settings tab** ([CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)): each row shows after its leader its **civilization flag and traits**, each hovering and opening its Sevopedia page.
+    - Why the panel moved, and why the tab is named Details, is in the root README's [Advisors adjustments](/README.md#advisors-adjustments).
+    - The traits are the Score tab's characters, beside the attitude and religion glyphs; the traits' buttons, borrowed from a promotion, a tech or a building, read as other things and were removed ([KI#1116](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)).
+    - A player not met shows what the setup reveals: its leader and traits, or its civilization, when that pick was not random. As before, the tab lists living players only.
+    - The Settings tab keeps the setup, in two panels sharing the freed width, more room for their sometimes long rows, such as the version and commit lines.
+  - (Requires AdvCiv-SAS 6892+) Each row ends with the player's **name and civilization** as text, which `SAS_FOREIGN_UI_DETAILS_NAMES_ON` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) can turn off; the favorites have fixed columns, so the names line up, except on a row whose favorite civic BUG is still guessing, which lists its candidates; a **legend** explains every column.
+    - **Fav.R** follows **R#**, where religion earns attitude, and **C#** precedes **Fav.C**: each attitude column then separates a favorite from what it compares with, the state religion or the current civics, so BUG's blank spacer before the favorite civic, an unnamed empty column, is gone.
+      - Base Civ4 has each leader's favorite religion in its XML, read by the AI's religion choice, but no advisor showed it.
+    - The names are those **Your Details** sets, such as "PC" for the leader: the EXE's screen for a new game, and the in-game Esc menu's entry, beside **Game Details**, during play. So the tab shows every player's details as Your Details shows ours.
+    - (Requires AdvCiv-SAS 7091+) All four of them now, on two left-aligned lines under the header **Leader; Short; Adj; CivDesc**, such as "Ramesses II; Egypt" above "Egyptian; Egyptian Empire". Before, the row gave "Ramesses II of Egypt", the leader and short names alone, and the civilization's full name and adjective showed in no advisor.
+      - Semicolons separate them, as a name may hold a comma. The description, the longest and least used, comes last: in Your Details' own order, "Genghis Khan; Mongolian Empire" was cut beside the scrollbar of a 48-player game at 1920 x 1080.
+      - Two lines, as one line cut five of eleven rows at 1920 x 1080, such as "Ramesses II; Egyptian Empire; Egypt; Egyptia". The header stays on one line, as its bar's height is fixed, and fits at font size 4, where "LeaderName; CivDescr; ShortDescr; CivAdj" did not.
+      - At 1920 x 1080 with font size 3, every name of a 48-player game fits on two lines, Sitting Bull's "Native American; Native American Empire" among the longest. With font size 4, the longest ones wrap to a third line that the row cuts off with a small scrollbar; at 2560 x 1440 every name fits at font size 3 and 4.
+      - Plain text rather than a hover, so nothing more needs looking for, and the hover keeps the leader's relations; the legend tells each name.
+      - Why it matters: the Leader and Civ buttons give the Sevopedia's names, from the XML, while these are the names each player has in this game. A player who renamed itself or a scenario that names its own leaders and nations shows its own names here, all four together; the Info Advisor's Score tab gives the leader's name alone.
+        - In the screenshot, our row's buttons are the Sevopedia's Ashoka and India, while its names read "SASPilot; SASPilotia" above "SASPilotian; SASPilotian Republic", set during the game with SASPilot's `yourdetails`, or the Esc menu's Your Details.
+          - Without the rename, the same row would read "Autoplay; India" above "Indian; Indian Empire": the leader's name is the player's own, "Autoplay" in an autoplayed game, not the Sevopedia's Ashoka, while the other three are India's from the XML, as Gandhi's row shows them.
+        - Scenarios store these four names for each player: Chronicles of Mankind's Earth map `AND2-Earth15CivsPresetStartingLocations` names Egypt "Egyptian Tribe" rather than "Egyptian Empire".
+  - (Requires AdvCiv-SAS 7091+) The attitude cells are padded to the width "[+10]" takes in the current font, so the columns after them stay aligned: a row's items take at least a button's width, which "[+7]" fits but "[+10]" did not, so Hatshepsut's "[+10]" attitude put her row about 10 px right of the others in a 48-player game. Measured with the game's own text width, the padding follows the font size.
+    - The game font's digits share one width, so "[+10]" is as wide as any two-digit value: at font size 3, "[+10]" and "[+88]" both measure 43 px with their leading space, and "[+7]" 34 px. A three-digit value would still push its row.
+    - The R# and C# cells are padded too, but to one digit: R# adds a leader's base change, 1 for its holy city and a counter capped at its limit, which reaches at most 7 with SAS's leaders, and C# reaches at most 5. The digits are read from every leader's XML, so a modmod with larger limits gets two.
+  - (Requires AdvCiv-SAS 7091+) The trade column gives its commerce as a number alone, as the header shows the commerce symbol: with the symbol, a value of 100 or more would have pushed the row right too.
+  - (Requires AdvCiv-SAS 6892+) The **state religion** is now its button, as the civics and the favorite religion beside it are, and hovers and opens its Sevopedia page; a golden star when the player holds its holy city, and the religion's `[+n]` attitude have columns of their own, the attitude hovering the leader's relations.
+    - The religion had been one glyph, hovering the relations and opening nothing, as AdvCiv's advc.004 had put the relations widget on the religion and its modifier together.
+    - Religions have button art of their own, unlike traits, which keep their characters ([KI#1116](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)).
+    - (Requires AdvCiv-SAS 7091+) The holy city's star now comes before the R# value, such as ★[-3], rather than in a Holy column of its own, a low-value slot the names needed. Every R# cell is padded to the width of a star with its widest value, so a row with the star stays in line with the others, as Hatshepsut's "★ [+5]" beside her "[+10]" attitude does at font sizes 3 and 4.
+    - Every column has a header, **St.R**, **R#** and **C#** naming the ones that had none, and the two attitude columns are there on every row; `SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows `[0]` in them when nothing counts, off by default, as a column of zeros distracts.
   - Plus the improved layout has additional **information** like general or specific **colored leader attitude text** related to civic/religion choices (e.g., `[-2]` or `[+1]`), so the old **Enhanced Info Tab** BUG option was removed (to better support upscaled text and game resolution changes).
   - The remaining Glance-tab attitude dropdown now has its own explicit **Glance Tab Attitudes** row for clarity instead of looking attached to the Info-tab option, and now defaults to **Both (numbers and smilies)** instead of the previous **Numbers**-only default, after Large Pangaea/default-player testing showed an upscaled long case such as `-17` with at-war and worst-enemy icons still displayed fully after the per-page player cap.
-  - Higher-player games were not tested here and may behave differently; the tunable cap remains the adjustment point if needed.
+  - Higher-player games were not tested here and may behave differently; the tunable cap (`SAS_FOREIGN_UI_GLANCE_MAX_PLAYERS_PER_PAGE` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)) remains the adjustment point if needed.
   - See [KI#139](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-139)
-- (Requires AdvCiv-SAS 6830+) **Foreign Advisor (Relations Tab)**: each AI's **attitude** below its portrait is **beautified** and **hovers** its details. Change in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py).
+- (Requires AdvCiv-SAS 6830+) **Foreign Advisor (Relations Tab)**: each AI's **attitude** below its portrait is **beautified** and **hovers** its details. Change in [CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py).
   - It shows the attitude's **icon**, its name and its **score** in the attitude's colour, such as `Pleased +7`, as the Glance tab's cells do; it showed the name only, such as `Pleased`.
   - Its **hover** lists the **attitude modifiers** behind the score, with the open borders and trades between the two, as the Glance tab's cells do, such as Frederick's `+3` for a shared religion and `+1` each for resources supplied, open borders, a first impression and years of peace.
   - A click on it selects that leader, as a click on the portrait does.
-- **Foreign Advisor (Glance Tab)**: Added **"Willing to become vassal"** and **"Vassal"** **icons** in the Foreign Advisor's Glance tab in the human player's row, to help avoid the need to tediously check these up through other screens, in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py), and in [CvDLLWidgetData.cpp](/CvGameCoreDLL/CvDLLWidgetData.cpp) for the corresponding **tooltip** (on hover).
+- (Requires AdvCiv-SAS 7069+) **Foreign Advisor (Relations Tab)**: the **web of relations** is now **readable**, with the leaders around an **oval**, thick colored lines and a dark background. See [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
+  - **Click a leader** to see all of its relations, and again to return.
+  - Click a **type in the legend**, such as Open Borders, to show or hide it. At first it shows wars, defensive pacts, teams and vassals.
+  - **Why**: one type can hide the others. With 48 civilizations nearly everyone has **open borders** with everyone, which buries the few wars and vassals, so it starts hidden.
+  - In **Debug Mode** it shows **every civilization**, met or not, as the Military Advisor's map shows the whole world: there one is omniscient and wants to see everything, such as to investigate an AI or take a screenshot of the whole web. See [KI#142](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142).
+- (Requires AdvCiv-SAS 7069+) **Info Screen (Graph Tab)**: a **dark background** makes every player's line easier to see, and a **click on a leader's name** hides or shows its line, so two can be compared. Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py). See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
+  - **Why**: with many civilizations the lines cover one another. Under the legend, **Show None** then a click on two names leaves only those two, and **Show All** brings everyone back.
+  - In **Debug Mode** it shows **every civilization**, met or not and without espionage, as the Relations tab above does. See [KI#142](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142).
+- **Foreign Advisor (Glance Tab)**: Added **"Willing to become vassal"** and **"Vassal"** **icons** in the Foreign Advisor's Glance tab in the human player's row, to help avoid the need to tediously check these up through other screens, in [CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), and in [CvDLLWidgetData.cpp](/CvGameCoreDLL/CvDLLWidgetData.cpp) for the corresponding **tooltip** (on hover).
   - See ["Willing to become a vassal" and "vassal" icons](/README.md#willing-to-become-a-vassal-and-vassal-icons-in-foreign-advisors-glance-tab).
   - (Requires AdvCiv-SAS 6830+) A click on an **attitude cell** opens the Info screen's **Score tab**; before, it selected the leader, which the Glance tab does not show, so it seemed to do nothing. The Score tab's attitude cells open the Glance tab back.
   - (Requires AdvCiv-SAS 6830+) A **Legend** link explains the cells, their hover and click, the vassal icons and the column paging.
@@ -3233,7 +3343,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - See also [KI#134](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134), and [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) for the other screens adjusted for many players.
 - **Foreign Advisor (Espionage Tab)**: **Beautified** similarly; notably **removed redundant Espionage slider** now that commerce sliders are on the right side of main interface in map view, and **improved text spacing** that **was colliding or overflowing** beyond its panel, and **moved + - buttons under the leader icon** where there is more room and it is more intuitive and easier to click it.
   - (Requires AdvCiv-SAS 6830+) **Beautified** the **passive effects and missions** with an icon each, so the list scans by what each does rather than by reading every name: a game-font character such as research for stealing a tech, unhealthy for poisoning water, culture for spreading it, a silver star for influencing civics or a sword for sabotage, read from the mission's effects rather than its name, so a modmod's mission gets one too.
-  - Removed redundant and distracting `Weight:`, espionage char icon, and `Cost` text (add a **Legend** link explaining the row fields), and added a new **compact mode** with tunable met rivals cap (0 effectively means always use it) so large player counts (e.g., in SAS48 world-size) are visible and selectable.
+  - Removed redundant and distracting `Weight:`, espionage char icon, and `Cost` text (add a **Legend** link explaining the row fields), and added a new **compact mode** with tunable met rivals cap (`SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py); 0 effectively means always use it) so large player counts (e.g., in SAS48 world-size) are visible and selectable.
     - Base AdvCiv's two-line rows crowded each weight and "per Turn" into the next row with 48 civilizations; see [KI#134.5](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.5) and [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts).
 - Reworked the **Military Advisor** in [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py) now with Unit Combat and Units **icons**.
   - (Requires AdvCiv-SAS 6830+) In the Map tab, a **Ctrl+click** on a unit, unit type or unit combat row opens its **Sevopedia** page, and a **right click** on a leader button opens the leader's, while a plain click still selects them on the minimap.
@@ -3263,6 +3373,8 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - Implemented a **legend link**, and **LOG Button** (as the Timeline tab). Examples of LOG: `163 | 760 AD | Lost | 43 | A | 6 | 6.04 |  | 7.20 | 8 | 0 | Camel Archer | Longbowman | 5 | 0 | 4 | 8.10 | 5.04 | 9.00 | 9 | 0 |  |  | TERRAIN_GRASS |  | 54 | 30`, `133 | 10 BC | Won | 64 | A | 3 | 3.30 | 1.81 | 3.30 | 2 | 0 | Trireme | Galley | 1 | 0 | 2 | 1.84 |  | 2.20 | 48 | 0 |  |  | TERRAIN_COAST |  | 32 | 10`.
   - Main files changed: [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py), [SASBattleHistory.py](/Assets/Python/SASBattleHistory.py), [CvEventManager.py](/Assets/Python/CvEventManager.py), [BugEventManager.py](/Assets/Python/BUG/BugEventManager.py), [CvUnit.cpp](/CvGameCoreDLL/CvUnit.cpp), [CvDllPythonEvents.cpp](/CvGameCoreDLL/CvDllPythonEvents.cpp), [CvDllPythonEvents.h](/CvGameCoreDLL/CvDllPythonEvents.h), [CvEventReporter.cpp](/CvGameCoreDLL/CvEventReporter.cpp), [CvEventReporter.h](/CvGameCoreDLL/CvEventReporter.h).
   - [Captured LOG export](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#military-advisor-battles), including perspective context and combat columns.
+  - (Requires AdvCiv-SAS 7081+) **Faster turns** in late games with many battles: recording a battle no longer gets slower with each earlier battle. See [KI#1121](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121).
+  - (Requires AdvCiv-SAS 7085+) **Opens faster**: about twice as fast, for example in 420 instead of 850 ms with 270 battles. See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
 - Added a new **Summary tab** in the Military Advisor, showing a **synthetic view** of our Military:
   - **Support** (detailed Cost and Supply, and Unit Cap numerical breakdown (e.g., `P x R x M    (1 x 100 x 82) / 10000 = 0 gold icon char`), (Requires AdvCiv-SAS 6586+) **data-driven Military Buildings** (up to five XML-effect-selected rows, including up to two national buildings; civ-specific replacements use their actual localized names, icons, and effects), Military Production (some not shown for concision as panel is mostly full) and XP information, and Allied Hammers for total hammer value of allies' (e.g., vassals, same team) army)
   - **Army** (detailed numerical overview for military/civilian units, Domain repartition (Land/Sea/Air), Strongest, Costliest, Total/Avg Hammers as a power estimation of units, Power Rank (Known) (e.g., `9/11` (in fact `44/48` if debug mode is enabled for spoilers)), Top promotions, Covert Units (Invisible, Spies, Hidden Nationality), And upgradeable units costs (Min/Avg/Max/Total))
@@ -3280,12 +3392,29 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - **Boldened title** for consistency.
   - See also [KI#114](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-114).
   - Shifted the **default horizontal tech-tree start position** left so, at 1080p, the current visible Ancient-era last column renders fully and symmetrically instead of being partially cut off to the right, and without having to tediously nudge the horizontal scrollbar at game start.
+- (Requires AdvCiv-SAS 7062+) The **Technology Advisor** draws each **era's color** behind its columns, or with `SAS_TECH_UI_ERA_BG` at 2 its **picture**, the diplomacy screen's own (`SAS_EXE_P_DYNAM_DIPLO_COLOR_*` and `_PIC_*`), so an era's look is chosen in one place; 0 draws neither.
+  - The idea came from **Caveman2Cosmos**'s tech tree; written anew for our layout, which keeps its proportions, with our own art. See [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
+- (Requires AdvCiv-SAS 7067+) The Technology Advisor draws **a line for every prerequisite**: **solid** when the tech needs it, **dotted** when one of several is enough.
+  - Base AdvCiv drew arrows only for part of them, and the rest as small icons on the tech's box, which had to be matched to their techs by eye. A legend sits beside Exit.
+  - The lines, planned by [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) and drawn by [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py), go around the boxes, and each tech's have their own color, so a line can be followed as on a metro map; `SAS_GRAPH_LINE_COLORS_ON` turns the colors off.
+    - (Requires AdvCiv-SAS 7074+) The colors are chosen so that lines near each other differ, and a line does not seem to go on past a box.
+  - The whole tech tree fits in one image with [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy), an LLM helper that scrolls the tree in the running game and joins the parts; the user merged them by hand until realizing that this too could be automated.
+  - The Sevopedia's **promotion and unit trees** use the same lines, instead of slanted ones crossing each other.
+  - `SAS_TECH_UI_REQUIRED_ICONS` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the icons back.
+  - (Requires AdvCiv-SAS 7074+) Without era colors or pictures (`SAS_TECH_UI_ERA_BG = 0`), the tree has a plain dark background instead of base AdvCiv's beige, where the lines hardly showed. See [KI#1082.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.7), with a picture.
+  - (Requires AdvCiv-SAS 7073+) `SAS_TECH_UI_PREREQ_LINES_ON = 0` there brings back the Technology Advisor's **old arrows**, icons included, for players who prefer them. See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
+- (Requires AdvCiv-SAS 7062+) The Technology Advisor's **bulbing indicators** show **from turn 0**, and in games started at a later turn, in **one row of larger icons centred in the bottom bar**, 32 px by default (`SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py)), where they were 24 px and hard to read: the bulb, then each Great Person with the next tech that would make it, and the one after the research queue only when it differs.
+  - The top and bottom bars no longer show the map and main interface through them, which had put a city's name beside the title, and a stray vertical line and some faint text among the indicators. See [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2).
 - **Inverted BUG Options** for the **Technology Advisor** and the **Religion Advisor** so they are more accessible.
   - They are now **enabled as a default**, and ticking their box disables them.
   - Rewrote their text for clarity (e.g. "GP Research" -> **"Hide bulbing indicators"**).
   - See [Inverted BUG options](/README.md#inverted-bug-options).
 - New **World Advisor**: **Geography tabs (BFC 1, BFC 2 and Territory)** show detailed city-radius, suburbs and territory information as **sortable tables**; **Environment** covers pollution/global warming, and **Changes** records Advanced Start actions and WorldBuilder edits.
   - (Requires AdvCiv-SAS 6830+) The **Environment** tab's title and its pollution, population, buildings, electricity and offsets rows start with their game-font icon; it was plain text throughout.
+  - (Requires AdvCiv-SAS 6892+) A **Global Warming** message now names the cities in whose radius the struck plot lies, where it can change what they work: "Global Warming strikes near Ulundi (Grassland to Plains, in the radius of Ulundi, Akkad)".
+    - It named only the nearest city, so a strike on unused land read like one on a city's own tiles, and radii overlap, so one strike can touch several cities, not always the one named (the user's requests).
+    - Only the player's own cities and those in sight are named; with none it says "outside any known city's radius", and nothing is added when a known city out of sight could hold the plot.
+    - Written in [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp); `SAS_GW_MSG_CITY_RADIUS_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) turns it off.
   - (Requires AdvCiv-SAS 6830+) The terrain, feature, resource, improvement and route icons in the BFC tables' headers show their **hover** and open their **Sevopedia** page on click; table headers take no widget, so each icon is a button drawn over its header, whose rest still sorts the table, in [CvWorldAdvisorScreen.py](/Assets/Python/Screens/CvWorldAdvisorScreen.py).
     - (Requires AdvCiv-SAS 6830+) The plot table's **Peak**, **Hill** and **River** headers keep their name, with the icon as a linked button at the column's right; River opens the Rivers concept page. The Territory tab's Peak, Hill and River rows link to the same pages.
   - BFC tabs show **counts per city (rows) and per field (columns)**, and have a **click to enter city button** (similar to the Info Screen's Wonders tab).
@@ -3294,6 +3423,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - Note: totals are not the strict sum of all rows as some may overlap (e.g., river and hill).
   - The **environment tab** is now part of the World advisor (better thematic fit).
   - (Requires AdvCiv-SAS 6683+) The **Changes tab** presents saved **Changes history** for Advanced Start actions and WorldBuilder edits as a sortable table with turn/year, source, actor, action/target, location, separate numeric before/after values, and individually sortable Advanced Start points, gold and Cost columns.
+    - (Requires AdvCiv-SAS 7085+) Opens about twice as fast with many changes, for example in 1.3 instead of 2.4 s with 1,299. See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
     - [Captured LOG export](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#world-advisor-changes), including Advanced Start budgets and individual WorldBuilder edits.
     - (Requires AdvCiv-SAS 6828+) Advanced Start's Automate row is listed where the automation began, before the buys it made, rather than after them. See [KI#1100](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1100).
     - Inspired by SAS's existing Battles tab and its save-persisted event history, including its table plot-jump approach. Battles uses `BugData` in [SASBattleHistory.py](/Assets/Python/SASBattleHistory.py); this tab's WorldBuilder and Advanced Start records instead use `CvGame`'s native save stream.
@@ -3313,7 +3443,8 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - Normal play filters actors, coordinates, object identities and values through the active player's/team's current knowledge so the history is not a fog-of-war side channel.
       - An explored-but-currently-fogged foreign WorldBuilder plot may keep its already-known location, but its new editor action/target/change stays hidden until current visibility.
       - Debug mode intentionally exposes the full saved record. Filtering changes only presentation; the save retains the complete ordered history.
-    - WorldBuilder names remain withheld. (Requires AdvCiv-SAS 6684+) Script edits retain the applied text by default in the existing target field, without a save-layout change; `SAS_WORLD_CHANGES_SCRIPT_TEXT_ON=0` records a withheld marker instead. Earlier withheld entries stay withheld; this is script data, not a script filename.
+    - (Requires AdvCiv-SAS 7072+) WorldBuilder renames show the name, such as "NovaRoma (was Rome)", where they always said Withheld.
+    - (Requires AdvCiv-SAS 6684+) Script edits retain the applied text by default in the existing target field, without a save-layout change; `SAS_WORLD_CHANGES_SCRIPT_TEXT_ON=0` records a withheld marker instead, for both. Earlier withheld entries stay withheld; this is script data, not a script filename.
 - Did a similar rework of the **Info Screen** in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py); in particular in **Top 5 Cities** we now use a multilist to display more wonders in a prettier way, and in the **Wonders** tab we now **show the Wonders' Buttons** (i.e. icons) in the first column (**click to move to city** mechanic is moved to the City column instead); the **Statistics** tab now also shows buttons (plus **change default ordering** from alphabetical to **from most to least Built** (avoids tedious manual user ordering each time)), and the **Graph** Tab and possibly other tabs also show buttons (e.g., **leader icons before text**, **emojis**).
   - Also added other information (e.g., turn numbers in the Graph Tab).
   - The **Graph** tab's legend fits every player below the dropdowns, where base AdvCiv's legend of 48 ran up over them, as its scoreboard ran up past the top bar; see [KI#134.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.3) and [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts).
@@ -3324,6 +3455,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - (Requires AdvCiv-SAS 6830+) The **Demographics** tab's best and worst leaders and the **Statistics** tab's portrait **hover and open the leader's Sevopedia page**, as the Score tab's leader cells do; so does a project's icon in the **Wonders** tab.
   - **Removed** the **Improvements table** from the Statistics tab, because it was **inconsistent** with how Units and Buildings show all-time total **built**, Improvements would only show **current** possession (e.g., building a farm, replacing it with a cottage, then replacing it again with a farm would be Current 1 farm, not total built 2 farms), plus the World Advisor is a **better thematic fit**.
 - Additionally, added in the **Info Screen** a new **Timeline Tab**, showing a **text-colored spoiler-free** account of the key moments that happened each turn.
+  - (Requires AdvCiv-SAS 7085+) Opens about twice as fast late in a game, for example in 48 instead of 90 ms with 835 events. See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
   - [Captured LOG export](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#info-screen-timeline) with chronological event text.
   - Based on the **ReplayScreen**'s text, so **preserves information on save reload** unlike the Event Log.
   - Optional **LOG button** allows to export to `PythonDbg.log` text file the output, and has optional **caching** for performance.
@@ -3333,22 +3465,46 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - Before, it was gone once closed; it is now kept in the save, replays and Hall of Fame too, visible only to the team that saw it.
     - `SAS_INFO_UI_TIMELINE_TOP_CIVS_ON` (default on) hides these rows from the Timeline for players who find them noise; the save and replay keep them, so turning it back on shows past rankings again.
       - At SASGameRecord level 1 each ranking also adds rows with the values behind every rank, for all players (`GAME_RECORD_TOP_CIVS` and `GAME_RECORD_TOP_CIVS_RANK`; see the [SASGameRecord revision history](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md)).
-    - The ranking is recorded either way, so the screen itself can be turned off with `SAS_UI_TOP_CIVS_ON` (default on), as the Dawn of Man screen can be; during AI Auto Play `SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON` skips it too.
+    - The ranking is recorded either way, so the screen itself can be turned off with `SAS_UI_TOP_CIVS_ON` (default on), as for the other information-only screens; during AI Auto Play `SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON` skips it too.
     - Change in [CvTopCivs.py](/Assets/Python/Screens/CvTopCivs.py) and [CyGame.cpp](/CvGameCoreDLL/CyGame.cpp), with a binding in [CyGameInterface.cpp](/CvGameCoreDLL/CyGameInterface.cpp).
 - Added in the **Info Screen** a new **Score Tab** showing a **sortable (default ordered by highest score) table** with all relevant scoreboard fields, plus **new fields** like Player color, Player ID (to distinguish identical Name/Civ/Leader/Player Color), Traits (T1 and T2) as **icon chars**, total Power (of a player, distinct from power ratios), total Power per City, Land%, V/M, Tech (total techs).
   - Added a clickable **"Legend"** text that **redirects to Sevopedia Concepts' "Score Tab Columns" page**.
   - Note that unlike military ratios, PowT and PoT/C are shown even for the human player, since these vary every turn.
   - (Requires AdvCiv-SAS 6830+) The **trait**, **research** and **state religion** icons **hover and open their Sevopedia page**, as the leader cells did; before, they had no hover.
   - (Requires AdvCiv-SAS 6830+) The **Att** and **Att#** cells show the attitude breakdown on hover, as the Foreign Advisor's Glance tab does, and open that Glance tab on click; the Legend mentions it.
+  - (Requires AdvCiv-SAS 7064+) A sortable **Era** column shows each met player's era by its number, from 0 for Ancient, which its hover names. See [KI#1082.5](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.5).
   - Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py).
   - See [README.md: Score Tab](/README.md#score-tab-in-the-info-screen-advisor).
-- Beautified the **Victory Screen**: **added Buttons/Icons** (Leaders, Religions, Apostolic Palace, UN, Spaceship parts, Traits as chars, etc.), **Thousands Separators** (note: now the same in all languages, e.g., `,` so others can be added/used if needed), **Victory Culture Percentages** (mirroring the changes in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py)).
+- Beautified the **Victory Screen**: **added Buttons/Icons** (Leaders, Religions, Apostolic Palace, UN, Spaceship parts, etc.), **Thousands Separators** (note: now the same in all languages, e.g., `,` so others can be added/used if needed), **Victory Culture Percentages** (mirroring the changes in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py)).
+  - (Requires AdvCiv-SAS 6892+) The Settings tab's trait characters moved with its players to the Foreign Advisor's Details tab.
   - Add **grid size** information in Settings Tab (e.g., `Large World Size (74 x 52)`) and optionally show the cached **AI Map Heaviness** fields (`landHeavy` and `navalHeavy`) used by DLL behavior (with a **legend link**).
-  - (Requires AdvCiv-SAS 6830+) Its icons and names **hover and open their Sevopedia page**: leader names on every tab, known election candidates, the United Nations and Apostolic Palace rows and their religion, the resolutions, the required buildings, the Apollo Program and spaceship parts, and the Settings tab's leaders.
+  - (Requires AdvCiv-SAS 6830+) Its icons and names **hover and open their Sevopedia page**: leader names on every tab, known election candidates, the United Nations and Apostolic Palace rows and their religion, the resolutions, the required buildings, the Apollo Program and spaceship parts. (Requires AdvCiv-SAS 6892+) The Settings tab's hovered leaders moved to the Foreign Advisor's Details tab.
     - Before, they showed an icon with no hover. See [README.md (Hovers and Sevopedia links across advisors)](/README.md#hovers-and-sevopedia-links-across-advisors).
   - (Requires AdvCiv-SAS 6830+) The Victories tab's **Diplomatic** rows show **when** the United Nations or Apostolic Palace was built, such as `T107 (790 BC)`, in their number column, which was empty; `-` while it is unbuilt or its builder unmet.
     - The game stores the year a building was first built but not the turn, so the turn is the one that had that year, and the year shows alone when several turns share it.
     - Their last columns, empty before, show the vote source's **chair**, such as `U.N. Secretary General:` with Cyrus's icon and name, or **Not active** when it does not vote, as an Apostolic Palace can be late in a game, beside its last chair, which the game keeps (Hannibal there), so players see which sources still matter and who chaired them without reloading older saves; `-` while there is no chair yet or it is unmet.
+  - (Requires AdvCiv-SAS 6892+) More counts read **x / y**, as the Space Race rows below do, where a bare number left the total to find elsewhere.
+    - The Info screen's **Demographics ranks** read out of the players ranked, such as `4 / 13`, or a medal and `/ 13`, as the Military Advisor gives its power rank. Change in [CvInfoScreen.py](/Assets/Python/Screens/CvInfoScreen.py).
+    - The Religion tab's **cities** with each religion read out of our cities, such as `12 / 17`, and its **temples** and **monasteries** likewise, such as `4 / 17`. Change in [CvPolicyAdvisorScreen.py](/Assets/Python/Screens/CvPolicyAdvisorScreen.py).
+    - The Info screen's **Religions Founded** statistic reads out of the religions the game has, such as `1 / 7`, and the Members tab's **election poll** gives each candidate's votes out of the votes possible.
+    - The Military Advisor Summary's **Deployment** rows give each place's units with their share of all our units, such as `103 (72%)` in our cities, in the tab's own count (share) form, totalling 100%. Change in [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py).
+    - The Info screen's **projects** read the team's copy out of the configured per-team limit, such as `SS Casing (2/5)`, on the Timeline and in the Top 5 Cities / Wonders tab's Projects list ([KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3)).
+    - The Victories tab's **required building** rows, for a victory that needs buildings in a modmod, read out of the number needed. Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
+  - (Requires AdvCiv-SAS 6892+) The Victories tab's **Space Race** rows read **have / full target**, such as `0 / 5` for the Casing, with **leader icons** and **colors**. Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
+    - Green once complete, yellow once at the launch minimum; below it, orange for us where we can build it now (the game's own test), and for the rival where we have seen it know the part's tech, only if its techs are visible to us (`canSeeTech`).
+    - Where we cannot build a part yet, our cell shows the **icons of what it still needs**, such as the Apollo Program and Space Exploration for the Docking Bay. A **Legend** link explains the tab.
+    - These are BUG's Victories rows (by Ruff_Hi), which players rarely saw: the option was off by default and K-Mod hid its checkbox, so the plain rows, a bare `0` beside `Build 1-5 SS Casing`, were drawn instead (KI#327.2). They are now the only rows, and Conquest shows how many rivals are our vassals or unmet, from the same option.
+    - Each team needs its own Apollo Program before it can build any part, a rule unchanged from BtS and base AdvCiv, as the tab's Legend says; a modmod can change it in the parts' XML, and the tab and the Sevopedia follow.
+      - The requirement icons come from the game's rules for each part, projects and techs alike, so a modmod's other prerequisites show too; the cell links the part's Sevopedia page, which lists them.
+      - BUG left these cells blank, as `SAS_VICT_UI_SHOW_SPACE_REQUIREMENTS` 0 in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) still does, for players who find the icons distracting.
+      - BUG's Apollo Program row is gone, with its wait for a known team to build it before the parts showed: the icons on each part said the same, and the Legend says that each team needs its own. The parts now show from the start of the space race.
+    - (Requires AdvCiv-SAS 6893+) Names in the tab's rows, leaders, teams, religions and cities, no longer end with BtS's `:`, as in `Charlemagne:`, which beside their icons read as noise, the value being in the next column already. Labels such as `Rivals left:` keep theirs.
+    - The tab's leader rows (score, population, land, buildings, spaceship parts) count teams, so they name the team as the game does, such as `A/B` for a team of two, where the first member's name stood for both; a one-player team still reads as that player.
+    - Conquest's rivals read **left / ever alive**, such as `13 / 15`, and our vassals and the rivals we have not met read out of those left, such as `1 / 13 vassaled` and `3 / 15 unknown`. (Requires AdvCiv-SAS 6892+) The Settings tab's `3 / 15 Unknown Players` line went with its Other Players list, as the Details tab shows each player.
+  - (Requires AdvCiv-SAS 6892+) Sevopedia **project** pages show a **Requires** panel and a **Required For** panel side by side below the project, as building pages do. Change in [SevoPediaProject.py](/Assets/Python/Contrib/Sevopedia/SevoPediaProject.py).
+    - Needed projects carry the numTxt `1/T` (each team builds its own, as the Apollo Program for every spaceship part) or `1/All` (one built by anyone is enough, as the Manhattan Project for SDI), explained by the page's Legend link.
+    - Before, Requires showed the tech alone, and the Effects line's red `Requires Apollo Program (1)` told neither whose Apollo Program nor what the 1 counted; it now reads `(1 per team)`, uncolored (KI#327.2).
+    - How the panels are drawn and share their rules with the Victories tab ([SASUtils.py](/Assets/Python/SASUtils.py)) is in the [projects category rework](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-14-projects-category).
   - (Requires AdvCiv-SAS 6830+) The **Resolutions** and **Members** tabs give each active vote source its own section, in the order the game unlocks their buildings, so the Apostolic Palace comes above the United Nations: a heading with the source, the Secretary General and the vote timers, then a **sortable table**; a **Legend** link explains them. Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
     - Resolutions: the resolution, **what it does**, the votes **required** and the **total**, and the **outcome**; each was one cut-short line such as `U.N. Resolution #104 (Single Currency - +1 Trade Route...)` among the heading rows, with its threshold as text. The game keeps no record of when a resolution passed, so the outcome shows no date.
     - Members: the leader, the civilization, the **player** and **team IDs**, the **votes** and the **status**, listed from the most votes down; they were in player-ID order with the votes inside the name, so Cyrus at 75 votes sat above Suryavarman at 134.
@@ -3361,6 +3517,17 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - (Requires AdvCiv-SAS 6830+) The **Legendary cities** row opens the Sevopedia **Speeds** chart with this game's speed highlighted and the Legendary row highlighted at the top, through a new native widget; so do the culture levels in the customizable Domestic Advisor.
   - Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
   - See also [KI#115](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-115).
+- (Requires AdvCiv-SAS 7079+) **"Waiting for other Civilizations..."** shows at the top right, under the commerce sliders, instead of above the bottom panel, where the larger diplomacy screen covered it. See [KI#135](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-135).
+  - The other notices shown in that place moved with it, such as "Press ENTER to end turn" and the one of a paused game.
+- (Requires AdvCiv-SAS 7057+) **Larger diplomacy screen**, sized to the window instead of BtS's fixed 1024 x 768: it fills the space beside the scoreboard, so the trade lists and offers show more rows without scrolling, and follows a resolution change.
+  - Its panels are nearly solid, so the map does not show through the lists; their **background** follows the **leader's era**: a **plain color** by default, the easiest to read, such as teal for Classical, or optionally a **picture**, from cave paintings to circuits.
+    - `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` choose each era's color among 32; `SAS_EXE_P_DYNAM_DIPLO_BG` at 2 shows pictures instead, chosen by `SAS_EXE_P_DYNAM_DIPLO_PIC_*` among about a dozen per era, or brings BtS's transparent panels back with 0; the pictures in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras) can be replaced with your own. See [README.md: Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen).
+  - Its header also shows the leader's, civilization's and traits' buttons, the leader's era, and the attitude's smiley and exact value, such as "Cautious (-2)"; hover a button to read more about it.
+  - The column of the portrait and the conversation is wider, and the trade lists narrower.
+  - Tunable while playing, size, place and proportions, with the `SAS_EXE_P_DYNAM_DIPLO_*` defines. After **Realism Invictus**'s EXE patch; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+  - Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp).
+- (Requires AdvCiv-SAS 7058+) **Borderless window, a fullscreen look in a window**: with `SAS_BORDERLESS_WINDOW_ON` set to 1, a windowed game fills its monitor without a frame, at any resolution, while the Start key and other programs work as usual; the root README's [borderless window section](/README.md#borderless-window-a-fullscreen-look-in-a-window-and-how-it-compares) gives the ways to switch to it and compares it with own size and maximized; see [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
+- (Requires AdvCiv-SAS 7060+) The **map view** and the **city billboards** follow a resolution change without a restart, and the billboards are larger above 1080p, **tunable** with `SAS_BILLBOARD_SCALE_PCT_HEIGHT`; see [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8) and [KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9).
 - Beautified the **Diplomacy Screen**'s **trading rows** with **icons** (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact; and **leader icons** (make peace / declare war / embargo)). Change in `CvPlayer::getItemTradeString`. See [README.md: Diplomacy Screen](/README.md#diplomacy-screen).
 - **Main Interface (Common)**: Moved **minimap to the right-edge** for quicker read.
   - Add **details** to most **progress bars**; e.g. in the Tech bar `Fusion: 2245 / 5774 (35)`.
@@ -3374,7 +3541,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - Show **chars in the GP bar even if 100%** (e.g. `Great Scientist: Lyons (3) - [RESEARCH_CHAR] 100%`) Change in [GPUtil.py](/Assets/Python/BUG/GPUtil.py) and [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py).
     - (Requires AdvCiv-SAS 6830+) When the type is certain, such as a Great Engineer when the city has Great Engineer points only, the text starts with the Great People icon too, as it does when several types are possible with their odds, so both read alike.
   - **Swap top left** (e.g., Treasury) **and top right** (e.g., Turn and Year) **text position**, and optionally **move commerce sliders to the right side** (allows to freely expand advisors so they use the entire left side, and is visually closer to scoreboard and most mouse controls) **in city screen or map view**.
-  - **Reduce commerce sliders fast increment** (`++ and --` optional buttons ("Min/Max Buttons in BUG Menu")) from **100 to 50** and make them **tunable**.
+  - **Reduce commerce sliders fast increment** (`++ and --` optional buttons ("Min/Max Buttons in BUG Menu")) from **100 to 50** and make them **tunable** (`SAS_COMMERCE_SLIDERS_FAST_INCR_PCT` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)).
   - When **Min/Max commerce buttons** are enabled in **map view**, move the green commerce rate values (e.g. `+297/Turn`) into a **compact row below the sliders** (e.g. `[RESEARCH_CHAR]297; [ESPIONAGE_CHAR]16`) so the slider block can be shifted right enough to keep both the **percentage text** and the **Min/Max buttons** visible near expanded advisors such as the Technology Advisor, while avoiding right-edge overflow in normal map view too.
     - (Requires AdvCiv-SAS 6830+) The map-view sliders now start where advisors leave the scoreboard its space, so they **line up with the scoreboard** and stay clear of any open advisor; while the Technology Advisor is open and leaves less room, as at 1920 px, they move right into it.
       - (Requires AdvCiv-SAS 6830+) `SAS_COMMERCE_SLIDERS_RATE_SHOW` shows rates beside the sliders (the default), below them, or both. In a narrow strip the rates move below and the regular plus and minus buttons take priority over the extra Min/Max buttons.
@@ -3394,6 +3561,22 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - The lower row separately and permanently shows Build Culture and No-Espionage's transferred Espionage as post-modifier additions (including zero values), followed by the exact final Culture rate and progress.
   - Integral values omit redundant `.00`, while nonzero hundredths remain exact.
   - See [KI#1063](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1063).
+- (Requires AdvCiv-SAS 7072+) **Main Interface (City Screen) - Totals:** under Maintenance, the city screen shows what trade routes, bonuses, buildings and specialists each give the city in all, where a player had to add up the lists. In Rome at turn 201, for example:
+  - `Trade Routes: +1 food, +2 production, +15 commerce`. It can be more than the routes listed below it: Augustus is Imperialist, so trade also gives 10% food and 20% production, which the list rounds down to 0 for each route, while the city adds the routes up first.
+  - `Bonuses: +11 happiness, +10 health`, with what the city's buildings add to them, such as the Granary's +1 health from Wheat.
+  - `Buildings: +1 happiness, +1 production, +8 commerce, +9 Great People points, +37 culture, +10 espionage`.
+  - `Specialists: +8 production, +4 commerce, +12 Great People points, +32 gold, +26 research, +31 culture`, free specialists included.
+  - Hovering any of the rows shows what all of them are made of, with icons where words stand here:
+    - `Trade Routes`: `Timbuktu: +0.40 food +0.80 production +5.20 commerce`, `Cork: +0.40 food +0.80 production +5.20 commerce`, `Akkad: +0.40 food +0.80 production +5.20 commerce`, `= +1.20 food +2.40 production +15.60 commerce`.
+      - The decimals tell why one city gets food from trade and another does not: Rome's 0.40 + 0.40 + 0.40 = 1.20 food gives +1, while Antium, trading with Galway, Chengdu and Nuremberg, has 0.30 + 0.30 + 0.30 = 0.90, which gives none.
+      - Food and production from trade come from SAS's Imperialist trait, and the city rounds their sum down.
+    - `Bonuses`: `Fur Gemstones Gold Elephants Grapes Pig: +11 happiness`, `Pig Rice Wheat Molluscs Cattle Deer Fish Sheep: +10 health`, each with its icon.
+    - `Buildings`: `Regular (15): +1 production +2 Great People points +7 culture +6 espionage`, `National Wonders (1): +1 happiness +8 commerce +2 culture +4 espionage`, `World Wonders (3): +7 Great People points +28 culture`.
+    - `Specialists`, each with its portrait: `Artist (2): +4 commerce +6 Great People points +2 gold +6 research +10 culture`, `Scientist (2): +6 Great People points +2 gold +10 research +2 culture`, `Great Priest (4): +8 production +24 gold +8 research +4 culture`, `Great Artist (1): +4 gold +2 research +15 culture`.
+  - Nothing is counted in two rows, and the amounts are before the city's percentage bonuses, such as a Library's. Worked tiles are not in them, nor what religions and corporations give the city directly; the gold of a shrine or a corporation's headquarters counts under Buildings.
+  - `SAS_MAIN_UI_CITY_TOTALS_TRADE_ON`, `_BONUS_ON`, `_BLDG_ON` and `_SPEC_ON` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) turn each row off, which leaves its space to the building list.
+  - The trade route list takes only the rows it needs, where it always had room for 5. That leaves more of the panel to the totals and the building list, and a city with more routes, up to the game's unchanged maximum of 8 (`MAX_TRADE_ROUTES`), shows them all without scrolling.
+  - The sliders moved up, level with the resources across the screen; see [KI#1119](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119).
 - (Requires AdvCiv-SAS 6884+) **Main Interface - Cycling units or cities tells how many are left:** the selected unit's panel shows how many of your units still wait for orders, out of all your units, such as `Worker  (52 / 151 waiting)`, and the city screen's title shows the city's place in your city list, such as `[4/17]` in `Nuremberg: 12 - 1779 (1120 BC)  [4/17]`.
   - Cities show their place: `[4/17]` means this is the 4th of your 17 cities, in the order the city screen's left and right arrows go through them.
     - Why: going through your cities one by one, remembering which one this is, the 1st, the 4th, or nearly the last, was tedious.
@@ -3411,21 +3594,22 @@ Make some of the data-dense advisors use using a **higher contrast background th
 - (Requires AdvCiv-SAS 6732+) **Main Interface (City Screen) - City health from surroundings is broken down:** the help showed only a rounded total, so a city with one Marsh seemed unaffected, and it named Forest but lumped Jungle and Marsh together as "Features" with no tile counts.
   - It now lists each feature and improvement with its count and value, and the exact total before the city rounds it to whole points; for example `+2 from Features (2.25 before rounding)`, then `Jungle: 4 x 0.50` and `Marsh: 1 x 0.25`. See [KI#1077](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1077).
   - `SAS_MAIN_UI_CITY_HEALTH_HELP_DETAIL` chooses the detail: 0 keeps the base AdvCiv rounded total, 1 adds the exact total, 2 also lists each source.
-- **Main Interface (City Screen) - Bottom**: added **optional extra rows** in the **Production Chooser Bar** (with optional separate blue ribbon, bar Y position and bar height position fine-tuning tunables (e.g., helps remove needless scroll bar when there are not more than max rows, or keep display symmetric or prettier)) and **optionally hide the unit bar** (`"PlotListPanel"`) (note: does not affect the production chooser outside of the city screen)
+- **Main Interface (City Screen) - Bottom**: added **optional extra rows** in the **Production Chooser Bar** (with optional separate blue ribbon, bar Y position and bar height position fine-tuning tunables (e.g., helps remove needless scroll bar when there are not more than max rows, or keep display symmetric or prettier); `SAS_MAIN_UI_CITY_BAR_EXTRA_ROWS`, `SAS_MAIN_UI_CITY_BLUE_RIBBON_EXTRA_LIFT`, `SAS_MAIN_UI_CITY_BAR_EXTRA_ROWS_ADJ`, `SAS_MAIN_UI_CITY_BAR_HEIGHT_ADJ`) and **optionally hide the unit bar** (`"PlotListPanel"`; `SAS_MAIN_UI_CITY_SHOW_PLOT_LIST`; all in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)) (note: does not affect the production chooser outside of the city screen)
   - `SAS_MAIN_UI_CITY_SHOW_PLOT_LIST=0` keeps that unit bar hidden; `1` shows it. The [retired-name table](/_1_AdvCiv-SAS/Docs/Deprecated/global_define_names.md) explains the inverted value when migrating from the earlier hide setting.
 - **Main Interface (City Screen)**: added **Buttons** (i.e. icons) in the **Production Queue**; fixed some hard anchored items that now **dynamically** adjust to sides' width.
   - **Beautified** it as well: removed the 3 gray bars ("Trade Routes", "Buildings", "Specialists"), increased sides' width, made bonuses columns even in width, and other changes.
   - These changes allow to now display more information and reduce the need for scrolling or hovering.
   - Also **enlarged** the **Bottom-Left** and **Bottom-Right** panels so they align dynamically with the enlarged **Side Panels**.
   - Enhanced the **city bar** and **other bars**, e.g., `Growing - 30/43 (4 Turns)`; the city bar's example is under **Main Interface - Cycling units or cities tells how many are left** above.
-  - Adjust **city camera** to the north (tunable) so extra rows can be shown without overflowing into bottom BFC plots in `CvGame::onCityScreenChange`.
+  - Adjust **city camera** to the north (tunable: `SAS_CITY_CAMERA_NORTH_BIAS_PCT`) so extra rows can be shown without overflowing into bottom BFC plots in `CvGame::onCityScreenChange`.
   - And other changes.
   - See also [KI#101](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-101).
 - **Main Interface (City Screen - Widgets/Clickable Buttons)**: Add **redirect to Sevopedia on click** (preserving `WIDGET_HELP` hover) for **Religion** and **Corporation** icons.
   - (Requires AdvCiv-SAS 6830+) The **building list** opens the building's Sevopedia page on click too, with the same city-specific hover.
-  - Add a tunable **city bonus panel render mode**: **mode 0** keeps the old AdvCiv-SAS text glyphs (Civ4's `screen.setLabelAt`: smaller; also used as overflow fallback), **mode 1** uses base AdvCiv-style framed image buttons (Civ4's `setImageButton`) but now with **larger icons** when there is room, and **mode 2** uses frameless DDS rendering (Civ4's `addDDS`) with the same larger-size logic for a cleaner look.
+  - Add a tunable **city bonus panel render mode** (`SAS_MAIN_UI_CITY_BONUS_ICON_MODE` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)): **mode 0** keeps the old AdvCiv-SAS text glyphs (Civ4's `screen.setLabelAt`: smaller; also used as overflow fallback), **mode 1** uses base AdvCiv-style framed image buttons (Civ4's `setImageButton`) but now with **larger icons** when there is room, and **mode 2** uses frameless DDS rendering (Civ4's `addDDS`) with the same larger-size logic for a cleaner look.
   - Active non-obsolete **Bonus** icons can open Sevopedia too (mode 0 text glyphs did not redirect to Sevopedia in testing; mode 1: left/right click; mode 2: right click only in our Python-only attempts so far).
   - Split the **Draft group** into hurry controls on the right (and a **new draft button**) and config options on the right.
+  - (Requires AdvCiv-SAS 6897+) With the building list filtered, BUG's Raw Yields breakdown still counts every building's yields, which it had left out for the hidden ones, such as the Palace's +8 commerce with the list filtered to world wonders ([KI#1112](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)). Change in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py).
   - Add building list filtering buttons ("Show All Buildings", "Show Regular Buildings Only", "Show National Wonders Only", "Show World Wonders Only") and restored **Production Chooser Bar** row-jump buttons with clearer hover text ("Scroll to Units/Buildings/Wonders").
   - Reduce **food/production top bars' size** so text does not overflow when upscaled (also helps preserve overall distance to side panels due to increasing base font size from body to label).
   - Add **commerce sliders fast increment buttons** (`++ and --` optional buttons ("Min/Max Buttons in BUG Menu")) in city screen (matching the ones in map view) (not added in Finance Tab or Espionage Tab because these still have access to commerce sliders as of now at their right in map view).
@@ -3433,7 +3617,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
 - **Main Interface (Map View)**: **Reordered buttons** (end turn, city change arrows) and wrapped them in a **pretty panel**.
   - Added buttons to the selected unit group and the selected unit.
   - Added **help text box** (`DefaultHelpArea`) (on the left side) optional **width adjustment** (negative value shrinks it).
-  - Make **x and y positions** (resolution-scaled), and **width** (hard pixel; not resolution-scaled) of the **unit bar** (`PlotListPanel`) **adjustable**, and **fix horizontal overflow of unit bar into scoreboard** when unit bar is full and scoreboard is hovered on (or toggle lock scoreboard hover is ON) (see [KI#124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-124)).
+  - Make **x and y positions** (resolution-scaled), and **width** (hard pixel; not resolution-scaled) of the **unit bar** (`PlotListPanel`) **adjustable** (`SAS_MAIN_UI_PLOT_LIST_X_OFFSET`, `SAS_MAIN_UI_PLOT_LIST_Y_OFFSET`, `SAS_MAIN_UI_PLOT_LIST_WIDTH_ADJ` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)), and **fix horizontal overflow of unit bar into scoreboard** when unit bar is full and scoreboard is hovered on (or toggle lock scoreboard hover is ON) (see [KI#124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-124)).
   - Make **left-click on GP bar** open the **corresponding city's city screen**.
   - Added a **Toggle show map annotations** (Alt + S **captions**, Alt + X **BFC marks**) button (next to the other buttons **above the Minimap**); the toggled state **persists on save and load**; reorganized buttons as part of this change (this takes the Event Log's former HUD icon former (it gets another one instead)).
   - To accommodate this new minimap button's width, **reduce minimap buttons horizontal interspacing** so **last minimap button doesn't collide horizontally with globe view** button (except for squarish maps like as of now `BTG_Cross.py`, where this is a fine trade-off, and still improved significantly with this adjustment).
@@ -3441,13 +3625,17 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - (Requires AdvCiv-SAS 6830+) The **minimap and globe buttons' hovers end with (ON) or (OFF)**, such as `Toggle Grid <Ctrl+T> (ON)`; before, the player had to look at the map to tell.
   - Optionally show **Plot coordinates on hover** (e.g., `63,46`) in hover help text.
   - This helps discuss screenshots, review, or compare directly with BBAI logs and DLL diagnostics.
+  - (Requires AdvCiv-SAS 6750+) Optionally show **our units' state as text** in their hover help, in the plot hover and the plot list alike (`SAS_PLOT_HELP_UNIT_STATE_ON`, on by default): automation, then the activity or the mission underway, then a ready promotion, for example `Work Boat, 0/2, Exploring (automated)`, `Ancient Maceman, 3, 1/1, Fortified 5 turns, Promotion ready` or `Swift Worker, 0/3, Moving to 98,24` (a destination city is named after its coordinates, as in `Moving to 94,25 (Utrecht)`).
+    - Without it the state showed only as small marks in the plot list or through the selected unit's buttons, so finding which units were fortified, asleep or on their way meant selecting each one.
+    - Rivals' units show none of it, as the game shows their states nowhere.
 - **Main Interface ((Map View) Scoreboard)**: do **not draw beyond** bottom of commerce sliders (previously it would overflow beyond top of the screen), add **+** (up, fast up) and **-** (down, fast down) **scroll buttons** (e.g., 1 by 1, 5 by 5) to choose **first and last leader shown** when the **number of leaders is high** (e.g., if there are 48 leaders to display and the scoreboard can only show ~30 leaders max).
   - Note: the Info screen's score tab allows to see all leaders so this is a fine trade-off to avoid vertical overflow.
   - With 48 civilizations, base AdvCiv's scoreboard runs up over the turn counter; see [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2), and [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) for the other screens adjusted for many players.
-  - Add a **Center scoreboard scroll on the active player** button, and a **Toggle autocenter scoreboard scroll on the active player** button (so that it auto does it without having to tediously redo it regularly; note: if the scroll up/down buttons are clicked, it disables autocenter to apply manual scrolling (can be reenabled by reclicking the toggle autocenter button again)) (default state at Civ4 launch as of now optionally ON); thus contributing to the "hands-free" usability enhancements.
-  - Add a **Toggle lock scoreboard hover button** so scoreboard is always hovered on even without hover (e.g., to see power ratios without having to hover), with an **optional default value** (as of now ON, to avoid always tediously clicking it the first time). This contributes to "hands-free" inspection by keeping that information visible without holding the pointer over the scoreboard.
+  - Add a **Center scoreboard scroll on the active player** button, and a **Toggle autocenter scoreboard scroll on the active player** button (so that it auto does it without having to tediously redo it regularly; note: if the scroll up/down buttons are clicked, it disables autocenter to apply manual scrolling (can be reenabled by reclicking the toggle autocenter button again)) (default state at Civ4 launch as of now optionally ON: `SAS_SCOREBOARD_AUTOCENTER_DEFAULT_ON`); thus contributing to the "hands-free" usability enhancements.
+  - Add a **Toggle lock scoreboard hover button** so scoreboard is always hovered on even without hover (e.g., to see power ratios without having to hover), with an **optional default value** (`SAS_SCOREBOARD_LOCK_HOVER_DEFAULT_ON`, as of now ON, to avoid always tediously clicking it the first time).
+    - This contributes to "hands-free" inspection by keeping that information visible without holding the pointer over the scoreboard.
   - Note: in first turns of the game the lock button effectively has no effect since power ratios are not yet visible.
-  - Add a **Toggle Background Style button** (AdvCiv **default at each save load/new game kept**; tunable) (e.g., blue panel, black50, empty (transparent)).
+  - Add a **Toggle Background Style button** (AdvCiv **default at each save load/new game kept**; tunable: `SAS_SCOREBOARD_BG_DEFAULT_STYLE`; these three defaults are in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)) (e.g., blue panel, black50, empty (transparent)).
   - (Requires AdvCiv-SAS 6830+) These buttons' **hovers state the current setting**: Locked or Unlocked, autocenter (ON) or (OFF), and the background style, such as `Cycle scoreboard background style (2/6: PANEL_STYLE_SOLID)`.
   - (Requires AdvCiv-SAS 6830+) A click on a leader's **power ratio** opens the Info screen on its **Score tab**, whose power column compares every known rival; before, it did nothing. The Score tab's **Legend** mentions this shortcut.
   - (Requires AdvCiv-SAS 6830+) The **state religion** icon, and the **research** when shown as text, **hover and open their Sevopedia page**, as the research icon already did.
@@ -3458,7 +3646,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - Instead, added **optional compact top-left civilization flag** (with same preserved BtS hover/click behavior) (if **enabled**, left **top text spacing is shifted to make room for the compact flag**).
   - Unlike base AdvCiv, this **optional flag** is **also visible in city screen** because it does not interfere with bottom city-action buttons.
   - This flag is useful to know player civ, hover for player traits, and click to capital's city screen.
-  - Default disabled (tunable) as it can be distracting and undesired.
+  - Default disabled (tunable: `SAS_MAIN_UI_TOP_LEFT_FLAG_TEXT_SHIFT` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)) as it can be distracting and undesired.
 - **Worker recommendation highlights disabled**: turned off tile coloring for "worker-recommended plot to improve" (in `CvGame::updateColoredPlots` within `CvGameInterface.cpp`).
   - Reasons: (1) avoids extra computation in both debug ([see for related info this autoplay info](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md#how-to-autoplay-let-the-ai-play-for-you-super-fast-gameplay--testing-tool-in-map-loaded-save-file-new-game-etc-view)) and normal play; (2) our worker logic now relies on `CvUnitAI::AI_bestCityBuild`, so the vanilla highlight often disagrees and can mislead; (3) the highlight was easily confused with **city site** recommendations.
   - City-site suggestions remain enabled and intentionally prominent; in practice, they frequently pick **strong** locations—quite often as good as, or better than, typical manual choices.
@@ -3480,6 +3668,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - It showed an empty table, in base AdvCiv 1.14 too, as its row count assumed symbol codes near 8193 while the game starts them at 450. See [KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107) and [KI#1107.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107.2).
   - It is enhanced too: it fills the screen with larger cells, and one glyph column per font size 1 to 4 replaces a vague "Small" and "Big"; then each glyph's button and XML type, its text in the shared font scale.
     - Each size's header names the SAS font types set to it, read from the `SAS_UI_FONT_*` defines; with the shipped values, as of now, they read "1 (Tiny)", "2 (Body)", "3 (Label, Hover)" and "4 (Title)", so the screen shows which glyphs each kind of SAS text draws.
+- (Requires AdvCiv-SAS 7071+) **WorldBuilder** ([CvWorldBuilderScreen.py](/Assets/Python/Screens/CvWorldBuilderScreen.py)) describes the **plot under the mouse** at the bottom left: its terrain and improvements, its city, and **how many of which units** each player has there. It showed nothing before. See [KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117).
 
 ### UI (High player counts)
 
@@ -3497,11 +3686,8 @@ As of now, these screens adjust to many players:
 - **Info screen, Graph tab**: shrinks the legend's rows so every player fits below the dropdowns ([KI#134.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.3)).
 - **Military Advisor, Map tab**: sizes the leader buttons so the whole roster fits its panel ([KI#134.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.4)).
 - **Debug Info screen** (Debug Mode): pages its per-civilization tabs once the players outnumber a page's columns ([KI#134.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.7)).
-
-Still crowded as of now:
-
-- **Foreign Advisor, Relations tab**: its larger web overlaps less than base AdvCiv's, but the portraits and attitude labels still overlap at 48 ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
-- **UN screen**, shown after a diplomatic victory: unchanged from the base game, its ring of leaders covers its own portraits and names ([KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)).
+- **Foreign Advisor, Relations tab**: (Requires AdvCiv-SAS 7069+) places the leaders around an oval that fills the page, so 48 fit, and shows only wars, defensive pacts, teams and vassals until a leader is clicked ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
+- **UN screen**, shown after a diplomatic victory: (Requires AdvCiv-SAS 7069+) fills the game window, with its leaders around the same oval ([KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8)).
 
 ## General changes
 
@@ -3556,7 +3742,7 @@ Still crowded as of now:
 
 - **Optional XML-tunable BTS/AdvCiv standard-map generation:**
   - AdvCiv-SAS's default map generation uses the shared [`CvMapGeneratorUtil.py`](/Assets/Python/CvMapGeneratorUtil.py) helpers and [`CvMapGenerator.cpp`](/CvGameCoreDLL/CvMapGenerator.cpp) DLL behavior inherited from base AdvCiv.
-  - New independent SAS defines let players select BTS alternatives for individual shared generation steps, including standard terrain and feature generation, fractal defaults, latitude, coastal Peaks, rivers, lakes, and bonus placement/distribution, without recompiling the DLL.
+  - New independent SAS defines (`SAS_MAPGEN_*`, in the XML for the DLL's steps and in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) for those only Python reads, such as `SAS_MAPGEN_STANDARD_TERRAIN_ON`) let players select BTS alternatives for individual shared generation steps, including standard terrain and feature generation, fractal defaults, latitude, coastal Peaks, rivers, lakes, and bonus placement/distribution, without recompiling the DLL.
   - The defaults continue to use AdvCiv's behavior because that remains the intended AdvCiv-SAS setting.
   - These controls do not override separate Python mapscripts, or undo the changes that AdvCiv-SAS has made to Terrain/Feature/Bonus XML Info and other map-related GlobalDefines.
   - A fresh map also generated successfully with the complete BTS-style shared-generator setting combination; this smoke-tests the alternate branches without claiming exact BTS map parity or balance because SAS content and mapscript behavior remain independent.
@@ -3642,7 +3828,7 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 - **Unit supply parity:** Raised `iAIUnitSupplyPercent` from 50 to 100, so AIs no longer get half-price unit supply outside their borders; human and AI players now pay the same supply costs (unlike base AdvCiv).
 - **Unit upgrade costs — aligned and reduced.**
   - Increased `iAIUnitUpgradePercent` from **50 → 100**, so AIs now use the **same unit upgrade multiplier** as humans (no more half-cost AI upgrades).
-  - In parallel, `CvUnit::upgradePrice` now applies a global **modifier** (current value: **75%**, tunable), because the old human rate felt too expensive in play.
+  - In parallel, `CvUnit::upgradePrice` now applies a global **modifier**, `SAS_UPGRADE_PRICE_PCT` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) (current value: **75%**), because the old human rate felt too expensive in play.
   - Net effect: in base AdvCiv the AI paid **50%** and the human **100%** of the base upgrade cost; in AdvCiv-SAS, **both now pay 75%** of that cost.
 - **No delayed starts**: `INCREASE_START_TURN` disabled; all handicaps start on **turn 0**.
 - **AI worker speed**: `iAIWorkRateModifier` **0** on all handicaps.
@@ -3779,14 +3965,14 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 - **Citizen**: now adds **+1 commerce** (total **+1 hammer, +1 commerce**). See Sevopedia/XML.
 - **Priest**: now adds **+1 culture** (total **+1 hammer, +2 commerce, +1 culture**).
 - **Engineer**: now adds **+1 hammer** (total **+3 hammers**).
-- Extend the "force one **Artist until BFC**" helper to **human** players for convenience; toggle via `CONVENIENCE_HUMAN` defines in [`GlobalDefines_advciv_sas.xml`](/Assets/XML/GlobalDefines_advciv_sas.xml) (default/recommended: enabled).
+- Extend the "force one **Artist until BFC**" helper to **human** players for convenience; toggle via `SAS_HUMAN_FORCE_ARTIST_NO_BFC_LOW_CULT_ON` in [`GlobalDefines_advciv_sas.xml`](/Assets/XML/GlobalDefines_advciv_sas.xml) (default/recommended: enabled).
 - Add an option (default/recommended: **enabled**) to disable **auto-Citizen specialist** assignments for the **human** player for convenience, since they’re annoying to check in every city every turn and are almost always an inefficient choice unless absolutely no workable tiles or decent specialists are available.
-  - Implemented in `CvCityAI::AI_jobChangeValue`; toggle via `CONVENIENCE_HUMAN` defines.
+  - Implemented in `CvCityAI::AI_jobChangeValue`; toggle via `SAS_HUMAN_NO_AUTO_CITIZEN_SPECIALIST`.
   - See [KI#44.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-44.6).
 - Add a similar option (default **disabled**) to restrict **other auto-specialist** assignments for the **human** player (e.g. allow auto-Scientists/Engineers/Merchants/Priests, but block auto-Spies and auto-Artists), for players who prefer tighter manual control.
   - Does not override explicit helper logic such as the "force one Artist until BFC" rule.
   - Implemented in `CvCityAI::AI_jobChangeValue`.
-  - Tunable via `CONVENIENCE_HUMAN` defines.
+  - Tunable via `SAS_HUMAN_NO_AUTO_*_SPECIALIST` defines (e.g. `SAS_HUMAN_NO_AUTO_SPY_SPECIALIST`).
 
 ## Traits
 
@@ -3918,7 +4104,7 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
   - For definitions and exact knobs, see the Sevopedia **Barbarian Civilization** entry or XML: [CIV4CivilizationInfos.xml](/Assets/XML/Civilizations/CIV4CivilizationInfos.xml), [CIV4BuildingInfos.xml](/Assets/XML/Buildings/CIV4BuildingInfos.xml), and [CIV4HandicapInfo.xml](/Assets/XML/GameInfo/CIV4HandicapInfo.xml).
 - Barbarian **workers** are civ-specific and **cannot be captured** (prevents worker farming).
 - (Requires AdvCiv-SAS 6727+) **SAS's Barbarian civilian-unit optional/tunable catch-up around ordinary assets and per-era cost tuning:**
-  - Ancient, Classical, Medieval, Renaissance, Industrial, Modern and Future each have an independent XML percentage (as of now defaults: **10/40/70/100/100/100/100%**; 100% means ordinary cost), so the shipped catch-up fades out by the Renaissance while every era remains independently tunable for balance changes, scenarios and modmods.
+  - Ancient, Classical, Medieval, Renaissance, Industrial, Modern and Future each have an independent XML percentage (`SAS_BARB_CIVILIAN_COST_*_PCT`, behind `SAS_BARB_CIVILIAN_COST_CATCH_ON`; as of now defaults: **10/40/70/100/100/100/100%**; 100% means ordinary cost), so the shipped catch-up fades out by the Renaissance while every era remains independently tunable for balance changes, scenarios and modmods.
     - The percentage follows the Barbarian player's current era, not the era of the unit's required tech, as for regular buildings, as shown in the regular building example.
   - The Barbarian **Worker** as of now remains civ-specific because its faster work rate, no-capture behavior, AI weight and separate art are genuine gameplay differences rather than cost-only duplication; its base XML cost now matches the regular Worker and receives the same civilian catch-up rule.
 - (Requires AdvCiv-SAS 6728+) **Barbarian buildings: City Center in every city, ordinary buildings chosen by their AI, and a per-era regular-building cost catch-up:**
@@ -4014,6 +4200,9 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
   - See [README: ObsoleteTech for units](/README.md#obsoletetech-for-units).
   - See also [KI#93](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-93).
 - **Build timing** tweaks for some units for historical pacing; see the Technology Advisor.
+- (Requires AdvCiv-SAS 6892+) The **damage a unit heals when it takes a promotion** is now the SAS define `SAS_PROMOTION_HEAL_PCT` (50, as before) in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), so a rule change or modmod can set it without a DLL compile; leader promotions (a Great General joining) still heal nothing.
+  - It was written into the DLL, in [CvUnit.cpp](/CvGameCoreDLL/CvUnit.cpp)'s `promotionHeal`, and the promotion XML has no field for it (its heal changes are per turn).
+  - A sibling of `SAS_UPGRADE_PRICE_PCT`, the unit upgrade price's modifier, under [Handicaps](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#handicaps).
 - Some units have additional explicit technology requirements when an alternate path would otherwise make their displayed unlock too permissive. For example, **Chariots require both The Wheel and Animal Husbandry**, so the Masonry path to The Wheel is not sufficient without first developing animal domestication.
 - Detailed civ-specific unit documentation now lives in [Assets rebalancing: Civ-specific units rework](/_1_AdvCiv-SAS/Docs/README_Assets_Rebalancing.md#civ-specific-units-rework), covering civilian and military civ-specific units with before/after/rationale rows for the current rework pass.
   - For updated in-game data, see also Sevopedia Unit.
@@ -4032,7 +4221,12 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
   - Some civ-specific units shift types accordingly (e.g., **Ballista Elephant** is mounted-ranged while **War Elephant** is mounted-melee).
   - **Airship** becomes **Recon** (no longer sees subs; later recon can).
 - **Reassignments:** e.g., **Mechanized Infantry** counts as **Armored** (not "Gun") for counter logic.
-- **City defenses** affect all units, including gunpowder and later. See `bIgnoreBuildingDefense` in `CIV4UnitInfos.xml`.
+- **Defensive buildings**, such as **Walls** and **Castles**, reduce the attack of **all land units and ships**: none is exempt any more (`bIgnoreBuildingDefense` in `CIV4UnitInfos.xml`).
+  - In base AdvCiv, gunpowder units and most later ones are exempt: Walls reduce a **Swordsman**'s attack, but not a **Musketman**'s.
+  - Likewise, Walls and Castles now slow the bombardment of a **Cannon** as they do a **Catapult**'s, so they stay useful all game long.
+  - A city uses the higher of its buildings' and its culture's defense; they do not add up.
+  - Each unit's **Sevopedia page** says whether defensive buildings reduce its attack, and the **legend** explains it.
+  - See [KI#1120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120).
 - **Collateral** values normalized (fixed cases like **Stealth Bomber** having higher base collateral than its limit).
   - Most units now show a **collateral damage limit** (starting at 0 for many) (hidden for civilian units since they don't use it).
   - **Collateral promotions 1/2** are broadly available where eligible; (Requires AdvCiv-SAS 6202+) zero-base-damage military units can now acquire them when their nonzero limit/max values and UnitCombat eligibility support collateral, instead of being rejected by the inherited base-damage gate.
@@ -4111,6 +4305,9 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 ## Military - Air
 
 - **Air** unit costs generally increased.
+- (Requires AdvCiv-SAS 7078+) **Air Bomb** missions no longer lower city defense too much: for example, a **Bomber** lowers 50% defense from **Walls/Castle** to 34%, as intended, instead of 10%.
+  - AdvCiv made Air Bomb missions stronger, because its **Musketmen** and later units ignore Walls/Castle. In AdvCiv-SAS, they do not, so the stronger missions are not needed.
+  - See [KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929) for a step-by-step explanation.
 
 ## Fixes
 

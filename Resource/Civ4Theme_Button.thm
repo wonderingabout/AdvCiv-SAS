@@ -19,6 +19,9 @@ For information regarding GFC Commercial License Agreements go to:
 
 **********************************************************************/
 
+// AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+// (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+
 /* advc.002b: Copied from BtS/Resource/Themes/Civ4. Changed the tga
    paths based on ancestral's tutorial in order to avoid copies of all
    the UI graphics. Prefixed each path with "../../../../Resource/". */

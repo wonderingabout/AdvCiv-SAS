@@ -240,13 +240,53 @@ def get_panel_width_for_buttons(iNumButtons, iButtonSize, iEdgePadding, iInterBu
 		raise ValueError("get_panel_width_for_buttons requires iNumButtons > 0, got %d" % iNumButtons)
 	return (iNumButtons * iButtonSize) + (2 * iEdgePadding) + ((iNumButtons - 1) * iInterButtonSpacing)
 
-# <!-- custom: shared row helper for bonus-yields-style panels (one attached child panel per row, spacer + image button + label). (Claude code Opus 4.7) -->
-def attach_button_label_row(screen, top, panelName, buttonPath, widgetType, widgetID1, widgetID2, szText):
-	childPanelName = top.getNextWidgetName()
-	screen.attachPanel(panelName, childPanelName, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
-	screen.attachLabel(childPanelName, "", "  ")
-	screen.attachImageButton(childPanelName, "", buttonPath, GenericButtonSizes.BUTTON_SIZE_CUSTOM, widgetType, widgetID1, widgetID2, False)
-	screen.attachLabel(childPanelName, "", SASTextScale.titleText(szText))
+# <!-- custom: A panel of buttons, each with a text beside it, such as a bonus's yields under an improvement: rows of (button, widget type, data1, data2, text), placed at computed positions, top to bottom, or left to right with bHorizontal for a panel one button high, and "None" or szNoneKey's text when empty.
+# It replaced attach_button_label_row, which attached a sub-panel per row (padding, button, label) to a scrollable panel and left the layout to the engine: the user saw the left edges vary and the gaps between rows run large and uneven, as on the Improvement page's Bonus' Yields and the Bonus page's improvement yields, whose second improvement started after a run of 20 spaces, and could not align them by hand long ago (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+# <!-- custom: The panel's box starts about 28 px below its top, under the title, and about 4 px inside its left side, so 36 and 12 leave 8 px above and left of the first button; 30 left 4 px above it, which looked cramped (2026-12-05). (Claude code Opus 5.5) -->
+BUTTON_LABEL_PANEL_HEADER = 36
+BUTTON_LABEL_PANEL_PAD_X = 12
+BUTTON_LABEL_ROW_GAP = 8
+BUTTON_LABEL_TEXT_GAP = 8
+BUTTON_LABEL_COLUMN_GAP = 32
+
+
+# <!-- custom: Replaced attach_button_label_row(screen, top, panelName, buttonPath, widgetType, widgetID1, widgetID2, szText), which attached one row to a caller's panel: this takes all rows at once and draws the panel too, as it must know every row to place them. See KI#1124. (Claude code Opus 5.5) -->
+def place_button_label_panel(screen, top, szTitle, panelX, panelY, panelW, panelH, rows, bHorizontal=False, szNoneKey=None):
+	panelName = top.getNextWidgetName()
+	screen.addPanel(panelName, szTitle, "", False, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
+	if not rows:
+		if szNoneKey != ICON_PANEL_NO_NONE_TEXT:
+			draw_none_text(screen, top, panelX, panelY, panelW, panelH, szNoneKey)
+		return panelName
+	iButton = MULTILIST_BUTTON_SIZE
+	cyInterface = CyInterface()
+	aszTexts = [SASTextScale.titleText(row[4]) for row in rows]
+	aiTextW = [cyInterface.determineWidth(szText) for szText in aszTexts]
+	iContentY = panelY + BUTTON_LABEL_PANEL_HEADER
+	iX = panelX + BUTTON_LABEL_PANEL_PAD_X
+	iY = iContentY
+	if bHorizontal:
+		iY = iContentY + max(0, (panelY + panelH - iContentY - iButton) / 2)
+	iColumnTextW = 0
+	for i in range(len(rows)):
+		(szButton, eWidget, iData1, iData2) = rows[i][:4]
+		# <!-- custom: Vertically, a row that would pass the panel's bottom starts a new column right of the widest text so far. (Claude code Opus 5.5) -->
+		# <!-- custom: The panel's width is not checked: these widgets sit on the screen, not in the panel, so they cannot scroll as the old attached rows could, and more or longer entries than the panel holds would draw past its right side; no page did in the captures (2026-12-05). See KI#1124. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not bHorizontal and iY + iButton > panelY + panelH and iY > iContentY:
+			iX += iButton + BUTTON_LABEL_TEXT_GAP + iColumnTextW + BUTTON_LABEL_COLUMN_GAP
+			iY = iContentY
+			iColumnTextW = 0
+		screen.setImageButton(top.getNextWidgetName(), szButton, iX, iY, iButton, iButton, eWidget, iData1, iData2)
+		screen.setLabel(top.getNextWidgetName(), "Background", aszTexts[i], CvUtil.FONT_LEFT_JUSTIFY, iX + iButton + BUTTON_LABEL_TEXT_GAP, iY + iButton / 2 - BUTTON_LABEL_TEXT_HALF_HEIGHT, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		iColumnTextW = max(iColumnTextW, aiTextW[i])
+		if bHorizontal:
+			iX += iButton + BUTTON_LABEL_TEXT_GAP + aiTextW[i] + BUTTON_LABEL_COLUMN_GAP
+		else:
+			iY += iButton + BUTTON_LABEL_ROW_GAP
+	return panelName
+
+# <!-- custom: Half a title-font line's height, to center the text on its button. (Claude code Opus 5.5) -->
+BUTTON_LABEL_TEXT_HALF_HEIGHT = 12
 
 # <!-- custom: Broad Sevopedia leader-exclusion list for non-AIP leader/civ association views such as Traits, Improvements, Religions, Civics, and groupings.
 # LEADER_BARBARIAN is excluded because it's not a playable/selectable leader.
@@ -1069,3 +1109,67 @@ def inchart_set_icon_cells(screen, tableName, row, itemIds, colStart, colCount, 
 			screen.setTableText(tableName, colStart + iCol, row, chart_sort_key(itemId + 1, row), buttonPath, widgetType, widgetData1, widgetData2, CvUtil.FONT_LEFT_JUSTIFY)
 		else:
 			screen.setTableText(tableName, colStart + iCol, row, chart_sort_key(0, row), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+
+
+# <!-- custom: A template for the Sevopedia's icon panels, such as Requires and Required For: the caller lists its entries, each (button, widget type, data1, data2, numTxt or None), and place_icon_panel draws the panel, one multilist button per entry with its numTxt label under it, or "None" when empty.
+# About 35 panels across 14 pages, Requires, Required For, Obsolete With, Upgrades To, Leads To and others, each repeat that by hand; the project page's two panels use this first (the user asked whether the logic could be generalized, 2026-11-29), the other pages can follow. See KI#327.2. (Claude code Opus 5.5) -->
+# <!-- custom: Two options came with the other pages' panels (2026-12-05): an entry's sixth item, ICON_PANEL_NUMTXT_BETWEEN, puts its numTxt between its button and the one before, as the "or" between alternative bonuses or projects is, and szNoneKey gives the empty panel its own text, such as "Nothing".
+# An empty panel still gets its multilist, created before the "None" text as the pages' own code did, so a page moved onto this draws the same widgets.
+# 24 panels on 12 pages use it, checked with pedia_page_shots.py before and after; most of the others attach image buttons one by one, which place_image_button_panel below took over, as KI#327.2's update of 2026-12-05 lists. (Claude code Opus 5.5) -->
+ICON_PANEL_NUMTXT_BETWEEN = True
+# <!-- custom: szNoneKey ICON_PANEL_NO_NONE_TEXT leaves an empty panel blank, as the religion and civic pages' favourite leaders and the trait page's leaders did; the religion page's leaders panel was the first multilist panel, which SAS practical 4869 (f7729f4168) took as the model for the unit and building pages' panels. (Claude code Opus 5.5) -->
+ICON_PANEL_NO_NONE_TEXT = ""
+
+
+def place_icon_panel(screen, top, szTitle, panelX, panelY, panelW, panelH, entries, szNoneKey=None):
+	panelName = top.getNextWidgetName()
+	screen.addPanel(panelName, szTitle, "", False, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
+	rowListName = top.getNextWidgetName()
+	multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(panelX, panelY, panelW, panelH)
+	screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
+	if not entries:
+		if szNoneKey != ICON_PANEL_NO_NONE_TEXT:
+			draw_none_text(screen, top, panelX, panelY, panelW, panelH, szNoneKey)
+		return
+	maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+	iButtonIndex = 0
+	for entry in entries:
+		(szButton, eWidget, iData1, iData2, szNumTxt) = entry[:5]
+		screen.appendMultiListButton(rowListName, szButton, SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, eWidget, iData1, iData2, False)
+		if szNumTxt:
+			extraCorrectionX = get_extra_correction_x(szNumTxt)
+			if len(entry) > 5 and entry[5]:
+				extraCorrectionX += get_extra_correction_x_inbetween_buttons(MULTILIST_BUTTON_SIZE)
+			add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, szNumTxt, screen, top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
+		iButtonIndex += 1
+
+# <!-- custom: The second template, for the Sevopedia's image-button panels, such as a religion's Buildings or a unit's Upgrades To: a panel, a two-space label as left padding, then one attachImageButton per entry, (button, widget type, data1, data2), or an attachLabel for an entry that is a text, such as the "or" between alternatives, and "None" or szNoneKey's text when it holds no button.
+# About 59 methods on 16 pages drew such panels by hand, found with LLM_Helpers/audits/sevopedia_panel_inventory.py after the user asked whether place_icon_panel's 17 panels were all (2026-12-05); 57 panels use this now.
+# bPadding False leaves out the padding label, and szNoneKey ICON_PANEL_NO_NONE_TEXT the "None", for the pages that had neither. See KI#327.2. (Claude code Opus 5.5) -->
+# <!-- custom: bSelectable False calls enableSelect(panel, False) right after the panel, as the civic page's Requires, Votes and Vote Source and the leader page's Favorites did. (Claude code Opus 5.5) -->
+def place_image_button_panel(screen, top, szTitle, panelX, panelY, panelW, panelH, entries, szNoneKey=None, bPadding=True, bSelectable=True):
+	panelName = top.getNextWidgetName()
+	screen.addPanel(panelName, szTitle, "", False, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
+	if not bSelectable:
+		screen.enableSelect(panelName, False)
+	if bPadding:
+		screen.attachLabel(panelName, "", "  ")
+	bButton = False
+	for entry in entries:
+		if isinstance(entry, basestring):
+			screen.attachLabel(panelName, "", entry)
+			continue
+		(szButton, eWidget, iData1, iData2) = entry
+		screen.attachImageButton(panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, eWidget, iData1, iData2, False)
+		bButton = True
+	if not bButton and szNoneKey != ICON_PANEL_NO_NONE_TEXT:
+		draw_none_text(screen, top, panelX, panelY, panelW, panelH, szNoneKey)
+	return panelName
+
+# <!-- custom: How tall an icon panel must be for its entries to fit, each extra row of buttons one button height and the inter-line spacing taller than the standard panel.
+# Codex found that numTxt labels are separate widgets, placed by row, so a second row's labels fell below a fixed 110-pixel panel, onto the next one, as with the Apollo Program's seven Required For parts at a narrow resolution. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def get_icon_panel_height(panelW, iNumEntries):
+	multiListW = get_panel_multilist_rect(0, 0, panelW, NON_MULTILIST_PANEL_STANDARD_HEIGHT)[2]
+	maxButtonsPerRow = max(1, get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE))
+	iRows = max(1, (iNumEntries + maxButtonsPerRow - 1) / maxButtonsPerRow)
+	return NON_MULTILIST_PANEL_STANDARD_HEIGHT + (iRows - 1) * (MULTILIST_BUTTON_SIZE + HYPOTHESIZED_MULTI_LIST_INTER_LINE_VERTICAL_SPACING)

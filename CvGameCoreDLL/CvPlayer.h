@@ -1097,6 +1097,16 @@ public:
 	DllExport const CvPopupQueue& getPopups() const;
 	// <advc.004x>
 	void killAll(ButtonPopupTypes ePopupType, int iData1 = -1);
+	// <!-- custom: SASPilot drops or answers this player's popups without the window; see the definitions. (Claude code Fable 5.2) -->
+	void closeSASPilotPopups(ButtonPopupTypes ePopupType, int iData1);
+	// <!-- custom: Moves holdable popups from this player's queue into SASPilot's held list. (Claude code Opus 5.5) -->
+	void takeSASPilotQueuedPopups();
+	bool dropSASPilotPopup(int iHeldId, ButtonPopupTypes ePopupType, int iData1, int iData3, CvWString const& szText); // <!-- custom: Drops one notice exactly; see the definition. (Claude code Opus 5.5) -->
+	// <!-- custom: Takes the held popup's ID from getSASPilotPopups, which was a list position before Codex's review. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	bool answerSASPilotPopup(int iHeldId, int iButton, CvWString const& szEditBox);
+	// <!-- custom: SASPilot's 'propose' asks this AI player to weigh an offer through the EXE's own entry, AI_considerOfferExternal, so SASGameRecord records it as a person's offer; that wrapper is private, and the first build failed with C2248 calling it from CvGameInterface.cpp.
+	// Non-virtual, so the class layout the EXE relies on is unchanged. (Claude code Opus 5.5) -->
+	bool considerSASPilotOffer(PlayerTypes ePlayer, CLinkList<TradeData>& kTheirList, CLinkList<TradeData>& kOurList) { return AI_considerOfferExternal(ePlayer, &kTheirList, &kOurList, 1); }
 	void playButtonPopupSound(LPCTSTR pszSound) const;
 	void reportButtonPopupLaunched();
 	// </advc.004x>
@@ -1202,6 +1212,7 @@ public:
 	DllExport bool getHeadingTradeString(PlayerTypes eOtherPlayer, TradeableItems eItem, CvWString& szString, CvString& szIcon) const;
 	DllExport bool getItemTradeString(PlayerTypes eRecipient, bool bOffer, bool bShowingCurrent, TradeData const& zTradeData, CvWString& szString, CvString& szIcon) const;
 	DllExport void updateTradeList(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const;
+	void hideTradeItems(PlayerTypes eOtherPlayer, CLinkList<TradeData>& kOurInventory, CLinkList<TradeData> const& kOurOffer, CLinkList<TradeData> const& kTheirOffer) const; // <!-- custom: updateTradeList's rules alone, for the AI's own calls; see CvPlayer.cpp. (Claude code Opus 5.5) -->
 	// <K-Mod>
 	void markTradeOffers(CLinkList<TradeData>& kOurInventory, CLinkList<TradeData>& kOurOffer) const; // </K-Mod>
 	DllExport int getIntroMusicScriptId(PlayerTypes eForPlayer) const;
@@ -1373,7 +1384,8 @@ protected:  // <advc.210>
 	CommercePercentMap m_aiCommercePercent;
 	EagerEnumMap<CommerceTypes,int> m_aiCommerceRateTimes100;
 	// advc.157: Cache actual rate (not times 100) separately
-	EagerEnumMap<CommerceTypes,int,short> m_aiCommerceRate;
+	// <!-- custom: Was EagerEnumMap<CommerceTypes,int,short>, which wrapped a player's whole commerce past 32,767 per type; a CommerceTotalMap now, a plain int map. See KI#915.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	CommerceTotalMap m_aiCommerceRate;
 	CommercePercentMap m_aiCommerceRateModifier;
 	CommercePercentMap m_aiCapitalCommerceRateModifier;
 	CommerceChangeMap m_aiStateReligionBuildingCommerce;
@@ -1489,7 +1501,8 @@ protected:  // <advc.210>
 	void announceEspionageToThirdParties(EspionageMissionTypes eMission, PlayerTypes eTarget);
 	// <!-- custom: Optional diagnostics-only reason preserves the existing Boolean expiry semantics/order while letting SASGameRecord narrate the actual lifecycle cause.
 	// Keep this one-producer/one-recorder-consumer vocabulary as const strings; a shared enum would couple this general gameplay header to recorder-specific labels without the reuse that justifies our cross-subsystem cause enums. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-	bool checkExpireEvent(EventTypes eEvent, const EventTriggeredData& kTriggeredData, char const** ppszReason = NULL) const;
+	// <!-- custom: Changed ppszReason to peReason in SGR225: the caller compared the reason string with "NON_QUEST_TIMEOUT" to skip routine timeouts, so it is an enum now, its labels unchanged. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool checkExpireEvent(EventTypes eEvent, const EventTriggeredData& kTriggeredData, SASEventExpiryReason* peReason = NULL) const;
 	void expireEvent(EventTypes eEvent, const EventTriggeredData& kTriggeredData, bool bFail);
 	bool isValidTriggerReligion(const CvEventTriggerInfo& kTrigger, CvCity const* pCity, ReligionTypes eReligion) const;
 	bool isValidTriggerCorporation(const CvEventTriggerInfo& kTrigger, CvCity const* pCity, CorporationTypes eCorporation) const;

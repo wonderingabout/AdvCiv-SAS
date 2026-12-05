@@ -102,6 +102,12 @@ CvString const& getSASExecutableProcessStartUtc();
 // <!-- custom: The same creation UTC for another process by ID, or unknown_time when it cannot be opened; SGR lists other Civ4 clients with it.
 // pNotAfter rejects a process created after that time: between a process-list snapshot and this lookup, the listed process can exit and Windows can reuse its ID, as Codex's 2026-11-11 review pointed out. (Claude Code Opus 5.5) -->
 CvString getSASProcessStartUtc(DWORD dwProcessId, FILETIME const* pNotAfter = NULL);
+// <!-- custom: The other Civ4BeyondSword.exe processes running on this computer, into aPeerProcessIds; false, with the list empty, when the process list could not be read in full.
+// Moved here from SASGameRecordLog.cpp's peer-client row, as CvGame::autoSave needs the same scan to tell when two clients of one network game share this computer and its save folder (KI#996.2). See KI#1081. (Claude code Opus 5.5) -->
+bool getSASPeerCivProcessIds(std::vector<DWORD>& aPeerProcessIds);
+// <!-- custom: The process ID of a Civ4 client on this computer that started before this one, or 0 when there is none, so CvGame::autoSave leaves one writer of the shared autosave folder (KI#996.2); also 0 when the process list cannot be read, so autosaves go on as before.
+// Returns the ID rather than a bool, so SGR's GAME_RECORD_AUTOSAVE row can name the client that writes instead. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+DWORD getSASOlderLocalCivClient();
 // <!-- custom: Known status reasons are typed at call sites and iterable through NUM_SAS_RUNTIME_STATUS_REASONS; the same catalog generates their external JSON names. (GPT-6.1-Sol) -->
 enum SASRuntimeStatusReason
 {
@@ -410,10 +416,14 @@ char const* getSASContactType(ContactTypes eContact); // <!-- custom: Shared raw
 char const* getSASTradeItemType(TradeableItems eItem); // <!-- custom: Shared raw enum-token text for TradeableItems because static enum values have no CvInfo type strings; use user-facing text helpers for translated/prose labels. (GPT-5.5) -->
 char const* getSASPlotType(PlotTypes ePlotType); // <!-- custom: Shared raw enum-token text for PlotTypes because static enum values have no CvInfo type strings; first used by SGR land-cover rows. (Claude code Opus 5.5) -->
 char const* getSASWarPlanType(WarPlanTypes eWarPlan); // <!-- custom: Shared raw enum-token text for WarPlanTypes because static enum values have no CvInfo type strings; use user-facing text helpers for translated/prose labels. (GPT-5.5) -->
+CvPlot const* getSASHeadMissionPlot(CvSelectionGroup const& kGroup, TeamTypes eViewTeam); // <!-- custom: The target plot of a group head mission, for the unit-state hover and SASPilot unit JSON; a unit target only while eViewTeam sees it (NO_TEAM: always). (Claude code Opus 5.5) -->
+char const* getSASActivityType(ActivityTypes eActivity); // <!-- custom: Raw enum-token text for ActivityTypes, which has no CvInfo type strings; getActivityTypeString is debug-only (it asserts outside BBAI and debug mode) and drops the ACTIVITY_ prefix. Used by SASPilot's unit JSON. (Claude code Opus 5.5) -->
 char const* getSASGameType(GameType eType); // <!-- custom: Shared raw enum-token text for game/session diagnostics because GameType has no CvInfo type strings. (GPT-5.6-Sol) -->
 char const* getSASGameMode(GameMode eMode); // <!-- custom: Shared raw enum-token text for game/session diagnostics because GameMode has no CvInfo type strings. (GPT-5.6-Sol) -->
 char const* getSASCalendarType(CalendarTypes eCalendar); // <!-- custom: Shared raw enum-token text for calendar context because CalendarTypes has no CvInfo type strings. (GPT-5.6-Sol) -->
 char const* getSASWarDeclarationCause(WarDeclarationCause eCause); // <!-- custom: Shared stable labels for war-declaration origins so SASGameRecord and any later BBAI diagnostics do not duplicate the switch. (GPT-5.6-Sol) -->
+char const* getSASEventExpiryReason(SASEventExpiryReason eReason); // <!-- custom: Added in SGR225; see SAS_EVENT_EXPIRY_REASON_ROWS. (Claude code Opus 5.5) -->
+char const* getSASProjectCountCause(ProjectCountCause eCause); // <!-- custom: Added for SGR223's PROJECT_COUNT_CHANGED row; see the definition. (Claude code Opus 5.5) -->
 char const* getSASTechAcquisitionCause(TechAcquisitionCause eCause); // <!-- custom: Shared stable labels for technology-acquisition origins so callers pass semantic context instead of GameRecord guessing from ambiguous flags. (GPT-5.6-Sol + GPT-5.6 Thinking) -->
 char const* getSASResearchTargetChangeCause(ResearchTargetChangeCause eCause); // <!-- custom: Shared stable labels for factual research-target redirection causes so SASGameRecord and later diagnostics can reuse one vocabulary. (ChatGPT-5.6-Sol) -->
 char const* getSASAutoPlayEndCause(SASAutoPlayEndCause eCause); // <!-- custom: Shared stable labels for explicit AI Auto Play completion causes so later diagnostics can reuse the enum without depending on SASGameRecord. See KI#203. (GPT-5.6-Sol) -->
@@ -563,5 +573,9 @@ void getActivityTypeString(CvWString& szString, ActivityTypes eActivityType);
 void getMissionTypeString(CvWString& szString, MissionTypes eMissionType);
 void getMissionAIString(CvWString& szString, MissionAITypes eMissionAI);
 void getUnitAIString(CvWString& szString, UnitAITypes eUnitAI);
+// <!-- custom: SASPilot's main-menu pump, armed from the menu scene getter; see CvGameCoreUtils.cpp.
+// bForGood keeps it from being armed again in this process. (Claude code Opus 5.5) -->
+void armSASPilotMenuTimer();
+void releaseSASPilotMenuTimer(bool bForGood);
 
 #endif

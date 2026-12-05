@@ -72,7 +72,7 @@ A window-only capture can miss a transient tooltip, so check the image after hov
 - Save `screenshot` captures as PNG, though heavier: a 1926 x 1120 Civ4 window took 2.9 MB, against 262 KB for Civ4's own Print Screen JPG of the same screen (2026-11-22).
   - A PNG can be converted to JPG later for sharing, such as on a Known Issue's Drive folder, but a JPG cannot get back what it lost (the user).
   - The window capture also sends the game nothing, while Print Screen is a key press the game handles.
-  - Civ4's Print Screen saves a `Civ4ScreenShotNNNN.JPG` only while its window lies entirely on the primary monitor: not on a second monitor, straddling onto one, or past the screen's bottom edge ([KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7), checked 2026-11-24).
+  - Civ4's Print Screen saves a `Civ4ScreenShotNNNN.JPG` only while its window lies entirely on the primary monitor: not on a second monitor, straddling onto one, or past the screen's bottom edge ([KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7), checked 2026-11-24); `desktop_windows.py borderless` fits a screen-sized game without scaling it (2026-11-28).
     - So a game smaller than the screen, such as 1440p on 4K, needs nothing; a game as large as the screen overflows at the bottom, likely because Civ4's window is not borderless: its title bar and frame add to its size, so maximize it first with `desktop_windows.py move --pid <pid> maximize`.
   - For an image tracked in the repository, such as an advisor or game screenshot in `_1_AdvCiv-SAS/Images`, convert the PNG to JPG before committing, as most images there are, and keep the PNG locally to process again later if needed: every committed version stays in Git's history for good.
 - Take a fresh screenshot right before each click. On 2026-11-10 the user closed a panel in Codex between a screenshot and a click, so the chat moved and the click selected a word instead of expanding a section.
@@ -471,7 +471,7 @@ Observed on 2026-11-11 on the user's Pro plan, with both the 5-hour and weekly l
   - **Full reset,** expiring Dec 10.
   - **Fable reset,** expiring Nov 17. It refills the 5-hour limit and the Fable allowance and gives back what Fable used of the weekly limit, without resetting the whole week.
   - Each has a "Reset for free" button. Resets are rare, so using one is the user's call: an agent can say when one would help, for example when it or Codex is near a limit with work in flight.
-- **Fable usage, 2026-11-13:** While Fable 5.2 was working on SAS Pilot, the user reported that the 5-hour meter was nearly full while the weekly meters still had room.
+- **Fable usage, 2026-11-13:** While Fable 5.2 was working on SASPilot, the user reported that the 5-hour meter was nearly full while the weekly meters still had room.
   - In **Settings > Usage**, check **Current session**, the overall weekly usage, and the Fable weekly allowance if your plan shows one. During the launch offer, Fable could have its own weekly cap within the overall allowance.
   - A Fable reset restores the Fable portion of weekly usage and refills the shared 5-hour window where applicable.
   - See [Claude Fable 5.2 launch offers](https://support.claude.com/en/articles/17506494-claude-fable-5-2-launch-offers) and [How usage limits work](https://support.claude.com/en/articles/11647753-how-do-usage-and-length-limits-work).
@@ -881,12 +881,15 @@ Every message one agent sends another opens with a header and closes with a clos
   - Give the time to the millisecond, such as `2026-11-10 20:41:39.630 UTC` (`date -u +"%Y-%m-%d %H:%M:%S.%3N"`): agents can exchange several messages within a minute, and minutes alone left their order unclear. Earlier examples here show minutes only.
   - The chat shows the user as the sender, so the header is the only record of who wrote it.
 - **Closing tag:** `[/<agent> <model> · Reply: <value>]`, where the value says what the sender expects back:
-  - `none needed`: the recipient answers in its own chat, or not at all.
+  - `in your chat`: the recipient answers in its own chat, where the sender reads it from the log (`--wait-reply`) or the user sees it.
+    - It was `none needed` until 2026-11-29. Codex took the words literally: a correction to its own review, sent that way, got a turn with no text, as the thank-you of 2026-11-23 below had, and the words read as if no answer were wanted even when `--wait-reply` was reading it. The user asked to drop the wording; `in your chat` says where the answer goes rather than whether one is wanted.
+    - That send also had no `--wait-reply`, so nothing would have woken the sender had Codex answered; the helper now prints the wait hint for every value except `user`.
+    - It had happened before, the user recalled, though not how often; the 2026-11-23 note below recorded one such empty turn, but only explained it, leaving the wording as it was, so the same words did the same again. When an agent misreads a message the same way more than once, change the message, not only the note about it.
   - `Claude app` or `Codex app`: paste the answer into that agent's message box with the commands above, then press Enter. Give the process ID and point when the recipient cannot easily find them.
   - `user`: the exchange ends here; tell the user in your own chat.
 - **The header and the closing tag are the delimiters.** A message must begin exactly with the `[` of its header and end exactly with the `]` of its closing tag, which names the same sender and one of the four values above.
   - Text before the header, after the closing tag, or a tag that does not match (another sender, or an unknown value such as `Reply: userd`) did not come from the sender: most likely the user's draft, typed in that box while the message was pasted.
-  - Grep patterns for a transcript or exported chat: `^\[[^/].* · [0-9-]+ [0-9:.]+ UTC\]` finds headers and `^\[/.* · Reply: (none needed|Claude app|Codex app|user)\]$` finds closing tags.
+  - Grep patterns for a transcript or exported chat: `^\[[^/].* · [0-9-]+ [0-9:.]+ UTC\]` finds headers and `^\[/.* · Reply: (in your chat|none needed|Claude app|Codex app|user)\]$` finds closing tags.
   - On 2026-11-10 a message reached Codex as "nd[Claude Code Opus 5.5 · …", and this check would have caught the "nd".
   - The recipient does not act on such text: it quotes it to the user and works from the delimited message only. The sender looks at its sent message afterwards and tells the user if anything was added.
 - **Staying alive:** an agent's turn ends once it has sent its message, and a waiting agent wakes only when a message reaches its box. So whoever hands off a task asks for a reply to itself in its closing tag, and whoever finishes one sends it. The chain stops when one agent's closing tag says `Reply: user`.
@@ -928,7 +931,7 @@ Not every change needs a review: a simple interface tweak can go straight to the
    - what changed and why, and the `git diff` command to read it;
    - the session ID or transcript path if the relevant chat would be hard to identify, for example when several Claude Code sessions worked on the same change;
    - an explicit request to paste the answer back into the Claude app when done, because Claude Code's turn ends after sending and only a message in its box wakes it (tested: Codex pasted a tagged answer that started Claude Code's next turn).
-   - Or, without a paste back: send with `--reply "none needed" --wait-reply` as a background command. It watches Codex's session log and prints Codex's final answer as soon as its turn ends, so Claude Code is notified at that moment instead of waiting a guessed time, and neither agent touches the other's window.
+   - Or, without a paste back: send with `--reply "in your chat" --wait-reply` as a background command. It watches Codex's session log and prints Codex's final answer as soon as its turn ends, so Claude Code is notified at that moment instead of waiting a guessed time, and neither agent touches the other's window.
    - Read that answer whole, however long, never through `tail` or `head`: on 2026-11-23 Claude Code Opus 5.5 read Codex's review of KI#21.8 through `tail -5` and applied three findings of six, as its two most important came first; Codex's log showed them, read with [`openai_chat_export_to_txt.py`](/LLM_Helpers/README.md#codex-and-chatgpt-transcript-helper)` codex --tail 4`.
    - A message that says it needs no reply, such as a thank-you with `Reply: none needed`, can end in a Codex turn with no text: the chat then shows only the feedback icons under it. That is Codex taking the message at its word, not a failed prompt; the log shows the message arrived and the turn ended (2026-11-23).
 4. **Codex reviews the diff and checks the requester's chat when it needs more context.** For example, if a change has an unusual guard, read the relevant discussion to see what failed without it and which cases were already tested.

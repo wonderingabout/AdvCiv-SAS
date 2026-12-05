@@ -18,6 +18,43 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+# <!-- custom: What the Spaceship screen shows for a team, computed here and drawn by rebuildComponentPanel, so SASPilot's 'spaceship' reads the screen's own figures rather than a second copy of them (the collector pattern, AGENTS.md).
+# Per part, in the screen's order: built of the team's maximum, the minimum needed to launch, in production, and whether the screen greys it (tech or prerequisite projects missing); then the countdown, landed, and when it can launch, the success chance and travel time beside the Launch button. (Claude code Opus 5.5) -->
+def collectSpaceshipData(iTeam):
+	team = gc.getTeam(iTeam)
+	parts = []
+	iVictory = -1
+	for index in range(gc.getNumProjectInfos()):
+		component = gc.getProjectInfo(index)
+		if not component.isSpaceship():
+			continue
+		iVictory = component.getVictoryPrereq()
+		parts.append({"index": index})
+	for part in parts:
+		component = gc.getProjectInfo(part["index"])
+		part["completed"] = team.getProjectCount(part["index"])
+		part["totalAllowed"] = component.getMaxTeamInstances()
+		part["required"] = component.getVictoryMinThreshold(iVictory)
+		part["inProduction"] = team.getProjectMaking(part["index"])
+		canBuild = team.isHasTech(component.getTechPrereq())
+		if canBuild:
+			for j in range(gc.getNumProjectInfos()):
+				if team.getProjectCount(j) < component.getProjectsNeeded(j):
+					canBuild = False
+		part["canBuild"] = canBuild
+	victoryCountdown = -1
+	if iVictory >= 0:
+		victoryCountdown = team.getVictoryCountdown(iVictory)
+	data = {"victory": iVictory, "parts": parts, "victoryCountdown": victoryCountdown}
+	data["landed"] = ((gc.getGame().getGameState() == GameStateTypes.GAMESTATE_EXTENDED and victoryCountdown > 0) or victoryCountdown == 0)
+	data["canLaunch"] = (iVictory >= 0 and victoryCountdown < 0 and team.canLaunch(iVictory))
+	if iVictory >= 0 and (victoryCountdown > 0 or data["canLaunch"]):
+		data["successRate"] = team.getLaunchSuccessRate(iVictory)
+	if data["canLaunch"]:
+		data["travelTime"] = team.getVictoryDelay(iVictory)
+	return data
+
+
 class CvSpaceShipScreen:
 	"Spaceship Screen"
 	def interfaceScreen (self, iFinishedProject):
@@ -151,9 +188,10 @@ class CvSpaceShipScreen:
 
 		#check if already landed spaceship
 		activeTeam = gc.getGame().getActiveTeam()
-		victoryCountdown = gc.getTeam(activeTeam).getVictoryCountdown(self.spaceVictory)
-		gameState = gc.getGame().getGameState()
-		if(not (((gameState == GameStateTypes.GAMESTATE_EXTENDED) and (victoryCountdown > 0)) or (victoryCountdown == 0))):
+		# <!-- custom: The figures below come from collectSpaceshipData, which SASPilot's 'spaceship' returns too; they were read here as each label was drawn. (Claude code Opus 5.5) -->
+		data = collectSpaceshipData(activeTeam)
+		victoryCountdown = data["victoryCountdown"]
+		if not data["landed"]:
 
 			#loop through each panel
 			# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
@@ -161,7 +199,8 @@ class CvSpaceShipScreen:
 			szTextSpaceShipScreenZoomButton = localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_ZOOM_BUTTON", ())
 			szTextSpaceShipScreenAddButton = localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_ADD_BUTTON", ())
 			for i in range(self.numComponents):
-				index = self.componentProjects[i]
+				part = data["parts"][i]
+				index = part["index"]
 				component = gc.getProjectInfo(index)
 				xPosition = self.X_SCREEN + self.componentPanelXOffset
 				yPosition = self.Y_SCREEN + self.componentPanelYOffset + i * self.componentPanelHeight
@@ -176,31 +215,23 @@ class CvSpaceShipScreen:
 				screen.setText("ComponentLabel" + str(i), "ComponentPanel" + str(i), u"<color=255,255,0>" + szComponentName + u"</color>", CvUtil.FONT_LEFT_JUSTIFY, xPosition - xPositionOffset + self.componentNameXOffset, yPosition + self.componentNameYOffset, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, index, 1)
 
 				#completed
-				completed = gc.getTeam(activeTeam).getProjectCount(index)
-				totalAllowed = component.getMaxTeamInstances()
+				completed = part["completed"]
+				totalAllowed = part["totalAllowed"]
 				screen.setLabel("ComponentCompletedLabel" + str(i), "ComponentPanel" + str(i), SASTextScale.labelText(localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_COMPLETED_LABEL", (completed, totalAllowed))), CvUtil.FONT_LEFT_JUSTIFY, xPosition + self.componentCompletedLabelXOffset, yPosition + self.componentCompletedLabelYOffset, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 				#required
-				required = component.getVictoryMinThreshold(self.spaceVictory)
+				required = part["required"]
 				screen.setLabel("ComponentRequiredLabel" + str(i), "ComponentPanel" + str(i), SASTextScale.labelText(localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_REQUIRED_LABEL", (required,))), CvUtil.FONT_LEFT_JUSTIFY, xPosition + self.componentRequiredLabelXOffset, yPosition + self.componentRequiredLabelYOffset, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 				#in production
-				inProduction = gc.getTeam(activeTeam).getProjectMaking(index)
+				inProduction = part["inProduction"]
 				screen.setLabel("ComponentInProductionLabel" + str(i), "ComponentPanel" + str(i), SASTextScale.labelText(localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_IN_PRODUCTION_LABEL", (inProduction,))), CvUtil.FONT_LEFT_JUSTIFY, xPosition + self.componentInProductionLabelXOffset, yPosition + self.componentInProductionLabelYOffset, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 				#panel color
 				if(completed >= required): #green
 					screen.setPanelColor("ComponentPanel" + str(i), 85, 150, 87)
 				else: #check if can build
-					canBuild = True
-					if(not gc.getTeam(activeTeam).isHasTech(component.getTechPrereq())):
-						canBuild = False
-					else:
-						for j in range(gc.getNumProjectInfos()):
-							if(gc.getTeam(activeTeam).getProjectCount(j) < component.getProjectsNeeded(j)):
-								canBuild = False
-
-					if(not canBuild): #grey
+					if(not part["canBuild"]): #grey
 						screen.setPanelColor("ComponentPanel" + str(i), 128, 128, 128)
 
 				#type button if necessary
@@ -225,9 +256,9 @@ class CvSpaceShipScreen:
 				victoryDate = CyGameTextMgr().getTimeStr(gc.getGame().getGameTurn() + victoryCountdown, false)
 				screen.setLabel("ArrivalLabel1", "SpaceShipMainPanel", u"<color=255,255,0>" + SASTextScale.titleText(localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_ARRIVAL", ()) + ": " + victoryDate) + u"</color>", CvUtil.FONT_LEFT_JUSTIFY, self.X_LAUNCH_LABEL1, self.Y_LAUNCH_LABEL1, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				screen.setLabel("ArrivalLabel2", "SpaceShipMainPanel", u"<color=255,255,0>" + SASTextScale.titleText(localText.getText("TXT_KEY_REPLAY_SCREEN_TURNS", ()) + ": " + str(victoryCountdown)) + u"</color>", CvUtil.FONT_LEFT_JUSTIFY, self.X_LAUNCH_LABEL2, self.Y_LAUNCH_LABEL2, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
-			elif(gc.getTeam(gc.getGame().getActiveTeam()).canLaunch(self.spaceVictory)):
-				delay = gc.getTeam(gc.getGame().getActiveTeam()).getVictoryDelay(self.spaceVictory)
-				screen.setLabel("LaunchLabel1", "SpaceShipMainPanel", u"<color=255,255,0>" + SASTextScale.titleText(localText.getText("TXT_KEY_SPACESHIP_CHANCE_OF_SUCCESS", (gc.getTeam(gc.getGame().getActiveTeam()).getLaunchSuccessRate(self.spaceVictory), ))) + u"</color>", CvUtil.FONT_LEFT_JUSTIFY, self.X_LAUNCH_LABEL1, self.Y_LAUNCH_LABEL1, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			elif(data["canLaunch"]):
+				delay = data["travelTime"]
+				screen.setLabel("LaunchLabel1", "SpaceShipMainPanel", u"<color=255,255,0>" + SASTextScale.titleText(localText.getText("TXT_KEY_SPACESHIP_CHANCE_OF_SUCCESS", (data["successRate"], ))) + u"</color>", CvUtil.FONT_LEFT_JUSTIFY, self.X_LAUNCH_LABEL1, self.Y_LAUNCH_LABEL1, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				screen.setLabel("LaunchLabel2", "SpaceShipMainPanel", u"<color=255,255,0>" + SASTextScale.titleText(localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_TRAVEL_TIME_LABEL", (delay,))) + u"</color>", CvUtil.FONT_LEFT_JUSTIFY, self.X_LAUNCH_LABEL2, self.Y_LAUNCH_LABEL2, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				# <!-- custom: Label font, as for the Exit button below. (Claude code Opus 5.5) -->
 				screen.setButtonGFC("LaunchButton", SASTextScale.labelText(localText.getText("TXT_KEY_SPACE_SHIP_SCREEN_LAUNCH_BUTTON", ())), "", self.X_LAUNCH, self.Y_LAUNCH, self.W_LAUNCH, self.H_LAUNCH, WidgetTypes.WIDGET_GENERAL, self.LAUNCH_BUTTON, -1, ButtonStyles.BUTTON_STYLE_STANDARD )

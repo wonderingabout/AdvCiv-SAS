@@ -13,8 +13,8 @@
 // These are current writer capabilities, not values captured from loaded objects or a complete save-schema compatibility identifier; XML-info caches are outside this list.
 // Keep consuming loaded markers in their original positions.
 // SAS reads the current layouts directly. See KI#46.2.
-// Keep the existing marker when only centralizing it; change it deliberately when that subsystem's serialized layout changes.
-// The list generates compile-time constants and the recorder's cold-path descriptor array, with no runtime registry initialization or gameplay lookup. (GPT-6.1-Sol + GPT-6.2-Sol) -->
+// Keep the existing marker when only centralizing it, and when SAS alone changes a subsystem's serialized layout: readers consume the marker and then parse the current layout, so a bump would neither migrate nor reject an older save, which is simply incompatible (KI#46, KI#915).
+// The list generates compile-time constants and the recorder's cold-path descriptor array, with no runtime registry initialization or gameplay lookup. (GPT-6.1-Sol + GPT-6.2-Sol + Claude code Opus 5.5) -->
 #define SAS_SAVE_STREAM_FORMATS(DO) \
 	DO(CV_AREA, CvArea, 4) \
 	DO(CV_CITY, CvCity, 17) \

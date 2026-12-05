@@ -52,3 +52,7 @@ jobs:
       - name: Simple Game map previews
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/assets/map_previews.py
+
+      - name: Diplomacy era backgrounds
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/assets/diplo_era_backgrounds.py

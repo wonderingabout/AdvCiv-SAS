@@ -9,6 +9,8 @@ import PyHelpers
 import CvUtil
 import ScreenInput
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 import CvScreensInterface
 import BugCore
 import PlayerUtil
@@ -32,6 +34,9 @@ class CvPolicyAdvisorScreen:
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
 	def __init__(self):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "policy", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(CvScreenEnums.POLICY_ADVISOR_SCREEN)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_POLICY_ADVISOR
 		self.SCREEN_NAME = "PolicyAdvisorScreen"
 		self.CANCEL_NAME = "PolicyCancel"
 		self.EXIT_NAME = "PolicyExit"
@@ -47,11 +52,16 @@ class CvPolicyAdvisorScreen:
 		self.BACKGROUND_ID = "PolicyBackground"
 		self.HELP_HEADER_NAME = "PolicyAdvisorScreenHeaderName"
 		self.POLICY_OPTION_HEADER_NAME = "PolicyAdvisorScreenOptionHeader"
-		self.PAGE_POLICY = 0
-		self.PAGE_RELIGION = 1
-		self.PAGE_CORPORATION = 2
+		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
+		self.PAGE_POLICY = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "CIVICS")
+		self.PAGE_RELIGION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "RELIGIONS")
+		self.PAGE_CORPORATION = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "CORPORATIONS")
 		self.iPage = self.PAGE_POLICY
-		self.PAGE_TAB_IDS = ["PolicyTabButton0", "PolicyTabButton1", "PolicyTabButton2"]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been three typed names, PolicyTabButton0 to 2, with the valid pages typed out as [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION] at each check. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)))
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
 		self.PAGE_LINK_WIDTH = []
 
 		# <!-- custom: keep screen-independent advisor edge constants in init; compute runtime resolution-dependent bounds in interfaceScreen via shared SASUtils helpers. (GPT-5.3-Codex) -->
@@ -207,12 +217,9 @@ class CvPolicyAdvisorScreen:
 		self.TEXT_EXIT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.TEXT_REVOLUTION = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_CONCEPT_REVOLUTION", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.TEXT_NO_UPKEEP = localText.getText("TXT_KEY_CIVICS_SCREEN_NO_UPKEEP", ())
-		# <!-- custom: tab captions should name subsections, not advisor screens; keep them concise like other merged advisors. (GPT-5.3-Codex) -->
-		self.TEXT_TAB_POLICY = localText.getText("TXT_KEY_CONCEPT_CIVICS", ()).upper()
-		# <!-- custom: use dedicated plural tab text keys for subsection clarity and consistency with merged-advisor naming (not singular/abbreviated). (GPT-5.3-Codex) -->
-		self.TEXT_TAB_RELIGION = localText.getText("TXT_KEY_POLICY_TAB_RELIGIONS", ()).upper()
-		self.TEXT_TAB_CORPORATION = localText.getText("TXT_KEY_POLICY_TAB_CORPORATIONS", ()).upper()
-		self.PAGE_NAME_LIST = [self.TEXT_TAB_POLICY, self.TEXT_TAB_RELIGION, self.TEXT_TAB_CORPORATION]
+		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry (Claude code Opus 5.5).
+		# Tab captions name subsections, not advisor screens, with dedicated plural tab text keys for subsection clarity and consistency with merged-advisor naming (not singular/abbreviated). (GPT-5.3-Codex + Claude code Opus 5.5) -->
+		self.PAGE_NAME_LIST = getAdvisorTabLabels(self.ADVISOR_KEY)
 		self.EXIT_TEXT = self.TEXT_EXIT
 		self.CONVERT_TEXT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_RELIGION_CONVERT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.TEXT_RELIGION_NO_STATE = localText.getText("TXT_KEY_RELIGION_SCREEN_NO_STATE", ())
@@ -315,11 +322,13 @@ class CvPolicyAdvisorScreen:
 
 	def interfaceScreen (self, argsList=None):
 
+		# <!-- custom: The page before this request, so an open advisor switched to another tab by it, such as the Religions shortcut, logs TAB_SHOWN (SGR221). (Claude code Opus 5.5) -->
+		iOldPage = self.iPage
 		if argsList is not None:
 			if type(argsList) in [list, tuple]:
-				if len(argsList) > 0 and argsList[0] in [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION]:
+				if len(argsList) > 0 and argsList[0] in self.PAGE_IDS:
 					self.iPage = argsList[0]
-			elif argsList in [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION]:
+			elif argsList in self.PAGE_IDS:
 				self.iPage = argsList
 
 		screen = self.getScreen()
@@ -327,11 +336,16 @@ class CvPolicyAdvisorScreen:
 			# <!-- custom: initialize constant define cache once at screen entry (not per-tab draw); avoids early __init__ timing issues while staying stable at runtime. (GPT-5.3-Codex) -->
 			self.NUM_CORPORATION_PREREQ_BONUSES = gc.getDefineINT("NUM_CORPORATION_PREREQ_BONUSES")
 		if screen.isActive():
+			if self.iPage != iOldPage:
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 			self.drawContents()
 			return
 		self.initText()
 		screen.setRenderInterfaceOnly(True)
 		screen.showScreen( PopupStates.POPUPSTATE_IMMEDIATE, False)
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 
 		# <!-- custom: remove dependency on EndTurnButton geometry (old gRect-based margin).
 		# We now use shared advisor runtime bounds/anchors so policy layout follows the same resolution logic as other advisors and avoids coupling to HUD widget positions. (GPT-5.3-Codex) -->
@@ -833,9 +847,11 @@ class CvPolicyAdvisorScreen:
 			sCities = "%s [%i]:" % (self.szCities, len(cityList))
 			screen.setLabelAt("ReligionCityCountHeader", szArea, SASTextScale.sasFontTagLabel + sCities + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, self.LEFT_EDGE_TEXT, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			xLoop = self.X_RELIGION_START
+			# <!-- custom: Counts as x / y, as the Victories tab's space rows do, where a bare count left the reader to find the total in the header (the user's x / y idea, 2026-11-29): cities with the religion, temples and monasteries, each out of our cities.
+			# Temples first counted out of the cities with the religion, but a temple stays after a missionary replaces its city's religion, so that could read 1 / 0 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			for iRel in self.RELIGIONS:
 				if gc.getGame().getReligionGameTurnFounded(iRel) >= 0:
-					screen.setLabelAt("ReligionCityCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i" % iCities[iRel]) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					screen.setLabelAt("ReligionCityCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i / %i" % (iCities[iRel], len(cityList))) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				xLoop += self.DX_RELIGION
 
 			iY += self.RELIGION_ROW_STEP_Y
@@ -843,7 +859,7 @@ class CvPolicyAdvisorScreen:
 			xLoop = self.X_RELIGION_START
 			for iRel in self.RELIGIONS:
 				if gc.getGame().getReligionGameTurnFounded(iRel) >= 0:
-					screen.setLabelAt("ReligionTempleCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i" % iTemple[iRel]) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					screen.setLabelAt("ReligionTempleCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i / %i" % (iTemple[iRel], len(cityList))) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				xLoop += self.DX_RELIGION
 
 			iY += self.RELIGION_ROW_STEP_Y
@@ -851,7 +867,7 @@ class CvPolicyAdvisorScreen:
 			xLoop = self.X_RELIGION_START
 			for iRel in self.RELIGIONS:
 				if gc.getGame().getReligionGameTurnFounded(iRel) >= 0:
-					screen.setLabelAt("ReligionMonasteryCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i" % iMonastery[iRel]) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					screen.setLabelAt("ReligionMonasteryCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i / %i" % (iMonastery[iRel], len(cityList))) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				xLoop += self.DX_RELIGION
 
 			iY += self.RELIGION_ROW_STEP_Y
@@ -1358,10 +1374,12 @@ class CvPolicyAdvisorScreen:
 	# Will handle the input for this screen...
 	def handleInput(self, inputClass):
 		szWidgetName = inputClass.getFunctionName()
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and szWidgetName.startswith("PolicyTabButton"):
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and szWidgetName.startswith(self.TAB_WIDGET_PREFIX):
 			iData1 = inputClass.getData1()
-			if iData1 in [self.PAGE_POLICY, self.PAGE_RELIGION, self.PAGE_CORPORATION] and iData1 != self.iPage:
+			if iData1 in self.PAGE_IDS and iData1 != self.iPage:
 				self.iPage = iData1
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 				self.drawContents()
 			return 1
 

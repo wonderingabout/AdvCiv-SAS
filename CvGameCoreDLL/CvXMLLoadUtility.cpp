@@ -13,8 +13,13 @@ static const int kBufSize = 2048;
 
 /*	advc.006g: Prefer a failed assertion over a message box when debugging.
 	I've redirected all MessageBox calls to this function. */
+// <!-- custom: Also writes the message to a log of this Civ4's own, made only when there is one: the box's text was lost once someone clicked OK (the user asked for a durable trace, 2026-12-04).
+// Not in xml.log, as each Civ4 start empties it and a restart follows such an error; the exit observer starts after most XML is read. (Claude code Opus 5.5) -->
 void CvXMLLoadUtility::errorMessage(char const* szMessage, XMLErrorTypes eErrType)
 {
+	CvString szLine(szMessage);
+	std::replace(szLine.begin(), szLine.end(), '\n', ' ');
+	logSASCiv4LegacyLogRow(CvString::format("SASXMLErrors_%s_%lu.log", getSASProcessUtcTimestamp().GetCString(), GetCurrentProcessId()).GetCString(), eErrType == XML_LOAD_ERROR ? "XML_LOAD_ERROR" : "XML_ERROR", szLine.GetCString(), false);
 	#ifdef _DEBUG
 		FErrorMsg(szMessage);
 	#else
@@ -35,6 +40,13 @@ void CvXMLLoadUtility::logMsg(char const* szRecord, char* format, ...)
 	// <!-- custom: VC2003 _vsnprintf can leave truncated output unterminated; force a terminator before the structured wrapper treats buf as a C string. (ChatGPT-5.6-Sol) -->
 	buf[kBufSize - 4] = '\0';
 	logSASCiv4LegacyLogRow("xml.log", szRecord, buf);
+}
+
+// <!-- custom: Loud report for an XML value its compact storage cannot hold; iKey is the map key or -1 for a plain char or short read, iOuterKey the entry of a two-level list or -1. See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void CvXMLLoadUtility::reportXmlValueDoesNotFit(TCHAR const* szTagName, int iKey, int iValue, int iStored, int iOuterKey)
+{
+	logMsg("XML_VALUE_DOES_NOT_FIT", "file=%s tag=%s outerKey=%d key=%d value=%d stored=%d\n", GC.getCurrentXMLFile().GetCString(), szTagName, iOuterKey, iKey, iValue, iStored);
+	errorMessage(CvString::format("XML value does not fit its storage: file=%s tag=%s outerKey=%d key=%d value=%d stored=%d", GC.getCurrentXMLFile().GetCString(), szTagName, iOuterKey, iKey, iValue, iStored).c_str());
 }
 
 bool CvXMLLoadUtility::CreateFXml()

@@ -1736,6 +1736,84 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<Path>Art/AdvCiv_SAS/Interface/Draft/Gemini_Generated_Image_bb4mzkbb4mzkbb4m_draft_64px.dds</Path>
 		</InterfaceArtInfo>
 
+		<!-- custom: The colored lines of the Technology Advisor and the Sevopedia's trees, written by make_graph_line_art.py. See KI#1082.6. (Claude code Opus 5.5) -->
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_BACKGROUND</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/background.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_0</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_0.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_0</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_0.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_1</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_1.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_1</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_1.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_2</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_2.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_2</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_2.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_3</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_3.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_3</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_3.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_4</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_4.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_4</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_4.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_5</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_5.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_5</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_5.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_6</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_6.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_6</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_6.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_7</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_7.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_7</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_7.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_8</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_8.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_8</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_8.dds</Path>
+		</InterfaceArtInfo>
+
 		<!-- custom: emoji icons as dds; Long_Comments_XML.txt #31, #150 -->
 		<!-- 🕊️ emoji from emojiterra -->
 		<InterfaceArtInfo>
@@ -1915,26 +1993,70 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<!-- custom: extracted from GameFont.tga with the very nice help of Game Font Editor (V0.6) for Civ 4 by Asaf.
 		We found the higher quality icons (21x20) in ri mod, and used them instead because base civ4 only had GameFont_75.tga (16x16) icons (see also KI#117).
 		We added them as dds here because we couldn't insert them in sevopedia leader attitude buttons easily.
-		Also reduced to 20x20 else the dds does not display ingame. -->
+		Also reduced to 20x20 else the dds does not display ingame.
+		Taken again with gamefont_tga.py dds on 2026-12-03, uncompressed and so with soft edges: enlarged in the diplomacy screen's header, the former DXT1 ones had jagged edges. See KI#1082.3. (Claude code Opus 5.5) -->
 		<InterfaceArtInfo>
 			<Type>SAS_EMOJI_ATTITUDE_FURIOUS</Type>
-			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/furious_20x20.dds</Path>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/furious.dds</Path>
 		</InterfaceArtInfo>
 		<InterfaceArtInfo>
 			<Type>SAS_EMOJI_ATTITUDE_ANNOYED</Type>
-			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/annoyed_20x20.dds</Path>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/annoyed.dds</Path>
 		</InterfaceArtInfo>
 		<InterfaceArtInfo>
 			<Type>SAS_EMOJI_ATTITUDE_CAUTIOUS</Type>
-			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/cautious_20x20.dds</Path>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/cautious.dds</Path>
 		</InterfaceArtInfo>
 		<InterfaceArtInfo>
 			<Type>SAS_EMOJI_ATTITUDE_PLEASED</Type>
-			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/pleased_20x20.dds</Path>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/pleased.dds</Path>
 		</InterfaceArtInfo>
 		<InterfaceArtInfo>
 			<Type>SAS_EMOJI_ATTITUDE_FRIENDLY</Type>
-			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/friendly_20x20.dds</Path>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Attitudes/friendly.dds</Path>
+		</InterfaceArtInfo>
+		<!-- custom: The traits' symbols of GameFont.tga as button images, for the diplomacy screen's header, which draws no font symbols.
+		SASVisualUtils.py chooses the symbol of each trait.
+		Written by gamefont_tga.py dds; the name is SAS_EMOJI_ and the trait's type, which the DLL builds. See KI#1082.3. (Claude code Opus 5.5) -->
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_PHILOSOPHICAL</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/philosophical.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_AGGRESSIVE</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/aggressive.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_SPIRITUAL</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/spiritual.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_INDUSTRIOUS</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/industrious.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_CREATIVE</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/creative.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_FINANCIAL</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/financial.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_ORGANIZED</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/organized.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_CHARISMATIC</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/charismatic.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_PROTECTIVE</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/protective.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_EMOJI_TRAIT_IMPERIALIST</Type>
+			<Path>Art/AdvCiv_SAS/Emojis/_Civ4_Traits/imperialist.dds</Path>
 		</InterfaceArtInfo>
 	</InterfaceArtInfos>
 </Civ4ArtDefines>

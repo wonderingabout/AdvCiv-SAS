@@ -419,16 +419,13 @@ void CvReplayInfo::addSettingsMsg()
 	if(ePlayer == NO_PLAYER)
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-
 	CvReplayMessage* pSettingsMsg = new CvReplayMessage(0,
 			REPLAY_MESSAGE_MAJOR_EVENT, ePlayer);
 	CvWString szSettings(gDLL->getText("TXT_KEY_MISC_RELOAD", 1) + L". " +
 			gDLL->getText("TXT_KEY_MAIN_MENU_SETTINGS") + L":\n");
 	appendSettingsMsg(szSettings, ePlayer);
 	pSettingsMsg->setText(szSettings);
-	pSettingsMsg->setColor(eColorWhite);
+	pSettingsMsg->setColor(GC.getColorType(COLOR_WHITE));
 	FAssert(m_listReplayMessages.empty());
 	m_listReplayMessages.push_back(pSettingsMsg);
 }
@@ -1252,7 +1249,7 @@ bool CvReplayInfo::checkBounds(int iValue, int iLower, int iUpper, char const* s
 		if(!m->bDisplayOtherMods && m->iReplayModIDRead == getSASReplayModID() && m->iVersionRead >= REPLAY_VERSION)
 		{
 			FAssertMsg(false, CvString::format("Current SAS replay bound failed: reason=%s field=%s value=%d allowed=[%d,%d] replayModID=%d replayVersion=%d currentReplayModID=%d currentReplayVersion=%d | See KI#166.2.",
-				getSASReplayRejectionName(SAS_REPLAY_REJECT_BOUNDS), (szField == NULL ? "-" : szField), iValue, iLower, iUpper, m->iReplayModIDRead, m->iVersionRead, getSASReplayModID(), REPLAY_VERSION).c_str());
+				getSASReplayRejectionName(SAS_REPLAY_REJECT_BOUNDS), getSASDiagnosticOrDash(szField), iValue, iLower, iUpper, m->iReplayModIDRead, m->iVersionRead, getSASReplayModID(), REPLAY_VERSION).c_str());
 		}
 		return false;
 	}
