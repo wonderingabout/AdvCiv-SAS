@@ -132,6 +132,8 @@ def get_aip_attitude_type_to_index():
 # Each direct-int tuple is (getter name, XML tag, CvLeaderHeadInfo::read explicit default, display label, invert-for-ranking flag).
 # Each attitude-threshold tuple uses the same shape, with the default matching the constructor/XML-loader default integer.
 # These central specs let the Sevopedia AIP panel and workflow predump checker use the same field list instead of maintaining parallel dictionaries. (ChatGPT-5.5) -->
+# <!-- custom: Each invert flag was audited against the DLL on 2026-12-05, at the user's request while adding the expanded panel; two were wrong and are flipped below.
+# README_AI_Personality_Panel.md's Ranking directions table gives each field's direction with its DLL evidence, and aip_invert_directions.py fails when a flag here, that table or the Leader Legend's (Inverted) marks disagree. See KI#1125.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def get_aip_direct_int_field_specs():
 	return (
 		('getWonderConstructRand', 'iWonderConstructRand', 0, 'Wonder C.R', False),
@@ -158,7 +160,8 @@ def get_aip_direct_int_field_specs():
 		('getLimitedWarPowerRatio', 'iLimitedWarPowerRatio', 0, 'Lim.W PR', False),
 		('getDogpileWarRand', 'iDogpileWarRand', 0, 'Dogpile Likely', True),
 		('getMakePeaceRand', 'iMakePeaceRand', 0, 'MakePeaceLikely', True),
-		('getDeclareWarTradeRand', 'iDeclareWarTradeRand', 0, 'WAllianceMaker', False),
+		# <!-- custom: Was not inverted, but a larger rand makes the AI less likely to offer a war bribe: CvPlayerAI::AI_proposeWarTrade rolls 1 in rand / 10 + min(10, war turns), as with the other war rands. See KI#1125.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		('getDeclareWarTradeRand', 'iDeclareWarTradeRand', 0, 'WAllianceMaker', True),
 		('getDemandRebukedSneakProb', 'iDemandRebukedSneakProb', 0, 'TribRSneakW%', False),
 		('getDemandRebukedWarProb', 'iDemandRebukedWarProb', 0, 'TribRef W%', False),
 		('getRazeCityProb', 'iRazeCityProb', 0, 'Raz C %', False),
@@ -178,7 +181,8 @@ def get_aip_direct_int_field_specs():
 		('getSameReligionAttitudeChangeLimit', 'iSameReligionAttitudeChangeLimit', 0, 'Same Relig ACL', False),
 		('getDifferentReligionAttitudeChange', 'iDifferentReligionAttitudeChange', 0, 'Diff Relig AC', False),
 		('getDifferentReligionAttitudeDivisor', 'iDifferentReligionAttitudeDivisor', 0, 'Diff Relig AD', False),
-		('getDifferentReligionAttitudeChangeLimit', 'iDifferentReligionAttitudeChangeLimit', 0, 'Diff Relig ACL', True),
+		# <!-- custom: Was inverted, ranking the cap's size, while its siblings Diff Relig AC and AD rank the signed value: CvPlayerAI::AI_ideologyAttitudeChange uses the signed limit, so -1 caps the resentment lower than -2 and now scores higher, as a less negative AC does. See KI#1125.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		('getDifferentReligionAttitudeChangeLimit', 'iDifferentReligionAttitudeChangeLimit', 0, 'Diff Relig ACL', False),
 		('getBonusTradeAttitudeDivisor', 'iBonusTradeAttitudeDivisor', 0, 'Bonus Tr AD', False),
 		('getBonusTradeAttitudeChangeLimit', 'iBonusTradeAttitudeChangeLimit', 0, 'Bonus Tr ACL', False),
 		('getOpenBordersAttitudeDivisor', 'iOpenBordersAttitudeDivisor', 0, 'Open Bord AD', False),

@@ -32,6 +32,8 @@ SAS_MAGIC_PEDIA_PYTHON_SEARCH_KEY = 6815
 SAS_MAGIC_PEDIA_PYTHON_PANEL_STYLE_CYCLE = 6816
 SAS_MAGIC_PEDIA_PYTHON_BACKGROUND_CYCLE = 6817
 SAS_MAGIC_PEDIA_PYTHON_TEXT_COLOR_CYCLE = 6818
+# <!-- custom: The leader page's AI Personality Panel EXPAND (data2 1) and CLOSE (data2 0). (Claude code Opus 5.5) -->
+SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND = 6819
 
 # <!-- custom: Sevopedia Movie/Music packed-key type IDs.
 # They are payload discriminators used by SevoPediaMain pack/unpack helpers and by Movie/Music pages, so keep them beside the WIDGET_PYTHON routing IDs instead of as SevoPediaMain instance fields. (GPT-5.5) -->

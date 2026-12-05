@@ -33,6 +33,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/runtime/aip_predump_values.py
 
+      - name: AIP ranking directions
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/runtime/aip_invert_directions.py
+
       - name: Hands-free switch shipped values
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/runtime/hands_free_defaults.py

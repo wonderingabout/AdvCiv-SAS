@@ -1378,7 +1378,9 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)\
 [KI#1122 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)\
 [KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)\
-[KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)
+[KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)\
+[KI#1125 - (Improved SAS layout) The Sevopedia leader page's AI Personality Panel ran past the page's bottom at 1920 x 1080, by design, hiding its last rows, and left Stopped Trading (Recent) out below 1440p; an EXPAND now shows every category and row over the whole page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)\
+[KI#1125.2 - (Fixed SAS ranking) The AI Personality Panel ranked WAllianceMaker backwards, giving its top score to Pacal, whose war bribe roll has the lowest chance, and Diff Relig ACL opposite to its own AC; every field's ranking direction was then audited against the DLL](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)
 
 <a id="ki-1"></a>
 
@@ -41655,3 +41657,71 @@ Five Sevopedia panels show a button with a text beside it per row: the Bonus pag
 - The panel's width is not checked: placed widgets sit on the screen, not in the panel, so they cannot scroll as the attached ones could, and a page with more or longer entries than its panel holds would draw past its right side. No page did in the captures (GPT-6.2-Sol's review).
 
 Reported by the user, who found it during the Sevopedia panel refactor of [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2) (2026-12-05). With the help of Claude Code Opus 5.5, thanks.
+
+<a id="ki-1125"></a>
+
+## KI#1125 - (Improved SAS layout) The Sevopedia leader page's AI Personality Panel ran past the page's bottom at 1920 x 1080, by design, hiding its last rows, and left Stopped Trading (Recent) out below 1440p; an EXPAND now shows every category and row over the whole page
+
+The leader page's AI Personality Panel shows 14 categories of a leader's AI values in three columns beside the portrait, traits and Background.
+
+- At 1920 x 1080 the columns ran past the page's bottom and under the footer by design, to show as many rows as possible, as the Main Changes Guide said: the footer's BACK, NEXT and EXIT moved left of the panel so they stay clickable, and the last rows, such as Attitude Changes and the last resentments, were hidden.
+  - Below 1440p the panel also left out Stopped Trading (Recent), a lower-priority resentment, and kept No War At in the middle column, which then had no room for the ACL rows; at 1440p and above No War At moves to the left column.
+- The user's idea (2026-12-05), first noted as expandable advisors with a `<->` button: an EXPAND above the panel's right column now shows it over the whole page, as the portrait's and Background's EXPANDs do, with every category and every row.
+  - `packAICategoriesInColumns` in [SevoPediaLeader.py](/Assets/Python/Contrib/Sevopedia/SevoPediaLeader.py) packs the categories into as many columns as their rows need, with none past the bottom: a category that does not fit below the last one starts a new column, and one taller than a whole column goes on in the next.
+  - At 1920 x 1080 they take five columns of 300 px; with LARGE_MARGIN's 20 px gaps the fifth ran past the window's right edge, cutting its values, so the gaps narrow to fit, 9 px there.
+  - The expanded panel also groups the rows by meaning, which the three columns had given up for room, as the user pointed out on seeing the first expanded version, and spreads them evenly, a column per theme, as the user then asked:
+    - the leader's own traits, Economic Preferences right under Core Personality;
+    - War Strategy, with the contact probabilities, which include the demands for tribute and to join a war;
+    - the attitudes a leader refuses at, No War At beside the offer and demand refusal thresholds;
+    - Attitude Changes, each ACL (attitude change limit) beside its AC and AD, such as Same Relig AC, AD and ACL, where Core Personality and War Strategy had kept four of them, and the worse and better rank ACs, which Core Personality had kept, as the user then suggested;
+    - the positive and negative memories together, whose 37 rows fill a column at 1920 x 1080.
+    - The columns hold 29, 33, 26, 28 and 39 lines, headers included.
+    - Read left to right, they follow a diplomatic sequence, as the user noted: who the leader is, how the leader seeks contact and war, the stance taken toward a contact, the reaction to it in attitude, and the memory that reaction leaves.
+  - Each category is now declared once in this natural grouping, and the three columns derive theirs through `COMPACT_ALTERATIONS`, the four ACLs and the two rank ACs moved back to Core Personality and War Strategy, and Stopped Trading (Recent) hidden below 1440p, so every compromise made for room is listed in one place with its reason, as the user suggested.
+    - The alterations belong to the three columns alone: the expanded panel applies none. A player with the room who prefers the natural grouping in the three columns too can set `SAS_SEVO_LEADER_AI_NATURAL_GROUPS_ON` to 1 in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py), as the user suggested; it ships at 0, as the three columns then run longer, past the page's bottom at 1920 x 1080.
+    - Codex checked that the three columns match HEAD's at six heights, 1439p and 1440p included, and the three columns and an earlier expanded panel were pixel-identical before and after in game.
+  - It stays expanded while browsing leaders, to compare them, until CLOSE; the leader list stays visible beside it, except with the largest text, below.
+- The free height below the columns takes the leader's civilization, traits and favourite civic and religion, with the Sevopedia's own hovers and links, as the user suggested, so a player need not go back and forth, and a screenshot of the panel gives the leader at a glance.
+  - As the user then suggested, they go in a horizontal band across the columns from the left that have room for it; at 1920 x 1080 that is the first four, as the memories fill the fifth.
+  - A first single strip packed the four parts into two columns' width, which the user found too compact with four columns free, so with four or more each part, Civilization, Traits, Favorite Civic and Favorite Religion, gets its own panel under its own column.
+  - With two or three such columns, they share one strip; with fewer, they stack in the column with the most room instead, each part drawn only if it fits.
+  - Favorite Civic and Favorite Religion stay apart, so a leader with no favorite religion, 8 of the 55 such as Brennus, shows None there at a glance; the leader page keeps them merged, as every leader has a favorite civic, so a lone button there still means no favorite religion.
+  - The leader page's Music panel stays out, as the user and Claude agreed: the soundtrack is neither part of the AI's personality nor of its strategy, so it is of low value beside the favorites.
+  - Traits have no button art, `getButton()` giving None, so a first version attaching their buttons stopped the page's drawing there, before its Legend link; they show as their icon and name instead, as on the leader page's Traits panel.
+- The columns are centred when they leave width over, as at 2560 x 1440, where they had sat at the left with about 550 px empty on the right.
+- The three columns are left as they were.
+- At 1920 x 1080 with the label font 4, the five columns grow to 353 px with the font and ran past the window's right edge even without gaps, the fifth half cut off.
+  - When the columns would not fit with 8 px gaps, the panel now also covers the category and leader lists, the item bar trick taken further, and they fit.
+  - At font 3 the lists stay visible, so leaders can be browsed while it is open.
+  - Over the lists, the Sevopedia's Up and Down keys still move to the next or previous leader with the panel kept expanded, as tested from Gandhi to Grace O'Malley, and the footer's BACK and NEXT stay visible below it.
+- With more columns than even that room holds, the last ones would still run past the right edge, with no way to reach them: Codex found nine columns at 1280 x 720, where three fit, but resolutions below 1920 x 1080 are not supported (the root README's support scope).
+- The long "Demand Refuse Attitude Thresholds" header, which already ran past its column, now nearly touches the next column's header, as the gaps are narrower.
+- Checked in game at 1920 x 1080, 2560 x 1440 and 3840 x 2160, each with the label font 3 and 4, on Gandhi, and on Moctezuma opened while expanded; the Leader Legend explains EXPAND.
+- While making it, the user asked for every field's ranking direction to be audited, as two were found wrong; see [KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2).
+
+Suggested by the user (2026-12-05). With the help of Claude Code Opus 5.5, thanks.
+
+<a id="ki-1125.2"></a>
+
+## KI#1125.2 - (Fixed SAS ranking) The AI Personality Panel ranked WAllianceMaker backwards, giving its top score to Pacal, whose war bribe roll has the lowest chance, and Diff Relig ACL opposite to its own AC; every field's ranking direction was then audited against the DLL
+
+Each AI Personality Panel field ranks leaders from 0 to 100 so that the score rises with what its label names, and a field whose higher raw value means less of it is marked Inverted, such as T.W Likely, where a larger `iMaxWarRand` makes total war less likely.
+
+- These directions were set by hand, partly by the user and partly by older LLMs, and were never checked as a whole: while the expanded panel ([KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)) was being made, the user asked for a systematic check, as a mistake could go either way, a field inverted that should not be or one left as is that should be inverted.
+- Codex (GPT-6.2-Sol) traced all 59 direct fields, 19 attitude thresholds, 14 contacts and 37 memories to their use in the DLL; two flags were wrong, which Claude Code Opus 5.5 checked in the DLL and flipped in [ai_utils_shared_with_civ4.py](/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py):
+  - WAllianceMaker (`iDeclareWarTradeRand`) was not inverted, but `CvPlayerAI::AI_proposeWarTrade` offers a war bribe 1 in `iDeclareWarTradeRand / 10 + min(10, war turns)`, so a larger value means fewer offers, as with the other war rands.
+    - Pacal, the only leader at 60 (64 after UWAI's personality weighting) against 40 for the 54 others, scored 100, as the likeliest to offer a war bribe, while Pacal's roll has the lowest chance at the same war duration; Pacal now scores 0, and the others 100. The war-duration term can still reverse the order between two situations, which the score does not show.
+  - Diff Relig ACL (`iDifferentReligionAttitudeChangeLimit`) was inverted, ranking the size of the resentment cap, while Diff Relig AC was not, ranking the signed value; `CvPlayerAI::AI_ideologyAttitudeChange` uses the limit signed, so -1 is a smaller penalty than -2 and now scores higher, as a less negative AC does.
+  - The predump cache, [SevoPediaLeaderCachePredumped.py](/Assets/Python/Contrib/Sevopedia/SevoPediaLeaderCachePredumped.py), was regenerated for both, 91 entries.
+- The guide's and the Leader Legend's example of the scale column had Gandhi's and Moctezuma's symbols the other way round: Gandhi's T.W Likely score of 0 draws no symbol, and Moctezuma's 100 draws ten. It also called the score a percentile, while it places a leader between the lowest and the highest leader. Both now say so.
+- The audit, field by field, with what a higher raw value does and the DLL function it was traced to, is the AIP guide's new [Ranking directions](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#ranking-directions) section, as the user asked.
+  - [`aip_invert_directions.py`](/.github/workflows/README.md#buildruntimeaip_invert_directionspy), a new CI check, fails when a field's flag, its row there or its (Inverted) mark in the Leader Legend disagree, or one of the 85 audited fields, the direct fields, thresholds, contacts and memory families, has no row or an empty evidence cell, so a new field or a flipped flag must have its evidence written down; Flavors and No War At, never inverted, are not checked.
+  - Whether the evidence is right stays a review of the DLL: Codex advised against a rule such as "an AC and its ACL share a direction", as signed changes, absolute caps and penalty sizes legitimately differ, which CloseBordSpark shows, inverted as its label names the friction.
+- The audit also found weaknesses that a flag cannot fix, in how the scores of contacts and memories are combined from two parts, which are left as they are:
+  - Contacts blend the rand's score at 80% with the delay's at 20%, which can rank a leader who contacts much more often below one who contacts less: with two leaders, rand 1 with delay 100 scores 80 against 20 for rand 2 with delay 1.
+  - A disabled contact still enters the minimum and maximum that other leaders are ranked between, and when all leaders have it disabled it shows 50.
+  - A negative contact delay counts as "never contacts" in the panel, but the DLL has no such rule: it scales the delay and asserts that the timer is not negative.
+  - A memory whose attitude percent is 0 still gets a score from its decay alone, which makes up 20% of the combined score before the final normalization, so a memory with no effect can even display 100 and look like an affection or a resentment.
+  - Lost W AC (`iLostWarAttitudeChange`) has no effect: its only reader, `CvPlayerAI::AI_getLostWarAttitude`, is inside `#if 0`.
+
+Asked by the user (2026-12-05). With the help of Codex (GPT-6.2-Sol) and Claude Code Opus 5.5, thanks.

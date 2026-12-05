@@ -19,6 +19,10 @@ AI attributes (at least i call them this way not sure it is their exact name but
 [Where and how to find the abbreviations (in label) (in the AI Personality Panel)'s meaning](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#where-and-how-to-find-the-abbreviations-in-label-in-the-ai-personality-panels-meaning)\
 &emsp;[how to show keys or suffixes instead of abbreviated custom labels](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#how-to-show-keys-or-suffixes-instead-of-abbreviated-custom-labels)\
 [Normalization (to 100 in AdvCiv-SAS anyways) and leader(s) score/ranking](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#normalization-to-100-in-advciv-sas-anyways-and-leaders-scoreranking)\
+[Ranking directions](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#ranking-directions)\
+&emsp;[Direct fields](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#direct-fields)\
+&emsp;[Attitude thresholds](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#attitude-thresholds)\
+&emsp;[Contacts and memories](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#contacts-and-memories)\
 [As a player (i.e. only if you want to play), what you need to know and do](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#as-a-player-ie-only-if-you-want-to-play-what-you-need-to-know-and-do)\
 [Displaying the AI attributes in the AI Personality Panel and how to read the tables/panels](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#displaying-the-ai-attributes-in-the-ai-personality-panel-and-how-to-read-the-tablespanels)\
 [Notes about performance optimization of the AI Personality panel caching](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#notes-about-performance-optimization-of-the-ai-personality-panel-caching)\
@@ -44,6 +48,12 @@ Here is an example below of how it looks ingame in the Sevopedia leader category
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(1).JPG" alt="1.620_sevopedia_leaders (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(2).JPG" alt="1.620_sevopedia_leaders (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(3).JPG" alt="1.620_sevopedia_leaders (3).JPG" width="250"></img>
+
+The same leaders, chosen by the user as representatives well known since base Civ4, peaceful Gandhi, middling Hammurabi and hyper-aggressive Moctezuma, with the panel expanded over the whole page, every category and row in five columns at 1920 x 1080, the leader's civilization, traits and favorites below them ([KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)):
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(1).JPG" alt="1.623_sevopedia_leaders_ai_expanded (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(2).JPG" alt="1.623_sevopedia_leaders_ai_expanded (2).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(3).JPG" alt="1.623_sevopedia_leaders_ai_expanded (3).JPG" width="250"></img>
 
 More screenshot samples in the [sevopedia reworks Google Drive folder](https://drive.google.com/drive/folders/1gHyRYmQ1mkoQDyIB9H4FqxyZ8P0FYbJT?usp=sharing)
 
@@ -78,6 +88,134 @@ To go back to how ai attributes (raw and aggregated) are computed and displayed,
 - A similar ranking logic by normalizing raw scores to 100 is done/performed for aggregated ai attributes, with each attribute in an aggregated attribute being possibly (to be) inverted or not depending on correlation between distribution and performance (and then in theory the final (aggregated) score itself could be inverted since it's now behaving like a raw ai attribute (combined) even though it is aggregated.).
   - Also, sometimes each "weight" attribute of the aggregate is first normalized before the final score is also normalized itself, or sometimes not (different ai aggregated attributes use different normalizing formulas and "schemas"/processes, see the related python docs for details).
 
+## Ranking directions
+
+Each score rises with what its label names; a field marked Inverted gets a lower score for a higher raw value, such as T.W Likely (`getMaxWarRand`), where a larger rand makes total war less likely.
+
+- The direction of every field was set by hand, partly by the user and partly by older LLMs, and was never checked as a whole until 2026-12-05, when the user asked for it while adding the expanded panel ([KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)).
+  - Codex (GPT-6.2-Sol) traced each field to its use in the DLL, and Claude Code Opus 5.5 checked the two it found wrong, WAllianceMaker and Diff Relig ACL, which were flipped.
+  - The tables below record that audit: what a higher raw value does in the DLL, and the function it was traced to. `P::`, `T::` and `C::` stand for `CvPlayerAI::`, `CvTeamAI::` and `CvCityAI::`.
+- [`aip_invert_directions.py`](/.github/workflows/README.md#buildruntimeaip_invert_directionspy) fails when a field's flag in [ai_utils_shared_with_civ4.py](/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py), its row here or its (Inverted) mark in the Leader Legend disagree, or when one of the 85 audited fields below has no row here or an empty evidence cell, so a new field or a flipped flag needs its DLL evidence written down.
+  - CI cannot tell whether the evidence is right: that stays a review of the DLL, as in this audit.
+- AC is a signed attitude change, AD the divisor of a buildup over time and ACL the limit of that buildup, each ranked as the signed value the DLL uses: a less negative Diff Relig AC or ACL is a smaller penalty and scores higher.
+  - CloseBordSpark is the exception: its label names the friction, so it ranks the penalty's size, inverted.
+  - An AD ranks as the signed divisor too: a larger positive one slows a buildup, while a negative one nearer 0, such as Diff Relig AD or At W AD, speeds up a resentment; 0 turns the buildup off, which the score does not show.
+
+### Direct fields
+
+| Field | Label | Inverted | A higher raw value in the DLL | Traced to |
+| --- | --- | --- | --- | --- |
+| `getWonderConstructRand` | Wonder C.R | No | Widens the wonder-building window and raises wonder techs' value | `C::AI_chooseProduction`, `P::AI_techValue` |
+| `getBaseAttitude` | Base Attitude | No | Adds to the first-impression attitude | `P::AI_getFirstImpressionAttitude` |
+| `getBasePeaceWeight` | Base Peace Weig | No | Raises the peace weight; first impressions reward similar peace weights, so its effect on one rival goes either way | `P::AI_updatePersonality` |
+| `getPeaceWeightRand` | Peace Weig Rand | No | Widens the random addition to the peace weight | `P::AI_updatePersonality` |
+| `getWarmongerRespect` | Warmonger Resp | No | Raises respect between warmongers and lowers sensitivity to expansion | `P::AI_getFirstImpressionAttitude`, `P::AI_updateExpansionistHate` |
+| `getEspionageWeight` | EspionageWeig | No | Raises the weight of espionage | `P::AI_calculateEspionageWeight` |
+| `getRefuseToTalkWarThreshold` | Ref2TalkWSpan | No | Lengthens the refusal to talk during war | `P::AI_refuseToTalkTurns` |
+| `getNoTechTradeThreshold` | NoTech2AdvT | Yes | Lets a rival get more techs by trade before the "we fear you're about to win" (WFYABTA) refusal, so a lower value is stricter | `T::AI_techTrade` |
+| `getTechTradeKnownPercent` | NoTechYetRdy% | No | Requires more civs to know a tech before the AI trades it | `T::AI_techTrade` |
+| `getMaxGoldTradePercent` | Max Gold Tr% | No | Raises the cap on lump-sum gold offered | `P::AI_maxGoldTrade` |
+| `getMaxGoldPerTurnTradePercent` | Max GPT Tr% | No | Raises the cap on gold per turn offered | `P::AI_maxGoldPerTurnTrade` |
+| `getCultureVictoryWeight` | Culture | No | Raises the culture victory weight | `P::AI_updateVictoryWeights` |
+| `getSpaceVictoryWeight` | Space | No | Raises the space victory weight | `P::AI_calculateSpaceVictoryStage` |
+| `getConquestVictoryWeight` | Conquest | No | Raises the conquest victory weight | `P::AI_calculateConquestVictoryStage` |
+| `getDominationVictoryWeight` | Domination | No | Raises the domination victory weight | `P::AI_calculateDominationVictoryStage` |
+| `getDiplomacyVictoryWeight` | Diplomacy | No | Raises the diplomatic victory weight | `P::AI_isVictoryValid`, `P::AI_diploVote` |
+| `getMaxWarRand` | T.W Likely | Yes | Lowers the chance of a total war roll, and UWAI's drive to prepare one | `T::AI_doWar`, UWAIAgent.cpp |
+| `getMaxWarNearbyPowerRatio` | T.W NearPR | No | Lets stronger nearby targets through, and raises UWAI's confidence | `T::AI_doWar`, `UWAI::Player::warConfidencePersonal` |
+| `getMaxWarDistantPowerRatio` | T.W DistPR | No | Lets stronger distant targets through | `T::AI_doWar`, `UWAI::Player::warConfidencePersonal` |
+| `getMaxWarMinAdjacentLandPercent` | T.W MinNearPR | Yes | Requires a longer shared border for total war, so a lower value tolerates more distant targets | `T::AI_doWar`, `InvasionGraph::Node::step` |
+| `getLimitedWarRand` | Lim.W Likely | Yes | Lowers the chance of a limited war roll | `T::AI_doWar`, UWAIAgent.cpp |
+| `getLimitedWarPowerRatio` | Lim.W PR | No | Lets stronger limited-war targets through | `T::AI_doWar`, `UWAI::Player::warConfidencePersonal` |
+| `getDogpileWarRand` | Dogpile Likely | Yes | Lowers the chance of joining a war on a target already at war | `T::AI_doWar`, `UWAI::Player::warConfidenceAllies` |
+| `getMakePeaceRand` | MakePeaceLikely | Yes | Lowers the chance of a peace roll, and raises UWAI's pride | `T::AI_doWar`, `UWAI::Team::peaceThreshold` |
+| `getDeclareWarTradeRand` | WAllianceMaker | Yes | Lowers the chance of offering a war bribe, which rolls 1 in rand / 10 + min(10, war turns); was not inverted before the audit | `P::AI_proposeWarTrade` |
+| `getDemandRebukedSneakProb` | TribRSneakW% | No | Raises the chance of preparing a sneak attack after a refused demand | `P::AI_demandRebukedSneak` |
+| `getDemandRebukedWarProb` | TribRef W% | No | Raises the chance of war after a refused demand | `P::AI_demandRebukedWar` |
+| `getRazeCityProb` | Raz C % | No | Raises the value of razing a conquered city | `P::AI_conquerCity` |
+| `getBuildUnitProb` | Build Unit % | No | Raises the share of production given to units | `C::AI_buildUnitProb` |
+| `getBaseAttackOddsChange` | Risky Aggr | No | Raises the odds the AI assigns its own attacks, so riskier attacks pass | `P::AI_doMilitary` |
+| `getAttackOddsChangeRand` | Risky AggrRand+ | No | Widens the random bonus to those odds | `P::AI_doMilitary` |
+| `getWorseRankDifferenceAttitudeChange` | Worse Rank AC | No | Raises the signed attitude when the AI ranks below the other civ | `P::AI_getRankDifferenceAttitude` |
+| `getBetterRankDifferenceAttitudeChange` | Better Rank AC | No | Raises the signed attitude when the AI ranks above the other civ | `P::AI_getRankDifferenceAttitude` |
+| `getCloseBordersAttitudeChange` | CloseBordSpark | Yes | Makes the negative border penalty smaller, so a lower value is more friction, which the label names | `P::AI_updateCloseBorderAttitude` |
+| `getLostWarAttitudeChange` | Lost W AC | No | Nothing: its only reader, `P::AI_getLostWarAttitude`, is inside `#if 0` | none |
+| `getAtWarAttitudeDivisor` | At W AD | No | Divisor of the wartime penalty's growth; 0 turns that growth off | `P::AI_getWarAttitude` |
+| `getAtWarAttitudeChangeLimit` | At W ACL | No | Allows a larger wartime penalty, as the DLL uses its absolute value | `P::AI_getWarAttitude` |
+| `getAtPeaceAttitudeDivisor` | At Peace AD | No | Slows the peacetime bonus' growth; 0 turns it off | `P::AI_getPeaceAttitude` |
+| `getAtPeaceAttitudeChangeLimit` | At Peace ACL | No | Raises the peacetime bonus' cap | `P::AI_getPeaceAttitude` |
+| `getSameReligionAttitudeChange` | Same Relig AC | No | Raises the immediate shared-religion bonus | `P::AI_getSameReligionAttitude` |
+| `getSameReligionAttitudeDivisor` | Same Relig AD | No | Slows the shared-religion buildup; 0 turns it off | `P::AI_ideologyAttitudeChange` |
+| `getSameReligionAttitudeChangeLimit` | Same Relig ACL | No | Raises the shared-religion buildup's cap | `P::AI_ideologyAttitudeChange` |
+| `getDifferentReligionAttitudeChange` | Diff Relig AC | No | Makes the immediate different-religion penalty smaller, as it is negative | `P::AI_getDifferentReligionAttitude` |
+| `getDifferentReligionAttitudeDivisor` | Diff Relig AD | No | A negative divisor nearer 0 speeds the resentment buildup; 0 turns it off | `P::AI_ideologyAttitudeChange` |
+| `getDifferentReligionAttitudeChangeLimit` | Diff Relig ACL | No | Makes the resentment buildup's cap smaller, -1 against -2, as the DLL uses it signed; was inverted before the audit, unlike its AC | `P::AI_ideologyAttitudeChange` |
+| `getBonusTradeAttitudeDivisor` | Bonus Tr AD | No | Slows the resource-trade goodwill; 0 turns it off | `P::AI_getBonusTradeAttitude` |
+| `getBonusTradeAttitudeChangeLimit` | Bonus Tr ACL | No | Raises the resource-trade goodwill's cap | `P::AI_getBonusTradeAttitude` |
+| `getOpenBordersAttitudeDivisor` | Open Bord AD | No | Slows the open-borders goodwill; 0 turns it off | `P::AI_getOpenBordersAttitude` |
+| `getOpenBordersAttitudeChangeLimit` | Open Bord ACL | No | Raises the open-borders goodwill's cap | `P::AI_getOpenBordersAttitude` |
+| `getDefensivePactAttitudeDivisor` | Defens Pact AD | No | Slows the defensive-pact goodwill; 0 turns it off | `P::AI_getDefensivePactAttitude` |
+| `getDefensivePactAttitudeChangeLimit` | Defens Pact ACL | No | Raises the defensive-pact goodwill's cap | `P::AI_getDefensivePactAttitude` |
+| `getShareWarAttitudeChange` | Share W AC | No | Raises the immediate shared-war bonus | `P::AI_getShareWarAttitude` |
+| `getShareWarAttitudeDivisor` | Share W AD | No | Slows the shared-war bonus; 0 turns the whole term off | `P::AI_getShareWarAttitude` |
+| `getShareWarAttitudeChangeLimit` | Share W ACL | No | Raises the shared-war bonus' cap | `P::AI_getShareWarAttitude` |
+| `getFavoriteCivicAttitudeChange` | Fav Civic AC | No | Raises the immediate favorite-civic bonus | `P::AI_getFavoriteCivicAttitude` |
+| `getFavoriteCivicAttitudeDivisor` | Fav Civic AD | No | Slows the favorite-civic buildup; 0 turns it off | `P::AI_ideologyAttitudeChange` |
+| `getFavoriteCivicAttitudeChangeLimit` | Fav Civic ACL | No | Raises the favorite-civic buildup's cap | `P::AI_ideologyAttitudeChange` |
+| `getVassalPowerModifier` | ResistCapitulPM | No | Raises the AI's own power when it weighs capitulating, so it resists longer | `T::AI_surrenderTrade` |
+| `getFreedomAppreciation` | FreedomApprec | No | Gives a colony this leader frees more Independence memory, which the colony's own memory percent then prices | CvPlayer.cpp `splitEmpire` |
+
+### Attitude thresholds
+
+A threshold is an attitude: the AI refuses at that attitude and below (`attitude <= threshold`), except where it says otherwise.
+
+| Field | Label | Inverted | A higher raw value in the DLL | Traced to |
+| --- | --- | --- | --- | --- |
+| `getDemandTributeAttitudeThreshold` | ScaryNoTrib | Yes | Lets the AI demand tribute from friendlier civs, as only attitudes above it are spared, so a lower value spares more civs | `P::AI_demandTribute` |
+| `getNoGiveHelpAttitudeThreshold` | PrideNoHelp | No | Refuses to give help at more attitudes | `P::AI_doDiplo`, `P::AI_considerOffer` |
+| `getTechRefuseAttitudeThreshold` | Tech | No | Refuses tech trades at more attitudes | `T::AI_techTrade` |
+| `getCityRefuseAttitudeThreshold` | C | No | Refuses city trades at more attitudes | `P::AI_cityTradeAttitudeThresh` |
+| `getNativeCityRefuseAttitudeThreshold` | Native C | No | Refuses trades of its culturally native cities at more attitudes | `P::AI_cityTradeAttitudeThresh` |
+| `getStrategicBonusRefuseAttitudeThreshold` | Strategic Bonus | No | Refuses strategic resource trades at more attitudes | `P::AI_bonusTrade` |
+| `getHappinessBonusRefuseAttitudeThreshold` | Happiness Bonus | No | Refuses happiness resource trades at more attitudes | `P::AI_bonusTrade` |
+| `getHealthBonusRefuseAttitudeThreshold` | Health Bonus | No | Refuses health resource trades at more attitudes | `P::AI_bonusTrade` |
+| `getMapRefuseAttitudeThreshold` | Map | No | Refuses map trades at more attitudes | `T::AI_mapTrade` |
+| `getDeclareWarRefuseAttitudeThreshold` | D.W | No | Refuses a war bribe from civs at more attitudes | `T::AI_declareWarTrade` |
+| `getDeclareWarThemRefuseAttitudeThreshold` | LoyaltyNoD.W | Yes | Accepts a war bribe against better-liked targets, as only targets above it are protected, so a lower value is more loyal | `T::AI_declareWarTrade` |
+| `getStopTradingRefuseAttitudeThreshold` | StopTr | No | Refuses an embargo request from civs at more attitudes | `P::AI_stopTradingTrade` |
+| `getStopTradingThemRefuseAttitudeThreshold` | LoyaltyNoStopTr | Yes | Accepts an embargo against better-liked targets, so a lower value is more loyal | `P::AI_stopTradingTrade` |
+| `getAdoptCivicRefuseAttitudeThreshold` | Adopt Civic | No | Refuses to change civics on request at more attitudes | `P::AI_civicTrade` |
+| `getConvertReligionRefuseAttitudeThreshold` | Convert Religion | No | Refuses to convert on request at more attitudes | `P::AI_religionTrade` |
+| `getOpenBordersRefuseAttitudeThreshold` | Open Bord | No | Refuses open borders at more attitudes | `T::AI_openBordersTrade` |
+| `getDefensivePactRefuseAttitudeThreshold` | DefensPact | No | Refuses defensive pacts at more attitudes | `T::AI_defensivePactTrade` |
+| `getPermanentAllianceRefuseAttitudeThreshold` | PermAlliance | No | Refuses permanent alliances at more attitudes | `T::AI_permanentAllianceTrade` |
+| `getVassalRefuseAttitudeThreshold` | Vassal | No | Refuses voluntary vassalage at more attitudes | `T::AI_surrenderTrade` |
+
+The Flavors and No War At rows are not inverted: a higher flavor raises that flavor's weight in tech choices (`P::AI_techValue`), and a higher No War At probability makes the AI more likely to veto war on a civ it holds that attitude toward in the legacy war selection (`T::AI_noWarAttitudeProb`), while UWAI only checks whether it reaches 100, through `AI_isAvoidWar`, as an input to its war evaluation.
+
+### Contacts and memories
+
+| Field | Label | Inverted | A higher raw value in the DLL | Traced to |
+| --- | --- | --- | --- | --- |
+| `getContactRand` | each contact | Yes | A larger positive rand lowers the chance of each contact roll, 1 in rand; 0 or less turns the roll off | `P::AI_contactRoll` |
+| `getContactDelay` | each contact | Yes | Lengthens the wait before the same contact again | `P::AI_doDiplo` |
+| `getMemoryAttitudePercent` positive affection | Positive Memory Affections | No | Raises the attitude a remembered good deed gives | `P::AI_getMemoryAttitude` |
+| `getMemoryAttitudePercent` positive resentment | hidden | Yes | Makes the resentment of a good deed smaller, as it is negative | `P::AI_getMemoryAttitude` |
+| `getMemoryAttitudePercent` negative affection | hidden | No | Raises the attitude a harmful deed gives, for a modmod's positive values | `P::AI_getMemoryAttitude` |
+| `getMemoryAttitudePercent` negative resentment | Negative Memory Resentments | Yes | Makes the resentment of a harmful deed smaller, as it is negative | `P::AI_getMemoryAttitude` |
+| `getMemoryDecayRand` | each memory | No | Slows the memory's decay, which rolls the memory's count in rand, or 1 in rand for the two tech-trade memories, adjusted for game speed; 0 or less means no random decay | `P::AI_doCounter` |
+
+The audit also found weaknesses that a flag cannot fix, which are left as they are and listed here as a reference ([KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)):
+
+- Contacts blend the rand's score at 80% with the delay's at 20%, which can rank a leader who contacts much more often below one who contacts less: with two leaders, rand 1 with delay 100 scores 80 against 20 for rand 2 with delay 1.
+- A disabled contact still enters the minimum and maximum that other leaders are ranked between, and when all leaders have it disabled it shows 50.
+- A negative contact delay counts as "never contacts" in the panel, but the DLL has no such rule: it scales the delay and asserts that the timer is not negative.
+- A memory whose attitude percent is 0 still gets a score from its decay alone, which makes up 20% of the combined score before the final normalization, so a memory with no effect can even display 100.
+- Lost W AC (`iLostWarAttitudeChange`) has no effect: its only reader, `CvPlayerAI::AI_getLostWarAttitude`, is inside `#if 0`.
+- An AD of 0 turns its buildup off, and a contact rand of 0 or less its roll, which a min-max score cannot show apart from a merely low value.
+
+Audited on 2026-12-05 at the user's request, with the help of Codex (GPT-6.2-Sol), which traced every field in the DLL, and Claude Code Opus 5.5, which checked the two flips in the DLL, wrote these tables and the CI check, thanks.
+
 ## As a player (i.e. only if you want to play), what you need to know and do
 
 Note: as a player, you don't have/need to know or do anything, everything works as is.
@@ -87,6 +225,8 @@ What these columns and symbols mean is explained here in [README_AI_Personality_
 If you want to know the code though, it is in Sevopedia Leader py file, [/Assets/Python/Contrib/Sevopedia/SevoPediaLeader.py](/Assets/Python/Contrib/Sevopedia/SevoPediaLeader.py), as well as some helper files, that are as of now only[/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py](/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py) and [/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py](/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py)
 
 ## Displaying the AI attributes in the AI Personality Panel and how to read the tables/panels
+
+Update (2026-12-05): the panel's EXPAND, above its right column, shows every category and row over the whole page, in as many columns as fit, where the three columns run past the page's bottom at 1920 x 1080; see [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125).
 
 Finally, the last main point to know regarding this AI personality panel is the display. We separate ai attributes by categories such as "War Strategy", "Core Personality", etc for easier read and clarity or other things etc. There are currently 3 panels, containing each:
 
@@ -105,8 +245,9 @@ Finally, the last main point to know regarding this AI personality panel is the 
   - As for aggregated ai attributes, they also display normalized scores, but since they are already normalized at their creation by definition, before leaders_data.py is (has finished being) generated), they are still displayed as normalized scores (min 0, max 100, unless all leaders have an equal score/value then all leaders get 50), but since they are already normalized, they are not re-normalized during caching and Sevopedia Leader computation.
   - In short, they can be interpreted similarly as raw ai attributes.
 - third column: scale, this is an indicative display, raw ai attributes and aggregated ai attributes are graded graphically 10 by 10 with a symbol, but raw ai attributes use a "+" symbol, while ai aggregated symbols use a "#" symbol (trying to be visually clear while also civ4-compatible).
-  - So for example maxwarrand 400 gandhi has a score of 0 normalized among all leaders (it is highest score i.e Gandhi is the least war-like leader(s (if others have a value of 400 too))) so his scale is "++++++++++" (100th percentile), while moctezuma has a warrand of 50, score 100 among all leaders (very war-like (in a "T.W war Likely" way highest leader(s (if other have same value of 50))), so his scale is "" (0th percentile)).
-  - Aggregated ai attributes follow a similar logic, so for example for the contact offer probabilities ai aggregated attribute, shaka has a "Tr Tech (30/5)" score of 79, meanings he is likely, relatively to all leaders, to contact you for a tech trade offer, and 79th percentile is a bit short of 80 but still 7 scales/symbols so he will be "#######".
+  - So for example maxwarrand 400 gandhi has a score of 0 normalized among all leaders (it is highest score i.e Gandhi is the least war-like leader(s (if others have a value of 400 too))) so his scale is "" (no symbol), while moctezuma has a warrand of 50, score 100 among all leaders (very war-like (in a "T.W war Likely" way highest leader(s (if other have same value of 50))), so his scale is "++++++++++".
+    - Correction (2026-12-05): this example first gave Gandhi "++++++++++" and Moctezuma "", the other way round; the panel draws one symbol per 10 points of score. The score places a leader between the lowest and highest leader, as 0 and 100, so it is not a percentile either, as the example also said.
+  - Aggregated ai attributes follow a similar logic, so for example for the contact offer probabilities ai aggregated attribute, shaka has a "Tr Tech (30/5)" score of 79, meanings he is likely, relatively to all leaders, to contact you for a tech trade offer, and 79 is a bit short of 80 but still 7 scales/symbols so he will be "#######".
   - If the value is 50 sharp, for raw ai attributes or ai aggregated attributes, the symbol will also be "+++++" or "#####".
   - This is especially important because the last symbol is "=====", which only happens if, for both raw ai attributes and ai aggregated attributes, if all leaders have strictly the same raw value for this attribute aggregated or raw is same in this case functionally, i.e. they'll both get an equal scale symbol, and precisely 5 scales, also all leaders will scale 50.
   - So 50 "+++++", 50 "#####", and 50 "=====" all have different meanings, one being respectively only for raw ai attributes scoring of said leader, the other of similarly same ai aggregated value of said leader, while the last being the display of an equal value among all leaders for an easier read as chatgpt (see [Authors](/README.md#authors) for details) advised me indeed, nice suggestion :)

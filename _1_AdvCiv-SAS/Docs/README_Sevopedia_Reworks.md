@@ -435,9 +435,17 @@ Since then, increased ai personality panel default font size from body (default 
 
 Since then, we also added era attitude buttons with the very nice help of Claude code Sonnet 4.6 thanks.
 
+Update (2026-12-05): an EXPAND above the AI Personality Panel shows it over the whole page, every category and row in as many columns as fit, where the three columns ran past the page's bottom at 1920 x 1080; it stays expanded while browsing leaders, to compare them. See [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125).
+
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(1).JPG" alt="1.620_sevopedia_leaders (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(2).JPG" alt="1.620_sevopedia_leaders (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(3).JPG" alt="1.620_sevopedia_leaders (3).JPG" width="250"></img>
+
+The same leaders expanded:
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(1).JPG" alt="1.623_sevopedia_leaders_ai_expanded (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(2).JPG" alt="1.623_sevopedia_leaders_ai_expanded (2).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(3).JPG" alt="1.623_sevopedia_leaders_ai_expanded (3).JPG" width="250"></img>
 
 ### example 1.5: traits category (Traits Charts and other changes)
 

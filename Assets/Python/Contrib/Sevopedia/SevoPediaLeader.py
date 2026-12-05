@@ -56,6 +56,11 @@ def getPrecomputedCacheOnceOnlyFromSevopediaMainInSevopediaLeaderForEntireSessio
 	# Called once (from SevoPediaMain) to prebuild the AI Personality Panel cache.
 	return _SAS_LeaderAIPValues.getPrecomputedCacheOnceOnlyFromSevopediaMainInSevopediaLeaderForEntireSession()
 
+# <!-- custom: A marker in the expanded panel's category order that starts a new column. See KI#1125. (Claude code Opus 5.5) -->
+AI_EXPANDED_COLUMN_BREAK = "COLUMN_BREAK"
+# <!-- custom: The narrowest gap the expanded panel keeps between columns before it covers the category and leader lists: a row ends at its column's right edge, and 9 px, the font 3 gap at 1920 x 1080, still kept neighbouring rows apart, while SMALL_MARGIN's 10 px would have covered the lists there by 4 px (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
+AI_EXPANDED_MIN_GAP = 8
+
 class SevoPediaLeader:
 
 	def __init__(self, main):
@@ -101,8 +106,12 @@ class SevoPediaLeader:
 		if SASSessionTunables.SAS_SEVO_LEADER_AI_ON > 0:
 			iScreenHeight = self.top.getScreen().getYResolution()
 			self.aiRightCategories, self.aiMiddleCategories, self.aiLeftCategories = self.buildAICategoriesForCurrentResolution(iScreenHeight)
+			self.aiExpandedCategories = self.buildAICategoriesForCurrentResolution(iScreenHeight, True)
 		else:
 			self.aiRightCategories, self.aiMiddleCategories, self.aiLeftCategories = (), (), ()
+			self.aiExpandedCategories = ()
+		# <!-- custom: The AI Personality Panel's EXPAND gives it the whole page, every category and row in as many columns as fit; it stays on while browsing leaders, to compare them, until CLOSE. See KI#1125. (Claude code Opus 5.5) -->
+		self.bAIExpanded = False
 
 		self.N_AI_TABLE_NUM = 3
 		iLeaderItemsWidthFont2 = SASSessionTunables.SAS_SEVO_LEADER_ITEMS_WIDTH_FONT_2
@@ -226,6 +235,10 @@ class SevoPediaLeader:
 		if self.bHistoryExpanded:
 			self.placeHistory()
 			return
+		if self.bAIExpanded and self.isAIPersonalityShown(iLeader):
+			self.placeAIPersonalityExpanded(iLeader)
+			place_new_concept_legend_link(self.top, "CONCEPT_SAS_SEVOPEDIA_LEADER_LEGEND")
+			return
 
 		self.placeLeaderHeadPane()
 		self.placeFavorites()
@@ -237,7 +250,7 @@ class SevoPediaLeader:
 
 		# <!-- custom: for excluded leader indexes from calculations, leave the zone/space where the AI personality panel was supposed to be especially empty, instead of getting a key error or missing leader from leaders_info_cached; Long_Comments_py.txt #10 -->
 		#
-		if SASSessionTunables.SAS_SEVO_LEADER_AI_ON > 0 and (iLeader not in EXCLUDED_LEADER_INDEXES_FROM_CALCULATIONS):
+		if self.isAIPersonalityShown(iLeader):
 			self.placeAIPersonalityPanel(iLeader)
 		else:
 			if IS_DEBUG_LEADER and SASSessionTunables.SAS_SEVO_LEADER_AI_ON > 0:
@@ -616,7 +629,8 @@ class SevoPediaLeader:
 			y += self.H_AI_CATEGORY_SPACING
 
 	# <!-- custom: build categories once at init using runtime resolution (Y), with named category variables so layout tuning stays readable. (GPT-5.3-Codex) -->
-	def buildAICategoriesForCurrentResolution(self, iScreenHeight):
+	# <!-- custom: bExpanded returns every category in one reading order, with every row, for the expanded panel, which has the room the three columns lack. (Claude code Opus 5.5) -->
+	def buildAICategoriesForCurrentResolution(self, iScreenHeight, bExpanded=False):
 		def get_header_text(header_key_or_text):
 			if header_key_or_text is None:
 				return None
@@ -645,13 +659,31 @@ class SevoPediaLeader:
 		def build_memory_order(positive_negative, affection_resentment, suffixes):
 			return tuple("iAggregated%sMemory%s%s" % (positive_negative, suffix, affection_resentment) for suffix in suffixes)
 
+		# <!-- custom: Each category is declared once in its natural grouping, by what its rows mean, which the expanded panel shows as is; the three columns then apply COMPACT_ALTERATIONS and the hidden row below, each made for room, so every compromise is listed in one place with its reason.
+		# Before, the three columns' compromises were the categories themselves, and the expanded panel restated three of them; the user suggested deriving one from the other (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 		positive_memory_suffixes = ("GiveHelp", "AcceptDemand", "AcceptedReligion", "AcceptedCivic", "AcceptedJoinWar", "AcceptedStopTrading", "VotedForUs", "EventGoodToUs", "LiberatedCities", "Independence", "TradedTechToUs")
-		negative_memory_suffixes = ["DeclaredWar", "DeclaredWarOnFriend", "HiredWarAlly", "NukedUs", "NukedFriend", "RazedCity", "RazedHolyCity", "SpyCaught", "RefusedHelp", "RejectedDemand", "DeniedReligion", "DeniedCivic", "DeniedJoinWar", "DeniedStopTrading", "StoppedTrading", "HiredTradeEmbargo", "MadeDemand", "VotedAgainstUs", "EventBadToUs", "CancelledVassalAgreement", "DeclaredWarRecent", "ReceivedTechFromAny", "MadeDemandRecent", "CancelledOpenBorders"]
-		if iScreenHeight >= 1440:
-			negative_memory_suffixes.append("StoppedTradingRecent")
-		# <!-- custom: at 1080p/1440p, keep "StoppedTradingRecent" hidden (lower-priority tail field) to avoid overflow in tighter panel layouts. (GPT-5.3-Codex) -->
-		negative_memory_suffixes.append("CancelledDefensivePact")
-		negative_memory_suffixes = tuple(negative_memory_suffixes)
+		negative_memory_suffixes = ["DeclaredWar", "DeclaredWarOnFriend", "HiredWarAlly", "NukedUs", "NukedFriend", "RazedCity", "RazedHolyCity", "SpyCaught", "RefusedHelp", "RejectedDemand", "DeniedReligion", "DeniedCivic", "DeniedJoinWar", "DeniedStopTrading", "StoppedTrading", "HiredTradeEmbargo", "MadeDemand", "VotedAgainstUs", "EventBadToUs", "CancelledVassalAgreement", "DeclaredWarRecent", "ReceivedTechFromAny", "MadeDemandRecent", "CancelledOpenBorders", "StoppedTradingRecent", "CancelledDefensivePact"]
+		core_personality_keys = ["getBaseAttitude", "getBasePeaceWeight", "getPeaceWeightRand", "getWarmongerRespect", "getCloseBordersAttitudeChange"]
+		war_strategy_keys = ["getMaxWarRand", "getMaxWarNearbyPowerRatio", "getMaxWarDistantPowerRatio", "getMaxWarMinAdjacentLandPercent", "getLimitedWarRand", "getLimitedWarPowerRatio", "getBaseAttackOddsChange", "getAttackOddsChangeRand", "getRazeCityProb", "getDemandRebukedSneakProb", "getDemandRebukedWarProb", "getDogpileWarRand", "getDeclareWarTradeRand", "getVassalPowerModifier", "getRefuseToTalkWarThreshold", "getMakePeaceRand"]
+		# <!-- custom: Each ACL (attitude change limit) beside its AC and AD, as the user pointed out once the expanded panel showed the three columns' compromises; the worse and better rank ACs join them too, as the user then suggested, being attitude changes as well. See KI#1125. (Claude code Opus 5.5) -->
+		attitude_changes_keys = ["getSameReligionAttitudeChange", "getSameReligionAttitudeDivisor", "getSameReligionAttitudeChangeLimit", "getDifferentReligionAttitudeChange", "getDifferentReligionAttitudeDivisor", "getDifferentReligionAttitudeChangeLimit", "getFavoriteCivicAttitudeChange", "getFavoriteCivicAttitudeDivisor", "getFavoriteCivicAttitudeChangeLimit", "getWorseRankDifferenceAttitudeChange", "getBetterRankDifferenceAttitudeChange", "getLostWarAttitudeChange", "getAtWarAttitudeDivisor", "getAtWarAttitudeChangeLimit", "getAtPeaceAttitudeDivisor", "getAtPeaceAttitudeChangeLimit", "getShareWarAttitudeChange", "getShareWarAttitudeDivisor", "getShareWarAttitudeChangeLimit", "getBonusTradeAttitudeDivisor", "getBonusTradeAttitudeChangeLimit", "getOpenBordersAttitudeDivisor", "getOpenBordersAttitudeChangeLimit", "getDefensivePactAttitudeDivisor", "getDefensivePactAttitudeChangeLimit"]
+
+		# <!-- custom: The alterations belong to the three columns alone: the expanded panel shows the natural grouping as is, in its own column order, and SAS_SEVO_LEADER_AI_NATURAL_GROUPS_ON shows it in the three columns too, for players with the room who prefer it. (Claude code Opus 5.5) -->
+		if not bExpanded and SASSessionTunables.SAS_SEVO_LEADER_AI_NATURAL_GROUPS_ON <= 0:
+			# <!-- custom: COMPACT_ALTERATIONS: the rows the three columns move out of Attitude Changes, each (key, category moved to, key it follows or None for the end), applied in order. (Claude code Opus 5.5) -->
+			# <!-- custom: ACL limits stay in core_personality intentionally; thematic purity is secondary to keeping this column compact/readable on constrained widths. (GPT-5.3-Codex) -->
+			# <!-- custom: keep ShareWar ACL in war_strategy so war heuristics remain visible together instead of introducing another micro-section. (GPT-5.3-Codex) -->
+			COMPACT_ALTERATIONS = (("getWorseRankDifferenceAttitudeChange", core_personality_keys, "getPeaceWeightRand"), ("getBetterRankDifferenceAttitudeChange", core_personality_keys, "getWorseRankDifferenceAttitudeChange"), ("getSameReligionAttitudeChangeLimit", core_personality_keys, None), ("getDifferentReligionAttitudeChangeLimit", core_personality_keys, None), ("getFavoriteCivicAttitudeChangeLimit", core_personality_keys, None), ("getShareWarAttitudeChangeLimit", war_strategy_keys, "getDeclareWarTradeRand"))
+			for (szKey, target_keys, szAfterKey) in COMPACT_ALTERATIONS:
+				attitude_changes_keys.remove(szKey)
+				if szAfterKey is None:
+					target_keys.append(szKey)
+				else:
+					target_keys.insert(target_keys.index(szAfterKey) + 1, szKey)
+			# <!-- custom: Below 1440p, keep "StoppedTradingRecent" hidden (lower-priority tail field) to avoid overflow in tighter panel layouts; an older version of this comment said "at 1080p/1440p", but the code always kept it at 1440p, as Codex noted.
+			# The expanded panel shows it at any resolution, as its columns have the room. See KI#1125. (GPT-5.3-Codex + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if iScreenHeight < 1440:
+				negative_memory_suffixes.remove("StoppedTradingRecent")
 
 		positive_memory_affections_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_RED_HEART, "TXT_KEY_LEADER_AI_PANEL_POSITIVE_MEMORY_AFFECTIONS", build_memory_order("Positive", "Affection", positive_memory_suffixes))
 		negative_memory_resentments_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_SKULL, "TXT_KEY_LEADER_AI_PANEL_NEGATIVE_MEMORY_RESENTMENTS", build_memory_order("Negative", "Resentment", negative_memory_suffixes))
@@ -661,16 +693,22 @@ class SevoPediaLeader:
 		# <!-- custom: higher threshold means harder to convince, so refusal_thresholds_demand sits in demand-refusal section with the other attitude gates. (GPT-5.3-Codex) -->
 		refusal_thresholds_demand_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_AXE, "TXT_KEY_LEADER_AI_PANEL_REFUSAL_THRESHOLDS_DEMAND", ("getConvertReligionRefuseAttitudeThreshold", "getAdoptCivicRefuseAttitudeThreshold", "getDeclareWarRefuseAttitudeThreshold", "getDeclareWarThemRefuseAttitudeThreshold", "getStopTradingRefuseAttitudeThreshold", "getStopTradingThemRefuseAttitudeThreshold", "getDemandTributeAttitudeThreshold", "getCityRefuseAttitudeThreshold", "getNativeCityRefuseAttitudeThreshold", "getVassalRefuseAttitudeThreshold"))
 		no_war_at_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_HERB, "TXT_KEY_LEADER_AI_PANEL_NO_WAR_AT", ("iNoWarAttitudeProbFurious", "iNoWarAttitudeProbAnnoyed", "iNoWarAttitudeProbCautious", "iNoWarAttitudeProbPleased", "iNoWarAttitudeProbFriendly"))
-		attitude_changes_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_CHART_DECREASING, "TXT_KEY_LEADER_AI_PANEL_ATTITUDE_CHANGES", ("getSameReligionAttitudeChange", "getSameReligionAttitudeDivisor", "getDifferentReligionAttitudeChange", "getDifferentReligionAttitudeDivisor", "getFavoriteCivicAttitudeChange", "getFavoriteCivicAttitudeDivisor", "getLostWarAttitudeChange", "getAtWarAttitudeDivisor", "getAtWarAttitudeChangeLimit", "getAtPeaceAttitudeDivisor", "getAtPeaceAttitudeChangeLimit", "getShareWarAttitudeChange", "getShareWarAttitudeDivisor", "getBonusTradeAttitudeDivisor", "getBonusTradeAttitudeChangeLimit", "getOpenBordersAttitudeDivisor", "getOpenBordersAttitudeChangeLimit", "getDefensivePactAttitudeDivisor", "getDefensivePactAttitudeChangeLimit"))
+		attitude_changes_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_CHART_DECREASING, "TXT_KEY_LEADER_AI_PANEL_ATTITUDE_CHANGES", tuple(attitude_changes_keys))
 		misc_modifiers_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_WRENCH, "TXT_KEY_LEADER_AI_PANEL_MISC_MODIFIERS", ("getFreedomAppreciation",))
-		# <!-- custom: ACL limits stay in core_personality intentionally; thematic purity is secondary to keeping this column compact/readable on constrained widths. (GPT-5.3-Codex) -->
-		core_personality_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_BRAIN, "TXT_KEY_LEADER_AI_PANEL_CORE_PERSONALITY", ("getBaseAttitude", "getBasePeaceWeight", "getPeaceWeightRand", "getWorseRankDifferenceAttitudeChange", "getBetterRankDifferenceAttitudeChange", "getWarmongerRespect", "getCloseBordersAttitudeChange", "getSameReligionAttitudeChangeLimit", "getDifferentReligionAttitudeChangeLimit", "getFavoriteCivicAttitudeChangeLimit"))
+		core_personality_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_BRAIN, "TXT_KEY_LEADER_AI_PANEL_CORE_PERSONALITY", tuple(core_personality_keys))
 		victory_weights_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_TROPHY, "TXT_KEY_LEADER_AI_PANEL_BBAI_VICTORY_WEIGHTS", ("getConquestVictoryWeight", "getDominationVictoryWeight", "getCultureVictoryWeight", "getDiplomacyVictoryWeight", "getSpaceVictoryWeight"))
 		flavors_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_GEAR, "TXT_KEY_LEADER_AI_PANEL_FLAVORS", ("iFlavorMilitary", "iFlavorReligion", "iFlavorProduction", "iFlavorGold", "iFlavorScience", "iFlavorCulture", "iFlavorGrowth", "iFlavorEspionage"))
-		# <!-- custom: keep ShareWar ACL in war_strategy so war heuristics remain visible together instead of introducing another micro-section. (GPT-5.3-Codex) -->
-		war_strategy_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_CROSSED_SWORDS, "TXT_KEY_LEADER_AI_PANEL_WAR_STRATEGY", ("getMaxWarRand", "getMaxWarNearbyPowerRatio", "getMaxWarDistantPowerRatio", "getMaxWarMinAdjacentLandPercent", "getLimitedWarRand", "getLimitedWarPowerRatio", "getBaseAttackOddsChange", "getAttackOddsChangeRand", "getRazeCityProb", "getDemandRebukedSneakProb", "getDemandRebukedWarProb", "getDogpileWarRand", "getDeclareWarTradeRand", "getShareWarAttitudeChangeLimit", "getVassalPowerModifier", "getRefuseToTalkWarThreshold", "getMakePeaceRand"))
+		war_strategy_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_CROSSED_SWORDS, "TXT_KEY_LEADER_AI_PANEL_WAR_STRATEGY", tuple(war_strategy_keys))
 		economic_preferences_category = get_ai_category(SASVisuals.InterfaceArt.SAS_EMOJI_MONEY_BAG, "TXT_KEY_LEADER_AI_PANEL_ECONOMIC_PREFERENCES", ("getMaxGoldTradePercent", "getMaxGoldPerTurnTradePercent", "getTechTradeKnownPercent", "getNoTechTradeThreshold", "getBuildUnitProb", "getWonderConstructRand", "getEspionageWeight"))
 
+		if bExpanded:
+			# <!-- custom: The expanded reading order gives a column per theme, with the rows spread as evenly as the themes allow, as the user suggested on seeing it (2026-12-05); each AI_EXPANDED_COLUMN_BREAK starts a new column, and the columns hold 29, 33, 26, 28 and 39 lines with their headers.
+			# The first holds the leader's own traits, with Economic Preferences under Core Personality, and the second War Strategy with the contact probabilities, which include the demands for tribute and to join a war.
+			# The third holds the attitudes a leader refuses at, No War At beside the offer and demand thresholds, the fourth Attitude Changes, and the last the positive and negative memories together, which fill a column at 1920 x 1080.
+			# Read left to right, the columns follow a diplomatic sequence, as the user noted: who the leader is, then how the leader seeks contact and war, the stance taken toward a contact, the reaction to it in attitude, and the memory that reaction leaves. See KI#1125. (Claude code Opus 5.5) -->
+			return (core_personality_category, economic_preferences_category, victory_weights_category, flavors_category, AI_EXPANDED_COLUMN_BREAK, war_strategy_category, contact_offer_probabilities_category, contact_demand_probabilities_category, AI_EXPANDED_COLUMN_BREAK, no_war_at_category, refusal_thresholds_offer_category, refusal_thresholds_demand_category, AI_EXPANDED_COLUMN_BREAK, attitude_changes_category, misc_modifiers_category, AI_EXPANDED_COLUMN_BREAK, positive_memory_affections_category, negative_memory_resentments_category)
+
+		# <!-- custom: The three columns still overflow the page's bottom at 1080p, by design; the expanded panel is where every category shows in full. See KI#1125. (Claude code Opus 5.5) -->
 		if iScreenHeight >= 1440:
 			# <!-- custom: at 1440p and above, move "No War At" to the left column so the middle column can fully show ACL-heavy rows. (GPT-5.3-Codex) -->
 			middle_categories = (contact_offer_probabilities_category, contact_demand_probabilities_category, refusal_thresholds_offer_category, refusal_thresholds_demand_category, attitude_changes_category, misc_modifiers_category)
@@ -683,6 +721,172 @@ class SevoPediaLeader:
 		right_categories = (economic_preferences_category, positive_memory_affections_category, negative_memory_resentments_category)
 
 		return right_categories, middle_categories, left_categories
+
+	# <!-- custom: Packs the categories into columns of iColumnH pixels, as rendered by renderAICategories: a category that does not fit below the last one starts a new column, and one taller than a whole column goes on in the next without its header.
+	# Returns a list of columns, each a list of (header line, x offset, keys) as the categories are; AI_EXPANDED_COLUMN_BREAK in the list starts a new column. (Claude code Opus 5.5) -->
+	def packAICategoriesInColumns(self, ai_categories, iColumnH):
+		columns = [[]]
+		iUsed = 0
+		for ai_category in ai_categories:
+			if ai_category is AI_EXPANDED_COLUMN_BREAK:
+				if iUsed > 0:
+					columns.append([])
+					iUsed = 0
+				continue
+			(header_line, x_offset, key_order) = ai_category
+			iHeaderH = 0
+			if header_line is not None:
+				iHeaderH = self.H_AI_LINE_HEIGHT
+			if iUsed > 0 and iUsed + iHeaderH + len(key_order) * self.H_AI_LINE_HEIGHT > iColumnH:
+				columns.append([])
+				iUsed = 0
+			remaining = tuple(key_order)
+			while len(remaining) > 0:
+				iRowsFit = (iColumnH - iUsed - iHeaderH) / self.H_AI_LINE_HEIGHT
+				if iRowsFit < 1:
+					if iUsed == 0:
+						raise ValueError("AI Personality column of %d px holds no row" % iColumnH)
+					columns.append([])
+					iUsed = 0
+					continue
+				chunk = remaining[:iRowsFit]
+				remaining = remaining[iRowsFit:]
+				columns[-1].append((header_line, x_offset, chunk))
+				iUsed += iHeaderH + len(chunk) * self.H_AI_LINE_HEIGHT + self.H_AI_CATEGORY_SPACING
+				header_line = None
+				iHeaderH = 0
+		return columns
+
+	# <!-- custom: The expanded panel covers the page as the other EXPANDs do, with one blue column per packed column.
+	# The three columns run past the page's bottom by design at 1080p, and leave a row out below 1440p, Stopped Trading (Recent); here every row is shown with none past the bottom. See KI#1125. (Claude code Opus 5.5) -->
+	def placeAIPersonalityExpanded(self, iLeader):
+		screen = self.top.getScreen()
+		iOverlayY = self.top.Y_PEDIA_PAGE
+		iOverlayH = self.top.B_PEDIA_PAGE - self.top.Y_PEDIA_PAGE
+		iColumnY = iOverlayY + 40
+		iColumnPanelH = iOverlayY + iOverlayH - 10 - iColumnY
+		iColumnH = iColumnPanelH - self.H_AI_UPPER_PADDING - 5
+		columns = self.packAICategoriesInColumns(self.aiExpandedCategories, iColumnH)
+		iNumColumns = len(columns)
+		# <!-- custom: The panel covers the page, beside the category and leader lists, so leaders can be browsed while it is open; when its columns would not fit there with AI_EXPANDED_MIN_GAP between them, it covers the lists too, the item bar trick taken further.
+		# At 1920 x 1080 with the label font 4, the five columns are 353 px wide, their width grown with the font, and ran past the window's right edge even with no gap, the fifth half cut off; over the lists they fit (2026-12-05). (Claude code Opus 5.5) -->
+		iOverlayX = self.top.X_PEDIA_PAGE
+		if iNumColumns * self.W_AI_PERSONALITY + (iNumColumns - 1) * AI_EXPANDED_MIN_GAP > self.top.R_PEDIA_PAGE - iOverlayX - 20:
+			iOverlayX = self.top.X_CATEGORIES + 10
+		iOverlayW = self.top.R_PEDIA_PAGE - iOverlayX
+		iCloseButtonW = 85
+		screen.addDDSGFC(self.top.getNextWidgetName(), SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, iOverlayX, iOverlayY, iOverlayW, iOverlayH, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		screen.addPanel(self.top.getNextWidgetName(), gc.getLeaderHeadInfo(iLeader).getDescription(), "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, PanelStyles.PANEL_STYLE_MAIN)
+		screen.setButtonGFC(self.top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+		# <!-- custom: The gap between columns narrows when they need it: at 1920 x 1080 the five columns, 300 px each, have 1536 px, so LARGE_MARGIN's 20 px gaps pushed the fifth past the window's right edge, cutting its values, and 9 px gaps fit them (2026-12-05).
+		# With more columns than even the lists' room allows, the last ones still run past the right edge; below 1920 x 1080, which is not supported, Codex counted nine columns at 1280 x 720. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		iGap = LARGE_MARGIN
+		iAvailableW = iOverlayW - 20
+		if iNumColumns > 1 and iNumColumns * self.W_AI_PERSONALITY + (iNumColumns - 1) * iGap > iAvailableW:
+			iGap = max(0, (iAvailableW - iNumColumns * self.W_AI_PERSONALITY) / (iNumColumns - 1))
+		# <!-- custom: Centred when the columns leave width over, as at 2560 x 1440, where they sat at the left with about 550 px empty on the right (2026-12-05). (Claude code Opus 5.5) -->
+		iBlockW = iNumColumns * self.W_AI_PERSONALITY + (iNumColumns - 1) * iGap
+		iFirstX = iOverlayX + 10 + max(0, (iAvailableW - iBlockW) / 2)
+		leader_info_cached = LEADERS_INFO_CACHED[iLeader]
+		for iColumn in xrange(iNumColumns):
+			xColumn = iFirstX + iColumn * (self.W_AI_PERSONALITY + iGap)
+			screen.addPanel(self.top.getNextWidgetName(), u"", "", True, True, xColumn, iColumnY, self.W_AI_PERSONALITY, iColumnPanelH, PanelStyles.PANEL_STYLE_BLUE50)
+			self.renderAICategories(screen, columns[iColumn], xColumn, iColumnY, leader_info_cached)
+		self.placeAIExpandedLeaderPanels(screen, iLeader, columns, iFirstX, iGap, iColumnY, iColumnPanelH, iColumnH)
+
+	# <!-- custom: Puts the leader's civilization, traits and favourite civic and religion, with the Sevopedia's own hovers and links, in the free height below the columns, a little of the leader page kept while the panel covers it, as the user suggested (2026-12-05), so a player need not go back and forth, and a screenshot of it gives the leader at a glance.
+	# As the user then suggested, they go in a horizontal band across the run of columns from the left with room for it, which at 1920 x 1080 is the first four, the memories filling the fifth.
+	# A first single strip packed all four parts into two columns' width, which the user found too compact for four free columns, so with four or more each part gets its own panel under its own column; with two or three they share one strip, and with fewer they stack in the column with the most room, each part drawn only if it fits. See KI#1125. (Claude code Opus 5.5) -->
+	def placeAIExpandedLeaderPanels(self, screen, iLeader, columns, iFirstX, iGap, iColumnY, iColumnPanelH, iColumnH):
+		free_heights = []
+		for column in columns:
+			iUsedH = 0
+			for (header_line, x_offset, key_order) in column:
+				if header_line is not None:
+					iUsedH += self.H_AI_LINE_HEIGHT
+				iUsedH += len(key_order) * self.H_AI_LINE_HEIGHT + self.H_AI_CATEGORY_SPACING
+			free_heights.append(iColumnH - iUsedH)
+		info = gc.getLeaderHeadInfo(iLeader)
+		civs = []
+		for iCiv in xrange(gc.getNumCivilizationInfos()):
+			if gc.getCivilizationInfo(iCiv).isLeaders(iLeader):
+				civs.append((gc.getCivilizationInfo(iCiv).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iCiv, 1))
+		# <!-- custom: Traits have no button art, getButton() giving None, so a first version attaching their buttons stopped the page's drawing there, before its Legend link; they are drawn as their icon and name instead, as the leader page's Traits panel shows them, keeping the trait widget's hover and link (2026-12-05). (Claude code Opus 5.5) -->
+		traits = [iTrait for iTrait in xrange(gc.getNumTraitInfos()) if info.hasTrait(iTrait)]
+		favorite_civics = []
+		if info.getFavoriteCivic() > -1:
+			favorite_civics.append((gc.getCivicInfo(info.getFavoriteCivic()).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, info.getFavoriteCivic(), 1))
+		favorite_religions = []
+		if info.getFavoriteReligion() > -1:
+			favorite_religions.append((gc.getReligionInfo(info.getFavoriteReligion()).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, info.getFavoriteReligion(), 1))
+		# <!-- custom: The four-panel layout keeps Favorite Civic and Favorite Religion apart, so a leader without a favorite religion, 8 of the 55 such as Brennus, shows None there at a glance, which a merged Favorites panel would hide.
+		# The leader page keeps them merged: every leader has a favorite civic, so a lone button there still means no favorite religion.
+		# The leader page's Music panel stays out, as the user and Claude agreed: the soundtrack is neither part of the AI's personality, which the expanded panel shows, nor of its strategy, so it is of low value beside the favorites (2026-12-05). (Claude code Opus 5.5) -->
+		favorites = favorite_civics + favorite_religions
+		iPanelH = NON_MULTILIST_PANEL_STANDARD_HEIGHT
+		iPanelBottom = iColumnY + iColumnPanelH - SMALL_MARGIN
+		iRun = 0
+		while iRun < len(free_heights) and free_heights[iRun] >= iPanelH + SMALL_MARGIN:
+			iRun += 1
+		iPartW = self.W_AI_PERSONALITY - 2 * SMALL_MARGIN
+		iPartTop = iPanelBottom - iPanelH
+		if iRun >= 4:
+			xParts = [iFirstX + iColumn * (self.W_AI_PERSONALITY + iGap) + SMALL_MARGIN for iColumn in xrange(4)]
+			place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_LEADER_CIV", ()), xParts[0], iPartTop, iPartW, iPanelH, civs, ICON_PANEL_NO_NONE_TEXT)
+			screen.addPanel(self.top.getNextWidgetName(), localText.getText("TXT_KEY_PEDIA_SAS_LEADER_TRAITS", ()), "", False, True, xParts[1], iPartTop, iPartW, iPanelH, PanelStyles.PANEL_STYLE_BLUE50)
+			for iIndex in xrange(len(traits)):
+				szTrait = SASTextScale.labelText(SASVisuals.Trait.getIcon(traits[iIndex]) + u" " + gc.getTraitInfo(traits[iIndex]).getDescription())
+				screen.setText(self.top.getNextWidgetName(), "", szTrait, CvUtil.FONT_LEFT_JUSTIFY, xParts[1] + 2 * SMALL_MARGIN, iPartTop + 36 + iIndex * self.H_AI_LINE_HEIGHT, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, traits[iIndex], -1)
+			place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_LEADER_FAV_CIVIC", ()), xParts[2], iPartTop, iPartW, iPanelH, favorite_civics)
+			place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_LEADER_FAV_RELIGION", ()), xParts[3], iPartTop, iPartW, iPanelH, favorite_religions)
+			return
+		if iRun >= 2:
+			xStrip = iFirstX + SMALL_MARGIN
+			wStrip = iRun * self.W_AI_PERSONALITY + (iRun - 1) * iGap - 2 * SMALL_MARGIN
+			iStripTop = iPanelBottom - iPanelH
+			screen.addPanel(self.top.getNextWidgetName(), localText.getText("TXT_KEY_PEDIA_SAS_LEADER_CIV_TRAITS_FAVORITES", ()), "", False, True, xStrip, iStripTop, wStrip, iPanelH, PanelStyles.PANEL_STYLE_BLUE50)
+			x = xStrip + 2 * SMALL_MARGIN
+			yButton = iStripTop + 36
+			for (szButton, eWidget, iData1, iData2) in civs:
+				screen.setImageButton(self.top.getNextWidgetName(), szButton, x, yButton, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, eWidget, iData1, iData2)
+				x += MULTILIST_BUTTON_SIZE + SMALL_MARGIN
+			x += SMALL_MARGIN
+			iTraitsW = 0
+			for iIndex in xrange(len(traits)):
+				szTrait = SASTextScale.labelText(SASVisuals.Trait.getIcon(traits[iIndex]) + u" " + gc.getTraitInfo(traits[iIndex]).getDescription())
+				iTraitsW = max(iTraitsW, CyInterface().determineWidth(szTrait))
+				screen.setText(self.top.getNextWidgetName(), "", szTrait, CvUtil.FONT_LEFT_JUSTIFY, x, yButton + 4 + iIndex * self.H_AI_LINE_HEIGHT, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, traits[iIndex], -1)
+			x += iTraitsW + 3 * SMALL_MARGIN
+			for (szButton, eWidget, iData1, iData2) in favorites:
+				screen.setImageButton(self.top.getNextWidgetName(), szButton, x, yButton, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, eWidget, iData1, iData2)
+				x += MULTILIST_BUTTON_SIZE + SMALL_MARGIN
+			return
+		iBestColumn = 0
+		for iColumn in xrange(len(free_heights)):
+			if free_heights[iColumn] > free_heights[iBestColumn]:
+				iBestColumn = iColumn
+		xPanel = iFirstX + iBestColumn * (self.W_AI_PERSONALITY + iGap)
+		iFreeTop = iPanelBottom - free_heights[iBestColumn]
+		for (szTitleKey, entries) in (("TXT_KEY_PEDIA_FAVOURITE_CIVICS_AND_RELIGIONS", favorites), ("TXT_KEY_PEDIA_SAS_LEADER_CIV_AND_TRAITS", civs)):
+			if iPanelBottom - iPanelH < iFreeTop:
+				break
+			iPanelTop = iPanelBottom - iPanelH
+			place_image_button_panel(screen, self.top, localText.getText(szTitleKey, ()), xPanel + SMALL_MARGIN, iPanelTop, self.W_AI_PERSONALITY - 2 * SMALL_MARGIN, iPanelH, entries, ICON_PANEL_NO_NONE_TEXT)
+			if entries is civs:
+				# <!-- custom: The trait lines sit right of the civilization button, one under the other. (Claude code Opus 5.5) -->
+				xTraits = xPanel + 3 * SMALL_MARGIN + len(civs) * (MULTILIST_BUTTON_SIZE + 4)
+				for iIndex in xrange(len(traits)):
+					szTrait = SASVisuals.Trait.getIcon(traits[iIndex]) + u" " + gc.getTraitInfo(traits[iIndex]).getDescription()
+					screen.setText(self.top.getNextWidgetName(), "", SASTextScale.labelText(szTrait), CvUtil.FONT_LEFT_JUSTIFY, xTraits, iPanelTop + 40 + iIndex * self.H_AI_LINE_HEIGHT, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, traits[iIndex], -1)
+			iPanelBottom -= iPanelH + SMALL_MARGIN
+
+	def isAIPersonalityShown(self, iLeader):
+		return SASSessionTunables.SAS_SEVO_LEADER_AI_ON > 0 and (iLeader not in EXCLUDED_LEADER_INDEXES_FROM_CALCULATIONS)
+
+	def applyAIExpanded(self, bExpanded):
+		self.bAIExpanded = bExpanded
+		self.top.pediaJump(self.top.iCategory, self.top.iItem, False, False)
+		return 1
 
 	# Place AI Personality Panel (using precomputed scales)
 	# Renders the full AI Personality panel in the Sevopedia Leader page using precomputed <!-- custom: leader info tuples in leaders_info_cached --> for the given leader.
@@ -702,6 +906,9 @@ class SevoPediaLeader:
 		self.renderAICategories(screen, self.aiRightCategories, xPanelRight, self.Y_AI_PERSONALITY, leader_info_cached)
 		self.renderAICategories(screen, self.aiMiddleCategories, xPanelMiddle, self.Y_AI_PERSONALITY, leader_info_cached)
 		self.renderAICategories(screen, self.aiLeftCategories, xPanelLeft, self.Y_AI_PERSONALITY, leader_info_cached)
+		# <!-- custom: Above the right column's top edge, as the portrait's EXPAND sits on its pane. (Claude code Opus 5.5) -->
+		iExpandButtonW = 107
+		screen.setButtonGFC(self.top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", xPanelRight + self.W_AI_PERSONALITY - (iExpandButtonW + 8), self.Y_AI_PERSONALITY + LEADERHEAD_EXPAND_BUTTON_Y_OFFSET, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
 
 	def handleInput (self, inputClass):
 		if inputClass.getButtonType() == WidgetTypes.WIDGET_PYTHON:
@@ -711,6 +918,8 @@ class SevoPediaLeader:
 				return self.applyLeaderAction(inputClass.getData2())
 			if inputClass.getData1() == SAS_MAGIC_PEDIA_PYTHON_LEADER_ERA:
 				return self.applyLeaderEra(inputClass.getData2())
+			if inputClass.getData1() == SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND:
+				return self.applyAIExpanded(inputClass.getData2() == 1)
 
 		# <!-- custom: leaderhead hotkeys (animations/moods) are cosmetic; if they conflict with search, consider removing or remapping here. (GPT-5.2-Codex) -->
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):

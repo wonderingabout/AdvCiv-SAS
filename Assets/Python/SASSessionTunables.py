@@ -601,6 +601,10 @@ SAS_SEVO_LEADER_AI_RAW_XML_NAMES_ON = 0
 # <!-- custom: enable/disable to show emojis (like ⚔️, 🏆, 💰) in the AI personality panel; Long_Comments_XML.txt #194 -->
 SAS_SEVO_LEADER_AI_EMOJI_ON = 1
 
+# <!-- custom: 1 groups the AI Personality Panel's three columns by meaning, as its EXPAND does, each ACL and the rank ACs in Attitude Changes, with Stopped Trading (Recent) shown at any resolution, for players with the room who prefer it; 0 keeps the compact alterations that save room, such as the three religion and civic ACLs in Core Personality.
+# The three columns then run longer, past the page's bottom at 1920 x 1080. See KI#1125. (Claude code Opus 5.5) -->
+SAS_SEVO_LEADER_AI_NATURAL_GROUPS_ON = 0
+
 
 # <!-- custom: Reviewed BUG strings (currently Scores__DisplayOrder) use session-local REDACTED_0001-style IDs by default, preserving value equality/changes without logging the text.
 # 1 records their exact configured values instead; editable strings may contain personal text, so enable deliberately before sharing logs.
