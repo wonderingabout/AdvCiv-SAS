@@ -96,7 +96,7 @@ _HELP["world"] = (
 	"The five top cities by the tab's own ranking with size, founding turn and world wonders, named with their owner only once seen, and from their wonders what a player can work out: the owner the Wonders list gives one of them (ownerFromWonders), the religions whose holy city it is (a shrine), and foundedAtStart (a capital, so each is another civilization).",
 	"How many rivals are alive against how many we have met (the Victory screen's Rivals left).",
 	"Each founded religion's turn and world influence with its holy city and leader once seen, each corporation's headquarters once seen.",
-	"Each vote source, whether its building stands, its builder once met, its religion and total votes.",
+	"Each vote source, whether its building stands, its builder once met, its religion and total votes, the turns to its next vote (0: at the end of this turn), and the votes held before it elects a Secretary-General or Pope again (0: at that next vote), who chooses the resolutions put to the vote.",
 	"The rival averages in 'demographics' count unmet rivals too.",
 	"args: player.",
 )
@@ -269,6 +269,11 @@ def cmd_world(args):
 				members.append(entry)
 			members.sort(lambda a, b: cmp(b["votes"], a["votes"]))
 			row["members"] = members
+			# <!-- custom: When the next vote is held and the next Secretary-General or Pope chosen, as the Victory screen's Members tab says: the U.N.'s chair was Ramesses II's team at turn 387 of the ASOKA save, and nothing told when we could hope to propose resolutions ourselves (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+			row["turnsToNextVote"] = game.getVoteTimer(iSource)
+			if game.canHaveSecretaryGeneral(iSource):
+				# <!-- custom: Counted in votes, not turns, as CvGame::doVoteSelection lowers it at each vote (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				row["votesBeforeNextElection"] = game.getSecretaryGeneralTimer(iSource)
 		# <!-- custom: The Victory screen's Resolutions tab rows (CvVictoryScreen.drawResolutionTable): each resolution the source can choose, a diplomatic victory only while that victory is valid (advc.178), with the votes required and possible while the source is active, and whether it passed; an inactive source keeps its resolutions and outcomes, as the tab does.
 		# The 2026-11-22 tab audit found no command for them: 'world' gave the members only. See KI#1110. (Claude code Opus 5.5) -->
 		if bActive or row["built"]:

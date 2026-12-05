@@ -155,6 +155,7 @@ def _dealItems(deal, bFirst):
 		szWhat = saspilot._tradeDataName(item.ItemType, item.iData)
 		if szWhat is not None:
 			entry["what"] = szWhat
+		saspilot._addTradeTeamName(entry, item.ItemType, item.iData)
 		items.append(entry)
 	return items
 
@@ -261,13 +262,18 @@ _HELP["contact"] = (
 	"Then 'diplo' shows its greeting and the replies, such as declaring war or asking for peace, and 'reply' answers.",
 	"The screen opens on the next frames.",
 	"With give= and/or take= (items as on 'propose'), it opens on the trade table with that deal on it, as Ctrl+clicking the leader and clicking the items does.",
-	"'diplo' then lists Propose and 'What would you want?'.",
+	"Not at war, where 'propose' and 'reply comment=OFFER_PEACE' make or ask for a peace deal instead.",
+	"'diplo' then lists the replies the table allows, such as Propose, or 'What do you want for this?' (OFFER) when only their side is filled.",
 	"With line= it opens with one of the AI's own lines instead, such as DEMAND_TRIBUTE, ASK_FOR_HELP, GIVE_HELP, JOIN_WAR or CIVIC_PRESSURE, whose replies act as they would in play.",
 	"That is for tests, and refused in a played role.",
 	"For JOIN_WAR and STOP_TRADING, data= is the team they are about.",
 	"With tribute=1 it asks our own vassal for a bonus instead, as Alt+clicking its leader does: 'answer' then picks one in the popup, and an AI vassal that refuses is at war with us.",
 	"args: with (player ID), give (list), take (list), line, data, tribute.",
 )
+
+
+# <!-- custom: Why 'contact' with items and 'table' refuse at war, and what works instead. (Claude code Opus 5.5) -->
+_AT_WAR_TABLE = "at war, the screen cannot be opened on a filled table from here: 'propose' offers a deal, such as give=TRADE_PEACE_TREATY,TRADE_GOLD:500 take=TRADE_PEACE_TREATY, and 'reply comment=OFFER_PEACE' asks their price for peace"
 
 
 def cmd_contact(args):
@@ -300,6 +306,10 @@ def cmd_contact(args):
 		saspilot._state["contactPending"] = (iOther, False, time.clock())
 		return {"contacted": saspilot._who(iOther)}
 	# <!-- custom: With give= or take=, the screen opens on its trade table with those items on it, as Ctrl+clicking the leader and clicking the items does, so the screen's own replies answer the deal: Propose, and "What would you want?" with the AI's counter-offer, which 'propose' skips (2026-11-13). (Claude code Opus 5.5) -->
+	# <!-- custom: At war the queued table never opened: 'contact take=TRADE_PEACE_TREATY' with Bismarck answered table true and showed nothing, at turn 388 of the ASOKA save (rare diplomacy playtest, 2026-12-05).
+	# 'table' did the same, and its left-over screen then made the next reply fail in CvDiplomacy.determineResponses (startTrade: "unidentifiable C++ exception"); a contact without it did not. (Claude code Opus 5.5) -->
+	if not szLine and gc.getTeam(player.getTeam()).isAtWar(gc.getPlayer(iOther).getTeam()):
+		raise ValueError(_AT_WAR_TABLE)
 	szWeGive = ",".join([_tradeArg(item, player) for item in give])
 	szTheyGive = ",".join([_tradeArg(item, gc.getPlayer(iOther)) for item in take])
 	if szLine:
@@ -372,6 +382,7 @@ def cmd_reply(args):
 _HELP["table"] = (
 	"Change the deal on the open trade table, item by item, so it can be bargained as a player does.",
 	"Items to add to our side (give=) and theirs (take=), written as on 'propose'.",
+	"Not at war, as for 'contact' with items.",
 	"Gold already there takes the new amount.",
 	"Items to take off (remove=), from whichever side has them.",
 	"The table is opened again with the changed deal, so read 'diplo' a moment later for its replies.",
@@ -391,6 +402,9 @@ def cmd_table(args):
 	if getInfoTypeOrFail("USER_DIPLOCOMMENT_NEVERMIND") not in [response["comment"] for response in state["responses"]]:
 		raise ValueError("this screen is not a trade table of ours; answer it with 'reply' first")
 	other = gc.getPlayer(state["who"])
+	# <!-- custom: As for 'contact' with items. (Claude code Opus 5.5) -->
+	if gc.getTeam(player.getTeam()).isAtWar(other.getTeam()):
+		raise ValueError(_AT_WAR_TABLE)
 	diplo = CyDiplomacy()
 	golds = (int(TradeableItems.TRADE_GOLD), int(TradeableItems.TRADE_GOLD_PER_TURN))
 	sides = []
@@ -442,6 +456,7 @@ _HELP["trade"] = (
 	"The two columns of the diplomacy screen with another player: what each side could put on the table, techsNotOffered (techs they hold and we lack that are off the table, each with why: bTrade off in the XML, a prerequisite we lack, or the game's trade rules), tradeRoutes (whether a route with them can exist: a foreign trade route needs open borders or other free trade, the partner city revealed to us and our trade networks connected, so exploring finds partners), and for each item the other player would not give, the game's reason (DENIAL_ type).",
 	"Resource trades follow a stricter rule than trade routes, CvPlayer::canTradeNetworkWith with advc.124: their city must also reach their own capital, given as bonustrade's connected.",
 	"Gold is the most each side could give.",
+	"willTalk false: the AI will not open its trade table now, whatever its column lists.",
 	"args: with (player ID), player.",
 )
 
@@ -460,7 +475,9 @@ def cmd_trade(args):
 	rules = {}
 	for (szKind, szTeam, szTech) in (("tech", "isTechTrading", "isTechTrading"), ("gold", "isGoldTrading", "isGoldTrading"), ("maps", "isMapTrading", "isMapTrading"), ("openBorders", "isOpenBordersTrading", "isOpenBordersTrading"), ("defensivePact", "isDefensivePactTrading", "isDefensivePactTrading"), ("permanentAlliance", "isPermanentAllianceTrading", "isPermanentAllianceTrading"), ("vassalState", "isVassalStateTrading", "isVassalStateTrading")):
 		rules[szKind] = {"us": bool(getattr(ourTeam, szTeam)()), "them": bool(getattr(theirTeam, szTeam)()), "enabledBy": [gc.getTechInfo(i).getType() for i in range(gc.getNumTechInfos()) if getattr(gc.getTechInfo(i), szTech)()]}
-	result = {"we": saspilot.RawJson(saspilot._tradeItemsJson(player, other.getID())), "they": saspilot.RawJson(saspilot._tradeItemsJson(other, player.getID())), "attitude": saspilot._enumName(AttitudeTypes, other.AI_getAttitude(player.getID())), "tradeRules": rules}
+	# <!-- custom: willTalk, as in 'relations': at war, Ewuare's column listed peace and five cities with no denial, but he answered only "Stop pestering me!"
+	# (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+	result = {"we": saspilot.RawJson(saspilot._tradeItemsJson(player, other.getID())), "they": saspilot.RawJson(saspilot._tradeItemsJson(other, player.getID())), "attitude": saspilot._enumName(AttitudeTypes, other.AI_getAttitude(player.getID())), "willTalk": bool(other.isHuman() or other.AI_isWillingToTalk(player.getID())), "tradeRules": rules}
 	# <!-- custom: At turn 54 of the 2026-11-19 validation run Cyrus held The Wheel and Construction but 'trade' listed neither, with no reason; the Foreign Advisor's tech tab showed The Wheel has bTrade off in SAS and Construction needs The Wheel first.
 	# So each tech they hold, that we lack and that is off the table, comes with why, from the XML flag and our prerequisites, as the advisor shows them (only when we can see their techs). (Claude code Opus 5.5) -->
 	if player.canSeeTech(other.getID()):
@@ -543,6 +560,7 @@ _HELP["propose"] = (
 	"Not in network games.",
 	"Items as on 'trade', e.g. give=[\"TRADE_TECHNOLOGIES:TECH_METAL_CASTING\"] take=[\"TRADE_TECHNOLOGIES:TECH_MYSTICISM\",\"TRADE_OPEN_BORDERS\"].",
 	"'data' is a type, a city name, a team or an amount.",
+	"A refusal gives no price: 'contact' with the same give= and take= opens the table, where 'diplo' lists the reply that asks the AI what it wants: OFFER when only their side holds items, COMPLETE_DEAL when both do.",
 	"args: with (player ID), give (list), take (list), player.",
 )
 

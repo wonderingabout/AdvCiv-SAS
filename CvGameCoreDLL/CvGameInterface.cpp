@@ -3396,6 +3396,23 @@ std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)
 }
 
 
+// <!-- custom: Whether kItem is on the diplomacy table kGiver shows eReceiver: canTradeItem and, for a war, peace or embargo, the rule CvPlayer::buildTradeTable adds, which canTradeItem leaves out: a major civ other than the two talking, offered by an AI only.
+// Without it, SASPilot listed Mehmed II stopping trade with us, to us, and could have proposed it, at turn 387 of the ASOKA save (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+namespace
+{
+	bool isSASPilotTableItem(CvPlayer const& kGiver, PlayerTypes eReceiver, TradeData const& kItem)
+	{
+		if (kItem.m_eItemType == TRADE_WAR || kItem.m_eItemType == TRADE_PEACE || kItem.m_eItemType == TRADE_EMBARGO)
+		{
+			TeamTypes const eThirdTeam = (TeamTypes)kItem.m_iData;
+			if (kGiver.isHuman() || eThirdTeam == kGiver.getTeam() || eThirdTeam == TEAMID(eReceiver) || !GET_TEAM(eThirdTeam).isMajorCiv())
+				return false;
+		}
+		return kGiver.canTradeItem(eReceiver, kItem, false);
+	}
+}
+
+
 // <!-- custom: What iGiver could put on the diplomacy table for iReceiver, for SASPilot's 'trade' and 'techs': per item kind, each entry canTradeItem allows, with the AI's getTradeDenial.
 // Written in C++ as the Python loop took 3.5 ms of game time per 'trade' at turn 176 against 0.23 ms for a bare request, the only list command measured well above it (2026-11-13); the user prefers the faster version even for a small measured gain.
 // Same entries as the Python writer it replaces, in enum order rather than alphabetical; "what" is the XML type, the city name or the team ID; gold kinds give the most the giver could give. (Claude code Opus 5.5) -->
@@ -3459,7 +3476,7 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
 		{
 			int const iData = aiEntries[i];
 			TradeData const kItem(eKind, iData);
-			if (!kGiver.canTradeItem(eReceiver, kItem, false))
+			if (!isSASPilotTableItem(kGiver, eReceiver, kItem))
 				continue;
 			if (!bFirst)
 				szOut += ',';
@@ -3493,6 +3510,9 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly)
 			{
 				szOut += ", \"what\": ";
 				appendSASPilotJsonInt(szOut, iData);
+				// <!-- custom: The team's leader too, as the window names it: a bare team number meant looking each one up (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+				szOut += ", \"whatName\": ";
+				appendSASPilotJsonWide(szOut, GET_TEAM((TeamTypes)iData).getName().GetCString());
 			}
 			szOut += '}';
 		}
@@ -4052,7 +4072,7 @@ namespace
 // Each item must pass canTradeItem for its giver; "null" on bad players or items. (Claude code Opus 5.5) -->
 namespace
 {
-	// <!-- custom: The checks proposeSASPilotDeal and tableSASPilotDeal share: both players alive, the other an AI the player can contact, not a network game, both lists well formed, not both empty, and each item passing canTradeItem for its giver.
+	// <!-- custom: The checks proposeSASPilotDeal and tableSASPilotDeal share: both players alive, the other an AI the player can contact, not a network game, both lists well formed, not both empty, and each item on its giver's table (isSASPilotTableItem).
 	// Split out of proposeSASPilotDeal on 2026-11-13 when tableSASPilotDeal needed the same rules, so the two cannot drift apart. (Claude code Opus 5.5) -->
 	bool readSASPilotDeal(int iPlayer, int iOther, std::string const& szWeGive, std::string const& szTheyGive, CLinkList<TradeData>& kWeGive, CLinkList<TradeData>& kTheyGive)
 	{
@@ -4073,14 +4093,14 @@ namespace
 		{
 			FOR_EACH_TRADE_ITEM(kWeGive)
 			{
-				if (!kPlayer.canTradeItem(kOther.getID(), *pItem))
+				if (!isSASPilotTableItem(kPlayer, kOther.getID(), *pItem))
 					return false;
 			}
 		}
 		{
 			FOR_EACH_TRADE_ITEM(kTheyGive)
 			{
-				if (!kOther.canTradeItem(kPlayer.getID(), *pItem))
+				if (!isSASPilotTableItem(kOther, kPlayer.getID(), *pItem))
 					return false;
 			}
 		}

@@ -2118,6 +2118,7 @@ def _diploOffer(bOurs):
 		szWhat = _tradeDataName(iKind, iData)
 		if szWhat is not None:
 			entry["what"] = szWhat
+		_addTradeTeamName(entry, iKind, iData)
 		items.append(entry)
 	if not bRead or len(pairs) > len(items):
 		items.append({"truncated": True})
@@ -2142,6 +2143,15 @@ def _tradeDataName(eKind, iData):
 	if table is None:
 		return None
 	return _typeOrNone(getattr(gc, table[2]), iData)
+
+
+# <!-- custom: A war, peace or embargo names its team's leader as whatName, as 'trade' does from the C++ list: Ramesses II's offer of an embargo read only data 12 (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
+_TRADE_TEAM_KINDS = (int(TradeableItems.TRADE_WAR), int(TradeableItems.TRADE_PEACE), int(TradeableItems.TRADE_EMBARGO))
+
+
+def _addTradeTeamName(entry, eKind, iData):
+	if int(eKind) in _TRADE_TEAM_KINDS and 0 <= iData < gc.getMAX_CIV_TEAMS():
+		entry["whatName"] = gc.getTeam(iData).getName()
 
 
 def _tradeItemsJson(giver, iReceiver, iKind=-1):

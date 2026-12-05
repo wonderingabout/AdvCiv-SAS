@@ -17,6 +17,7 @@ What agents learned by playing through SASPilot: games played as a person would,
 [Space race lost unseen, 2026-11-28](#space-race-lost-unseen-2026-11-28)\
 &emsp;[Replay from turn 301](#replay-from-turn-301)\
 [Future era defense, 2026-12-04](#future-era-defense-2026-12-04)\
+[Rare diplomacy, 2026-12-05](#rare-diplomacy-2026-12-05)\
 [Where to take it](#where-to-take-it)\
 &emsp;[Modern baseline, 2026-11-14](#modern-baseline-2026-11-14)\
 &emsp;[Turn-0 game, 2026-11-14](#turn-0-game-2026-11-14)
@@ -569,6 +570,29 @@ Asoka in the turn-386 Huge Pangaea save, turns 387 to 389, at war with Ewuare an
 - A command left without a needed argument, such as `contact player=15`, crashed with `KeyError: 'with'`. It now names the missing argument, as about 40 commands do.
 - After a battle, 9 of the 10 messages in each reply were single hits and modifiers. Only the result of each fight is listed now.
 - The U.N. vote, the advisor's building suggestions and Saladin's offer of open borders were all answered without the window.
+
+## Rare diplomacy, 2026-12-05
+
+The same Asoka save, turns 387 and 388, fog on, trying what agents had not done yet: embargoes, wars and civics bought from an AI, asking for a price, cancelling a deal, the U.N. election and peace talks. Played by Claude Code Opus 5.5.
+
+What worked:
+
+- Ramesses II stopped trading with Saladin for 850 gold, which "What do you want for this?" (`reply comment=OFFER`) asked for. The embargo is carried out at once, so it appears in no list of deals, and it left Ramesses' list of items.
+- Elizabeth would adopt Free Religion for 565 gold. `propose` had only said she refused, so its help now tells how to ask the price.
+- `canceldeal` ended the Open Borders with Elizabeth, and her +2 for them left her opinion of us, from +7 to +5.
+- The U.N. election, between Mehmed II and Bismarck, was answered with `answer`.
+- Bismarck refused 1,500 gold for peace through `propose`, and said "Don't waste my time with impossibilities!" to "What is the price for peace?".
+
+What was wrong, now fixed:
+
+- Mehmed II's column offered to stop trading with us, to us. The game's own table lists only other major civs, never the two teams talking (`CvPlayer::buildTradeTable`), but SASPilot's list took every living team, so an agent could also have proposed it.
+- Wars, peace and embargoes named their team by number only, `"what": 12`. They now give the leader as `whatName` in `trade`, `diplo` and `deals`.
+- Ewuare, at war, listed peace and five cities with no objection, then answered only "Stop pestering me!". `trade` now gives `willTalk`, as `relations` did.
+- At war, `contact` with items and `table` reported a table that never opened, and the screen left behind made the next reply fail inside the game's diplomacy code: `RuntimeError: unidentifiable C++ exception` in `CvDiplomacy.determineResponses`. A contact without them did not. Both now refuse at war and point to `propose` and `reply comment=OFFER_PEACE`.
+- `contact`'s help promised "Propose" and "What would you want?" for any table, while a table holding only their side offers "What do you want for this?".
+- Nothing said when the U.N. votes next or chooses its next Secretary-General, who alone proposes resolutions. `world` now gives both, as the Victory screen does: the turns to the next vote, and the votes before the next election.
+
+Not tried: proposing a resolution, as the Secretary-General was Ramesses II's team; asking a rival to become our vassal, which every rival refused (`DENIAL_POWER_US`); and permanent alliances, which this game's options leave out.
 
 ## Where to take it
 
