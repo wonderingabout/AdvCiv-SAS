@@ -42,6 +42,14 @@ def control_errors(path, data):
             context = line[max(0, offset - 20):offset + 20].decode("utf-8", "replace")
             context = "".join(char if char.isprintable() else "<0x%02X>" % ord(char) for char in context)
             errors.append(f"{path}:{number}: control character(s) {names}; near: {context}")
+        # <!-- custom: C1 controls (U+0080 to U+009F, UTF-8 bytes C2 80 to C2 9F) were let through, as only single bytes were tested.
+        # On 2026-12-05 a Bash heredoc halved "SASPilot_Playtests\\2026-11-19" to "\2026", which Python read as the octal escape \202, so the file held U+0082 and "6-11-19"; this check passed it.
+        # A C1 character right after "€" (E2 82 AC) is skipped: it is the tail of quoted mojibake, such as AGENTS.md's example of a right quote read as Windows-1252, which "â€" and U+009D show. See KI#38.7. (Claude code Opus 5.5) -->
+        c1_offset = next((index for index in range(len(line) - 1) if line[index] == 0xC2 and 0x80 <= line[index + 1] <= 0x9F and line[max(0, index - 3):index] != b"\xe2\x82\xac"), None)
+        if c1_offset is not None:
+            context = line[max(0, c1_offset - 20):c1_offset + 20].decode("utf-8", "replace")
+            context = "".join(char if char.isprintable() else "<U+%04X>" % ord(char) for char in context)
+            errors.append(f"{path}:{number}: C1 control character; near: {context}")
     return errors
 
 

@@ -4,7 +4,7 @@
 
 # <!-- custom: Command-line client of SASPilot, the in-game bridge in Assets/Python/SASPilot.py: reads and drives a running Civ4 through JSON requests instead of screenshots and clicks.
 # A request is a file req_<id>.json in the game's mailbox folder SASPilot/<pid>, written whole and renamed into place; the game answers with rep_<id>.json on its next frame.
-# See _1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md for the commands and what was tried. (Claude code Fable 5.2 + Claude code Opus 5.5) -->
+# See _1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md for how to use it, README_SASPilot_Commands.md for the commands and README_SASPilot_Findings.md for what was tried. (Claude code Fable 5.2 + Claude code Opus 5.5) -->
 
 # <!-- custom: argparse reads the options, json the requests and replies, os and time the mailbox files and waits, sys the exit codes, uuid the request IDs, Path the folders. (Claude code Fable 5.2) -->
 import argparse

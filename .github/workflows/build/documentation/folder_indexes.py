@@ -187,6 +187,8 @@ def check_guides(root):
     end = next((index for index, level, _ in found if index > start and level <= 2), len(lines))
     listed = re.findall(r"^- \[[^\]]+\]\(/" + re.escape(GUIDES) + r"/([^)#]+\.md)\)", "\n".join(lines[start:end]), re.MULTILINE)
     guides = sorted(path.name for path in folder.glob("*.md") if path.name != "README.md")
+    # <!-- custom: A subfolder of records, such as SASPilot_Playtests/ with one file per game since 2026-12-05, is listed by its README.md index, so the index counts as one of the folder's guides. (Claude code Opus 5.5) -->
+    guides = sorted(guides + [path.parent.name + "/README.md" for path in folder.glob("*/README.md")])
     errors = unordered(listed, "%s/README.md guides" % GUIDES)
     for name in sorted(set(guides) - set(listed)):
         errors.append("%s/%s is not listed under `## %s` in %s/README.md" % (GUIDES, name, GUIDES_HEADING, GUIDES))

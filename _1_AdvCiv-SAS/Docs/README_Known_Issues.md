@@ -4128,6 +4128,10 @@ Update (2026-11-13, later session): writing that fix through Claude Code's Bash 
 
 It passed, because it allowed form feed as an old page break, although no text file held one. It now rejects form feed too; a scan of all 2,018 text files found none.
 
+Update (2026-12-05): a halved backslash can also leave a two-byte character. While the SASPilot playtests moved into one file per game, a Bash heredoc meant to write the path `SASPilot_Playtests\2026-11-19...` into `LLM_Helpers/README.md` passed its doubled backslash to Python halved, as `\2026`, which Python read as the octal escape `\202`, leaving U+0082 and `6-11-19`.
+
+- [`control_characters.py`](/.github/workflows/build/hygiene/control_characters.py) tested single bytes only, so it passed it; it now rejects C1 controls (U+0080 to U+009F) too, except right after `€`, where AGENTS.md quotes the mojibake of a right quote on purpose.
+
 <a id="ki-38.8"></a>
 
 ## KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for
@@ -12152,7 +12156,9 @@ Update (2026-11-24): five option tooltips still said a restart was needed, and n
 - Update (2026-11-28): with the screens following a resolution change, agents switch it during play too, through SASPilot's `resolution` command, so a test game no longer needs two launches to be checked at two sizes.
   - The screens that follow: the Sevopedia ([KI#123.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.2)), the main interface ([KI#123.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.3)), the bonus bubbles ([KI#123.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.4)) and the Replay screen ([KI#123.5](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.5)).
   - Its first use found [KI#123.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.7), the Options screen's refresh failing when the screen was never drawn.
-  - SASPilot's console now reopens at the new size, so its lines wrap rather than scroll sideways. The [Game settings](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#game-settings) section of the SASPilot guide covers both.
+  - SASPilot's console now reopens at the new size, so its lines wrap rather than scroll sideways.
+    - The [Game settings](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#game-settings) section of the SASPilot command reference covers both.
+
 Update (2026-12-03): the map's view ([KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8)), the city billboards ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)) and the diplomacy screen ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) follow a resolution change too.
 
 Update (2026-12-04): a screen already open keeps its old size until it is reopened, such as the Military Advisor, over which Ctrl+O opens the Options. Left as it is, as reopening the screen is enough (found with SASPilot).

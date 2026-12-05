@@ -2485,7 +2485,7 @@ Examples:
 python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Known_Issues.md --diff
 python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Known_Issues.md --in-place
 python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Main_Changes_Guide.md --in-place
-python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\Modding_Resources\README_SASPilot_Playtests.md --child-bullets --lines 443,449 --diff
+python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\Modding_Resources\SASPilot_Playtests\20261119T120807.385Z_STANDARD_CONTINENTS_GRACE.md --child-bullets --lines 67,73 --diff
 ```
 
 ## `game_runs/`
@@ -3223,9 +3223,9 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
 - [`SASPilotScout.py`](/LLM_Helpers/saspilot/SASPilotScout.py) is a read-only opening experiment for locked play clients.
   - It shortlists frontier destinations from the fogged grid and checks travel times with Civ4's pathfinder.
   - `--around X,Y` (with `--band` and `--ccw`) loops around a city, and each choice gives the best-defended plot to stop on this turn; it refuses a wounded unit and stops near visible animals, rules added after the 2026-11-14 playthroughs lost a Warrior's health to a Lion and a Scout to a Bear.
-  - See [the scouting trial](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md#scouting-trial).
+  - See [the scouting trial](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261114T200213.864Z_STANDARD_PANGAEA.md#scouting-trial).
 - [`SASPilotExplore.py`](/LLM_Helpers/saspilot/SASPilotExplore.py) moves several scouting units a turn at a time, each looping around its own center with `SASPilotScout.py`'s choices (`UNIT:X,Y:MIN,MAX[:ccw,nohut]`), one plot per step, huts first, then ends the turn; it stops on a hostile next to a unit and on new messages, reminders or idle units.
-  - Grown from a scratch driver over the 2026-11-14 playthroughs; see [the scouting trial](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Playtests.md#scouting-trial).
+  - Grown from a scratch driver over the 2026-11-14 playthroughs; see [the scouting trial](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261114T200213.864Z_STANDARD_PANGAEA.md#scouting-trial).
   - Rules added in the Continents replay (2026-11-19), each after a slip the user caught:
     - It keeps a unit's target across turns while it still reveals something: re-ranked from scratch, the target flipped each step and a Warrior circled one spot for six turns.
     - It avoids stopping on the unit's last six plots unless nothing else is left, as back-and-forth reveals nothing.
@@ -3263,7 +3263,7 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
     - The first run, on the same turn-403 game, pressed 137 controls; it found three SASPilot gaps, now fixed: the recorder took `attachControlToTableCell` for a creator, so the Victory screen's table lost its record and its spaceship button outlived it; `todo` and `closescreens` missed the Spaceship screen, whose Python object has no `getScreen`; and closing a city screen that an advisor's city row opened brought the advisor back a moment later, so the audit closes until two closes in a row find nothing.
     - The 13 presses with no visible effect were read one by one: display-only tables and lists, the label of the tab already open, the Info screen's LOG button, which writes to the log, and its graph checkbox, whose lines `addLineGFC` draws outside the recorded widgets.
     - Added on 2026-11-28, when the Score and Demographics tabs got their collectors (14 and 24 rows the same); the check had begun as a scratchpad script. From Codex's review, both reports are walked, so a table or tab gone since counts as a change.
-  - See [Sweeping the screens](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#sweeping-the-screens-tested-on-a-late-game).
+  - See [Sweeping the screens](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Findings.md#sweeping-the-screens-tested-on-a-late-game).
 - [`SASPilotCollectorAudit.py`](/LLM_Helpers/saspilot/SASPilotCollectorAudit.py) lists the leads for a collector audit, without a game: the SASPilot commands whose help says they give what a screen, tab, tooltip or advisor shows but whose code reaches none of the screen's own code (a collector, a screen object, a shared BUG helper or a DLL record), as such a command likely computes the figures a second time; `--all` lists every command.
   - Commands checked by hand and found to read nothing a screen computes sit in its `REVIEWED` list with why, so they stop showing; after Codex's triage of its 22 leads on 2026-11-29 it reports none (KI#1113).
   - Written on 2026-11-29 after a subagent's reading of every command beside its screen found `greatpeople`, `military` and others doing so; on its first run it named the same leads where the two overlap, plus some that read the DLL's own data and pass on a closer look, so it says where to read, not what is wrong.

@@ -12,9 +12,9 @@ It also helps debugging: its `py` command runs Python live inside the running ga
 
 It can test limits live too, with no XML edit or restart: raising a city's commerce past 400,000 in one call showed its research turning negative, an inherited 32-bit limit far above what SAS games reach ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2), [example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)).
 
-It can set up a test case too, such as a wounded stack beside a rival's city, as every WorldBuilder edit is a command ([`SASPilotWorldBuilder.py`](/SASPilot/game/SASPilotWorldBuilder.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#worldbuilder-edits)).
+It can set up a test case too, such as a wounded stack beside a rival's city, as every WorldBuilder edit is a command ([`SASPilotWorldBuilder.py`](/SASPilot/game/SASPilotWorldBuilder.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#worldbuilder-edits)).
 
-It reads every Sevopedia page and chart as data, without opening one ([`SASPilotSevopedia.py`](/SASPilot/game/SASPilotSevopedia.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#sevopedia-pages)).
+It reads every Sevopedia page and chart as data, without opening one ([`SASPilotSevopedia.py`](/SASPilot/game/SASPilotSevopedia.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#sevopedia-pages)).
 
 It can try a layout live as well, much like a Python patch applied to the running game: one call drew a throwaway table on the Domestic Advisor's Overview 4 tab without changing any file, which showed where Civ4 draws a table's scrollbar, so a column's width could be settled before editing the screen ([example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live)).
 
