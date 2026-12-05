@@ -41,6 +41,9 @@ WM_CHAR = 0x0102
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
 MK_LBUTTON = 0x0001
+WM_RBUTTONDOWN = 0x0204
+WM_RBUTTONUP = 0x0205
+MK_RBUTTON = 0x0002
 WM_CLOSE = 0x0010
 MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
@@ -287,11 +290,17 @@ def bring_to_front(hwnd, pid, allow_click=True):
 	return USER32.GetForegroundWindow()
 
 
-def post_click(pid, x, y, pause=0.05):
+def post_click(pid, x, y, pause=0.05, button="left"):
 	# <!-- custom: A left click sent to the game window as window messages, so neither the user's pointer nor the foreground moves: the Civ4 main menu took such a click on 2026-12-01, opening Advanced while the user kept using the mouse, whose moves had made click refuse twice.
 	# x and y are window-relative like click's, turned into the client coordinates the messages carry.
 	# Only the main menu was tried; a game's own map and screens may read the mouse otherwise. (Claude code Opus 5.5) -->
 	# <!-- custom: pause is the wait after each message; a run of clicks on a list's scroll arrow can use a short one, as the messages queue in order (2026-12-03). (Claude code Opus 5.5) -->
+	# <!-- custom: button="right" posts the right button instead: a right click on a screen's scrollbar opens the game's own scroll menu, Scroll Here, Top, Bottom, Page Up, Page Down, Line Up and Line Down, which the user found by accident and a posted right click opened too (2026-12-05). (Claude code Opus 5.5) -->
+	if button not in ("left", "right"):
+		raise ValueError("post_click takes button left or right")
+	down, up, flag = WM_LBUTTONDOWN, WM_LBUTTONUP, MK_LBUTTON
+	if button == "right":
+		down, up, flag = WM_RBUTTONDOWN, WM_RBUTTONUP, MK_RBUTTON
 	hwnd = find_window(pid)
 	if hwnd is None:
 		raise RuntimeError("no window for process %d" % pid)
@@ -299,7 +308,7 @@ def post_click(pid, x, y, pause=0.05):
 	point = wt.POINT(left + x, top + y)
 	USER32.ScreenToClient(hwnd, ctypes.byref(point))
 	position = (point.y << 16) | (point.x & 0xFFFF)
-	for message, keys in ((WM_MOUSEMOVE, 0), (WM_LBUTTONDOWN, MK_LBUTTON), (WM_LBUTTONUP, 0)):
+	for message, keys in ((WM_MOUSEMOVE, 0), (down, flag), (up, 0)):
 		if not USER32.PostMessageW(hwnd, message, keys, position):
 			raise ctypes.WinError()
 		time.sleep(pause)

@@ -21,6 +21,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 &emsp;[The main menu and the Sevopedia](#the-main-menu-and-the-sevopedia)\
 &emsp;[The screens outside a game](#the-screens-outside-a-game)\
 &emsp;[Inside a game](#inside-a-game)\
+&emsp;[Scrollbars](#scrollbars)\
 &emsp;[After a crash](#after-a-crash)\
 &emsp;[A client that will not go away](#a-client-that-will-not-go-away)\
 &emsp;[A running client locks the DLL for Git](#a-running-client-locks-the-dll-for-git)\
@@ -599,6 +600,44 @@ The same map holds the in-game screens, explored on 2026-11-11 on a turn-200 Pan
   - the player is named "Autoplay" after an autoplay run;
   - a second click on a city tile once closed the city screen;
   - on the user's French AZERTY layout, `type 2` first typed "é", since digits need Shift there; `type` now asks the active layout which keys each character needs. The Sevopedia search box differs and needs `type --us-keys`, as above.
+
+### Scrollbars
+
+A screen's scrolling panels, such as the Foreign Advisor's Details tab and the Info Screen's Timeline, ignore the mouse wheel, from a player or posted (2026-12-05); the screen API has no call to scroll them, and Python's `handleInput` received no `NotifyCode.NOTIFY_MOUSEWHEELUP` or `NOTIFY_MOUSEWHEELDOWN` over them, only the pointer moving on and off widgets.
+
+- Their scrollbars are drawn by the game, not Windows controls: the game window has no child windows, only `GFC_StdWindowClass`, so there is no `WM_VSCROLL` to send.
+- Yet all of it works by posted messages, which move neither the user's pointer nor the focus (`desktop_windows.post_click`, with `button="right"` for the right button, and `post_key`); SASPilot's [`uiscrollbar`](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui) does the first two by a widget's name, and an end as pages until the list stops moving, then lines, as a page click moves nothing once the thumb covers its point (Codex's review):
+  - one line: a click on the scrollbar's arrow; three posted clicks on the Timeline's down arrow moved it three lines;
+  - one page: a click on the track next to the arrow; one moved the Timeline from AD 1390 to AD 1320, and the Technology Advisor's tree one screen sideways;
+  - an end: a right click on the scrollbar, then the item's letter twice, `t` `t` for Top, `b` `b` for Bottom, `l` `l` for Left, `r` `r` for Right.
+    - Not in the Sevopedia, which takes the letters into its search box, as the user saw it type "tttbt" there ([KI#1122](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)); so `uiscrollbar` sends no keys.
+- A right click on a scrollbar opens the game's own menu, which the user found by accident, modelled on the Windows one; its items, with their underlined letters in brackets:
+  - up and down: Scroll Here (S), Top (T), Bottom (B), Page Up (P), Page Down (P), Line Up (L), Line Down (L);
+  - sideways: Scroll Here (S), Left (L), Right (R), Page Left (P), Page Right (P), Line Left (L), Line Right (L).
+  - The same menu opens on every game-drawn scrollbar the user tried: the advisors' panels, the Custom Game screen's player list at the main menu and a Sevopedia text panel, such as a unit's Background.
+    - In the Sevopedia the letters still reach its search box, the user found again by hand on a Zulu spearman's Background panel (2026-12-05), where the menu's `s` and `b` typed "sb" (KI#1122): no Sevopedia code had changed, and `uiscrollbar` was unaffected, as it sends no keys.
+    - At the main menu, SASPilot sets up a Custom Game by name rather than by its scrollbar; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu).
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5181_info_screen_timeline_scrollbar_menu.JPG" alt="1.5181_info_screen_timeline_scrollbar_menu.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5161_technology_advisor_scrollbar_menu.JPG" alt="1.5161_technology_advisor_scrollbar_menu.JPG" width="250">
+
+- A letter chooses the first item with it, so Page Down, Line Down and their sideways twins have no letter of their own: `p` `p` chose Page Up.
+  - The arrow keys move the highlight, and Enter chooses it, as the user found in the Technology Advisor and the Details tab.
+  - On the Info Screen, Enter also reaches the screen, whose `handleInput` closes it on `KB_RETURN`, as base AdvCiv's did; so on the Timeline, Enter scrolls, then closes the screen. The arrow and the track give those steps there instead.
+    - Other screens that close on Enter, such as the World Advisor (its Changes tab), Top Civs and BUG's tech windows, may do the same; only the Info Screen was tried.
+  - A posted left click on an item did not choose it.
+- The arrow keys scroll a panel after a click on its scrollbar, as the user found, and not after a click elsewhere in the screen: ten Up presses took the Details tab from its bottom to its top. The Technology Advisor takes Left and Right in larger steps. The Timeline took no keys even after a click.
+- Where each bar lies differs by screen: about 16 px wide and 12 px inside the right edge on the Details tab and the Timeline, thinner and about 7 px inside on a Sevopedia text page, as the user saw; the Technology Advisor's sideways bar runs 11 px below its `addScrollPanel`'s area, inside its wooden frame, measured at 1920 x 1080.
+  - `uiscrollbar` therefore searches the rightmost 17 px for a vertical bar: the column with the most rows that are bright, as the tan arrows, the tan thumb and the Sevopedia's cream bar are, where the pixel 24 px to their left is not.
+    - Its topmost and bottommost such rows are the arrows, and a bar must reach within 45 px of both ends.
+    - Its track must show in the column between them, at least 3 rows not bright: Codex's review found a lone bright border line passing for a bar, and beside a real bar taken over it.
+    - A rule that each arrow be 4 px wide was tried first, but refused the Sevopedia's thin bar, whose arrows are 2 or 3 px wide.
+  - The sideways bar keeps its measured offsets, as the frame around it is as bright as the bar.
+  - Without `widget=`, it takes the largest list, table or text, and a scrollable panel only where there is none, as a Sevopedia text page sits in a larger panel whose border passed for the text's bar.
+  - It reports `moved` by comparing the list's pixels before and after each step, as a page click on the thumb or at an end changes nothing, and scrolls only a screen that is open.
+  - A cached table, such as the Timeline's, the Military Advisor's Battles tab's or the World Advisor's Changes tab's, is only shown again on a later open, not created, so SASPilot keeps each list's area apart from the screen's record, which `uiopen` clears ([KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2)).
+  - What failed first: fixed offsets checked by the arrow's tan clicked the Timeline's thumb, as it sits just under the up arrow near the top; a tan rule refused the Sevopedia's cream bar and passed its grey background; a 5 x 5 box took a thin bar's thumb for its tiny arrow; and a search without the two last rules took the Sevopedia's lists, which fit without a bar, for bars, so its clicks opened another page.
+- Not covered: a row's own small scrollbar inside a scrolling panel, such as the Details tab's names wrapping to a third line at 1920 x 1080 with font size 4, as such a row is attached inside its panel, with no area of its own.
 
 ### After a crash
 

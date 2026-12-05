@@ -159,6 +159,10 @@ def _note(screen, szMethod, args):
 			widgets[args[0]]["cell"] = [args[2], args[3]]
 		return
 	if szMethod == "deleteWidget":
+		# <!-- custom: Its kept area goes too, or a later show() of the name could bring back a deleted list's area (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if args:
+			saspilot._state.get("uiAreas", {}).get(iScreen, {}).pop(args[0], None)
+			_dropKeptAreas(iScreen, args[0])
 		if args and widgets.has_key(args[0]):
 			_dropChildren(widgets, args[0])
 			del widgets[args[0]]
@@ -170,6 +174,14 @@ def _note(screen, szMethod, args):
 		return
 	# <!-- custom: Advisors hide a tab's widgets rather than delete them: the Battles table stayed listed after a press on the Composition tab in the first test. (Claude code Opus 5.5) -->
 	if szMethod in ("hide", "show"):
+		# <!-- custom: A cached widget shown again keeps its area: the Info Screen's Timeline only shows the table it built on an earlier open, as the Military Advisor's Battles tab and the World Advisor's Changes tab do, after 'uiopen' cleared the screen's record, so the table had no record and 'uiscrollbar' found no list there (2026-12-05). See KI#129.2. (Claude code Opus 5.5) -->
+		known = saspilot._state.get("uiAreas", {}).get(iScreen, {})
+		# <!-- custom: sas-ci-string-compare-exemption: The recorder receives engine widget method names. (Claude code Opus 5.5) -->
+		if szMethod == "show" and args and not widgets.has_key(args[0]) and known.has_key(args[0]):
+			(szKeptMethod, keptArea, szKeptParent) = known[args[0]]
+			widgets[args[0]] = {"name": args[0], "method": szKeptMethod, "order": len(widgets), "area": keptArea}
+			if szKeptParent is not None:
+				widgets[args[0]]["attachTo"] = szKeptParent
 		if args and widgets.has_key(args[0]):
 			# <!-- custom: sas-ci-string-compare-exemption: The recorder receives engine widget method names. (GPT-6.2-Sol) -->
 			widgets[args[0]]["hidden"] = (szMethod == "hide")
@@ -253,6 +265,14 @@ def _note(screen, szMethod, args):
 	# These creators all give x, y, width and height from their third argument. (Claude code Opus 5.5) -->
 	if szMethod in _WHEEL_CREATORS and len(args) > 5:
 		entry["area"] = [int(value) for value in args[2:6]]
+	# <!-- custom: addPanel too when its bScrollable, the fifth argument, is set, with x, y, width and height after it, so the client's 'uiscrollbar' finds its scrollbar: the Foreign Advisor's Details tab scrolls its 48 rows in such a panel, which no command could find, so its lower rows were scrolled by dragging the scrollbar with the mouse (the user, 2026-12-05). (Claude code Opus 5.5) -->
+	elif szMethod == "addPanel" and len(args) > 8 and args[4]:
+		entry["area"] = [int(value) for value in args[5:9]]
+	# <!-- custom: Kept apart from the screen's record, which 'uiopen' clears, for a cached widget shown again without being created; a name created again without an area drops it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if entry.has_key("area"):
+		saspilot._state.setdefault("uiAreas", {}).setdefault(iScreen, {})[entry["name"]] = (szMethod, entry["area"], entry.get("attachTo"))
+	else:
+		saspilot._state.get("uiAreas", {}).get(iScreen, {}).pop(entry["name"], None)
 	# <!-- custom: An image button shows only its art, kept so 'uiscroll' finds the scroll arrows by it: the Foreign Advisor's grids name theirs with a running counter and give them no text (2026-11-20).
 	# setImageButtonAt names its parent before the art. (Claude code Opus 5.5) -->
 	if szMethod in ("setImageButton", "setImageButtonAt"):
@@ -277,6 +297,7 @@ def _note(screen, szMethod, args):
 	if widgets.has_key(entry["name"]):
 		entry["order"] = widgets[entry["name"]]["order"]
 		_dropChildren(widgets, entry["name"])
+		_dropKeptAreas(iScreen, entry["name"])
 	widgets[entry["name"]] = entry
 
 
@@ -307,6 +328,17 @@ def _dropChildren(widgets, szParent):
 		if widgets.has_key(szName):
 			_dropChildren(widgets, szName)
 			del widgets[szName]
+
+
+# <!-- custom: A deleted or recreated parent's kept descendants go too, as _dropChildren does for the record: Codex's review saw that they stayed in uiAreas, so a later show() of a child could bring back a deleted list's area.
+# Each kept area holds its parent's name for this, and gives it back on a restore, so a restored list inside a hidden panel counts as hidden (Codex's review). See KI#129.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _dropKeptAreas(iScreen, szParent):
+	kept = saspilot._state.get("uiAreas", {}).get(iScreen, {})
+	children = [szName for (szName, keptEntry) in kept.items() if keptEntry[2] == szParent]
+	for szName in children:
+		if kept.has_key(szName):
+			del kept[szName]
+			_dropKeptAreas(iScreen, szName)
 
 
 def _isShown(widgets, entry):

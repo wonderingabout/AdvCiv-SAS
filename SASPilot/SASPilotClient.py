@@ -2379,6 +2379,142 @@ def scroll_wheel(pid, wheel_args, timeout):
 	return {"screen": shown["screen"], "widget": name, "clicks": clicks}
 
 
+# <!-- custom: An arrow, a thumb or a bar's track shows bright: the tan arrows and thumbs, (216, 192, 163) and (198, 178, 151), and the Sevopedia text's thinner cream bar, (255, 249, 237), which the first rule, tan only, refused.
+# The backgrounds around them stay below it: the Sevopedia's grey, (111, 97, 94), which that tan rule would have passed, the Details tab's dark blue and the Timeline's dark rows (2026-12-05). (Claude code Opus 5.5) -->
+def _scrollbar_bright(pixel):
+	(red, green, blue) = pixel
+	return red + green + blue > 450 and red >= blue
+
+
+def _scrollbar_track_shows(pixels, column, first, last):
+	run = 0
+	for row in range(first, last + 1):
+		if _scrollbar_bright(pixels[column, row]):
+			run = 0
+			continue
+		run += 1
+		if run >= 3:
+			return True
+	return False
+
+
+# <!-- custom: Where a widget's scrollbar arrow lies, in window pixels, or None when none shows, such as a list that fits.
+# A vertical bar is found as a column, the one of the rightmost 17 px with the most rows that are bright where the pixel 24 px to their left is not: bars differ by screen, 9 px inside the edge and about 16 px wide on the Details tab and the Timeline, thinner and nearer the edge on a Sevopedia text page.
+# Its topmost and bottommost such rows are its arrows.
+# Spot by spot, a 5 x 5 box was tried first: it took the Sevopedia's lists, which fit without a bar on parchment as bright as an arrow, and a thin bar's thumb rather than its tiny arrow tip (2026-12-05).
+# A sideways bar keeps its offsets, measured at 1920 x 1080: the Technology Advisor's runs 11 px below its addScrollPanel's area, inside a wooden frame as bright as the bar, which a search would take for it. (Claude code Opus 5.5) -->
+def _scrollbar_arrow(image, origin, method, area, vertical, side):
+	(x, y, width, height) = area
+	(left, top) = origin
+	(image_width, image_height) = image.size
+	pixels = image.load()
+	if vertical:
+		rows = range(max(0, top + y), min(image_height, top + y + height))
+		best = (0, None, None)
+		for x_offset in range(2, 18):
+			column = left + x + width - x_offset
+			if column < 24 or column >= image_width:
+				continue
+			marked = [row for row in rows if _scrollbar_bright(pixels[column, row]) and not _scrollbar_bright(pixels[column - 24, row])]
+			# <!-- custom: Only a column whose track shows, a run of at least 3 rows not bright in the column itself between its first and last marked row, as a line is bright all the way.
+			# Codex's review ran a dark panel with a tan line 2 px inside its right edge and no scrollbar, which returned both arrows; a first fix that looked for the gap among the marked rows still passed a line beside a few bright pixels 24 px to its left, and took a line beside a real bar over the bar, refusing both.
+			# A rule that each arrow be at least 4 px wide was tried too, but refused the Sevopedia's thin bar, whose arrows are 2 or 3 px wide (2026-12-05). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if len(marked) <= best[0] or not _scrollbar_track_shows(pixels, column, marked[0], marked[-1]):
+				continue
+			best = (len(marked), column, marked)
+		(count, column, marked) = best
+		# <!-- custom: A bar has an arrow at each end, so its column is marked within 45 px of the top and of the bottom, and lies within 17 px of the edge, where the bars measured were 7 to 13 px in.
+		# Without these two rules, the Sevopedia's lists, which fit without a bar, gave columns 23 and 24 px in, from their dark text beside the parchment, and the clicks opened another page (2026-12-05). (Claude code Opus 5.5) -->
+		if count < 20 or marked[0] > top + y + 45 or marked[-1] < top + y + height - 45:
+			return None
+		# <!-- custom: A few pixels into the arrow from its end. (Claude code Opus 5.5) -->
+		if side == "back":
+			return (column, marked[0] + 5)
+		return (column, marked[-1] - 5)
+	if method != "addScrollPanel":
+		raise SASPilotError("no known sideways scrollbar for %s" % method)
+	point = (left + x + (15 if side == "back" else width - 16), top + y + height + 11)
+	if not (2 <= point[0] < image_width - 2 and 2 <= point[1] < image_height - 2):
+		return None
+	if len([1 for dx in range(-2, 3) for dy in range(-2, 3) if _scrollbar_bright(pixels[point[0] + dx, point[1] + dy])]) < 9:
+		return None
+	return point
+
+
+# <!-- custom: Scroll a screen's list by its own scrollbar, as a player does, for panels that take no wheel, such as the Foreign Advisor's Details tab and the Info Screen's Timeline: the screen API has no call to scroll one (2026-12-05).
+# All by posted messages, so the user's pointer and focus stay put: a click on an arrow moves one line, a click on the track next to it one page, and an end is pages until the list stops moving.
+# The game's right-click scroll menu reaches an end in one go, its letter pressed twice, but the Sevopedia took the letters into its search box, "tttbt", and the Info Screen closes on the menu's Enter, so the command sends no keys.
+# See README_Game_Runs.md, Scrollbars. (Claude code Opus 5.5) -->
+def scroll_bar(pid, bar_args, timeout):
+	import desktop_windows
+	unknown = set(bar_args) - {"widget", "screen", "dir", "step", "count"}
+	directions = {"up": (True, "back"), "down": (True, "forward"), "left": (False, "back"), "right": (False, "forward")}
+	if unknown or bar_args.get("dir") not in directions or bar_args.get("step", "line") not in ("line", "page", "end"):
+		raise SASPilotError("uiscrollbar takes dir=up|down|left|right, step=line|page|end (default line), count= (default 1), widget= and screen=")
+	count = int(bar_args.get("count", 1))
+	(vertical, side) = directions[bar_args["dir"]]
+	shown = _bridge(pid, "uiwidgets", {"screen": bar_args["screen"]} if "screen" in bar_args else {}, timeout)
+	# <!-- custom: Only on a screen that is open: under the all role, 'uiwidgets' also reads a closed screen's record, whose areas would be tested and clicked over whatever the window shows now (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not [screen for screen in _bridge(pid, "uiscreens", {}, timeout)["screens"] if screen["screen"] == shown["screen"] and screen["open"]]:
+		raise SASPilotError("%s is not open; 'uiopen' opens it" % shown["screen"])
+	entries = dict((entry["name"], entry) for entry in shown["widgets"] if "area" in entry)
+	name = bar_args.get("widget")
+	# <!-- custom: Without widget=, the largest list, table or text, and a scrollable panel only where there is none: a Sevopedia text page sits in a larger scrollable panel, whose bright border the search took for the text's arrow, so Top moved nothing (2026-12-05). (Claude code Opus 5.5) -->
+	if name is None and entries:
+		lists = [key for key in entries if entries[key]["method"] != "addPanel"] or list(entries)
+		name = max(lists, key=lambda key: entries[key]["area"][2] * entries[key]["area"][3])
+	if name not in entries:
+		raise SASPilotError("no list, table or scroll panel %r on %s; shown: %s" % (name, shown["screen"], ", ".join(sorted(entries)) or "none"))
+	hwnd = desktop_windows.find_window(pid)
+	# <!-- custom: A minimized client draws only its title bar, so its picture holds none of these points (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if hwnd is None or desktop_windows.USER32.IsIconic(hwnd):
+		raise SASPilotError("Civ4's window is minimized or missing; restore it first")
+	(left, top) = desktop_windows.client_offset(pid)
+
+	def picture():
+		return desktop_windows.print_window_image(hwnd).convert("RGB")
+	image = picture()
+	(width, height) = image.size
+	(x, y, area_width, area_height) = entries[name]["area"]
+	# <!-- custom: Only where an arrow shows, so a list that fits, with no scrollbar, gets no click on whatever lies there (Codex's review of uiwheel); every point found lies inside the window's picture, as Codex's review of this command asked. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	arrow = _scrollbar_arrow(image, (left, top), entries[name]["method"], entries[name]["area"], vertical, side)
+	if arrow is None:
+		raise SASPilotError("%s shows no scroll arrow at its %s end; it may fit without scrolling" % (name, bar_args["dir"]))
+	(target_x, target_y) = arrow
+	step = bar_args.get("step", "line")
+	# <!-- custom: A page is the track just inside the arrow; an end is pages until nothing moves, at most 500. (Claude code Opus 5.5) -->
+	if step in ("page", "end"):
+		(dx, dy) = (0, 25) if vertical else (25, 0)
+		if side == "forward":
+			(dx, dy) = (-dx, -dy)
+		(target_x, target_y) = (target_x + dx, target_y + dy)
+	if step == "end":
+		count = 500
+	# <!-- custom: The list's own pixels, compared before and after each step, so the reply says how many steps moved it: a page click on the thumb, which can cover the track's point before the end, or on a list already at its end, changes nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+
+	def list_pixels(shot):
+		return shot.crop((left + x, top + y, min(width, left + x + area_width - 20), min(height, top + y + area_height - 20))).tobytes()
+	moved = 0
+	before = list_pixels(image)
+	# <!-- custom: An end is then finished by lines on the arrow: once the thumb covers the page point, 25 px inside the arrow, a page click moves nothing though the thumb has room left, which Codex's review saw would have been taken for the end. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	points = [(target_x, target_y)]
+	if step == "end":
+		points.append(arrow)
+	for (point_x, point_y) in points:
+		for _ in range(count):
+			desktop_windows.post_click(pid, point_x, point_y, pause=0.05)
+			time.sleep(0.3)
+			after = list_pixels(picture())
+			if after == before:
+				break
+			moved += 1
+			before = after
+	result = {"screen": shown["screen"], "widget": name, "dir": bar_args["dir"], "step": step, "moved": moved, "at": [target_x - left, target_y - top]}
+	if step != "end":
+		result["count"] = count
+	return result
+
+
 # <!-- custom: Closes the "Python Exception" dialogs that Python errors open with HidePythonExceptions = 0, by posting a click to each OK button.
 # The EXE draws them in the game's window, where Python cannot see or close them, and Enter and Esc do not reach them (2026-12-03); they were left for the user to close, who asked for this.
 # The OK button is the cream run of pixels under the dialog's dark blue, in the window's middle column: 'desktop_windows.py dismiss', removed on 2026-11-27, matched the title instead and compared two captures, which the animated map behind the see-through frame kept apart.
@@ -2784,7 +2920,7 @@ def main():
 	parser.add_argument("--note", help="the reason for this command, written with it in the command log (Logs/SASPilot_<start>_<pid>.jsonl) that SASPilotConsole.py follows; note=... among the arguments does the same, except for 'py'")
 	parser.add_argument("--operator", help="who sends the commands, e.g. \"Claude Code Opus 5.5\", written on each command-log row; default SAS_PILOT_OPERATOR. 'operator joined' and 'operator left' mark the start and end of a turn at the controls")
 	parser.add_argument("--brief", action="store_true", help="endturn: print each turn's digest as short text lines (turn, messages, what waits) instead of JSON")
-	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), attach (join a game started without SASPilot; detach leaves it), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close reason=TEXT (ends Civ4; usually unnecessary, as a save, resolution or screen changes in the open game), operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), closeerrors (closes the Python error dialogs open in the window), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
+	parser.add_argument("command", help="start (warns of recommended settings not set; check prints them), attach (join a game started without SASPilot; detach leaves it), list, menutree [screen=NAME] [at=NAME] (the main menu as a nested tree from civ4_ui_map.json, or one screen's controls and where each leads, and the screen shown, read from the EXE's memory, else the one menugo last reached; at= records the screen after moving by hand, for an EXE whose screens are not read), menuscreen (the main-menu screen the EXE shows, read from its memory, with the Simple Game's option page), menugo SCREEN.CONTROL or to=SCREEN (click a menu control by name, or every one on the way to a screen, then report the menu or game state, and the whole setup on reaching Custom Game), menuload SAVE or folder=NAME row=N (load a save from any folder through the menu's Load Game dialog, in the same client, by typing its full path; row from 'saves', counted when menuload runs, so a save written since can shift it, and the reply names the file loaded), saves [folder=single|auto|multi|hotseat|pbem|pitboss|PATH] [match=TEXT] (a folder's saves newest first, as the Load Game dialog lists them, with rows for menuload; needs no client), menutype SCREEN.FIELD text=TEXT (type into a menu text field the UI map marks, such as lan_lobby.name), menupick SCREEN.LIST name=NAME (pick a list row by name, a scenario or a scenario's civilization, checked through the setup the click writes), layout (each running client and its SASPilotConsole in a band of its own, oldest on top), wait, close reason=TEXT (ends Civ4; usually unnecessary, as a save, resolution or screen changes in the open game), operator joined|left|list (mark the --operator taking or leaving the controls in the command log; list them all with their times), review (this session's errors and its 'py' snippets grouped, most repeated first), health (SASPilot's own state and its problems in one reply), leave (click through diplomacy screens that only inform; stops at one with a choice), park (every idle group gets a standing order: Workers automated, others fortified or else asleep), shot out=<path> (Civ4's own screenshot of the game area, as Print Screen takes it, into ScreenShots and copied to out; window=1 draws the window without needing focus), closeerrors (closes the Python error dialogs open in the window), uiwheel clicks=N [widget=] (the mouse wheel over a list, table or scroll panel), uiscrollbar dir=up|down|left|right [step=line|page|end] [count=N] [widget=] (scroll a list, table or scroll panel by its own scrollbar, for panels that take no wheel), price with= take=[...] give=[...] [accept=1] (an AI's counter-offer; nothing agreed unless accept=1), bench <command> [key=value...], or a bridge command ('help' lists them)")
 	parser.add_argument("arguments", nargs="*", help="key=value pairs; for 'py', the code itself, '-' for stdin or @file")
 	args = parser.parse_args()
 	# <!-- custom: note= on any command is the agent's reason for it: taken out here, so the game never sees it, and written with the command's log line for the watcher and later review. (Claude code Opus 5.5) -->
@@ -2925,6 +3061,8 @@ def main():
 				result = close_error_dialogs(pid, args.timeout or 60.0)
 			elif args.command == "uiwheel":
 				result = scroll_wheel(pid, dict(item.split("=", 1) for item in args.arguments), args.timeout or 60.0)
+			elif args.command == "uiscrollbar":
+				result = scroll_bar(pid, dict(item.split("=", 1) for item in args.arguments), args.timeout or 60.0)
 			elif args.command == "resolution":
 				resolution_args = {}
 				for item in args.arguments:
