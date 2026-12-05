@@ -160,9 +160,9 @@ class SevoPediaTerrain:
 			return ImprovementInfo.isHillsMakesValid() or self.isImprovementValidThroughHillTerrain(iImprovement) or self.isImprovementValidThroughHillFeature(iImprovement) or self.isImprovementValidThroughHillBonus(iImprovement)
 		return ImprovementInfo.getTerrainMakesValid(self.iTerrain) or (ImprovementInfo.isWater() and (self.iTerrain == self.I_TERRAIN_COAST or self.iTerrain == self.I_TERRAIN_OCEAN))
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05); no improvement build still draws no panel at all. See KI#327.2. (Claude code Opus 5.5) -->
 	def placeBuildUnits(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 		iActivePlayer = gc.getGame().getActivePlayer()
 
 		improvementBuilds = []
@@ -176,10 +176,7 @@ class SevoPediaTerrain:
 		if len(improvementBuilds) == 0:
 			return
 
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_UNITS_ANY_BUILD", ()), "", False, True, self.X_BUILD_UNITS, self.Y_BUILD_UNITS, self.W_BUILD_UNITS, self.H_BUILD_UNITS, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
-		bUnitFound = False
+		entries = []
 		for iUnit in xrange(gc.getNumUnitInfos()):
 			unitInfo = gc.getUnitInfo(iUnit)
 			if unitInfo.isGraphicalOnly():
@@ -195,11 +192,9 @@ class SevoPediaTerrain:
 				szButton = unitInfo.getButton()
 				if iActivePlayer >= 0:
 					szButton = gc.getPlayer(iActivePlayer).getUnitButton(iUnit)
-				screen.attachImageButton(panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-				bUnitFound = True
+				entries.append((szButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1))
 
-		if not bUnitFound:
-			draw_none_text(screen, self.top, self.X_BUILD_UNITS, self.Y_BUILD_UNITS, self.W_BUILD_UNITS, self.H_BUILD_UNITS)
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_UNITS_ANY_BUILD", ()), self.X_BUILD_UNITS, self.Y_BUILD_UNITS, self.W_BUILD_UNITS, self.H_BUILD_UNITS, entries)
 
 	def placeSpecial(self):
 		xPanel = self.X_SPECIAL
@@ -230,24 +225,20 @@ class SevoPediaTerrain:
 			szText = szText.replace("\n\n", "\n").strip()
 			screen.addMultilineText(text, SASTextScale.labelText(szText), self.X_SPECIAL + 10, self.Y_SPECIAL + 30, self.W_SPECIAL - 20, self.H_SPECIAL - 40, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and an isButtonFound flag chose the "None" text, which the helper draws when no button is attached; the excluded plot types pass their own text as szNoneKey (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeFeatures(self):
-		# <!-- custom: Track whether anything was listed so an empty panel shows "None", as the Remove and production panels already did; existing explanation notes count as content. (Claude code Opus 5.5) -->
-		isButtonFound = False
 		xPanel = self.X_FEATURES
 		yPanel = self.Y_FEATURES
 		wPanel = self.W_FEATURES
 		hPanel = self.H_FEATURES
 
 		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
-
-		screen.addPanel(panel, localText.getText("TXT_KEY_MISC_FEATURES", ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panel, "", "  ")
+		entries = []
+		szNoneKey = None
 
 		# <!-- custom: not sure we have a reason to as display is currently empty, but just in case or for consistency, also exclude from display here -->
 		if self.iTerrain == self.I_TERRAIN_PEAK or self.iTerrain == self.I_TERRAIN_HILL:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel, "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE")
-			isButtonFound = True
+			szNoneKey = "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE"
 
 		else:
 			for iFeature in xrange(gc.getNumFeatureInfos()):
@@ -256,10 +247,8 @@ class SevoPediaTerrain:
 				if FeatureInfo.isGraphicalOnly():
 					continue
 				elif FeatureInfo.isTerrain(self.iTerrain):
-					screen.attachImageButton(panel, "", FeatureInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1, False)
-					isButtonFound = True
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+					entries.append((FeatureInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_MISC_FEATURES", ()), xPanel, yPanel, wPanel, hPanel, entries, szNoneKey)
 
 	# <!-- custom: TERRAIN_HILL is a pedia stand-in for a plot shape layered over a real terrain; the DLL rules are correct, but Sevopedia had to reconstruct them for display.
 	# In-game plains hill Grapes needs a Plantation, but the Hill page did not show Plantation; see KI#153 for this and other Hill improvement edge cases. (GPT-5.5) -->
@@ -305,44 +294,36 @@ class SevoPediaTerrain:
 					return True
 		return False
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and an isButtonFound flag chose the "None" text, which the helper draws when no button is attached; the excluded plot type passes its own text as szNoneKey (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeImprovements(self):
-		# <!-- custom: Track whether anything was listed so an empty panel shows "None", as the Remove and production panels already did; existing explanation notes count as content. (Claude code Opus 5.5) -->
-		isButtonFound = False
 		xPanel = self.X_IMPROVEMENTS
 		yPanel = self.Y_IMPROVEMENTS
 		wPanel = self.W_IMPROVEMENTS
 		hPanel = self.H_IMPROVEMENTS
 
 		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
-
-		screen.addPanel(panel, localText.getText("TXT_KEY_PEDIA_IMPROVEMENTS_CUSTOM", ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panel, "", "  ")
+		entries = []
+		szNoneKey = None
 
 		# <!-- custom: exclude peak (no improvements), but show hills using improvement rules instead of skipping; hills were previously hidden because output was unreliable (forts missing, cottages conditional on food, forest preserve dependent on forest/jungle). (GPT-5.2-Codex + GPT-5.5) -->
 		if self.iTerrain == self.I_TERRAIN_PEAK:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel, "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE")
-			isButtonFound = True
+			szNoneKey = "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE"
 
 		else:
 			for iImprovement in xrange(gc.getNumImprovementInfos()):
 				ImprovementInfo = gc.getImprovementInfo(iImprovement)
 				if self.isImprovementValidForTerrain(iImprovement):
-					screen.attachImageButton(panel, "", ImprovementInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, iImprovement, 1, False)
-					isButtonFound = True
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+					entries.append((ImprovementInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, iImprovement, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_IMPROVEMENTS_CUSTOM", ()), xPanel, yPanel, wPanel, hPanel, entries, szNoneKey)
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and an isButtonFound flag chose the "None" text, which the helper draws when no button is attached; the excluded plot type passes its own text as szNoneKey (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeBonusesWithNoFeature(self):
-		# <!-- custom: Track whether anything was listed so an empty panel shows "None", as the Remove and production panels already did; existing explanation notes count as content. (Claude code Opus 5.5) -->
-		isButtonFound = False
 		xPanel = self.X_BONUSES_WITH_NO_FEATURE
 		yPanel = self.Y_BONUSES_WITH_NO_FEATURE
 		wPanel = self.W_BONUSES_WITH_NO_FEATURE
 		hPanel = self.H_BONUSES_WITH_NO_FEATURE
 
 		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
 
 		# <!-- custom: explicitly require the TERRAIN_HILL id instead of silently continuing when it is missing; this also refactors the earlier adopted peak handling. (ChatGPT-5.6-Sol) -->
 		txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_BONUSES_WITH_NO_FEATURE"
@@ -351,13 +332,12 @@ class SevoPediaTerrain:
 		elif self.iTerrain == self.I_TERRAIN_HILL:
 			txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_BONUSES_HILL"
 
-		screen.addPanel(panel, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panel, "", "  ")
+		entries = []
+		szNoneKey = None
 
 		# <!-- custom: not applicable for this plot type / terrain, so show an alternative text instead -->
 		if self.iTerrain == self.I_TERRAIN_PEAK:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel, "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE")
-			isButtonFound = True
+			szNoneKey = "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE"
 
 		else:
 			for iBonus in xrange(gc.getNumBonusInfos()):
@@ -366,33 +346,27 @@ class SevoPediaTerrain:
 					continue
 				# <!-- custom: refactor the earlier adopted condition without changing output: check the general all-terrains case before the hill-specific case. (ChatGPT-5.6-Sol) -->
 				elif (bonusInfo.isTerrain(self.iTerrain)) or (self.iTerrain == self.I_TERRAIN_HILL and bonusInfo.isHills()):
-					screen.attachImageButton(panel, "", bonusInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, 1, False)
-					isButtonFound = True
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+					entries.append((bonusInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, 1))
+		place_image_button_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries, szNoneKey)
 
 	# <!-- custom: code provided by chatgpt thanks to my prompts too and adjustments too -->
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and an isButtonFound flag chose the "None" text, which the helper draws when no button is attached; the excluded plot types pass their own text as szNoneKey (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeBonusesOnlyWithFeature(self):
-		# <!-- custom: Track whether anything was listed so an empty panel shows "None", as the Remove and production panels already did; existing explanation notes count as content. (Claude code Opus 5.5) -->
-		isButtonFound = False
 		xPanel = self.X_BONUSES_ONLY_WITH_FEATURE
 		yPanel = self.Y_BONUSES_ONLY_WITH_FEATURE
 		wPanel = self.W_BONUSES_ONLY_WITH_FEATURE
 		hPanel = self.H_BONUSES_ONLY_WITH_FEATURE
 
 		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
 
 		txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_BONUSES_FEATURE_TERRAIN_BOOLEANS"
 		if self.iTerrain == self.I_TERRAIN_HILL or self.iTerrain == self.I_TERRAIN_PEAK:
 			txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_BONUSES_NOT_APPLICABLE_FOR_THIS_PLOT_TYPE"
 
-		screen.addPanel(panel, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panel, "", "  ")
-
+		entries = []
+		szNoneKey = None
 		if self.iTerrain == self.I_TERRAIN_HILL or self.iTerrain == self.I_TERRAIN_PEAK:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel, "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE")
-			isButtonFound = True
+			szNoneKey = "TXT_KEY_PEDIA_TERRAIN_EXCLUDED_FROM_DISPLAY_PLOT_TYPE"
 
 		else:
 			for iBonus in xrange(gc.getNumBonusInfos()):
@@ -401,15 +375,12 @@ class SevoPediaTerrain:
 					continue
 
 				if BonusInfo.isFeatureTerrain(self.iTerrain):
-					screen.attachImageButton(panel, "", BonusInfo.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, 1, False)
-					isButtonFound = True
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+					entries.append((BonusInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, 1))
+		place_image_button_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries, szNoneKey)
 
 	# <!-- custom: code provided with the help of chatgpt thanks -->
+	# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and numTxt labels were written out here by hand, as on about 33 Sevopedia panels, and an isButtonFound flag chose the "None" text, which the helper now draws for an empty entry list (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeRelevantUnits(self):
-		# <!-- custom: Track whether anything was listed so an empty panel shows "None", as the Remove and production panels already did; existing explanation notes count as content. (Claude code Opus 5.5) -->
-		isButtonFound = False
 		xPanel = self.X_RELEVANT_UNITS
 		yPanel = self.Y_RELEVANT_UNITS
 		wPanel = self.W_RELEVANT_UNITS
@@ -418,21 +389,7 @@ class SevoPediaTerrain:
 		txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_FEATURE_RELEVANT_UNITS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		iButtonIndex = 0
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+		entries = []
 
 		iPeak = self.I_TERRAIN_PEAK
 		# <!-- custom: for peak we display units that can walk on the tile rather than those that have modifier, i find this or think this is more informative -->
@@ -455,17 +412,11 @@ class SevoPediaTerrain:
 				can_walk_on_peak = (unitInfo.isCanMoveAllTerrain() or (unitInfoDomain == DomainTypes.DOMAIN_LAND and (unitInfo.isCanMoveImpassable() or passTech)))
 
 				if can_walk_on_peak:
-					screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-					isButtonFound = True
-
 					iTerrainAttack = unitInfo.getTerrainAttackModifier(self.iTerrain)
 					iTerrainDefense = unitInfo.getTerrainDefenseModifier(self.iTerrain)
 
 					numTxt = get_numTxt_attack_defense_modifiers(iTerrainAttack, iTerrainDefense)
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-					iButtonIndex += 1
+					entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, numTxt))
 
 		elif self.iTerrain == self.I_TERRAIN_HILL:
 			# <!-- custom: raise an error if asset does not exist (in advciv-sas we have renamed PROMOTION_GUERILLA1 to PROMOTION_HILLS_MASTER1 and such) -->
@@ -483,18 +434,12 @@ class SevoPediaTerrain:
 				isHasHM3 = unitInfo.getFreePromotions(self.I_PROMOTION_HILLS_MASTER3)
 
 				if ((iHillsAttack != 0) or (iHillsDefense != 0) or isHasHM1 or isHasHM2 or isHasHM3):
-					screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-					isButtonFound = True
-
 					if (iHillsAttack != 0 or iHillsDefense != 0):
 						numTxt = get_numTxt_attack_defense_modifiers(iHillsAttack, iHillsDefense)
 					else:
 						numTxt = get_numTxt_promotion_tier_compact("HM", isHasHM1, isHasHM2, isHasHM3)
 
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-					iButtonIndex += 1
+					entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, numTxt))
 
 		elif self.iTerrain == self.I_TERRAIN_COAST or self.iTerrain == self.I_TERRAIN_OCEAN:
 			# <!-- custom: raise an error if asset does not exist (in advciv-sas we have renamed PROMOTION_GUERILLA1 to PROMOTION_HILLS_MASTER1 and such) -->
@@ -510,9 +455,6 @@ class SevoPediaTerrain:
 				isHasN = unitInfo.getFreePromotions(self.I_PROMOTION_NAVIGATOR)
 
 				if (unitInfo.isCanMoveAllTerrain() or ((unitInfo.getDomainType() == DomainTypes.DOMAIN_SEA) and (not unitInfo.getTerrainImpassable(self.iTerrain)) and (unitInfo.getTerrainPassableTech(self.iTerrain) == -1)) or (iTerrainAttack != 0) or (iTerrainDefense != 0) or isHasN):
-					screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-					isButtonFound = True
-
 					if iTerrainAttack != 0 or iTerrainDefense != 0:
 						numTxt = get_numTxt_attack_defense_modifiers(iTerrainAttack, iTerrainDefense)
 					elif isHasN:
@@ -520,10 +462,7 @@ class SevoPediaTerrain:
 					else:
 						numTxt = "_/_"  # or "" if you prefer no tag
 
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-					iButtonIndex += 1
+					entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, numTxt))
 
 		else:
 			for iUnit in xrange(gc.getNumUnitInfos()):
@@ -536,21 +475,13 @@ class SevoPediaTerrain:
 				iTerrainDefense = unitInfo.getTerrainDefenseModifier(self.iTerrain)
 
 				if iTerrainAttack != 0 or iTerrainDefense != 0:
-					screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-					isButtonFound = True
-
 					numTxt = get_numTxt_attack_defense_modifiers(iTerrainAttack, iTerrainDefense)
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-					iButtonIndex += 1
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+					entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, numTxt))
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	# <!-- custom: code provided with the help of chatgpt thanks -->
+	# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist and buttons were written out here by hand, as on about 33 Sevopedia panels, and an isButtonFound flag chose the "None" text, which the helper now draws for an empty entry list (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeUnitsImpassable(self):
-		# <!-- custom: Track whether anything was listed so an empty panel shows "None", as the Remove and production panels already did; existing explanation notes count as content. (Claude code Opus 5.5) -->
-		isButtonFound = False
 		xPanel = self.X_UNITS_IMPASSABLE
 		yPanel = self.Y_UNITS_IMPASSABLE
 		wPanel = self.W_UNITS_IMPASSABLE
@@ -562,18 +493,7 @@ class SevoPediaTerrain:
 			txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_UNITS_IMPASSABLE_PEAK"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
+		entries = []
 
 		iPeak = self.I_TERRAIN_PEAK
 		# <!-- custom: for peak we display units that can walk on the tile rather than those that have modifier, i find this or think this is more informative -->
@@ -595,8 +515,7 @@ class SevoPediaTerrain:
 				blocked = ((not unitInfo.isCanMoveAllTerrain()) and ((unitInfoDomain == DomainTypes.DOMAIN_LAND and not (unitInfo.isCanMoveImpassable() or passTech)) or (unitInfoDomain == DomainTypes.DOMAIN_SEA)))
 
 				if blocked:
-					screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-					isButtonFound = True
+					entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, None))
 
 		elif self.iTerrain == self.I_TERRAIN_COAST or self.iTerrain == self.I_TERRAIN_OCEAN:
 			for iUnit in xrange(gc.getNumUnitInfos()):
@@ -608,8 +527,7 @@ class SevoPediaTerrain:
 				# <!-- custom: unitInfo.isCanMoveAllTerrain() returns too many units but (not unitInfo.isCanMoveAllTerrain()) does not, so unlike in placeRelevantUnits, wrap this unitInfo.isCanMoveAllTerrain() in placeUnitsImpassable in the domain sea check, ideally i would have wanted to check our xml by having a large permissive check, but the results are unreadable since almost all units have this (not unitInfo.isCanMoveAllTerrain()) that is true -->
 				if unitInfo.getDomainType() == DomainTypes.DOMAIN_SEA:
 					if ((unitInfo.getTerrainImpassable(self.iTerrain) or (unitInfo.getTerrainPassableTech(self.iTerrain) != -1)) and (not unitInfo.isCanMoveAllTerrain())):
-						screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-						isButtonFound = True
+						entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, None))
 
 		else:
 			# <!-- custom: parts of the below condition(s)/code by chatgpt 5, check if accurate and check if all is accurate if want to be sure -->
@@ -624,10 +542,8 @@ class SevoPediaTerrain:
 				# Right now you include units if they have a passable tech (inverted logic). To show units that are truly blocked (no bypass), use the same pattern you used for features:
 				blocked = ((info.isImpassable() or unitInfo.getTerrainImpassable(self.iTerrain)) and not unitInfo.isCanMoveImpassable() and unitInfo.getTerrainPassableTech(self.iTerrain) == -1 and not unitInfo.isCanMoveAllTerrain())
 				if blocked:
-					screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-					isButtonFound = True
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+					entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, None))
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded

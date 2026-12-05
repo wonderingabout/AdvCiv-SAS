@@ -2236,14 +2236,6 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS</Tag>
 		<English>FeatureMakesValids</English>
 	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_PEDIA_TERRAIN_MAKES_VALIDS_NO_RESTRICTION</Tag>
-		<English>No Restriction in ImprovementInfo 's TerrainMakesValids</English>
-	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS_NO_RESTRICTION</Tag>
-		<English>No Restriction in ImprovementInfo 's FeatureMakesValids</English>
-	</TEXT>
 
 
 	<!-- custom: make this a separate entry for headers or such or not such -->

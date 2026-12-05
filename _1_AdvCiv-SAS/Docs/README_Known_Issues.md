@@ -1377,7 +1377,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)\
 [KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)\
 [KI#1122 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)\
-[KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)
+[KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)\
+[KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)
 
 <a id="ki-1"></a>
 
@@ -24891,6 +24892,29 @@ Update (2026-11-29): the user found the `:` after each name ugly, as in `Charlem
 
 Update (2026-11-29): the Settings tab's Other Players panel, with its `3 / 15 Unknown Players` line, moved to the Foreign Diplomacy Advisor's Details tab, where each player whose leader the setup does not reveal gets a row of its own with the game's unknown-leader portrait (`LEADERHEAD_RANDOM`, a white question mark on blue) in the Leader column, so the unknown players can be counted there.
 
+Update (2026-12-05): 15 more Sevopedia icon panels now use `place_icon_panel`, on the Building, Unit, Promotion, Bonus, Feature and Terrain pages, such as a building's Requires, Required For and free bonuses, and a unit's modifier panels.
+
+- The helper took two options for them: an entry can put its numTxt between its button and the one before, as the "or" between alternative bonuses or projects is, and an empty panel can have its own text, such as Required For's "Nothing".
+- It now creates the multilist before an empty panel's "None" text too, as those pages did; the project page's two panels had none in that case, an invisible difference.
+- [`pedia_page_shots.py`](/LLM_Helpers/README.md#pedia_page_shotspy), written for this, captured 34 pages before and after: the same recorded widget fields on each, the call, area, text, widget type, data1, data2 and parent, though not selectability, a button's art or the widgets' order, and the screenshots compared for visual differences showed the same pixels apart from the animated unit models, and an SS Casing page with the empty multilist added.
+  - Its one other difference, a Medic 2 page missing "Required for Medic 3", came from BtS's promotion help, which leaves out promotions the selected unit cannot take, as the two clients had different units selected.
+- The other icon panels still draw their own, as they differ from the template:
+  - most attach image buttons one by one (`attachImageButton`), such as a unit's Requires with its "and(", "or" and ")" labels, a different kind of panel;
+  - four create no multilist when empty, a bonus's buildings and projects, a route's techs, and the feature and build pages' Feature Production;
+  - three show nothing when empty, the religion and civic pages' favourite leaders and the trait page's leaders;
+  - the event trigger pages place their "or" before a button, with a fixed correction.
+- Asked whether that was all, the user recalled the religion page, rightly: [`sevopedia_panel_inventory.py`](/LLM_Helpers/README.md#sevopedia_panel_inventorypy), written then, listed 172 panel methods on the Sevopedia's pages by kind, of which 59 attached image buttons and 11 drew a multilist by hand, while the agents converting the pages had reported only on what they were asked about.
+  - The religion page's leaders panel, now `placeFavorites`, was the first multilist panel: SAS practical 4869 (`f7729f4168`) moved the unit and building pages' panels to `addMultiListControlGFC` "as in sevopedia religion's leaders panel", as its title says.
+- So a second template, `place_image_button_panel`, now draws the image-button panels: a panel, a two-space padding label, then a button per entry or a text label between them, such as "and(" and "or", and the "None" text when no button was attached. Options keep each page's own: no padding, no "None" text, and `enableSelect(panel, False)` for the civic and leader pages' panels that had it.
+  - `place_icon_panel` took the multilist leftovers too, with an empty multilist where those pages had skipped it and a no-"None" option for the favourite-leaders panels.
+- 82 panel methods on 19 pages now use the templates, 86 calls in all with [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)'s `place_button_label_panel`, checked with `pedia_page_shots.py --per-kind 6`, 134 pages sampled across every Sevopedia kind before and after: the same recorded widget fields and pixels apart from animated models and the six pages' empty multilists.
+- 7 still draw their own, each for a reason the templates do not take, such as the tech page's 46-pixel buttons (`BUTTON_SIZE_46`) and its red crosses over obsolete buildings, a unit's promotions in a scrollable multilist of their own size, or the event trigger pages' connectors placed before a button; `sevopedia_panel_inventory.py --kind "image buttons"` and `--kind multilist` list them.
+- Found along the way: the Bonus page's Obsolete With tests `if techInfo > -1:`, comparing a tech's info object with a number, left as it was.
+- The Improvement page's TerrainMakesValids and FeatureMakesValids panels set a "No Restriction in ImprovementInfo 's TerrainMakesValids" text, and its FeatureMakesValids twin, that was never drawn, so they showed the plain "None".
+  - CI's text-reference check had not flagged the two keys, as it counts a key's name anywhere in active code, and the dead assignment named them; dropping the assignment in this refactor made them unused, which the check then caught.
+  - The text would also have been wrong: `CvPlot::canHaveImprovement` makes a plot valid only through a listed terrain or feature, hills, fresh water or a river side, so an empty list allows nothing by itself, as for a Mine, valid on hills, or a Plantation, valid only on its bonuses.
+  - At the user's suggestion, the keys went and a new Sevopedia Improvements Legend, linked from each improvement's page, explains the two panels and None in them, with the bonus and other rules beside.
+
 <a id="ki-327.3"></a>
 
 ## KI#327.3 - (Pending latent inherited BUG, modmods only) The Members poll's vote totals and percentages count out of the first vote that has possible votes, not the election shown: a modmod weighing a source's votes differently per resolution would show the wrong total
@@ -41607,3 +41631,21 @@ A screen's `handleInput` gets every input, and `inputClass.getData()` holds a ke
 - Not reproduced on the five screens themselves: the test save had no World Advisor changes, and no other table of theirs reached 45 rows; the Timeline's probe shows the value they received.
 
 Found while documenting the game's scrollbar menu in the Game Runs Guide's [Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars), where Enter after a menu choice closed the Info Screen. With the help of Claude Code Opus 5.5, thanks.
+
+<a id="ki-1124"></a>
+
+## KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1--e52oM7zdQUa14qVt_Bj3j2N80WFrCf?usp=sharing).
+
+Five Sevopedia panels show a button with a text beside it per row: the Bonus page's improvement yields, the Improvement page's Most Yield Changes and Bonus' Yields, and the Specialist page's Extra Slots and Extra Yields.
+
+- Each row was a sub-panel attached to a scrollable panel, holding a padding label, the button and the text, and the engine laid them out: the buttons' left edges differed from row to row, such as about 30 and 17 px on a Farm's Most Yield Changes, and the rows were spread far apart.
+  - The Bonus page's version ran sideways, one column sub-panel per improvement after a run of 20 spaces, so its first button touched the panel's left edge and the second started far to the right, as on Oil's Well and Offshore Platform. Its notes said it needed debugging and left padding; the user had tried to align it long ago and could not.
+  - The spread also pushed rows past the panel's bottom: the Artist page's Extra Slots showed 4 rows of 5, its "Unlimited" civic out of view, and a Farm's Most Yield Changes 2 of 3.
+- `place_button_label_panel` in `_sevopedia_helpers.py` now places each button and its text at computed positions: 8 px from the panel's box, rows 8 px apart, the text centered on its button, and the Bonus page's entries left to right with 32 px between them, measured from each text's width; a column that runs past the panel's bottom continues to its right.
+  - It replaced `attach_button_label_row`, the shared row helper of the Improvement and Specialist pages.
+- Checked with [`pedia_page_shots.py`](/LLM_Helpers/README.md#pedia_page_shotspy) on the Bonus, Improvement and Specialist pages: the same recorded buttons, links and texts as before, now placed rather than attached, and the screenshots checked for the new layout.
+- The panel's width is not checked: placed widgets sit on the screen, not in the panel, so they cannot scroll as the attached ones could, and a page with more or longer entries than its panel holds would draw past its right side. No page did in the captures (GPT-6.2-Sol's review).
+
+Reported by the user, who found it during the Sevopedia panel refactor of [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2) (2026-12-05). With the help of Claude Code Opus 5.5, thanks.

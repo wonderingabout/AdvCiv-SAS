@@ -28,7 +28,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | Folder | Holds |
 | --- | --- |
 | `art_viewing/` | finding, rendering and comparing art: [`nif_preview.py`](#nif_previewpy), [`civ4_assets.py`](#civ4_assetspy), [`fpk_tool.py`](#fpk_toolpy), [`gamefont_tga.py`](#gamefont_tgapy), [`make_era_backgrounds.py`](#make_era_backgroundspy), [`regenerate_art_samples.py`](#regenerate_art_samplespy) and others |
-| `audits/` | reports of problems to review: [`ci_report.py`](#ci_reportpy), [`audit_define_keys.py`](#audit_define_keyspy), [`audit_unused_text_keys.py`](#audit_unused_text_keyspy), [`audit_cpp_logging_pregates.py`](#audit_cpp_logging_pregatespy) and others |
+| `audits/` | reports of problems to review: [`ci_report.py`](#ci_reportpy), [`audit_define_keys.py`](#audit_define_keyspy), [`audit_unused_text_keys.py`](#audit_unused_text_keyspy), [`audit_cpp_logging_pregates.py`](#audit_cpp_logging_pregatespy), [`sevopedia_panel_inventory.py`](#sevopedia_panel_inventorypy) and others |
 | `balance/` | gameplay values and their tuning: [`compare_handicap_infos.py`](#compare_handicap_infospy), [`autotune_speed_from_xml.py`](#autotune_speed_from_xmlpy), [`compare_speed_summaries.py`](#compare_speed_summariespy), [`military_tree_continuity.py`](#military_tree_continuitypy) |
 | `chat_exports/` | readable transcripts of Claude Code, Codex and ChatGPT chats: [`claude_session_export_to_txt.py`](#claude_session_export_to_txtpy), [`openai_chat_export_to_txt.py`](#codex-and-chatgpt-transcript-helper), and `chat_export_paths.py`, which they share |
 | `code_history/` | where code came from: [`svn_history_to_diffs.py`](#svn_history_to_diffspy), [`git_history_to_diffs.py`](#git_history_to_diffspy), [`svn_history_verify.py`](#svn_history_verifypy), [`svn_export_to_dev_log.py`](#svn_export_to_dev_logpy), [`history_lineage_tables.py`](#history_lineage_tablespy), [`inherited_files.py`](#inherited_filespy), and [`convert_advciv_manual_to_txt.py`](#convert_advciv_manual_to_txtpy), whose manual lists AdvCiv's changes by `advc.` tag |
@@ -43,7 +43,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy), [`split_saspilot_help.py`](#split_saspilot_helppy) and others |
 | `game_runs/` | running the game itself without a person at the keyboard, in the five groups below |
 | `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open; reading and driving a running game as JSON is the job of [`SASPilot/`](/SASPilot/README.md) at the root |
-| `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons; [`walk_menu_screens.py`](#walk_menu_screenspy) records the main-menu screens' vtables that SASPilot reads |
+| `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons; [`pedia_page_shots.py`](#pedia_page_shotspy) captures Sevopedia pages and compares two captures, to check that a refactor changed nothing; [`walk_menu_screens.py`](#walk_menu_screenspy) records the main-menu screens' vtables that SASPilot reads |
 | `game_runs/`: checking clicks | [`check_points.py`](#check_pointspy) clicks named Civ4 points and reports what changed; [`run_steps.py`](#run_stepspy) runs clicks, keys and hovers in order with a capture of each on one sheet |
 | `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`capture_diplomacy.py`](#capture_diplomacypy) captures several leaders' trade screens in order; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
@@ -117,6 +117,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`audit_define_keys.py`](#audit_define_keyspy)
     - [`audit_unused_text_keys.py`](#audit_unused_text_keyspy)
     - [`audit_engine_names.py`](#audit_engine_namespy)
+    - [`sevopedia_panel_inventory.py`](#sevopedia_panel_inventorypy)
   - [Legacy XML duplicate discovery scanner (``scan_xml_duplicates-3.3.py``)](#legacy-xml-duplicate-discovery-scanner-scan_xml_duplicates-33py)
 - [`balance/`](#balance)
   - [Game speed helper scripts](#game-speed-helper-scripts)
@@ -227,6 +228,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`simple_game_scripts.py`](#simple_game_scriptspy)
     - [`start_game.py`](#start_gamepy)
     - [`map_sevopedia.py`](#map_sevopediapy)
+    - [`pedia_page_shots.py`](#pedia_page_shotspy)
     - [`walk_menu_screens.py`](#walk_menu_screenspy)
 - [`housekeeping/`](#housekeeping)
   - [Folder upkeep](#folder-upkeep)
@@ -685,6 +687,18 @@ TXT_KEY_PEDIA_SAS_MUSIC_GROUPING_MENUS_OPENING
 TXT_KEY_PEDIA_SAS_OPEN_PEDIA_ENTRY
 TXT_KEY_PEDIA_SAS_PLAY_MOVIE
 TXT_KEY_PEDIA_UNTRADEABLE_TECH_REMINDER
+```
+
+#### `sevopedia_panel_inventory.py`
+
+Lists each Sevopedia page's methods that draw a panel, with the kind of panel each draws, read from the source alone: `helper` (one of `_sevopedia_helpers.py`'s templates, `place_icon_panel`, `place_image_button_panel` or `place_button_label_panel`), `multilist`, `image buttons`, `table`, `text` or `other`, and the screen calls that decided it. `--kind` lists one kind.
+
+- Written on 2026-12-05, when the user asked whether `place_icon_panel`'s 17 panels were all the icon panels there were, remembering the religion page's leaders: a grep for the multilist call alone had missed about 59 methods on 16 pages that attach image buttons one by one, the religion page's among them ([KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2)).
+- After that refactor and [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)'s yield panels it counted 82 helper methods, and 7 left drawing their own panel, 4 multilist and 3 image buttons, such as `SevoPediaUnit.placePromotions`, whose layout differs from the templates.
+- It reads each method's own text: a method counts when it calls `addPanel` or a template, a panel drawn by a function it calls elsewhere is not seen, and `other` means none of the listed calls, such as a panel holding a graphic; check a surprising kind in the page itself.
+
+```powershell
+python LLM_Helpers\audits\sevopedia_panel_inventory.py --kind multilist
 ```
 
 ### Legacy XML duplicate discovery scanner (``scan_xml_duplicates-3.3.py``)
@@ -2718,6 +2732,23 @@ python LLM_Helpers/game_runs/start_game.py --option GAMEOPTION_ADVANCED_START
 
 ```bash
 python LLM_Helpers/game_runs/map_sevopedia.py --pid 21184 --overlays overlays
+```
+
+- Added with help of Claude Code Opus 5.5.
+
+#### `pedia_page_shots.py`
+
+- `capture DIR` opens Sevopedia pages in a running game through SASPilot and saves, for each, a PNG of the game area and its widgets as `uiwidgets` and `uiitems` record them; `compare BEFORE AFTER` reports, page by page, the widgets gone or added and the 40 px cells whose pixels changed.
+  - Written on 2026-12-05 to check the move of about 33 hand-written icon panels onto `place_icon_panel` (KI#327.2), page by page, which a screenshot by eye could not.
+  - Widgets are compared by their method, area, text, widget type, data and multi-list buttons, and their parent's, without their names: those come from a running counter and shift when a helper creates its widgets in another order.
+  - Pixels are reported, not failed on: two captures of the same code differed only in the Zulu Impi's animated model, 10 cells of its page, so a change outside such a graphic is the one to look at.
+- Its default items cover each page that draws icon panels; `--items` names others. The game must be in progress, as SASPilot reads screens only in a game.
+- Capture both sets with the same unit selected, or none: BtS's promotion help leaves out promotions the selected unit cannot take, so a Medic 2 page showed "Required for Medic 3" in one client and not in another.
+- Capture the "before" set before editing: the pages' Python files are under `Assets`, so Civ4 must be closed to change them, and restarted for the "after" set.
+
+```bash
+python LLM_Helpers/game_runs/pedia_page_shots.py capture C:/Users/PC/Downloads/AdvCiv-SAS_LLM/pedia_refactor/before
+python LLM_Helpers/game_runs/pedia_page_shots.py compare C:/Users/PC/Downloads/AdvCiv-SAS_LLM/pedia_refactor/before C:/Users/PC/Downloads/AdvCiv-SAS_LLM/pedia_refactor/after
 ```
 
 - Added with help of Claude Code Opus 5.5.

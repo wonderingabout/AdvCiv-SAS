@@ -536,6 +536,10 @@ Done with the help of GPT-5.2-Codex thanks a lot!
 
 Since then, added Graphical Only (e.g., Land Worked, Water Worked) (similarly to how Hill and Peak are shown in Sevopedia Terrain) and Special Map (e.g., City Ruins, Tribal Village) so Sevopedia Improvements can redirect to them and for exhaustiveness, under these groupings.
 
+Update (2026-12-05): the Bonus' Yields and Most Yield Changes panels line their buttons up now, with even gaps and no rows pushed out of view, such as a Farm's third Most Yield Changes row ([KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)).
+
+- A new Sevopedia Improvements Legend, linked from each improvement's page, explains TerrainMakesValids and FeatureMakesValids: a plot is valid when its terrain or feature is listed, or when hills, fresh water or a river side make the improvement valid, so None in both is not a lack of restriction, as for a Mine, valid on hills; a bonus the improvement improves makes it valid regardless. See [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2).
+
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(1).JPG" alt="1.720_sevopedia_improvements (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(2).JPG" alt="1.720_sevopedia_improvements (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(3).JPG" alt="1.720_sevopedia_improvements (3).JPG" width="250"></img>
@@ -559,9 +563,9 @@ Update 3 (2026-11-07): the "Buildings and Projects" panel is now "Buildings, Pro
 - The other pages already linked corporations: headquarters buildings list their inputs, Executives their corporation, and civics describe their corporation effects in their text. No corporation has a founding tech in SAS, so tech pages have none to show.
 - Update (2026-11-08): Aluminum Co's button looked the same on Peat's page, which it consumes, and on Aluminum's, which it produces. Corporation buttons now carry "Cons" or "Prod" underneath, the panel became a multilist to allow such labels, and the page links the numTxt legend, which explains both.
 
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1).JPG" alt="1.650_sevopedia_bonuses (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1)_top.JPG" alt="1.650_sevopedia_bonuses (1)_top.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(2).JPG" alt="1.650_sevopedia_bonuses (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(3).JPG" alt="1.650_sevopedia_bonuses (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(3)_bottom.JPG" alt="1.650_sevopedia_bonuses (3)_bottom.JPG" width="250"></img>
 
 ### example 5: religion category
 

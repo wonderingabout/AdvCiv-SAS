@@ -602,6 +602,10 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - **land/water bonus-specific builds/improvements caching** (`CvPlot::SAS_getBonusSpecificBuild`)
   - **feature-level caching** in the AI Personality Panel (see its [performance optimization notes](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#notes-about-performance-optimization-of-the-ai-personality-panel-caching))
   - refactored **extremely redundant code**, e.g. `refreshUnitSelection` in [CvMilitaryAdvisor.py](/Assets/Python/Screens/CvMilitaryAdvisor.py)
+  - (Requires AdvCiv-SAS 7095+) **Sevopedia panel templates:** three helpers in [`_sevopedia_helpers.py`](/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py) now draw the panels of buttons that about 86 page methods had each written out by hand, so a new page or panel reuses them.
+    - `place_icon_panel` draws a multilist of buttons with labels under them, the kind SAS added to the Sevopedia; `place_image_button_panel` the inherited BtS/BUG kind, buttons attached one by one with texts such as "or" between them; `place_button_label_panel` a button with a text beside it per row, such as an improvement's yields on a Bonus page.
+    - Each page passes its entries, read from the XML as before, and the template draws the panel, its buttons and its "None" text, so the pages stay dynamic and only the layout moved.
+    - Checked by capturing 134 Sevopedia pages before and after with [`pedia_page_shots.py`](/LLM_Helpers/README.md#pedia_page_shotspy); see [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2) and [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124).
 - **Logging pre-gating:**
   - logging is generally pre-gated and diagnostic-only values are computed only when the relevant logging is enabled, so ordinary non-logging gameplay has minimal diagnostic overhead, ideally none.
   - (Requires AdvCiv-SAS 6584+) For example, **`AI_buildingValue` hot-path / diagnostic cleanup:** the authoritative construction-value cache is checked before gathering unrelated food, health, trade, rank and domain-throughput context, so cache hits stay cheap.

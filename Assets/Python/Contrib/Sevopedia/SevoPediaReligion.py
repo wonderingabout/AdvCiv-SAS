@@ -126,30 +126,21 @@ class SevoPediaReligion:
 		headerText = format_leaders_header_text(numWithReligion, totalRealLeaders, headerLabel)
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-
-		# Create panel with proper styling
-		screen.addPanel(panelName, headerText, "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
 
 		# <!-- custom: note: this doesn't seem to do anything in multilist methods and in particular no padding so do not use this here -->
 		# Additional left side padding for the button(s)
 		#screen.attachLabel(panelName, "", "  ")
 
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
+		# <!-- custom: Drawn by place_icon_panel, the template for multilist icon panels: its panel and multilist were written out here by hand; ICON_PANEL_NO_NONE_TEXT keeps the empty panel blank, as it was, and adds only an empty multilist there (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		# Find all leaders who have this religion as favorite, <!-- custom: and --> add <!-- custom: them --> all to the list <!-- custom: (not catch them all... or maybe..... xd) -->
 		for iLeader in xrange(gc.getNumLeaderHeadInfos()):
 			leaderInfo = gc.getLeaderHeadInfo(iLeader)
 			if leaderInfo.getFavoriteReligion() == self.iReligion:
 				leaderInfo = gc.getLeaderHeadInfo(iLeader)
 				# <!-- custom: Generic Sevopedia leader links use the Leader page's canonical unique civilization for trait production help; literal data2=1 incorrectly meant Arabia. See KI#332. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-				screen.appendMultiListButton(rowListName, leaderInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.top.pediaLeader.getCiv(iLeader), False)
+				entries.append((leaderInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.top.pediaLeader.getCiv(iLeader), None))
+		place_icon_panel(screen, self.top, headerText, xPanel, yPanel, wPanel, hPanel, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeReligionPane(self):
 		screen = self.top.getScreen()
@@ -165,9 +156,8 @@ class SevoPediaReligion:
 	# <!-- custom: Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, whose install has the same layout under C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4 in place of the Steam folder above; see the Quick Install Guide. (Claude code Opus 5.5) -->
 	def placeBuilding(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_BUILDINGS_ROM_291", ()), "", False, True, self.X_BUILDINGS, self.Y_BUILDINGS, self.W_BUILDINGS, self.H_BUILDINGS, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods; ICON_PANEL_NO_NONE_TEXT keeps the empty panel blank, as it was (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iBuilding in range(gc.getNumBuildingInfos()):
 			# buildings have several options for religions so need to check them all, only one of them needs to be true
 			iPrereq = gc.getBuildingInfo(iBuilding).getPrereqReligion()
@@ -175,10 +165,12 @@ class SevoPediaReligion:
 			iPrereq3 = gc.getBuildingInfo(iBuilding).getStateReligion()
 			#iPrereq4 = gc.getBuildingInfo(iBuilding).getGlobalReligionCommerce()
 			if (iPrereq == self.iReligion or iPrereq2 == self.iReligion or iPrereq3 == self.iReligion):
-				screen.attachImageButton(panelName, "", gc.getBuildingInfo(iBuilding).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
+				entries.append((gc.getBuildingInfo(iBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1))
 			# <!-- custom: adjusted indentation of code comment so it is properly indented at same level of indentation than at this part of the code -->
+			# <!-- custom: Disabled branch kept in the entries form of place_image_button_panel, so re-enabling it follows the same pattern; untested while disabled. (Claude code Opus 5.5) -->
 			#elif (iPrereq == self.iReligion and iPrereq4 > 0):
-			#	screen.attachImageButton(panelName, "", gc.getBuildingInfo(iBuilding).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
+			#	entries.append((gc.getBuildingInfo(iBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_BUILDINGS_ROM_291", ()), self.X_BUILDINGS, self.Y_BUILDINGS, self.W_BUILDINGS, self.H_BUILDINGS, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeMovie(self):
 		screen = self.top.getScreen()
@@ -204,24 +196,24 @@ class SevoPediaReligion:
 
 	def placeUnit(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_UNITS_ROM_291", ()), "", False, True, self.X_UNITS, self.Y_UNITS, self.W_UNITS, self.H_UNITS, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods; ICON_PANEL_NO_NONE_TEXT keeps the empty panel blank, as it was (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for iUnit in range(gc.getNumUnitInfos()):
 			iPrereq = gc.getUnitInfo(iUnit).getPrereqReligion()
 			iPrereq2 = gc.getUnitInfo(iUnit).getReligionType()
 			iPrereq3 = gc.getUnitInfo(iUnit).getStateReligion()
 			if (iPrereq == self.iReligion or iPrereq2 == self.iReligion or iPrereq3 == self.iReligion):
-				screen.attachImageButton(panelName, "", gc.getUnitInfo(iUnit).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
+				entries.append((gc.getUnitInfo(iUnit).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_UNITS_ROM_291", ()), self.X_UNITS, self.Y_UNITS, self.W_UNITS, self.H_UNITS, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeRequires(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and button were written out here by hand, as on about 59 Sevopedia panel methods; ICON_PANEL_NO_NONE_TEXT keeps a religion with no tech blank, as it was (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		iTech = gc.getReligionInfo(self.iReligion).getTechPrereq()
 		if iTech > -1:
-			screen.attachImageButton(panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeSpecial(self):
 		screen = self.top.getScreen()

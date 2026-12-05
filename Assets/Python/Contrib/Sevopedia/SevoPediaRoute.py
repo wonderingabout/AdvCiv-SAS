@@ -181,15 +181,9 @@ class SevoPediaRoute:
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods; buttons are already its (button, widget type, data1, data2) entries (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeButtonPanel(self, szTitle, x, y, w, h, buttons):
-		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
-		screen.addPanel(panel, szTitle, "", False, True, x, y, w, h, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panel, "", "  ")
-		for szButton, eWidget, iData1, iData2 in buttons:
-			screen.attachImageButton(panel, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, eWidget, iData1, iData2, False)
-		if not buttons:
-			draw_none_text(screen, self.top, x, y, w, h)
+		place_image_button_panel(self.top.getScreen(), self.top, szTitle, x, y, w, h, buttons)
 
 	def placeInfo(self, info):
 		screen = self.top.getScreen()
@@ -207,11 +201,8 @@ class SevoPediaRoute:
 		screen.appendListBoxString(panel, SASTextScale.titleText(szYields), WidgetTypes.WIDGET_GENERAL, 0, 0, CvUtil.FONT_LEFT_JUSTIFY)
 
 	def placeRequires(self, info, builds):
-		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
-		screen.addPanel(panel, self.TXT_REQUIRES, "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panel, "", "  ")
-		bFound = False
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "and"/"or" labels were written out here by hand, as on about 59 Sevopedia panel methods; its "None" when no button was attached replaces the bFound flag (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# <!-- custom: The tech belongs to the Build, not the route; list each distinct one in case several Builds create the same route. (Claude code Opus 5.5) -->
 		techs = []
@@ -219,13 +210,11 @@ class SevoPediaRoute:
 			iTech = gc.getBuildInfo(iBuild).getTechPrereq()
 			if iTech >= 0 and iTech not in techs:
 				techs.append(iTech)
-				screen.attachImageButton(panel, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
-				bFound = True
+				entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
 
 		iAndBonus = info.getPrereqBonus()
 		if iAndBonus >= 0:
-			screen.attachImageButton(panel, "", gc.getBonusInfo(iAndBonus).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iAndBonus, -1, False)
-			bFound = True
+			entries.append((gc.getBonusInfo(iAndBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iAndBonus, -1))
 
 		orBonuses = getRoutePrereqOrBonuses(info)
 		# <!-- custom: Same "and(" ...
@@ -235,33 +224,21 @@ class SevoPediaRoute:
 			szAnd = self.TXT_AND
 			if bGroup:
 				szAnd += u"("
-			screen.attachLabel(panel, "", SASTextScale.labelText(szAnd))
+			entries.append(SASTextScale.labelText(szAnd))
 		for i, iBonus in enumerate(orBonuses):
 			if i > 0:
-				screen.attachLabel(panel, "", SASTextScale.labelText(self.TXT_OR))
-			screen.attachImageButton(panel, "", gc.getBonusInfo(iBonus).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, -1, False)
-			bFound = True
+				entries.append(SASTextScale.labelText(self.TXT_OR))
+			entries.append((gc.getBonusInfo(iBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, -1))
 		if bGroup:
-			screen.attachLabel(panel, "", SASTextScale.labelText(u")"))
+			entries.append(SASTextScale.labelText(u")"))
 
-		if not bFound:
-			draw_none_text(screen, self.top, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES)
+		place_image_button_panel(self.top.getScreen(), self.top, self.TXT_REQUIRES, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries)
 
 	def placeTechs(self, techEntries):
-		screen = self.top.getScreen()
-		screen.addPanel(self.top.getNextWidgetName(), self.TXT_TECHS, "", False, True, self.X_TECHS, self.Y_TECHS, self.W_TECHS, self.H_TECHS, PanelStyles.PANEL_STYLE_BLUE50)
-		if not techEntries:
-			draw_none_text(screen, self.top, self.X_TECHS, self.Y_TECHS, self.W_TECHS, self.H_TECHS)
-			return
 		# <!-- custom: A multilist, unlike attachImageButton, can show numTxt under a button; the Bonus page's corporation panel does the same. (Claude code Opus 5.5) -->
-		rowListName = self.top.getNextWidgetName()
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(self.X_TECHS, self.Y_TECHS, self.W_TECHS, self.H_TECHS)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
-		for iButtonIndex, (iTech, numTxt) in enumerate(techEntries):
-			screen.appendMultiListButton(rowListName, gc.getTechInfo(iTech).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
-			add_multilist_numTxt_under_button(multiListX, multiListY, get_extra_correction_x(numTxt), iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
+		# <!-- custom: Drawn by place_icon_panel, the template for multilist icon panels: its panel, multilist and numTxt labels were written out here by hand; with no tech it now also adds an empty multilist before the "None" (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = [(gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, numTxt) for iTech, numTxt in techEntries]
+		place_icon_panel(self.top.getScreen(), self.top, self.TXT_TECHS, self.X_TECHS, self.Y_TECHS, self.W_TECHS, self.H_TECHS, entries)
 
 	# <!-- custom: Era labels come from the Event Triggers category's cached era-grouped list, the section header each trigger sits under, so both agree; they are shortened (Any, (i)) to fit, as explained in the Routes legend. (Claude code Opus 5.5) -->
 	def getEventTriggerRows(self):
