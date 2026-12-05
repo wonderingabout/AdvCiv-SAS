@@ -86,12 +86,19 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 	# Opening the screen is inside the try, so a failure there puts them back too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	before = []
 	screen = []
+	names_before = {}
 	try:
 		for key, holder, name in STYLES:
 			if shot.get(key) is not None:
 				before.append((holder, name, set_in_game(holder, name, shot[key])))
 		for name, value in shot.get("session", {}).items():
 			before.append(("SASSessionTunables", name, set_in_game("SASSessionTunables", name, value)))
+		# <!-- custom: "yourdetails" renames our player first, as the Details tab's shots show our own names beside the Sevopedia's (2026-12-05).
+		# The rename changes the loaded game only, not the save, but put back in finally all the same: a later shot of the same save, or the game --reuse leaves open, kept the shot's names (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if shot.get("yourdetails"):
+			current = saspilot("yourdetails")
+			names_before = dict([(arg, current[key]) for arg, key in (("leadername", "leaderName"), ("civdesc", "civDescription"), ("civshort", "civShortDesc"), ("civadj", "civAdjective"))])
+			saspilot("yourdetails", *["%s=%s" % (key, value) for key, value in sorted(shot["yourdetails"].items())])
 		# <!-- custom: "city" opens a city's screen, which is not one uiopen opens, so the two city screenshots were taken by hand until 2026-12-04. (Claude code Opus 5.5) -->
 		if shot.get("city"):
 			saspilot("uiselect", "city=%s" % shot["city"])
@@ -152,6 +159,8 @@ def take_shot(pid: int, shot: dict, background: bool) -> bool:
 	finally:
 		for holder, name, value in before:
 			set_in_game(holder, name, value)
+		if names_before:
+			saspilot("yourdetails", *["%s=%s" % (key, value) for key, value in sorted(names_before.items())])
 		if not background:
 			desktop_windows.hover(pid, 200, 10)
 		if screen and screen[0] in open_screens():

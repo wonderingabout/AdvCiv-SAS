@@ -11,6 +11,8 @@ from CvPythonExtensions import *
 # <!-- custom: SASCurrentDefines reads the defines this module reads by name: one cache for every module, emptied on a live override, about 80 ns a read under Python 2.4, against 279 ns through gc in game. See KI#128.9. (Claude code Opus 5.5) -->
 import SASCurrentDefines
 import CvUtil
+# <!-- custom: re finds the attitude's "[+n]" value, which attitudeInBudget swaps for ATTITUDE_BUDGET_VALUE to measure the width every attitude is padded to. (Claude code Opus 5.5) -->
+import re
 import ScreenInput
 import CvScreenEnums
 # <!-- custom: The split left each advisor only the imports its own pages read; the others went, as nothing in this file used them (2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
@@ -74,6 +76,9 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 	def __init__(self):
 		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "ForeignDiplomacyAdvisor", CvScreenEnums.FOREIGN_DIPLOMACY_ADVISOR)
+		# <!-- custom: The Details tab's R# and C# budgets, read from the leaders' XML on first use (getMaxReligionAttitude, getMaxFavoriteCivicAttitude). (Claude code Opus 5.5) -->
+		self.iMaxReligionAttitude = None
+		self.iMaxFavoriteCivicAttitude = None
 
 	def initPages(self):
 		self.TITLE_TEXT_KEY = "TXT_KEY_FOREIGN_ADVISOR_TITLE"
@@ -244,7 +249,7 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 		# <!-- custom: perf opt: looks like this can be moved to init entirely if i'm not mistaken. -->
 		# <!-- custom: szReligionIconStr/szTradeIconStr/szTradeCommerceIconStr are cached icon values for performance (claude code sonnet 4.5) -->
-		# <!-- custom: Civ and Traits name the icons each row now shows after the leader; St.R, Holy, R# and C# name the state religion, its holy city and the two attitude modifiers, whose columns had no header (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		# <!-- custom: Civ and Traits name the icons each row now shows after the leader; St.R, Holy, R# and C# name the state religion, its holy city and the two attitude modifiers, whose columns had no header (the user, 2026-11-29); Holy went when its star moved before R#'s value (2026-12-05). (Claude code Opus 5.5) -->
 		# <!-- custom: The headers in two parts, up to Traits and after it, so drawForeignDetailsTable puts the extra traits' blank labels between them by position.
 		# It had one list and found Traits by comparing each label's text with it, which would put the blanks after any other header that read the same.
 		# (the user, 2026-11-30) (Claude code Opus 5.5) -->
@@ -256,7 +261,6 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		self.headerTextsAfterTraits = (
 			BugUtil.getPlainText("TXT_KEY_FOREIGN_ADVISOR_ABBR_ATTITUDE"),
 			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_STATE_RELIGION"),
-			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_HOLY_CITY"),
 			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_RELIGION_ATTITUDE"),
 			BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_RELIGION"),
 			SASVisuals.Font.TRADE_CHAR,
@@ -827,13 +831,21 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				row["traits"] = [iTrait for iTrait in range(gc.getNumTraitInfos()) if objLeaderHead.hasTrait(iTrait)]
 			row["name"] = None
 			row["civName"] = None
+			# <!-- custom: The civilization's long name and adjective, which Your Details sets with the two names before them, so the Name column gives all four (the user, 2026-12-05). (Claude code Opus 5.5) -->
+			row["civDescription"] = None
+			row["civAdjective"] = None
 			if bMet:
 				row["name"] = objLoopPlayer.getName()
 				row["civName"] = objLoopPlayer.getCivilizationShortDescription(0)
+				row["civDescription"] = objLoopPlayer.getCivilizationDescription(0)
+				row["civAdjective"] = objLoopPlayer.getCivilizationAdjective(0)
 			else:
 				if row["leaderKnown"]:
 					row["name"] = objLeaderHead.getDescription()
 				if row["civKnown"]:
+					civInfo = gc.getCivilizationInfo(objLoopPlayer.getCivilizationType())
+					row["civDescription"] = civInfo.getDescription()
+					row["civAdjective"] = civInfo.getAdjective(0)
 					# <!-- custom: getShortDescription(0): its Python binding's help string reads "wstring ()", but the function takes the form, pyGetShortDescription(uint uiForm) in CvInfo_Civilization.h, as getAdjective does.
 					# A review read the help string as the signature, and the call without the 0 raised "did not match C++ signature: getShortDescription(class CvCivilizationInfo {lvalue}, unsigned int)" in game (2026-11-29). (Claude code Opus 5.5) -->
 					row["civName"] = gc.getCivilizationInfo(objLoopPlayer.getCivilizationType()).getShortDescription(0)
@@ -893,12 +905,26 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				lOthers.append(row)
 		return lOurs + lMet + lOthers
 
+	# <!-- custom: The four names Your Details sets, on two lines joined by semicolons, as a name may hold a comma: the leader name and the short description, then the adjective and the civilization description; a name the setup does not reveal is a question mark.
+	# The row gave "Frederick of Holy Rome" before, the leader and short names alone, while the long name and the adjective were in no advisor; plain text and the header give them, rather than a hover that would be one more to look for, and the legend tells the rest (the user's suggestion, 2026-12-05).
+	# On one line, five of eleven rows were cut at 1920 x 1080, such as "Ramesses II; Egyptian Empire; Egypt; Egyptia".
+	# In Your Details' order, the longest name first, "Genghis Khan; Mongolian Emp" was still cut beside the scrollbar of a 48-player game, so the description, the longest and least used, went last, as the user suggested. (Claude code Opus 5.5) -->
+	def detailsNamesLines(self, row):
+		lNames = []
+		for szKey in ("name", "civName", "civAdjective", "civDescription"):
+			if row[szKey]:
+				lNames.append(row[szKey])
+			else:
+				lNames.append(u"?")
+		return (lNames[0] + u"; " + lNames[1], lNames[2] + u"; " + lNames[3])
+
 	# <!-- custom: The player's name and civilization as text at the row's end, such as "Frederick of the Holy Roman Empire": the buttons before it give the leader and civilization by picture only, which a player who does not know every portrait and flag has to hover one by one (the user, 2026-11-29).
 	# The rows' right side was empty, so it costs no room; SASSessionTunables' SAS_FOREIGN_UI_DETAILS_NAMES_ON = 0 leaves it out for the icons alone. (Claude code Opus 5.5) -->
-	def attachLeaderName(self, screen, szPanel, szText, eWidget, iData1, iData2):
+	# <!-- custom: Both lines in one multiline text, left-justified under the header: attachTextGFC drew the line break as a space, and two texts in a vertical panel were each centred (the user asked why not left, 2026-12-05); the one widget keeps the hover. (Claude code Opus 5.5) -->
+	def attachLeaderName(self, screen, szPanel, lLines, eWidget, iData1, iData2):
 		if SASSessionTunables.SAS_FOREIGN_UI_DETAILS_NAMES_ON <= 0:
 			return
-		screen.attachTextGFC(szPanel, self.getNextWidgetName(), labelText(u"   " + szText), FontTypes.GAME_FONT, eWidget, iData1, iData2)
+		screen.attachMultilineText(szPanel, self.getNextWidgetName(), labelText(u"\n".join(lLines)), eWidget, iData1, iData2, CvUtil.FONT_LEFT_JUSTIFY)
 
 	# <!-- custom: The civilization and traits each row shows after its leader, which the Victory screen's Settings tab had listed: there they were list-box lines, each carrying one widget, so a line naming two traits had no hover, and the list scrolled.
 	# Here each is its own button with its Sevopedia hover and link, and a leader with fewer traits than the most any leader has is padded with blank buttons, so the attitude column stays aligned.
@@ -924,15 +950,85 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			return ""
 		return SASTextScale.sasFontTagLabel + szModifier + SASTextScale.SAS_FONT_TAG_CLOSE
 
+	# <!-- custom: The widest value the attitude cells are padded to, beside attitudeModifierBudget for R# and C#, so the budgets sit in one place and no column is forgotten: a row's items take at least a button's width, which "[+7]" fits but "[+10]" did not, so a double-digit value pushed the rest of its row right.
+	# Seen with Hatshepsut in a 48-player game, whose "[+10]" attitude put her row about 10 px right of the others, and whose holy city star with R# would add to it (the user, 2026-12-05).
+	# The game font's digits share one width, so "[+10]" is as wide as any two-digit value, a minus being narrower than a plus: at font size 3, " [+10]", " [+18]" and " [+88]" measured 43 px, " [-14]" 40 px and " [+7]" 34 px; a third digit, " [+100]" at 52 px, would push its row again (2026-12-05). (Claude code Opus 5.5) -->
+	ATTITUDE_BUDGET_VALUE = u"[+10]"
+
+	# <!-- custom: The attitude, padded with spaces to the width it would have with ATTITUDE_BUDGET_VALUE in place of its own "[+n]".
+	# Measured with determineWidth in the current font, so the budget follows upscaling; a fixed-width panel (attachPanelAt) was tried first, but it is placed by coordinates rather than in the row, and hid the text.
+	# Up to two digits line up, within about half a space. (Claude code Opus 5.5) -->
+	def attitudeInBudget(self, szAttitude):
+		szText = SASTextScale.sasFontTagLabel + szAttitude + SASTextScale.SAS_FONT_TAG_CLOSE
+		return self.textInBudget(szText, SASTextScale.sasFontTagLabel + re.sub(u"\\[[+-]?\\d+\\]", self.ATTITUDE_BUDGET_VALUE, szAttitude) + SASTextScale.SAS_FONT_TAG_CLOSE)
+
+	# <!-- custom: The blank attitude cell of our own row and of a player not met, as wide as a padded attitude: unpadded, our row's state religion sat 8 px left of the others' (2026-12-05).
+	# Measured against a cautious smiley, as AttitudeUtil draws the smiley, a space, then "[+n]". (Claude code Opus 5.5) -->
+	def attitudeBlankInBudget(self):
+		return self.textInBudget(u"", SASTextScale.sasFontTagLabel + SASVisuals.Attitude.getIcon(int(AttitudeTypes.ATTITUDE_CAUTIOUS)) + u" " + self.ATTITUDE_BUDGET_VALUE + u" " + SASTextScale.SAS_FONT_TAG_CLOSE)
+
+	# <!-- custom: The width an R# or C# cell is padded to: attitudeModifierText's " [+n]" with as many digits as the column's largest possible value, after the holy city's star for R#.
+	# R# and C# were first padded to ATTITUDE_BUDGET_VALUE too, but no leader can reach two digits there: R# is the leader's base change, 1 for its holy city and a counter capped at its limit, at most 7 with SAS's leaders, and C# the base change and its capped counter, at most 5 (the user, 2026-12-05).
+	# So their digits come from every leader's XML, as CvPlayerAI's AI_getSameReligionAttitude, AI_getDifferentReligionAttitude and AI_getFavoriteCivicAttitude add them, and a modmod with larger limits gets the room it needs. (Claude code Opus 5.5) -->
+	def attitudeModifierBudget(self, bStarSlot):
+		if bStarSlot:
+			iMaxValue = self.getMaxReligionAttitude()
+		else:
+			iMaxValue = self.getMaxFavoriteCivicAttitude()
+		szBudget = SASTextScale.sasFontTagLabel + u" [+" + u"0" * len(str(iMaxValue)) + u"]" + SASTextScale.SAS_FONT_TAG_CLOSE
+		if bStarSlot:
+			szBudget = self.holyCityStarText() + szBudget
+		return szBudget
+
+	# <!-- custom: The largest R# and C# values any leader can reach, read once, as the leaders' XML does not change during a session. (Claude code Opus 5.5) -->
+	def getMaxReligionAttitude(self):
+		if self.iMaxReligionAttitude is None:
+			iMax = 0
+			for iLeader in range(gc.getNumLeaderHeadInfos()):
+				kLeader = gc.getLeaderHeadInfo(iLeader)
+				iSame = abs(kLeader.getSameReligionAttitudeChange()) + 1 + abs(kLeader.getSameReligionAttitudeChangeLimit())
+				iDifferent = abs(kLeader.getDifferentReligionAttitudeChange()) + 1 + abs(kLeader.getDifferentReligionAttitudeChangeLimit())
+				iMax = max(iMax, iSame, iDifferent)
+			self.iMaxReligionAttitude = iMax
+		return self.iMaxReligionAttitude
+
+	def getMaxFavoriteCivicAttitude(self):
+		if self.iMaxFavoriteCivicAttitude is None:
+			iMax = 0
+			for iLeader in range(gc.getNumLeaderHeadInfos()):
+				kLeader = gc.getLeaderHeadInfo(iLeader)
+				iMax = max(iMax, abs(kLeader.getFavoriteCivicAttitudeChange()) + abs(kLeader.getFavoriteCivicAttitudeChangeLimit()))
+			self.iMaxFavoriteCivicAttitude = iMax
+		return self.iMaxFavoriteCivicAttitude
+
+	def holyCityStarText(self):
+		return SASTextScale.sasFontTagTitle + SASVisuals.Font.STAR_CHAR + SASTextScale.SAS_FONT_TAG_CLOSE
+
+	# <!-- custom: szText followed by as many label-font spaces as bring it to the width of szBudget, both measured in the current font; szText as it is when already as wide. (Claude code Opus 5.5) -->
+	def textInBudget(self, szText, szBudget):
+		kInterface = CyInterface()
+		iMissing = kInterface.determineWidth(szBudget) - kInterface.determineWidth(szText)
+		if iMissing <= 0:
+			return szText
+		iSpace = max(1, kInterface.determineWidth(SASTextScale.sasFontTagLabel + u"0 0" + SASTextScale.SAS_FONT_TAG_CLOSE) - kInterface.determineWidth(SASTextScale.sasFontTagLabel + u"00" + SASTextScale.SAS_FONT_TAG_CLOSE))
+		return szText + SASTextScale.sasFontTagLabel + u" " * ((iMissing + iSpace / 2) / iSpace) + SASTextScale.SAS_FONT_TAG_CLOSE
+
 	# <!-- custom: One attitude modifier slot, R# or C#, attached even when empty so the columns after it stay aligned; it hovers the leader's relations (advc.004's BULL widget help) when it shows a value.
 	# iModifier is None on our own row. (Claude code Opus 5.5) -->
-	def attachAttitudeModifier(self, screen, szPanel, iModifier, iLoopPlayer):
+	# <!-- custom: bHolyCity puts the golden star before R#'s value, which had a Holy column of its own, one slot that the names now use (the user, 2026-12-05).
+	# Every cell, with or without a value or star, is padded to attitudeModifierBudget: padding only the starred R# cells still left them about 6 px right of the others, and C# was first left unpadded, where a value wider than its blank would have pushed the rest of its row (2026-12-05).
+	# bHolyCity is None for C#, which has no star slot. (Claude code Opus 5.5) -->
+	def attachAttitudeModifier(self, screen, szPanel, iModifier, iLoopPlayer, bHolyCity=None):
 		szModifier = ""
 		if iModifier is not None:
 			szModifier = self.attitudeModifierText(iModifier)
+		if bHolyCity:
+			szModifier = self.holyCityStarText() + szModifier
+		bBlank = not szModifier
+		szModifier = self.textInBudget(szModifier, self.attitudeModifierBudget(bHolyCity is not None))
 		szName = self.getNextWidgetName()
 		screen.attachTextGFC(szPanel, szName, szModifier, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, iLoopPlayer, self.iActiveLeader)
-		if not szModifier:
+		if bBlank:
 			screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
 
 	def attachForeignDetailsIcons(self, screen, szPanel, row):
@@ -953,26 +1049,29 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			screen.attachTextGFC(szPanel, szName, "", FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
 
-	# <!-- custom: The blank items of a row from its attitude to its favorite religion, one per column as drawForeignDetailsRow attaches them for a player met: attitude, state religion, its holy city, its modifier and the favorite religion, the two trade columns, the civics, and the favorite civic's modifier and the favorite civic.
+	# <!-- custom: The blank items of a row from its attitude to its favorite religion, one per column as drawForeignDetailsRow attaches them for a player met: attitude, state religion, its modifier with the holy city's star and the favorite religion, the two trade columns, the civics, and the favorite civic's modifier and the favorite civic.
 	# Returns the panel they sit in, where the name follows. (Claude code Opus 5.5) -->
 	def attachEmptyForeignDetailsColumns(self, screen, szPlayerPanel):
 		szPanel = self.getNextWidgetName()
 		screen.attachPanel(szPlayerPanel, szPanel, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
 		# <!-- custom: Named by column, as seven bare calls in a row hid which is which and tripped the repeated-line check. (Claude code Opus 5.5) -->
-		for szColumn, bButton in (("attitude", False), ("stateReligion", True), ("holyCity", False), ("religionAttitude", False), ("favoriteReligion", True), ("trade", False), ("tradeCommerce", False)):
-			if bButton:
+		# <!-- custom: Each column with its blank text, None for a button: the attitude, R# and C# blanks as wide as the padded cells of a player met, so this row's name lines up with theirs (2026-12-05).
+		# The text rather than a test of the column's name, which the string-comparison check refused. (Claude code Opus 5.5) -->
+		for szColumn, szBlank in (("attitude", self.attitudeBlankInBudget()), ("stateReligion", None), ("religionAttitude", self.textInBudget(u"", self.attitudeModifierBudget(True))), ("favoriteReligion", None), ("trade", u""), ("tradeCommerce", u"")):
+			if szBlank is None:
 				self.attachEmptyButton(screen, szPanel)
 			else:
-				self.attachEmptyText(screen, szPanel)
+				self.attachBlankText(screen, szPanel, szBlank)
 		for i in range(gc.getNumCivicOptionInfos()):
 			self.attachEmptyButton(screen, szPanel)
-		self.attachEmptyText(screen, szPanel)
+		self.attachBlankText(screen, szPanel, self.textInBudget(u"", self.attitudeModifierBudget(False)))
 		self.attachEmptyButton(screen, szPanel)
 		return szPanel
 
-	def attachEmptyText(self, screen, szPanel):
+	# <!-- custom: A text item that shows nothing and takes no clicks, szText being "" or spaces that give it a width; replaced attachEmptyText, which attached "" only, once the blank attitude, R# and C# cells needed a width (2026-12-05). (Claude code Opus 5.5) -->
+	def attachBlankText(self, screen, szPanel, szText):
 		szName = self.getNextWidgetName()
-		screen.attachTextGFC(szPanel, szName, "", FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		screen.attachTextGFC(szPanel, szName, szText, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		screen.setHitTest(szName, HitTestTypes.HITTEST_NOHIT)
 
 	def attachEmptyButton(self, screen, szPanel):
@@ -1024,11 +1123,11 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				playerPanelName = self.attachEmptyForeignDetailsColumns(screen, playerPanelName)
 				# <!-- custom: The setup's names, from the XML as the Settings tab gave them, since the player's own may differ once met. (Claude code Opus 5.5) -->
 				if bLeaderKnown and bCivKnown:
-					self.attachLeaderName(screen, playerPanelName, localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (row["name"], row["civName"])), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), objLoopPlayer.getCivilizationType())
+					self.attachLeaderName(screen, playerPanelName, self.detailsNamesLines(row), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), objLoopPlayer.getCivilizationType())
 				elif bLeaderKnown:
-					self.attachLeaderName(screen, playerPanelName, row["name"], WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), -1)
+					self.attachLeaderName(screen, playerPanelName, self.detailsNamesLines(row), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, objLoopPlayer.getLeaderType(), -1)
 				elif bCivKnown:
-					self.attachLeaderName(screen, playerPanelName, row["civName"], WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, objLoopPlayer.getCivilizationType(), -1)
+					self.attachLeaderName(screen, playerPanelName, self.detailsNamesLines(row), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, objLoopPlayer.getCivilizationType(), -1)
 				return
 			else:
 				screen.attachImageButton(playerPanelName, itemName, objLeaderHead.getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader, False)
@@ -1041,9 +1140,9 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			# Attitude
 			itemName = self.getNextWidgetName()
 			if (not bIsActivePlayer):
-				szAttStr = SASTextScale.sasFontTagLabel + objAttitude.getText(True, True, False, False) + SASTextScale.SAS_FONT_TAG_CLOSE
+				szAttStr = self.attitudeInBudget(objAttitude.getText(True, True, False, False))
 			else:
-				szAttStr = ""
+				szAttStr = self.attitudeBlankInBudget()
 			# advc.004: BULL widget help enabled
 			screen.attachTextGFC(infoPanelName, itemName, szAttStr, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD_RELATIONS, iLoopPlayer, self.iActiveLeader)
 			# Disable the widget if this is active player since it's a blank string.
@@ -1058,15 +1157,12 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				screen.attachImageButton(infoPanelName, self.getNextWidgetName(), gc.getReligionInfo(nReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nReligion, 1, False)
 			else:
 				self.attachEmptyButton(screen, infoPanelName)
-			if row["holyCity"]:
-				# <!-- custom: The plain golden star rather than the religion's holy-city glyph, a small symbol with a star that repeated the button beside it; the star reads at a glance as "holds the holy city" (the user, 2026-11-29). (Claude code Opus 5.5) -->
-				screen.attachTextGFC(infoPanelName, self.getNextWidgetName(), SASTextScale.sasFontTagTitle + SASVisuals.Font.STAR_CHAR + SASTextScale.SAS_FONT_TAG_CLOSE, FontTypes.GAME_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nReligion, 1)
-			else:
-				self.attachEmptyText(screen, infoPanelName)
 			# <!-- custom: Attached even when empty, as each item takes a slot and a row without a modifier had pushed its trade columns one slot left of the others; the values come from the row, where collectForeignDetailsRows reads them.
 			# attachAttitudeModifier keeps advc.004's BULL widget help, the relations hover. (Claude code Opus 5.5) -->
+			# <!-- custom: The plain golden star rather than the religion's holy-city glyph, a small symbol with a star that repeated the button beside it; the star reads at a glance as "holds the holy city" (the user, 2026-11-29).
+			# It now comes before R#'s value rather than in a Holy column of its own, a low-value slot the names needed (the user, 2026-12-05). (Claude code Opus 5.5) -->
 			# advc.004: BULL widget help enabled
-			self.attachAttitudeModifier(screen, infoPanelName, row["religionAttitude"], iLoopPlayer)
+			self.attachAttitudeModifier(screen, infoPanelName, row["religionAttitude"], iLoopPlayer, row["holyCity"])
 
 			# <!-- custom: The favorite religion right after R#, as R# is where religion earns attitude, and the R# column then separates the state religion from the favorite one; it sat at the row's end, after the favorite civic, far from the religion it compares with (the user, 2026-11-30).
 			# Base Civ4 has each leader's favorite religion in its XML, read by the AI's religion choice, but no advisor showed it. (Claude code Opus 5.5) -->
@@ -1082,7 +1178,8 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				# advc.001: Commented out (cf. TradeUtil.py)
 				#if TradeUtil.isFractionalTrade():
 				#	iTradeCommerce //= 100
-				szTradeYield = u"%d %s" % (iTradeCommerce, SASVisuals.Yield.COMMERCE_CHAR)
+				# <!-- custom: The number alone, as the column's header shows the commerce symbol: with it, a value of 100 or more widened the item past its minimum and pushed the rest of the row right (the user, 2026-12-05). (Claude code Opus 5.5) -->
+				szTradeYield = u"%d" % (iTradeCommerce)
 				szTradeRoutes = u"%d" % (iTradeRoutes)
 			else:
 				szTradeYield = u"-"
@@ -1119,7 +1216,7 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			else:
 				self.attachEmptyButton(screen, infoPanelName)
 			# <!-- custom: The name closes the row, after the favorite civic's fixed column: the player's own names as they stand in game, such as "PC" for a human who kept the default. (Claude code Opus 5.5) -->
-			self.attachLeaderName(screen, infoPanelName, localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (row["name"], row["civName"])), WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader)
+			self.attachLeaderName(screen, infoPanelName, self.detailsNamesLines(row), WidgetTypes.WIDGET_LEADERHEAD, iLoopPlayer, self.iActiveLeader)
 
 	def calculateTrade (self, nPlayer, nTradePartner):
 		# Trade status...

@@ -104,7 +104,7 @@ _HELP["setup"] = (
 	"worldsize=, climate=, sealevel=, era= and speed= take an XML type.",
 	"option= and victory= go with on=1 or 0.",
 	"mapoption= (its index) goes with value=.",
-	"player= goes with civ=, leader= (RANDOM for Random), team=, handicap=, status= (computer or closed, not the human's slot) and the slot's names leadername=, civdesc=, civshort=, civadj=.",
+	"player= goes with civ=, leader= (RANDOM for Random), team=, handicap=, status= (computer or closed, not the human's slot) and the slot's names leadername=, civdesc=, civshort=, civadj=, each of 1 to 32 characters.",
 	"fill= takes the number of players, the human included, or default for the world size's (after worldsize= in the same request), opening the lowest-numbered slots other than the human's to computer players and closing the rest, as the size dropdown does.",
 	"teams= takes every slot's team from slot 0, comma-separated, such as 0,0,1,1.",
 	"slots= takes several slots at once, a JSON list of objects each with player and the keys player= takes, such as [{'player':1,'civ':'CIVILIZATION_CHINA'}] written with double quotes as JSON, all checked before any write.",
@@ -123,6 +123,8 @@ _SETUP_PARTS = ("world", "options", "victories", "players", "civilizations")
 # <!-- custom: A slot's names in the field order of CyGame.getSASPilotSetupSlotName, as args and as reply keys. (Claude code Opus 5.5) -->
 _SLOT_NAME_ARGS = ("leadername", "civdesc", "civshort", "civadj")
 _SLOT_NAME_KEYS = ("leaderName", "civDescription", "civShortDesc", "civAdjective")
+# <!-- custom: The dialog's edit boxes take MAX_PLAYERINFO_CHAR_COUNT characters, and setSASPilotSetupSlotName refuses longer; one value for setup's and yourdetails' checks. (Claude code Opus 5.5) -->
+_SLOT_NAME_MAX_CHARS = 32
 # <!-- custom: The keys one slot's write takes beside player, in player= and in each slots= entry. (Claude code Opus 5.5) -->
 _SLOT_ARGS = ("civ", "leader", "team", "handicap", "status", "ready") + _SLOT_NAME_ARGS
 
@@ -351,8 +353,9 @@ def _setupSlotPlan(game, slotArgs, fillPlan, bLeadAnyCiv):
 	for iField in range(len(_SLOT_NAME_ARGS)):
 		if slotArgs.get(_SLOT_NAME_ARGS[iField]) is not None:
 			szName = unicode(slotArgs[_SLOT_NAME_ARGS[iField]])
-			if not szName.strip():
-				raise ValueError("%s takes a non-empty name" % _SLOT_NAME_ARGS[iField])
+			# <!-- custom: The length too, checked with the others before any write: once the DLL refused names over 32 characters, setup worldsize=SMALL with a 33-character leadername wrote the world size, then failed on the name (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if not szName.strip() or len(szName) > _SLOT_NAME_MAX_CHARS:
+				raise ValueError("%s takes 1 to %d characters" % (_SLOT_NAME_ARGS[iField], _SLOT_NAME_MAX_CHARS))
 			names.append((iField, szName))
 	# <!-- custom: ready= ticks or clears the slot's Ready in a network game's Staging Room, which a posted click did for a guest's own box but not the host's (2026-12-02). (Claude code Opus 5.5) -->
 	iReady = -1
@@ -465,6 +468,38 @@ def _setupMapOptions(cyMap):
 			option["namesError"] = szError
 		options.append(option)
 	return options
+
+
+_HELP["yourdetails"] = (
+	"Read or change your four names in a game, as the Esc menu's Your Details does: leadername=, civdesc=, civshort= and civadj=.",
+	"Without them, gives the names.",
+	"Each name given takes 1 to 32 characters, as in the dialog, and all are checked before any is written.",
+	"The other players learn the change, as the dialog's OK sends it.",
+	"Refused in a network game, where the dialog is the way, as this was not tested there.",
+	"Before a game, 'setup' writes a slot's names.",
+	"args: leadername, civdesc, civshort, civadj.",
+)
+
+
+# <!-- custom: The player's names during a game, which only the Your Details dialog changed, so an agent renamed itself "SASPilot" by clicking its text box and OK by their pixels (2026-12-05).
+# Written through setSASPilotSetupSlotName, which in a game takes the active player's only and sends them on as the dialog does. (Claude code Opus 5.5) -->
+def cmd_yourdetails(args):
+	game = gc.getGame()
+	iPlayer = game.getActivePlayer()
+	names = []
+	for iField in range(len(_SLOT_NAME_ARGS)):
+		if args.get(_SLOT_NAME_ARGS[iField]) is not None:
+			szName = unicode(args[_SLOT_NAME_ARGS[iField]])
+			# <!-- custom: The dialog's edit boxes take MAX_PLAYERINFO_CHAR_COUNT, 32 characters, and the DLL refuses longer; checked here for every name first, so a refused one leaves none written (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if not szName.strip() or len(szName) > _SLOT_NAME_MAX_CHARS:
+				raise ValueError("%s takes 1 to %d characters" % (_SLOT_NAME_ARGS[iField], _SLOT_NAME_MAX_CHARS))
+			names.append((iField, szName))
+	for name in names:
+		if not game.setSASPilotSetupSlotName(iPlayer, name[0], name[1]):
+			raise ValueError("the DLL refused the name; a DLL from before 2026-12-05 changes names at the main menu only")
+	# <!-- custom: The names as the game uses them, through the player: the setup's own were empty for the short description and the adjective of a player who never set them, as the game falls back to the civilization's XML then ("Portugal", "Portuguese"), 2026-12-05. (Claude code Opus 5.5) -->
+	player = gc.getPlayer(iPlayer)
+	return {"player": iPlayer, "leaderName": player.getName(), "civDescription": player.getCivilizationDescription(0), "civShortDesc": player.getCivilizationShortDescription(0), "civAdjective": player.getCivilizationAdjective(0)}
 
 
 def cmd_setup(args):

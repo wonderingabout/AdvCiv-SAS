@@ -72,7 +72,7 @@ def cmd_foreigndetails(args):
 	rows = []
 	for row in CvScreensInterface.foreignDiplomacyAdvisor.collectForeignDetailsRows(player.getID(), saspilot._revealDebug(args)):
 		other = gc.getPlayer(row["player"])
-		entry = {"player": row["player"], "met": bool(row["met"]), "leaderKnown": bool(row["leaderKnown"]), "civKnown": bool(row["civKnown"]), "name": row["name"], "civName": row["civName"]}
+		entry = {"player": row["player"], "met": bool(row["met"]), "leaderKnown": bool(row["leaderKnown"]), "civKnown": bool(row["civKnown"]), "name": row["name"], "civName": row["civName"], "civDescription": row["civDescription"], "civAdjective": row["civAdjective"]}
 		entry["leader"] = None
 		if row["leaderKnown"]:
 			entry["leader"] = gc.getLeaderHeadInfo(other.getLeaderType()).getType()

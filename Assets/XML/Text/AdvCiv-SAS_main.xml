@@ -42,18 +42,17 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_RELIGION</Tag>
 		<English>Fav.R</English>
 	</TEXT>
+	<!-- custom: Was Name; the column now gives the four names Your Details sets, so the header names each in its order, the description last as the longest.
+	On one line, as the header bar's height is fixed: two lines cut the other headers, and the longer "LeaderName; CivDescr; ShortDescr; CivAdj" overflowed it at font size 4 with a scrollbar (the user, 2026-12-05). (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_NAME</Tag>
-		<English>Name</English>
+		<English>Leader; Short; Adj; CivDesc</English>
 	</TEXT>
-	<!-- custom: Headers of the state religion, its holy city and the two attitude modifiers, the state religion's and the favorite civic's, whose columns had no header (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	<!-- custom: Headers of the state religion, its holy city and the two attitude modifiers, the state religion's and the favorite civic's, whose columns had no header (the user, 2026-11-29).
+	The holy city's Holy header went on 2026-12-05, when its star moved before R#'s value. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_STATE_RELIGION</Tag>
 		<English>St.R</English>
-	</TEXT>
-	<TEXT>
-		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_HOLY_CITY</Tag>
-		<English>Holy</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_RELIGION_ATTITUDE</Tag>
@@ -4033,6 +4032,9 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>Kingdom of Benin</English>
 	</TEXT>
 	<!-- custom: Long_Comments_XML.txt #230 -->
+	<!-- custom: Kept after a second look, as the Foreign Advisor's Details tab put it beside every other adjective, where "Edo; Kingdom of Benin" read as the odd one beside "Egyptian; Egyptian Empire" (the user, 2026-12-05).
+	Edo is what the people call themselves, their language, their capital and their kingdom, which sources also call the Edo Kingdom, so it is an adjective as in "Edo Kingdom"; "Beninese" belongs to the modern Republic of Benin, called Dahomey until 1975 and unrelated to the kingdom.
+	"Benin" is used as an adjective too, as in the museums' "Benin Bronzes" and "Benin court art", and would match the short name; no source found names one formal adjective, so either fits (Wikipedia's Kingdom of Benin and Edo people, the British Museum, the Met, Britannica). (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_CIV_KINGDOM_OF_BENIN_ADJECTIVE</Tag>
 		<English>Edo</English>

@@ -59,6 +59,11 @@ Screenshots are taken by hand for now: choosing the save and the moment, and usi
   - the Military Advisor's other tabs at turn 101 to 151, to show earlier units such as Swordsmen, with its extra views: all units shown, where each unit's line names its promotions and a Worker's line its current job, such as building a Quarry; late in a game Workers usually have nothing left to build, so their lines show no job;
   - a SAS48 game at turn 101 to 151 for what only many civilizations show, such as the Espionage tab's compact rows and the Glance tab's pages, beside the normal tabs from the turn-201 game for comparison;
   - a tiny-islands game, to show the AI's naval play.
+  - for the Foreign Advisor's Details tab, a game around turn 200, not much later:
+    - by turn 402 of the India game every civilization ran Free Religion, so no state religion was left and the R# and C# columns lost their attitude modifiers, such as a red [-3] or a green [+2];
+    - rename our player first with `yourdetails`, so its own names show beside the Sevopedia's; `doc_screenshots.json` lists the names used.
+    - when retaking it, or after changing the tab's columns, check the widest row too: a two-digit attitude such as "[+10]", ideally with the holy city's star and a value in R#, as Hatshepsut's row in the SAS48 save has at turn 200, at font sizes 3 and 4.
+      - Unpadded, her "[+10]" pushed the rest of her row about 10 px right of the others, as a row's items take at least a button's width, which "[+7]" fits but "[+10]" does not; the attitude cells are now padded to that width, and the R# and C# cells to their widest value, one digit with SAS's leaders.
   - for the Victory screen, a save with the United Nations or the Apostolic Palace built and voting, ideally both, so the Resolutions and Members tabs show real content and the Diplomatic rows their dates and chairs.
   - for the World Advisor's Changes tab, a game with both kinds of history: WorldBuilder edits at the top, as the newest, and the Advanced Start buys below them; an Advanced Start in an earlier era keeps its buys few enough not to fill the table.
 - In debug mode, an advisor's player dropdown can switch to another leader whose view shows more, as for the Battles tab on 2026-11-21 (Zara Yaqob on an island map), and a long table can be scrolled to the slice that shows the most.

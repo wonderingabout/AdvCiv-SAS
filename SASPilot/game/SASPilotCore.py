@@ -79,6 +79,7 @@ READ_COMMANDS = frozenset((
 	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "uniques", "unit", "units",
 	"victory",
 	"wartargets", "workers", "world",
+	"yourdetails",
 ))
 # <!-- custom: The commands that change the game or what is shown, always actions; with READ_COMMANDS they name every command, which test_saspilot_command_kinds.py checks.
 # Why: READ_COMMANDS was kept by hand, and 26 commands added since, such as 'rivaltechs', 'victory', 'statistics' and 'buildable', were missing from it, so the log and SASPilotConsole called them actions (the user's screenshot of the console, 2026-11-28); a new command now fails CI until it is put in one of the two.
@@ -133,6 +134,8 @@ ACTION_ARGS = {
 	"uiprobe": ("on", "clear"),
 	"uirecord": ("on",),
 	"uiscroll": ("dir",),
+	# <!-- custom: Bare, it only reads the names, which a network game refused as an action (Codex's review, 2026-12-05). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	"yourdetails": ("leadername", "civdesc", "civshort", "civadj"),
 }
 
 _state = None

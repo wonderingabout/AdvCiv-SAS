@@ -10,6 +10,7 @@
 			"file": "ASOKA_T0379_HUGE_PANGAEA_NORMAL_62519365_62519365_20261201T184208Z_STOP.CivBeyondSwordSave",
 			"note": "The late city screen: a Huge Pangaea autoplay at turn 380, in the future era, whose Delhi has three corporations and religions."
 		},
+		"t201india": {"file": "ASOKA_T0200_HUGE_PANGAEA_NORMAL_62519365_62519365_20261201T085320Z_STOP.CivBeyondSwordSave", "note": "The Details tab: a Huge Pangaea autoplay of India at turn 201, before Free Religion spreads, so the R# and C# columns still show attitude modifiers; t201's file was gone on 2026-12-05."},
 		"sas48": {"file": "JOAO_T0199_SAS48_PANGAEA_NORMAL_9011420_9011420_20261204T060032Z_STOP.CivBeyondSwordSave", "note": "SAS48 edge cases, such as the Relations tab: a 48-civ Pangaea autoplay at turn 200, with low sea level for one landmass without straits, so that all leaders have met."}
 	},
 	"shots": [
@@ -27,7 +28,8 @@
 		{"image": "advisors/1.513_foreign_advisor (1)_sas48_all.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["relations", "open borders", "contact"], "undo": ["open borders", "contact"], "shows": "the same with every type of relation shown"},
 		{"image": "advisors/1.513_foreign_advisor (2).JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["glance"], "shows": "the Glance tab's attitude grid and vassal icons"},
 		{"image": "advisors/1.513_foreign_advisor (2)_sas48.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["glance"], "shows": "the Glance tab with 48 civilizations, paged, which base AdvCiv does not do"},
-		{"image": "advisors/1.513_foreign_advisor (3)_details.JPG", "save": "t201", "open": "foreigndiplomacy", "press": ["details"], "shows": "the Details tab's table of leaders with their civilization, traits, civics and religions"},
+		{"image": "advisors/1.513_foreign_advisor (3)_details.JPG", "save": "t201india", "open": "foreigndiplomacy", "press": ["details"], "yourdetails": {"leadername": "SASPilot", "civdesc": "SASPilotian Republic", "civshort": "SASPilotia", "civadj": "SASPilotian"}, "shows": "the Details tab's table of leaders with their civilization, traits, civics and religions, with the R# and C# attitude modifiers in red and green, and our renamed player's four names (SASPilot; SASPilotia, then SASPilotian; SASPilotian Republic) beside the Sevopedia's Ashoka and India"},
+		{"image": "advisors/1.513_foreign_advisor (3)_details_sas48.JPG", "save": "sas48", "open": "foreigndiplomacy", "press": ["details"], "yourdetails": {"leadername": "SASPilot", "civdesc": "SASPilotian Republic", "civshort": "SASPilotia", "civadj": "SASPilotian"}, "shows": "the same with 48 civilizations and the scrollbar, every line of the names fitting beside it", "checkNote": "scroll to Hatshepsut, whose [+10] attitude with the holy city's star and [+5] in R# is the widest row: her name column must line up with the others' at font sizes 3 and 4"},
 		{"image": "advisors/1.513_foreign_advisor (4).JPG", "save": "t201", "open": "espionage", "press": [], "shows": "the Espionage tab's standard rows, the cities, passive effects and missions with their icons"},
 		{"image": "advisors/1.513_foreign_advisor (4)_sas48.JPG", "save": "sas48", "open": "espionage", "press": [], "shows": "the Espionage tab's compact rows with 48 civilizations, beside (4) for comparison"},
 		{"image": "advisors/1.514_foreign_advisor (1).JPG", "save": "t201", "open": "foreigntrade", "press": ["treaties"], "shows": "the Treaties tab's deals"},

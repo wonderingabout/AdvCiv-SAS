@@ -2074,19 +2074,36 @@ std::wstring CyGame::getSASPilotSetupSlotName(int iPlayer, int iField)
 
 bool CyGame::setSASPilotSetupSlotName(int iPlayer, int iField, std::wstring szName)
 {
-	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)
+	// <!-- custom: In a game, the active player's names too, as the Esc menu's Your Details sets them (CvDLLButtonPopup's BUTTONPOPUP_DETAILS): the setup's names, then sendPlayerInfo so the other players learn them.
+	// Refused there at first, so an agent renamed itself by clicking the dialog's text box and OK by their pixels (2026-12-05). (Claude code Opus 5.5) -->
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iField < 0 || iField > 3)
+		return false;
+	bool const bInGame = GC.getGame().isFinalInitialized();
+	if (bInGame && iPlayer != GC.getGame().getActivePlayer())
 		return false;
 	CvInitCore& kInitCore = GC.getInitCore();
+	// <!-- custom: The dialog's limits too: MAX_PLAYERINFO_CHAR_COUNT characters per name, and in a public internet game no leader name, as launchDetailsPopup disables that box there (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (szName.length() > MAX_PLAYERINFO_CHAR_COUNT)
+		return false;
+	if (bInGame && iField == 0 && kInitCore.getMultiplayer() && gDLL->isFMPMgrPublic())
+		return false;
 	PlayerTypes const ePlayer = (PlayerTypes)iPlayer;
 	CvWString const szValue(szName);
+	// <!-- custom: The name before the change, for GAME_RECORD_PLAYER_NAME_CHANGE, read only when SGR records and a game runs, as at setup GAME_RECORD_PLAYER_SETUP gives the names. (Claude code Opus 5.5) -->
+	bool const bLogNameChange = (gGameRecordLogLevel >= 1 && bInGame);
+	SASGameRecordPlayerNameField const eNameField = (SASGameRecordPlayerNameField)iField; // <!-- custom: iField follows the same Your Details order. (Claude code Opus 5.5) -->
+	CvWString const szOldValue(bLogNameChange ? getSASGameRecordPlayerName(ePlayer, eNameField) : CvWString());
 	switch (iField)
 	{
-	case 0: kInitCore.setLeaderName(ePlayer, szValue); return true;
-	case 1: kInitCore.setCivDescription(ePlayer, szValue); return true;
-	case 2: kInitCore.setCivShortDesc(ePlayer, szValue); return true;
-	case 3: kInitCore.setCivAdjective(ePlayer, szValue); return true;
+	case 0: kInitCore.setLeaderName(ePlayer, szValue); break;
+	case 1: kInitCore.setCivDescription(ePlayer, szValue); break;
+	case 2: kInitCore.setCivShortDesc(ePlayer, szValue); break;
+	case 3: kInitCore.setCivAdjective(ePlayer, szValue); break;
 	}
-	return false;
+	if (bInGame)
+		gDLL->sendPlayerInfo(ePlayer);
+	if (bLogNameChange) logSASGameRecordPlayerNameChange(ePlayer, "SASPILOT_YOURDETAILS", eNameField, szOldValue);
+	return true;
 }
 
 // <!-- custom: The landmass as the team knows it: revealed land connected to the player's cities, or to its land units before the first city, diagonals included.
