@@ -38,13 +38,15 @@ What a run set out to do, as tags; most runs had more than one, and a new kind o
 - **Read**: learn what a player can know from the screens, such as a war target or rivals not met.
 - **Replay**: replay one start or turn several times to compare choices.
 - **Validate**: check fixes or new rules on a fresh run.
+- **Win**: play a whole game to win it, as a player would.
 
-Ideas with no run as of now: trying to win, testing balance, finding AI blunders against the AI in play, a check before merging.
+Ideas with no run as of now: testing balance, finding AI blunders against the AI in play, a check before merging.
 
 ## Runs, newest first
 
 | Started (UTC) | Run | Game | Purpose | Outcome and takeaways |
 | --- | --- | --- | --- | --- |
+| 2026-12-05 17:57:19.339 | [Darius, trying to win](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T175719.339Z_STANDARD_PANGAEA_DARIUS.md) | Standard Pangaea, Darius, Noble, turns 0 to 81, then a replay from turn 3 with the user | Win, Gaps, Replay | Ended at turn 81 for what it taught. My first game scored 247 and the AI 240 to 271 from the same starts; the replay, reloading each mistake the user caught (Worker plans, chop and food-build timing, a needless lion fight, stale targets), reached turn 73, and the AI took it to 326 at turn 81 with 4 cities, 6 Workers and 17 units. Added the `cultureBorders`, `bordersSoon` and food-build reminders and `sitecompare`; fixed `setup`'s map script and trait effects in `pedia`. |
 | 2026-12-05 06:30:20.768 | [Remaining cases](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T063020.768Z_HUGE_PANGAEA_ASOKA.md) | Huge Pangaea, Asoka, turns 388 to 401 | Gaps | Trade missions, infiltration, poisoning, events, nukes and the game's end all work through commands; the gaps found were fixed. |
 | 2026-12-05 06:11:11.551 | [Great People](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T061111.551Z_HUGE_PANGAEA_ASOKA.md) | Huge Pangaea, Asoka, turn 388 | Gaps | Each Great Person, a Missionary, a Paratrooper and a nuke placed with `wbunit`; their orders work, a second Golden Age needs 2 Great People. |
 | 2026-12-05 05:51:05.395 | [Rare diplomacy](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T055105.395Z_HUGE_PANGAEA_ASOKA.md) | Huge Pangaea, Asoka, turns 387 and 388 | Gaps | Embargoes, bought civics, asking a price, cancelled deals, the U.N. and peace talks; trade-table fixes. |

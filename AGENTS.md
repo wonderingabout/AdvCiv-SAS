@@ -511,6 +511,11 @@ If a program, package or other tool would help, suggest it to the user rather th
     - The same holds for observed values, the wrong one beside the right one, as in the KI title Example 3 under [Source analysis](#source-analysis).
   - Incomplete rationale: saying `SCALE` is clearer does not explain what it improves on.
   - Clearer rationale: `SAS_SGR_MAP_ASCII_OVERVIEW_1_SCALE_PCT` became `SAS_SGR_MAP_ASCII_SCALE_1_PCT`; `MAP_ASCII` already identifies the text map, so removing `OVERVIEW` shortens the name and avoids confusion with the unrelated Domestic Advisor Overview tabs. The improvement comes from that comparison and retained context, not from `SCALE` alone.
+- When writing explanatory or user-facing text, try to make it easy to understand and smooth to read: not passively descriptive or narrative, but explanatory, logically connected and clarifying. For example (autosave tip in `README_Quick_Install_Setup_Guide.md`):
+  - Example (unclear): "A line of play worth keeping needs its own save, or a copy of its autosaves, before an earlier turn is reloaded."
+  - Example (clarified): "To keep useful autosaves from being overwritten, back them up before reloading an earlier turn: copy them to another folder, or save the game under its own name. This way, if the autosave is overwritten or lost, you still have a backed up copy."
+  - Why it was unclear: it just recites the spec in abstract, unopinionated terms, without relating it to the problem at hand: it says neither why there is an issue nor whether the outcome is good or bad, and why.
+    - The reader is trying to understand what the problem is and what to do about it, which the clarified one says.
 - Before adding or revising documentation, check that the destination and level of detail fit its purpose.
   - When a subject has its own guide, its knowledge goes there and other documents only link to it. For example, everything about EXE memory patches, including the `LLM_Helpers/exe_analysis/` helpers and their pitfalls, lives in the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md).
     - On 2026-11-12 the same Ghidra setup and pitfalls had been written in three places, the tools table, the helpers README and the guide, so a fix to one would have left the others stale; the tools table and helper entries became short links.

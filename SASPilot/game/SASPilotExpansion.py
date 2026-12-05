@@ -6,6 +6,8 @@
 # The map helpers they share, such as _coastLaneRows and _revealedLandmass, stay in SASPilotCore.py and are reached as saspilot.; 'advise', '_remindHomeUnknown' and '_remindSitesChanged' there call these commands through _command. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 
 from CvPythonExtensions import *
+# <!-- custom: For plansites' with=, so a misspelt bonus name fails loudly rather than matching nothing. (Claude code Opus 5.5) -->
+from SASUtils import getInfoTypeOrFail
 
 gc = CyGlobalContext()
 
@@ -213,11 +215,60 @@ def _nearestOwnCityDistance(iPlayer, iX, iY):
 
 
 _HELP["scout"] = (
-	"Where a scout could step next: each plot next to the unit it can enter now, with how many unknown plots it would reveal (seeing one plot around, two from hills), its defense bonus, and the animals and barbarians we see within two plots of it, in a fixed order (north-west first, row by row).",
+	"Where a scout could step next: each plot next to the unit it can enter now, whether it is a peak (which a Scout can enter in SAS and animals cannot), with how many unknown plots it would reveal (by the game's own line of sight: forests and hills in the way hide what lies behind), its defense bonus, and the animals and barbarians we see within two plots of it, in a fixed order (north-west first, row by row).",
 	"Also the unit's damage, and frontiers: the nearest known land of our landmass bordering the unknown, by distance from the unit, with how many unknown plots touch each and its direction, as far targets when the steps around reveal little, and frontierSectors: per direction from the unit, how many frontier plots lie there and the nearest, most first, to show where most of the unknown is.",
 	"Facts only: 'advise about=scout' ranks the steps.",
 	"args: unit, player.",
 )
+
+
+def _sign(i):
+	if i > 0:
+		return 1
+	if i < 0:
+		return -1
+	return 0
+
+
+# <!-- custom: A port of CvPlot::canSeeDisplacementPlot, the DLL's line of sight for a land unit with no facing direction, as changeAdjacentSight calls it with the unit's visibility range plus one outer ring: an inner plot is seen if no plot on the way is taller than the viewer's see-from level, or if it is the first tall one; an outer-ring plot only through a plot strictly lower than the viewer, or if the target itself stands higher.
+# Python has no binding for it, while seeFromLevel and seeThroughLevel are bound, so the rule is ported rather than guessed; keep it in step with the DLL's if that changes. (Claude code Opus 5.5) -->
+# <!-- custom: An unrevealed plot's levels are read as flat grassland's: the real ones had let a hidden hill predict a different reveal than hidden flatland, so 'scout' leaked terrain through the fog (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _knownSeeFromLevel(plot, iTeam):
+	if plot.isRevealed(iTeam, False):
+		return plot.seeFromLevel(iTeam)
+	return gc.getTerrainInfo(getInfoTypeOrFail("TERRAIN_GRASS")).getSeeFromLevel()
+
+
+def _knownSeeThroughLevel(plot, iTeam):
+	if plot.isRevealed(iTeam, False):
+		return plot.seeThroughLevel()
+	return gc.getTerrainInfo(getInfoTypeOrFail("TERRAIN_GRASS")).getSeeThroughLevel()
+
+
+def _canSeeDisplacement(origin, iTeam, iDX, iDY, bFirstPlot, bOuterRing):
+	kMap = gc.getMap()
+	plot = kMap.plot(origin.getX() + iDX, origin.getY() + iDY)
+	if plot.isNone():
+		return False
+	if iDX == 0 and iDY == 0:
+		return True
+	candidates = ((iDX - _sign(iDX), iDY - _sign(iDY)), (iDX - _sign(iDX), iDY), (iDX, iDY - _sign(iDY)))
+	closeness = [abs(cx * iDY - cy * iDX) for (cx, cy) in candidates]
+	iClosest = min(closeness)
+	iFromLevel = _knownSeeFromLevel(origin, iTeam)
+	for i in range(3):
+		(iNextDX, iNextDY) = candidates[i]
+		if (iNextDX, iNextDY) == (iDX, iDY) or closeness[i] != iClosest:
+			continue
+		if not _canSeeDisplacement(origin, iTeam, iNextDX, iNextDY, False, False):
+			continue
+		if bOuterRing:
+			iPassThroughLevel = _knownSeeThroughLevel(kMap.plot(origin.getX() + iNextDX, origin.getY() + iNextDY), iTeam)
+			if iFromLevel >= iPassThroughLevel and (iFromLevel > iPassThroughLevel or _knownSeeFromLevel(plot, iTeam) > iFromLevel):
+				return True
+		elif iFromLevel >= _knownSeeThroughLevel(plot, iTeam) or bFirstPlot:
+			return True
+	return False
 
 
 def cmd_scout(args):
@@ -250,20 +301,22 @@ def cmd_scout(args):
 			# <!-- custom: A plot the team has never seen gives no terrain or defense (Codex's review); a unit's neighbours are almost always revealed. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 			if plot.isNone() or not plot.isRevealed(iTeam, False) or not unit.canMoveInto(plot, False, False, False):
 				continue
-			iSight = 1
-			if plot.isHills():
-				iSight = 2
+			# <!-- custom: Counted by the game's own line of sight since 2026-12-05: the guess "one plot around, two from hills" rated the grassland hill at (24,26) as revealing 10 plots when the forests in front of it hid them, and a loop steering by it sent a Scout back and forth for six turns in the first try-to-win playtest's redo. (Claude code Opus 5.5) -->
+			iRange = unit.visibilityRange() + 1
 			iReveal = 0
-			for sx in range(-iSight, iSight + 1):
-				for sy in range(-iSight, iSight + 1):
+			for sx in range(-iRange, iRange + 1):
+				for sy in range(-iRange, iRange + 1):
 					seen = kMap.plot(plot.getX() + sx, plot.getY() + sy)
-					if not seen.isNone() and not seen.isRevealed(iTeam, False):
+					if seen.isNone() or seen.isRevealed(iTeam, False):
+						continue
+					if _canSeeDisplacement(plot, iTeam, sx, sy, True, abs(sx) == iRange or abs(sy) == iRange):
 						iReveal += 1
 			near = []
 			for (ex, ey, szType, bAnimal) in enemies:
 				if stepDistance(ex, ey, plot.getX(), plot.getY()) <= saspilot._heuristics().SCOUT_ENEMY_NEAR:
 					near.append({"x": ex, "y": ey, "type": szType, "animal": bAnimal})
-			step = {"x": plot.getX(), "y": plot.getY(), "reveals": iReveal, "defense": plot.defenseModifier(iTeam, False, False), "hills": plot.isHills(), "feature": saspilot._typeOrNone(gc.getFeatureInfo, plot.getFeatureType()), "enemiesNear": near}
+			# <!-- custom: peak since 2026-12-05: in SAS a Scout can stand on a peak, which animals cannot enter and which sees farthest, and in the first try-to-win playtest's redo the agent moved a Scout off the peak at (16,30) onto a hill "for cover", as only hills and features were listed. (Claude code Opus 5.5) -->
+			step = {"x": plot.getX(), "y": plot.getY(), "reveals": iReveal, "defense": plot.defenseModifier(iTeam, False, False), "hills": plot.isHills(), "peak": plot.isPeak(), "feature": saspilot._typeOrNone(gc.getFeatureInfo, plot.getFeatureType()), "enemiesNear": near}
 			# <!-- custom: Each step's distance from our nearest city and whether it goes outward, sideways or back toward it: at turn 10 of the Continents replay (2026-11-19) the user weighed a hill revealing 9 but one plot back toward Dublin against forests revealing 2 outward, and asked for it beside the reveal. (Claude code Opus 5.5) -->
 			iCityDistance = _nearestOwnCityDistance(unit.getOwner(), plot.getX(), plot.getY())
 			if iCityDistance is not None and iHereDistance is not None:
@@ -294,7 +347,7 @@ def cmd_scout(args):
 		sectors[szSector]["plots"] += 1
 	bySector = sectors.values()
 	bySector.sort(lambda a, b: cmp(b["plots"], a["plots"]))
-	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "damage": unit.getDamage(), "movesLeft": unit.movesLeft(), "steps": steps, "frontiers": targets, "frontierSectors": bySector}
+	return {"unit": unit.getID(), "x": unit.getX(), "y": unit.getY(), "onPeak": unit.plot().isPeak(), "damage": unit.getDamage(), "movesLeft": unit.movesLeft(), "steps": steps, "frontiers": targets, "frontierSectors": bySector}
 
 
 _HELP["sites"] = (
@@ -313,6 +366,81 @@ def cmd_sites(args):
 	return saspilot.RawJson(text)
 
 
+_HELP["sitecompare"] = (
+	"Compare city sites plot by plot, as a player weighs two crosses on the dot map: for each site its city plot and the kinds of its radius plots, counted, and for each pair the plots they share.",
+	"Kinds, from what the player has revealed: goodLand (land with natural food, a feature ignored, or a bonus), weakLand (land with no natural food and no bonus, such as desert), dead (a peak or other unworkable plot), seafood (water with a bonus), coast (other water) and unknown.",
+	"sites=21,34;22,37 names them, x,y separated by ';'.",
+	"canFound is null for a city plot not yet revealed, as the game's answer would tell what the fog hides.",
+	"args: sites, player.",
+)
+
+
+# <!-- custom: Named, as cmd_sitecompare compares with it, which string_label_compares.py rejects as a bare literal. (Claude code Opus 5.5) -->
+SITE_KIND_UNKNOWN = "unknown"
+
+
+# <!-- custom: In the review of the first try-to-win playtest's turn 2 (2026-12-05) the agent counted each candidate capital's plots by kind and the plots it shared with the user's marked later sites by hand, twice; the user asked for a helper.
+# Each site's kinds and each pair's shared plots, so a capital that takes a later city's hills shows before founding. (Claude code Opus 5.5) -->
+def _siteKind(plot, iTeam):
+	if not plot.isRevealed(iTeam, False):
+		return SITE_KIND_UNKNOWN
+	iBonus = plot.getBonusType(iTeam)
+	if plot.isWater():
+		if iBonus >= 0:
+			return "seafood"
+		return "coast"
+	if plot.isImpassable() or plot.isPeak():
+		return "dead"
+	# <!-- custom: Food with its feature or without: read without features only, floodplains on desert counted as weak land, 9 plots of the river sites in the same review, when they are the river's best food; read with them only, a forest on grassland would. (Claude code Opus 5.5) -->
+	if iBonus >= 0 or plot.calculateNatureYield(YieldTypes.YIELD_FOOD, TeamTypes(iTeam), True) > 0 or plot.calculateNatureYield(YieldTypes.YIELD_FOOD, TeamTypes(iTeam), False) > 0:
+		return "goodLand"
+	return "weakLand"
+
+
+def cmd_sitecompare(args):
+	player = saspilot._player(args)
+	iTeam = player.getTeam()
+	sites = []
+	for szSite in str(args["sites"]).split(";"):
+		(szX, szY) = szSite.strip().split(",")
+		sites.append((int(szX), int(szY)))
+	if len(sites) < 1:
+		raise ValueError("sites= names no site")
+	result = []
+	plotSets = []
+	for (x, y) in sites:
+		center = gc.getMap().plot(x, y)
+		if center.isNone():
+			raise ValueError("%d,%d is off the map" % (x, y))
+		counts = {"goodLand": 0, "weakLand": 0, "dead": 0, "seafood": 0, "coast": 0, SITE_KIND_UNKNOWN: 0}
+		bonuses = []
+		plots = {}
+		for j in range(1, gc.getNUM_CITY_PLOTS()):
+			other = plotCity(x, y, j)
+			if other is None or other.isNone():
+				continue
+			szKind = _siteKind(other, iTeam)
+			counts[szKind] += 1
+			plots[(other.getX(), other.getY())] = szKind
+			if szKind != SITE_KIND_UNKNOWN and other.getBonusType(iTeam) >= 0:
+				bonuses.append(gc.getBonusInfo(other.getBonusType(iTeam)).getType())
+		plotSets.append(plots)
+		# <!-- custom: None for an unrevealed city plot, as CyPlayer.canFound reads the real map and would say through the fog whether a hidden plot is land, a peak or near a hidden city (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bCanFound = None
+		if center.isRevealed(iTeam, False):
+			bCanFound = bool(player.canFound(x, y))
+		row = {"x": x, "y": y, "canFound": bCanFound, "center": _siteKind(center, iTeam), "freshWater": bool(center.isRevealed(iTeam, False) and center.isFreshWater()), "hill": bool(center.isRevealed(iTeam, False) and center.isHills()), "bonuses": bonuses}
+		row.update(counts)
+		result.append(row)
+	pairs = []
+	for i in range(len(sites)):
+		for k in range(i + 1, len(sites)):
+			shared = [{"x": xy[0], "y": xy[1], "kind": plotSets[i][xy]} for xy in plotSets[i].keys() if xy in plotSets[k]]
+			shared.sort(lambda a, b: cmp((a["x"], a["y"]), (b["x"], b["y"])))
+			pairs.append({"sites": ["%d,%d" % sites[i], "%d,%d" % sites[k]], "shared": len(shared), "plots": shared})
+	return {"sites": result, "pairs": pairs}
+
+
 _HELP["plansites"] = (
 	"Plan city sites ahead, as a player does before a Settler exists: each revealed plot of our landmasses where the player could found a city, rated by the AI's found value (CvPlayerAI::AI_foundValue), with whether it is coastal (sea, not lake), the revealed food bonuses and open coast in its radius, and how many of its plots our cities already reach.",
 	"Best first.",
@@ -327,8 +455,20 @@ _HELP["plansites"] = (
 	"Grow radially: settle contested sites within SITE_HOLD_DISTANCE plots of our cities first (a rival city at most SITE_CONTEST_MARGIN plots farther than ours), as uncontested ones can wait while scouting finds better and a contested site out of reach is built for the rival to take, unless a dart with defenders claims a chokepoint or the map edge.",
 	"unknownPlots counts radius plots still in fog, so scout those before settling.",
 	"The upper-case names are values in SASPilotHeuristics.py, which 'heuristics' lists.",
-	"args: limit (default 8), spread, legal, player.",
+	"with=BONUS_FISH,BONUS_WHALE keeps only the sites whose radius holds every bonus named, to find a site taking a chosen combination. Each site also gives freshWater and hill for its city plot.",
+	"A bonus counts in foodBonuses when it or an improvement on it gives food, such as the Whale through Whaling Boats.",
+	"args: limit (default 8), spread, legal, with, player.",
 )
+
+
+# <!-- custom: A bonus counts as food when it or an improvement on it gives food: the Whale has none of its own, only through Whaling Boats (+2 food in SAS, from Seafaring), so the turn-0 review of the first try-to-win playtest (2026-12-05) found the Whale missing from foodBonuses. (Claude code Opus 5.5) -->
+def _bonusGivesFood(iBonus):
+	if gc.getBonusInfo(iBonus).getYieldChange(YieldTypes.YIELD_FOOD) > 0:
+		return True
+	for iImprovement in range(gc.getNumImprovementInfos()):
+		if gc.getImprovementInfo(iImprovement).getImprovementBonusYield(iBonus, YieldTypes.YIELD_FOOD) > 0:
+			return True
+	return False
 
 
 def cmd_plansites(args):
@@ -340,6 +480,12 @@ def cmd_plansites(args):
 	iSpread = int(args.get("spread", 3))
 	# <!-- custom: legal=1 keeps sites the AI values at 0: AI_foundValue gives 0 to sites close to our cities, so with the user's plan for the island (claim coast by settling its corners, overlap accepted) only one site came back; sorted then by open coast and fewest shared plots. (Claude code Opus 5.5) -->
 	bLegal = bool(args.get("legal"))
+	# <!-- custom: with= keeps only the sites whose radius holds every bonus named, such as BONUS_FISH,BONUS_WHALE: in the review of the first try-to-win playtest's turn-0 site (2026-12-05) the user looked for a site taking both the Fish and the Whale by drawing dot-map crosses one by one. (Claude code Opus 5.5) -->
+	wanted = []
+	if args.get("with"):
+		for szBonus in str(args["with"]).split(","):
+			# <!-- custom: Typed, as getInfoTypeOrFail took any XML type, so with=TECH_MINING compared a tech's index with the bonuses' (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			wanted.append(saspilot._typedIndex(szBonus.strip(), "BONUS_", gc.getNumBonusInfos(), gc.getBonusInfo))
 	ourCities = saspilot._cities(player)
 	cityPlots = [(city.getX(), city.getY()) for city in ourCities]
 	# <!-- custom: The 2026-11-19 validation run ranked sites by their own value only, and the agent leaned toward a Crab site 11 plots from the capital and a Corn site past Persia; the user: weigh empire shape, distance to the capital or government center, and avoid sharing strong plots where a site with less overlap exists.
@@ -369,6 +515,7 @@ def cmd_plansites(args):
 		shared = []
 		foods = []
 		happy = []
+		bonuses = []
 		for j in range(gc.getNUM_CITY_PLOTS()):
 			other = plotCity(plot.getX(), plot.getY(), j)
 			if other is None or other.isNone():
@@ -379,7 +526,9 @@ def cmd_plansites(args):
 			if j > 0:
 				foods.append(other.calculateBestNatureYield(YieldTypes.YIELD_FOOD, TeamTypes(iTeam)))
 			iBonus = other.getBonusType(iTeam)
-			if iBonus >= 0 and gc.getBonusInfo(iBonus).getYieldChange(YieldTypes.YIELD_FOOD) > 0:
+			if iBonus >= 0:
+				bonuses.append(iBonus)
+			if iBonus >= 0 and _bonusGivesFood(iBonus):
 				food.append(gc.getBonusInfo(iBonus).getType())
 			# <!-- custom: 'limits' showed the Gold at 20,14, +1 happiness while happiness bound first, inside site 20,12's radius, which only foodBonuses had not named (2026-11-19 validation run). (Claude code Opus 5.5) -->
 			if iBonus >= 0 and gc.getBonusInfo(iBonus).getHappiness() > 0:
@@ -393,7 +542,10 @@ def cmd_plansites(args):
 					yields = [other.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]
 					shared.append({"x": other.getX(), "y": other.getY(), "yields": yields, "bonus": saspilot._typeOrNone(gc.getBonusInfo, iBonus), "strong": bool(iBonus >= 0 or sum(yields) >= saspilot._heuristics().SHARED_STRONG_YIELD)})
 					break
-		site = {"x": plot.getX(), "y": plot.getY(), "value": iValue, "coastal": bool(plot.isCoastalLand()), "foodBonuses": food, "happyBonuses": happy, "openCoast": iCoast, "sharedWithOurCities": iShared, "sharedPlots": shared, "sharedStrong": len([1 for row in shared if row["strong"]]), "unknownPlots": iUnknown}
+		if [iBonus for iBonus in wanted if iBonus not in bonuses]:
+			continue
+		# <!-- custom: The city plot's fresh water and hill, which the same review weighed by hand: founding on the river at 19,35 kept fresh water, one plot north at 19,36 lost it for the Whale. (Claude code Opus 5.5) -->
+		site = {"x": plot.getX(), "y": plot.getY(), "value": iValue, "coastal": bool(plot.isCoastalLand()), "freshWater": bool(plot.isFreshWater()), "hill": bool(plot.isHills()), "foodBonuses": food, "happyBonuses": happy, "openCoast": iCoast, "sharedWithOurCities": iShared, "sharedPlots": shared, "sharedStrong": len([1 for row in shared if row["strong"]]), "unknownPlots": iUnknown}
 		if govCenters:
 			site["toGovCenter"] = min([plotDistance(x, y, gx, gy) for (gx, gy) in govCenters])
 		if cityPlots:

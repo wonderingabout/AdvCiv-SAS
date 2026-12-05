@@ -343,7 +343,8 @@ _HELP["produce"] = (
 	"append=1 adds at the end, first=1 puts it first and keeps the rest.",
 	"repeat=1 trains a unit again and again, as Alt+clicking it does.",
 	"With automated=1 or 0 and no item, switch the city screen's production automation instead, where the AI chooses what to build.",
-	"args: city, item, append, first, repeat, automated, player.",
+	"A unit that founds cities (UNIT_SETTLER) is refused below SETTLER_MIN_POP population (SASPilotHeuristics.py) unless anyway=1, as it turns the city's food into hammers and stops its growth.",
+	"args: city, item, append, first, repeat, automated, anyway, player.",
 )
 
 
@@ -378,6 +379,11 @@ def cmd_produce(args):
 		bCan = city.canMaintain(iItem, False)
 	else:
 		raise ValueError("%s is not a UNIT_, BUILDING_, PROJECT_ or PROCESS_ type" % szItem)
+	# <!-- custom: In the first try-to-win playtest's redo (2026-12-05) a Settler queued at pop 1 on turn 18 froze Persepolis's food box at 0/22 for 23 turns, its +3 food turned into hammers; the user caught it two turns later, and the reload to turn 16 took it back. (Claude code Opus 5.5) -->
+	if eOrder == OrderTypes.ORDER_TRAIN and gc.getUnitInfo(iItem).isFound() and not args.get("anyway"):
+		iMinPop = saspilot._heuristics().SETTLER_MIN_POP
+		if city.getPopulation() < iMinPop:
+			raise ValueError("%s is pop %d: a %s now stops its growth, as its food goes into the build; grow to pop %d first (an Archer or a Scout keeps it growing), or pass anyway=1" % (city.getName(), city.getPopulation(), szItem, iMinPop))
 	if not bCan:
 		# <!-- custom: At turn 71 of the fog-on playthrough (2026-11-13) Carthage could not train a Settler and the error said no more; the window shows such an item greyed with its hover text, which held the reason, "National Unit: 0 Left", as the Settler on its way still counted.
 		# Give that text when the item is shown in the window at all. (Claude code Opus 5.5) -->

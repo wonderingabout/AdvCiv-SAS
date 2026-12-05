@@ -74,7 +74,7 @@ READ_COMMANDS = frozenset((
 	"obsolete", "odds", "options",
 	"path", "pedia", "pediapage", "personalities", "ping", "plansites", "player", "players", "plot", "plots", "popups", "potential", "pyerrors",
 	"rally", "relations", "religion", "reminders", "replayspeed", "research", "resolution", "resources", "rivalcities", "rivaltechs", "role", "routes",
-	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sites", "sliders", "spaceship", "spy", "statistics",
+	"scores", "scout", "seareach", "settings", "setup", "shore", "signs", "sitecompare", "sites", "sliders", "spaceship", "spy", "statistics",
 	"targets", "tech", "techs", "territory", "timeline", "todo", "topcivs", "trade", "trainable", "tunable", "turn", "types",
 	"uibench", "uifont", "uihover", "uiitems", "uimain", "uiopen", "uioptions", "uiplot", "uiprobe", "uiread", "uirecord", "uiscreens", "uistate", "uitabs", "uiwidgets", "uniques", "unit", "units",
 	"victory",
@@ -124,7 +124,7 @@ ACTION_ARGS = {
 	"research": ("tech",),
 	"resolution": ("size",),
 	"role": ("set",),
-	"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapoption", "player", "slots", "fill", "teams"),
+	"setup": ("option", "victory", "worldsize", "climate", "sealevel", "era", "speed", "mapscript", "mapoption", "player", "slots", "fill", "teams"),
 	"sliders": ("percent",),
 	"tunable": ("value",),
 	"uifont": ("tiny", "body", "label", "title", "reset"),
@@ -702,6 +702,7 @@ _REQUIRED_ARGS = {
 	"save": ("path",),
 	"changeplayer": ("player",),
 	"buildsteps": ("steps",),
+	"sitecompare": ("sites",),
 	"move": ("unit", "x", "y"),
 	"uioption": ("id", "value"),
 	"autoplay": ("turns",),
@@ -926,11 +927,21 @@ def _activePlayerId():
 def _playerNamed(szName):
 	team = gc.getTeam(gc.getPlayer(_activePlayerId()).getTeam())
 	bAll = _state.get("role") in (None, "all") and not _state.get("fog", False)
-	found = []
+	# <!-- custom: Also the civilization's and leader's XML types and adjective, and failing an exact match, the one player whose name starts with it: in the first try-to-win playtest (2026-12-05) 'with=Stalin' worked while 'with=Mao' and 'with=CIVILIZATION_CHINA' did not find Mao Zedong, so the agent fell back on his number. (Claude code Opus 5.5) -->
+	szLower = szName.lower()
+	candidates = []
 	for iPlayer in range(gc.getMAX_PLAYERS()):
 		player = gc.getPlayer(iPlayer)
-		if player.isAlive() and (bAll or team.isHasMet(player.getTeam())) and szName.lower() in (player.getName().lower(), player.getCivilizationShortDescription(0).lower()):
-			found.append(iPlayer)
+		if player.isAlive() and (bAll or team.isHasMet(player.getTeam())):
+			names = [player.getName(), player.getCivilizationShortDescription(0), player.getCivilizationAdjective(0)]
+			if player.getCivilizationType() >= 0:
+				names.append(gc.getCivilizationInfo(player.getCivilizationType()).getType())
+			if player.getLeaderType() >= 0:
+				names.append(gc.getLeaderHeadInfo(player.getLeaderType()).getType())
+			candidates.append((iPlayer, [name.lower() for name in names]))
+	found = [iPlayer for (iPlayer, names) in candidates if szLower in names]
+	if not found:
+		found = [iPlayer for (iPlayer, names) in candidates if names[0].startswith(szLower)]
 	if len(found) > 1:
 		raise ValueError("players %s are all named %s; give the number" % (", ".join([str(iPlayer) for iPlayer in found]), szName))
 	if not found:

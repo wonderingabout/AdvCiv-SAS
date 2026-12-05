@@ -13,6 +13,8 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("setSASPilotSetupWorld", &CyGame::setSASPilotSetupWorld, "bool (int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed) - set those of the setup not -1; False once a game is set up")
 		.def("setSASPilotSetupVictory", &CyGame::setSASPilotSetupVictory, "bool (int iVictory, bool bValid) - turn a victory on or off in the setup; False once a game is set up")
 		.def("setSASPilotSetupMapOption", &CyGame::setSASPilotSetupMapOption, "bool (int iOption, int iValue) - set a map script option of the setup; False once a game is set up")
+		// <!-- custom: Python needs it to choose a Custom Game's map script at the main menu, which only the screen's dropdown did; Custom Game kept an earlier game's aDebugMap in the first try-to-win playtest (2026-12-05). (Claude code Opus 5.5) -->
+		.def("setSASPilotSetupMapScript", &CyGame::setSASPilotSetupMapScript, "bool (wstring szName) - set the setup's map script by file name without .py, refreshing its options; False once a game is set up")
 		.def("setSASPilotSetupSlot", &CyGame::setSASPilotSetupSlot, "bool (int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap) - set those of a slot not -2, -1 meaning Random for civilization and leader; False once a game is set up")
 		// <!-- custom: Python needs it to set how many computer players a Custom Game has at the main menu, which only the screen's player rows and its size dropdown did. (Claude code Opus 5.5) -->
 		.def("setSASPilotSetupSlotStatus", &CyGame::setSASPilotSetupSlotStatus, "bool (int iPlayer, int iStatus) - a slot to SS_COMPUTER or SS_CLOSED; False for the human's slot, another status or once a game is set up")

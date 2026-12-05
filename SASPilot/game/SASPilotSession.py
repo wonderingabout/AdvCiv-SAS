@@ -101,6 +101,7 @@ _HELP["setup"] = (
 	"part= gives one part: world, options, victories, players or civilizations.",
 	"Write with Custom Game open and Launch next, as opening Custom Game reloads the setup from Civ4's INI and drops what was written.",
 	"The screen does not show the writes.",
+	"mapscript= takes a map script's file name without .py, such as Pangaea, which also resets its own options, so mapoption= goes in a later request. Custom Game otherwise keeps the last one used, as aDebugMap in the first try-to-win playtest (2026-12-05).",
 	"worldsize=, climate=, sealevel=, era= and speed= take an XML type.",
 	"option= and victory= go with on=1 or 0.",
 	"mapoption= (its index) goes with value=.",
@@ -110,7 +111,7 @@ _HELP["setup"] = (
 	"slots= takes several slots at once, a JSON list of objects each with player and the keys player= takes, such as [{'player':1,'civ':'CIVILIZATION_CHINA'}] written with double quotes as JSON, all checked before any write.",
 	"In a network game's Staging Room, player= with ready=1 or 0 sets the slot's Ready, and slot writes are sent to the other clients.",
 	"World, option, victory and map option writes are the host's, taken only before anyone joins, as the host's setup goes to each client when it joins, while later writes would stay on the host.",
-	"args: part, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status, leadername, civdesc, civshort, civadj, ready, fill, teams, slots.",
+	"args: part, mapscript, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status, leadername, civdesc, civshort, civadj, ready, fill, teams, slots.",
 )
 
 # <!-- custom: SlotStatus's values in CvEnums.h's order, for the slots' status; the enum has no Python binding. (Claude code Opus 5.5) -->
@@ -179,6 +180,19 @@ def _setupWrites(args, game):
 	iOption = _setupTyped(args, "option", "GAMEOPTION_", gc.getNumGameOptionInfos(), gc.getGameOptionInfo)
 	iVictory = _setupTyped(args, "victory", "VICTORY_", gc.getNumVictoryInfos(), gc.getVictoryInfo)
 	world = (_setupTyped(args, "worldsize", "WORLDSIZE_", gc.getNumWorldInfos(), gc.getWorldInfo), _setupTyped(args, "climate", "CLIMATE_", gc.getNumClimateInfos(), gc.getClimateInfo), _setupTyped(args, "sealevel", "SEALEVEL_", gc.getNumSeaLevelInfos(), gc.getSeaLevelInfo), _setupTyped(args, "era", "ERA_", gc.getNumEraInfos(), gc.getEraInfo), _setupTyped(args, "speed", "GAMESPEED_", gc.getNumGameSpeedInfos(), gc.getGameSpeedInfo))
+	# <!-- custom: mapscript= since the first try-to-win playtest (2026-12-05), where Custom Game kept aDebugMap from an earlier game, through the DLL's setSASPilotSetupMapScript.
+	# The script is imported first, as the game imports it, so a name without a script is refused before any write; mapoption= goes in a later request, as its choices are the new script's. (Claude code Opus 5.5) -->
+	szMapScript = args.get("mapscript")
+	if szMapScript is not None:
+		if args.get("mapoption") is not None:
+			raise ValueError("mapscript= and mapoption= go in separate requests, as the options are the new script's")
+		try:
+			module = __import__(str(szMapScript))
+		except Exception, error:
+			raise ValueError("no map script %s (%s: %s)" % (szMapScript, error.__class__.__name__, error))
+		# <!-- custom: Any importable module had passed, such as mapscript=math (Codex's review); a map script is one the game lists, from a PublicMaps or PrivateMaps folder. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if os.path.basename(os.path.dirname(getattr(module, "__file__", ""))).lower() not in ("publicmaps", "privatemaps"):
+			raise ValueError("%s is not a map script: it is not in a PublicMaps or PrivateMaps folder" % szMapScript)
 	iMapOption = -1
 	iMapValue = -1
 	if args.get("value") is not None and args.get("mapoption") is None:
@@ -203,7 +217,8 @@ def _setupWrites(args, game):
 	# So once another slot is taken they are refused, and a guest, which always sees the host's slot taken, never writes them. (Claude code Opus 5.5) -->
 	# <!-- custom: "No other slot taken" alone did not prove this client hosts: a guest during its join, before the host's slot shows there, or a client with no slot of its own, would pass (Codex's review).
 	# So it must also be the host, as the EXE's network manager says (CyGame.isSASPilotNetworkHost), with its own slot taken. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	if game.isNetworkMultiPlayer() and (iOption >= 0 or iVictory >= 0 or [iValue for iValue in world if iValue >= 0] or iMapOption >= 0):
+	# <!-- custom: mapscript= joined these host-only writes, as a guest's or a late host's map script stays on that client like its world settings (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if game.isNetworkMultiPlayer() and (iOption >= 0 or iVictory >= 0 or [iValue for iValue in world if iValue >= 0] or iMapOption >= 0 or szMapScript is not None):
 		iTaken = list(_SLOT_STATUS).index("taken")
 		if not game.isSASPilotNetworkHost():
 			raise ValueError("in a network game's Staging Room only the host writes the world, options and victories, as its setup goes to each client when it joins; this client is not the host")
@@ -253,6 +268,10 @@ def _setupWrites(args, game):
 			_setupCheckCivLeader(game, (iSlot, -2, -2, -2, -2), SLOT_COMPUTER, bLeadAnyCiv)
 	teams = _setupTeams(args)
 	written = []
+	if szMapScript is not None:
+		if not game.setSASPilotSetupMapScript(unicode(szMapScript)):
+			raise ValueError("the DLL refused the map script: a game is set up")
+		written.append("mapscript")
 	if iOption >= 0:
 		game.setOption(iOption, bOn)
 		written.append("option")

@@ -113,12 +113,36 @@ ROAD_NEED_MARGIN = 1
 # <!-- custom: Turns of growth a food-as-production build may cost before the foodProductionTiming reminder speaks; beyond that, growing first delays the build more than it gains. (Claude code Opus 5.5) -->
 FOOD_PRODUCTION_GROW_TURNS = 2
 
+# <!-- custom: Turns a Worker or Settler build may hold a city's growth while it has happiness and health to spare before the cities reminder names it: a chop or a whip finishes such a build within about that long, and a slower one should wait for the happiness or health cap or a chop.
+# Pasargadae at pop 1 with 3 happy faces to spare took a 60-production Worker at 1 hammer a turn on turn 50 of the Darius redo and sat at 20 of 22 food for 6 turns (the user, 2026-12-05). (Claude code Opus 5.5) -->
+FOOD_PRODUCTION_STALL_TURNS = 5
+
 # <!-- custom: Turns within which a whipped citizen regrows for the whip check to call the city food-rich. (Claude code Opus 5.5) -->
 WHIP_REGROW_TURNS = 6
 
 # <!-- custom: Workers per city, less WORKERS_LESS, that the expansionSupport reminder aims for: 2N - 1, the user's rule of thumb. (Claude code Opus 5.5) -->
 WORKERS_PER_CITY = 2
 WORKERS_LESS = 1
+
+
+# <!-- custom: Game turns, at any speed, before which 'command' refuses AUTOMATE_EXPLORE unless anyway=1: early scouting decides the capital's site and the first cities, which automation does not aim for. In the first try-to-win playtest's redo (2026-12-05) an automated Scout left the south-east the plan needed and was killed at turn 16; the user: explore by hand for the first few dozen turns, automate after. A first guess for "a few dozen"; higher keeps scouting by hand longer. (Claude code Opus 5.5) -->
+EXPLORE_BY_HAND_TURNS = 30
+# <!-- custom: Cities the player needs too before 'command' allows AUTOMATE_EXPLORE: the user, the same day, "scout manually until you have city 2", as its site is what early scouting is for, and so few units need driving then that doing it by hand costs little. (Claude code Opus 5.5) -->
+EXPLORE_BY_HAND_CITIES = 2
+
+
+# <!-- custom: Population below which 'produce' refuses a city-founding unit unless anyway=1: a Settler takes the food surplus as hammers, so the city stops growing until it is built; at pop 1 that left Persepolis frozen for 23 turns in the first try-to-win playtest's redo (2026-12-05). Pop 2 is a common Civ4 rule of thumb, as the second worked plot speeds the Settler too. (Claude code Opus 5.5) -->
+SETTLER_MIN_POP = 2
+
+
+# <!-- custom: Turns within which a city's culture must widen its borders before the cultureBorders reminder names the strong plots it leaves outside: the user, on the first try-to-win playtest's turn-81 save (2026-12-05), where Pasargadae sat at 0 culture for 37 turns with the Pig outside; 10 is a Monument's +1 to the first threshold of 10. (Claude code Opus 5.5) -->
+CULTURE_BORDERS_TURNS = 10
+
+# <!-- custom: Turns before a city's borders grow within which the bordersSoon reminder names the bonuses coming inside, so a Worker can walk there in time; an early Worker covers about 2 plots a turn on roads or flat land (the user, turn 58 of the Darius redo, 2026-12-05). (Claude code Opus 5.5) -->
+BORDERS_SOON_TURNS = 3
+
+# <!-- custom: Plots from the city within which the bordersSoon reminder lists our Workers, about the walk BORDERS_SOON_TURNS allows. (Claude code Opus 5.5) -->
+BORDERS_SOON_WORKER_RANGE = 5
 
 
 # <!-- custom: Reply sizes and timing (Claude code Opus 5.5) -->

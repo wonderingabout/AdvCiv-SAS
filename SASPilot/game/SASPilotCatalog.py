@@ -115,6 +115,11 @@ def _pediaEffects(szPrefix, iType):
 		return mgr.getFeatureHelp(iType, True)
 	if szPrefix == "CIVIC_":
 		return mgr.parseCivicInfo(iType, True, False, True)
+	# <!-- custom: A trait's lines exist only inside a leader's text, which the Sevopedia's trait page cuts out; its collector serves both, so 'pedia' gives what the page shows (first try-to-win playtest, 2026-12-05). (Claude code Opus 5.5) -->
+	if szPrefix == "TRAIT_":
+		# <!-- custom: SevoPediaTrait for collectTraitEffects, the trait page's own Effects text. (Claude code Opus 5.5) -->
+		import SevoPediaTrait
+		return SevoPediaTrait.collectTraitEffects(iType)
 	if szPrefix == "RELIGION_":
 		return mgr.parseReligionInfo(iType, True)
 	if szPrefix == "CORPORATION_":

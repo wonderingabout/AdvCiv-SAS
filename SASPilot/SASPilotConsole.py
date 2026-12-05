@@ -380,7 +380,7 @@ CONSOLE_MIN_WIDTH = 800
 # <!-- custom: The window layouts for watching agents play, laid out for the user's two 3840 x 2160 monitors (the user, 2026-12-02): gathered, both clients on one monitor, and split, one client per monitor, which with a single client is its game top-left and its console on the right.
 # The user named them as a pair; the drafts' arena and seats, then side by side and screen per player, were too abstract to tell apart.
 # The bands they replaced, one horizontal band per client, were offered as a third, stacked, which the user found too complicated: they remain only as what a layout that does not fit falls back to, as on other monitors, which SAS leaves to whatever happens. (Claude code Opus 5.5) -->
-LAYOUTS = ("gathered", "split")
+LAYOUTS = ("gathered", "split", "watch")
 # <!-- custom: "bands" asks for the fallback itself: SASPilotClient's layout_clients sends it to every client when the chosen layout does not fit one of them, so no two clients mix a layout and the fallback, which with split could put a second client's band over the first's full-height console (Codex's review, 2026-12-02).
 # Not offered to people. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 FALLBACK_LAYOUT = "bands"
@@ -408,6 +408,14 @@ def layout_rects(civ_pid, slot, slots, monitor, layout):
 		if slot == 0:
 			return ((left, top, left + civ_width, top + civ_height), (left, top + civ_height, middle, bottom))
 		return ((right - civ_width, top, right, top + civ_height), (middle, top + civ_height, right, bottom))
+	# <!-- custom: watch: one client for a person watching an agent play, the game top-left on its monitor and the console on the next monitor's right half, its left half left to the agent's app (the user, 2026-12-05).
+	# Why: made borderless with desktop_windows.py, the game fills its monitor like a normal game the person can dive into, and the agent's app, read more than the console, sits beside it; the console, glanced at least, takes the far right, so the eyes move left and right only. (Claude code Opus 5.5) -->
+	if layout == "watch":
+		if slots != 1 or monitor >= len(areas):
+			return None
+		left, top, right, bottom = areas[monitor - 1]
+		next_left, next_top, next_right, next_bottom = areas[monitor]
+		return ((left, top, left + civ_width, top + civ_height), ((next_left + next_right) // 2, next_top, next_right, next_bottom))
 	if layout == "split":
 		if monitor - 1 + slot >= len(areas):
 			return None

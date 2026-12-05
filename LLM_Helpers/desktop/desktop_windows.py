@@ -1790,6 +1790,29 @@ def restore_positions(name):
 	return result
 
 
+# <!-- custom: Added for SASPilot's watch layout (2026-12-05): a borderless game fills its 3840 x 2160 monitor, but the taskbar covered its bottom 60 px, and the work area left the windows beside it 60 px short, showing the wallpaper under them.
+# Auto-hide is one Windows setting for every taskbar, so it cannot hide on one monitor only; SHAppBarMessage sets it with no Explorer restart, keeping always-on-top as it was. (Claude code Opus 5.5) -->
+def taskbar_autohide(state=None):
+	class APPBARDATA(ctypes.Structure):
+		_fields_ = [("cbSize", wt.DWORD), ("hWnd", wt.HWND), ("uCallbackMessage", wt.UINT), ("uEdge", wt.UINT), ("rc", wt.RECT), ("lParam", wt.LPARAM)]
+	ABM_GETSTATE = 0x4
+	ABM_SETSTATE = 0xA
+	ABS_AUTOHIDE = 0x1
+	ABS_ALWAYSONTOP = 0x2
+	shell32 = ctypes.windll.shell32
+	shell32.SHAppBarMessage.argtypes = [wt.DWORD, ctypes.POINTER(APPBARDATA)]
+	shell32.SHAppBarMessage.restype = ctypes.c_size_t
+	data = APPBARDATA()
+	data.cbSize = ctypes.sizeof(APPBARDATA)
+	data.hWnd = ctypes.windll.user32.FindWindowW("Shell_TrayWnd", None)
+	current = shell32.SHAppBarMessage(ABM_GETSTATE, ctypes.byref(data))
+	if state is not None:
+		data.lParam = (state == "hide" and ABS_AUTOHIDE or 0) | (current & ABS_ALWAYSONTOP)
+		shell32.SHAppBarMessage(ABM_SETSTATE, ctypes.byref(data))
+		current = shell32.SHAppBarMessage(ABM_GETSTATE, ctypes.byref(data))
+	return current & ABS_AUTOHIDE and "auto-hidden" or "shown"
+
+
 def main():
 	parser = argparse.ArgumentParser(description="Screenshot, click, type into or close a running Civ4 window or any other app's window by process ID.")
 	sub = parser.add_subparsers(dest="command", required=True)
@@ -1891,6 +1914,8 @@ def main():
 	keep.add_argument("name", nargs="?", default="default", help="the layout's name (default 'default')")
 	keep.add_argument("--apps", nargs="+", choices=sorted(POSITION_APPS), default=sorted(POSITION_APPS), help="save: which windows (default all three)")
 	sub.add_parser("monitors", help="list each monitor's work area, the screen minus the taskbar, numbered from the left")
+	bar = sub.add_parser("taskbar", help="read the taskbar's auto-hide, or set it: hide gives every monitor its whole height, so a borderless 3840 x 2160 game is not cut by the taskbar's 60 px; show puts it back")
+	bar.add_argument("state", nargs="?", choices=("hide", "show"))
 	edges = sub.add_parser("borderless", help="drop the window's title bar and frame and place it on its whole monitor, so a game at the monitor's own resolution fits it pixel for pixel and Civ4's Print Screen works (KI#7); --off gives them back")
 	edges.add_argument("--pid", type=int, required=True)
 	edges.add_argument("--off", action="store_true", help="give the title bar and frame back around the same picture size")
@@ -2043,6 +2068,8 @@ def main():
 			print(format_json(load_positions(), indent=1, sort_keys=True))
 	elif args.command == "borderless":
 		print("window now at %s" % (borderless(args.pid, not args.off),))
+	elif args.command == "taskbar":
+		print("taskbar %s" % taskbar_autohide(args.state))
 	elif args.command == "move":
 		# <!-- custom: The user asked that the tools never shrink a window to unreadable, after a SASPilot console was squeezed into a sliver (2026-11-20); refuse a size below 640 x 400 rather than place it.
 		# Growing a window, such as a 1920 x 1080 Civ4 to fill a 4K monitor, is useful: on 2026-11-20 the user's 4K view showed the few px left between advisors and the scoreboard, which took the scoreboard's width from 395 to 393, and windows close to the 4K screen's size measured how the main-menu setup screens scale for the EXE patch of KI#1082 (2026-11-12).

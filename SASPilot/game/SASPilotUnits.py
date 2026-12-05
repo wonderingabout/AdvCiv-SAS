@@ -429,7 +429,8 @@ def cmd_mission(args):
 	# <!-- custom: The data checks run for an immediate mission too: Codex's review found that a move given at once with coordinates off the map, or a build index out of range, reached native code that assumes them valid, as only queued missions were checked. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	_checkMissionData(eMission, iData1, iData2, bQueued)
 	# <!-- custom: Founding waits until our other units have moved, the user's rule from the turn-0 games (2026-11-14), as what they reveal can change the site; the scoutBeforeFounding reminder alone did not stop it, and turn 0 of the Ireland replay (2026-11-19) founded Dublin before its Warrior moved. anyway=1 founds regardless. (Claude code Opus 5.5) -->
-	if eMission == MissionTypes.MISSION_FOUND and not args.get("anyway"):
+	# <!-- custom: Not for a Found queued behind a move: the first try-to-win playtest (2026-12-05) sent a Settler three turns away with 'move whole=1', then 'MISSION_FOUND append=1' was refused over an idle Worker at home, as if the Settler founded now; the site was chosen when the order was given, and the founding comes turns later on arrival. (Claude code Opus 5.5) -->
+	if eMission == MissionTypes.MISSION_FOUND and not args.get("anyway") and not bQueued:
 		waiting = _unmovedOthers(unit)
 		if waiting:
 			raise ValueError("move our other units first, as they may reveal a better site: %s; or pass anyway=1" % ", ".join(["%s %d at %d,%d" % (gc.getUnitInfo(other.getUnitType()).getType(), other.getID(), other.getX(), other.getY()) for other in waiting]))
@@ -470,11 +471,26 @@ def cmd_mission(args):
 		iFlags = int(args.get("flags", 0)) & ~int(MovementFlags.MOVE_DECLARE_WAR)
 		CyMessageControl().sendPushMission(iUnit, eMission, iData1, iData2, iFlags, bool(args.get("append", False)))
 		return saspilot._sent("pushMission", {"unit": iUnit, "mission": gc.getMissionInfo(eMission).getType(), "data1": iData1, "data2": iData2, "append": bool(args.get("append", False))})
+	iMovesBefore = unit.movesLeft()
+	# <!-- custom: The plot's state before the order, so a build the game finished at once, whose mission it then removes, is not reported as dropped (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	buildPlotBefore = None
+	if eMission == MissionTypes.MISSION_BUILD:
+		buildPlotBefore = (plot.getImprovementType(), plot.getRouteType(), plot.getFeatureType(), plot.getBuildProgress(iData1))
 	group.pushMission(eMission, iData1, iData2, int(args.get("flags", 0)), bool(args.get("append", False)), True, MissionAITypes.NO_MISSIONAI, None, None)
 	# <!-- custom: Looked up again by ID: a Work Boat building fishing boats is used up at once, and reading the old object then raised an unidentifiable C++ exception instead of reporting it gone (turn 118, 2026-11-13). (Claude code Opus 5.5) -->
 	unit = gc.getPlayer(iOwner).getUnit(iUnit)
 	if unit is None or unit.isNone() or unit.isDead():
 		return {"unitGone": True}
+	# <!-- custom: A build the game dropped is said so rather than answered with the unit as if it took: in the first try-to-win playtest (2026-12-05) a quarry ordered at 0 moves left (turn 22) and a forest chop ordered right after the step that used the Worker's last move (turn 42) both replied normally, yet neither was in the queue, and the Worker stood idle the next turn. (Claude code Opus 5.5) -->
+	if eMission == MissionTypes.MISSION_BUILD:
+		group = unit.getGroup()
+		bInQueue = False
+		for i in range(group.getLengthMissionQueue()):
+			if group.getMissionType(i) == eMission and group.getMissionData1(i) == iData1:
+				bInQueue = True
+		bPlotChanged = buildPlotBefore != (plot.getImprovementType(), plot.getRouteType(), plot.getFeatureType(), plot.getBuildProgress(iData1))
+		if not bInQueue and unit.getBuildType() != iData1 and not bPlotChanged:
+			raise ValueError("the game dropped %s for unit %d (moves left %d when ordered): a build cannot start without moves, so give it next turn" % (gc.getBuildInfo(iData1).getType(), iUnit, iMovesBefore))
 	return _unitFull(unit)
 
 
@@ -914,9 +930,17 @@ def cmd_step(args):
 	if saspilot._fogTeam(args) >= 0 and iTeam != saspilot._fogTeam(args):
 		raise ValueError("with fog on, 'step' takes the team's own units")
 	target = saspilot._plot(args)
+	# <!-- custom: A step is for now: with no moves left the move order was queued and stayed, and a human's queued moves run when the turn ends, so in the first try-to-win playtest's redo (2026-12-05) a Scout given a step it could not take walked there at the turn's end, and the next turn's step back made it go back and forth for six turns.
+	# So a step with no moves left is refused, and an order the group still holds is replaced, as a new click in the window replaces a unit's orders. (Claude code Opus 5.5) -->
+	if unit.movesLeft() <= 0:
+		raise ValueError("unit %d has no moves left this turn; a step moves now, so give it next turn (an order queued now would run when the turn ends)" % unit.getID())
 	path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), target.getX(), target.getY(), 0))
 	if not path or not path.get("found") or not path.get("steps"):
 		raise ValueError("unit %d has no path to %d,%d" % (unit.getID(), target.getX(), target.getY()))
+	# <!-- custom: Cleared only once the path is found: cleared before, a step refused for having no path had already erased a Worker's queued builds (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	group = unit.getGroup()
+	if group.getLengthMissionQueue() > 0:
+		group.clearMissionQueue()
 	first = path["steps"][0]
 	kMap = gc.getMap()
 	before = 0
@@ -977,7 +1001,8 @@ def cmd_settle(args):
 
 _HELP["command"] = (
 	"Give a unit a command, e.g. COMMAND_PROMOTION data1=PROMOTION_ type, COMMAND_DELETE confirm=1 (deleting needs confirm, as it cannot be undone), COMMAND_AUTOMATE data1=AUTOMATE_EXPLORE ('unit' lists the automations it can take).",
-	"args: unit, command, data1, data2, confirm, player.",
+	"AUTOMATE_EXPLORE is refused before turn EXPLORE_BY_HAND_TURNS or with fewer than EXPLORE_BY_HAND_CITIES cities (SASPilotHeuristics.py) unless anyway=1: early scouting is aimed by hand.",
+	"args: unit, command, data1, data2, confirm, anyway, player.",
 )
 
 
@@ -997,6 +1022,14 @@ def cmd_command(args):
 		raise ValueError("COMMAND_DELETE removes unit %d for good; send confirm=1 if that is meant. To clear its orders instead, give a new mission without append=1" % unit.getID())
 	if not unit.canDoCommand(eCommand, iData1, iData2, False):
 		raise ValueError("unit %d cannot do %s (%s, %s) now" % (unit.getID(), args["command"], iData1, iData2))
+	# <!-- custom: Early exploring by hand, see EXPLORE_BY_HAND_TURNS in SASPilotHeuristics.py: the user's rule from the first try-to-win playtest's redo (2026-12-05), where an automated Scout wandered off the direction the plan needed and died. (Claude code Opus 5.5) -->
+	if eCommand == CommandTypes.COMMAND_AUTOMATE and iData1 == int(AutomateTypes.AUTOMATE_EXPLORE) and not args.get("anyway"):
+		iByHandTurns = saspilot._heuristics().EXPLORE_BY_HAND_TURNS
+		iByHandCities = saspilot._heuristics().EXPLORE_BY_HAND_CITIES
+		iTurn = gc.getGame().getGameTurn()
+		iCities = gc.getPlayer(unit.getOwner()).getNumCities()
+		if iTurn < iByHandTurns or iCities < iByHandCities:
+			raise ValueError("turn %d, %d cities: explore by hand until turn %d and %d cities, toward what the plan needs ('scout', 'step'), as automation wanders; pass anyway=1 to automate now" % (iTurn, iCities, iByHandTurns, iByHandCities))
 	# <!-- custom: Looked up again by ID afterwards: upgrading a Spearman to a Bazooka at turn 265 of the modern baseline (2026-11-14) worked, but reading the old object then raised an unidentifiable C++ exception, as an upgrade replaces the unit with a new one, like the used-up Work Boat in cmd_mission.
 	# The new unit is the one of the target type with the highest ID on that plot. (Claude code Opus 5.5) -->
 	iUnit = unit.getID()

@@ -996,6 +996,9 @@ def settings_check():
 	for key, value in (("LoggingEnabled", "1"), ("GenerateCrashDumps", "1"), ("FullScreen", "0"), ("HidePythonExceptions", "0")):
 		current = ini.get(key.lower())
 		rows.append({"file": "CivilizationIV.ini", "name": key, "current": current, "recommended": value, "ok": current == value})
+	# <!-- custom: MaxAutoSaves as a minimum: Civ4 kept only its newest 5 autosaves, so the user could not reload turns 0 to 64 to review the first try-to-win playtest (Darius, 2026-12-05); at an autosave every 4 turns, 100 keep about 400 turns, and more is fine too. (Claude code Opus 5.5) -->
+	current = ini.get("maxautosaves")
+	rows.append({"file": "CivilizationIV.ini", "name": "MaxAutoSaves", "current": current, "recommended": "100 or more", "ok": current is not None and current.isdigit() and int(current) >= 100})
 	return rows
 
 
@@ -1783,6 +1786,7 @@ def start(args):
 		state["role"] = args.role or szRole
 		state["fog"] = call(running[0][0], "fog", {}, 60.0).get("fog")
 		_switch_resolution(running[0][0], state, args)
+		_start_layout(running[0][0], state, args, True)
 		return state
 	# <!-- custom: A WorldBuilder scenario is launched with /FXSLOAD only, so a client in a game is closed too rather than loading it in place through exitingToMainMenu, which takes saves (2026-12-02). (Claude code Opus 5.5) -->
 	if save is not None and len(running) == 1 and not args.multiple and (_is_scenario(save) or _at_main_menu(running[0][0])):
@@ -1804,6 +1808,7 @@ def start(args):
 		try:
 			state = start_in_running(reused_pid, save, args)
 			_switch_resolution(reused_pid, state, args)
+			_start_layout(reused_pid, state, args, True)
 			return state
 		except SASPilotError as error:
 			if desktop_windows.process_alive(reused_pid):
@@ -1912,9 +1917,28 @@ def start(args):
 	# <!-- custom: A second client's console opened full height in band 1 of 1 over the first one's (2026-11-15), so with --multiple and no --watch-slots every running client is laid out again, one band each. (Claude code Opus 5.5) -->
 	# <!-- custom: Also with --watch-slots given: each console laid itself out while its Civ4 window was still small, and Civ4 then grew and centred itself at (957, 520), so both games sat over the middle of both consoles (the user's screenshot, 2026-12-02); laid out again here, once the window has its size. (Claude code Opus 5.5) -->
 	# <!-- custom: For a single client too since 2026-12-04, whose game then lay over its console the same way (the user's screenshot). (Claude code Opus 5.5) -->
-	if state["watch"] and place_windows_on():
-		state["layout"] = layout_clients(wait=15.0, layout=args.layout)
+	_start_layout(pid, state, args, False)
 	return state
+
+
+# <!-- custom: The layout 'start' applies, shared by a fresh launch and a client reused to load the save: the reuse paths returned before it, so 'start --save --layout watch' left a reused client where it was (Codex's review).
+# A reused client is laid out only for an explicit --layout, as its windows are already where the person or a previous layout put them; a fresh one, with no --layout, takes the default for its clients. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _start_layout(pid, state, args, bReused):
+	import desktop_windows
+	layout = args.layout
+	# <!-- custom: --role play means a game a person may watch, so with two monitors and one client it takes the watch layout itself: the agent applied it by hand at each start of the first try-to-win playtest, with desktop_windows.py borderless, then 'layout preset=watch' (the user, 2026-12-05).
+	# Borderless first, so a 1920 x 1080 game fills its 3840 x 2160 monitor like a normal game, each game pixel a 2 x 2 block, and the console takes the next monitor's right half; moving the agent's own app to that monitor's left half stays the agent's step. (Claude code Opus 5.5) -->
+	if layout is None and not bReused and state.get("role") == "play" and not args.multiple and len(desktop_windows.monitors()) >= 2:
+		layout = "watch"
+	if bReused and layout is None:
+		return
+	# <!-- custom: Checked before the game goes borderless: an explicit --layout watch had made it borderless even with window placement off or one monitor, where the layout is not applied (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not place_windows_on() or not state.get("watch", bReused):
+		return
+	if layout == "watch" and len(desktop_windows.monitors()) >= 2:
+		desktop_windows.borderless(pid, True)
+		state["borderless"] = True
+	state["layout"] = layout_clients(wait=15.0, layout=layout)
 
 
 # <!-- custom: Added on 2026-12-01 to give every launcher the same window layout: 'start' fitted the game and then opened its console beside it, while run_autoplay.py opened a console before its fresh client had a window, so neither was placed (the user noticed the unusual positions).
@@ -2662,7 +2686,9 @@ def ask_price(pid, price_args, timeout):
 					refused.append({"item": item, "denial": row["denial"]})
 		if refused:
 			return {"priced": False, "refused": refused, "screenOpened": False}
-	_bridge(pid, "contact", price_args, timeout)
+	# <!-- custom: The screen names its player by number, so the check compares it with the player 'contact' resolved: 'with=Mao', a name since names were accepted, was refused as "player 1's screen opened instead of player Mao's" and left the screen open (first try-to-win playtest, 2026-12-05). (Claude code Opus 5.5) -->
+	contacted = _bridge(pid, "contact", price_args, timeout)
+	iTarget = (contacted.get("contacted") or {}).get("player", price_args.get("with")) if isinstance(contacted, dict) else price_args.get("with")
 	deadline = time.monotonic() + 15.0
 	screen = {}
 	while not screen.get("open"):
@@ -2670,7 +2696,7 @@ def ask_price(pid, price_args, timeout):
 			raise SASPilotError("the trade screen did not open")
 		time.sleep(0.3)
 		screen = _bridge(pid, "diplo", {}, timeout)
-	if screen.get("who") != price_args.get("with"):
+	if screen.get("who") != iTarget:
 		raise SASPilotError("player %s's screen opened instead of player %s's; see 'diplo'" % (screen.get("who"), price_args.get("with")))
 	# <!-- custom: Only the trade table this request opened: Codex's review mocked the same leader's own greeting opening before it, and 'price' bound to the greeting and dismissed it. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	if screen.get("aiComment") != "AI_DIPLOCOMMENT_TRADING":
@@ -2916,7 +2942,7 @@ def main():
 	parser.add_argument("--watch", action="store_true", help="start: SASPilotConsole always opens (SASPilotConsole.py --window) beside the new Civ4, Civ4 at its own size top-left and the console filling the rest, and any later command reopens it if it was closed; kept so older command lines still run. SAS_PILOT_CONSOLE_ON in Assets/Python/SASSessionTunables.py switches it")
 	parser.add_argument("--watch-slots", type=int, default=1, help="start --watch: bands to split the monitor into, one per client (2 for two clients)")
 	parser.add_argument("--watch-slot", type=int, default=1, help="start --watch: this client's band, from the top")
-	parser.add_argument("--layout", choices=("gathered", "split"), help="start --multiple: gathered (both clients on one monitor, games next to each other, consoles below) or split (one client per monitor); default gathered for two clients, else split; a layout the monitors do not fit falls back to one band per client")
+	parser.add_argument("--layout", choices=("gathered", "split", "watch"), help="start: watch (the game borderless on monitor 1, the console on monitor 2's right half; the default with --role play, one client and two monitors); start --multiple: gathered (both clients on one monitor, games next to each other, consoles below) or split (one client per monitor); default gathered for two clients, else split; a layout the monitors do not fit falls back to one band per client; a client reused to load --save keeps its windows unless --layout is given")
 	parser.add_argument("--multiple", action="store_true", help="start: allow other Civ4 clients and pass Civ4's 'multiple' argument")
 	parser.add_argument("--timing", action="store_true", help="print the request's roundTripMs and gameMs on stderr")
 	parser.add_argument("--count", type=int, default=20, help="bench: how many requests to send")

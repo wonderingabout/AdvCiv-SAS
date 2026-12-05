@@ -1193,6 +1193,7 @@ python LLM_Helpers\commits\stage_partial.py SASPilot\game\SASPilotCore.py --head
   - Points are window-relative, so where the window sits does not matter, but its size does: each layout is keyed by the window's outer size, and a window of another size is refused rather than clicked in the wrong spot.
   - When a resolution, text scale or UI change moves a point, read it off a screenshot and update the file, or add a layout for the new window size.
 - `monitors` lists each monitor's work area, the screen minus the taskbar, numbered from the left. `move --pid PID --monitor N full|maximize|left|right` places a window on that whole area or one half of it, or maximizes it there, without raising it or taking focus.
+  - `taskbar` reads the taskbar's auto-hide, and `taskbar hide` or `taskbar show` sets it, for every monitor at once, as Windows has one setting for all; added for SASPilot's watch layout (2026-12-05), where the taskbar cut a borderless game's bottom 60 px and left the windows beside it 60 px short.
   - Added on 2026-11-11 to put the Claude and Codex apps side by side on one monitor; see [Side by side on one monitor](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#side-by-side-on-one-monitor).
 
 ```bash

@@ -415,6 +415,8 @@ public:
 	bool setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed);
 	bool setSASPilotSetupVictory(int iVictory, bool bValid);
 	bool setSASPilotSetupMapOption(int iOption, int iValue);
+	// <!-- custom: Sets the setup's map script for SASPilot's 'setup', which Python could only read; False once a game is set up. (Claude code Opus 5.5) -->
+	bool setSASPilotSetupMapScript(std::wstring szName);
 	bool setSASPilotSetupSlot(int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap);
 	// <!-- custom: Opens a slot to a computer player or closes it, for SASPilot's 'setup', as the Custom Game screen's player rows do; the human's slot is refused. (Claude code Opus 5.5) -->
 	bool setSASPilotSetupSlotStatus(int iPlayer, int iStatus);

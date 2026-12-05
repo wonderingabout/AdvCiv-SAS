@@ -574,6 +574,7 @@ _HELP["propose"] = (
 	"Items as on 'trade', e.g. give=[\"TRADE_TECHNOLOGIES:TECH_METAL_CASTING\"] take=[\"TRADE_TECHNOLOGIES:TECH_MYSTICISM\",\"TRADE_OPEN_BORDERS\"].",
 	"'data' is a type, a city name, a team or an amount.",
 	"A refusal gives no price: 'contact' with the same give= and take= opens the table, where 'diplo' lists the reply that asks the AI what it wants: OFFER when only their side holds items, COMPLETE_DEAL when both do.",
+	"A refused deal can still come as the AI's own counter-offer, which it accepts: 'SASPilotClient.py price ... accept=1' asks and accepts it, as Mao's Construction for our Seafaring did after two refused proposals. A refusal's tryCounterOffer says so.",
 	"args: with (player ID), give (list), take (list), player.",
 )
 
@@ -592,6 +593,9 @@ def cmd_propose(args):
 		raise ValueError("not a deal player %d can propose to player %d: %s" % (player.getID(), other.getID(), _dealRefusal(player, other, give, take) or "check the items against 'trade'"))
 	result = saspilot.fromJson(text)
 	result["with"] = saspilot._who(other.getID())
+	# <!-- custom: A refusal is not the AI's last word: in the first try-to-win playtest (2026-12-05) Mao refused our Seafaring for his Construction twice through 'propose', while 'price' showed that very deal as his own counter-offer, and accepting it on the screen made the trade; so a refusal points to the counter-offer. (Claude code Opus 5.5) -->
+	if not result.get("accepted"):
+		result["tryCounterOffer"] = "the AI may still offer this or close to it itself: 'SASPilotClient.py price with=%d take=[...] accept=1' accepts its counter-offer" % other.getID()
 	return result
 
 

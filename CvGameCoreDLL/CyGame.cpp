@@ -1993,6 +1993,16 @@ bool CyGame::setSASPilotSetupMapOption(int iOption, int iValue)
 	return true;
 }
 
+// <!-- custom: The map script, which Python could only read (CyMap.getMapScriptName): in the first try-to-win playtest (2026-12-05) Custom Game kept aDebugMap from an earlier game and 'start --map' did not change it.
+// CvInitCore::setMapScriptName also refreshes the script's own options and Pangaea's flag, as the screen's dropdown does; the name is checked against the scripts on disk by SASPilot, as the DLL cannot list them. (Claude code Opus 5.5) -->
+bool CyGame::setSASPilotSetupMapScript(std::wstring szName)
+{
+	if (GC.getGame().isFinalInitialized() || szName.empty())
+		return false;
+	GC.getInitCore().setMapScriptName(CvWString(szName));
+	return true;
+}
+
 bool CyGame::setSASPilotSetupSlot(int iPlayer, int iCiv, int iLeader, int iTeam, int iHandicap)
 {
 	if (GC.getGame().isFinalInitialized() || iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS)

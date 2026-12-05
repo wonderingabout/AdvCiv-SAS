@@ -169,6 +169,15 @@ def _remindCities(player, args):
 				if iTurns <= saspilot._heuristics().FOOD_PRODUCTION_GROW_TURNS:
 					szItem = city.getOrderQueueLength() > 0 and str(saspilot._orderData(city.getOrderFromQueue(0))) or "its build"
 					result.append({"text": "%s is %d food from size %d, but %s takes the food as production and stops growth: build something else %d turn(s) first to grow" % (name, iMissing, city.getPopulation() + 1, szItem, iTurns), "city": city.getID(), "growsInIfNotFoodProduction": iTurns})
+			# <!-- custom: The check above looks only at a nearly full food bar, so it stayed silent at turn 50 of the Darius redo, when Pasargadae, pop 1 with 3 happy faces to spare, began a 60-production Worker at 1 hammer a turn and then sat at 20 of 22 food for 6 turns (the user, 2026-12-05).
+			# Named too when such a build holds growth longer than FOOD_PRODUCTION_STALL_TURNS while the city has both happiness and health to spare: at either cap a new citizen would be unhappy or cost a food, so the build costs no useful growth, the time to build it, as Pasargadae at pop 2 with health 0 at turn 52 (the user); otherwise grow on a build that eats no food and finish this one with a chop or a whip. (Claude code Opus 5.5) -->
+			if city.isFoodProduction() and city.getOrderQueueLength() > 0:
+				iHappySpare = city.happyLevel() - city.unhappyLevel(0)
+				iHealthSpare = city.goodHealth() - city.badHealth(False)
+				iBuildTurns = city.getProductionTurnsLeft()
+				if iHappySpare > 0 and iHealthSpare > 0 and iBuildTurns > saspilot._heuristics().FOOD_PRODUCTION_STALL_TURNS:
+					szItem = str(saspilot._orderData(city.getOrderFromQueue(0)))
+					result.append({"text": "%s builds %s, which takes its food as production for %d turn(s) while it has %d happy face(s) and %d health to spare, so it does not grow that long: grow on a build that eats no food and finish this one with a chop or a whip, or build it once the city is at its happiness or health cap" % (name, szItem, iBuildTurns, iHappySpare, iHealthSpare), "city": city.getID(), "buildTurns": iBuildTurns, "happyMargin": iHappySpare, "healthMargin": iHealthSpare})
 		# <!-- custom: The user's idea while reading the domestic overview at turn 71 of the islands replay (2026-11-15): what the overview implies but does not say, a city about to grow past its happy or healthy limit.
 		# Utrecht had one happy face to spare and grew in 7 turns.
 		# Within 5 turns of growing, with no face to spare: the new citizen would be unhappy (works nothing) or unhealthy (costs a food each turn).
@@ -181,6 +190,17 @@ def _remindCities(player, args):
 				result.append({"text": "%s grows in %d turn(s) with no happy face to spare: the new citizen would be unhappy" % (name, iGrow), "city": city.getID(), "growsIn": iGrow, "happyMargin": iHappy, "limit": "happiness"})
 			if iHealth <= 0:
 				result.append({"text": "%s grows in %d turn(s) with no health to spare: the new citizen would cost a food each turn" % (name, iGrow), "city": city.getID(), "growsIn": iGrow, "healthMargin": iHealth, "limit": "health"})
+		# <!-- custom: The other side of the stall check above (the user, turn 52 of the Darius redo): a city at its happiness or health cap grows only into a citizen who is unhappy or costs a food, so its surplus is better spent as production on a Worker or Settler, which costs it no useful growth there; Pasargadae at pop 2 with health 0 was such a city.
+		# Named whatever the turns to grow, as the surplus fills the bar either way; only for a city with a food surplus that can train a unit built from food. (Claude code Opus 5.5) -->
+		if not city.isFoodProduction() and city.foodDifference(True) > 0:
+			iCapHappy = city.happyLevel() - city.unhappyLevel(0)
+			iCapHealth = city.goodHealth() - city.badHealth(False)
+			if iCapHappy <= 0 or iCapHealth <= 0:
+				foodUnits = [gc.getUnitInfo(i).getType() for i in range(gc.getNumUnitInfos()) if gc.getUnitInfo(i).isFoodProduction() and city.canTrain(i, False, False)]
+				if foodUnits:
+					szCap = iCapHappy <= 0 and "happiness" or "health"
+					szCitizen = iCapHappy <= 0 and "is unhappy" or "costs a food each turn"
+					result.append({"text": "%s is at its %s cap (happy %d, health %d) and grows only into a citizen who %s: %s now would turn its +%d food into production at no cost in useful growth" % (name, szCap, iCapHappy, iCapHealth, szCitizen, " or ".join(foodUnits), city.foodDifference(True)), "city": city.getID(), "happyMargin": iCapHappy, "healthMargin": iCapHealth, "foodUnits": foodUnits})
 		(city, iterator) = player.nextCity(iterator, False)
 	return result
 
@@ -1148,6 +1168,95 @@ def _remindBorderPressure(player, args):
 	return result
 
 
+# <!-- custom: The turns until a city's borders grow, as CvCity::getCultureTurnsLeft counts them in hundredths, or -1 when they never do (no culture, or the last level reached).
+# Both reminders had counted in whole culture, which can be a turn off, and gave a city at its last level 0 turns (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _cultureTurnsLeft(city, player):
+	iRateTimes100 = city.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE)
+	if iRateTimes100 <= 0:
+		return -1
+	iLeftTimes100 = 100 * city.getCultureThreshold() - city.getCultureTimes100(player.getID())
+	if iLeftTimes100 <= 0:
+		return -1
+	return (iLeftTimes100 + iRateTimes100 - 1) / iRateTimes100
+
+
+def _remindCultureBorders(player, args):
+	# <!-- custom: The user, looking at the first try-to-win playtest's turn-81 save (2026-12-05): Pasargadae, founded at turn 44, still owned its 8 adjacent plots at 0 culture, building a Settler while the Pig on its second ring sat outside its borders, and Ecbatana owned 4 plots, none of its Sheep, Horses or Camel; a new city's borders grow only with culture, and SAS gives none free.
+	# Per city whose culture would not widen its borders within CULTURE_BORDERS_TURNS: the strong plots of its radius (a bonus, or SHARED_STRONG_YIELD+ total yield, as borderPressure counts them) that no one owns as the team last saw them, with its culture buildings and the forests it could chop into one; rival-owned plots are borderPressure's. (Claude code Opus 5.5) -->
+	cities = saspilot._sibling(saspilot._CITIES_NAME)
+	iTeam = player.getTeam()
+	iTurns = saspilot._heuristics().CULTURE_BORDERS_TURNS
+	iChop = saspilot._findOptionalInfoType("BUILD_REMOVE_FOREST")
+	result = []
+	for city in saspilot._cities(player):
+		iRate = city.getCommerceRate(CommerceTypes.COMMERCE_CULTURE)
+		iTurnsLeft = _cultureTurnsLeft(city, player)
+		if iTurnsLeft >= 0 and iTurnsLeft <= iTurns:
+			continue
+		outside = []
+		chops = []
+		for j in range(1, gc.getNUM_CITY_PLOTS()):
+			plot = city.getCityIndexPlot(j)
+			if plot is None or plot.isNone() or not plot.isRevealed(iTeam, False):
+				continue
+			iOwner = plot.getRevealedOwner(iTeam, False)
+			if iOwner == player.getID() and iChop >= 0 and plot.canBuild(iChop, player.getID(), False):
+				chops.append("%d,%d" % (plot.getX(), plot.getY()))
+			if iOwner != -1:
+				continue
+			iBonus = plot.getBonusType(iTeam)
+			if iBonus < 0 and sum([plot.getYield(YieldTypes(k)) for k in range(YieldTypes.NUM_YIELD_TYPES)]) < saspilot._heuristics().SHARED_STRONG_YIELD:
+				continue
+			outside.append("%d,%d%s" % (plot.getX(), plot.getY(), (iBonus >= 0 and " " + gc.getBonusInfo(iBonus).getType()) or ""))
+		if not outside:
+			continue
+		if iTurnsLeft >= 0:
+			szWhen = "its borders grow in %d turns at %d culture a turn" % (iTurnsLeft, iRate)
+		elif city.getCommerceRateTimes100(CommerceTypes.COMMERCE_CULTURE) > 0:
+			szWhen = "its culture has reached its last level, so its borders grow no more"
+		else:
+			szWhen = "it makes no culture, so its borders never grow"
+		result.append({"text": "%s: %s, leaving outside them: %s; culture buildings it can build: %s; forests it can chop into one: %s" % (city.getName(), szWhen, ", ".join(outside), ", ".join(cities._cultureBuildings(city)) or "none yet", ", ".join(chops) or "none"), "city": city.getID(), "x": city.getX(), "y": city.getY(), "outside": len(outside), "cultureRate": iRate})
+	return result
+
+
+def _remindBordersSoon(player, args):
+	# <!-- custom: The other side of cultureBorders (the user, turn 58 of the Darius redo): Pasargadae's borders were to grow at turn 60, bringing in the Sheep, the Camel and the roaded Horses, and nothing said to have Workers there that turn; a plot improved the turn it comes inside starts paying at once.
+	# Per city whose culture widens its borders within BORDERS_SOON_TURNS: the bonuses of its radius that no one owns as the team last saw them, and our Workers within BORDERS_SOON_WORKER_RANGE plots with what each is doing, so the improvements can be ordered by what the cities need, such as the Horses for Chariots before the Sheep. (Claude code Opus 5.5) -->
+	iTeam = player.getTeam()
+	iTurns = saspilot._heuristics().BORDERS_SOON_TURNS
+	iRange = saspilot._heuristics().BORDERS_SOON_WORKER_RANGE
+	workers = [unit for unit in saspilot._units(player) if unit.workRate(True) > 0]
+	result = []
+	for city in saspilot._cities(player):
+		iTurnsLeft = _cultureTurnsLeft(city, player)
+		if iTurnsLeft < 0 or iTurnsLeft > iTurns:
+			continue
+		incoming = []
+		for j in range(1, gc.getNUM_CITY_PLOTS()):
+			plot = city.getCityIndexPlot(j)
+			if plot is None or plot.isNone() or not plot.isRevealed(iTeam, False) or plot.getRevealedOwner(iTeam, False) != -1:
+				continue
+			iBonus = plot.getBonusType(iTeam)
+			if iBonus >= 0:
+				incoming.append("%d,%d %s" % (plot.getX(), plot.getY(), gc.getBonusInfo(iBonus).getType()))
+		if not incoming:
+			continue
+		near = []
+		for unit in workers:
+			# <!-- custom: stepDistance, as the raw coordinate difference missed a Worker one plot away across a wrapping map's seam (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			iDistance = stepDistance(unit.getX(), unit.getY(), city.getX(), city.getY())
+			if iDistance <= iRange:
+				group = unit.getGroup()
+				szDoing = "idle"
+				if group.getLengthMissionQueue() > 0:
+					eMission = group.getMissionType(0)
+					szDoing = eMission == MissionTypes.MISSION_BUILD and gc.getBuildInfo(group.getMissionData1(0)).getType() or gc.getMissionInfo(eMission).getType()
+				near.append("%d at %d,%d (%s)" % (unit.getID(), unit.getX(), unit.getY(), szDoing))
+		result.append({"text": "%s's borders grow in %d turn(s), bringing in %s; Workers within %d plots: %s; have one there the turn they come in, the improvement the cities need most first" % (city.getName(), iTurnsLeft, ", ".join(incoming), iRange, ", ".join(near) or "none"), "city": city.getID(), "turns": iTurnsLeft, "incoming": incoming, "workersNear": len(near)})
+	return result
+
+
 def _remindLowProduction(player, args):
 	# <!-- custom: The user at turn 54 of the 2026-11-19 validation run: Dublin made 2 hammers a turn, so each Archer took 13 turns while the empire had no defender; look at hammer sources such as the Stone or a plains hill.
 	# For a city under LOW_PRODUCTION_HAMMERS: the unworked tiles of its radius giving 2 hammers or more now, and the improvements we can build on its own tiles that add hammers (the game's own canBuild and yield change, so other rules are followed), best first. (Claude code Opus 5.5) -->
@@ -1258,7 +1367,7 @@ def _remindStaleMarks(player, args):
 	return result
 
 
-_REMINDER_CHECKS = (("enemiesNear", _remindEnemiesNear), ("huts", _remindHuts), ("waterScouting", _remindWaterScouting), ("fogBusting", _remindFogBusting), ("idleGarrison", _remindIdleGarrison), ("exposed", _remindExposed), ("scoutBeforeFounding", _remindScoutBeforeFounding), ("research", _remindResearch), ("cities", _remindCities), ("wounded", _remindWounded), ("gold", _remindGold), ("trades", _remindTrades), ("screens", _remindScreens), ("losses", _remindLosses), ("unfinished", _remindUnfinished), ("exports", _remindExports), ("unimproved", _remindUnimproved), ("sleepingWorkers", _remindSleepingWorkers), ("idleImprovements", _remindIdleImprovements), ("sharedBonuses", _remindSharedBonuses), ("expansionSupport", _remindExpansionSupport), ("homeUnknown", _remindHomeUnknown), ("happyHealth", _remindHappyHealth), ("lowProduction", _remindLowProduction), ("borderPressure", _remindBorderPressure), ("sitesChanged", _remindSitesChanged), ("whip", _remindWhip), ("staleMarks", _remindStaleMarks), ("rivalMoods", _remindRivalMoods))
+_REMINDER_CHECKS = (("enemiesNear", _remindEnemiesNear), ("huts", _remindHuts), ("waterScouting", _remindWaterScouting), ("fogBusting", _remindFogBusting), ("idleGarrison", _remindIdleGarrison), ("exposed", _remindExposed), ("scoutBeforeFounding", _remindScoutBeforeFounding), ("research", _remindResearch), ("cities", _remindCities), ("wounded", _remindWounded), ("gold", _remindGold), ("trades", _remindTrades), ("screens", _remindScreens), ("losses", _remindLosses), ("unfinished", _remindUnfinished), ("exports", _remindExports), ("unimproved", _remindUnimproved), ("sleepingWorkers", _remindSleepingWorkers), ("idleImprovements", _remindIdleImprovements), ("sharedBonuses", _remindSharedBonuses), ("expansionSupport", _remindExpansionSupport), ("homeUnknown", _remindHomeUnknown), ("happyHealth", _remindHappyHealth), ("lowProduction", _remindLowProduction), ("borderPressure", _remindBorderPressure), ("cultureBorders", _remindCultureBorders), ("bordersSoon", _remindBordersSoon), ("sitesChanged", _remindSitesChanged), ("whip", _remindWhip), ("staleMarks", _remindStaleMarks), ("rivalMoods", _remindRivalMoods))
 
 
 _HELP["reminders"] = (
@@ -1270,6 +1379,8 @@ _HELP["reminders"] = (
 	"A city with 1 or less to spare in happiness or health: the limit binding first, trait effects, our resources of the other kind to trade away, met civs exporting what we lack and linked trade networks (happyHealth).",
 	"A city making fewer than 3 hammers a turn, with its best unworked hammer tiles and the improvements on its tiles that would add hammers (lowProduction).",
 	"A city's strong plots (a bonus or 4+ yield) that a rival owns or whose rival culture reaches 70% of ours, with the city's culture rate and the culture buildings it can build (borderPressure).",
+	"A city whose culture would not widen its borders within CULTURE_BORDERS_TURNS, with the unowned strong plots of its radius left outside, its culture buildings and the forests it could chop into one (cultureBorders).",
+	"A city whose borders grow within BORDERS_SOON_TURNS, with the unowned bonuses of its radius coming inside and our Workers within BORDERS_SOON_WORKER_RANGE plots and what each does, so one is there the turn they come in (bordersSoon).",
 	"A change since the last call in the 12 best city sites' priority, food, unknown plots or strong plots shared, or a site new or gone, as fog, resources, borders, wars and cities founded or destroyed all move them (sitesChanged, which the first call only records).",
 	"A build a 1-citizen whip could finish in a city with no happy or health margin left (stalled, so growing wastes food) or whose citizen regrows within 6 turns, unless whip anger runs with at most one happy face to spare (whip).",
 	"Each entry has its check, a text and the thing it is about.",
@@ -1313,7 +1424,8 @@ def cmd_reminders(args):
 
 _HELP["endturn"] = (
 	"End the active player's turn, as the End Turn button does once nothing waits for orders.",
-	"args: none.",
+	"Refused while research is unset (with a city and a tech to research) or a city builds nothing, unless anyway=1. What else waits is reported under 'skipped'.",
+	"args: anyway.",
 )
 
 
@@ -1337,6 +1449,16 @@ def cmd_endturn(args):
 	for key in skipped.keys():
 		if not skipped[key]:
 			del skipped[key]
+	# <!-- custom: Refused since 2026-12-05 while research or a city's build queue is empty and could be set, unless anyway=1: reporting them under 'skipped' left reading the reply to the agent, who in the first try-to-win playtest ended turn 4 without reading its replies; the user asked for the safer default.
+	# Research counts only with a city to research for and a tech it can research; other waits (idle units, popups) are still only reported, as 'endturn --turns' stops for them. (Claude code Opus 5.5) -->
+	if not args.get("anyway"):
+		waiting = []
+		if skipped.get("needsResearch") and player.getNumCities() > 0 and [1 for iTech in range(gc.getNumTechInfos()) if player.canResearch(iTech, False)]:
+			waiting.append("no research chosen ('research tech=')")
+		for city in skipped.get("idleCities", []):
+			waiting.append("%s builds nothing ('produce city=%s item=')" % (city["name"], city["name"]))
+		if waiting:
+			raise ValueError(("not ended: %s; set them, or pass anyway=1 to end the turn as Ctrl+Enter does" % "; ".join(waiting)).encode("ascii", "replace"))
 	CyMessageControl().sendTurnComplete()
 	return {"gameTurn": gc.getGame().getGameTurn(), "skipped": skipped}
 
