@@ -475,10 +475,15 @@ def log_runner_step(pid, command, args, turn=None, path=None):
 def live_mailboxes():
 	import desktop_windows
 	# <!-- custom: A mailbox outlives its process, so keep only folders whose PID still runs; a recycled PID that is not Civ4 never answers and times out. (Claude code Fable 5.2) -->
+	# <!-- custom: Running, not only alive, and still Civ4: process_alive also counts a client hung at exit (KI#1102) and a process whose state cannot be read, so after desktop_windows close had ended client 25792, a command refused with "several piloted clients run (25792, 26436); pass --pid" (2026-12-05).
+	# The image name also drops a PID that Windows gave to another program since. (Claude code Opus 5.5) -->
 	result = []
 	if MAILBOX_ROOT.is_dir():
 		for folder in MAILBOX_ROOT.iterdir():
-			if folder.name.isdigit() and desktop_windows.process_alive(int(folder.name)):
+			if not folder.name.isdigit() or desktop_windows.process_state(int(folder.name)) != "running":
+				continue
+			identity = desktop_windows.process_identity(int(folder.name))
+			if identity is not None and (identity[0] or "").lower() == civ4_paths.EXE_NAME.lower():
 				result.append(int(folder.name))
 	return sorted(result)
 

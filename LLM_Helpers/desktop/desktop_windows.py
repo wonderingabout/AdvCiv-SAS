@@ -1242,8 +1242,9 @@ def close_reason_error(reason):
 	if kind in CLOSE_REASONS and colon and detail.strip():
 		if kind != "edit" or names_runtime_file(detail):
 			return None
-		return "%r names no file of %s, and only those need Civ4 closed to be edited. Name the file, or for a new one its folder, such as Assets/Python/Screens.\n%s" % (detail.strip(), ", ".join(RUNTIME_DIRS), CLOSE_NOTE)
-	return "close needs a reason as KIND: DETAIL, such as \"edit: CvInfoScreen.py\". The kinds:\n%s\n%s" % ("\n".join("- %s: %s" % item for item in CLOSE_REASONS.items()), CLOSE_NOTE)
+		# <!-- custom: The refusal comes last, after the note: with the note last, an agent reading the output's last line through "| tail -1" saw only the advice, took the close as done, and edited Sevopedia files under Assets while the client ran, which broke its Python ("Failed to load python module CvScreensInterface", then a Runtime Error, 2026-12-05); "SevoPedia*.py" had named no file. (Claude code Opus 5.5) -->
+		return "%s\nclose refused: %r names no file of %s, and only those need Civ4 closed to be edited. Name the file, or for a new one its folder, such as Assets/Python/Screens." % (CLOSE_NOTE, detail.strip(), ", ".join(RUNTIME_DIRS))
+	return "%s\nThe kinds:\n%s\nclose refused: close needs a reason as KIND: DETAIL, such as \"edit: CvInfoScreen.py\"." % (CLOSE_NOTE, "\n".join("- %s: %s" % item for item in CLOSE_REASONS.items()))
 
 
 def close_clients(pid, mod, wait, force):
