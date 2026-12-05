@@ -66,6 +66,9 @@ def cmd_todo(args):
 	result = {"turn": gc.getGame().getGameTurn(), "year": gc.getGame().getGameTurnYear(), "turnActive": player.isTurnActive()}
 	result["idleCities"] = [saspilot._cityBrief(city) for city in saspilot._cities(player) if city.getOrderQueueLength() == 0]
 	result["needsResearch"] = (player.getCurrentResearch() < 0)
+	# <!-- custom: The game's end, as 'ping' gives it; its popup (BUTTONPOPUP_EXTENDED_GAME) then asks whether to play on. (Claude code Opus 5.5) -->
+	if gc.getGame().getWinner() >= 0:
+		result["winner"] = {"name": gc.getTeam(gc.getGame().getWinner()).getName(), "victory": saspilot._typeOrNone(gc.getVictoryInfo, gc.getGame().getVictory()), "us": gc.getGame().getWinner() == player.getTeam()}
 	# <!-- custom: An automated group, such as a scout on Explore, was listed as idle every turn of the fog-on playthrough (2026-11-13), while the window does not ask for its orders; leave such groups out. (Claude code Opus 5.5) -->
 	result["idleUnits"] = [saspilot._unitBrief(unit) for unit in saspilot._units(player) if unit.getGroup().readyToMove(False) and unit.getGroup().getLengthMissionQueue() == 0 and not unit.getGroup().isAutomated()]
 	# <!-- custom: Choices the game asked for and SASPilot holds, such as keeping or razing a captured city; production and tech popups are left out, as the two entries above cover them. (Claude code Fable 5.2) -->

@@ -99,6 +99,36 @@ def _unitActions(unit):
 	return result
 
 
+# <!-- custom: Why CvUnit::canNukeAt refuses a target, which neither the window nor the refusal said: an ICBM could not strike Ewuare's Birka at (27,52), at war with us, as the city held 20% of our own culture, and kekm.7 spares a city whose culture is mostly a non-enemy team's, ours included, at CITY_NUKE_CULTURE_THRESH (special units playtest, 2026-12-05).
+# The same tests in its order: too close (within its own blast), beyond its range, a plot of the blast unrevealed, then each team isNukeVictim names that we are not at war with. (Claude code Opus 5.5) -->
+def _nukeRefusal(unit, iX, iY):
+	# <!-- custom: A unit that cannot launch a nuke is refused before any target test, as canNukeAt does (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if unit.nukeRange() < 0:
+		return "; it cannot launch a nuke"
+	kMap = gc.getMap()
+	if not (0 <= iX < kMap.getGridWidth() and 0 <= iY < kMap.getGridHeight()):
+		return "; the target is off the map"
+	iDistance = plotDistance(unit.getX(), unit.getY(), iX, iY)
+	if iDistance <= unit.nukeRange():
+		return "; the target is within its own blast, %d plot(s)" % unit.nukeRange()
+	if unit.airRange() > 0 and iDistance > unit.airRange():
+		return "; the target is %d plots away, beyond its range of %d" % (iDistance, unit.airRange())
+	target = kMap.plot(iX, iY)
+	for dx in range(-unit.nukeRange(), unit.nukeRange() + 1):
+		for dy in range(-unit.nukeRange(), unit.nukeRange() + 1):
+			blast = plotXY(iX, iY, dx, dy)
+			if blast is not None and not blast.isNone() and not blast.isRevealed(unit.getTeam(), False):
+				return "; the blast reaches unrevealed plots"
+	# <!-- custom: Only our own team is named: isNukeVictim reads the live owners of the blast's plots, so naming another team would tell what fog hides, such as a plot it claimed since we last saw it (Codex's review); the refusal itself already tells that some such team is hit. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if unit.isNukeVictim(target, unit.getTeam()):
+		return "; the blast would hit our own land, units, or a city whose culture is mostly ours"
+	ourTeam = gc.getTeam(unit.getTeam())
+	for iTeam in range(gc.getMAX_CIV_TEAMS()):
+		if gc.getTeam(iTeam).isAlive() and not ourTeam.isAtWar(iTeam) and unit.isNukeVictim(target, iTeam):
+			return "; the blast would hit a team we are not at war with: its land, its units, or a city whose culture is mostly its own"
+	return ""
+
+
 # <!-- custom: The first of a group's units whose test szTest (a CyUnit method such as canGreatWork) passes with args, the one a group mission such as MISSION_GREAT_WORK uses, or None.
 # By name rather than a lambda, which would close over the caller's plot (AGENTS.md: no closures in game Python). (Claude code Opus 5.5) -->
 def _firstAble(members, szTest, args):
@@ -424,6 +454,8 @@ def cmd_mission(args):
 		canStart = [gc.getMissionInfo(i).getType() for i in range(gc.getNumMissionInfos()) if i != MissionTypes.MISSION_BUILD and group.canStartMission(i, -1, -1, plot, False)]
 		if canStart:
 			szWhy += "; without data it can start: %s" % ", ".join(canStart)
+		if eMission == MissionTypes.MISSION_NUKE:
+			szWhy += _nukeRefusal(unit, iData1, iData2)
 		raise ValueError("unit %d cannot start %s (%s, %s) now (%s)" % (unit.getID(), args["mission"], iData1, iData2, szWhy))
 	# <!-- custom: No mission AI plot or unit, as the window's own orders give none (CvNetPushMission).
 	# SASPilot first passed the plot above, which pushMission records as the group's mission AI plot while the group can move: a Work Boat sent by 'move' from (39,32) then had fishing boats appended after arriving with no moves left, and at the next turn the KI#176 stale-target guard in continueMission cancelled the build, as the boat was not at (39,32) (fog-on playthrough, turns 116-118, 2026-11-13). See KI#176.

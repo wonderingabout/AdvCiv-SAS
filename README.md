@@ -58,7 +58,7 @@ Advisors have been reorganized so they are easier to follow, more logical, and s
 - The Espionage Screen became a tab of the Foreign Diplomacy Advisor, no longer buried and hard to reach.
 - The Civics, Religion and Corporation Advisors became tabs of a new Policy Advisor, so policy choices are viewed and managed in one place.
 - The Info Screen now comes before the Victory Screen, as the present before the future.
-- The Victory Screen's Other Players panel moved to the Foreign Diplomacy Advisor's Details tab (renamed from Info, which collided with the Info Screen's name, and now echoing the main menu's Your Details): it was not a victory setting, it scrolled heavily, it gave incomplete information that needed back and forth between advisors, and its one-hover-per-row list could not hover each trait, civilization or leader. See [Advisors adjustments](/README.md#advisors-adjustments).
+- The Victory Screen's Other Players panel moved to the Foreign Diplomacy Advisor's Details tab (renamed from Info, which collided with the Info Screen's name, and now echoing Your Details, both the new game's setup screen and the in-game menu's entry beside Game Details): it was not a victory setting, it scrolled heavily, it gave incomplete information that needed back and forth between advisors, and its one-hover-per-row list could not hover each trait, civilization or leader. See [Advisors adjustments](/README.md#advisors-adjustments).
 
 A significant UI addition is optional text upscaling (regardless of game resolution) from font 1 (smallest text size) to font 4 (largest text size) which especially helps at higher resolutions or to improve readability on lower resolutions.
 
@@ -747,7 +747,11 @@ Likewise, the players' leaders, civilizations and traits moved from the Victory 
 - The Details tab had room on its right, so a new tab was not worth it for this mostly static information; our own leader and traits moved too, as our row heads the tab.
 - The Settings tab's two remaining panels share the freed width, more room for their sometimes long rows, such as the version and commit lines.
 
-The tab was renamed from Info to **Details**, to echo **Glance** beside it: one full row per player, where Glance gives one cell per pair. It echoes the EXE's **Your Details** screen too, which sets our leader's and civilization's names for a new game: the tab shows every player's. "Info" fit poorly, as nearly all the tab shows varies during the game, and it collided with the Info screen's name.
+The tab was renamed from Info to **Details**, to echo **Glance** beside it: one full row per player, where Glance gives one cell per pair.
+
+It echoes **Your Details** too, where we set our leader's and civilization's names: the EXE's screen for a new game, and the in-game Esc menu's entry, beside **Game Details**, which changes them during play. The tab shows every player's.
+
+"Info" fit poorly, as nearly all the tab shows varies during the game, and it collided with the Info screen's name.
 
 What the Details tab shows now, column by column, is in the Main Changes Guide's [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) section, under the Foreign Advisor.
 

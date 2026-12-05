@@ -345,6 +345,11 @@ def onScreenUpdate():
 	# <!-- custom: Called from CvScreensInterface.update, which the EXE calls for the open Python screens, the main interface included, without the USE_ON_UPDATE_CALLBACK switch.
 	# Serving only on game updates made every request wait about 250 ms; see "Speed" in README_SASPilot.md.
 	# The switch is left to game updates to resolve, so players pay one comparison here; errors are kept by _safeTick. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	# <!-- custom: A save of a game already won never started SASPilot: the EXE stops calling CvGame::update once the game is over, so no game update came to resolve the switch, and PythonDbg showed COMMANDS_LOADED but no STARTED (sas_gameover_t401, a culture victory at turn 401, 2026-12-05).
+	# So a screen update resolves it in an ended game; a running game pays the state test only until its first game update. (Claude code Opus 5.5) -->
+	if _bEnabled is None and gc.getGame().getGameState() == GameStateTypes.GAMESTATE_OVER:
+		_safeTick("screenUpdate")
+		return
 	if _bEnabled is not True:
 		return
 	_safeTick("screenUpdate")

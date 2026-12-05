@@ -1274,6 +1274,9 @@ def cmd_ping(args):
 		result["autoPlayTurns"] = game.getAIAutoPlay()
 		result["paused"] = game.isPaused()
 		result["gameState"] = int(game.getGameState())
+		# <!-- custom: Who won and how, once the game has a winner: a culture victory set at turn 401 of the ASOKA save left only gameState 1 and a button-less popup (special units playtest, 2026-12-05). (Claude code Opus 5.5) -->
+		if game.getWinner() >= 0:
+			result["winner"] = {"team": game.getWinner(), "name": gc.getTeam(game.getWinner()).getName(), "victory": _typeOrNone(gc.getVictoryInfo, game.getVictory()), "us": game.getWinner() == player.getTeam()}
 		result["debugMode"] = game.isDebugMode()
 		result["mapScript"] = CyMap().getMapScriptName()
 		result["gridWidth"] = CyMap().getGridWidth()

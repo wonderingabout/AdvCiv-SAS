@@ -3012,6 +3012,11 @@ def main():
 							raise SASPilotError(reply.get("error"))
 						wait_for_turn(pid, args.timeout or 600.0, after_turn=reply["result"]["gameTurn"])
 						result = call(pid, "turn", {}, 60.0)
+				# <!-- custom: 'autoplay turns=N' returned at once, so an agent polled the game to know when the AI had played the turns: 10 turns of the ASOKA save were waited for with a 20-second loop, which looked stuck to the user, who suggested SASPilot tell when it is done (2026-12-05).
+				# It now waits as 'wait' does and gives the 'turn' digest of the turn it hands back; --no-wait returns at once, and turns=0, which stops autoplay, does not wait. (Claude code Opus 5.5) -->
+				if args.command == "autoplay" and not args.no_wait and result.get("autoPlayTurns"):
+					wait_for_turn(pid, args.timeout or 1800.0)
+					result = call(pid, "turn", {}, 60.0)
 				# <!-- custom: The last digest was printed indented while the earlier ones were single lines (Codex's review); print every digest of a --turns batch alike. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 				if args.command == "endturn" and not args.no_wait and (args.brief or args.turns > 1):
 					print_digest(result, args.brief, True)

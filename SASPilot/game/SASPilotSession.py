@@ -691,12 +691,17 @@ def cmd_control(args):
 
 _HELP["autoplay"] = (
 	"Start AI Auto Play for a number of turns.",
+	"The client waits until they are played and gives the 'turn' digest then, unless --no-wait.",
+	"After --no-wait, 'wait' waits for them.",
 	"0 stops it.",
 	"args: turns.",
 )
 
 
 def cmd_autoplay(args):
+	# <!-- custom: In a game already won, the turns cannot be played until the end popup's PLAY_ON, so the client's wait would only run out (Codex's review, 2026-12-05); turns=0 still stops autoplay. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if int(args["turns"]) > 0 and gc.getGame().getGameState() == GameStateTypes.GAMESTATE_OVER:
+		raise ValueError("the game is over; answer its BUTTONPOPUP_EXTENDED_GAME with PLAY_ON to play on ('popups' lists it)")
 	gc.getGame().setAIAutoPlay(int(args["turns"]))
 	return {"autoPlayTurns": gc.getGame().getAIAutoPlay()}
 

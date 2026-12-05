@@ -200,25 +200,38 @@ def _dealTurnsToCancel(deal, iPlayer):
 
 _HELP["canceldeal"] = (
 	"Cancel one of our deals, as the Foreign Advisor's cancel button does: it raises the same confirmation popup, which 'answer' then confirms (button 0) or declines (button 1).",
-	"Refused before the game allows it ('deals' gives turnsToCancel) and for deals holding a vassal item.",
+	"Refused before the game allows it ('deals' gives turnsToCancel).",
+	"A master can never cancel a vassal deal, while a voluntary vassal can always leave and a capitulated one once it may revolt.",
 	"args: deal (ID from 'deals').",
 )
 
 
 def cmd_canceldeal(args):
 	# <!-- custom: Our only Iron went to Gilgamesh inside a Pig sale at turn 118 of the turn-0 game (2026-11-14), and SASPilot could not cancel a deal.
-	# CvDLLWidgetData::doDealKill tests CvDeal::isCancelable, then raises BUTTONPOPUP_DEAL_CANCELED, whose Yes sends the kill as a network message; vassal deals, which it may refuse, are left to the window. (Claude code Opus 5.5) -->
+	# CvDLLWidgetData::doDealKill tests CvDeal::isCancelable, then raises BUTTONPOPUP_DEAL_CANCELED, whose Yes sends the kill as a network message. (Claude code Opus 5.5) -->
 	# <!-- custom: isCancelable itself since 2026-11-29 (CyDeal.isCancelable), as the window tests it; before, its turn rule was copied here. (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._activePlayerId())
 	iDeal = int(args["deal"])
 	deal = gc.getGame().getDeal(iDeal)
 	if deal is None or deal.isNone() or player.getID() not in (deal.getFirstPlayer(), deal.getSecondPlayer()):
 		raise ValueError("deal %d is not one of ours; see 'deals'" % iDeal)
-	for bFirst in (True, False):
-		for item in _dealItems(deal, bFirst):
-			if item["item"] in ("TRADE_VASSAL", "TRADE_SURRENDER"):
-				raise ValueError("deal %d holds a vassal item; cancel it from the Foreign Advisor" % iDeal)
+	# <!-- custom: Vassal deals were refused here and left to the Foreign Advisor, but its cancel (doDealKill) treats them as any deal, and isCancelable already holds the vassal rules (CvDeal::isUncancelableVassalDeal): the master can never cancel, a voluntary vassal always can, and a capitulated one once it may revolt.
+	# So a vassal could not leave through SASPilot (special units playtest, 2026-12-05); isCancelable decides alone now, and with its turns run out a refusal is one of those rules. (Claude code Opus 5.5) -->
 	if not deal.isCancelable(player.getID()):
+		# <!-- custom: The vassal rules come before the turns, as in CvDeal::isCancelable: a master asking just after a capitulation was first told to wait N turns, though it never may (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		szVassalItems = []
+		for bFirst in (True, False):
+			for item in _dealItems(deal, bFirst):
+				if item["item"] in ("TRADE_VASSAL", "TRADE_SURRENDER"):
+					szVassalItems.append(item["item"])
+		if szVassalItems:
+			eOtherTeam = gc.getPlayer(deal.getSecondPlayer()).getTeam()
+			if eOtherTeam == player.getTeam():
+				eOtherTeam = gc.getPlayer(deal.getFirstPlayer()).getTeam()
+			if gc.getTeam(eOtherTeam).isVassal(player.getTeam()):
+				raise ValueError("deal %d makes our vassal, and a master can never cancel a vassal deal" % iDeal)
+			if "TRADE_SURRENDER" in szVassalItems:
+				raise ValueError("deal %d makes us a capitulated vassal, which can leave only once it may revolt; the Foreign Advisor's hover over the deal gives the conditions" % iDeal)
 		raise ValueError("deal %d cannot be cancelled now; the game allows it in %d turns" % (iDeal, max(0, _dealTurnsToCancel(deal, player.getID()))))
 	popupInfo = CyPopupInfo()
 	popupInfo.setButtonPopupType(ButtonPopupTypes.BUTTONPOPUP_DEAL_CANCELED)

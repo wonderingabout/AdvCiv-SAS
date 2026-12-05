@@ -956,7 +956,9 @@ bool isSASPilotPopupHoldable(ButtonPopupTypes eType)
 {
 	// <!-- custom: The Esc menu and its confirmations come from a person at the window, who must stay able to leave a piloted game. (Claude code Fable 5.2) -->
 	// <!-- custom: BUTTONPOPUP_PYTHON_SCREEN asks to open a screen, such as Dawn of Man, rather than to make a choice, so it is launched as usual (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-	return (g_bSASPilotPopupsHeld && eType != BUTTONPOPUP_MAIN_MENU && eType != BUTTONPOPUP_CONFIRM_MENU && eType != BUTTONPOPUP_PYTHON_SCREEN);
+	// <!-- custom: The Esc menu's Your Details and Game Details come from a person at the window too, yet were held: after a culture victory at turn 401, the user's clicks, such as to rename the player, did nothing, as 'popups' listed BUTTONPOPUP_DETAILS and BUTTONPOPUP_ADMIN held without buttons (2026-12-05).
+	// So they and the admin password they may ask for are launched as usual. (Claude code Opus 5.5) -->
+	return (g_bSASPilotPopupsHeld && eType != BUTTONPOPUP_MAIN_MENU && eType != BUTTONPOPUP_CONFIRM_MENU && eType != BUTTONPOPUP_PYTHON_SCREEN && eType != BUTTONPOPUP_DETAILS && eType != BUTTONPOPUP_ADMIN && eType != BUTTONPOPUP_ADMIN_PASSWORD);
 }
 
 // <!-- custom: The buttons SASPilot may answer a held popup with, as "id=NAME" joined by commas, empty for a type 'answer' does not take.
@@ -1073,6 +1075,16 @@ std::string getSASPilotPopupButtons(CvPopupInfo const& kInfo)
 		return "0=YES,1=NO";
 	case BUTTONPOPUP_DEAL_CANCELED:
 		return "0=CANCEL_DEAL,1=KEEP_DEAL";
+	// <!-- custom: The popup asking at the game's end whether to play on, which SASPilot listed with no buttons after a culture victory at turn 401 of the ASOKA save (special units playtest, 2026-12-05).
+	// The same buttons as launchExtendedGamePopup, under its conditions: play on while a human is alive, and leave to the menu, or to the desktop once the debug menu exists. (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_EXTENDED_GAME:
+	{
+		std::string szButtons;
+		if (GC.getGame().countHumanPlayersAlive() > 0)
+			szButtons = "0=PLAY_ON,";
+		szButtons += (gDLL->UI().isDebugMenuCreated() ? "1=EXIT_TO_DESKTOP" : "1=EXIT_TO_MENU");
+		return szButtons;
+	}
 	// <!-- custom: The spaceship launch confirmation, data1 the victory, which SASPilot's 'launch' opens as the Spaceship screen's Launch button does (CvDLLWidgetData::doLaunch); OnOkClicked sends the launch for button 0.
 	// LAUNCH is offered under launchLaunchPopup's own conditions, so a popup held while the ship stopped being launchable can only be declined.
 	// Plus doLaunch's testVictory, checked again as the popup is answered: canLaunch is a flag cached when the team's project counts change, so a mod's victory callback refusing later would have left LAUNCH offered (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->

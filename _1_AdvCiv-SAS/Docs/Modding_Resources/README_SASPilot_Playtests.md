@@ -19,6 +19,7 @@ What agents learned by playing through SASPilot: games played as a person would,
 [Future era defense, 2026-12-04](#future-era-defense-2026-12-04)\
 [Rare diplomacy, 2026-12-05](#rare-diplomacy-2026-12-05)\
 [Great People and special units, 2026-12-05](#great-people-and-special-units-2026-12-05)\
+[The remaining single-player cases, 2026-12-05](#the-remaining-single-player-cases-2026-12-05)\
 [Where to take it](#where-to-take-it)\
 &emsp;[Modern baseline, 2026-11-14](#modern-baseline-2026-11-14)\
 &emsp;[Turn-0 game, 2026-11-14](#turn-0-game-2026-11-14)
@@ -616,6 +617,44 @@ What was missing, now fixed:
   - `mission` now refuses Lead without `data1=`, listing the units the General can lead. With it, the General joined an Augmented Infantry, which gained Leadership.
 
 Not tried: the Tactical Nuke, which reached only 24 plots around Delhi, none with an enemy; a Great Engineer's hurry, as Delhi built nothing; and a Great Merchant's trade mission or a Great Spy's infiltration, which need a rival's city.
+
+## The remaining single-player cases, 2026-12-05
+
+The same save from turn 388 to 401, for what the previous section had not tried and the other cases a single-player game can reach. Played by Claude Code Opus 5.5.
+
+What worked:
+
+- A Great Merchant's trade mission to a rival city gave 1,100 gold, and a Great Spy's infiltration 3,000 espionage points.
+- A Spy poisoned a rival city's water for 163 espionage points, which raised its unhealthiness from 25 to 33.
+- An airlift and a paradrop both landed where asked.
+- A random event's story, choices and help came through `popups`, and its answer changed our gold by exactly the 181 it said.
+- A corporation spread to one of our cities for 118 gold.
+- The game's end: a culture victory set through `py` at turn 401, then saved as `sas_gameover_t401`.
+
+What was missing, now fixed:
+
+- A refused nuke strike gave no reason. An ICBM could not strike Ewuare's Birka at (27,52), at war with us, because the city held 20% of our own culture, and K-Mod (kekm.7) spares a city whose culture is mostly a team's we are not at war with, ours included.
+  - `mission` now says why, in the game's order: a unit that cannot launch one, off the map, within its own blast, beyond its range, a blast over unrevealed plots, or a blast hitting us or a team we are not at war with.
+  - Codex's review found that naming those teams would tell what fog hides, such as a plot a team claimed since we last saw it, so only our own team is named.
+- `canceldeal` refused every vassal deal and sent the agent to the Foreign Advisor, whose cancel applies the same rules.
+  - Now the game's own test (`CvDeal::isCancelable`) decides alone, and a refusal names the rule: a master can never cancel a vassal deal, while a capitulated vassal can leave only once it may revolt. Both were tried, as the master and then as Hammurabi through `changeplayer`. As in the game, these rules come before the turns left (Codex's review).
+- `wbcity add=0 city=Delhi` was taken as founding a city; it now points to `build=`, which adds a building.
+- `autoplay turns=10` returned at once, so the agent waited with a 20-second loop, which looked stuck to the user, who suggested SASPilot tell when it is done.
+  - The client now waits until the turns are played and gives the `turn` digest; `--no-wait` keeps the old reply.
+- The game's end was hard to read and, once saved, to resume.
+  - `ping` and `todo` gave only `gameState` 1 and an end popup without buttons. They now give `winner` (team, name, victory, and whether it is us), and the popup lists `PLAY_ON` and `EXIT_TO_MENU` (or `EXIT_TO_DESKTOP` once the debug menu exists), as `launchExtendedGamePopup` builds them.
+  - Loading `sas_gameover_t401` never started SASPilot: PythonDbg showed `COMMANDS_LOADED` but no `STARTED`, as the EXE no longer calls `CvGame::update` once the game is over, and only a game update started it. A screen update now starts it in an ended game.
+  - `answer id=4 button=PLAY_ON` then moved the game from `GAMESTATE_OVER` to `GAMESTATE_EXTENDED`, and turn 401 ended into 402. Before that, `autoplay` with turns is refused, as they cannot be played (Codex's review).
+- The user, watching, opened the Esc menu's Your Details to rename the player, and Game Details, and neither click did anything.
+  - `popups` listed Your Details' `BUTTONPOPUP_DETAILS` and Game Details' `BUTTONPOPUP_ADMIN` held without buttons: SASPilot held them like the game's own popups, though a person at the window asked for them.
+  - They and `BUTTONPOPUP_ADMIN_PASSWORD` are now launched as usual, as the Esc menu and its confirmations already were; Your Details then opened in the window.
+
+Still missing:
+
+- A corporation's spread cost is not shown before the spread. Showing it needs a Python binding of `CvUnit::spreadCorporationCost`, left for the next DLL update.
+- The test victory went into this computer's Hall of Fame, as "Autoplay of India, W-Cultural, AD 2041".
+
+Not tried: the U.N. resolution proposal, already played in an earlier session (e0b46dea8b); and LAN games, left for after single player.
 
 ## Where to take it
 

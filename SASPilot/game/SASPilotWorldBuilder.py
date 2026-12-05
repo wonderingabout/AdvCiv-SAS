@@ -267,6 +267,10 @@ _HELP["wbcity"] = (
 
 def cmd_wbcity(args):
 	player = saspilot._player(args)
+	# <!-- custom: 'wbcity city=Delhi add=BUILDING_AIRPORT' was refused as if city= were missing: add= founds a city, and a building is build= (special units playtest, 2026-12-05).
+	# A false add=, such as 'wbcity city=Delhi add=0 population=10', stays an edit of the city (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.get("add") is not None and args.get("city") is not None and str(args["add"]) not in ("1", "True", "true", "0", "False", "false", ""):
+		raise ValueError("add= founds a new city; to add %s to %s, use build=" % (args["add"], args["city"]))
 	if bool(args.get("add")) == (args.get("city") is not None):
 		raise ValueError("wbcity takes add=1 with x= and y=, or city= to change one")
 	if args.get("add") and args.get("remove"):
