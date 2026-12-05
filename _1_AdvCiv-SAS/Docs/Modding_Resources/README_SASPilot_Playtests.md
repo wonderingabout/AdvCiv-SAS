@@ -18,6 +18,7 @@ What agents learned by playing through SASPilot: games played as a person would,
 &emsp;[Replay from turn 301](#replay-from-turn-301)\
 [Future era defense, 2026-12-04](#future-era-defense-2026-12-04)\
 [Rare diplomacy, 2026-12-05](#rare-diplomacy-2026-12-05)\
+[Great People and special units, 2026-12-05](#great-people-and-special-units-2026-12-05)\
 [Where to take it](#where-to-take-it)\
 &emsp;[Modern baseline, 2026-11-14](#modern-baseline-2026-11-14)\
 &emsp;[Turn-0 game, 2026-11-14](#turn-0-game-2026-11-14)
@@ -593,6 +594,28 @@ What was wrong, now fixed:
 - Nothing said when the U.N. votes next or chooses its next Secretary-General, who alone proposes resolutions. `world` now gives both, as the Victory screen does: the turns to the next vote, and the votes before the next election.
 
 Not tried: proposing a resolution, as the Secretary-General was Ramesses II's team; asking a rival to become our vassal, which every rival refused (`DENIAL_POWER_US`); and permanent alliances, which this game's options leave out.
+
+## Great People and special units, 2026-12-05
+
+The same save at turn 388, with one of each Great Person, a Christian Missionary, a Paratrooper and a Tactical Nuke placed in Delhi through `wbunit`, as none had been born there. Played by Claude Code Opus 5.5.
+
+What worked:
+
+- Each Great Person listed its own orders in `unit`: discover, golden age, join the city as its specialist, a great work, Lead and the Military Academy for the General, Scotland Yard for the Great Spy.
+- A Great Prophet started a 12-turn Golden Age. A second one then needed 2 Great People, as the game asks more each time.
+- The Paratrooper dropped from Delhi to (38,38), one of the plots `targets` gave.
+- The Missionary walked to Madurai, which had only Taoism, and spread Christianity there. The window shows no chance of success either (K-Mod's formula, where a failure can also remove another religion).
+
+What was missing, now fixed:
+
+- A Great Scientist and a Great Artist were used up with no word of what they gave, while the window's button tells it before the click.
+  - `unit` now gives `missionYields`: a discovery's tech and beakers, such as Terraforming for 1,116 beakers from a Great Merchant, a great work's culture, and the others, from the group's unit that would act (Codex's review).
+  - The Great Artist's figure, 3,850, was checked: Delhi's culture went from 23,883 to 27,733.
+- `MISSION_LEAD` without a unit was accepted and did nothing.
+  - The game opens a popup to pick the unit (`BUTTONPOPUP_LEADUNIT`), but from the plot of the unit selected in the window, not the General's, and SASPilot listed it with no buttons and cannot answer it.
+  - `mission` now refuses Lead without `data1=`, listing the units the General can lead. With it, the General joined an Augmented Infantry, which gained Leadership.
+
+Not tried: the Tactical Nuke, which reached only 24 plots around Delhi, none with an enemy; a Great Engineer's hurry, as Delhi built nothing; and a Great Merchant's trade mission or a Great Spy's infiltration, which need a rival's city.
 
 ## Where to take it
 

@@ -65,7 +65,47 @@ def _unitActions(unit):
 			info = gc.getInterfaceModeInfo(i)
 			if info.getMissionType() >= 0 and group.canDoInterfaceMode(InterfaceModeTypes(i)):
 				targetModes.append({"mode": info.getType(), "mission": gc.getMissionInfo(info.getMissionType()).getType()})
-	return {"missions": missions, "builds": builds, "commands": commands, "promotions": promotions, "upgrades": upgrades, "automations": automations, "targetModes": targetModes}
+	result = {"missions": missions, "builds": builds, "commands": commands, "promotions": promotions, "upgrades": upgrades, "automations": automations, "targetModes": targetModes}
+	# <!-- custom: What each Great Person mission listed would give here, as the button's hover text tells a player before the click: a Great Scientist and a Great Artist placed in Delhi were used up by MISSION_DISCOVER and MISSION_GREAT_WORK with no word of the tech, beakers or culture (special units playtest, 2026-12-05).
+	# From the group's first unit able to do it, which the mission uses: a Warrior grouped with a Great Artist listed the great work but would have previewed the Warrior's 0 culture (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	members = [group.getUnitAt(i) for i in range(group.getNumUnits())]
+	yields = {}
+	if "MISSION_DISCOVER" in missions:
+		doer = _firstAble(members, "canDiscover", (plot,))
+		if doer is not None and doer.getDiscoveryTech() >= 0:
+			yields["MISSION_DISCOVER"] = {"tech": gc.getTechInfo(doer.getDiscoveryTech()).getType(), "beakers": doer.getDiscoverResearch(doer.getDiscoveryTech())}
+	if "MISSION_GREAT_WORK" in missions:
+		doer = _firstAble(members, "canGreatWork", (plot,))
+		if doer is not None:
+			yields["MISSION_GREAT_WORK"] = {"culture": doer.getGreatWorkCulture(plot)}
+	if "MISSION_HURRY" in missions:
+		doer = _firstAble(members, "canHurry", (plot, False))
+		if doer is not None:
+			yields["MISSION_HURRY"] = {"production": doer.getHurryProduction(plot)}
+	if "MISSION_TRADE" in missions:
+		doer = _firstAble(members, "canTrade", (plot, False))
+		if doer is not None:
+			yields["MISSION_TRADE"] = {"gold": doer.getTradeGold(plot)}
+	if "MISSION_INFILTRATE" in missions:
+		doer = _firstAble(members, "canInfiltrate", (plot, False))
+		if doer is not None:
+			yields["MISSION_INFILTRATE"] = {"espionage": doer.getEspionagePoints(plot)}
+	# <!-- custom: The Golden Age button is offered only once enough Great People are ready, and one press uses them all, so it is given for any Great Person that could join one, with whether it is offered now (Codex's review: a single Great Person after the first Golden Age, which needs 2, showed nothing). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if [member for member in members if gc.getUnitInfo(member.getUnitType()).isGoldenAge()]:
+		owner = gc.getPlayer(unit.getOwner())
+		yields["MISSION_GOLDEN_AGE"] = {"offered": "MISSION_GOLDEN_AGE" in missions, "turns": owner.getGoldenAgeLength(), "greatPeopleRequired": owner.unitsRequiredForGoldenAge(), "greatPeopleReady": owner.unitsGoldenAgeReady()}
+	if yields:
+		result["missionYields"] = yields
+	return result
+
+
+# <!-- custom: The first of a group's units whose test szTest (a CyUnit method such as canGreatWork) passes with args, the one a group mission such as MISSION_GREAT_WORK uses, or None.
+# By name rather than a lambda, which would close over the caller's plot (AGENTS.md: no closures in game Python). (Claude code Opus 5.5) -->
+def _firstAble(members, szTest, args):
+	for member in members:
+		if getattr(member, szTest)(*args):
+			return member
+	return None
 
 
 # <!-- custom: AutomateTypes has no XML info, so its names come from the Boost enum class. (Claude code Opus 5.5) -->
@@ -319,6 +359,8 @@ _HELP["mission"] = (
 	"Under fog, MISSION_MOVE_TO_UNIT (data1=owner, data2=unit) follows only our own team's units.",
 	"MISSION_FOUND refuses while another of our units still has all its moves and waits for orders, as what it reveals can change the site.",
 	"anyway=1 founds regardless.",
+	"MISSION_LEAD takes data1= the unit a Great General joins.",
+	"Without it, the reply lists the units it can join there.",
 	"args: unit, mission, data1, data2, flags, append, anyway, player.",
 )
 
@@ -327,6 +369,20 @@ def cmd_mission(args):
 	unit = saspilot._unit(args)
 	group = unit.getGroup()
 	eMission = saspilot._enum(MissionTypes, args["mission"])
+	# <!-- custom: Without a unit, CvUnit::lead opens BUTTONPOPUP_LEADUNIT, which lists the units on the plot of the unit selected in the window (CvDLLButtonPopup::launchLeadUnitPopup), not the General's, and SASPilot listed it with no buttons: a Great General in Delhi was left waiting (special units playtest, 2026-12-05).
+	# So the unit is named here, as canLead checks it, and a missing one lists the choices. (Claude code Opus 5.5) -->
+	if eMission == MissionTypes.MISSION_LEAD and int(args.get("data1", -1)) < 0:
+		# <!-- custom: Under fog only our own General, or the list would give a rival's units with their experience (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		saspilot._requireOwnTeamUnderFog(args, gc.getPlayer(unit.getOwner()), "the units to lead")
+		plot = unit.plot()
+		choices = []
+		for i in range(plot.getNumUnits()):
+			other = plot.getUnit(i)
+			if other.getOwner() == unit.getOwner() and unit.canLead(plot, other.getID()):
+				choices.append({"unit": other.getID(), "type": gc.getUnitInfo(other.getUnitType()).getType(), "experience": other.getExperience(), "level": other.getLevel()})
+		if not choices:
+			raise ValueError("MISSION_LEAD needs data1= the unit to lead, and no unit here can be led")
+		raise ValueError("MISSION_LEAD needs data1= the unit to lead; here: %s" % saspilot.toJson(choices))
 	iData1 = args.get("data1", -1)
 	if isinstance(iData1, (str, unicode)) and eMission == MissionTypes.MISSION_BUILD:
 		iData1 = saspilot._typedIndex(iData1, "BUILD_", gc.getNumBuildInfos(), gc.getBuildInfo)
