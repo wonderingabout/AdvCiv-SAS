@@ -625,6 +625,7 @@ A screen's scrolling panels, such as the Foreign Advisor's Details tab and the I
   - The arrow keys move the highlight, and Enter chooses it, as the user found in the Technology Advisor and the Details tab.
   - On the Info Screen, Enter also reaches the screen, whose `handleInput` closes it on `KB_RETURN`, as base AdvCiv's did; so on the Timeline, Enter scrolls, then closes the screen. The arrow and the track give those steps there instead.
     - Other screens that close on Enter, such as the World Advisor (its Changes tab), Top Civs and BUG's tech windows, may do the same; only the Info Screen was tried.
+    - Their Enter checks had read any input with the value 44 as Enter, a click on a table's row 44 among them, until they were made to test for a key press ([KI#1123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)).
   - A posted left click on an item did not choose it.
 - The arrow keys scroll a panel after a click on its scrollbar, as the user found, and not after a click elsewhere in the screen: ten Up presses took the Details tab from its bottom to its top. The Technology Advisor takes Left and Right in larger steps. The Timeline took no keys even after a click.
 - Where each bar lies differs by screen: about 16 px wide and 12 px inside the right edge on the Details tab and the Timeline, thinner and about 7 px inside on a Sevopedia text page, as the user saw; the Technology Advisor's sideways bar runs 11 px below its `addScrollPanel`'s area, inside its wooden frame, measured at 1920 x 1080.

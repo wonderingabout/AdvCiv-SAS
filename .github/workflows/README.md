@@ -144,6 +144,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy)
     - [`build/source/python_engine_callbacks.py`](#buildsourcepython_engine_callbackspy)
     - [`build/source/python_history_tables.py`](#buildsourcepython_history_tablespy)
+    - [`build/source/python_key_checks_notified.py`](#buildsourcepython_key_checks_notifiedpy)
     - [`build/source/python_message_font.py`](#buildsourcepython_message_fontpy)
     - [`build/source/python_multiline_calls.py`](#buildsourcepython_multiline_callspy)
     - [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy)
@@ -1771,6 +1772,15 @@ Fails when runtime Python:
 - makes a screen with its own minimap persistent, which left the Military Advisor's minimap blank after reopening.
 
 See [KI#129.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129.2).
+
+#### `build/source/python_key_checks_notified.py`
+
+Fails when runtime Python compares `inputClass.getData()` with a key code, such as `InputTypes.KB_RETURN`, either way round, where no `NOTIFY_CHARACTER` test guards it: one joined to it by `and` in its condition, or an enclosing `if` or `elif` of the same function whose condition requires it.
+
+- It parses each condition with `ast`, joining a condition split over lines: Codex's review found that a first version, looking for the word on the line or above, passed `press or key`, which still closes on row 44, a guard named only in a comment and a reversed comparison, and a second, refusing any `or` on the line, refused the advisors' correct `press and (key or key)`.
+
+- `getData()` is a key code only for a key press: a table row's selection arrives as `NOTIFY_LISTBOX_ITEM_SELECTED` with the row number there, as clicking the Info Screen Timeline's row 44 sent 44 (2026-12-05), so a bare `getData() == int(InputTypes.KB_RETURN)` took row 44 for Enter and closed the screen.
+- Added for [KI#1123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123): it found five such checks, in vanilla's Top Civs and Tech Splash, BUG's two tech windows and SAS's World Advisor, after the Info Screen's own had been fixed; the advisors' Shift checks and the Sevopedia's keys already sat in `NOTIFY_CHARACTER` blocks.
 
 #### `build/source/python_message_font.py`
 

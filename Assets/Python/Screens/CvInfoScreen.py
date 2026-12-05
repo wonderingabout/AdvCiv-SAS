@@ -4860,7 +4860,7 @@ class CvInfoScreen:
 		code = inputClass.getNotifyCode()
 
 		# <!-- custom: A table selection sends its row number in getData(), which can equal KB_RETURN.
-		# Only a keyboard notification can use Enter to close Info. (GPT-6.2-Sol) -->
+		# Only a keyboard notification can use Enter to close Info: clicking the Timeline's row 44 sends 44, KB_RETURN's code (2026-12-05). See KI#1123. (GPT-6.2-Sol + Claude code Opus 5.5) -->
 		# <!-- custom: Enter also reaches here after it chooses an item of a scrollbar's right-click menu, such as the Timeline's Page Down, so the list scrolls, then the screen closes; the Technology Advisor and the Foreign Advisor, which do not close on Enter, keep the scroll (the user, 2026-12-05).
 		# Kept as it is: the menu's letters, its Top and Bottom, and clicks on the arrow and the track scroll without Enter, as SASPilot's 'uiscrollbar' does.
 		# See README_Game_Runs.md, Scrollbars. (Claude code Opus 5.5) -->

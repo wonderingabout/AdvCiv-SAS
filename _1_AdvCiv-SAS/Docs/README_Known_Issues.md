@@ -1376,7 +1376,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1119 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)\
 [KI#1120 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)\
 [KI#1121 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)\
-[KI#1122 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)
+[KI#1122 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)\
+[KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)
 
 <a id="ki-1"></a>
 
@@ -41591,3 +41592,18 @@ A right click on any scrollbar the game draws opens its own scroll menu, with it
 - SASPilot's `uiscrollbar` is not affected, as it scrolls by posted clicks on the arrows and the track and sends no keys.
 
 Found by the user while testing the scrollbar menu (2026-12-05). With the help of Claude Code Opus 5.5, thanks.
+
+<a id="ki-1123"></a>
+
+## KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter
+
+A screen's `handleInput` gets every input, and `inputClass.getData()` holds a key code only for a key press, `NOTIFY_CHARACTER`. A table row's selection arrives as `NOTIFY_LISTBOX_ITEM_SELECTED` with the row number there: a probe on the Info Screen's `handleInput` saw clicks on the Timeline's rows send 39, 40, 47 and 44 (2026-12-05).
+
+- Vanilla Civ4's Info Screen, Top Civs and Tech Splash screens closed on `inputClass.getData() == int(InputTypes.KB_RETURN)` alone, without the notify code, so any input with the value 44, `KB_RETURN`'s, closed them, such as a click on a table's row 44.
+  - BUG's TechWindow and TechWindowWide, which base AdvCiv carries, copied the Tech Splash's check, and SAS's World Advisor used the same pattern, where its Changes tab can list hundreds of rows.
+- The Info Screen's check was fixed first, in the SASPilot work on the advisor tabs (GPT-6.2-Sol's review), with no KI then; the other five now test `NOTIFY_CHARACTER` too, so Enter still closes them and a row click does not.
+  - A posted Enter still closed the World Advisor, the Info Screen and the Tech Splash after the change (2026-12-05); Top Civs did not open when called from SASPilot's `py`, and BUG's tech windows were not opened, so their Enter was not tried, though their check is the same line.
+- [`python_key_checks_notified.py`](/.github/workflows/README.md#buildsourcepython_key_checks_notifiedpy) now fails CI on a key-code comparison of `getData()` outside a `NOTIFY_CHARACTER` test; the advisors' Shift checks and the Sevopedia's keys already sat in such blocks.
+- Not reproduced on the five screens themselves: the test save had no World Advisor changes, and no other table of theirs reached 45 rows; the Timeline's probe shows the value they received.
+
+Found while documenting the game's scrollbar menu in the Game Runs Guide's [Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars), where Enter after a menu choice closed the Info Screen. With the help of Claude Code Opus 5.5, thanks.
