@@ -1380,7 +1380,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1123 - (Fixed inherited vanilla Civ4 defect, copied by BUG and SAS) Clicking row 44 of a table closed the screen instead of selecting the row, as five screens took any input whose value was 44, Enter's key code, for Enter](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)\
 [KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)\
 [KI#1125 - (Improved SAS layout) The Sevopedia leader page's AI Personality Panel ran past the page's bottom at 1920 x 1080, by design, hiding its last rows, and left Stopped Trading (Recent) out below 1440p; an EXPAND now shows every category and row over the whole page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)\
-[KI#1125.2 - (Fixed SAS ranking) The AI Personality Panel ranked WAllianceMaker backwards, giving its top score to Pacal, whose war bribe roll has the lowest chance, and Diff Relig ACL opposite to its own AC; every field's ranking direction was then audited against the DLL](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)
+[KI#1125.2 - (Fixed SAS ranking) The AI Personality Panel ranked WAllianceMaker backwards, giving its top score to Pacal, whose war bribe roll has the lowest chance, and Diff Relig ACL opposite to its own AC; every field's ranking direction was then audited against the DLL](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)\
+[KI#1125.3 - (Improved SAS Sevopedia) A religion's or civic's page showed only its own favorite leaders, so seeing who favors what meant visiting every page, and the 8 leaders with no favorite religion, such as Brennus, were on none; a Favorites EXPAND now shows every religion or civic with its leaders, No Favorite included](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.3)
 
 <a id="ki-1"></a>
 
@@ -41725,3 +41726,34 @@ Each AI Personality Panel field ranks leaders from 0 to 100 so that the score ri
   - Lost W AC (`iLostWarAttitudeChange`) has no effect: its only reader, `CvPlayerAI::AI_getLostWarAttitude`, is inside `#if 0`.
 
 Asked by the user (2026-12-05). With the help of Codex (GPT-6.2-Sol) and Claude Code Opus 5.5, thanks.
+
+<a id="ki-1125.3"></a>
+
+## KI#1125.3 - (Improved SAS Sevopedia) A religion's or civic's page showed only its own favorite leaders, so seeing who favors what meant visiting every page, and the 8 leaders with no favorite religion, such as Brennus, were on none; a Favorites EXPAND now shows every religion or civic with its leaders, No Favorite included
+
+The Sevopedia's religion and civic pages each have a Favorites panel listing the leaders who favor that religion or civic, with their count, such as "Favorites 18/55 (32%)" for Paganism.
+
+- Comparing them meant visiting each page in turn, a religion or civic that no leader favors showed only an empty panel, and the leaders with no favorite religion, 8 of the 55 such as Brennus, Churchill and Stalin, appeared on no page at all, so a player had to guess who they were.
+  - Such a leader has `<FavoriteReligion>NONE</FavoriteReligion>` in `CIV4LeaderHeadInfos.xml`, which `getFavoriteReligion()` returns as `NO_RELIGION`, -1, and the Sevopedia has no "No Religion" item whose page could have listed them.
+  - The civics have the same gap: a leader with `<FavoriteCivic>NONE</FavoriteCivic>`, `NO_CIVIC` from `getFavoriteCivic()`, would have had no page either, as there is no "No Civic" item; no current leader lacks a favorite civic, so it showed only for religions, but the civics' view has its No Favorite group too, for a modmod's leaders.
+- The user's idea (2026-12-05), while the AI Personality Panel's EXPAND ([KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)) was being made: an EXPAND on the Favorites panel now shows every religion or civic at once over the page, with its leaders, count and share, in a unified view that is much easier to analyse.
+  - The religions take a column each, in the XML's order, and a last No Favorite column holds the leaders with none.
+  - The civics take a column per civic option, such as Government or Labor, with each civic a section, and a last No Favorite column, empty with the 55 leaders, who all have a favorite civic.
+  - The view shows at once what was hidden before: no leader favors Judaism, and of the five Labor civics only Caste System has favorites, 2 leaders.
+- Each section's header has the religion's or civic's button and name, which hover and open its page, and its count and share on a second line, as one line ran past the narrow columns, such as Christianity's 17/55 (30%) cut at 1920 x 1080; each leader button hovers and opens the leader's page.
+- The page's own religion or civic has its name in the highlight color, as the Sevopedia's charts mark the current row, and the view stays open while browsing religions or civics, until CLOSE, as the AI Personality Panel's does.
+- After the first version, as the user suggested:
+  - the civics' sections line up in rows across the columns, and each column's last section reaches the bottom, so the religions read as full columns, as the AI Personality Panel's do;
+  - the headers gained the religion's or civic's button, the civics having no font icon;
+  - the leader buttons take the largest size that fits, from 64 px down to 32: 64 px at 1920 x 1080, and 40 px in a test with 9 leaders on Bureaucracy and 20 on Theocracy, which still fit.
+    - Larger buttons were tried, 80 px at 1080p and up to 160 at 2160p, which filled the religions' columns at 3840 x 2160, but 64 px is the leader buttons' own size, so larger only upscaled the art; the user preferred sharp buttons, a player wanting larger ones being better served by a lower resolution or the font size.
+    - The size is shared by every section, so the grid stays even and the civics comparable; a section with few leaders, such as Nationhood, then keeps some room free, as the busiest row sets the size.
+    - A row is as tall as its busiest civic, and the 55 leaders are shared among an option's civics, so a civic gaining leaders takes them from the others; the first row holds each option's starting civic, such as Despotism, which no leader favors, so it stays one button high.
+    - At 32 px, the smallest, a civic column holds 6 leaders a row. Whether the rows fit depends on how the leaders spread over them, not on their number, as each row is as tall as its busiest civic, whichever option holds it: Codex found 55 leaders that would overflow at 1920 x 1080, with four rows each holding a busy civic of another option.
+      - The last rows then run past the bottom, which is left as is, as the current 55 leaders fill the rows at 64 px; a first version also gave the last section a negative height there, which Codex found, so it now stretches to the bottom only when there is room.
+- The EXPAND sits at the Favorites panel's bottom right: in the header's right end, where the Background panels have theirs, it ran under the title "Favorites 17/55 (30%)" with the label font 4 at 1920 x 1080.
+- The overlay's frame, its opaque background, titled panel and CLOSE, moved to `draw_expanded_overlay` in [_sevopedia_helpers.py](/Assets/Python/Contrib/Sevopedia/_sevopedia_helpers.py), shared with the AI Personality Panel's EXPAND, and the view itself is `place_favorite_leaders_expanded` there, used by [SevoPediaReligion.py](/Assets/Python/Contrib/Sevopedia/SevoPediaReligion.py) and [SevoPediaCivic.py](/Assets/Python/Contrib/Sevopedia/SevoPediaCivic.py).
+- On the leader page itself, the Favorites panel keeps the favorite civic and religion merged, as every leader has a favorite civic, so a lone button there still means no favorite religion; a leader without traits is not supported, as all 55 have two, which a comment in [SevoPediaTrait.py](/Assets/Python/Contrib/Sevopedia/SevoPediaTrait.py) records.
+- Checked in game on Buddhism and Bureaucracy at 1920 x 1080, with the EXPAND at the label font 4 too, at 2560 x 1440 with the label font 3 and 4, and at 3840 x 2160.
+
+Suggested by the user (2026-12-05). With the help of Claude Code Opus 5.5, thanks.

@@ -33,6 +33,8 @@ class SevoPediaReligion:
 	def __init__(self, main):
 		self.iReligion = -1
 		self.bHistoryExpanded = False
+		# <!-- custom: The Favorites EXPAND's state, kept while browsing religions, as the AI Personality Panel's is while browsing leaders. See KI#1125.3. (Claude code Opus 5.5) -->
+		self.bFavoritesExpanded = False
 		self.top = main
 
 		# <!-- custom: multilist favorites panel width from helper so callers can switch button count per row without redoing panel math. (GPT-5.3-Codex) -->
@@ -93,6 +95,9 @@ class SevoPediaReligion:
 			self.bHistoryExpanded = False
 		self.iReligion = iReligion
 
+		if self.bFavoritesExpanded:
+			self.placeFavoritesExpanded()
+			return
 		self.placeFavorites()
 		self.placeReligionPane()
 		self.placeBuilding()
@@ -141,6 +146,23 @@ class SevoPediaReligion:
 				# <!-- custom: Generic Sevopedia leader links use the Leader page's canonical unique civilization for trait production help; literal data2=1 incorrectly meant Arabia. See KI#332. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 				entries.append((leaderInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.top.pediaLeader.getCiv(iLeader), None))
 		place_icon_panel(screen, self.top, headerText, xPanel, yPanel, wPanel, hPanel, entries, ICON_PANEL_NO_NONE_TEXT)
+		place_favorites_expand_button(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+
+	def setFavoritesExpanded(self, bExpanded):
+		self.bFavoritesExpanded = bExpanded
+
+	# <!-- custom: Every religion's favorite leaders in a column each, in the XML's order, with a last column for the leaders with no favorite religion; the page's own religion stands out. See KI#1125.3. (Claude code Opus 5.5) -->
+	def placeFavoritesExpanded(self):
+		leader_ids, unused_leader_to_civ, iTotalLeaders = get_real_leader_maps_and_count(EXCLUDED_LEADER_TYPES_FROM_SEVOPEDIA)
+		columns = []
+		for iReligion in xrange(gc.getNumReligionInfos()):
+			leaders = [iLeader for iLeader in leader_ids if gc.getLeaderHeadInfo(iLeader).getFavoriteReligion() == iReligion]
+			szName = gc.getReligionInfo(iReligion).getDescription()
+			columns.append((None, [(gc.getReligionInfo(iReligion).getButton(), szName, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iReligion, leaders, iReligion == self.iReligion)]))
+		leaders = [iLeader for iLeader in leader_ids if gc.getLeaderHeadInfo(iLeader).getFavoriteReligion() < 0]
+		szName = localText.getText("TXT_KEY_PEDIA_SAS_NO_FAVORITE", ())
+		columns.append((None, [(None, szName, WidgetTypes.WIDGET_GENERAL, -1, leaders, False)]))
+		place_favorite_leaders_expanded(self.top.getScreen(), self.top, localText.getText("TXT_KEY_PEDIA_SAS_LEADERS_FAVORITE_RELIGIONS", ()), columns, iTotalLeaders)
 
 	def placeReligionPane(self):
 		screen = self.top.getScreen()

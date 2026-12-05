@@ -2645,6 +2645,14 @@ class SevoPediaMain(CvPediaScreen.CvPediaScreen):
 			if iData1 == SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND:
 				if self.iCategory == SevoScreenEnums.PEDIA_LEADERS:
 					return self.pediaLeader.applyAIExpanded(iData2 == 1)
+			# <!-- custom: The Favorites EXPAND and CLOSE of the religion and civic pages, routed as the history EXPAND is, to whichever page has setFavoritesExpanded. See KI#1125.3. (Claude code Opus 5.5) -->
+			if iData1 == SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND:
+				if self.iItem != -1:
+					pediaScreen = self.mapScreenFunctions.get(self.iCategory, None)
+					if pediaScreen and hasattr(pediaScreen, "setFavoritesExpanded"):
+						pediaScreen.setFavoritesExpanded(iData2 == 1)
+						self.pediaJump(self.iCategory, self.iItem, False, False)
+						return 1
 		# <!-- custom: The Tech page's movement icon keeps its native hover and now opens the route it speeds up. (Claude code Opus 5.5) -->
 		elif inputClass.getButtonType() == WidgetTypes.WIDGET_HELP_MOVE_BONUS and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED:
 			iRoute = SevoPediaRouteUtils.getTechMovementRoute(inputClass.getData1())

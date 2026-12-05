@@ -3191,6 +3191,11 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
   - The **Improvements Legend**, linked from each improvement's page, explains TerrainMakesValids and FeatureMakesValids: None in both is not a lack of restriction, as a plot is valid only through a listed terrain or feature, those rules, or a bonus the improvement improves.
   - Change in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp); see [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2).
 - Many entries (religions, some techs/buildings/units/bonuses/terrains/features) now use neutral encyclopedia-style blurbs (often Wikipedia-based) for clarity/context.
+- (Requires AdvCiv-SAS 7098+) Sevopedia — Religions and Civics: an **EXPAND** on the Favorites panel shows **every religion or civic at once with its favorite leaders**, count and share, and a **No Favorite** group, where each page showed only its own leaders and the 8 leaders with no favorite religion, such as Brennus, were on none.
+  - A leader with no favorite religion, `NO_RELIGION` in the DLL, had no page to appear on, as the Sevopedia has no "No Religion" item, so finding the 8 such leaders meant guessing; the No Favorite group lists them, and its civics counterpart any leader with `NO_CIVIC`, which none of the 55 has.
+  - The view gives a bird's-eye comparison no single page did, such as Judaism having no favorite leaders, or Caste System being the only Labor civic with any.
+  - Religions take a column each, civics a column per civic option in aligned rows; each button hovers and opens its page.
+  - See [KI#1125.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.3), [SevoPediaReligion.py](/Assets/Python/Contrib/Sevopedia/SevoPediaReligion.py) and [SevoPediaCivic.py](/Assets/Python/Contrib/Sevopedia/SevoPediaCivic.py).
 - Sevopedia — Traits: New **Trait Charts**: 2 **sortable** charts showing how widespread **pairs are in a Trait**, and **ranking for each Trait combination**, with **clickable leader buttons**.
   - The Leaders' panel's **header shows statistics** (e.g. "Leader 12/53 (22%)").
   - Additionally, **Beautified** and added a **new Background panel** with **mod-agnostic blurbs**.

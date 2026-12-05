@@ -773,11 +773,8 @@ class SevoPediaLeader:
 		iOverlayX = self.top.X_PEDIA_PAGE
 		if iNumColumns * self.W_AI_PERSONALITY + (iNumColumns - 1) * AI_EXPANDED_MIN_GAP > self.top.R_PEDIA_PAGE - iOverlayX - 20:
 			iOverlayX = self.top.X_CATEGORIES + 10
-		iOverlayW = self.top.R_PEDIA_PAGE - iOverlayX
-		iCloseButtonW = 85
-		screen.addDDSGFC(self.top.getNextWidgetName(), SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, iOverlayX, iOverlayY, iOverlayW, iOverlayH, WidgetTypes.WIDGET_GENERAL, -1, -1)
-		screen.addPanel(self.top.getNextWidgetName(), gc.getLeaderHeadInfo(iLeader).getDescription(), "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, PanelStyles.PANEL_STYLE_MAIN)
-		screen.setButtonGFC(self.top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+		# <!-- custom: The overlay's frame moved to draw_expanded_overlay, shared with the religion and civic pages' Favorites EXPAND. See KI#1125.3. (Claude code Opus 5.5) -->
+		(iOverlayX, iOverlayY, iOverlayW, iOverlayH) = draw_expanded_overlay(screen, self.top, gc.getLeaderHeadInfo(iLeader).getDescription(), iOverlayX, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND)
 		# <!-- custom: The gap between columns narrows when they need it: at 1920 x 1080 the five columns, 300 px each, have 1536 px, so LARGE_MARGIN's 20 px gaps pushed the fifth past the window's right edge, cutting its values, and 9 px gaps fit them (2026-12-05).
 		# With more columns than even the lists' room allows, the last ones still run past the right edge; below 1920 x 1080, which is not supported, Codex counted nine columns at 1280 x 720. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		iGap = LARGE_MARGIN
