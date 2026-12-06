@@ -187,7 +187,8 @@ def read_box(app, pid, name, text_area):
 	readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found(image, layout["frame"])),) for key, layout, area in candidates]
 	verdict, detail = decide_box(readings)
 	if verdict == "UNKNOWN":
-		sys.exit("cannot identify the %s message box: %s; it may hold a very short draft, or the zoom, the window size or an app update has moved it; screenshot it, and if it moved, measure its layout in app_layouts.json" % (app, detail))
+		# <!-- custom: Codex scrolled up in its chat shows a round scroll-down arrow above the composer, and the chat's text running behind the composer's top border hides the frame, so the box read as unknown; clicking the arrow fixed it (2026-11-30). (Claude Code Opus 5.5) -->
+		sys.exit("cannot identify the %s message box: %s; it may hold a very short draft, the chat may be scrolled up (in Codex its text then runs behind the composer's frame: click the scroll-down arrow above the box), or the zoom, the window size or an app update has moved it; screenshot it, and if it moved, measure its layout in app_layouts.json" % (app, detail))
 	key, layout, area = candidates[detail]
 	return key, layout, area, readings[detail][2], verdict
 

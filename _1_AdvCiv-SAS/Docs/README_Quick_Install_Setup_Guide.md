@@ -158,6 +158,12 @@ Change your config as you prefer. As for me i find these to work well for exampl
 - skip the intro movie at civ4 launch (`nointromovie = 1` in `Documents\My Games\beyond the sword\CivilizationIV.ini`).
 - the Graphics Level on High, in the in-game Options' Graphics tab, as Civ4 may pick a lower level for your computer on its own.
 - let Civ4 offer a crash dump when it crashes (`generatecrashdumps = 1` in the same file): its "Program Execution Problem" prompt then saves a dump, which shows where the game failed, so a crash can be reported and fixed rather than guessed at; see the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#crash-dumps).
+- increase the number of autosaves Civ4 keeps (in the same file, e.g. from `maxautosaves = 5` to `maxautosaves = 100`), so that an earlier turn can be reloaded to look back at a decision.
+  - The interval is set in the same file too, e.g. `autosaveinterval = 4` for an autosave every 4 turns, each named by the game's year in `Saves\single\auto`.
+    - For example `AutoSave_Initial_BC-50000`, `AutoSave_BC-30000`, `AutoSave_BC-20000`, `AutoSave_BC-16000` and `AutoSave_BC-12750`: with `maxautosaves = 5`, the next one, `AutoSave_BC-10500`, deletes `AutoSave_Initial_BC-50000`, while with `maxautosaves = 100` both are kept.
+  - However, after reloading `AutoSave_BC-30000` and playing on, the new `AutoSave_BC-20000`, `AutoSave_BC-16000` and `AutoSave_BC-12750` overwrite the earlier ones of the same name.
+    - So even with `maxautosaves = 100`, making more than 100 autosaves can leave fewer than 100 files: an autosave of a year already saved replaces that file instead of adding one.
+    - To keep useful autosaves from being overwritten, back them up before reloading an earlier turn: copy them to another folder, or save the game under its own name. This way, if a later autosave of the same year replaces the file, or the autosaves are lost, you still have a backed-up copy.
 
 There are some ingame options i use personally in ingame settings that like (not exhaustive as i don't remember or rechecked them all), as you prefer:
 

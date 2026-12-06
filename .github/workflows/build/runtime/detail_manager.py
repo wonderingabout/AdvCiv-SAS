@@ -163,7 +163,8 @@ def main() -> int:
 		print("  - found keys:")
 		for line in key_lines(actual):
 			print(f"      {line}")
-		print("  - If these are stale after temporary UI upscaling, launch the mod once with the committed font defaults or restore CIV4DetailManager.xml to the expected keys.")
+		# <!-- custom: The expected keys are the shipped ones, for the committed font at 1080p: SASBillboardScale.py also scales them with the screen height (SAS_BILLBOARD_SCALE_PCT_HEIGHT), so a game run above 1080p rewrites them too, as a 3840 x 2160 test did on 2026-12-05, 2.06 becoming 3.30. (Claude code Opus 5.5) -->
+		print("  - If these are stale after temporary UI upscaling or a game run above 1920 x 1080, which SASBillboardScale.py also scales them for, launch the mod once at 1080p with the committed font defaults, or restore CIV4DetailManager.xml with git checkout, as the expected keys are the shipped ones.")
 		return 1
 
 	print(f"PASS DetailManager CITYBILLBOARD_SCALE matches SAS_UI_FONT_BODY={font_body} / {percent}% billboard scale")

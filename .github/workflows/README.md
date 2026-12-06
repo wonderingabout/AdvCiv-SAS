@@ -1416,6 +1416,9 @@ cd "/c/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Beyond the S
 
 Verifies `Assets/XML/Misc/CIV4DetailManager.xml` `CITYBILLBOARD_SCALE` keys match the committed shared UI font/default billboard-scale defines and the base values used by `Assets/Python/SASBillboardScale.py`, catching stale rewritten billboard scales after temporary UI upscaling.
 
+- The expected keys are the shipped ones, computed for the committed font at 1920 x 1080, rather than compared with the last commit, so a wrong value fails even once committed.
+- `SASBillboardScale.py` also scales them with the screen height (`SAS_BILLBOARD_SCALE_PCT_HEIGHT`), so a game run at a higher resolution rewrites the file as designed: on 2026-12-05 a 3840 x 2160 test turned the first key's 2.06 into 3.30, which this check rejects, so the file is restored before a commit.
+
 #### `build/runtime/hands_free_defaults.py`
 
 Requires the shipped values of the hands-free switches, which spare players clicks and manual steps, so players still get them.

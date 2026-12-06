@@ -30,7 +30,8 @@ ARCHIVE_PREFIX = "old"
 
 def civ4_running():
     # <!-- custom: A failed tasklist printed nothing and read as "Civ4 closed", letting --apply move live logs, as Codex's 2026-11-11 review showed; an unanswered check now counts as running. (Claude Code Opus 5.5) -->
-    result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Civ4BeyondSword.exe", "/NH"], capture_output=True, text=True)
+    # <!-- custom: errors="replace", as with PYTHONUTF8=1 a character that is not UTF-8 in the list left no output at all, which ended an autoplay run in a traceback (2026-12-04). (Claude code Opus 5.5) -->
+    result = subprocess.run(["tasklist", "/FI", "IMAGENAME eq Civ4BeyondSword.exe", "/NH"], capture_output=True, text=True, errors="replace")
     if result.returncode != 0 or not result.stdout.strip():
         return True
     return "Civ4BeyondSword.exe" in result.stdout
