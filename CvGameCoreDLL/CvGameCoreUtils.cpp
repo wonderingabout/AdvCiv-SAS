@@ -2,6 +2,7 @@
 #include "CvGameCoreUtils.h"
 #include "SASBuildProvenance.generated.h" // <!-- custom: Generated in the active target's temp directory before precompilation; embeds pre-build evidence so copying the DLL alone preserves it, with no sidecar dependency. (GPT-6.1-Sol) -->
 #include <winver.h> // <!-- custom: VS_FIXEDFILEINFO describes the binary resource version; version.dll APIs are resolved dynamically for optional diagnostics without a linker dependency. (GPT-6.1-Sol) -->
+#include <tlhelp32.h> // <!-- custom: getSASPeerCivProcessIds lists the other Civ4BeyondSword.exe processes, by executable name only. (Claude code Opus 5.5) -->
 #include <map> // <!-- custom: Index diagnostic buffers by filename so repeated loads do not add a linear history scan to every logged row; map nodes also avoid copying existing pending batches. (GPT-6.1-Sol) -->
 #include "ReproTest.h" // <!-- custom: Read ENABLE_REPRO_TEST from its owning header so DLL diagnostics report the actual serialization instrumentation switch, including a source-enabled build. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 #include "CoreAI.h"
@@ -123,6 +124,62 @@ CvString getSASProcessStartUtc(DWORD dwProcessId, FILETIME const* pNotAfter)
 	CvString const szStartUtc = formatSASProcessStartUtc(hProcess, pNotAfter);
 	CloseHandle(hProcess);
 	return szStartUtc;
+}
+
+// <!-- custom: Moved from SASGameRecordLog.cpp's logSASGameRecordPeerClients, unchanged, for CvGame::autoSave as well (KI#996.2).
+// The installed Windows 7.0A SDK declares only the wide Process32FirstW/Process32NextW.
+// A scan that stops before ERROR_NO_MORE_FILES is incomplete, so it returns false with no IDs rather than a false short list. See KI#1081. (Claude code Opus 5.5) -->
+bool getSASPeerCivProcessIds(std::vector<DWORD>& aPeerProcessIds)
+{
+	aPeerProcessIds.clear();
+	DWORD const dwOwnProcessId = GetCurrentProcessId();
+	bool bComplete = false;
+	HANDLE const hSnapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+	if (hSnapshot != INVALID_HANDLE_VALUE)
+	{
+		PROCESSENTRY32W kEntry;
+		ZeroMemory(&kEntry, sizeof(kEntry));
+		kEntry.dwSize = sizeof(kEntry);
+		if (Process32FirstW(hSnapshot, &kEntry))
+		{
+			do
+			{
+				if (kEntry.th32ProcessID != dwOwnProcessId && _wcsicmp(kEntry.szExeFile, L"Civ4BeyondSword.exe") == 0) aPeerProcessIds.push_back(kEntry.th32ProcessID);
+			}
+			while (Process32NextW(hSnapshot, &kEntry));
+			bComplete = (GetLastError() == ERROR_NO_MORE_FILES);
+		}
+		CloseHandle(hSnapshot);
+	}
+	if (!bComplete) aPeerProcessIds.clear();
+	return bComplete;
+}
+
+// <!-- custom: Compares creation times from GetProcessTimes, the same times getSASProcessStartUtc formats; a peer that cannot be opened is passed over, and equal times fall to the lower process ID, so two clients never both count as oldest. See KI#996.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+DWORD getSASOlderLocalCivClient()
+{
+	std::vector<DWORD> aPeerProcessIds;
+	if (!getSASPeerCivProcessIds(aPeerProcessIds) || aPeerProcessIds.empty())
+		return 0;
+	FILETIME kCreation, kExit, kKernel, kUser;
+	if (!GetProcessTimes(GetCurrentProcess(), &kCreation, &kExit, &kKernel, &kUser))
+		return 0;
+	DWORD const dwOwnProcessId = GetCurrentProcessId();
+	for (size_t i = 0; i < aPeerProcessIds.size(); ++i)
+	{
+		HANDLE const hPeer = OpenProcess(PROCESS_QUERY_INFORMATION, FALSE, aPeerProcessIds[i]);
+		if (hPeer == NULL)
+			continue;
+		FILETIME kPeerCreation;
+		bool const bTimes = (GetProcessTimes(hPeer, &kPeerCreation, &kExit, &kKernel, &kUser) != FALSE);
+		CloseHandle(hPeer);
+		if (!bTimes)
+			continue;
+		LONG const iOrder = CompareFileTime(&kPeerCreation, &kCreation);
+		if (iOrder < 0 || (iOrder == 0 && aPeerProcessIds[i] < dwOwnProcessId))
+			return aPeerProcessIds[i];
+	}
+	return 0;
 }
 
 CvString const& getSASExecutableProcessStartUtc()

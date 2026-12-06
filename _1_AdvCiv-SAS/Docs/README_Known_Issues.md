@@ -1218,7 +1218,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#994 - (Provisional Pending inherited ACO probability defect) Attacker Unharmed omits lethal-hit retreats](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-994)\
 [KI#995 - (Provisional Pending inherited K-Mod ACO localization defect) Condensed defender health duplicates the HP token](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-995)\
 [KI#996 - (Provisional Pending AdvCiv multiplayer diagnostic defect) One matching FP checksum masks later incompatible peers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996)\
-[KI#996.2 - (Observed) Initial autosave can fail when two LAN clients run on the same Windows computer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)\
+[KI#996.2 - (Fixed incomplete inherited AdvCiv workaround) Two LAN clients on one computer both wrote the initial autosave, and one showed a Save Error: AdvCiv's advc.135c left one writer only in its debug test games, as it could not tell that the clients shared a computer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)\
 [KI#997 - (Provisional Pending inherited BtS network group-state defect) A stale JoinGroup target becomes an ungroup command](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-997)\
 [KI#998 - (Provisional Pending AdvCiv XML-loader regression partly masked by SAS) Great Wall conditional abilities never switch](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-998)\
 [KI#999 - (Provisional Pending inherited AdvCiv replay-compatibility defect) Taurus version 132 is parsed as AdvC format](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-999)\
@@ -37890,7 +37890,7 @@ Found as F674/provisional KI#996 during ChatGPT-5.6-Sol's C031-WIP541 `CvMessage
 
 <a id="ki-996.2"></a>
 
-## KI#996.2 - (Observed) Initial autosave can fail when two LAN clients run on the same Windows computer
+## KI#996.2 - (Fixed incomplete inherited AdvCiv workaround) Two LAN clients on one computer both wrote the initial autosave, and one showed a Save Error: AdvCiv's advc.135c left one writer only in its debug test games, as it could not tell that the clients shared a computer
 
 Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1rFvzNX7hYv2IZvHQ9CFRtKOu3i6-n7zn?usp=sharing).
 
@@ -37899,6 +37899,25 @@ In two local Steam LAN tests on 2026-11-10, the right window showed a **Save Err
 The first run left an initial autosave in the shared saves directory. The cause of the error and the identity of the client that wrote the file are unconfirmed. A useful comparison is to repeat the setup with shared and verified separate save directories.
 
 The same two-client setup also exposed a separate screenshot behavior. [KI#7.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.2) [Two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md#host-and-join-a-lan-match)
+
+Update (2026-12-02): the error came back on GOG in a LAN game started through SASPilot, on the host this time, as `Error creating file ...\Saves\multi\auto\AutoSave_Initial_BC-50000.CivBeyondSwordSave`, while the guest's file was written.
+
+The user noted that it does not happen every time, which fits two clients writing one file at once: both clients' autosaves go to the same `Saves/multi/auto` folder, under the same name.
+
+- AdvCiv had met the same clash: `CvGame::autoSave` skips the autosave of an even-numbered active player in a network game (advc.135c), but only when its debug tools are allowed, which its test games named `chipotle` turn on, so an ordinary LAN game on one computer was not covered.
+  - Its comment: "Avoid overlapping auto-saves in test games played on a single machine. Don't know how to check this properly".
+- SAS can check it: SASGameRecord's `GAME_RECORD_PEER_CLIENTS` row already listed the other `Civ4BeyondSword.exe` processes ([KI#1081](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1081)).
+  - That scan moved, unchanged, to `getSASPeerCivProcessIds` in [CvGameCoreUtils.cpp](/CvGameCoreDLL/CvGameCoreUtils.cpp); SGR revision 226 records the move, and its rows are the same.
+- The first fix, by Claude Code Opus 5.5, reused advc.135c's rule in `CvGame::autoSave` ([CvGame.cpp](/CvGameCoreDLL/CvGame.cpp)), the even-numbered player skipping, now whenever the scan found another client.
+  - In a LAN game on one computer both clients' records showed `peerClients=1`, naming each other, the launch showed no Save Error, and one initial autosave was written.
+  - Codex's (GPT-6.2-Sol) review the same day showed that parity is the wrong pick: clients in slots 1 and 3 would both still write, in slots 0 and 2 neither, and an observer, `NO_PLAYER` being -1, never skipped.
+  - So in a network game only the oldest Civ4 client on the computer writes its autosaves (`getSASOlderLocalCivClient`, by process creation time, then process ID): one writer whatever the slots. advc.135c's own rule for its debug games stays as it was.
+- As the error came and went before, a clean launch alone could not tell a fix from luck, the user asked. So SASGameRecord now writes a `GAME_RECORD_AUTOSAVE` row for each skipped autosave and each initial one, naming the older client that writes instead, which shows the decision in every run; see the SGR revision 226 entry.
+  - Tested the same day with the younger client hosting, to tell age from the host role: the host (player 0) recorded `initial=1 passedToExe=0 skipReason=OLDER_LOCAL_CLIENT olderClientProcessId=23876` and the guest, process 23876, `initial=1 passedToExe=1 skipReason=-`, so one client wrote the file whichever hosted; neither showed a Save Error.
+- Limits: a client beside an unrelated older Civ4, such as another mod's, skips its autosaves too; players on separate computers are unaffected, as each finds no older client; hot seat and PBEM games are not network games.
+- The user asked whether this could be fixed as [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106) had been; this one needed no EXE patch.
+
+Update (2026-12-06): Codex's (GPT-6.2-Sol) review of the port to main by Claude Code Opus 5.5 found that advc.135c's own rule, kept as it was for its debug games, could leave no writer beside the new one: an older client in slot 0 skipped as an even player, and the younger one in slot 1 skipped because an older client existed. The new rule covers those games too, so advc.135c's skip is now disabled.
 
 <a id="ki-997"></a>
 
@@ -39726,6 +39745,8 @@ Civ4's EXE writes every client's Python errors to the same `Logs/PythonErr.log` 
 - SAS's own files no longer collide: Runtime, SASGameRecord, BBAI and assertion files carry the process ID since Runtime18 and SGR199; see the [Game Runs Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#two-clients-at-once).
 
 Found by Claude code Opus 5.5 while testing parallel autoplay runs requested by wonderingabout, thanks.
+
+Update (2026-12-06): the initial autosave error was that sharing: two LAN clients on one computer wrote `Saves/multi/auto` under the same name at once, and only the oldest local client writes autosaves now; see [KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2).
 
 <a id="ki-1082"></a>
 

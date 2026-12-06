@@ -1562,6 +1562,8 @@ void logSASGameRecordPlayerEliminated(PlayerTypes ePlayer);
 void logSASGameRecordPlayerAliveChanged(PlayerTypes ePlayer, bool bRevived);
 // <!-- custom: Record successful game-level Debug-mode toggles at their authoritative DLL boundary. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordDebugModeChanged(bool bOldDebugMode, bool bNewDebugMode);
+// <!-- custom: One row per autosave CvGame::autoSave skips, and per initial autosave whether skipped or passed on to the EXE; szSkipReason is "-" when passed on, and dwOlderClientProcessId names the client that writes instead, or 0. See KI#996.2. (Claude code Opus 5.5) -->
+void logSASGameRecordAutoSave(bool bInitial, bool bPassedToExe, char const* szSkipReason, DWORD dwOlderClientProcessId);
 // <!-- custom: Added eEndCause for explicit completion attribution; active-player changes update per-request and per-log-session control-transfer counts; callers remain logging-gated. See KI#203. (GPT-5.6-Sol) -->
 void logSASGameRecordAutoPlayChanged(int iOldValue, int iNewValue, bool bChangePlayerStatus, SASAutoPlayEndCause eEndCause);
 // <!-- custom: Level-3 control-handoff diagnostics bracket the actual setHumanDisabled transition, then observe only rare mutations that the existing autoplay boundary cannot explain.

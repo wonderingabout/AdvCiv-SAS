@@ -175,6 +175,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`collapse_multiline_parens_safe.py`](#collapse_multiline_parens_safepy)
     - [`fix_matrix_indent.py`](#fix_matrix_indentpy)
     - [`collapse_flat_literals.py`](#collapse_flat_literalspy)
+    - [`split_long_literals.py`](#split_long_literalspy)
     - [`wrap_python2_prints_for_linting.py`](#wrap_python2_prints_for_lintingpy)
     - [`collapse_multiline_brackets.py`](#collapse_multiline_bracketspy)
     - [`heredoc_safe_replace.py`](#heredoc_safe_replacepy)
@@ -1807,6 +1808,21 @@ becomes:
 
 ```python
 phonetic_array = ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot',]
+```
+
+#### `split_long_literals.py`
+
+The other way round from the collapse helpers: splits a long one-line Python table, a dict, tuple or list literal in an assignment or a `for` loop, into one entry per line, as AGENTS.md's [Code layout](/AGENTS.md#code-layout-and-collapsing) keeps tables and dispatch dicts multi-line while calls stay on one line.
+
+- Each entry keeps its source text; the file's AST must stay the same, or nothing is written. `--sort-keys` also sorts an assigned dict's keys, checked by comparing both trees with their dicts' keys sorted.
+  - It changes the dict's iteration order, which that check cannot see, so use it only where order does not matter, such as a lookup table; a loop's literal is never sorted, as Codex reproduced a loop over `{"z": 1, "a": 2}` printing `a, z` after sorting (2026-12-02).
+- `--min-length` (default 300) picks the lines, `--name` one assignment, `--dry-run` lists the lines without writing.
+- Python 3 reads the file, so a runtime Python 2.4 file with Python 2-only syntax is refused.
+- First used on 2026-12-02 for `SASPilotClient.py`'s `ACTION_ARGS`, 714 characters on one line, and its news-label loop, 650, which the user found hard to scan; one entry per line also greps better, as a search for a command returns its own entry.
+
+```text
+python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --dry-run
+python LLM_Helpers/formatting/split_long_literals.py SASPilot/SASPilotClient.py --name ACTION_ARGS --sort-keys
 ```
 
 #### `wrap_python2_prints_for_linting.py`
