@@ -3621,6 +3621,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - It showed an empty table, in base AdvCiv 1.14 too, as its row count assumed symbol codes near 8193 while the game starts them at 450. See [KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107) and [KI#1107.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107.2).
   - It is enhanced too: it fills the screen with larger cells, and one glyph column per font size 1 to 4 replaces a vague "Small" and "Big"; then each glyph's button and XML type, its text in the shared font scale.
     - Each size's header names the SAS font types set to it, read from the `SAS_UI_FONT_*` defines; with the shipped values, as of now, they read "1 (Tiny)", "2 (Body)", "3 (Label, Hover)" and "4 (Title)", so the screen shows which glyphs each kind of SAS text draws.
+- (Requires AdvCiv-SAS 6964+) **WorldBuilder** ([CvWorldBuilderScreen.py](/Assets/Python/Screens/CvWorldBuilderScreen.py)) describes the **plot under the mouse** at the bottom left: its terrain and improvements, its city, and **how many of which units** each player has there. It showed nothing before. See [KI#1118](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118).
 
 ### UI (High player counts)
 

@@ -11,6 +11,8 @@ import CvUtil
 # <!-- custom: Interface and movie art paths come from SASVisualUtils' shared cache, as python_resource_api.py asks of every SAS file, which this base-game copy became (KI#1104).
 # BugEventManager already loads SASVisualUtils before CvScreensInterface and these screens, as the startup log shows, so this adds no import earlier than before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 import SASVisualUtils as SASVisuals
+# <!-- custom: SASTextScale sizes the plot's description as other hovers. (Claude code Opus 5.5) -->
+import SASTextScale
 import CvScreensInterface
 import ScreenInput
 import CvEventInterface
@@ -116,6 +118,7 @@ class CvWorldBuilderScreen:
 		self.m_bSideMenuDirty = false
 		self.m_bASItemCostDirty = false
 		self.m_iCost = 0
+		self.szPlotInfo = u""
 
 	def interfaceScreen (self):
 		# This is the main interface screen, create it as such
@@ -126,6 +129,10 @@ class CvWorldBuilderScreen:
 
 		self.setSideMenu()
 		self.refreshSideMenu()
+
+		# <!-- custom: Where updatePlotInfo writes, at the bottom left and growing upwards. (Claude code Opus 5.5) -->
+		screen.setHelpTextArea(390, FontTypes.SMALL_FONT, 10, screen.getYResolution() - 20, -2.2, True, SASVisuals.InterfaceArt.POPUPS_BACKGROUND_TRANSPARENT, True, False, CvUtil.FONT_LEFT_JUSTIFY, 0)
+		self.szPlotInfo = u""
 
 		#add interface items
 		self.refreshPlayerTabCtrl()
@@ -244,6 +251,62 @@ class CvWorldBuilderScreen:
 						self.removeObject()
 		return
 
+	# <!-- custom: The screen showed nothing for the plot under the mouse, so one could not see which units stood in a stack before placing or erasing more (the user's remark, 2026-12-04).
+	# Not in an Advanced Start, which would show plots the player does not know. See KI#1118. (Claude code Opus 5.5) -->
+	def updatePlotInfo(self):
+		if CyInterface().isInAdvancedStart():
+			return
+		szText = u""
+		pPlot = CyInterface().getMouseOverPlot()
+		if isMouseOverGameSurface() and pPlot is not None and not pPlot.isNone():
+			szText = SASTextScale.sasFontTagLabel + self.getPlotInfo(pPlot) + SASTextScale.SAS_FONT_TAG_CLOSE
+		if szText != self.szPlotInfo:
+			self.szPlotInfo = szText
+			CyGInterfaceScreen("WorldBuilderScreen", CvScreenEnums.WORLDBUILDER_SCREEN).setHelpTextString(szText)
+
+	def getPlotInfo(self, pPlot):
+		aszParts = []
+		if pPlot.isPeak():
+			aszParts.append(localText.getText("TXT_KEY_PLOT_PEAK", ()))
+		elif pPlot.isHills():
+			# <!-- custom: This text ends in a slash, for the terrain that follows. (Claude code Opus 5.5) -->
+			aszParts.append(localText.getText("TXT_KEY_PLOT_HILLS", ()) + gc.getTerrainInfo(pPlot.getTerrainType()).getDescription())
+		else:
+			aszParts.append(gc.getTerrainInfo(pPlot.getTerrainType()).getDescription())
+		for (iType, getter) in ((pPlot.getFeatureType(), gc.getFeatureInfo), (pPlot.getBonusType(-1), gc.getBonusInfo), (pPlot.getImprovementType(), gc.getImprovementInfo), (pPlot.getRouteType(), gc.getRouteInfo)):
+			if iType >= 0:
+				aszParts.append(getter(iType).getDescription())
+		aszLines = [u"%d, %d: %s" % (pPlot.getX(), pPlot.getY(), u", ".join(aszParts))]
+		if pPlot.isCity():
+			pCity = pPlot.getPlotCity()
+			aszLines.append(u"%s (%d), %s" % (pCity.getName(), pCity.getPopulation(), gc.getPlayer(pCity.getOwner()).getName()))
+		elif pPlot.getOwner() >= 0:
+			aszLines.append(gc.getPlayer(pPlot.getOwner()).getName())
+		# <!-- custom: One line per owner, with the number of each unit type and, when wounded, their average health. (Claude code Opus 5.5) -->
+		aiOwners = []
+		dUnits = {}
+		for i in range(pPlot.getNumUnits()):
+			pUnit = pPlot.getUnit(i)
+			iOwner = pUnit.getOwner()
+			if iOwner not in aiOwners:
+				aiOwners.append(iOwner)
+			aiHealth = dUnits.setdefault(iOwner, {}).setdefault(pUnit.getUnitType(), [])
+			aiHealth.append(pUnit.currHitPoints() * 100 / pUnit.maxHitPoints())
+		for iOwner in aiOwners:
+			aszUnits = []
+			for iUnit in dUnits[iOwner].keys():
+				aiHealth = dUnits[iOwner][iUnit]
+				szUnit = gc.getUnitInfo(iUnit).getDescription()
+				if len(aiHealth) > 1:
+					szUnit = u"%d %s" % (len(aiHealth), szUnit)
+				iHealth = sum(aiHealth) / len(aiHealth)
+				if iHealth < 100:
+					szUnit += u" %d%%" % iHealth
+				aszUnits.append(szUnit)
+			aszUnits.sort()
+			aszLines.append(gc.getPlayer(iOwner).getName() + u": " + u", ".join(aszUnits))
+		return u"\n".join(aszLines)
+
 	def getHighlightPlot (self, argsList):
 
 		self.refreshASItemCost()
@@ -329,6 +392,7 @@ class CvWorldBuilderScreen:
 	def updateScreen(self):
 		screen = CyGInterfaceScreen( "WorldBuilderScreen", CvScreenEnums.WORLDBUILDER_SCREEN )
 
+		self.updatePlotInfo()
 		if (CyInterface().isInAdvancedStart()):
 			if (self.m_bSideMenuDirty):
 				self.refreshSideMenu()
