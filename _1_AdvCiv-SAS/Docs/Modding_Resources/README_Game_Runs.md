@@ -12,6 +12,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 &emsp;[Which DLL to test with](#which-dll-to-test-with)\
 [Run autoplay from a save](#run-autoplay-from-a-save)\
 [Start a new game](#start-a-new-game)\
+&emsp;[On the Steam copy](#on-the-steam-copy)\
 [How the request reaches the game](#how-the-request-reaches-the-game)\
 [How the run ends](#how-the-run-ends)\
 [Two clients at once](#two-clients-at-once)\
@@ -110,6 +111,20 @@ python LLM_Helpers/game_runs/run_autoplay.py --new-game --map Pangaea --world-si
   - Tested on 2026-11-10: `LEADER_ALEXANDER,-,LEADER_MANSA_MUSA,LEADER_GANDHI` gave Alexander, a random leader, Mansa Musa and Gandhi, and SGR recorded the three as chosen rather than random.
   - A bad name, such as `LEADER_NOPE` or the civilization `CIVILIZATION_GREEK`, leaves that slot random; the run's outcome is `REQUEST_FAILED`, with the mismatch in `pythonErrors`.
   - It needs a DLL built since SGR199, because the leaders are set in `CvInitCore` before the game starts.
+
+### On the Steam copy
+
+Since the move to GOG (2026-12-02) the tools start GOG's EXE. To run on Steam's, set `SAS_CIV4_DIR` to Steam's `Beyond the Sword` folder for the command, or pass `--civ4-dir` where a tool takes it, with the mod in Steam's `Mods` folder as a junction to this repository (`New-Item -ItemType Junction`); `civ4_paths.py` ignores a junction there, so GOG stays the default.
+
+- Steam's EXE needs the Steam client running: when it is not, its DRM wrapper starts Steam and has it relaunch the game, under a new process ID.
+  - On 2026-12-02 a SASPilot start, `"…Civ4BeyondSword.exe" ini=SASPilot_….ini "mod=\AdvCiv-SAS" multiple`, came back as `"ini=SASPilot_….ini" multiple`: the relaunch lost the mod argument, and the game ran fullscreen without the mod and without the per-run INI's settings (no EXE patch applied, no SASPilot mailbox), so SASPilot timed out on it.
+  - The same start with Steam already running kept its process ID and came up windowed with the mod.
+  - A plain shortcut, `Civ4BeyondSword.exe mod=\AdvCiv-SAS`, came through a cold start intact, windowed and with the mod, so which arguments the relaunch keeps was not settled.
+  - So `desktop_windows.launch_detached`, which every launcher uses, now starts Steam first (`steam.exe -silent`) when the EXE carries Steam's wrapper (its `.bind` section, so a Steam library on any drive counts) and Steam is not running.
+    - It then waits until Steam reports a logged-in user (`HKCU\Software\Valve\Steam\ActiveProcess`: a PID that is still `steam.exe`, and `ActiveUser`); after 120 s it stops with "log in to Steam", rather than hanging on a login prompt.
+    - A running, logged-in Steam is left alone; a running but signed-out one is only waited for, not started again (both from Codex's review). GOG's EXE has no wrapper and needs none of this.
+    - Tested with Steam running; the cold start, with Steam closed, was not run through this guard.
+- The user's desktop has an `AdvCiv-SAS (Steam)` shortcut in its `civ4 mods` folder for such runs; it needs the junction above.
 
 ## How the request reaches the game
 

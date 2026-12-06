@@ -1071,9 +1071,61 @@ def close_clients(pid, mod, wait, force):
 			sys.exit("process %d still runs after %g s; add --force to end it" % (p, wait))
 
 
+def steam_state():
+	# <!-- custom: (running, logged in) from what Steam writes under HKCU\Software\Valve\Steam\ActiveProcess while it runs: its PID, and ActiveUser, which stays 0 until someone is logged in.
+	# The PID must still name steam.exe: Codex's review (GPT-6.2-Sol) noted that a stale PID reused by another process would otherwise read as a running Steam. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: winreg reads those values. (Claude code Opus 5.5) -->
+	import winreg
+	try:
+		with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam\ActiveProcess") as key:
+			pid = winreg.QueryValueEx(key, "pid")[0]
+			user = winreg.QueryValueEx(key, "ActiveUser")[0]
+	except OSError:
+		return (False, False)
+	identity = process_identity(pid) if pid else None
+	running = identity is not None and (identity[0] or "").lower() == "steam.exe" and process_alive(pid)
+	return (running, running and bool(user))
+
+
+def is_steam_wrapped(exe):
+	# <!-- custom: True if the EXE carries Steam's DRM wrapper, whose mark is a ".bind" section (README_EXE_Patches.md, "Steam and GOG EXEs"); read from the PE section table, so a Steam library on another drive counts too, which a test of the default Steam folder missed (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	with open(exe, "rb") as file:
+		header = file.read(4096)
+	pe = struct.unpack_from("<I", header, 0x3C)[0]
+	sections = struct.unpack_from("<H", header, pe + 6)[0]
+	table = pe + 24 + struct.unpack_from("<H", header, pe + 20)[0]
+	return any(header[table + 40 * i:table + 40 * i + 8].rstrip(b"\0") == b".bind" for i in range(sections))
+
+
+def ensure_steam_running(exe, timeout=120.0):
+	# <!-- custom: Steam's EXE is wrapped by its DRM, which, when Steam is not running, starts Steam and has it relaunch the game under a new PID; the relaunch lost our arguments.
+	# On 2026-12-02 a SASPilot start on Steam with Steam closed came back as a new process whose command line kept ini= and multiple but not "mod=\AdvCiv-SAS"; it ran fullscreen, never loaded the mod (no EXE patch applied, no SASPilot mailbox) and so ignored the per-run INI too.
+	# The same launch with Steam already running kept its PID and came up windowed with the mod, so Steam is started first and waited for. GOG's EXE has no wrapper and needs none of this. (Claude code Opus 5.5) -->
+	if not is_steam_wrapped(exe):
+		return
+	running, logged_in = steam_state()
+	if logged_in:
+		return
+	# <!-- custom: A Steam already running but signed out is only waited for, not started again (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if not running:
+		# <!-- custom: winreg finds steam.exe where Steam recorded it. (Claude code Opus 5.5) -->
+		import winreg
+		with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam") as key:
+			steam_exe = winreg.QueryValueEx(key, "SteamExe")[0]
+		print("Steam is not running; starting it before Civ4, as the Steam EXE's DRM would otherwise relaunch the game without our arguments")
+		subprocess.Popen([steam_exe, "-silent"], creationflags=0x00000008 | 0x00000200)
+	deadline = time.monotonic() + timeout
+	while not steam_state()[1]:
+		if time.monotonic() > deadline:
+			raise RuntimeError("Steam did not report a logged-in user within %d s; log in to Steam, then launch again" % timeout)
+		time.sleep(1.0)
+
+
 def launch_detached(arguments, civ4_dir=DEFAULT_CIV4_DIR):
 	# <!-- custom: Start Civ4 through WMI so it is not a child of the caller: an agent stopping its shell command once killed the game and its Runtime observers with it. (Claude Code Opus 5.5) -->
 	exe = Path(civ4_dir) / EXE_NAME
+	# <!-- custom: Started before the game when the EXE is Steam's; see ensure_steam_running. (Claude code Opus 5.5) -->
+	ensure_steam_running(exe)
 	command_line = '"%s" %s' % (exe, arguments)
 	ps = "$r = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{ CommandLine = $env:SAS_LAUNCH_CMD; CurrentDirectory = $env:SAS_LAUNCH_DIR }; \"$($r.ReturnValue) $($r.ProcessId)\""
 	env = dict(__import__("os").environ, SAS_LAUNCH_CMD=command_line, SAS_LAUNCH_DIR=str(civ4_dir))
