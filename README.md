@@ -1161,7 +1161,7 @@ Here is below a sample of the example screenshots showing the AI Personality pan
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.700_sevopedia_terrains%20(1).JPG" alt="1.700_sevopedia_terrains (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.640_sevopedia_features%20(1).JPG" alt="1.640_sevopedia_features (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.720_sevopedia_improvements%20(1).JPG" alt="1.720_sevopedia_improvements (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1).JPG" alt="1.650_sevopedia_bonuses (1).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.650_sevopedia_bonuses%20(1)_top.JPG" alt="1.650_sevopedia_bonuses (1)_top.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.660_sevopedia_religions.JPG" alt="1.660_sevopedia_religions.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.670_sevopedia_civilizations%20(1).JPG" alt="1.670_sevopedia_civilizations (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.680_sevopedia_units%20(1)_search_ha.JPG" alt="1.680_sevopedia_units (1)_search_ha.JPG" width="250"></img>

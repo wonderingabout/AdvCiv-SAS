@@ -26,7 +26,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | Folder | Holds |
 | --- | --- |
 | `art_viewing/` | finding, rendering and comparing art: [`nif_preview.py`](#nif_previewpy), [`civ4_assets.py`](#civ4_assetspy), [`fpk_tool.py`](#fpk_toolpy), [`gamefont_tga.py`](#gamefont_tgapy), [`make_era_backgrounds.py`](#make_era_backgroundspy), [`regenerate_art_samples.py`](#regenerate_art_samplespy) and others |
-| `audits/` | reports of problems to review: [`ci_report.py`](#ci_reportpy), [`audit_define_keys.py`](#audit_define_keyspy), [`audit_unused_text_keys.py`](#audit_unused_text_keyspy), [`audit_cpp_logging_pregates.py`](#audit_cpp_logging_pregatespy) and others |
+| `audits/` | reports of problems to review: [`ci_report.py`](#ci_reportpy), [`audit_define_keys.py`](#audit_define_keyspy), [`audit_unused_text_keys.py`](#audit_unused_text_keyspy), [`audit_cpp_logging_pregates.py`](#audit_cpp_logging_pregatespy), [`sevopedia_panel_inventory.py`](#sevopedia_panel_inventorypy) and others |
 | `balance/` | gameplay values and their tuning: [`compare_handicap_infos.py`](#compare_handicap_infospy), [`autotune_speed_from_xml.py`](#autotune_speed_from_xmlpy), [`compare_speed_summaries.py`](#compare_speed_summariespy), [`military_tree_continuity.py`](#military_tree_continuitypy) |
 | `chat_exports/` | readable transcripts of Claude Code, Codex and ChatGPT chats: [`claude_session_export_to_txt.py`](#claude_session_export_to_txtpy), [`openai_chat_export_to_txt.py`](#codex-and-chatgpt-transcript-helper), and `chat_export_paths.py`, which they share |
 | `code_history/` | where code came from: [`svn_history_to_diffs.py`](#svn_history_to_diffspy), [`git_history_to_diffs.py`](#git_history_to_diffspy), [`svn_history_verify.py`](#svn_history_verifypy), [`svn_export_to_dev_log.py`](#svn_export_to_dev_logpy), [`history_lineage_tables.py`](#history_lineage_tablespy), [`inherited_files.py`](#inherited_filespy), and [`convert_advciv_manual_to_txt.py`](#convert_advciv_manual_to_txtpy), whose manual lists AdvCiv's changes by `advc.` tag |
@@ -115,6 +115,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`audit_define_keys.py`](#audit_define_keyspy)
     - [`audit_unused_text_keys.py`](#audit_unused_text_keyspy)
     - [`audit_engine_names.py`](#audit_engine_namespy)
+    - [`sevopedia_panel_inventory.py`](#sevopedia_panel_inventorypy)
   - [Legacy XML duplicate discovery scanner (``scan_xml_duplicates-3.3.py``)](#legacy-xml-duplicate-discovery-scanner-scan_xml_duplicates-33py)
 - [`balance/`](#balance)
   - [Game speed helper scripts](#game-speed-helper-scripts)
@@ -684,6 +685,18 @@ TXT_KEY_PEDIA_SAS_MUSIC_GROUPING_MENUS_OPENING
 TXT_KEY_PEDIA_SAS_OPEN_PEDIA_ENTRY
 TXT_KEY_PEDIA_SAS_PLAY_MOVIE
 TXT_KEY_PEDIA_UNTRADEABLE_TECH_REMINDER
+```
+
+#### `sevopedia_panel_inventory.py`
+
+Lists each Sevopedia page's methods that draw a panel, with the kind of panel each draws, read from the source alone: `helper` (one of `_sevopedia_helpers.py`'s templates, `place_icon_panel`, `place_image_button_panel` or `place_button_label_panel`), `multilist`, `image buttons`, `table`, `text` or `other`, and the screen calls that decided it. `--kind` lists one kind.
+
+- Written on 2026-12-05, when the user asked whether `place_icon_panel`'s 17 panels were all the icon panels there were, remembering the religion page's leaders: a grep for the multilist call alone had missed about 59 methods on 16 pages that attach image buttons one by one, the religion page's among them ([KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2)).
+- After that refactor and [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)'s yield panels it counted 82 helper methods, and 7 left drawing their own panel, 4 multilist and 3 image buttons, such as `SevoPediaUnit.placePromotions`, whose layout differs from the templates.
+- It reads each method's own text: a method counts when it calls `addPanel` or a template, a panel drawn by a function it calls elsewhere is not seen, and `other` means none of the listed calls, such as a panel holding a graphic; check a surprising kind in the page itself.
+
+```powershell
+python LLM_Helpers\audits\sevopedia_panel_inventory.py --kind multilist
 ```
 
 ### Legacy XML duplicate discovery scanner (``scan_xml_duplicates-3.3.py``)

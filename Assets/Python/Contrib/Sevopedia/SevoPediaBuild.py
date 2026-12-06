@@ -116,11 +116,10 @@ class SevoPediaBuild:
 		screen.appendListBoxString(panel, SASTextScale.titleText(buildInfo.getDescription()), WidgetTypes.WIDGET_GENERAL, 0, 0, CvUtil.FONT_LEFT_JUSTIFY)
 		screen.appendListBoxString(panel, SASTextScale.labelText(localText.getText("TXT_KEY_PEDIA_BUILD", ())), WidgetTypes.WIDGET_GENERAL, 0, 0, CvUtil.FONT_LEFT_JUSTIFY)
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and button were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05); clearing actions with several feature techs pass their own text as szNoneKey with no button. See KI#327.2. (Claude code Opus 5.5) -->
 	def placeRequires(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		szTitle = localText.getText("TXT_KEY_PEDIA_REQUIRES", ())
 
 		buildInfo = gc.getBuildInfo(self.iBuild)
 		iTech = buildInfo.getTechPrereq()
@@ -131,12 +130,12 @@ class SevoPediaBuild:
 			if len(featureTechs) == 1:
 				iTech = featureTechs.pop()
 			elif len(featureTechs) > 1:
-				draw_none_text(screen, self.top, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, "TXT_KEY_PEDIA_SAS_BUILD_SEE_FEATURE_RULES")
+				place_image_button_panel(screen, self.top, szTitle, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, [], "TXT_KEY_PEDIA_SAS_BUILD_SEE_FEATURE_RULES")
 				return
+		entries = []
 		if iTech > -1:
-			screen.attachImageButton(panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
-		else:
-			draw_none_text(screen, self.top, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES)
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
+		place_image_button_panel(screen, self.top, szTitle, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries)
 
 	# <!-- custom: The Result panel now covers feature removal as well as the route or improvement that a build creates. (GPT-6.1-Sol) -->
 	def placeResult(self):
@@ -184,38 +183,25 @@ class SevoPediaBuild:
 			screen.appendMultiListButton(rowListName, gc.getFeatureInfo(iFeature).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1, False)
 			add_multilist_numTxt_under_button(x, y, extraCorrectionX, iButton, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, szRemoved, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
 
+	# <!-- custom: Drawn by place_icon_panel, the template for multilist panels: its panel, multilist, buttons and numTxt labels were written out here by hand, as on about 33 Sevopedia panels (2026-12-05); an empty panel now also gets the empty multilist, which shows nothing, before its "None" text. See KI#327.2. (Claude code Opus 5.5) -->
 	def placeFeatureProduction(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_FEATURE_PRODUCTION_PANEL", ()), "", False, True, self.X_FEATURE_PRODUCTION, self.Y_FEATURE_PRODUCTION, self.W_FEATURE_PRODUCTION, self.H_FEATURE_PRODUCTION, PanelStyles.PANEL_STYLE_BLUE50)
 
 		techModifiers = self._getBuildFeatureProductionModifierTechs()
-		if len(techModifiers) <= 0:
-			draw_none_text(screen, self.top, self.X_FEATURE_PRODUCTION, self.Y_FEATURE_PRODUCTION, self.W_FEATURE_PRODUCTION, self.H_FEATURE_PRODUCTION)
-			return
-
+		entries = []
 		# <!-- custom: multilist instead of attachImageButton so each chop-production tech shows its +%% modifier as numTxt under the button, like Sevopedia Unit. (Claude code Opus 4.7) -->
-		rowListName = self.top.getNextWidgetName()
-		# <!-- custom: Shared placement aligns this button with the Requires button beside it. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(self.X_FEATURE_PRODUCTION, self.Y_FEATURE_PRODUCTION, self.W_FEATURE_PRODUCTION, self.H_FEATURE_PRODUCTION)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-		iButtonIndex = 0
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
 		for iTech, iModifier in techModifiers:
-			screen.appendMultiListButton(rowListName, gc.getTechInfo(iTech).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
 			numTxt = u"%+d%%" % iModifier
-			extraCorrectionX = get_extra_correction_x(numTxt)
-			add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-			iButtonIndex += 1
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, numTxt))
+		# <!-- custom: place_icon_panel's shared multilist placement aligns this button with the Requires button beside it. (Claude code Opus 5.5) -->
+		place_icon_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_FEATURE_PRODUCTION_PANEL", ()), self.X_FEATURE_PRODUCTION, self.Y_FEATURE_PRODUCTION, self.W_FEATURE_PRODUCTION, self.H_FEATURE_PRODUCTION, entries)
 
+	# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods, and a bUnitFound flag chose the "None" text, which the helper draws when no button is attached (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeUnitsBuild(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_UNITS_BUILD", ()), "", False, True, self.X_UNITS_BUILD, self.Y_UNITS_BUILD, self.W_UNITS_BUILD, self.H_UNITS_BUILD, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
 
 		iActivePlayer = gc.getGame().getActivePlayer()
-		bUnitFound = False
+		entries = []
 
 		for iUnit in xrange(gc.getNumUnitInfos()):
 			unitInfo = gc.getUnitInfo(iUnit)
@@ -225,11 +211,8 @@ class SevoPediaBuild:
 				szButton = unitInfo.getButton()
 				if iActivePlayer >= 0:
 					szButton = gc.getPlayer(iActivePlayer).getUnitButton(iUnit)
-				screen.attachImageButton(panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
-				bUnitFound = True
-
-		if not bUnitFound:
-			draw_none_text(screen, self.top, self.X_UNITS_BUILD, self.Y_UNITS_BUILD, self.W_UNITS_BUILD, self.H_UNITS_BUILD)
+				entries.append((szButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_UNITS_BUILD", ()), self.X_UNITS_BUILD, self.Y_UNITS_BUILD, self.W_UNITS_BUILD, self.H_UNITS_BUILD, entries)
 
 	def placeFeatureStructs(self):
 		screen = self.top.getScreen()

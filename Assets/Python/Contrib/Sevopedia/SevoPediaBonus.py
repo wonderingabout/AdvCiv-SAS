@@ -198,30 +198,11 @@ class SevoPediaBonus:
 				screen.appendListBoxString(panelName, szText2, WidgetTypes.WIDGET_GENERAL, 0, 0, CvUtil.FONT_LEFT_JUSTIFY)
 
 	# <!-- custom: switch to an horizontal panel version provided by claude ai at my request thanks. -->
-	# <!-- custom: note: this needs to be debugged (simplify code, add left side padding before first button) -->
+	# <!-- custom: Drawn by place_button_label_panel, left to right: each improvement's button with its yields beside it, at computed positions.
+	# The horizontal version had a row panel with a column panel per improvement and a run of 20 spaces between them, laid out by the engine, so the first button touched the panel's left edge and the second started far to the right; its notes said it needed debugging and left padding, and the user could not align it by hand (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 	def placeImprovements(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SEVOPEDIA_BONUS_TOTAL_BASE_AND_EXTRA_IMPROVEMENTS_YIELD_CHANGES", ()), "", True, True, self.X_IMPROVEMENTS, self.Y_IMPROVEMENTS, self.W_IMPROVEMENTS, self.H_IMPROVEMENTS, PanelStyles.PANEL_STYLE_BLUE50)
-
-		# Create a row container for horizontal layout
-		rowPanelName = self.top.getNextWidgetName()
-		screen.attachPanel(panelName, rowPanelName, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
-
-		# Add vertical spacing at top to help center content
-		# We estimate about 40% of panel height as top margin to achieve vertical centering
-		# <!-- custom: note: currently vertical button above label doesn't work so code should be cleaned up and solved, but this is good enough so keeping it as is as it working and functional and an improvement over previous vertical scrolling code -->
-		#verticalSpacerName = self.top.getNextWidgetName()
-		#verticalMargin = int(self.H_IMPROVEMENTS * 0.2)  # 20% of panel height as top margin
-		#screen.attachLabel(rowPanelName, verticalSpacerName, "\n" * int(verticalMargin/10))
-
-		# <!-- custom: hack to add left padding, ideally find how to do it properly while keeping our nice spaced horizontal display -->
-		screen.attachLabel(panelName, "", "")
-
-		bAnyFound = False
-		xOffset = 0
-		buttonSpacing = 20  # Spacing between button columns
-
+		rows = []
 		for j in range(gc.getNumImprovementInfos()):
 			bFirst = True
 			szYield = u""
@@ -230,70 +211,39 @@ class SevoPediaBonus:
 				iYieldChange = gc.getImprovementInfo(j).getImprovementBonusYield(self.iBonus, k)
 				if iYieldChange != 0:
 					bEffect = True
-					bAnyFound = True
 					iYieldChange += gc.getImprovementInfo(j).getYieldChange(k)
 					if bFirst:
 						bFirst = False
 					else:
-						szYield += ", "
+						szYield += u", "
 					if iYieldChange > 0:
-						sign = "+"
+						sign = u"+"
 					else:
-						sign = ""
-					szYield += SASTextScale.titleText(u"%s%s%i" % (SASVisuals.Yield.char(k), sign, iYieldChange))
-
+						sign = u""
+					szYield += u"%s%s%i" % (SASVisuals.Yield.char(k), sign, iYieldChange)
 			if bEffect:
-				# Add horizontal spacing if not the first button
-				if xOffset > 0:
-					spacerName = self.top.getNextWidgetName()
-					spacerText = " " * buttonSpacing
-					screen.attachLabel(rowPanelName, spacerName, spacerText)
-
-				# <!-- custom: note: currently vertical button above label doesn't work so code should be cleaned up and solved, but this is good enough so keeping it as is as it working and functional and an improvement over previous vertical scrolling code -->
-				# Create a column panel for vertical arrangement (button above label)
-				colPanelName = self.top.getNextWidgetName()
-				screen.attachPanel(rowPanelName, colPanelName, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
-
-				# Attach the button to the column
-				buttonName = self.top.getNextWidgetName()
-				screen.attachImageButton(colPanelName, buttonName, gc.getImprovementInfo(j).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, j, 1, False)
-
-				# Attach the yield label below the button
-				yieldLabelName = self.top.getNextWidgetName()
-				screen.attachLabel(colPanelName, yieldLabelName, szYield)
-
-				# Update horizontal position
-				xOffset += 1
-
-		if not bAnyFound:
-			draw_none_text(screen, self.top, self.X_IMPROVEMENTS, self.Y_IMPROVEMENTS, self.W_IMPROVEMENTS, self.H_IMPROVEMENTS)
+				rows.append((gc.getImprovementInfo(j).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, j, 1, szYield))
+		place_button_label_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SEVOPEDIA_BONUS_TOTAL_BASE_AND_EXTRA_IMPROVEMENTS_YIELD_CHANGES", ()), self.X_IMPROVEMENTS, self.Y_IMPROVEMENTS, self.W_IMPROVEMENTS, self.H_IMPROVEMENTS, rows, True)
 
 	def placeUnits(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		# advc.905b: txt key was TXT_KEY_PEDIA_ALLOWS
-		screen.addPanel( panelName, localText.getText("TXT_KEY_WB_UNITS", ()), "", False, True, self.X_UNITS, self.Y_UNITS, self.W_UNITS, self.H_UNITS, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
 		iActivePlayer = gc.getGame().getActivePlayer() # advc.003l
-		bAnyFound = False
+		entries = []
 		for eLoopUnit in range(gc.getNumUnitInfos()):
 			bFound = False
 			if gc.getUnitInfo(eLoopUnit).getPrereqAndBonus() == self.iBonus:
 				bFound = True
-				bAnyFound = True
 			else:
 				j = 0
 				while (not bFound and j < gc.getNUM_UNIT_PREREQ_OR_BONUSES()):
 					if gc.getUnitInfo(eLoopUnit).getPrereqOrBonuses(j) == self.iBonus:
 						bFound = True
-						bAnyFound = True
 					j += 1
 			# <advc.905b>
 			if not bFound:
 				for j in range(gc.getNUM_UNIT_PREREQ_OR_BONUSES()):
 					if gc.getUnitInfo(eLoopUnit).getSpeedBonuses(j) == self.iBonus:
 						bFound = True
-						bAnyFound = True
 						break
 			# </advc.905b>
 			if bFound:
@@ -302,21 +252,17 @@ class SevoPediaBonus:
 				if iActivePlayer >= 0:
 					szButton = gc.getPlayer(iActivePlayer).getUnitButton(eLoopUnit)
 				# </advc.003l>
-				screen.attachImageButton( panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, eLoopUnit, 1, False )
+				entries.append((szButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, eLoopUnit, 1))
 		# <!-- custom: placeBuildings is now renamed to placeBuildingsAndProjects -->
 		# advc.905b: Allowed buildings moved to placeBuildings
 
-		if not bAnyFound:
-			draw_none_text(screen, self.top, self.X_UNITS, self.Y_UNITS, self.W_UNITS, self.H_UNITS)
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods; its bAnyFound flag went with them, as the entries now decide the "None" (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		# advc.905b: txt key was TXT_KEY_PEDIA_ALLOWS
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_WB_UNITS", ()), self.X_UNITS, self.Y_UNITS, self.W_UNITS, self.H_UNITS, entries)
 
 	def placeBuildingsAndProjects(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		# advc.004y: txt key was TXT_KEY_PEDIA_CATEGORY_BUILDING
-		# <!-- custom: note: Now the buildings panel is larger as the units panel (is), useful for ressources like marble that could not fit all -->
-		# <!-- custom: was TXT_KEY_PEDIA_CATEGORY_BUILDING_PROJECT; the panel now lists corporations too. (Claude code Opus 5.5) -->
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_BUILDING_PROJECT_CORPORATION", ()), "", False, True, self.X_BUILDINGS_AND_PROJECTS, self.Y_BUILDINGS_AND_PROJECTS, self.W_BUILDINGS_AND_PROJECTS, self.H_BUILDINGS_AND_PROJECTS, PanelStyles.PANEL_STYLE_BLUE50)
-		# <!-- custom: Collect (button, widget, data, numTxt) entries and draw them in one multilist, which can show numTxt under a button, unlike attachImageButton.
+		# <!-- custom: Collect (button, widget, data1, data2, numTxt) entries and draw them in one multilist, which can show numTxt under a button, unlike attachImageButton.
 		# Aluminum Co's button on Peat's page and on Aluminum's looked the same, although Peat is consumed and Aluminum produced, so corporation buttons are labelled.
 		# The list's length now decides the "None" text; the attachImageButton version needed a separate bAnyDisplayed flag, as a bAnyFound flag had shown "None" despite buttons. (Claude code Opus 5.5) -->
 		entries = []
@@ -333,7 +279,7 @@ class SevoPediaBonus:
 						bFound = True
 					j += 1
 			if bFound:
-				entries.append((gc.getBuildingInfo(eLoopBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, eLoopBuilding, u""))
+				entries.append((gc.getBuildingInfo(eLoopBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, eLoopBuilding, 1, u""))
 
 		for iBuilding in range(gc.getNumBuildingInfos()):
 			info = gc.getBuildingInfo(iBuilding)
@@ -344,7 +290,7 @@ class SevoPediaBonus:
 						bShow = True
 						break
 			if bShow:
-				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, u""))
+				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, u""))
 
 		# <!-- custom: in the aluminium bonus, all projects show the apostolic palace in the tooltip, and redirect to the apostolic palace instead of the correct project.
 		# Fixed with the help of chatgpt 5.2 thanks. See KI#86. -->
@@ -352,7 +298,7 @@ class SevoPediaBonus:
 		for iProject in range(gc.getNumProjectInfos()):
 			info = gc.getProjectInfo(iProject)
 			if info.getBonusProductionModifier(self.iBonus) != 0:
-				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iProject, u""))
+				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iProject, 1, u""))
 		# </advc.004y>
 
 		# <!-- custom: Coal's page did not show Mining Inc or Aluminum Co, although the corporation and its HQ building pages list Coal; show each corporation that consumes or produces this bonus.
@@ -366,24 +312,15 @@ class SevoPediaBonus:
 					break
 			# <!-- custom: Cons(umed) and Prod(uced), explained in the numTxt legend; a corporation never both consumes and produces one bonus in the shipped XML, but both labels show if a mod-mod does. (Claude code Opus 5.5) -->
 			if bConsumed:
-				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporation, u"Cons"))
+				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporation, 1, u"Cons"))
 			if info.getBonusProduced() == self.iBonus:
-				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporation, u"Prod"))
+				entries.append((info.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporation, 1, u"Prod"))
 
-		if len(entries) <= 0:
-			draw_none_text(screen, self.top, self.X_BUILDINGS_AND_PROJECTS, self.Y_BUILDINGS_AND_PROJECTS, self.W_BUILDINGS_AND_PROJECTS, self.H_BUILDINGS_AND_PROJECTS)
-			return
-		rowListName = self.top.getNextWidgetName()
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(self.X_BUILDINGS_AND_PROJECTS, self.Y_BUILDINGS_AND_PROJECTS, self.W_BUILDINGS_AND_PROJECTS, self.H_BUILDINGS_AND_PROJECTS)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
-		iButtonIndex = 0
-		for szButton, eWidget, iData, numTxt in entries:
-			screen.appendMultiListButton(rowListName, szButton, SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, eWidget, iData, 1, False)
-			if numTxt:
-				add_multilist_numTxt_under_button(multiListX, multiListY, get_extra_correction_x(numTxt), iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-			iButtonIndex += 1
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons, numTxt labels and "None" text were written out here by hand, as on about 33 Sevopedia panels; an empty panel now gets its invisible multilist too (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		# advc.004y: txt key was TXT_KEY_PEDIA_CATEGORY_BUILDING
+		# <!-- custom: note: Now the buildings panel is larger as the units panel (is), useful for ressources like marble that could not fit all -->
+		# <!-- custom: was TXT_KEY_PEDIA_CATEGORY_BUILDING_PROJECT; the panel now lists corporations too. (Claude code Opus 5.5) -->
+		place_icon_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_BUILDING_PROJECT_CORPORATION", ()), self.X_BUILDINGS_AND_PROJECTS, self.Y_BUILDINGS_AND_PROJECTS, self.W_BUILDINGS_AND_PROJECTS, self.H_BUILDINGS_AND_PROJECTS, entries)
 
 	# <!-- custom: add some terrains (as of now minus some plot types), and features information, code based on multilist code in sevopedia religion that we also use in several places. -->
 	def placeTerrains(self):
@@ -396,33 +333,16 @@ class SevoPediaBonus:
 		txtKeyPanel = "TXT_KEY_PEDIA_TERRAIN_BOOLEANS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		#iButtonIndex = 0
-
+		entries = []
 		# <!-- custom: core logic provided with the help of chatgpt thanks. -->
 		for iTerrain in xrange(gc.getNumTerrainInfos()):
 			# Check if bonus can appear on this terrain
 			if gc.getBonusInfo(self.iBonus).isTerrain(iTerrain):
-				screen.appendMultiListButton(rowListName, gc.getTerrainInfo(iTerrain).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, 1, False)
+				entries.append((gc.getTerrainInfo(iTerrain).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, 1, None))
 
-				isButtonFound = True
-				#iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and "None" text were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def placeFeatures(self):
 		xPanel = self.X_FEATURES
@@ -434,33 +354,16 @@ class SevoPediaBonus:
 		txtKeyPanel = "TXT_KEY_PEDIA_FEATURE_BOOLEANS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		#iButtonIndex = 0
-
+		entries = []
 		# <!-- custom: core logic provided with the help of chatgpt thanks. -->
 		for iFeature in xrange(gc.getNumFeatureInfos()):
 			# Check if bonus can appear on this feature
 			if gc.getBonusInfo(self.iBonus).isFeature(iFeature):
-				screen.appendMultiListButton(rowListName, gc.getFeatureInfo(iFeature).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1, False)
+				entries.append((gc.getFeatureInfo(iFeature).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iFeature, 1, None))
 
-				isButtonFound = True
-				#iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and "None" text were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	# <!-- custom: also show Bonuses available through FeatureTerrainBooleans, such as as of now bonus_gemstones being available in grassland forest, but not in TerrainBooleans (no grassland entry there), so show this info here as well; code provided with the help of chatgpt thanks and such etc -->
 	def placeFeatureTerrainBooleans(self):
@@ -473,32 +376,15 @@ class SevoPediaBonus:
 		txtKeyPanel = "TXT_KEY_PEDIA_FEATURE_TERRAIN_BOOLEANS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		#iButtonIndex = 0
-
+		entries = []
 		# <!-- custom: core logic provided with the help of chatgpt thanks. -->
 		for iTerrain in xrange(gc.getNumTerrainInfos()):
 			if gc.getBonusInfo(self.iBonus).isFeatureTerrain(iTerrain):
-				screen.appendMultiListButton(rowListName, gc.getTerrainInfo(iTerrain).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, 1, False)
+				entries.append((gc.getTerrainInfo(iTerrain).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iTerrain, 1, None))
 
-				isButtonFound = True
-				#iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and "None" text were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def placeSpecial(self):
 		screen = self.top.getScreen()
@@ -537,34 +423,31 @@ class SevoPediaBonus:
 
 	def placeRevealedBy(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		# <!-- custom: note that TXT_KEY_PEDIA_BONUS_APPEARANCE is "Reveals", using a custom TXT KEY "Revealed By" TXT_KEY_PEDIA_BONUS_APPEARANCE_REVEALED_BY_CUSTOM specifically for the Sevopedia, because now that we formatted it like that, "Revealed By" would fit better than "Reveals".
-		# Stil keeping the old entry intact for the Civilopedia note: "Appearance"/"Reveals" is the logic it seems of an appearance but i still find it very confusing, why not use the same name, but as long as it works is maybe fine -->
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_BONUS_APPEARANCE_REVEALED_BY_CUSTOM", ()), "", False, True, self.X_REVEALED_BY, self.Y_REVEALED_BY, self.W_REVEALED_BY, self.H_REVEALED_BY, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
-
+		entries = []
 		iTech = gc.getBonusInfo(self.iBonus).getTechReveal()
 		if iTech > -1:
-			screen.attachImageButton( panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False )
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
 			# <!-- custom: we don't need the extra "(Reveals)" or "(Enables)" texts now that they are both not a "requires" anymore (which i think was very inaccurate, now fixed -->
-			#screen.attachLabel(panelName, "", u"(" + localText.getText("TXT_KEY_PEDIA_BONUS_APPEARANCE", ()) + u")")
-		else:
-			draw_none_text(screen, self.top, self.X_REVEALED_BY, self.Y_REVEALED_BY, self.W_REVEALED_BY, self.H_REVEALED_BY, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_ALWAYS")
+			# <!-- custom: Disabled label kept as a place_image_button_panel text entry, so re-enabling it follows the panel's pattern; untested while disabled. (Claude code Opus 5.5) -->
+			#entries.append(u"(" + localText.getText("TXT_KEY_PEDIA_BONUS_APPEARANCE", ()) + u")")
+
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "Always" text were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		# <!-- custom: note that TXT_KEY_PEDIA_BONUS_APPEARANCE is "Reveals", using a custom TXT KEY "Revealed By" TXT_KEY_PEDIA_BONUS_APPEARANCE_REVEALED_BY_CUSTOM specifically for the Sevopedia, because now that we formatted it like that, "Revealed By" would fit better than "Reveals".
+		# Stil keeping the old entry intact for the Civilopedia note: "Appearance"/"Reveals" is the logic it seems of an appearance but i still find it very confusing, why not use the same name, but as long as it works is maybe fine -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_BONUS_APPEARANCE_REVEALED_BY_CUSTOM", ()), self.X_REVEALED_BY, self.Y_REVEALED_BY, self.W_REVEALED_BY, self.H_REVEALED_BY, entries, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_ALWAYS")
 
 	def placeTradeableSince(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-
-		screen.addPanel( panelName, localText.getText("TXT_KEY_PEDIA_BONUS_TRADE", ()), "", False, True, self.X_TRADEABLE_SINCE, self.Y_TRADEABLE_SINCE, self.W_TRADEABLE_SINCE, self.H_TRADEABLE_SINCE, PanelStyles.PANEL_STYLE_BLUE50 )
-		screen.attachLabel(panelName, "", "  ")
-
+		entries = []
 		iTech = gc.getBonusInfo(self.iBonus).getTechCityTrade()
 		if iTech > -1:
-			screen.attachImageButton( panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False )
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
 			# <!-- custom: same as in placeRevealedBy -->
-			#screen.attachLabel(panelName, "", u"(" + localText.getText("TXT_KEY_PEDIA_BONUS_TRADE", ()) + u")")
-		else:
-			draw_none_text(screen, self.top, self.X_TRADEABLE_SINCE, self.Y_TRADEABLE_SINCE, self.W_TRADEABLE_SINCE, self.H_TRADEABLE_SINCE, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_ALWAYS")
+			# <!-- custom: Disabled label kept as a place_image_button_panel text entry, as in placeRevealedBy; untested while disabled. (Claude code Opus 5.5) -->
+			#entries.append(u"(" + localText.getText("TXT_KEY_PEDIA_BONUS_TRADE", ()) + u")")
+
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "Always" text were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_BONUS_TRADE", ()), self.X_TRADEABLE_SINCE, self.Y_TRADEABLE_SINCE, self.W_TRADEABLE_SINCE, self.H_TRADEABLE_SINCE, entries, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_ALWAYS")
 
 	# Places the tech that obsoletes this bonus resource in the Sevopedia.
 	def placeObsoleteWith(self):
@@ -576,17 +459,14 @@ class SevoPediaBonus:
 		iTechObsolete = bonusInfo.getTechObsolete()
 		techInfo = gc.getTechInfo(iTechObsolete)
 
-		# Set up the panel
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_BONUS_OBSOLETE_WITH", ()), "", False, True, self.X_OBSOLETE_WITH, self.Y_OBSOLETE_WITH, self.W_OBSOLETE_WITH, self.H_OBSOLETE_WITH, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
+		entries = []
 		if techInfo > -1:
 			# Add the tech button directly to the panel
 			szButton = techInfo.getButton()
-			screen.attachImageButton(panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTechObsolete, 1, False)
-		else:
-			draw_none_text(screen, self.top, self.X_OBSOLETE_WITH, self.Y_OBSOLETE_WITH, self.W_OBSOLETE_WITH, self.H_OBSOLETE_WITH, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NEVER")
+			entries.append((szButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTechObsolete, 1))
+
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "Never" text were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_BONUS_OBSOLETE_WITH", ()), self.X_OBSOLETE_WITH, self.Y_OBSOLETE_WITH, self.W_OBSOLETE_WITH, self.H_OBSOLETE_WITH, entries, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NEVER")
 
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded

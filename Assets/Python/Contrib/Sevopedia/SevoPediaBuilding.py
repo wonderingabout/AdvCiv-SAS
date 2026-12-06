@@ -455,46 +455,23 @@ class SevoPediaBuilding:
 		txtKeyPanel = "TXT_KEY_PEDIA_REQUIRES"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		iButtonIndex = 0
-		# <!-- custom: SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE --> =1 in your case (auto-fit); so we calculate column layout manually -->
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and numTxt labels were written out here by hand, as on about 33 Sevopedia panels (2026-12-05).
+		# Each entry is (button, widget, data1, data2, numTxt or None), in the order the buttons were appended; an "or" entry's sixth item, ICON_PANEL_NUMTXT_BETWEEN, puts its numTxt between its button and the one before. See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		for iPrereqTech in xrange(gc.getNumTechInfos()):
 			if isTechRequiredForBuilding(iPrereqTech, self.iBuilding):
-				screen.appendMultiListButton(rowListName, gc.getTechInfo(iPrereqTech).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iPrereqTech, 1, False)
-
-				isButtonFound = True
-				# <!-- custom: note: no specific text, no need for numTxt and such, simply display the button then end this part of the code, but we still increment so that buttons that buttons that need/use a numTxt under have their numTxt correctly positioned -->
-				iButtonIndex += 1
+				entries.append((gc.getTechInfo(iPrereqTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iPrereqTech, 1, None))
 
 		iPrereqAndBonus = gc.getBuildingInfo(self.iBuilding).getPrereqAndBonus()
 		if iPrereqAndBonus >= 0:
-			screen.appendMultiListButton(rowListName, gc.getBonusInfo(iPrereqAndBonus).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqAndBonus, 1, False)
-
-			isButtonFound = True
-			iButtonIndex += 1
+			entries.append((gc.getBonusInfo(iPrereqAndBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqAndBonus, 1, None))
 
 		for k in range(gc.getNUM_BUILDING_PREREQ_OR_BONUSES()):
 			iPrereqOrBonus = gc.getBuildingInfo(self.iBuilding).getPrereqOrBonuses(k)
 			if iPrereqOrBonus >= 0:
-				screen.appendMultiListButton(rowListName, gc.getBonusInfo(iPrereqOrBonus).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqOrBonus, 1, False)
-
-				isButtonFound = True
-				iButtonIndex += 1
+				entries.append((gc.getBonusInfo(iPrereqOrBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqOrBonus, 1, None))
 
 		iCorporation = gc.getBuildingInfo(self.iBuilding).getFoundsCorporation()
 		bFirst = True
@@ -504,28 +481,16 @@ class SevoPediaBuilding:
 			for k in range(gc.getNUM_CORPORATION_PREREQ_BONUSES()):
 				iPrereqCorporationBonus = gc.getCorporationInfo(iCorporation).getPrereqBonus(k)
 				if iPrereqCorporationBonus >= 0:
-					# <!-- custom: in all cases (whether there is a numTxt or not to place as well), place the button -->
-					screen.appendMultiListButton(rowListName, gc.getBonusInfo(iPrereqCorporationBonus).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqCorporationBonus, 1, False)
-
-					# <!-- custom: then before incrementing the position for the next numTxt, handle the "or" numTxt placement of the current button we just placed -->
 					if not bFirst:
-						numTxt = szTextOr
 						# <!-- custom: "or" numTxt aligned between this button and the previous one -->
-						extraCorrectionX = get_extra_correction_x(numTxt) + get_extra_correction_x_inbetween_buttons(MULTILIST_BUTTON_SIZE)
-						add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
+						entries.append((gc.getBonusInfo(iPrereqCorporationBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqCorporationBonus, 1, szTextOr, ICON_PANEL_NUMTXT_BETWEEN))
 					else:
 						bFirst = False
-
-					# <!-- custom: note: increment only after the "or" numTxt is placed so that it is just inbetween this button and the next one, not in between next one and the one after next one -->
-					isButtonFound = True
-					iButtonIndex += 1
+						entries.append((gc.getBonusInfo(iPrereqCorporationBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iPrereqCorporationBonus, 1, None))
 
 		iPrereqReligion = gc.getBuildingInfo(self.iBuilding).getPrereqReligion()
 		if iPrereqReligion >= 0:
-			screen.appendMultiListButton(rowListName, gc.getReligionInfo(iPrereqReligion).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iPrereqReligion, 1, False)
-
-			isButtonFound = True
-			iButtonIndex += 1
+			entries.append((gc.getReligionInfo(iPrereqReligion).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iPrereqReligion, 1, None))
 
 		# Check for project requirements - New code for Manhattan Project and other projects
 		buildingInfo = gc.getBuildingInfo(self.iBuilding)
@@ -540,20 +505,14 @@ class SevoPediaBuilding:
 			for iProject in range(gc.getNumProjectInfos()):
 				projectInfo = gc.getProjectInfo(iProject)
 				if projectInfo.getEveryoneSpecialBuilding() == iSpecialBuildingType:
-					screen.appendMultiListButton(rowListName, projectInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iProject, 1, False)
-
 					if not bFirst:
 						# <!-- custom: workaround as our code doesn't handle inconsistent occurence size (a button is 64px currently if not always or not, but a label "or" would be smaller than 64px, messing the txtNums alignment of subsequent buttons (if any), so to not rewrite all our code or tweak it too deeply, maybe this alternative solution is/can be quite elegant too instead, of putting the "or" label rather as a txtNum just between the buttons, and belonging to the new 2nd button we are adding (no "or" if first project so maybe more sensical or intuitive this way even though is still a hack but maybe not so bad), not having thus to rewrite our otherwise working code. -->
 						# Also since our next button is a project, if we were to use this "or", it is fine to be a bit more aggressive with the adjustment and place the txtNum right inbetween both buttons, as no txtNum will be left or right of this txtNum directly in contact with it and colliding or being merged in unintended way, so i quite like this elegant solution :) hehe. -->
-						numTxt = szTextOr
 						# <!-- custom: "or" numTxt aligned between this button and the previous one -->
-						extraCorrectionX = get_extra_correction_x(numTxt) + get_extra_correction_x_inbetween_buttons(MULTILIST_BUTTON_SIZE)
-						add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
+						entries.append((projectInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iProject, 1, szTextOr, ICON_PANEL_NUMTXT_BETWEEN))
 					else:
 						bFirst = False
-
-					isButtonFound = True
-					iButtonIndex += 1
+						entries.append((projectInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iProject, 1, None))
 
 		# Check for required buildings
 		# <!-- custom: see also for this part the note/code comment at top of this py file -->
@@ -566,14 +525,7 @@ class SevoPediaBuilding:
 
 				# If a valid building exists, display its button
 				if iDefaultBuilding != -1:
-					screen.appendMultiListButton(rowListName, gc.getBuildingInfo(iDefaultBuilding).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iDefaultBuilding, 1, False)
-
-					numTxt = "InC"
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-					isButtonFound = True
-					iButtonIndex += 1
+					entries.append((gc.getBuildingInfo(iDefaultBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iDefaultBuilding, 1, "InC"))
 
 		# Handle PrereqBuildingClasses (buildings needed across civilization)
 		for i in range(gc.getNumBuildingClassInfos()):
@@ -585,17 +537,9 @@ class SevoPediaBuilding:
 
 				# If a valid building exists, display its button with number required
 				if iDefaultBuilding != -1:
-					screen.appendMultiListButton(rowListName, gc.getBuildingInfo(iDefaultBuilding).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iDefaultBuilding, 1, False)
+					entries.append((gc.getBuildingInfo(iDefaultBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iDefaultBuilding, 1, "AC %s+R" % iNumRequired))
 
-					numTxt = "AC %s+R" % iNumRequired
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-					isButtonFound = True
-					iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def placeMovie(self):
 		screen = self.top.getScreen()
@@ -651,22 +595,9 @@ class SevoPediaBuilding:
 		txtKeyPanel = "TXT_KEY_PEDIA_REQUIRED_FOR"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		iButtonIndex = 0
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and numTxt labels were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# Get the building class of our current building
 		iCurrentBuildingClass = gc.getBuildingInfo(self.iBuilding).getBuildingClassType()
@@ -677,26 +608,12 @@ class SevoPediaBuilding:
 
 			# Check if this building is needed via BuildingClassNeededs
 			if loopBuildingInfo.isBuildingClassNeededInCity(iCurrentBuildingClass):
-				screen.appendMultiListButton(rowListName, loopBuildingInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iLoopBuilding, 1, False)
-
-				numTxt = "InC"
-				extraCorrectionX = get_extra_correction_x(numTxt)
-				add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-				isButtonFound = True
-				iButtonIndex += 1
+				entries.append((loopBuildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iLoopBuilding, 1, "InC"))
 
 			# Check if this building is needed via PrereqBuildingClasses
 			iNumRequired = loopBuildingInfo.getPrereqNumOfBuildingClass(iCurrentBuildingClass)
 			if iNumRequired > 0:
-				screen.appendMultiListButton(rowListName, loopBuildingInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iLoopBuilding, 1, False)
-
-				numTxt = "AC %s+R" % iNumRequired
-				extraCorrectionX = get_extra_correction_x(numTxt)
-				add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-				isButtonFound = True
-				iButtonIndex += 1
+				entries.append((loopBuildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iLoopBuilding, 1, "AC %s+R" % iNumRequired))
 
 		# <!-- custom: code provided with the help of gemini ai. -->
 		# Loop through all units to check their building prerequisites
@@ -705,37 +622,25 @@ class SevoPediaBuilding:
 			iPrereqBuilding = loopUnitInfo.getPrereqBuilding()
 
 			if iPrereqBuilding == self.iBuilding:
-				screen.appendMultiListButton(rowListName, loopUnitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iLoopUnit, 1, False)
-
 				# <!-- custom: add numTxt info that this building prereq is or may beoverriden by some civics such as organized religion civic for missionaries in this case at least is the only one i can think of -->
 				if self.is_building_prereq_overridden_by_civic(self.iBuilding):
-					numTxt = "(!)Cvc"
-					extraCorrectionX = get_extra_correction_x(numTxt)
-					add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
+					entries.append((loopUnitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iLoopUnit, 1, "(!)Cvc"))
 				# <!-- custom: else do not display any numTxt, and just proceed in all cases -->
-				isButtonFound = True
-				iButtonIndex += 1
+				else:
+					entries.append((loopUnitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iLoopUnit, 1, None))
 
 		# <!-- custom: show corporations that this building can found so "Required For" also includes corp entries (e.g. Cereal Mills HQ building). (GPT-5.3-Codex) -->
 		iFoundedCorporation = gc.getBuildingInfo(self.iBuilding).getFoundsCorporation()
 		if iFoundedCorporation >= 0:
-			screen.appendMultiListButton(rowListName, gc.getCorporationInfo(iFoundedCorporation).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iFoundedCorporation, 1, False)
+			entries.append((gc.getCorporationInfo(iFoundedCorporation).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iFoundedCorporation, 1, None))
 
-			isButtonFound = True
-			iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NOTHING")
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NOTHING")
 
 	def placeObsoleteWith(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_OBSOLETE", ()), "", False, True, self.X_OBSOLETE_WITH, self.Y_OBSOLETE_WITH, self.W_OBSOLETE_WITH, self.H_OBSOLETE_WITH, PanelStyles.PANEL_STYLE_BLUE50)
-		# <!-- custom: additionnal left side padding for the button(s) -->
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "Never" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# Get the building info
 		buildingInfo = gc.getBuildingInfo(self.iBuilding)
@@ -757,12 +662,11 @@ class SevoPediaBuilding:
 
 		# <!-- custom: after having checked both directly for an obsolete tech, or indirectly through special building, now display button if any: -->
 		if iObsoleteTech != -1:
-			screen.attachImageButton(panelName, "", gc.getTechInfo(iObsoleteTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iObsoleteTech, -1, False)
+			entries.append((gc.getTechInfo(iObsoleteTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iObsoleteTech, -1))
 
-		else:
-			# <!-- custom: prettier display -->
-			#screen.attachLabel(panelName, "", localText.getText("TXT_KEY_PEDIA_NEVER_OBSOLETE", ()))
-			draw_none_text(screen, self.top, self.X_OBSOLETE_WITH, self.Y_OBSOLETE_WITH, self.W_OBSOLETE_WITH, self.H_OBSOLETE_WITH, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NEVER")
+		# <!-- custom: prettier display -->
+		#screen.attachLabel(panelName, "", localText.getText("TXT_KEY_PEDIA_NEVER_OBSOLETE", ()))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_OBSOLETE", ()), self.X_OBSOLETE_WITH, self.Y_OBSOLETE_WITH, self.W_OBSOLETE_WITH, self.H_OBSOLETE_WITH, entries, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NEVER")
 
 	def placeFreePBBS(self):
 		xPanel = self.X_FREE_PBBS
@@ -773,22 +677,9 @@ class SevoPediaBuilding:
 		txtKeyPanel = "TXT_KEY_PEDIA_FREE_PBBS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		iButtonIndex = 0
-		maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist, buttons and numTxt labels were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# Get the building info
 		buildingInfo = gc.getBuildingInfo(self.iBuilding)
@@ -796,14 +687,7 @@ class SevoPediaBuilding:
 		# Check if the building grants a free promotion, and attach it -->
 		iFreePromotion = buildingInfo.getFreePromotion()
 		if iFreePromotion != -1:
-			screen.appendMultiListButton(rowListName, gc.getPromotionInfo(iFreePromotion).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, iFreePromotion, 1, False)
-
-			numTxt = "AUC"
-			extraCorrectionX = get_extra_correction_x(numTxt)
-			add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-			isButtonFound = True
-			iButtonIndex += 1
+			entries.append((gc.getPromotionInfo(iFreePromotion).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, iFreePromotion, 1, "AUC"))
 
 		# Check if the building grants a free building
 		iFreeBuildingClass = buildingInfo.getFreeBuildingClass()
@@ -812,14 +696,7 @@ class SevoPediaBuilding:
 
 			# If a valid building exists, display its button
 			if iDefaultBuilding != -1:
-				screen.appendMultiListButton(rowListName, gc.getBuildingInfo(iDefaultBuilding).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iDefaultBuilding, 1, False)
-
-				numTxt = "ACs"
-				extraCorrectionX = get_extra_correction_x(numTxt)
-				add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-				isButtonFound = True
-				iButtonIndex += 1
+				entries.append((gc.getBuildingInfo(iDefaultBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iDefaultBuilding, 1, "ACs"))
 
 		# Check if the building grants a free bonus
 		iFreeBonus = buildingInfo.getFreeBonus()
@@ -827,31 +704,16 @@ class SevoPediaBuilding:
 		if iFreeBonus != -1:
 			iNumFreeBonuses = buildingInfo.getNumFreeBonuses()
 
-			screen.appendMultiListButton(rowListName, gc.getBonusInfo(iFreeBonus).getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iFreeBonus, 1, False)
-
-			numTxt = get_numTxt_num_free_bonus_or_random_map(iNumFreeBonuses)
-			extraCorrectionX = get_extra_correction_x(numTxt)
-			add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-			isButtonFound = True
-			iButtonIndex += 1
+			entries.append((gc.getBonusInfo(iFreeBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iFreeBonus, 1, get_numTxt_num_free_bonus_or_random_map(iNumFreeBonuses)))
 
 		# Check if the building grants free specialists - simpler approach
 		for iSpecialist in range(gc.getNumSpecialistInfos()):
 			if buildingInfo.getFreeSpecialistCount(iSpecialist) > 0:
 				iSpecialistCount = buildingInfo.getFreeSpecialistCount(iSpecialist)
 
-				screen.appendMultiListButton(rowListName, SASVisuals.Specialist.getButton(iSpecialist), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, iSpecialist, 1, False)
+				entries.append((SASVisuals.Specialist.getButton(iSpecialist), WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, iSpecialist, 1, "%d" % iSpecialistCount))
 
-				numTxt = "%d" % iSpecialistCount
-				extraCorrectionX = get_extra_correction_x(numTxt)
-				add_multilist_numTxt_under_button(multiListX, multiListY, extraCorrectionX, iButtonIndex, MULTILIST_BUTTON_SIZE, maxButtonsPerRow, numTxt, screen, self.top, WidgetTypes.WIDGET_GENERAL, CvUtil.FONT_CENTER_JUSTIFY)
-
-				isButtonFound = True
-				iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def isBuildingUnique(self, iBuildingIndex):
 		# Helper function to determine if a building is civ-specific (unique)
@@ -900,19 +762,13 @@ class SevoPediaBuilding:
 		txtKeyPanel = "TXT_KEY_PEDIA_FREE_WITH"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-		# <!-- custom: additional left side padding for the button(s) -->
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# Get the current building info
 		currentBuildingInfo = gc.getBuildingInfo(self.iBuilding)
 		currentBuildingClass = currentBuildingInfo.getBuildingClassType()
-
-		# <!-- custom: handle no building found message -->
-		isButtonFound = False
 
 		# Check if current building is civ-specific (unique)
 		currentIsUnique = self.isBuildingUnique(self.iBuilding)
@@ -955,11 +811,9 @@ class SevoPediaBuilding:
 						shouldShow = True
 
 				if shouldShow:
-					isButtonFound = True
-					screen.attachImageButton(panelName, "", gc.getBuildingInfo(iBuildingLoop).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuildingLoop, -1, False)
+					entries.append((gc.getBuildingInfo(iBuildingLoop).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuildingLoop, -1))
 
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		place_image_button_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def placeReplace(self):
 		xPanel = self.X_REPLACE
@@ -979,41 +833,30 @@ class SevoPediaBuilding:
 			txtKeyPanel = "TXT_KEY_PEDIA_REPLACE_REPLACED_BY_CUSTOM"
 
 		screen = self.top.getScreen()
-		panel = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panel, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-		# <!-- custom: additionnal left side padding for the button(s) -->
-		screen.attachLabel(panel, "", "  ")
-
-		# <!-- custom: handle no building found message -->
-		isButtonFound = False
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "Nothing" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05).
+		# A unique building's one base-building button was drawn before an early return; as a button, it never had the "Nothing", which the helper likewise leaves out. See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# If this is a unique (i.e.civ-specific) building, show the base building it replaces
 		if self.iBuilding != iBaseBuilding:
-			isButtonFound = True
-			screen.attachImageButton(panel, "", gc.getBuildingInfo(iBaseBuilding).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBaseBuilding, 1, False)
-			return
+			entries.append((gc.getBuildingInfo(iBaseBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBaseBuilding, 1))
 
 		else:
 			# If this is the base building, show all unique (i.e.civ-specific) buildings that replace it
 			for iBuilding in xrange(gc.getNumBuildingInfos()):
 				if self.iBuilding != iBuilding and not gc.getBuildingInfo(iBuilding).isGraphicalOnly():
 					if iBuildingClass == gc.getBuildingInfo(iBuilding).getBuildingClassType():
-						isButtonFound = True
-						screen.attachImageButton(panel, "", gc.getBuildingInfo(iBuilding).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
+						entries.append((gc.getBuildingInfo(iBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1))
 
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NOTHING")
+		place_image_button_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries, "TXT_KEY_PEDIA_SAS_NO_BUTTON_FOUND_NOTHING")
 
 	def placeCivilizations(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_CIVILIZATIONS", ()), "", False, True, self.X_CIVILIZATIONS, self.Y_CIVILIZATIONS, self.W_CIVILIZATIONS, self.H_CIVILIZATIONS, PanelStyles.PANEL_STYLE_BLUE50)
-		# <!-- custom: additionnal left side padding for the button(s) -->
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05).
+		# Its `AllR` text was drawn exactly as draw_none_text draws a none text, so a class-default building passes its key as szNoneKey with no entries, and a unique building ICON_PANEL_NO_NONE_TEXT, as it had no text when no civilization was found. See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# Get building class info
 		iBuildingClass = gc.getBuildingInfo(self.iBuilding).getBuildingClassType()
@@ -1030,16 +873,16 @@ class SevoPediaBuilding:
 				#if gc.getCivilizationInfo(iCiv).isPlayable():
 				iCivBuilding = gc.getCivilizationInfo(iCiv).getCivilizationBuildings(iBuildingClass)
 				if iCivBuilding == self.iBuilding:
-					screen.attachImageButton(panelName, "", gc.getCivilizationInfo(iCiv).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iCiv, -1, False)
+					entries.append((gc.getCivilizationInfo(iCiv).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iCiv, -1))
+			szNoneKey = ICON_PANEL_NO_NONE_TEXT
 		# <!-- custom: A class-default building is not available to civilizations that map its class to a replacement or NONE.
 		# Keep the one-token panel as `AllR`, with its exact All Remaining Civilizations scope explained in the Sevopedia Legend, instead of redundantly listing every ordinary civilization. See KI#321. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 		else:
 			# <!-- custom: prettier display -->
 			#screen.attachLabel(panelName, "", localText.getText("TXT_KEY_PEDIA_AVAILABLE_ALL_CIVS", ()))
-			yPanelCenter = self.Y_CIVILIZATIONS + (self.H_CIVILIZATIONS / 2)
-			textName = self.top.getNextWidgetName()
-			szText = localText.getText("TXT_KEY_PEDIA_SAS_ALL_REMAINING_CIVS", ())
-			screen.addMultilineText(textName, SASTextScale.labelText(szText), self.X_CIVILIZATIONS + 7, yPanelCenter, self.W_CIVILIZATIONS - 14, self.H_CIVILIZATIONS - 20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			szNoneKey = "TXT_KEY_PEDIA_SAS_ALL_REMAINING_CIVS"
+
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_CIVILIZATIONS", ()), self.X_CIVILIZATIONS, self.Y_CIVILIZATIONS, self.W_CIVILIZATIONS, self.H_CIVILIZATIONS, entries, szNoneKey)
 
 	# <!-- custom: add iconquestprob with the help of claude ai, quite similarly than for the getChopProductionText addition in sevopedia feature) -->
 	def getIConquestProbText(self):

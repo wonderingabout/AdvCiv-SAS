@@ -93,52 +93,48 @@ class SevoPediaPromotion:
 
 	def placeRequires(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "and"/"or"/bracket labels were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05); it never had a "None", hence ICON_PANEL_NO_NONE_TEXT. See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		ePromo = gc.getPromotionInfo(self.iPromotion).getPrereqPromotion()
 		if (ePromo > -1):
-			screen.attachImageButton(panelName, "", gc.getPromotionInfo(ePromo).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromo, 1, False)
+			entries.append((gc.getPromotionInfo(ePromo).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromo, 1))
 		ePromoOr1 = gc.getPromotionInfo(self.iPromotion).getPrereqOrPromotion1()
 		ePromoOr2 = gc.getPromotionInfo(self.iPromotion).getPrereqOrPromotion2()
 		ePromoOr3 = gc.getPromotionInfo(self.iPromotion).getPrereqOrPromotion3() # K-Mod
 		if (ePromoOr1 > -1):
 			if (ePromo > -1):
-				screen.attachLabel(panelName, "", localText.getText("TXT_KEY_AND", ()))
+				entries.append(localText.getText("TXT_KEY_AND", ()))
 				if (ePromoOr2 > -1):
-					screen.attachLabel(panelName, "", "(")
-			screen.attachImageButton(panelName, "", gc.getPromotionInfo(ePromoOr1).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr1, 1, False)
+					entries.append("(")
+			entries.append((gc.getPromotionInfo(ePromoOr1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr1, 1))
 			if (ePromoOr2 > -1):
-				screen.attachLabel(panelName, "", localText.getText("TXT_KEY_OR", ()))
-				screen.attachImageButton(panelName, "", gc.getPromotionInfo(ePromoOr2).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr2, 1, False)
+				entries.append(localText.getText("TXT_KEY_OR", ()))
+				entries.append((gc.getPromotionInfo(ePromoOr2).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr2, 1))
 				if (ePromo > -1):
-					screen.attachLabel(panelName, "", ")")
+					entries.append(")")
 			# K-Mod, extra prereq
 			if (ePromoOr3 > -1):
-				screen.attachLabel(panelName, "", localText.getText("TXT_KEY_OR", ()))
-				screen.attachImageButton(panelName, "", gc.getPromotionInfo(ePromoOr3).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr3, 1, False)
+				entries.append(localText.getText("TXT_KEY_OR", ()))
+				entries.append((gc.getPromotionInfo(ePromoOr3).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr3, 1))
 				if (ePromo > -1):
-					screen.attachLabel(panelName, "", ")")
+					entries.append(")")
 		eTech = gc.getPromotionInfo(self.iPromotion).getTechPrereq()
 		if (eTech > -1):
-			screen.attachImageButton(panelName, "", gc.getTechInfo(eTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, eTech, 1, False)
+			entries.append((gc.getTechInfo(eTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, eTech, 1))
 		eReligion = gc.getPromotionInfo(self.iPromotion).getStateReligionPrereq()
 		if (eReligion > -1):
-			screen.attachImageButton(panelName, "", gc.getReligionInfo(eReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, eReligion, 1, False)
+			entries.append((gc.getReligionInfo(eReligion).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, eReligion, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeLeadsTo(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_LEADS_TO", ()), "", False, True, self.X_LEADS_TO, self.Y_LEADS_TO, self.W_LEADS_TO, self.H_LEADS_TO, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-		isButtonFound = False
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		for j in range(gc.getNumPromotionInfos()):
 			# <!-- custom: include PrereqOrPromotion3 (K-Mod extra OR prereq) so Leads To lists all promotions that depend on this one; otherwise some valid upgrades are missing from this panel. See KI#112. (GPT-5.3-Codex) -->
 			if (gc.getPromotionInfo(j).getPrereqPromotion() == self.iPromotion or gc.getPromotionInfo(j).getPrereqOrPromotion1() == self.iPromotion or gc.getPromotionInfo(j).getPrereqOrPromotion2() == self.iPromotion or gc.getPromotionInfo(j).getPrereqOrPromotion3() == self.iPromotion):
-				screen.attachImageButton(panelName, "", gc.getPromotionInfo(j).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, j, 1, False)
-				isButtonFound = True
-		if not isButtonFound:
-			draw_none_text(screen, self.top, self.X_LEADS_TO, self.Y_LEADS_TO, self.W_LEADS_TO, self.H_LEADS_TO)
+				entries.append((gc.getPromotionInfo(j).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, j, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_LEADS_TO", ()), self.X_LEADS_TO, self.Y_LEADS_TO, self.W_LEADS_TO, self.H_LEADS_TO, entries)
 
 	def placeFreePromotionsUnits(self):
 		xPanel = self.X_FREE_PROMOTIONS_UNITS
@@ -149,22 +145,9 @@ class SevoPediaPromotion:
 		txtKeyPanel = "TXT_KEY_PEDIA_FREE_PROMOTIONS_UNITS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		#iButtonIndex = 0
-		#maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, MULTILIST_BUTTON_SIZE)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist and buttons were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# <!-- custom: code provided with the help of claude ai thanks -->
 		# Loop through all units to find those with this promotion
@@ -173,13 +156,9 @@ class SevoPediaPromotion:
 
 			# Check if this unit has the current promotion as a free promotion
 			if unitInfo.getFreePromotions(self.iPromotion):
-				screen.appendMultiListButton(rowListName, unitInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
+				entries.append((unitInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, None))
 
-				isButtonFound = True
-				#iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def placeFreePromotionBuilding(self):
 		xPanel = self.X_FREE_PROMOTION_BUILDINGS
@@ -190,22 +169,9 @@ class SevoPediaPromotion:
 		txtKeyPanel = "TXT_KEY_PEDIA_FREE_PROMOTION_BUILDINGS"
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, localText.getText(txtKeyPanel, ()), "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
-		isButtonFound = False
-		#iButtonIndex = 0
-		#maxButtonsPerRow = get_multilist_max_buttons_per_row(multiListW, BUTTON_SIZE)
+		# <!-- custom: Drawn by place_icon_panel, as the project page's panels are: the panel, its multilist and buttons were written out here by hand, as on about 33 Sevopedia panels (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 
 		# <!-- custom: code provided with the help of claude ai thanks -->
 		# Loop through all buildings to find those that grant this promotion
@@ -214,13 +180,9 @@ class SevoPediaPromotion:
 
 			# Check if this building grants the current promotion
 			if buildingInfo.getFreePromotion() == self.iPromotion:
-				screen.appendMultiListButton(rowListName, buildingInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
+				entries.append((buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, None))
 
-				isButtonFound = True
-				#iButtonIndex += 1
-
-		if not isButtonFound:
-			draw_none_text(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+		place_icon_panel(screen, self.top, localText.getText(txtKeyPanel, ()), xPanel, yPanel, wPanel, hPanel, entries)
 
 	def placeSpecial(self):
 		screen = self.top.getScreen()

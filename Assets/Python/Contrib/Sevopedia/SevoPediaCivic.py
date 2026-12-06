@@ -111,26 +111,17 @@ class SevoPediaCivic:
 		headerText = format_leaders_header_text(numWithCivic, totalRealLeaders, headerLabel)
 
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
 
-		# Create panel with proper styling
-		screen.addPanel(panelName, headerText, "", False, True, xPanel, yPanel, wPanel, hPanel, PanelStyles.PANEL_STYLE_BLUE50)
-
-		rowListName = self.top.getNextWidgetName()
-
-		# Create the MultiList control
-		# Constants for button display
-		# <!-- custom: Shared multilist placement, see get_panel_multilist_rect. (Claude code Opus 5.5) -->
-		multiListX, multiListY, multiListW, multiListH = get_panel_multilist_rect(xPanel, yPanel, wPanel, hPanel)
-		screen.addMultiListControlGFC(rowListName, "", multiListX, multiListY, multiListW, multiListH, SEVOPEDIA_MULTILIST_NUM_LISTS_AUTO_CALCULATE, MULTILIST_BUTTON_SIZE, MULTILIST_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
-
+		# <!-- custom: Drawn by place_icon_panel, the template for multilist icon panels: its panel and multilist were written out here by hand; ICON_PANEL_NO_NONE_TEXT keeps the empty panel blank, as it was, and adds only an empty multilist there (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		entries = []
 		# Find all leaders who have this civic as favorite
 		for iLeader in xrange(gc.getNumLeaderHeadInfos()):
 			leaderInfo = gc.getLeaderHeadInfo(iLeader)
 			if leaderInfo.getFavoriteCivic() == self.iCivic:
 				leaderInfo = gc.getLeaderHeadInfo(iLeader)
 				# <!-- custom: Generic Sevopedia leader links use the Leader page's canonical unique civilization for trait production help; literal data2=1 incorrectly meant Arabia. See KI#332. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-				screen.appendMultiListButton(rowListName, leaderInfo.getButton(), SEVOPEDIA_MULTILIST_COLUMN_INDEX_AUTO, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.top.pediaLeader.getCiv(iLeader), False)
+				entries.append((leaderInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.top.pediaLeader.getCiv(iLeader), None))
+		place_icon_panel(screen, self.top, headerText, xPanel, yPanel, wPanel, hPanel, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def placeCivicPane(self):
 		screen = self.top.getScreen()
@@ -171,26 +162,19 @@ class SevoPediaCivic:
 		#screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL+5, self.Y_SPECIAL+5, self.W_SPECIAL-10, self.H_SPECIAL-10, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 		screen.addMultilineText(listName, SASTextScale.labelText(szSpecialText), self.X_SPECIAL+5, self.Y_SPECIAL+10, self.W_SPECIAL-10, self.H_SPECIAL-20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
+	# <!-- custom: Drawn by place_image_button_panel, not selectable as before; its panel, padding label and button were written out here by hand (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeRequires(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.enableSelect(panelName, False)
-		screen.attachLabel(panelName, "", "  ")
+		entries = []
 		iTech = gc.getCivicInfo(self.iCivic).getTechPrereq()
 		if (iTech > -1):
-			screen.attachImageButton(panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
-		else:
-			draw_none_text(screen, self.top, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES)
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries, None, True, False)
 
+	# <!-- custom: Drawn by place_image_button_panel, not selectable as before; its panel, padding label and button were written out here by hand (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeVotes(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_CIVIC_FORCE_VOTES_PANEL", ()), "", False, True, self.X_VOTES, self.Y_VOTES, self.W_VOTES, self.H_VOTES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.enableSelect(panelName, False)
-		screen.attachLabel(panelName, "", "  ")
-
-		bFound = False
+		entries = []
 		for iVote in range(gc.getNumVoteInfos()):
 			voteInfo = gc.getVoteInfo(iVote)
 			if voteInfo and voteInfo.isForceCivic(self.iCivic):
@@ -204,33 +188,25 @@ class SevoPediaCivic:
 								break
 						break
 				if szButton:
-					screen.attachImageButton(panelName, "", szButton, GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_VOTE, iVote, 1, False)
-					bFound = True
+					entries.append((szButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_VOTE, iVote, 1))
 				break
-		if not bFound:
-			draw_none_text(screen, self.top, self.X_VOTES, self.Y_VOTES, self.W_VOTES, self.H_VOTES)
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_CIVIC_FORCE_VOTES_PANEL", ()), self.X_VOTES, self.Y_VOTES, self.W_VOTES, self.H_VOTES, entries, None, True, False)
 
+	# <!-- custom: Drawn by place_image_button_panel, not selectable as before; its panel, padding label and button were written out here by hand (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
 	def placeVoteSource(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE", ()), "", False, True, self.X_VOTE_SOURCE, self.Y_VOTE_SOURCE, self.W_VOTE_SOURCE, self.H_VOTE_SOURCE, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.enableSelect(panelName, False)
-		screen.attachLabel(panelName, "", "  ")
-
-		bFound = False
+		entries = []
 		for iVoteSource in range(gc.getNumVoteSourceInfos()):
 			srcInfo = gc.getVoteSourceInfo(iVoteSource)
 			if srcInfo and srcInfo.getCivic() == self.iCivic:
 				for iBuilding in range(gc.getNumBuildingInfos()):
 					bi = gc.getBuildingInfo(iBuilding)
 					if bi and bi.getVoteSourceType() == iVoteSource:
-						screen.attachImageButton(panelName, "", bi.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
-						bFound = True
+						entries.append((bi.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1))
 						break
-				if bFound:
+				if entries:
 					break
-		if not bFound:
-			draw_none_text(screen, self.top, self.X_VOTE_SOURCE, self.Y_VOTE_SOURCE, self.W_VOTE_SOURCE, self.H_VOTE_SOURCE)
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_VOTE_SOURCE", ()), self.X_VOTE_SOURCE, self.Y_VOTE_SOURCE, self.W_VOTE_SOURCE, self.H_VOTE_SOURCE, entries, None, True, False)
 
 	def setHistoryExpanded(self, bExpanded):
 		self.bHistoryExpanded = bExpanded

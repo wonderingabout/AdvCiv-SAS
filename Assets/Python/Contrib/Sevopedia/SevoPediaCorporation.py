@@ -104,15 +104,13 @@ class SevoPediaCorporation:
 
 	def placeRequires(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), "", False, True, self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
+		entries = []
 		iTech = gc.getCorporationInfo(self.iCorporation).getTechPrereq()
 		if (iTech > -1):
-			screen.attachImageButton(panelName, "", gc.getTechInfo(iTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1, False)
+			entries.append((gc.getTechInfo(iTech).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iTech, 1))
 		for iBuilding in range(gc.getNumBuildingInfos()):
 			if (gc.getBuildingInfo(iBuilding).getFoundsCorporation() == self.iCorporation):
-				screen.attachImageButton(panelName, "", gc.getBuildingInfo(iBuilding).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1, False)
+				entries.append((gc.getBuildingInfo(iBuilding).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, 1))
 		for iUnit in range(gc.getNumUnitInfos()):
 			bRequired = False
 			for iBuilding in range(gc.getNumBuildingInfos()):
@@ -122,7 +120,9 @@ class SevoPediaCorporation:
 						bRequired = True
 						break
 			if bRequired:
-				screen.attachImageButton(panelName, "", gc.getUnitInfo(iUnit).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1, False)
+				entries.append((gc.getUnitInfo(iUnit).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iUnit, 1))
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label and buttons were written out here by hand, as on about 59 Sevopedia panel methods; this panel had no "None", so it keeps none (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_REQUIRES", ()), self.X_REQUIRES, self.Y_REQUIRES, self.W_REQUIRES, self.H_REQUIRES, entries, ICON_PANEL_NO_NONE_TEXT)
 
 	def _getPrereqBonuses(self):
 		prereqs = []
@@ -135,12 +135,8 @@ class SevoPediaCorporation:
 
 	def placeCompetesWith(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_COMPETES_WITH", ()), "", False, True, self.X_COMPETES, self.Y_COMPETES, self.W_COMPETES, self.H_COMPETES, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		myPrereqs = self._getPrereqBonuses()
-		bFound = False
+		entries = []
 		for iCorp in range(gc.getNumCorporationInfos()):
 			if iCorp == self.iCorporation:
 				continue
@@ -152,37 +148,31 @@ class SevoPediaCorporation:
 					bShares = True
 					break
 			if bShares:
-				screen.attachImageButton(panelName, "", kOther.getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorp, 1, False)
-				bFound = True
+				entries.append((kOther.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorp, 1))
 
-		if not bFound:
-			draw_none_text(screen, self.top, self.X_COMPETES, self.Y_COMPETES, self.W_COMPETES, self.H_COMPETES)
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_COMPETES_WITH", ()), self.X_COMPETES, self.Y_COMPETES, self.W_COMPETES, self.H_COMPETES, entries)
 
 	def placeBonusesConsumed(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_BONUSES_CONSUMED", ()), "", False, True, self.X_BONUSES_CONSUMED, self.Y_BONUSES_CONSUMED, self.W_BONUSES_CONSUMED, self.H_BONUSES_CONSUMED, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		prereqs = self._getPrereqBonuses()
+		entries = []
 		for iBonus in prereqs:
-			screen.attachImageButton(panelName, "", gc.getBonusInfo(iBonus).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, 1, False)
+			entries.append((gc.getBonusInfo(iBonus).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonus, 1))
 
-		if len(prereqs) == 0:
-			draw_none_text(screen, self.top, self.X_BONUSES_CONSUMED, self.Y_BONUSES_CONSUMED, self.W_BONUSES_CONSUMED, self.H_BONUSES_CONSUMED)
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, buttons and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_BONUSES_CONSUMED", ()), self.X_BONUSES_CONSUMED, self.Y_BONUSES_CONSUMED, self.W_BONUSES_CONSUMED, self.H_BONUSES_CONSUMED, entries)
 
 	def placeBonusesGenerated(self):
 		screen = self.top.getScreen()
-		panelName = self.top.getNextWidgetName()
-		screen.addPanel(panelName, localText.getText("TXT_KEY_PEDIA_SAS_BONUSES_GENERATED", ()), "", False, True, self.X_BONUSES_GENERATED, self.Y_BONUSES_GENERATED, self.W_BONUSES_GENERATED, self.H_BONUSES_GENERATED, PanelStyles.PANEL_STYLE_BLUE50)
-		screen.attachLabel(panelName, "", "  ")
-
 		info = gc.getCorporationInfo(self.iCorporation)
 		iBonusProduced = info.getBonusProduced()
+		entries = []
 		if iBonusProduced > -1:
-			screen.attachImageButton(panelName, "", gc.getBonusInfo(iBonusProduced).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonusProduced, 1, False)
-		else:
-			draw_none_text(screen, self.top, self.X_BONUSES_GENERATED, self.Y_BONUSES_GENERATED, self.W_BONUSES_GENERATED, self.H_BONUSES_GENERATED)
+			entries.append((gc.getBonusInfo(iBonusProduced).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iBonusProduced, 1))
+
+		# <!-- custom: Drawn by place_image_button_panel, the template for image-button panels: its panel, padding label, button and "None" were written out here by hand, as on about 59 Sevopedia panel methods (2026-12-05). See KI#327.2. (Claude code Opus 5.5) -->
+		place_image_button_panel(screen, self.top, localText.getText("TXT_KEY_PEDIA_SAS_BONUSES_GENERATED", ()), self.X_BONUSES_GENERATED, self.Y_BONUSES_GENERATED, self.W_BONUSES_GENERATED, self.H_BONUSES_GENERATED, entries)
 
 	def placeMovie(self):
 		screen = self.top.getScreen()
