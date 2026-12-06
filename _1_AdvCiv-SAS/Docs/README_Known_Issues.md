@@ -1355,7 +1355,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1113 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
 [KI#1113.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113.2)\
 [KI#1114 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)\
-[KI#1115 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)
+[KI#1115 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)\
+[KI#1116 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)
 
 <a id="ki-1"></a>
 
@@ -40738,3 +40739,19 @@ The user asked about `10000 * pCity.getBonusHappiness(iBonus) - 9000 * pCity.get
 - A search of the runtime Python for sort keys adding weighted fields (`key=lambda ...: ... 1000 * ...`, and `sort(lambda` with such weights) found only these two; a packed value built elsewhere and sorted later would not match that search.
 
 Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1116"></a>
+
+## KI#1116 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1
+
+Codex's review of the Info screen's Wonders collector (KI#1114, 2026-11-29) found that its filter, which tests in each city only the wonders whose class the owner holds, could miss a free wonder in a modmod where a city may hold two copies of a building.
+
+- The cause is in `CvCity::setNumFreeBuilding`: it processed `iNewValue - iOldNumBuilding`, the new free count less the old count of real and free copies (`getNumBuilding`, capped by `CITY_MAX_NUM_BUILDINGS`).
+  - That is the change in copies only while a city holds at most one, as shipped. With the cap at 2, a free copy added beside a real one took the city from 1 copy to 2 but processed 1 - 1 = 0: `processBuilding` never ran its +1, so the player's and team's class counts, and the copy's yields, commerce and other effects, missed it, and removing the real copy later took the class count to 0 while the free copy stood.
+  - `setNumRealBuilding` beside it processes `getNumBuilding() - iOldNumBuilding`, the actual change, and `setNumFreeBuilding` now does the same.
+- The C++ File Audit Album had checked this setter twice (WIP349, then a re-hit) and judged it safe, as cities only switch a free copy between 0 and 1; that holds only with the cap at 1, which the album did not weigh.
+- Archaeology: vanilla and Warlords kept a yes/no free flag (`setFreeBuilding`, Civ4CE's `Civ4/` and `Warlords/` copies); BtS made it a count beside `CITY_MAX_NUM_BUILDINGS`, and its `CvCity::setNumFreeBuilding` (Civ4CE's `BtS/` copy) has `processBuilding(eIndex, iNewValue - iOldNumBuilding)` beside `processBuilding(eIndex, getNumBuilding(eIndex) - iOldNumBuilding)` in its real-building setter; K-Mod and AdvCiv kept it.
+- Not tested in game: Python cannot set a free building, and the shipped cap of 1 never reaches the case. The fixed line compiled in a Debug-opt build.
+- The fix stops new drift only: a save made before it, in a modmod with the cap at 2, keeps its stale class count, which a later removal can lower again (Codex's review). Saves are not kept across commits, and shipped games never reach the case.
+
+Raised by Codex's review; fixed with the help of Claude Code Opus 5.5 and GPT-6.2-Sol, 2026-11-29.
