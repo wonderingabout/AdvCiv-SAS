@@ -961,6 +961,14 @@ int CyPlayer::getGold()
 	return m_pPlayer ? m_pPlayer->getGold() : -1;
 }
 
+// <!-- custom: For SASPilot's 'builds'; see the declaration. (Claude code Opus 5.5) -->
+int CyPlayer::getBuildCost(CyPlot* pPlot, int /*BuildTypes*/ eBuild)
+{
+	if (m_pPlayer == NULL || pPlot == NULL || pPlot->getPlot() == NULL)
+		return -1;
+	return m_pPlayer->getBuildCost(*pPlot->getPlot(), (BuildTypes)eBuild);
+}
+
 void CyPlayer::setGold(int iNewValue)
 {
 	if (m_pPlayer)

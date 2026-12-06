@@ -420,5 +420,8 @@ void CyGamePythonInterface()
 		.def("getFirstTrade", &CyDeal::getFirstTrade, python::return_value_policy<python::reference_existing_object>())
 		.def("getSecondTrade", &CyDeal::getSecondTrade, python::return_value_policy<python::reference_existing_object>())
 		.def("kill", &CyDeal::kill)
+		// <!-- custom: The deal's own cancel rules, which SASPilot's 'deals' and 'canceldeal' had copied (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
+		.def("turnsToCancel", &CyDeal::turnsToCancel, "int (int ePlayer) - turns until ePlayer (-1: either) may cancel this deal, as CvDeal::turnsToCancel")
+		.def("isCancelable", &CyDeal::isCancelable, "bool (int ePlayer) - whether ePlayer (-1: either) may cancel this deal now, as CvDeal::isCancelable")
 		;
 }

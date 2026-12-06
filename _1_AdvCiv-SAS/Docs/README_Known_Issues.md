@@ -88,6 +88,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#38.5 - (Fixed/Diagnosed DLL build-tooling defect) fastdep access-violated on a redundant include with a trailing custom comment](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.5)\
 [KI#38.6 - (Observed transient CI failure; cause undetermined) GitHub fixture cleanup failed, then an identical-tree retry passed](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.6)\
 [KI#38.7 - (Fixed in SAS's build provenance step of the Makefile, guarded by CI) A DLL build started from Git Bash ran Git's Unix find for the Makefile's FIND and stalled while it scanned the C drive](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.7)\
+[KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)\
 [KI#39 - (Seemingly fixed or enhanced) Make AI workers move sooner to City B or City C or such, and vice versa, if current city is already improved enough and don't need to be over improved, while other cities are not improved enough and would much rather need it](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-39)\
 [KI#40 - (Seemingly fixed / addressed) Tremendous/Major Plot allocation improvement 2: If we are high in happiness, favour food tiles much more, and hammer tiles much less if happiness is really high (favour growth dynamically and plot allocation of these the more we can afford it), even if production is slightly reduced short term as a result, it auto corrects at high happiness, with seemingly much stronger AI and developped cities as a result (excluded if food is production (e.g. worker, settler, etc))](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-40)\
 [KI#41 - (Seemingly fixed) Beyond Tremendously Improved AI worker mobility, flexibility, and reliability, now favouring minimal big city improvement (come back to it later but don't delay improving smaller ones), quick moving to smaller ones, and spending longer to improve smaller ones as they grow fast, as well as being braver in our own cultural borders or moving to other cities needing improvements rather than being parked in current city and such other changes to increase AI efficiency reliably, and other changes if any thanks to chatgpt 5 and me too](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-41)\
@@ -4086,6 +4087,22 @@ Found by Claude code Opus 5.5 on 2026-11-11, and again on 2026-11-13, when wonde
 Update (2026-11-13, later session): writing that fix through Claude Code's Bash had turned `\find.exe` into a form feed and `ind.exe`, in the Makefile and in the workflows README, so the repository-wide [`control_characters.py`](/.github/workflows/README.md#buildhygienecontrol_characterspy) should have failed.
 
 It passed, because it allowed form feed as an old page break, although no text file held one. It now rejects form feed too; a scan of all 2,018 text files found none.
+
+<a id="ki-38.8"></a>
+
+## KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for
+
+On 2026-11-29 a binding for SASPilot's `corporations`, `CyCity.calculateShownCorporationMaintenanceTimes100`, was added beside `calculateCorporationMaintenanceTimes100` in `CyCityInterface1.cpp`.
+
+The Debug-opt build then stopped with `C:\Program Files (x86)\Civ4SDK\Microsoft Visual C++ Toolkit 2003\include\memory(498) : fatal error C1067: compiler limit : debug information module size exceeded`, reported in a system header though the cause was the binding file.
+
+- The same binding in `CyCityInterface2.cpp` built: that file exists for this limit, as its header says ("kekm.34/advc: Added in order to reduce the size of CyCityInterface1.cpp"), and `CyPlayerInterface2.cpp` and the four `CyGlobalContextInterface` files are split likewise.
+  - The numbered files are vanilla Civ4's pattern, as Civ4CE's copies show: vanilla already split its info bindings over `CyInfoInterface1.cpp` to `CyInfoInterface3.cpp` and its global context over four files, and BtS added `CyPlayerInterface2.cpp`.
+  - No comment in those files says why they were split, so whether this limit drove the earlier splits is unknown; only kekm.34's header names it.
+- The [DLL Compilation Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Compilation.md#binding-files-at-the-debug-information-limit) says where a new binding goes.
+- CI cannot measure debug information without compiling, so [`python_binding_file_size.py`](/.github/workflows/README.md#buildsourcepython_binding_file_sizepy) caps each numbered binding file at its count of `.def` lines when the limit was found, a proxy rather than proof: a new binding there fails CI, with a pointer to the class's next file.
+
+Found and worked around with the help of Claude Code Opus 5.5, 2026-11-29.
 
 <a id="ki-39"></a>
 

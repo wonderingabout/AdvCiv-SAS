@@ -15454,12 +15454,8 @@ void CvGameTextMgr::setCorporationHelpCity(CvWStringBuffer &szBuffer, Corporatio
 
 	if (bActive)
 	{
-		iMaintenance += pCity->calculateCorporationMaintenanceTimes100(eCorporation);
-		iMaintenance *= 100 + pCity->getMaintenanceModifier();
-		iMaintenance /= 100;
-		// <K-Mod>
-		iMaintenance = ((100 + GET_PLAYER(pCity->getOwner()).calculateInflationRate()) *
-				iMaintenance) / 100; // </K-Mod>
+		// <!-- custom: The base with the city's maintenance modifier and K-Mod's inflation, as these lines computed, now in CvCity::calculateShownCorporationMaintenanceTimes100, which SASPilot reads too (2026-11-29). (Claude code Opus 5.5) -->
+		iMaintenance += pCity->calculateShownCorporationMaintenanceTimes100(eCorporation);
 	}
 
 	if (iMaintenance != 0)

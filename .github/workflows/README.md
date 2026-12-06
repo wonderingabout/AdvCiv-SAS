@@ -129,6 +129,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/lint_suppressions.py`](#buildsourcelint_suppressionspy)
     - [`build/source/pedia_item_kinds.py`](#buildsourcepedia_item_kindspy)
     - [`build/source/python_aligned_columns.py`](#buildsourcepython_aligned_columnspy)
+    - [`build/source/python_binding_file_size.py`](#buildsourcepython_binding_file_sizepy)
     - [`build/source/python_binding_targets.py`](#buildsourcepython_binding_targetspy)
     - [`build/source/python_city_screen_collectors.py`](#buildsourcepython_city_screen_collectorspy)
     - [`build/source/python_dead_stores.py`](#buildsourcepython_dead_storespy)
@@ -1595,6 +1596,13 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
 - Since 2026-12-06, adjacent trailing comments whose gaps are a tab or two spaces or more align on the first tab stop past their widest code, as `BugPath.py`'s `dataDirs` comments do, and every line drops its trailing spaces and tabs, except inside a multi-line string; a lone trailing comment keeps its gap. See [KI#21.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.9).
 - A long table such as `COLUMNS_LIST` shows its columns only when its rows fit the editor: with VS Code's word wrap on, zoom out (Ctrl+-) to see the grid.
 - Tooling Python under `.github`, `LLM_Helpers` and `tests` is not checked, as it is indented with spaces.
+
+#### `build/source/python_binding_file_size.py`
+
+Fails when a Python binding file of the DLL that was found at VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+
+- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp` builds with 562. Only files found at the limit are capped, at their count then, with the next numbered file for new bindings, such as `CyCityInterface2.cpp`.
+- When another file hits C1067, add it to the script's `CAPS` with its count. Added on 2026-11-29.
 
 #### `build/source/python_binding_targets.py`
 

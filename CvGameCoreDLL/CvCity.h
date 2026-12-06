@@ -381,6 +381,9 @@ public:
 	// </advc.004b>
 	int calculateCorporationMaintenanceTimes100(CorporationTypes eCorporation) const;							// Exposed to Python
 	int calculateCorporationMaintenanceTimes100() const;														// Exposed to Python
+	// <!-- custom: One corporation's maintenance in this city as the corporation hover shows it, the base with the city's maintenance modifier and K-Mod's inflation, times 100.
+	// Split from CvGameTextMgr::setCorporationHelpCity so SASPilot's 'corporations' reads the hover's own figure (2026-11-29). (Claude code Opus 5.5) -->
+	int calculateShownCorporationMaintenanceTimes100(CorporationTypes eCorporation) const; // Exposed to Python
 	int calculateBaseMaintenanceTimes100(PlayerTypes eOwner = NO_PLAYER) const; // advc.ctr
 	int getMaintenanceModifier() const { return m_iMaintenanceModifier; }										// Exposed to Python
 	void changeMaintenanceModifier(int iChange);

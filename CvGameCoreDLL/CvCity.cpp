@@ -5086,6 +5086,19 @@ int CvCity::calculateCorporationMaintenanceTimes100(CorporationTypes eCorporatio
 	return iMaintenance;
 }
 
+// <!-- custom: Moved here from CvGameTextMgr::setCorporationHelpCity, which calls it, so the hover and SASPilot's 'corporations' share it.
+// SASPilot had applied both factors to the city's total, so with two corporations of 101 hundredths and a -50% modifier it gave 101 where the hover shows 50 and 50 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+int CvCity::calculateShownCorporationMaintenanceTimes100(CorporationTypes eCorporation) const
+{
+	int iMaintenance = calculateCorporationMaintenanceTimes100(eCorporation);
+	iMaintenance *= 100 + getMaintenanceModifier();
+	iMaintenance /= 100;
+	// <K-Mod>
+	iMaintenance = ((100 + GET_PLAYER(getOwner()).calculateInflationRate()) *
+			iMaintenance) / 100; // </K-Mod>
+	return iMaintenance;
+}
+
 
 int CvCity::calculateBaseMaintenanceTimes100(/* <advc.ctr> */ PlayerTypes eOwner) const
 {
