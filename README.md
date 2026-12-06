@@ -23,6 +23,7 @@ As for in particular UI in Sevopedia, which now adjusts dynamically depending on
 - Legend links to Sevopedia entries to various UI tabs including in Sevopedia, advisors, etc.
 - Expanded Panels (Playground for text/background color selection and maximized text, Animations e.g. for bonuses, leaders, buildings, etc.).
   - The AI Personality Panel expands over the whole page too, showing every field even at 1920 x 1080, where the three columns ran past the bottom, grouped by meaning, and kept open while browsing leaders with Up/Down, as the other expanded panels are.
+  - Its cousin on the religion and civic pages expands their Favorites panel into one comparative view of every religion or civic, each with its favorite leaders, count and share, including the leaders with no favorite, who had no page to appear on.
 
 Among other UI changes, notably, the city screen rework, main Menu rework (notably multiple random main menu music support (shuffle-bag)). As for advisor screens in particular, and they have been reworked or new ones were added. For example, notably:
 
@@ -1097,6 +1098,17 @@ The leader page's AI Personality Panel has an EXPAND too, which shows every cate
 - See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md), the [AI Personality Panel guide](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md) and [KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126).
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(1).JPG" alt="1.623_sevopedia_leaders_ai_expanded (1).JPG" width="250"></img>
+
+A cousin of it, the Favorites panel of the religion and civic pages has an EXPAND that shows every religion or civic at once, each with its favorite leaders, count and share, in one comparative view.
+
+- A leader with no favorite religion has `<FavoriteReligion>NONE</FavoriteReligion>` in the XML, `NO_RELIGION` in the DLL, and the Sevopedia has no "No Religion" item, so each page's Favorites panel could never list such leaders: finding the 8 with no favorite religion, such as Brennus, meant guessing, tediously.
+  - The same holds for `<FavoriteCivic>NONE</FavoriteCivic>`, `NO_CIVIC`, with no "No Civic" item; every current leader has a favorite civic, but a modmod's leader without one is listed too.
+- The expanded view adds a No Favorite group, and shows at a glance what no single page did, such as Judaism having no favorite leaders, or Caste System being the only Labor civic with any.
+- Religions take a column each, civics a column per civic option, such as Labor, in aligned rows; each button hovers and opens its page, and the view stays open while browsing religions or civics.
+- See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md) and [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.661_sevopedia_religions_favorites_expanded.JPG" alt="1.661_sevopedia_religions_favorites_expanded.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.741_sevopedia_civics_favorites_expanded.JPG" alt="1.741_sevopedia_civics_favorites_expanded.JPG" width="250"></img>
 
 ### Other new categories
 

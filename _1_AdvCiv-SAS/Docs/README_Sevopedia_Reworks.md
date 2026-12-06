@@ -585,6 +585,10 @@ Since then, we also added the Leader count pattern in Sevopedia Traits in the Fa
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.660_sevopedia_religions.JPG" alt="1.660_sevopedia_religions.JPG" width="250"></img>
 
+Update (2026-12-05): the Favorites panel's EXPAND shows every religion's favorite leaders at once, a column each with a last No Favorite column, for the 8 leaders with no favorite religion, such as Brennus, who appeared on no page before; the page's own religion, here Buddhism, is highlighted. See [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.661_sevopedia_religions_favorites_expanded.JPG" alt="1.661_sevopedia_religions_favorites_expanded.JPG" width="250"></img>
+
 looks quite very great hehe (at least i think so)
 
 ### example 6: civilization category
@@ -733,6 +737,10 @@ Examples of output below.:
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.740_sevopedia_civics%20(1).JPG" alt="1.740_sevopedia_civics (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.740_sevopedia_civics%20(2).JPG" alt="1.740_sevopedia_civics (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.740_sevopedia_civics%20(3).JPG" alt="1.740_sevopedia_civics (3).JPG" width="250"></img>
+
+Update (2026-12-05): the Favorites panel's EXPAND shows every civic's favorite leaders at once, a column per civic option, in rows; it shows at a glance, for example, that of the five Labor civics only Caste System has favorites. See [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.741_sevopedia_civics_favorites_expanded.JPG" alt="1.741_sevopedia_civics_favorites_expanded.JPG" width="250"></img>
 
 ### example 14: projects category
 

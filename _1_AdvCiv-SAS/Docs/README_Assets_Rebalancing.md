@@ -718,6 +718,10 @@ Based on the old base advciv 1.12 data (or current advciv-sas if missing such as
 
 Goal is to make it more historically accurate, balanced in gameplay, and more or less evenly spread (although less of a focus but an additional ideal extra). Also to to account for our reworked/replaced civics such as of now civic_wage_labor, civic_trade_bloc, civic_protectionism, etc.
 
+Update (2026-12-05): the tables below record the rework as it was done. The current data is in the game itself: the EXPAND of a civic page's Favorites panel in the Sevopedia shows every civic at once, by civic option, with its favorite leaders, their count and share, and a No Favorite group for any leader without one (none of the 55 leaders as of now); see [Expanded Panels](/README.md#expanded-panels) in the root README and [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.741_sevopedia_civics_favorites_expanded.JPG" alt="1.741_sevopedia_civics_favorites_expanded.JPG" width="250">
+
 ### before changes favourite civics per leader
 
 See below in the main table after changes as it includes the before values as well.
@@ -861,6 +865,10 @@ Similarly, serfdom or trade bloc membership should be linked more to their regim
 Sanity: total favourites across all civics = 53 (one per leader, matches leader count).
 
 ## Leaders' Favourite religions rework
+
+Update (2026-12-05): the tables below record the rework as it was done. The current data is in the game itself: the EXPAND of a religion page's Favorites panel in the Sevopedia shows every religion at once with its favorite leaders, their count and share, and a No Favorite group for the 8 leaders with no favorite religion, such as Brennus; see [Expanded Panels](/README.md#expanded-panels) in the root README and [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.661_sevopedia_religions_favorites_expanded.JPG" alt="1.661_sevopedia_religions_favorites_expanded.JPG" width="250">
 
 This is the oldest rework i made and which i had made without AI if i remember it correctly at least at that time, unlike how i did it later as of now for the other reworks in this doc.
 

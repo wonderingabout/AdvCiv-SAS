@@ -34,6 +34,11 @@ SAS_MAGIC_PEDIA_PYTHON_BACKGROUND_CYCLE = 6817
 SAS_MAGIC_PEDIA_PYTHON_TEXT_COLOR_CYCLE = 6818
 # <!-- custom: The leader page's AI Personality Panel EXPAND (data2 1) and CLOSE (data2 0). (Claude code Opus 5.5) -->
 SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND = 6819
+# <!-- custom: The religion and civic pages' Favorites EXPAND (data2 1) and CLOSE (data2 0); one ID serves both, as only one category is shown at a time.
+# The two views look different, a column per religion or a column per civic option, but the ID names the panel's button and its action, while SevoPediaMain routes it to the current page, which owns its layout and its bFavoritesExpanded; the user asked whether one ID per page would be cleaner, and Codex agreed to keep one (2026-12-05).
+# The Sevopedia's rule is one ID per kind of panel, shared across categories, as SAS_MAGIC_PEDIA_PYTHON_HISTORY_EXPAND is; kinds that can be on one page at once need distinct IDs, as the religion page's Background and Favorites, or the leader page's Background, leaderhead and AI Personality Panel.
+# The ID names no page, so it opens the Favorites view of the page shown, not of another category. See KI#1126.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND = 6820
 
 # <!-- custom: Sevopedia Movie/Music packed-key type IDs.
 # They are payload discriminators used by SevoPediaMain pack/unpack helpers and by Movie/Music pages, so keep them beside the WIDGET_PYTHON routing IDs instead of as SevoPediaMain instance fields. (GPT-5.5) -->

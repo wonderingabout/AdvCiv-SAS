@@ -31,6 +31,8 @@ class SevoPediaCivic:
 	def __init__(self, main):
 		self.iCivic = -1
 		self.bHistoryExpanded = False
+		# <!-- custom: The Favorites EXPAND's state, kept while browsing civics, as the AI Personality Panel's is while browsing leaders. See KI#1126.3. (Claude code Opus 5.5) -->
+		self.bFavoritesExpanded = False
 		self.top = main
 
 		# <!-- custom: multilist favorites panel width from helper so callers can switch button count per row without redoing panel math. (GPT-5.3-Codex) -->
@@ -89,6 +91,9 @@ class SevoPediaCivic:
 			self.bHistoryExpanded = False
 		self.iCivic = iCivic
 
+		if self.bFavoritesExpanded:
+			self.placeFavoritesExpanded()
+			return
 		self.placeFavorites()
 		self.placeCivicPane()
 		self.placeStats()
@@ -122,6 +127,28 @@ class SevoPediaCivic:
 				# <!-- custom: Generic Sevopedia leader links use the Leader page's canonical unique civilization for trait production help; literal data2=1 incorrectly meant Arabia. See KI#332. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 				entries.append((leaderInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, self.top.pediaLeader.getCiv(iLeader), None))
 		place_icon_panel(screen, self.top, headerText, xPanel, yPanel, wPanel, hPanel, entries, ICON_PANEL_NO_NONE_TEXT)
+		place_favorites_expand_button(screen, self.top, xPanel, yPanel, wPanel, hPanel)
+
+	def setFavoritesExpanded(self, bExpanded):
+		self.bFavoritesExpanded = bExpanded
+
+	# <!-- custom: A column per civic option, such as Government, with each of its civics and their favorite leaders, in the XML's order, and a last column for the leaders with no favorite civic, empty with the 55 leaders, who all have one; the page's own civic stands out. See KI#1126.3. (Claude code Opus 5.5) -->
+	def placeFavoritesExpanded(self):
+		leader_ids, unused_leader_to_civ, iTotalLeaders = get_real_leader_maps_and_count(EXCLUDED_LEADER_TYPES_FROM_SEVOPEDIA)
+		columns = []
+		for iCivicOption in xrange(gc.getNumCivicOptionInfos()):
+			sections = []
+			for iCivic in xrange(gc.getNumCivicInfos()):
+				if gc.getCivicInfo(iCivic).getCivicOptionType() != iCivicOption:
+					continue
+				leaders = [iLeader for iLeader in leader_ids if gc.getLeaderHeadInfo(iLeader).getFavoriteCivic() == iCivic]
+				szName = gc.getCivicInfo(iCivic).getDescription()
+				sections.append((gc.getCivicInfo(iCivic).getButton(), szName, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, leaders, iCivic == self.iCivic))
+			columns.append((gc.getCivicOptionInfo(iCivicOption).getDescription(), sections))
+		leaders = [iLeader for iLeader in leader_ids if gc.getLeaderHeadInfo(iLeader).getFavoriteCivic() < 0]
+		szName = localText.getText("TXT_KEY_PEDIA_SAS_NO_FAVORITE", ())
+		columns.append((None, [(None, szName, WidgetTypes.WIDGET_GENERAL, -1, leaders, False)]))
+		place_favorite_leaders_expanded(self.top.getScreen(), self.top, localText.getText("TXT_KEY_PEDIA_SAS_LEADERS_FAVORITE_CIVICS", ()), columns, iTotalLeaders)
 
 	def placeCivicPane(self):
 		screen = self.top.getScreen()

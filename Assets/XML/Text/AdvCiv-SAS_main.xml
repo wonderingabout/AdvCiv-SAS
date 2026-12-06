@@ -2185,6 +2185,19 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_SAS_LEADER_CIV_TRAITS_FAVORITES</Tag>
 		<English>Civ, Traits and Favorites</English>
 	</TEXT>
+	<!-- custom: The religion and civic pages' Favorites EXPAND: its title and the group of leaders with no favorite, named No Favorite alone, as No Favorite Religion ran past its column at 1920 x 1080, the title naming the religions. See KI#1126.3. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADERS_FAVORITE_RELIGIONS</Tag>
+		<English>Leaders' Favorite Religions</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADERS_FAVORITE_CIVICS</Tag>
+		<English>Leaders' Favorite Civics</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_NO_FAVORITE</Tag>
+		<English>No Favorite</English>
+	</TEXT>
 	<!-- custom: The improvement rules that allow a plot beside TerrainMakesValids and FeatureMakesValids, and RequiresFeature, which the Civilopedia had not shown.
 	Worded as ways a plot qualifies, as the other rules still apply: Codex found that "Can be built on any plot with Fresh Water" overstated it, a Workshop also needing flatland. See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	<TEXT>

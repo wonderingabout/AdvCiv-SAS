@@ -409,6 +409,102 @@ def get_favorite_leader_counts(favoriteType, iFavoriteId, excluded_leader_types)
 			raise ValueError("favoriteType=%d is not supported; use FAVORITE_LEADER_TYPE_RELIGION or FAVORITE_LEADER_TYPE_CIVIC" % favoriteType)
 	return num_with_favorite, total_real_leaders
 
+# <!-- custom: The frame of an EXPAND that covers the page: an opaque background, a titled MAIN panel and a CLOSE sending data2 0 to iCloseData1, as the AI Personality Panel's and the favorites' EXPANDs share; returns the overlay's (x, y, w, h).
+# iOverlayX is the page's left edge, or further left to cover the category and leader lists when the content needs their width. See KI#1126.3. (Claude code Opus 5.5) -->
+def draw_expanded_overlay(screen, top, szTitle, iOverlayX, iCloseData1):
+	iOverlayY = top.Y_PEDIA_PAGE
+	iOverlayW = top.R_PEDIA_PAGE - iOverlayX
+	iOverlayH = top.B_PEDIA_PAGE - iOverlayY
+	iCloseButtonW = 85
+	screen.addDDSGFC(top.getNextWidgetName(), SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, iOverlayX, iOverlayY, iOverlayW, iOverlayH, WidgetTypes.WIDGET_GENERAL, -1, -1)
+	screen.addPanel(top.getNextWidgetName(), szTitle, "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, PanelStyles.PANEL_STYLE_MAIN)
+	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, iCloseData1, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+	return (iOverlayX, iOverlayY, iOverlayW, iOverlayH)
+
+# <!-- custom: The EXPAND on a religion's or civic's Favorites panel, opening every religion's or civic's favorite leaders at once, at the panel's bottom right, which the leader buttons do not reach.
+# A first EXPAND in the header's right end, as the Background panels have it, ran under the title "Favorites 17/55 (30%)" with the label font 4 at 1920 x 1080 (2026-12-05). See KI#1126.3. (Claude code Opus 5.5) -->
+def place_favorites_expand_button(screen, top, panelX, panelY, panelW, panelH):
+	iExpandButtonW = 107
+	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (iExpandButtonW + 8), panelY + panelH - 34, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
+
+# <!-- custom: A religion's or civic's page listed only its own favorite leaders, so seeing who favors what meant visiting each page, a religion or civic no leader favors showed only an empty panel, and the leaders with no favorite religion, 8 of the 55 such as Brennus, appeared on no page at all.
+# The user's idea (2026-12-05): the Favorites panel's EXPAND shows every religion or civic at once, each with its leaders, its count and share, and its hover and link, plus a group for the leaders with no favorite, so the data can be compared and analysed in one view.
+# columns is a list of (column title or None, sections), and each section (button art or None, name, widget, data1, leader indexes, is the page's own item).
+# A section's header gives its button, which hovers and opens its page as its name does, its name, and its count and share on a second line, as one line overran the narrow columns, such as Christianity's 17/55 (30%) cut at 1920 x 1080.
+# As the user suggested on seeing the first version, the civics' sections line up in rows across the columns, each row as tall as its tallest section, and each column's last section reaches the bottom, so the religions read as full columns, as the AI Personality Panel's do.
+# The buttons shrink to 32 px at least, where a civic column holds 6 leaders a row; as each row is as tall as its busiest section, whichever option holds it, whether they fit depends on how the leaders spread over the rows, not on their number: Codex found 55 leaders that overflow at 1920 x 1080 when four rows each hold a busy civic.
+# The last rows then run past the bottom, which is left as is. See KI#1126.3. (Claude code Opus 5.5) -->
+FAVORITES_EXPANDED_GAP = SMALL_MARGIN
+FAVORITES_EXPANDED_HEADER_H = 54
+FAVORITES_EXPANDED_HEADER_ICON = 32
+FAVORITES_EXPANDED_COLUMN_TITLE_H = 28
+FAVORITES_EXPANDED_BUTTON_SPACING = 4
+FAVORITES_EXPANDED_MIN_BUTTON = 32
+
+def get_favorites_expanded_row_heights(columns, iColumnW, iButton):
+	iPerRow = max(1, (iColumnW - 2 * SMALL_MARGIN + FAVORITES_EXPANDED_BUTTON_SPACING) / (iButton + FAVORITES_EXPANDED_BUTTON_SPACING))
+	row_heights = []
+	for (szColumnTitle, sections) in columns:
+		for iRow in xrange(len(sections)):
+			iRows = max(1, (len(sections[iRow][4]) + iPerRow - 1) / iPerRow)
+			iSectionH = FAVORITES_EXPANDED_HEADER_H + iRows * (iButton + FAVORITES_EXPANDED_BUTTON_SPACING) + SMALL_MARGIN
+			if iRow == len(row_heights):
+				row_heights.append(iSectionH)
+			else:
+				row_heights[iRow] = max(row_heights[iRow], iSectionH)
+	return iPerRow, row_heights
+
+def place_favorite_leaders_expanded(screen, top, szTitle, columns, iTotalLeaders):
+	(iOverlayX, iOverlayY, iOverlayW, iOverlayH) = draw_expanded_overlay(screen, top, szTitle, top.X_PEDIA_PAGE, SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND)
+	iTop = iOverlayY + 40
+	iBottom = iOverlayY + iOverlayH - 10
+	iTitleH = 0
+	for (szColumnTitle, sections) in columns:
+		if szColumnTitle is not None:
+			iTitleH = FAVORITES_EXPANDED_COLUMN_TITLE_H
+	iNumColumns = len(columns)
+	iColumnW = (iOverlayW - 2 * SMALL_MARGIN - (iNumColumns - 1) * FAVORITES_EXPANDED_GAP) / iNumColumns
+	# <!-- custom: The leader buttons take the largest size that fits above the bottom, stepping from 64 px down to 32, as the user asked for buttons as large as the room allows: the civics' five rows nearly fill 1920 x 1080 at 64 px, and with 9 leaders on Bureaucracy and 20 on Theocracy they fit at 40 px, where a first single step to 48 px might not have.
+	# 64 px is the leader buttons' own size: tried larger, 80 px at 1080p and up to 160 at 2160p, as a fixed size left two thirds of the religions' columns empty at 3840 x 2160, but larger only upscales the art, and the user preferred sharp buttons, a player wanting larger ones being better served by a lower resolution or the font size (2026-12-05). (Claude code Opus 5.5) -->
+	iButton = MULTILIST_BUTTON_SIZE
+	while 1:
+		iPerRow, row_heights = get_favorites_expanded_row_heights(columns, iColumnW, iButton)
+		if iTitleH + sum(row_heights) + (len(row_heights) - 1) * FAVORITES_EXPANDED_GAP <= iBottom - iTop or iButton <= FAVORITES_EXPANDED_MIN_BUTTON:
+			break
+		iButton -= 8
+	for iColumn in xrange(iNumColumns):
+		(szColumnTitle, sections) = columns[iColumn]
+		x = iOverlayX + SMALL_MARGIN + iColumn * (iColumnW + FAVORITES_EXPANDED_GAP)
+		if szColumnTitle:
+			screen.setLabel(top.getNextWidgetName(), "", SASTextScale.titleText(szColumnTitle), CvUtil.FONT_LEFT_JUSTIFY, x + 4, iTop + 2, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		y = iTop + iTitleH
+		for iRow in xrange(len(sections)):
+			(szButton, szName, eWidget, iData1, leaders, bCurrent) = sections[iRow]
+			iSectionH = row_heights[iRow]
+			# <!-- custom: The last section stretches to the bottom only when there is room: Codex found that when even 32 px buttons do not fit, iBottom - y went negative, a height of -110 in a test with 55 leaders spread so that four rows each held a busy civic. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if iRow == len(sections) - 1:
+				iSectionH = max(iSectionH, iBottom - y)
+			screen.addPanel(top.getNextWidgetName(), u"", "", True, True, x, y, iColumnW, iSectionH, PanelStyles.PANEL_STYLE_BLUE50)
+			xText = x + SMALL_MARGIN
+			if szButton:
+				screen.setImageButton(top.getNextWidgetName(), szButton, x + SMALL_MARGIN, y + 9, FAVORITES_EXPANDED_HEADER_ICON, FAVORITES_EXPANDED_HEADER_ICON, eWidget, iData1, 1)
+				xText += FAVORITES_EXPANDED_HEADER_ICON + 6
+			# <!-- custom: The page's own religion or civic has its name in the highlight color, as the Sevopedia's charts mark the current row: a first second panel over its own, meant as a brighter blue, could not be seen (2026-12-05). (Claude code Opus 5.5) -->
+			if bCurrent:
+				szName = localText.changeTextColor(szName, SASVisuals.Color.HIGHLIGHT_TEXT)
+			screen.setText(top.getNextWidgetName(), "", SASTextScale.labelText(szName), CvUtil.FONT_LEFT_JUSTIFY, xText, y + 6, 0, FontTypes.SMALL_FONT, eWidget, iData1, 1)
+			screen.setLabel(top.getNextWidgetName(), "", SASTextScale.labelText(format_leaders_header_text(len(leaders), iTotalLeaders, u"").strip()), CvUtil.FONT_LEFT_JUSTIFY, xText, y + 28, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+			if len(leaders) == 0:
+				# <!-- custom: None sits where the first row of leaders would, its text box a full button high: centred on the stretched section, Judaism's None floated halfway down its column, and a box as high as 40 px buttons gave it a scroll arrow. (Claude code Opus 5.5) -->
+				draw_none_text(screen, top, x, y + FAVORITES_EXPANDED_HEADER_H - 12, iColumnW, MULTILIST_BUTTON_SIZE)
+			for iIndex in xrange(len(leaders)):
+				iLeader = leaders[iIndex]
+				xButton = x + SMALL_MARGIN + (iIndex % iPerRow) * (iButton + FAVORITES_EXPANDED_BUTTON_SPACING)
+				yButton = y + FAVORITES_EXPANDED_HEADER_H + (iIndex / iPerRow) * (iButton + FAVORITES_EXPANDED_BUTTON_SPACING)
+				# <!-- custom: Each leader button links to its page with the leader's canonical civilization, as the Favorites panels' buttons do. See KI#332. (Claude code Opus 5.5) -->
+				screen.setImageButton(top.getNextWidgetName(), gc.getLeaderHeadInfo(iLeader).getButton(), xButton, yButton, iButton, iButton, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iLeader, top.pediaLeader.getCiv(iLeader))
+			y += iSectionH + FAVORITES_EXPANDED_GAP
+
 def get_leader_type_from_leader_index(iLeader):
 	# Given an iLeader index (e.g. 1), return the leader_type string (e.g. "LEADER_ALEXANDER").
 	# Raises IndexError if the index is out of bounds.
