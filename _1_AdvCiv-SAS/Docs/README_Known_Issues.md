@@ -190,7 +190,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#103 - (Retired tentative fix after a side effect, see KI#136) Base AdvCiv crash variant of the CvCity::getProductionBarPercentages crash](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-103)\
 [KI#104 - (Tremendously Improved) Base AdvCiv issue of the weird back and forth of declaring war, moving a stack, then withdrawing without attacking which is extremely inefficient](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-104)\
 [KI#105 - (Fixed) Base AdvCiv bug of most bonuses (e.g., Deer) sometimes not appearing at first Civ4 launch in some maps (e.g. Boreal)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-105)\
-[KI#106 - (Worked Around) Base AdvCiv bug of having an option number error in Simple Game (e.g. in Highlands, Boreal), if we started another simple Game map before that had a lot of options (e.g. BTG_Lagoon and Planet_Generator_068 have around 15+ options), but Custom game works fine](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)\
+[KI#106 - (Fixed inherited vanilla Civ4 EXE bug with an AdvCiv-SAS EXE memory patch) A Simple Game on a map with few options, such as Highlands, opened past its last option screen, with no choices and a KeyError, after a Simple Game started from a later option screen of a map with many, such as BTG_Cross's 12th; Custom Game was fine](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106)\
 [KI#107 - (Retired tentative fix) Base AdvCiv crash after loading a save file, returning to main menu, opening sevopedia (index since first time opened) and typing a sequence like "xsv"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-107)\
 [KI#108 - (Fixed) Base AdvCiv diplomacy inconsistency: AI can refuse "tribute" for pure Vassal/Surrender, then accept the same deal through "What do you want in exchange?" with nothing added](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-108)\
 [KI#109 - (Reworked/Improved) AI bonus trading: dynamic value replaces named dominated-resource exclusions](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-109)\
@@ -11349,13 +11349,28 @@ See [commit/accf8702ebf916e999fd07a56211e9aec98af9d7](https://github.com/wonderi
 
 <a id="ki-106"></a>
 
-## KI#106 - (Worked Around) Base AdvCiv bug of having an option number error in Simple Game (e.g. in Highlands, Boreal), if we started another simple Game map before that had a lot of options (e.g. BTG_Lagoon and Planet_Generator_068 have around 15+ options), but Custom game works fine
+## KI#106 - (Fixed inherited vanilla Civ4 EXE bug with an AdvCiv-SAS EXE memory patch) A Simple Game on a map with few options, such as Highlands, opened past its last option screen, with no choices and a KeyError, after a Simple Game started from a later option screen of a map with many, such as BTG_Cross's 12th; Custom Game was fine
 
 Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/13kb0UBefgFoOKjN7qxpJDhqnNYXGCSTf?usp=sharing).
 
 Confirmed in base AdvCiv too by minimally adding BTG_Lagoon map only, so issue is not caused by any of our changes to Highlands or Boreal or such it seems.
 
 Currently worked around by warning once that in Simple Gaùme, pressing Esc key many times solves the issue then options are selectable again
+
+- Update (2026-12-02): reproduced through SASPilot on the GOG game, which showed that the stale value is the Simple Game's option page, not the number of options.
+  - The Simple Game shows one screen per visible map option, so BTG_Cross, with 12 options and none hidden, has 12 option screens.
+    - A Simple Game on it, left from its last option screen (option 11) to start a Duel game, then `menu` back to the main menu and a new Simple Game on Highlands (5 options, 2 hidden): its first option screen showed no choices and raised `KeyError: ... (requested option 11, real options 5)` from `getCustomMapOptionName`, then `KeyError: 11` from `getCustomMapOptionDefault`.
+  - One Go Back then asked for option 10 (`KeyError: 10`), so the EXE keeps its option page from the previous Simple Game and steps it down by one per Go Back or Esc, which is why pressing Esc many times reaches a valid option.
+  - So it happens when the previous Simple Game ended on a later option screen than the next map has; Custom Game shows all options on one screen, so it has no page to keep.
+  - The page lives in the EXE, which calls the map script for it and calls no DLL function with it, so neither the DLL nor Python can reset it; a fix would be an EXE patch resetting the page when the Simple Game opens.
+- Fix (2026-12-02, later the same day): an EXE memory patch of AdvCiv-SAS's own sets the Simple Game back to a map's first option screen each time it enters the map's options, which BtS never did. Going back from the Civilization step still returns to the last option screen, as before.
+  - It is on by default and switched by `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), and `SAS_EXE_P_ON` turns every EXE patch off. Like the others, it checks the EXE first and leaves an EXE it does not recognize alone; the [disclaimer on the game's executable](/LICENSE.md#the-games-executable) applies.
+  - Tested on the GOG and the Steam game: after a game started from BTG_Cross's 12th option screen, a Simple Game on Highlands opened on its first option, Mountain Pattern, with its choices and no Python error, and on Steam it went on through Highlands' three option screens to a started game.
+    - Also tested on Steam: within one Simple Game, BTG_Cross's 6th option screen, Go Back to the map step and Highlands, which opened on its first option and went through to the last setup step.
+  - The once-per-session KeyError notice from `sas_warn_simple_game_stale_option_once` in [SAS_WorldSizeUtils.py](/Assets/Python/SAS_WorldSizeUtils.py) now shows only when the patch is off or did not recognize the EXE; its text was reworded to say so, and to say that it comes on the stale screen itself, not on the next Simple Game as it first said.
+  - Where it came from: the vanilla Civilization IV EXE (1.74) already kept the page this way, and the Warlords (2.13) and BtS (3.19) EXEs kept it unchanged, so every BtS mod, base AdvCiv included, has it unless it patches the EXE. Maps with many options, such as those AdvCiv-SAS added, likely made it show: BtS's own map scripts have few, though no stock-map reproduction was tried.
+  - How it was found, the EXE's addresses for both builds, the patch's checks and each test step are in the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#simple-game-option-page-ki106).
+  - Found and fixed with the help of Claude code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-107"></a>
 

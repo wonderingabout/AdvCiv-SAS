@@ -811,6 +811,8 @@ bool CvXMLLoadUtility::LoadPreMenuGlobals()
 	GC.setXMLLoadUtility(this); // advc.003v
 	// <!-- custom: Resize the pre-game setup screens here, before the main menu can open one; GlobalDefines are loaded by now. See KI#1082. (Claude code Opus 5.5) -->
 	smc::BtS_EXE.patchSetupScreenSize();
+	// <!-- custom: Likewise before the first Simple Game: reset its option page when the options are entered. See KI#106. (Claude code Opus 5.5) -->
+	smc::BtS_EXE.patchSimpleGameOptionPage();
 
 	return true;
 }

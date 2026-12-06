@@ -82,7 +82,9 @@ def sas_warn_simple_game_stale_option_once(iOption, iRealCount):
 	if SAS_SIMPLE_GAME_STALE_OPTION_WARNED:
 		return
 	SAS_SIMPLE_GAME_STALE_OPTION_WARNED = True
-	raise KeyError("Notice: if you started this map from Simple Game, you'll likely encounter a stale custom option index KeyError on next Simple Game launch. Workaround: press Esc key many times (or faster keep it pressed several seconds), or play Custom Game to avoid this issue entirely. See KI#106. (requested option %d, real options %d)" % (iOption, iRealCount))
+	# <!-- custom: Reworded once the EXE patch fixed the cause: the old text said the error would come on the next Simple Game, but it is raised on the stale option screen itself, which BtS's EXE kept from the previous Simple Game.
+	# With SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON the Simple Game always opens on the first option screen, so this shows only when the patch is off or skipped an unknown EXE. See KI#106. (Claude code Opus 5.5) -->
+	raise KeyError("Notice: this Simple Game opened past the map's last option screen, which BtS keeps from the previous Simple Game. AdvCiv-SAS's EXE patch fixes this (SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON), so it shows only when that patch is off or did not recognize your EXE. Workaround: press Esc or Go Back until the options show (one step each), or play Custom Game. See KI#106. (requested option %d, real options %d)" % (iOption, iRealCount))
 
 # <!-- custom: Helper for map-size tuning: keep anchor ratio and tiles-per-player roughly stable when extrapolating to larger player caps.
 # Intended for script calibration by maintainers. (GPT-5.3-Codex) -->
