@@ -984,6 +984,7 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
   - `GAME_RECORD_CITY_TRADE_ROUTE`, one row per trade route, with the partner city, foreign or not, and its profit; `GAME_RECORD_CITY_CORPORATION`, one row per corporation in a city, with its yields, commerce and maintenance as its hover shows it.
 - (Requires AdvCiv-SAS 6935+) **A master switch:** `SAS_SGR_LOG_ON` decides whether a record is written at all, and `SAS_SGR_LOG` sets its detail, 1 to 3, as BBAI's master stands above its categories.
 - (Requires AdvCiv-SAS 6935+) **Clients running side by side:** a record lists the other Civ4 clients open when it starts, so a record from a parallel run shows which clients ran beside it.
+- (Requires AdvCiv-SAS 6966+) **What a city's buildings and specialists give it:** `GAME_RECORD_CITY_TOTALS` adds up their yields, commerce and Great Person points as the city screen's totals do, such as `buildingCulture=37`, before the city's percentage modifiers.
 - (Requires AdvCiv-SAS 6745+) **Typed chat context:** With level-2+ action tracing, SGR records the sender, target and turn when typed chat reaches the active player's message archive and matches its audience. The message body is withheld by default.
   - To include text for a channel, set its switch to `1` before launching Civ4. The switches are `SAS_SGR_CHAT_ALL_TEXT_ON`, `SAS_SGR_CHAT_TEAM_TEXT_ON`, `SAS_SGR_CHAT_DIRECT_TEXT_ON` for all-chat, team chat and direct messages, respectively. Civ4's own Chat Log and saved message archive are independent of this setting.
 - (Requires AdvCiv-SAS 6742+) **Soundtrack context:** Level-2+ SGR can identify the in-game soundtrack selected by the DLL, including the previous track when known. Audio playback is handled separately by the engine.
@@ -3529,6 +3530,22 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - The lower row separately and permanently shows Build Culture and No-Espionage's transferred Espionage as post-modifier additions (including zero values), followed by the exact final Culture rate and progress.
   - Integral values omit redundant `.00`, while nonzero hundredths remain exact.
   - See [KI#1063](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1063).
+- (Requires AdvCiv-SAS 6966+) **Main Interface (City Screen) - Totals:** under Maintenance, the city screen shows what trade routes, bonuses, buildings and specialists each give the city in all, where a player had to add up the lists. In Rome at turn 201, for example:
+  - `Trade Routes: +1 food, +2 production, +15 commerce`. It can be more than the routes listed below it: Augustus is Imperialist, so trade also gives 10% food and 20% production, which the list rounds down to 0 for each route, while the city adds the routes up first.
+  - `Bonuses: +11 happiness, +10 health`, with what the city's buildings add to them, such as the Granary's +1 health from Wheat.
+  - `Buildings: +1 happiness, +1 production, +8 commerce, +9 Great People points, +37 culture, +10 espionage`.
+  - `Specialists: +8 production, +4 commerce, +12 Great People points, +32 gold, +26 research, +31 culture`, free specialists included.
+  - Hovering any of the rows shows what all of them are made of, with icons where words stand here:
+    - `Trade Routes`: `Timbuktu: +0.40 food +0.80 production +5.20 commerce`, `Cork: +0.40 food +0.80 production +5.20 commerce`, `Akkad: +0.40 food +0.80 production +5.20 commerce`, `= +1.20 food +2.40 production +15.60 commerce`.
+      - The decimals tell why one city gets food from trade and another does not: Rome's 0.40 + 0.40 + 0.40 = 1.20 food gives +1, while Antium, trading with Galway, Chengdu and Nuremberg, has 0.30 + 0.30 + 0.30 = 0.90, which gives none.
+      - Food and production from trade come from SAS's Imperialist trait, and the city rounds their sum down.
+    - `Bonuses`: `Fur Gemstones Gold Elephants Grapes Pig: +11 happiness`, `Pig Rice Wheat Molluscs Cattle Deer Fish Sheep: +10 health`, each with its icon.
+    - `Buildings`: `Regular (15): +1 production +2 Great People points +7 culture +6 espionage`, `National Wonders (1): +1 happiness +8 commerce +2 culture +4 espionage`, `World Wonders (3): +7 Great People points +28 culture`.
+    - `Specialists`, each with its portrait: `Artist (2): +4 commerce +6 Great People points +2 gold +6 research +10 culture`, `Scientist (2): +6 Great People points +2 gold +10 research +2 culture`, `Great Priest (4): +8 production +24 gold +8 research +4 culture`, `Great Artist (1): +4 gold +2 research +15 culture`.
+  - Nothing is counted in two rows, and the amounts are before the city's percentage bonuses, such as a Library's. Worked tiles are not in them, nor what religions and corporations give the city directly; the gold of a shrine or a corporation's headquarters counts under Buildings.
+  - `SAS_MAIN_UI_CITY_TOTALS_TRADE_ON`, `_BONUS_ON`, `_BLDG_ON` and `_SPEC_ON` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) turn each row off, which leaves its space to the building list.
+  - The trade route list takes only the rows it needs, where it always had room for 5. That leaves more of the panel to the totals and the building list, and a city with more routes, up to the game's unchanged maximum of 8 (`MAX_TRADE_ROUTES`), shows them all without scrolling.
+  - The sliders moved up, level with the resources across the screen; see [KI#1120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120).
 - (Requires AdvCiv-SAS 6884+) **Main Interface - Cycling units or cities tells how many are left:** the selected unit's panel shows how many of your units still wait for orders, out of all your units, such as `Worker  (52 / 151 waiting)`, and the city screen's title shows the city's place in your city list, such as `[4/17]` in `Nuremberg: 12 - 1779 (1120 BC)  [4/17]`.
   - Cities show their place: `[4/17]` means this is the 4th of your 17 cities, in the order the city screen's left and right arrows go through them.
     - Why: going through your cities one by one, remembering which one this is, the 1st, the 4th, or nearly the last, was tedious.

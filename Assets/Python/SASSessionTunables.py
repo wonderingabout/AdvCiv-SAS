@@ -53,6 +53,13 @@ SAS_MAIN_UI_UNITS_WAITING_ON = 1
 # <!-- custom: 1 shows in the city screen's title the city's place in our city list, the order its arrows cycle through, such as "[4/17]" (2026-11-27). (Claude code Opus 5.5) -->
 SAS_MAIN_UI_CITY_POSITION_ON = 1
 
+# <!-- custom: The city screen's lines under Maintenance with what each source gives the city (2026-12-04): trade routes, bonuses, buildings, specialists.
+# 0 hides a line and leaves its space to the building list. (Claude code Opus 5.5) -->
+SAS_MAIN_UI_CITY_TOTALS_TRADE_ON = 1
+SAS_MAIN_UI_CITY_TOTALS_BONUS_ON = 1
+SAS_MAIN_UI_CITY_TOTALS_BLDG_ON = 1
+SAS_MAIN_UI_CITY_TOTALS_SPEC_ON = 1
+
 # <!-- custom: enable compact top-left civ flag (hover/click) and matching left-text spacing shift (e.g. treasury); set to 0 to hide the flag and keep left text at base position. (GPT-5.3-Codex (summarized)) -->
 SAS_MAIN_UI_TOP_LEFT_FLAG_TEXT_SHIFT = 0
 
@@ -96,7 +103,8 @@ SAS_MAIN_UI_CITY_COMMERCE_ANCHOR_RIGHT = 0
 SAS_MAIN_UI_CITY_COMMERCE_RIGHT_X_OFFSET = 14
 
 # <!-- custom: vertical offset for the same commerce block while city screen is open; negative moves up, positive moves down. (GPT-5.3-Codex) -->
-SAS_MAIN_UI_CITY_COMMERCE_RIGHT_Y_OFFSET = 12
+# <!-- custom: Was 12 until 2026-12-04, which left the sliders lower than the resources across the screen (the user's remark). (Claude code Opus 5.5) -->
+SAS_MAIN_UI_CITY_COMMERCE_RIGHT_Y_OFFSET = 0
 
 
 # <!-- custom: The other settings only Python reads, moved from GlobalDefines_advciv_sas.xml in their XML order: the Sevopedia, the advisors, the scoreboard and map generation among others.

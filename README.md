@@ -947,10 +947,14 @@ Also beautified several other things, such as enlarging side panels to display m
 
 Additionally, also added a new specialists breakdown as of now on bottom-right and a culture breakdown. Also added an option to add one or several extra rows (tunable) in the production chooser bar. These all help reduce tedious hovering and provide useful info at a glance.
 
+Under the commerce sliders, **totals** add up what the city's trade routes, bonuses, buildings and specialists each give it, before its percentage bonuses, such as `Bonuses: +11 happiness, +10 health`.
+
+Hovering them shows what each is made of, with decimals for trade: Rome's routes give 0.40 + 0.40 + 0.40 = 1.20 food, so +1, while Antium's 0.90 gives none. See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) for every row.
+
 The city screen has been heavily reworked, beautified, and enhanced, for example by splitting the old draft group into draft menu on one side with a new draft button, and config options as a one liner above the minimap zone, plus added new building list filtering options (Show all buildings, Show World Wonders only, etc.) as clickable buttons (based on how the C2C mod does it thanks), enhanced with detailed information (like `Nuremberg: 12 - 1779 (1120 BC)  [4/17]` or `Growing - 30/43 (4 Turns)`).
 
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(1)_spec_break_relig_gp_bldg.JPG" alt="1.400_city_screen (1)_spec_break_relig_gp_bldg.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(2)_spec_break_corp.JPG" alt="1.400_city_screen (2)_spec_break_corp.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(1)_totals_hover_relig_gp_bldg.JPG" alt="1.400_city_screen (1)_totals_hover_relig_gp_bldg.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.400_city_screen%20(2)_breakdown_hover_corp.JPG" alt="1.400_city_screen (2)_breakdown_hover_corp.JPG" width="250"></img>
 
 #### Map view rework (e.g., Scoreboard Toggle and Scroll buttons, Map Annotations Toggle button)
 
