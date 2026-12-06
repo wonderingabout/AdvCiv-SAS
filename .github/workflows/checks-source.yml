@@ -36,6 +36,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/python_resource_api.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
 
+      - name: Docs and comments name only existing defines
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/define_mentions.py
+
       - name: Fail-fast XML identity lookups
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/raw_getinfotype.py

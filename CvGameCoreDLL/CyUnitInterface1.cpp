@@ -333,6 +333,8 @@ void CyUnitPythonInterface1(python::class_<CyUnit>& x)
 		.def("setMadeInterception", &CyUnit::setMadeInterception, "void (int iNewValue)")
 
 		.def("isPromotionReady", &CyUnit::isPromotionReady, "bool ()")
+		// <!-- custom: SASPilot's 'unit' reads what promoting would heal from the game rather than copying CvUnit::promotionHeal's 50% (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		.def("promotionHeal", &CyUnit::promotionHeal, "int (int ePromotion) - damage promoting to ePromotion heals now; -1 (NO_PROMOTION) for a non-leader promotion")
 		.def("setPromotionReady", &CyUnit::setPromotionReady, "void (int iNewValue)")
 		.def("getOwner", &CyUnit::getOwner, "int ()")
 		.def("getVisualOwner", &CyUnit::getVisualOwner, "int ()")

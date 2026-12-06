@@ -1517,6 +1517,15 @@ bool CyUnit::isPromotionReady()
 	return m_pUnit ? m_pUnit->isPromotionReady() : false;
 }
 
+// <!-- custom: The damage promoting heals now (half, none for a leader promotion), as CvUnit::promotionHeal decides; SASPilot's 'unit' had copied the 50% and could not follow a modmod changing it (the user, 2026-11-29). (Claude code Opus 5.5) -->
+int CyUnit::promotionHeal(int /*PromotionTypes*/ ePromotion)
+{
+	// <!-- custom: -1 (NO_PROMOTION) asks for an ordinary promotion; any other ID indexes the promotion infos, so one out of range is refused rather than read past the array (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (m_pUnit == NULL || ePromotion < NO_PROMOTION || ePromotion >= GC.getNumPromotionInfos())
+		return -1;
+	return m_pUnit->promotionHeal((PromotionTypes)ePromotion);
+}
+
 void CyUnit::setPromotionReady(bool bNewValue)
 {
 	if (m_pUnit)

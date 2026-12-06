@@ -404,6 +404,7 @@ A setting lives in one of three places, chosen by who reads it and when it may c
   - Like the XML, the file is read once, so an edit needs a restart; a read is also the fastest of the three, about 0.02 microseconds against about 0.28 through the XML's `gc.getDefineINT`.
   - It holds plain values only, which CI keeps, so any screen or map script can import it.
 - **For a new setting:** the DLL or the EXE reads it, so the XML; Python alone reads it, so `SASSessionTunables.py`; it should change during play, so the XML plus an entry in the overrides' allowed list.
+- **Rules found hardcoded in the code** have been made settings, such as the damage a unit heals on promotion: 50% since vanilla Civ4, now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29).
 
 Note for modders: AdvCiv-SAS carries its own copy of many base-game Civ4 files it uses, changed or not, so they can be found, edited and checked by CI in the mod itself rather than in the Civ4 install ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)). Some hold tunable data, others plain code:
 

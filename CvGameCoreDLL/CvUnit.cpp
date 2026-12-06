@@ -7366,8 +7366,12 @@ void CvUnit::promote(PromotionTypes ePromotion, int iLeaderUnitId)
 	Also: Should set the percentage through XML. */
 int CvUnit::promotionHeal(PromotionTypes ePromotion) const
 {
-	int iHealPercent = (ePromotion != NO_PROMOTION && GC.getInfo(ePromotion).isLeader() ?
-			0 : 50);
+	// <!-- custom: Was 50 since vanilla Civ4's CvUnit::promote, written here by AdvCiv when it moved the heal-on-promotion into this function; SAS_PROMOTION_HEAL_PCT lets a modmod change it without a DLL compile, as the XML has no field for it (CvPromotionInfo's heal changes are per turn).
+	// Leader promotions still heal nothing.
+	// AdvCiv's note above had asked for it ("Should set the percentage through XML").
+	// Found while SASPilot's 'unit' was moved off its own copy of the 50% (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	static const int iSAS_PROMOTION_HEAL_PCT = GC.getDefineINT("SAS_PROMOTION_HEAL_PCT");
+	int iHealPercent = (ePromotion != NO_PROMOTION && GC.getInfo(ePromotion).isLeader() ? 0 : iSAS_PROMOTION_HEAL_PCT);
 	return (getDamage() * iHealPercent) / 100;
 } // </advc>
 
