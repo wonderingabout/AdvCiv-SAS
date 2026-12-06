@@ -319,8 +319,8 @@ class CvVictoryScreen:
 	def getBuildingClassBuiltText(self, iTeam, iBuildingClass):
 		# <!-- custom: Inspect the building types the city actually holds, including any captured variant.
 		# CvCity::iBuildingOriginalTimeUnknown is MIN_SHORT for a building with no recorded completion. (GPT-6.2-Sol) -->
+		# <!-- custom: MIN_INT since the building years became int (KI#915); the DLL's hasBuildingOriginalTime answers it below. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		aiBuildings = [i for i in range(gc.getNumBuildingInfos()) if gc.getBuildingInfo(i).getBuildingClassType() == iBuildingClass]
-		game = gc.getGame()
 		for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 			pPlayer = gc.getPlayer(iPlayer)
 			if not pPlayer.isAlive() or pPlayer.getTeam() != iTeam:
@@ -335,19 +335,8 @@ class CvVictoryScreen:
 					# The DLL answers whether a year was recorded, so Python copies no marker; a start-year comparison hid real dates once WorldBuilder moved the start year. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 					if not pCity.hasBuildingOriginalTime(iBuilding):
 						continue
-					if iYear < 0:
-						szYear = localText.getText("TXT_KEY_TIME_BC", (-iYear,))
-					else:
-						szYear = localText.getText("TXT_KEY_TIME_AD", (iYear,))
-					iBuiltTurn = -1
-					for iTurn in xrange(game.getStartTurn(), game.getGameTurn() + 1):
-						if game.getTurnYear(iTurn) == iYear:
-							if iBuiltTurn != -1:
-								return szYear
-							iBuiltTurn = iTurn
-					if iBuiltTurn != -1:
-						return u"T%d (%s)" % (iBuiltTurn, szYear)
-					return szYear
+					# <!-- custom: The turn from the year through SASUtils, which the Info screen's Wonders tab reads too. (Claude code Opus 5.5) -->
+					return getTurnYearText(getTurnByYear().get(iYear, -1), iYear)
 				pCity, iIter = pPlayer.nextCity(iIter, False)
 		return u"-"
 

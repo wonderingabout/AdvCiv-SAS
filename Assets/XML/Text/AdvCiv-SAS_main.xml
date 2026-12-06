@@ -2398,6 +2398,10 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>Log</English>
 	</TEXT>
 	<TEXT>
+		<Tag>TXT_KEY_SAS_INFO_WONDERS_TURN</Tag>
+		<English>Turn</English>
+	</TEXT>
+	<TEXT>
 		<Tag>TXT_KEY_SAS_INFO_TIMELINE_UNKNOWN_CITY</Tag>
 		<English>an unknown city</English>
 	</TEXT>

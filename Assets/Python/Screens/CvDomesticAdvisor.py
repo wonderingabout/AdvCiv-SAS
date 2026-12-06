@@ -130,6 +130,7 @@ class CvDomesticAdvisor:
 		# <!-- custom: use the angry-pop font icon here; the city-screen angry-citizen texture is too similar to specialist portraits in compact table headers. (GPT-5.5) -->
 		self.HEADER_DELTA = u"d"
 		self.HEADER_FOUNDED = u"Founded"
+		self.HEADER_FOUNDED_TURN = u"Turn"
 		self.HEADER_REAL_POPULATION = u"POP#"
 		self.HEADER_COMMERCE_MODIFIERS = []
 		for eCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
@@ -1314,7 +1315,9 @@ class CvDomesticAdvisor:
 		row["population"] = pLoopCity.getPopulation()
 		# <!-- custom: Founded used localized BC/AD text in a lexical table cell, so sorting did not follow chronology across differently sized years or the BC/AD boundary.
 		# Match World Advisor by using the raw signed founding year in a numeric cell. See KI#223. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-		row["foundedYear"] = CyGame().getTurnYear(pLoopCity.getGameTurnFounded())
+		# <!-- custom: Since 2026-12-01 a Turn column sorts the cities by founding, and the year reads "3875 BC" again, in a date cell, which sorts chronologically too. (Claude code Opus 5.5) -->
+		row["foundedTurn"] = pLoopCity.getGameTurnFounded()
+		row["foundedYear"] = CyGame().getTurnYear(row["foundedTurn"])
 		row["realPopulation"] = pLoopCity.getRealPopulation()
 		row["corporationHeadquarters"] = [iCorp for iCorp in range(gc.getNumCorporationInfos()) if pLoopCity.isHeadquartersByType(iCorp)]
 		row["activeCorporations"] = [iCorp for iCorp in range(gc.getNumCorporationInfos()) if pLoopCity.isActiveCorporation(iCorp)]
@@ -1533,7 +1536,7 @@ class CvDomesticAdvisor:
 
 		player = gc.getPlayer(self.iActivePlayer)
 		# <!-- custom: Overview 4 adds independent numeric X/Y columns after the specialist/angry counts, preserving existing column identities and city-click routing. (GPT-6.1-Sol) -->
-		iFixedCols = 11
+		iFixedCols = 12
 		iTotalCols = iFixedCols + len(self.aOverview4Specialists)
 
 		screen = self.setupOverviewTable(self.TABLE_OVERVIEW4, iTotalCols)
@@ -1560,29 +1563,37 @@ class CvDomesticAdvisor:
 		self.initText()
 		screen = self.getScreen()
 		# <!-- custom: Accumulate each column's rounded width as it is assigned so the specialist icons start exactly at their columns. (GPT-6.2-Sol) -->
-		aHeaders = ((u"", 24), (self.HEADER_NAME, self.OVERVIEW_CITY_COL_WIDTH), (self.HEADER_POPULATION, 35), (self.HEADER_FOUNDED, 75), (self.HEADER_REAL_POPULATION, 80), (self.HEADER_CORPORATIONS, self.getOverviewCorporationColumnWidth()), (u"XP", 35), (u"SXP", 35))
+		aHeaders = ((u"", 24), (self.HEADER_NAME, self.OVERVIEW_CITY_COL_WIDTH), (self.HEADER_POPULATION, 35), (self.HEADER_FOUNDED_TURN, 40), (self.HEADER_FOUNDED, 75), (self.HEADER_REAL_POPULATION, 80), (self.HEADER_CORPORATIONS, self.getOverviewCorporationColumnWidth()), (u"XP", 35), (u"SXP", 35))
+		# <!-- custom: Specialist counts usually need only one or two digits; reduce their proportional width while retaining a 30px floor for enlarged labels and the 24px icon.
+		# Reserve more than the portrait width for two enlarged digits plus cell padding; actual specialist counts, including free specialists, remain uncapped. (GPT-6.1-Sol) -->
+		iSpecColW = max(30, (29 * self.nTableWidth) / self.nNormalizedTableWidth)
+		iAngryColW = (35 * self.nTableWidth) / self.nNormalizedTableWidth
+		iAxisColW = max(40, (35 * self.nTableWidth) / self.nNormalizedTableWidth)
+		aiWidths = [iBaseWidth * self.nTableWidth / self.nNormalizedTableWidth for (szHeader, iBaseWidth) in aHeaders]
+		# <!-- custom: The Turn column took Overview 4's spare width, so at 1920 x 1080 its columns came to 1525 px in a 1511 px table and Y ran past the edge (the user, 2026-12-01).
+		# The city column alone gives way, here only, as the other overviews share its width: it takes what the other columns leave, up to its usual width.
+		# A first version kept 24 px free for the vertical scrollbar, which the user found wasted; a test table showed Civ4 draws the scrollbar, about 16 px, over the last column, as Overviews 1 and 2 already have it, and here that is Y's empty right side, its coordinates being left-justified.
+		# Codex's review found it gave the city column 9 px at 1280 x 720 and -141 px at 1024 x 768, where it had kept 89 and 63; it keeps at least half its usual width, letting the table run over as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		iOtherColsW = sum(aiWidths) - aiWidths[1] + iSpecColW * len(self.aOverview4Specialists) + iAngryColW + 2 * iAxisColW
+		aiWidths[1] = max(aiWidths[1] / 2, min(aiWidths[1], self.nTableWidth - iOtherColsW))
 		iSpecX = 0
 		for iCol, (szHeader, iBaseWidth) in enumerate(aHeaders):
-			iWidth = iBaseWidth * self.nTableWidth / self.nNormalizedTableWidth
+			iWidth = aiWidths[iCol]
 			if szHeader:
 				szHeader = self.getOverviewHeaderLabel(szHeader)
 			screen.setTableColumnHeader(self.TABLE_OVERVIEW4, iCol, szHeader, iWidth)
 			iSpecX += iWidth
-		# <!-- custom: Specialist counts usually need only one or two digits; reduce their proportional width while retaining a 30px floor for enlarged labels and the 24px icon.
-		# Reserve more than the portrait width for two enlarged digits plus cell padding; actual specialist counts, including free specialists, remain uncapped. (GPT-6.1-Sol) -->
-		iSpecColW = max(30, (29 * self.nTableWidth) / self.nNormalizedTableWidth)
 		# <!-- custom: Table column headers take no widget, so the specialist icons had no hover or Sevopedia link; each is now a button over its header, the header left blank so the rest of it still sorts (the user, 2026-11-20).
 		# Its x adds the widths of the columns before, as given above.
 		# Attached to the table, a first version drew them in the first row, as a child's y counts from below the header; so they are placed on the screen and deleted with the table (deleteOverview4HeaderIcons). (Claude code Opus 5.5) -->
 		self.deleteOverview4HeaderIcons()
 		for k in range(len(self.aOverview4Specialists)):
 			eSpec = self.aOverview4Specialists[k]
-			SASTextScale.setTableColumnHeaderIconLink(screen, self.TABLE_OVERVIEW4, 8 + k, (self.nTableX + iSpecX + k * iSpecColW, self.nTableY, iSpecColW, self.OVERVIEW3_SPECIALIST_ICON_SIZE), self.OVERVIEW4_HEADER_ICON_ID + str(k), SASVisuals.Specialist.getButton(eSpec), (WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, eSpec, -1), self.OVERVIEW_HEADER_ICON_Y)
+			SASTextScale.setTableColumnHeaderIconLink(screen, self.TABLE_OVERVIEW4, 9 + k, (self.nTableX + iSpecX + k * iSpecColW, self.nTableY, iSpecColW, self.OVERVIEW3_SPECIALIST_ICON_SIZE), self.OVERVIEW4_HEADER_ICON_ID + str(k), SASVisuals.Specialist.getButton(eSpec), (WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, eSpec, -1), self.OVERVIEW_HEADER_ICON_Y)
 		# <!-- custom: mirror city-screen order by placing angry citizens after specialist and settled Great SASVisuals.Specialist counts. (GPT-5.5) -->
-		screen.setTableColumnHeader( self.TABLE_OVERVIEW4, 8 + len(self.aOverview4Specialists), self.getOverviewHeaderLabel(SASVisuals.Font.ANGRY_POP_CHAR), (35 * self.nTableWidth) / self.nNormalizedTableWidth )
+		screen.setTableColumnHeader( self.TABLE_OVERVIEW4, 9 + len(self.aOverview4Specialists), self.getOverviewHeaderLabel(SASVisuals.Font.ANGRY_POP_CHAR), iAngryColW )
 		# <!-- custom: Append axes after Angry so specialist columns retain their existing IDs; each coordinate is a separate numeric sort key. (GPT-6.1-Sol) -->
-		iAxisColW = max(40, (35 * self.nTableWidth) / self.nNormalizedTableWidth)
-		iXCol = 9 + len(self.aOverview4Specialists)
+		iXCol = 10 + len(self.aOverview4Specialists)
 		screen.setTableColumnHeader(self.TABLE_OVERVIEW4, iXCol, self.getOverviewHeaderLabel(u"X"), iAxisColW)
 		screen.setTableColumnHeader(self.TABLE_OVERVIEW4, iXCol + 1, self.getOverviewHeaderLabel(u"Y"), iAxisColW)
 
@@ -1603,16 +1614,16 @@ class CvDomesticAdvisor:
 
 		szCorps = self.getCityCorporationText(row)
 		screen.setTableInt( self.TABLE_OVERVIEW4, 2, i, szFontTagOpen + unicode(row["population"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		iFoundYear = row["foundedYear"]
-		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, 3, i, iFoundYear, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-		screen.setTableInt( self.TABLE_OVERVIEW4, 4, i, szFontTagOpen + unicode(row["realPopulation"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, 3, i, row["foundedTurn"], "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		SASTextScale.setTableDateLabel(screen, self.TABLE_OVERVIEW4, 4, i, getYearText(row["foundedYear"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		screen.setTableInt( self.TABLE_OVERVIEW4, 5, i, szFontTagOpen + unicode(row["realPopulation"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		iCorporationLink = self.getCityCorporationLink(row)
 		if iCorporationLink != -1:
-			screen.setTableText( self.TABLE_OVERVIEW4, 5, i, szFontTagOpen + szCorps + szFontTagClose, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporationLink, 1, CvUtil.FONT_LEFT_JUSTIFY )
+			screen.setTableText( self.TABLE_OVERVIEW4, 6, i, szFontTagOpen + szCorps + szFontTagClose, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iCorporationLink, 1, CvUtil.FONT_LEFT_JUSTIFY )
 		else:
-			screen.setTableText( self.TABLE_OVERVIEW4, 5, i, szFontTagOpen + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW4, 6, i, szFontTagOpen + self.getBlankZeroText(row["freeExperience"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		screen.setTableInt( self.TABLE_OVERVIEW4, 7, i, szFontTagOpen + self.getBlankZeroText(row["specialistFreeExperience"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+			screen.setTableText( self.TABLE_OVERVIEW4, 6, i, szFontTagOpen + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW4, 7, i, szFontTagOpen + self.getBlankZeroText(row["freeExperience"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW4, 8, i, szFontTagOpen + self.getBlankZeroText(row["specialistFreeExperience"]) + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		for k in range(len(self.aOverview4Specialists)):
 			eSpec = self.aOverview4Specialists[k]
@@ -1621,15 +1632,15 @@ class CvDomesticAdvisor:
 				szText = unicode(iCount)
 			else:
 				szText = u"-"
-			screen.setTableInt( self.TABLE_OVERVIEW4, 8 + k, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+			screen.setTableInt( self.TABLE_OVERVIEW4, 9 + k, i, szFontTagOpen + szText + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		iAngryPopulation = row["angryPopulation"]
 		if iAngryPopulation > 0:
 			szAngryPopulation = unicode(iAngryPopulation)
 		else:
 			szAngryPopulation = u""
-		screen.setTableInt( self.TABLE_OVERVIEW4, 8 + len(self.aOverview4Specialists), i, szFontTagOpen + szAngryPopulation + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		screen.setTableInt( self.TABLE_OVERVIEW4, 9 + len(self.aOverview4Specialists), i, szFontTagOpen + szAngryPopulation + szFontTagClose, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		# <!-- custom: These are the inspected player's listed cities; use their actual coordinates and numeric cells, independent of the existing city-selection widgets. (GPT-6.1-Sol) -->
-		iXCol = 9 + len(self.aOverview4Specialists)
+		iXCol = 10 + len(self.aOverview4Specialists)
 		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, iXCol, i, row["x"], "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 		SASTextScale.setTableIntLabel(screen, self.TABLE_OVERVIEW4, iXCol + 1, i, row["y"], "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
