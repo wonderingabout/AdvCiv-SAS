@@ -622,6 +622,9 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Tested: autoplay ran fine.
   - See [Found value pipeline](/README.md#found-value-pipeline).
 - (Requires AdvCiv-SAS 6927+) **Building years** are stored as `int` again, as BtS had them: SAS's 50000 BC start had wrapped a turn-0 building's year to AD 15536, so its culture never doubled. See [KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915) and [Building years](/README.md#building-years).
+- (Requires AdvCiv-SAS 6928+) A city's **yield and commerce totals** and a player's **commerce** are `int` too, where they wrapped past 32,767.
+  - The commerce math still wraps, past about 214,748 in one city for its modifier product, far above the rates seen in past autoplays.
+  - See [KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2) and [Yield and commerce totals](/README.md#yield-and-commerce-totals).
 - Removed the old clunky Base AdvCiv's `CONCEPT_TRAIT` XML clutter; (Requires AdvCiv-SAS 6734+) trait links use a native widget added in the DLL instead.
 - **Reduce reliance on hardcoded assumptions:** where a fixed value does not reliably represent the intended rule, SAS favors configured data or limits derived from the relevant calculation. Examples include:
   - Advisor civilization buttons use `gc.getCivilizationInfo(player.getCivilizationType()).getButton()` instead of a fixed `"Art/Interface/Buttons/Civilizations/Barbarian.dds"` path; eras also have their own XML `<Button>` field.

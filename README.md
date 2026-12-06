@@ -301,6 +301,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 [Changes from short to int](/README.md#changes-from-short-to-int)\
 &emsp;[Found value pipeline](/README.md#found-value-pipeline)\
 &emsp;[Building years](/README.md#building-years)\
+&emsp;[Yield and commerce totals](/README.md#yield-and-commerce-totals)\
 [Long Comments Archive](/README.md#long-comments-archive)\
 [External file access in Civ4 ingame (on Windows)](/README.md#external-file-access-in-civ4-ingame-on-windows)\
 [Python 2.4 compatibility for modding](/README.md#python-24-compatibility-for-modding)\
@@ -1549,7 +1550,13 @@ See [commit/e8659a5e4c4afae41306dfc04e8ec62eeb77eb99](https://github.com/wonderi
 
 Building years are stored as `int` again, as BtS had them before AdvCiv's compact maps narrowed them to `short`. SAS starts in 50000 BC, so a building placed before 32768 BC, such as an Advanced Start Monument, stored a year in the far future and its 1000-year culture doubling never came ([KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)).
 
-Saves made before this change no longer load.
+### Yield and commerce totals
+
+A city's yield and commerce totals and a player's commerce are `int` too, as BtS had them, where they wrapped past 32,767. The player's research already reached 5,696 per turn in past autoplays, and large maps raise it with the number of cities ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)).
+
+- The commerce math itself still wraps: the city's modifier product past about 214,748 commerce in one city, other formulas at their own limits, all far above the rates seen in past autoplays (1,250 gold in a city); a fix was tried and set aside, as it had to change every formula, tooltip and preview together for no current need.
+
+Saves made before these changes no longer load. The [numeric range review](/_1_AdvCiv-SAS/Docs/Source_Analysis/numeric_range_review.md), by ChatGPT-5.6-Sol, mapped these limits first; SASPilot reproduced them live, with no XML edit or restart.
 
 ## Long Comments Archive
 

@@ -177,7 +177,8 @@ Release preparation: when preparing a stable release or substantial release upda
 ### Commit message writing
 
 - Do not wrap commit-message text at an arbitrary character/word count; use logical paragraphs and bullets. This keeps the dev logs, and the `git log` output they come from, easier to read and follows our general preference against needless fixed-width wrapping.
-- Start a commit title with a verb that says what kind of change it is, such as Fix, Add, Improve, Make tunable, Refactor, Record or Document, so it is clear what is what and how the changes relate. Permissive, vague, narrative and poetic wordings like "Let X do Y" or "where X was/did Y" are bad because they could apply to any of these cases, and do not tell at a glance what the change is.
+- Start a commit title with a verb that says what kind of change it is, such as Fix, Add, Improve, Make tunable, Refactor, Record or Document, so it is clear what is what and how the changes relate.
+  - Permissive, vague, narrative and poetic wordings, usually passive, unopinionated and not analytical, like "Let X do Y", "Give X Y", "Store X where Y", "Show X where Y" or "where X was/did Y" are bad because they could apply to any of these cases, and do not tell at a glance what the change is or what the issue was.
   - Example 1 (2026-12-06): "Let the Info screen's Score tab list every player while the HUD scoreboard is minimized, where it showed our row alone, and split the computing of [three advisors' tabs] from their drawing into collectors".
     - Clarified commit 1: "Fix the Info screen's Score tab showing only our row while the HUD scoreboard is minimized".
     - Clarified commit 2: "Refactor: extract the data part of the Domestic, World and Info advisors' drawing into data collectors, so the data can be called independently: by the advisors' drawing code, and by SASPilot to give exactly what they show in its replies".
