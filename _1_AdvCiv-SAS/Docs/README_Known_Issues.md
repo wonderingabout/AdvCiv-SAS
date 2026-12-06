@@ -221,6 +221,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#123.5 - (Fixed incomplete inherited AdvCiv solution) Vanilla's Replay screen stays a 1024 x 768 box at any resolution; AdvCiv made it scale with the resolution, but laid it out only once per session: after 1920 x 1080 to 2560 x 1440, the reopened replay stayed at 1920 x 1080 until a tedious Civ4 restart](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.5)\
 [KI#123.6 - (Fixed inherited AdvCiv) Turning BUG's Scale Up HUD off kept the main interface scaled until a Civ4 restart: AdvCiv's advc.092 set its scale factors only while the option was on, so a game load or resolution change kept the previous build's](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.6)\
 [KI#123.7 - (Fixed inherited vanilla Civ4, exposed by SASPilot) A resolution change made without the Options screen raised a Python error: the screen's refresh after the change read names and widgets that only drawing the screen creates](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.7)\
+[KI#123.8 - (Fixed incomplete inherited K-Mod/AdvCiv solution) After a resolution change in game, the map kept the old resolution's view until the player zoomed: after 4K to 1920 x 1080 it stayed about twice as wide, with tiny cities, as the EXE draws with a new field of view only once the zoom is set](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8)\
+[KI#123.9 - (Completed an incomplete SAS solution to an inherited vanilla behaviour) The city billboards keep one pixel size at every resolution: vanilla's sizes, a little larger since AdvCiv, ignore the resolution, and SAS scaled them by the font size only, once at start, so at 4K the city names were hard to read; they now grow with the screen's height and follow a resolution change without a restart](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)\
 [KI#124 - (Fixed) Likely Base AdvCiv issue: map-view unit bar overflows into hovered/expanded scoreboard](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-124)\
 [KI#125 - (Fixed) Base AdvCiv issue: Sevopedia Back/Next history is lost on exit](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-125)\
 [KI#126 - (Fixed) Sevopedia footer navigation controls looked active even when they had no effect](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-126)\
@@ -12160,7 +12162,7 @@ Update (2026-11-24): five option tooltips still said a restart was needed, and n
 - Scale Up HUD: the main interface reads it in `initState`, which runs on each game load and resolution change, so it takes effect then rather than after a restart; switching it off needed a restart until [KI#123.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.6).
 - Codex (GPT-6.2-Sol) reviewed the tooltips: it found KI#123.6, and corrected the tech splash hook's origin and the resolution wording.
 
-Update (2026-12-03): the diplomacy screen ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) follows a resolution change too.
+Update (2026-12-03): the map's view ([KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8)), the city billboards ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)) and the diplomacy screen ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) follow a resolution change too.
 
 <a id="ki-123.2"></a>
 
@@ -12209,6 +12211,7 @@ Screenshots/files for this issue: [google drive folder link](https://drive.googl
   - A first fix drafted the day before cleared the caches only when the resolution differed from the last build's, reset advc.092's Enlarge HUD scale factors too, which only matters at 1024 x 768 or below, and missed the end-turn button; this one was redone from a fresh reproduction on the current code.
   - Each rebuild at a new resolution writes a `MAIN_INTERFACE_RESOLUTION_CHANGE` row to `PythonDbg.log`, with the old and new sizes; SASGameRecord already records the change itself in its `CIV4_GRAPHICS_PROFILE` settings.
 - Tested (2026-11-24) by Claude Code Opus 5.5 through `desktop_windows.py`, both ways between 2560 x 1440 and 1920 x 1080, changing on the map and then visiting a city, and changing with the city screen open and then leaving it; each view matched the same save loaded at that resolution, with no Python error.
+- Update (2026-12-03): the map's view width and the city billboards now follow a resolution change too, with no restart; see [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8) and [KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9).
 
 <a id="ki-123.4"></a>
 
@@ -12229,6 +12232,7 @@ Screenshots/files for this issue: [google drive folder link](https://drive.googl
   - The globe redraw also runs when the patch is off or BUG's "BtS" size, which ignores the FoV, is chosen; Codex's review noted it, and it is at most one per interface build, so it is kept.
   - With the FoV-sensitive patch on, that is any BUG Plot Indicator Size other than "BtS", a game loaded above 1080p now sizes the bubbles from its own FoV, so they are smaller than before, as AdvCiv's formula intends; BUG's Plot Indicator Size option still sets the size by hand.
 - Tested on 2026-11-24 by Claude Code Opus 5.5, with a temporary log row: a game loaded at 1920 x 1080 sized them again with FoV 39, and after a change to 2560 x 1440 with 52, the new resolution's own, with no Python error.
+- Update (2026-12-03): the field of view itself was set for the new resolution, but the EXE kept drawing with the old one until the next zoom; see [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8).
 
 <a id="ki-123.5"></a>
 
@@ -12279,6 +12283,31 @@ ERR: Python function refresh failed, module CvOptionsScreenCallbackInterface
   - In every layer a resolution change came only from that screen's dropdown, so the screen always existed. SASPilot's `resolution` command calls `CyUserProfile.setResolution` as the dropdown does, with the screen never opened, and the first switch of a client raised the error. The switch itself held.
 - Found by the user, who saw the error while the borderless work of [KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7) was being tested.
 - Fixed (2026-11-28): `refreshScreen` returns when the screen has no tab control yet, as there is nothing to refresh; the next opening draws it from the profile.
+
+<a id="ki-123.8"></a>
+
+## KI#123.8 - (Fixed incomplete inherited K-Mod/AdvCiv solution) After a resolution change in game, the map kept the old resolution's view until the player zoomed: after 4K to 1920 x 1080 it stayed about twice as wide, with tiny cities, as the EXE draws with a new field of view only once the zoom is set
+
+- Found by the user on 2026-12-03, while the diplomacy screen of [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3) was being tested: after 4K to 1920 x 1080, the map was "too wide for 1080p".
+- What it was: the main interface sets the field of view from the screen's height, 39 at 1080 and 78 at 2160, through the `FIELD_OF_VIEW` define. The EXE draws with a new value only once the camera's zoom is set.
+  - So the define said 39, and the map was still drawn with 78. Setting the define again changed nothing; a zoom step of 0.02 applied it at once.
+- Origin: BtS's field of view is a fixed 42, so it never changes. K-Mod sized it from the screen's width, then AdvCiv's advc.004m from its height, and neither set the zoom again after a resolution change.
+- Fixed (2026-12-03): `_setFieldofView` in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py) sets the zoom to its own value after a new field of view, which applies it and leaves the camera where it is.
+- Tested the same day on a turn-403 game, 1920 x 1080 to 3840 x 2160 to 1920 x 1080 to 2560 x 1440 to 1920 x 1080: each size drew its own view, and the last matched the first.
+- Found and fixed with the help of Claude Code Opus 5.5.
+
+<a id="ki-123.9"></a>
+
+## KI#123.9 - (Completed an incomplete SAS solution to an inherited vanilla behaviour) The city billboards keep one pixel size at every resolution: vanilla's sizes, a little larger since AdvCiv, ignore the resolution, and SAS scaled them by the font size only, once at start, so at 4K the city names were hard to read; they now grow with the screen's height and follow a resolution change without a restart
+
+- The user noticed on 2026-12-03 that the billboards were "really small" at 4K, while the map's yield icons are scaled up.
+- What it was: `CITYBILLBOARD_SCALE` in [CIV4DetailManager.xml](/Assets/XML/Misc/CIV4DetailManager.xml) gives a size per camera distance and ignores the resolution. [SASBillboardScale.py](/Assets/Python/SASBillboardScale.py) adjusted it for the font size only, once when Civ4 starts (2026-04-08); base AdvCiv had made the medium distances some 10% larger (advc.002b), also whatever the resolution.
+- Changed (2026-12-03): the main interface applies it on each build, at a game load and after a resolution change, and it follows part of the screen's height above 1080 px, `SAS_BILLBOARD_SCALE_PCT_HEIGHT` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py).
+  - The first version followed all of it, twice as large at 2160, which the user found a bit too coarse, then 50%, a little small, and 75%, a little large, so 60%, 1.6 times at 2160, lies between.
+  - The EXE reads that file again by itself when it changes: with the scales doubled in the file, the names doubled on screen within 8 seconds.
+  - The file is tracked by Git, so a developer who plays above 1080 px sees it as changed until the next game at 1080; it ships with the 1080 values, which CI's `detail_manager.py` checks.
+- Tested the same day with the resolution changes of [KI#123.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.8): the scale at distance 2500 went 1.42, 2.83, 1.42, 1.89, 1.42, as the first version set it.
+- Made with the help of Claude Code Opus 5.5.
 
 <a id="ki-124"></a>
 
@@ -12583,6 +12612,7 @@ The other four font sizes followed (2026-11-26): `SAS_UI_FONT_TINY`, `SAS_UI_FON
   - An open Domestic Advisor kept the text it had drawn after the label went from 4 to 3, and showed 3 when reopened, so advisors follow at their next opening.
   - A line equal to its XML value still counts as a change, logged as `SAS_UI_FONT_BODY:xml2->2`, so adding the shipped lines redrew the interface once.
 - `SAS_UI_FONT_BODY` does not reach the city billboards: `SASBillboardScale.py` writes them into `CIV4DetailManager.xml` from the body size once at load, which is why its `SAS_BILLBOARD_SCALE_PCT_FONT_*` multipliers are in NoEntry.
+  - Update (2026-12-03): they are now written on each main interface build ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)), so a body size changed during play reaches them at the next game load or resolution change.
 - Label 4 at this width crowded the scoreboard's left column. A restart at label 4 likely looks the same, as the scoreboard reads the size at each redraw, but this was not compared.
 
 BBAI's category levels followed next (2026-11-26). `cacheSASBBAILogSettings` copies them into `gSASBBAILogSettings` once at XML load, so an override reached none of BBAI's gates.
@@ -40419,6 +40449,8 @@ warning: in the working copy of '_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md
 - At the user's request, `line_endings.py` now also fails a tracked text file stored LF but written CRLF or mixed on disk, from Git's own report (`git ls-files --eol`, column `w/`). It can fire only locally, as a fresh checkout follows `.gitattributes`; the kinds kept CRLF (`-text`) are left to the stored-endings rule, and a file not yet tracked is not covered.
   - Run over the whole repository first, it found one more: `Assets/CvGameCoreDLL.dll.build.json`, mixed on disk while Git stored it clean, now rewritten as LF with no content change.
 - AGENTS.md's line-endings note now names Python's `write_text` and `open(..., "w")` among the tools that switch a file's endings, with `write_bytes` or `newline=""` as the way to keep them.
+
+Update (2026-12-03): the game itself switched one too. `SASBillboardScale.py` rewrote `CIV4DetailManager.xml` in text mode, which on Windows writes CRLF, so Git listed the file as changed after every resolution change once the billboards followed it ([KI#123.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.9)); it now reads and writes the file in binary.
 
 <a id="ki-1098"></a>
 

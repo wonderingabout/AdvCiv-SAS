@@ -4,6 +4,7 @@
 # <!-- custom: Purpose: Scales CITYBILLBOARD_SCALE values in CIV4DetailManager.xml based on the active SAS_UI_FONT_BODY level.
 # The multiplier percent for each font level (1..4) is read from SAS_BILLBOARD_SCALE_PCT_FONT_<N> defines.
 # The XML file is rewritten on game load so the engine picks up the new values on the fly (the engine re-reads DetailManager without restart). (Claude code Opus 4.6) -->
+# <!-- custom: Since 2026-12-03 it also follows the screen's height and a resolution change during play, as the billboards kept one pixel size and were hard to read at 4K. See KI#123.9. (Claude code Opus 5.5) -->
 
 import os
 import re
@@ -37,9 +38,10 @@ def _getMultiplierPercent(iFontBody):
 		return 100
 	return iPercent
 
-def _buildScaledKeys(iPercent):
+def _buildScaledKeys(iPercent, iScreenHeight):
 	# <!-- custom: return formatted CITYBILLBOARD_SCALE <Key> lines using the given percent multiplier. (GPT-5.3-Codex) -->
-	fMult = iPercent / 100.0
+	# <!-- custom: Screens taller than 1080 px, the height these sizes suit, get larger billboards; smaller ones keep the same, which is hard to read below it. (Claude code Opus 5.5) -->
+	fMult = iPercent / 100.0 * (1.0 + max(0, iScreenHeight - 1080) / 1080.0 * SASSessionTunables.SAS_BILLBOARD_SCALE_PCT_HEIGHT / 100.0)
 	lines = []
 	for (iDist, fBase) in _BASE_BILLBOARD_KEYS:
 		fScaled = fBase * fMult
@@ -49,7 +51,8 @@ def _buildScaledKeys(iPercent):
 def _rewriteDetailManagerXML(szPath, scaledKeyLines):
 	# <!-- custom: replace CITYBILLBOARD_SCALE key lines in CIV4DetailManager.xml; skip file write when unchanged. (GPT-5.3-Codex) -->
 	try:
-		f = open(szPath, "r")
+		# <!-- custom: Binary, as text mode wrote each line end as CRLF on Windows, so Git listed the file as changed after every resolution change. (Claude code Opus 5.5) -->
+		f = open(szPath, "rb")
 		content = f.read()
 		f.close()
 	except IOError:
@@ -79,7 +82,7 @@ def _rewriteDetailManagerXML(szPath, scaledKeyLines):
 		return False
 
 	try:
-		f = open(szPath, "w")
+		f = open(szPath, "wb")
 		f.write(newContent)
 		f.close()
 	except IOError:
@@ -88,8 +91,9 @@ def _rewriteDetailManagerXML(szPath, scaledKeyLines):
 
 	return True
 
-def apply():
+def apply(iScreenHeight):
 	# <!-- custom: apply define-driven CITYBILLBOARD_SCALE keys for the active SAS_UI_FONT_BODY. (GPT-5.3-Codex) -->
+	# <!-- custom: iScreenHeight is new; CvMainInterface.initState passes it on each interface build, where BugEventManager called this once, at BUG's startup. (Claude code Opus 5.5) -->
 	iFontBody = SASTextScale.getSASUIFontBody()
 	iPercent = _getMultiplierPercent(iFontBody)
 
@@ -103,7 +107,7 @@ def apply():
 		BugUtil.error("SASBillboardScale: file not found: %s", szPath)
 		return
 
-	scaledKeyLines = _buildScaledKeys(iPercent)
+	scaledKeyLines = _buildScaledKeys(iPercent, iScreenHeight)
 
 	if _rewriteDetailManagerXML(szPath, scaledKeyLines):
-		BugUtil.info("SASBillboardScale: applied %d%% scale (font body %d) to %s", iPercent, iFontBody, szPath)
+		BugUtil.info("SASBillboardScale: applied %d%% scale (font body %d, screen height %d) to %s", iPercent, iFontBody, iScreenHeight, szPath)

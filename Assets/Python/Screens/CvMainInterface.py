@@ -10,6 +10,8 @@ from CvPythonExtensions import *
 import SASCurrentDefines
 # <!-- custom: SASSessionTunables holds the settings only Python reads, moved out of GlobalDefines_advciv_sas.xml, such as SAS_MAIN_UI_UNITS_WAITING_ON. (Claude code Opus 5.5) -->
 import SASSessionTunables
+# <!-- custom: SASBillboardScale resizes the city billboards for the screen's height on each interface build. See KI#123.9. (Claude code Opus 5.5) -->
+import SASBillboardScale
 # <advc.092>
 from RectLayout import *
 from LayoutDict import *
@@ -1119,6 +1121,8 @@ class CvMainInterface:
 		# Logged on 2026-11-24: loading a game at 1920 x 1080, the patch read 42, the XML's FIELD_OF_VIEW, then 39 was set for 1080; after a change in game it reads the previous resolution's.
 		# So the bubbles were sized for another field of view than the one in use; _setFieldofView sizes them again once it has set this build's. See KI#123.4. (Claude code Opus 5.5) -->
 		self.bSASPlotIndicatorFoVStale = True
+		# <!-- custom: Called here rather than at BUG's startup, so the billboards follow a resolution change too; nothing is written when the values already match. See KI#123.9. (Claude code Opus 5.5) -->
+		SASBillboardScale.apply(self.yResolution)
 		# <!-- custom: Were computed once per game in interfaceScreen; now on each build here, once the advc.092 scale factors VSPACE uses are set, so they follow a resolution change.
 		# Here rather than only cleared: Codex's (GPT-6.2-Sol) review found that a Python module reload calls initState without interfaceScreen, so a cleared value would have stayed None for the city screen's lift and its bottom button list. See KI#123.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if self.iSAS_MAIN_UI_CITY_BAR_HEIGHT_ADJ_RAW is None:
@@ -7934,6 +7938,10 @@ class CvMainInterface:
 	def _setFieldofView(self, screen, iFoV):
 		if self.iField_View_Prev != iFoV:
 			gc.setDefineFLOAT("FIELD_OF_VIEW", float(iFoV))
+			# <!-- custom: The EXE draws with a new field of view only once the camera's zoom is set, so after 4K to 1080p the map stayed as wide as at 4K until the player zoomed.
+			# Setting the zoom to its own value applies it at once and leaves the camera where it is; skipped for the first value of a session, when the game is still loading. See KI#123.8. (Claude code Opus 5.5) -->
+			if self.iField_View_Prev != -1:
+				CyCamera().SetZoom(CyCamera().GetZoom())
 			self.iField_View_Prev = iFoV
 			# <!-- custom: Only for the first field of view of each interface build, not for moves of the FoV slider, where AdvCiv chose not to redraw the globe layer to avoid stutter (advc.092b).
 			# The redraw also runs when the patch is off or BUG's "BtS" size ignores the field of view, which Codex's (GPT-6.2-Sol) review noted; it is at most one per interface build, on a load or a resolution change, so it is kept rather than checked for. See KI#123.4. (Claude code Opus 5.5 + GPT-6.2-Sol) -->

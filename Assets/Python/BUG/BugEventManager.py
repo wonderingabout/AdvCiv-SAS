@@ -115,7 +115,6 @@ import BugUtil
 import InputUtil
 import types
 import SASDefineGuard
-import SASBillboardScale
 import SASBattleHistory
 import SASFastSave
 # <!-- custom: Rereads SASLiveDefineOverrides during play. See KI#128.5. (Claude code Opus 5.5) -->
@@ -667,9 +666,6 @@ def configure(logging=None, noLogEvents=None):
 	# <!-- custom: Rereads SASLiveDefineOverrides every few game updates during play; the first load runs in CvAppInterface.preGameStart. See KI#128.5. (Claude code Opus 5.5) -->
 	g_eventManager.addEventHandler("gameUpdate", SASLiveDefineOverridesBridge.onGameUpdate)
 	# --
-
-	# <!-- custom: scale city billboard based on SAS font body level (Claude code Opus 4.6) -->
-	SASBillboardScale.apply()
 
 def hookupPreGameStartEvent():
 	BugUtil.extend(preGameStart, "CvAppInterface", "preGameStart")
