@@ -96,6 +96,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/unicode_button_paths.py
 
+      - name: Runtime Python reads a key from getData() only for a key press
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/python_key_checks_notified.py
+
       - name: New bare numbers are named, made a setting or say why
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/bare_numbers.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"

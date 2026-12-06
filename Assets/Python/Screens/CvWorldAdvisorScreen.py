@@ -1648,7 +1648,8 @@ class CvWorldAdvisorScreen:
 
 	def handleInput(self, inputClass):
 		szWidgetName = inputClass.getFunctionName() + str(inputClass.getID())
-		if (szWidgetName == self.szExitButtonName and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED or inputClass.getData() == int(InputTypes.KB_RETURN)):
+		# <!-- custom: Only a key press closes on Enter: a table row's selection arrives with its row number in getData(), so the check without the notify code took row 44, Enter's code KB_RETURN, for Enter, as clicking the Info Screen Timeline's row 44 sent NOTIFY_LISTBOX_ITEM_SELECTED with 44 (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		if (szWidgetName == self.szExitButtonName and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED or inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER and inputClass.getData() == int(InputTypes.KB_RETURN)):
 			self.getScreen().hideScreen()
 			return 1
 
