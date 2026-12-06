@@ -1971,7 +1971,15 @@ A base-game file SAS takes in whole, as [KI#1104](/_1_AdvCiv-SAS/Docs/README_Kno
 
 #### `build/source/string_label_compares.py`
 
-Fails when runtime Python (`Assets/Python`, `PrivateMaps`) compares a value with a short lowercase string literal, such as `kind == "btn"`, unless a `sas-ci-string-compare-exemption: <reason>` note sits on that line or the line above, inside a credited custom comment.
+Fails when runtime Python (`Assets/Python`, `PrivateMaps`) compares a value with a short lowercase string literal, such as `kind == "btn"`, or the DLL (`CvGameCoreDLL`) with an identifier-like literal of any case, such as `strcmp(szEvent, "EDIT")` or `szType == "GAME_RECORD_CITY"`, unless a `sas-ci-string-compare-exemption: <reason>` note sits on that line or the line above, inside a credited custom comment.
+
+- In C++ the file is read whole, comments and string contents set aside, so a comparison split over lines counts, and a literal counts only as an operand of `==` or `!=` or an argument of a string comparison call, such as `strcmp` or `.compare(0, 3, "X")`.
+  - An operand is read through brackets and a macro's continued lines, so `kind == ("X")` counts, while `ch == "X"[0]` compares a character and `strstr(szName, "Intel") != NULL` a call's result, and neither counts.
+  - A note must sit in a comment and give a reason. It covers the statement after it: a whole statement, a macro included, or only an `if`'s condition and the conditions of its `else if` chain that read no other variable, so a note on an outside-text comparison cannot exempt a nested one or a branch testing something else.
+  - `"-"` and `""` placeholders are not labels and are not checked.
+- Added the DLL on 2026-12-01, when SASGameRecord, the event expiry and, on the SASPilot branch, SASPilot's tooltip lines turned out to compare labels of their own as strings; they became enums, and the 30 comparisons of outside text, such as XML node types, define names, map script names and Git keys, got their reason notes.
+  - Codex's review of the first version, which read one line at a time, found it missed comparisons split over lines and other `.compare` forms, let a note above an `if` exempt a nested comparison, took a marker inside a string or without a reason, and flagged a block comment and a literal passed to another call; the tests now hold each case.
+  - Its second review found a comment beside a literal hiding it from a `strcmp`, `kind == ("X")` passing while `ch == "X"[0]` failed, a comparison over a macro's continued lines passing, and an `else if` testing another variable inheriting the note; its third, `name->compare("X")` passing and a call opened in both branches of an `#if` stopping the scan with `IndexError`; these are tested too.
 
 A note above an `if` also covers the `elif` branches of its chain.
 
@@ -2491,7 +2499,7 @@ A source marker is a token in a comment that tells one check why the line or fun
 | `ci_import_call:` | a module-level call whose define reads cannot run at import, for the reason given, such as `CvEventInterface.py`'s `initAfterReload()`, whose reads run only once `BugInit.init()` succeeds, not while the game is still initializing | every other module-level call, and reads made at module level or in a class body. See [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy). |
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |
 | `resource-cache-direct:` | a runtime Python lookup reads a resource directly instead of through its shared cache, for the concrete reason given | that a reason follows the token, and every other lookup. See [`build/source/python_resource_api.py`](#buildsourcepython_resource_apipy). |
-| `sas-ci-string-compare-exemption:` | a runtime Python comparison with a short string literal is right as it is, such as a BUG option type | every other such comparison. See [`build/source/string_label_compares.py`](#buildsourcestring_label_comparespy). |
+| `sas-ci-string-compare-exemption:` | a comparison with a string literal is right as it is, as the text comes from outside: in runtime Python a BUG option type, in the DLL an XML node type, a define name or a Git key | every other such comparison. See [`build/source/string_label_compares.py`](#buildsourcestring_label_comparespy). |
 
 ## Run Locally
 

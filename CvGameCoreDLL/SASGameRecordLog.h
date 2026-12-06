@@ -152,10 +152,19 @@ void logSASGameRecordScreenAction(char const* szScreen, char const* szAction, in
 void logSASGameRecordInterfaceState(char const* szComponent, char const* szEvent, char const* szReason, int iCount, char const* szValues);
 // <!-- custom: Logical Alt+S annotation snapshots/deltas are observed at low-frequency Python boundaries; free-form captions stay withheld unless their dedicated opt-in is enabled. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordMapAnnotationSummary(char const* szEvent, char const* szReason, int iTotal, int iVisible, int iHidden, int iAdded, int iEdited, int iRemoved, bool bContentWithheld);
-void logSASGameRecordMapAnnotation(char const* szEvent, char const* szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, char const* szOldCaption, char const* szNewCaption, bool bContentWithheld);
+// <!-- custom: Was a compared string, "SNAPSHOT", "ADD", "EDIT" or "REMOVE", that decided which captions or colors a row writes, so a misspelt one wrote a row with neither; an enum since SGR225, converted once where Python passes it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordAnnotationOp
+{
+	SGR_ANNOTATION_SNAPSHOT,
+	SGR_ANNOTATION_ADD,
+	SGR_ANNOTATION_EDIT,
+	SGR_ANNOTATION_REMOVE,
+};
+bool getSASGameRecordAnnotationOp(char const* szName, SASGameRecordAnnotationOp& eOp);
+void logSASGameRecordMapAnnotation(SASGameRecordAnnotationOp eOp, char const* szReason, int iOwnerPlayer, int iX, int iY, bool bHidden, char const* szOldCaption, char const* szNewCaption, bool bContentWithheld);
 // <!-- custom: BUG DotMap planning markers have stable player/plot identity and controlled XML color IDs; record snapshots/deltas separately from arbitrary caption annotations. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordDotMapSummary(char const* szEvent, char const* szReason, int iTotal, bool bOverlayVisible, int iAdded, int iEdited, int iRemoved);
-void logSASGameRecordDotMapMarker(char const* szEvent, char const* szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer);
+void logSASGameRecordDotMapMarker(SASGameRecordAnnotationOp eOp, char const* szReason, int iOwnerPlayer, int iX, int iY, int iOldColor, int iOldLayer, int iNewColor, int iNewLayer);
 // <!-- custom: Each Greatest Civilizations ranking (CvTopCivs.py through SASGameRecordActions.logTopCivs): a summary row and one row per alive player with the value behind its rank, for the all-player record; the Timeline keeps only what the viewer read.
 // Placed after the DotMap pair, which the first draft split. (Claude code Opus 5.5) -->
 void logSASGameRecordTopCivs(char const* szCategory, char const* szHistorian, int iListed, int iRanked, int iUnknownListed, bool bShown);
@@ -930,7 +939,9 @@ void logSASGameRecordRandomEventBuildingModifierResults(CvPlayer const& kPlayer,
 // <!-- custom: Complete the EventInfo result layer with concrete stored-unit, player-wide and persistent free-promotion consequences; call only at level 2+ with state already captured around the authoritative gameplay operation. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 void logSASGameRecordRandomEventUnitResult(PlayerTypes ePlayer, int iTriggeredId, EventTypes eEvent, SASGameRecordRandomEventUnitState const& kBefore, SASGameRecordRandomEventUnitState const& kAfter);
 void logSASGameRecordRandomEventPlayerResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, PlayerTypes eOtherPlayer, SASGameRecordRandomEventPlayerState const& kBefore, SASGameRecordRandomEventPlayerState const& kAfter);
-void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, char const* szScope, int iScopeId, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter);
+// <!-- custom: Was one function taking a "UNIT_COMBAT" or "UNIT_CLASS" string it compared to read the scope ID; two overloads on the game's own types since SGR225, so the scope cannot be misspelt (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, UnitCombatTypes eScope, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter);
+void logSASGameRecordRandomEventFreePromotionResult(CvPlayer const& kPlayer, EventTypes eEvent, int iTriggeredId, UnitClassTypes eScope, PromotionTypes ePromotion, int iExistingUnitsNewlyPromoted, int iFreePromotionBefore, int iFreePromotionAfter);
 void logSASGameRecordRandomEventFreeUnitsResult(PlayerTypes ePlayer, PlayerTypes eAffectedPlayer, EventTypes eEvent, int iTriggeredId, UnitClassTypes eUnitClass, UnitTypes eUnit, int iRequestedCount, int iCreatedCount, CvCity const* pSpawnCity);
 void logSASGameRecordRandomEventOccurrenceCleared(CvPlayer const& kPlayer, EventTypes eSourceEvent, EventTypes eClearedEvent, int iTriggeredId, int iClearChance, char const* szScope, TeamTypes eScopeTeam, int iScopePlayerSlots, int iScopeEverAlivePlayers, int iClearedOccurrences);
 void logSASGameRecordRandomEventExpired(CvPlayer const& kPlayer, EventTypes eEvent, EventTriggeredData const& kTriggeredData, char const* szReason);
@@ -1257,7 +1268,8 @@ void logSASGameRecordAICityTradeIntent(CvPlayerAI const& kPlayer, PlayerTypes eT
 // <!-- custom: Preserve one resolved AI peace-negotiation boundary rather than copying the full UWAI/BBAI utility trace; callers pre-gate at level 2 so disabled/lower-detail runs do not build logging-only trade context. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordAIPeaceDecision(PlayerTypes ePlayer, PlayerTypes eOther, int iAtWarTurns, bool bUWAI, int iInitialOurBenefit, int iInitialTheirBenefit, int iFinalOurBenefit, int iFinalTheirBenefit, int iGiveGold, int iReceiveGold, TechTypes eGiveTech, TechTypes eReceiveTech, int iGiveCityId, int iReceiveCityId, bool bCounterProposal, char const* szOutcome, CLinkList<TradeData> const* pWeGive, CLinkList<TradeData> const* pTheyGive);
 // <!-- custom: Preserve the real research/free-tech source and, for AI_bestTech, the already-computed selected/runner-up path values and optional level-3 candidate paths; caller and chooser gates ensure no technology valuation or chooser RNG is repeated for SASGameRecord. (ChatGPT-5.6-Sol) -->
-void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, char const* szKind, char const* szSource, TechTypes eRequestedTech, int iResearchDepth, PlayerTypes eCoordinatingPlayer, SASTechChoiceContext const* pChoice);
+// <!-- custom: Changed szKind to bFreeTech in SGR225: the recorder compared it with "RESEARCH" to decide whether to read the current research; the row's kind= stays RESEARCH or FREE_TECH. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, bool bFreeTech, char const* szSource, TechTypes eRequestedTech, int iResearchDepth, PlayerTypes eCoordinatingPlayer, SASTechChoiceContext const* pChoice);
 // <!-- custom: Revision 181 records final AI_doCommerce rationale at GameRecord level 2: changed allocations and periodic unchanged observations.
 // The context carries live chooser values and fixed before-state percentages; predicate fields use -1 for not evaluated, while numeric rates retain their normal signed meanings.
 // Keep formatting and interpretation in SASGameRecord, while AI_doCommerce retains ownership of slider policy and never reruns espionage/culture/research evaluation for logging. (ChatGPT-5.6-Sol) -->

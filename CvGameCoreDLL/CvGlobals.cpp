@@ -721,6 +721,7 @@ void CvGlobals::cacheGlobalInts(char const* szChangedDefine, int iNewValue)
 				break;
 			}
 		}
+		// <!-- custom: sas-ci-string-compare-exemption: the name of the define that changed, a GlobalDefines key. (Claude code Opus 5.5) -->
 		if (strcmp(szChangedDefine, "EVENT_MESSAGE_TIME") == 0)
 			m_iEventMessageTime = iNewValue; // (See m_iEventMessageTime in header)
 		return;
@@ -893,6 +894,7 @@ float CvGlobals::getDefineFLOAT(char const* szName) const
 	getDefinesVarSystem()->GetValue(szName, fReturn);
 	// <!-- custom: Preserve this richer missing-FLOAT diagnostic in optimized Assert builds too. See KI#596. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 	#ifdef FASSERT_ENABLE
+	// <!-- custom: sas-ci-string-compare-exemption: the name of a define, a GlobalDefines key. (Claude code Opus 5.5) -->
 	const bool bAssertCondition = (bSuccess || std::strcmp("CAMERA_MIN_DISTANCE", szName) == 0);
 	if (!bAssertCondition)
 	{
@@ -1102,6 +1104,7 @@ void CvGlobals::setInfoTypeFromString(const char* szType, int idx)
 #ifdef _DEBUG
 	InfosMap::const_iterator it = m_infosMap.find(szType);
 	int iExisting = (it != m_infosMap.end()) ? it->second : -1;
+	// <!-- custom: sas-ci-string-compare-exemption: an XML type string, ERROR being the loader's placeholder. (Claude code Opus 5.5) -->
 	FAssertMsg(iExisting == -1 || iExisting == idx || strcmp(szType, "ERROR") == 0, CvString::format("xml info type entry %s already exists", szType).c_str());
 #endif
 	m_infosMap[szType] = idx;
@@ -1117,6 +1120,7 @@ void CvGlobals::infoTypeFromStringReset()
 	also want this for non-info enum types. */
 void CvGlobals::handleUnknownTypeString(char const* szType, bool bHideAssert, bool bFromPython) const
 {
+	// <!-- custom: sas-ci-string-compare-exemption: an XML type string, NONE being an empty reference. (Claude code Opus 5.5) -->
 	if (!bHideAssert && /* K-Mod: */ !(strcmp(szType, "") == 0 || strcmp(szType, "NONE") == 0))
 	{
 		CvString szError;

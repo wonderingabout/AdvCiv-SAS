@@ -113,7 +113,17 @@ private:
 	mutable CvString m_sCommitHash;
 	mutable CvString m_sBranch;
 	mutable CvString m_sCommitDate;
-	mutable CvString m_sSourceMetadataType;
+	// <!-- custom: Was a string that resolveDiagnosticSourceDetails compared with "git", "gitShallow" and "gitHistoryUnknown" to choose its Git work; an enum since 2026-12-01, getSourceMetadataType still giving the same text (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	enum SourceMetadataType
+	{
+		SOURCE_METADATA_UNKNOWN,
+		SOURCE_METADATA_GIT_ARCHIVE,
+		SOURCE_METADATA_GIT_ARCHIVE_VERSIONED,
+		SOURCE_METADATA_GIT,
+		SOURCE_METADATA_GIT_SHALLOW,
+		SOURCE_METADATA_GIT_HISTORY_UNKNOWN,
+	};
+	mutable SourceMetadataType m_eSourceMetadataType;
 	mutable CvString m_sSourceDirtyFiles;
 	mutable CvString m_sSourceCodeRulesDiffFingerprint;
 	mutable CvString m_sSourceStagedCodeRulesDiffFingerprint;

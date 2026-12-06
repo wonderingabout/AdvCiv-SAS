@@ -81,6 +81,7 @@ bool CvXMLLoadUtility::ReadGlobalDefines(TCHAR const* szXMLFileName, CvCacheObje
 									if (strcmp(szNodeType,"")!=0)
 									{
 										// if the node type of the current tag is a float then
+										// <!-- custom: sas-ci-string-compare-exemption: the node type read from the XML file. (Claude code Opus 5.5) -->
 										if (strcmp(szNodeType,"float")==0)
 										{	// <advc.test>
 											#if CHECK_FOR_REDEFINES

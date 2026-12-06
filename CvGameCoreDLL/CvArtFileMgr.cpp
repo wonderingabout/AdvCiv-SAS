@@ -36,6 +36,7 @@
 	which constructs (and registers) at startup. creates a getFooArtInfo() function
 	that searches the map based on the id provided and returns the artInfo struct
 	or null. */
+// <!-- custom: sas-ci-string-compare-exemption: the art define tag read from the art XML, ERROR being its placeholder, in get##name##ArtInfo below. (Claude code Opus 5.5) -->
 #define ART_INFO_DEFN(name) \
 \
 class Cv##name##ArtInfoItem : public CvArtFileMgr::ArtInfoItem \

@@ -5957,6 +5957,7 @@ static void SAS_readBarbarianEraCostPercents(char const* szDefinePrefix, std::ve
 	FOR_EACH_ENUM(Era)
 	{
 		char const* const szEraType = GC.getInfo(eLoopEra).getType();
+		// <!-- custom: sas-ci-string-compare-exemption: an era's XML type and its ERA_ prefix. (Claude code Opus 5.5) -->
 		FAssertMsg(strncmp(szEraType, "ERA_", 4) == 0, szEraType);
 		aiEraCostPercent.push_back(GC.getDefineINT(CvString::format("%s%s_PCT", szDefinePrefix, szEraType + 4).c_str(), 100));
 	}
@@ -12249,6 +12250,7 @@ void CvPlayer::clearSpaceShipPopups()
 		CvPopupInfo* pInfo = *it;
 		if (pInfo != NULL)
 		{
+			// <!-- custom: sas-ci-string-compare-exemption: the popup text Python set, BtS's key for the spaceship screen. (Claude code Opus 5.5) -->
 			if(pInfo->getText().compare(L"showSpaceShip") == 0)
 			{
 				it = m_listPopups.erase(it);
@@ -17239,7 +17241,7 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 		{
 			int const iSASFreePromotionAfter = isFreePromotion(eLoopUnitCombat, eEventPromo);
 			if (iSASExistingUnitsNewlyPromoted > 0 || iSASFreePromotionBefore != iSASFreePromotionAfter)
-				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, "UNIT_COMBAT", eLoopUnitCombat, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
+				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, eLoopUnitCombat, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
 		}
 	}
 	FOR_EACH_ENUM(UnitClass)
@@ -17264,7 +17266,7 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 		{
 			int const iSASFreePromotionAfter = isFreePromotion(eLoopUnitClass, eEventPromo);
 			if (iSASExistingUnitsNewlyPromoted > 0 || iSASFreePromotionBefore != iSASFreePromotionAfter)
-				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, "UNIT_CLASS", eLoopUnitClass, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
+				logSASGameRecordRandomEventFreePromotionResult(*this, eEvent, iEventTriggeredId, eLoopUnitClass, eEventPromo, iSASExistingUnitsNewlyPromoted, iSASFreePromotionBefore, iSASFreePromotionAfter);
 		}
 	}
 	if (kEvent.getBonusRevealed() != NO_BONUS)
@@ -17665,8 +17667,8 @@ void CvPlayer::doEvents()
 		CvEventMap::iterator it = m_mapEventsOccured.begin();
 		while (it != m_mapEventsOccured.end())
 		{
-			char const* szExpireReason = NULL;
-			if (checkExpireEvent(it->first, it->second, bLogRandomEventExpiry ? &szExpireReason : NULL))
+			SASEventExpiryReason eSASExpireReason = SAS_EVENT_EXPIRY_UNKNOWN;
+			if (checkExpireEvent(it->first, it->second, bLogRandomEventExpiry ? &eSASExpireReason : NULL))
 			{
 				if (bLogRandomEventExpiry)
 				{
@@ -17678,8 +17680,9 @@ void CvPlayer::doEvents()
 					it = m_mapEventsOccured.erase(it);
 					// <!-- custom: Ordinary non-quest occurrences age out after a few turns as housekeeping; do not duplicate virtually every normal event with a low-information timeout row.
 					// Quests and exceptional Python/target/rules expiry reasons remain narrated. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-					if (szExpireReason == NULL || strcmp(szExpireReason, "NON_QUEST_TIMEOUT") != 0)
-						logSASGameRecordRandomEventExpired(*this, eExpiredEvent, kExpiredData, szExpireReason == NULL ? "UNKNOWN" : szExpireReason);
+					// <!-- custom: Was a reason string compared with "NON_QUEST_TIMEOUT"; an enum since SGR225, the row's reason= text unchanged. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if (eSASExpireReason != SAS_EVENT_EXPIRY_NON_QUEST_TIMEOUT)
+						logSASGameRecordRandomEventExpired(*this, eExpiredEvent, kExpiredData, getSASEventExpiryReason(eSASExpireReason));
 				}
 				else
 				{
@@ -17852,12 +17855,13 @@ void CvPlayer::expireEvent(EventTypes eEvent, EventTriggeredData const& kTrigger
 
 // <!-- custom: Add an optional diagnostics-only reason output while preserving the original Boolean result and branch order.
 // Ordinary gameplay callers use the NULL default, so only SASGameRecord's gated caller writes reason labels. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredData, char const** ppszReason) const
+// <!-- custom: Changed ppszReason to peReason in SGR225; see the declaration. (Claude code Opus 5.5) -->
+bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredData, SASEventExpiryReason* peReason) const
 {
-	if (ppszReason != NULL) *ppszReason = "NOT_EXPIRED";
+	if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_NOT_EXPIRED;
 	if (GC.getPythonCaller()->checkExpireEvent(eEvent, kTriggeredData))
 	{
-		if (ppszReason != NULL) *ppszReason = "PYTHON_EXPIRE_CHECK";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_PYTHON_EXPIRE_CHECK;
 		return true;
 	}
 
@@ -17866,7 +17870,7 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 	if (!kEvent.isQuest())
 	{
 		bool const bExpired = (GC.getGame().getGameTurn() - kTriggeredData.m_iTurn > 2);
-		if (bExpired && ppszReason != NULL) *ppszReason = "NON_QUEST_TIMEOUT";
+		if (bExpired && peReason != NULL) *peReason = SAS_EVENT_EXPIRY_NON_QUEST_TIMEOUT;
 		return bExpired;
 	}
 
@@ -17877,33 +17881,33 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 	if (kTrigger.isStateReligion() & kTrigger.isPickReligion() &&
 		kPlayer.getStateReligion() != kTriggeredData.m_eReligion)
 	{
-		if (ppszReason != NULL) *ppszReason = "STATE_RELIGION_CHANGED";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_STATE_RELIGION_CHANGED;
 		return true;
 	}
 	if (kTrigger.getCivic() != NO_CIVIC &&
 		!kPlayer.isCivic((CivicTypes)kTrigger.getCivic()))
 	{
-		if (ppszReason != NULL) *ppszReason = "CIVIC_CHANGED";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_CIVIC_CHANGED;
 		return true;
 	}
 	if (kTriggeredData.m_iCityId != -1 &&
 		kPlayer.getCity(kTriggeredData.m_iCityId) == NULL)
 	{
-		if (ppszReason != NULL) *ppszReason = "CITY_MISSING";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_CITY_MISSING;
 		return true;
 	}
 
 	if (kTriggeredData.m_iUnitId != -1 &&
 		kPlayer.getUnit(kTriggeredData.m_iUnitId) == NULL)
 	{
-		if (ppszReason != NULL) *ppszReason = "UNIT_MISSING";
+		if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_UNIT_MISSING;
 		return true;
 	}
 	if (kTriggeredData.m_eOtherPlayer != NO_PLAYER)
 	{
 		if (!GET_PLAYER(kTriggeredData.m_eOtherPlayer).isAlive())
 		{
-			if (ppszReason != NULL) *ppszReason = "OTHER_PLAYER_DEAD";
+			if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_OTHER_PLAYER_DEAD;
 			return true;
 		}
 
@@ -17911,7 +17915,7 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 			GET_PLAYER(kTriggeredData.m_eOtherPlayer).
 			getCity(kTriggeredData.m_iOtherPlayerCityId) == NULL)
 		{
-			if (ppszReason != NULL) *ppszReason = "OTHER_CITY_MISSING";
+			if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_OTHER_CITY_MISSING;
 			return true;
 		}
 	}
@@ -17922,7 +17926,7 @@ bool CvPlayer::checkExpireEvent(EventTypes eEvent, EventTriggeredData const& kTr
 		{
 			if (GET_TEAM(getTeam()).isHasTech((TechTypes)kTrigger.getObsoleteTech(i)))
 			{
-				if (ppszReason != NULL) *ppszReason = "OBSOLETE_TECH";
+				if (peReason != NULL) *peReason = SAS_EVENT_EXPIRY_OBSOLETE_TECH;
 				return true;
 			}
 		}

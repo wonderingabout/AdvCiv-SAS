@@ -338,6 +338,7 @@ namespace
 				continue;
 			CvString const key = trimSourceValue(line.substr(0, iEquals));
 			CvString const value = trimSourceValue(line.substr(iEquals + 1));
+			// <!-- custom: sas-ci-string-compare-exemption: the keys of Git's export-subst file. (Claude code Opus 5.5) -->
 			if (key == "versionDescribe" && value.find("$Format:") == CvString::npos)
 				resolveVersionFromAnchorDescribe(value, version);
 			else if (key == "commit" && isHexSourceValue(value, 40))
@@ -380,7 +381,7 @@ void ModName::resetSourceDetails()
 	m_sCommitHash.clear();
 	m_sBranch.clear();
 	m_sCommitDate.clear();
-	m_sSourceMetadataType = "unknown";
+	m_eSourceMetadataType = SOURCE_METADATA_UNKNOWN;
 	m_sSourceDirtyFiles.clear();
 	m_sSourceCodeRulesDiffFingerprint = "-";
 	m_sSourceStagedCodeRulesDiffFingerprint = "-";
@@ -560,7 +561,7 @@ void ModName::resolveSourceDetails() const
 	// Archive metadata deliberately has no branch/default-branch relation or dirty-layer detail because those facts require an inspectable checkout. (ChatGPT-5.6-Sol) -->
 	if (readExportedSourceMetadata(modPath, m_sVersion, m_sCommitHash, m_sCommitDate))
 	{
-		m_sSourceMetadataType = (m_sVersion.empty() ? "gitArchive" : "gitArchiveVersioned");
+		m_eSourceMetadataType = (m_sVersion.empty() ? SOURCE_METADATA_GIT_ARCHIVE : SOURCE_METADATA_GIT_ARCHIVE_VERSIONED);
 		return;
 	}
 
@@ -592,7 +593,9 @@ void ModName::resolveSourceDetails() const
 	runHiddenSourceCommand(sourceGitCommand(modPath, "rev-parse --abbrev-ref HEAD"), m_sBranch);
 	CvString shallow;
 	bool const bShallowKnown = runHiddenSourceCommand(sourceGitCommand(modPath, "rev-parse --is-shallow-repository"), shallow);
+	// <!-- custom: sas-ci-string-compare-exemption: Git's shallow-repository answer. (Claude code Opus 5.5) -->
 	bool const bShallow = (bShallowKnown && trimSourceValue(shallow) == "true");
+	// <!-- custom: sas-ci-string-compare-exemption: Git's shallow-repository answer. (Claude code Opus 5.5) -->
 	bool const bFullHistory = (bShallowKnown && trimSourceValue(shallow) == "false");
 	if (bFullHistory)
 	{
@@ -607,7 +610,7 @@ void ModName::resolveSourceDetails() const
 		m_sSourceDirtyFiles = summarizeTrackedSourceStatus(status, m_iSourceDirtyFileCount);
 		m_iSourceDirtyState = (m_iSourceDirtyFileCount > 0 ? 1 : 0);
 	}
-	m_sSourceMetadataType = (bShallow ? "gitShallow" : (bFullHistory ? "git" : "gitHistoryUnknown"));
+	m_eSourceMetadataType = (bShallow ? SOURCE_METADATA_GIT_SHALLOW : (bFullHistory ? SOURCE_METADATA_GIT : SOURCE_METADATA_GIT_HISTORY_UNKNOWN));
 }
 
 // <!-- custom: Basic version/dirty UI getters must not enumerate ancestry or construct diagnostic patches when logging is disabled.
@@ -620,10 +623,10 @@ void ModName::resolveDiagnosticSourceDetails() const
 		return;
 	m_bDiagnosticSourceDetailsResolved = true;
 	resolveSourceDetails();
-	if (m_sSourceMetadataType != "git" && m_sSourceMetadataType != "gitShallow" && m_sSourceMetadataType != "gitHistoryUnknown")
+	if (m_eSourceMetadataType != SOURCE_METADATA_GIT && m_eSourceMetadataType != SOURCE_METADATA_GIT_SHALLOW && m_eSourceMetadataType != SOURCE_METADATA_GIT_HISTORY_UNKNOWN)
 		return;
 	CvString const modPath = getAbsoluteModPath();
-	if (m_sSourceMetadataType == "git")
+	if (m_eSourceMetadataType == SOURCE_METADATA_GIT)
 	{
 		// <!-- custom: The practical count belongs to this exact HEAD, not to a global timeline.
 		// Resolve the locally known default branch and merge-base relationship so feature/reproducer branches can be interpreted later without mistaking main+N for a future main practical number.
@@ -746,7 +749,15 @@ char const* ModName::getCommitDate() const
 char const* ModName::getSourceMetadataType() const
 {
 	resolveSourceDetails();
-	return m_sSourceMetadataType.c_str();
+	switch (m_eSourceMetadataType)
+	{
+	case SOURCE_METADATA_GIT_ARCHIVE: return "gitArchive";
+	case SOURCE_METADATA_GIT_ARCHIVE_VERSIONED: return "gitArchiveVersioned";
+	case SOURCE_METADATA_GIT: return "git";
+	case SOURCE_METADATA_GIT_SHALLOW: return "gitShallow";
+	case SOURCE_METADATA_GIT_HISTORY_UNKNOWN: return "gitHistoryUnknown";
+	default: return "unknown";
+	}
 }
 
 int ModName::getSourceDirtyState() const
