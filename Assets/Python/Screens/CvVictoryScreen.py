@@ -1389,24 +1389,15 @@ class CvVictoryScreen:
 
 		g = gc.getGame() # advc
 		m = gc.getMap() # advc
+		# <!-- custom: The random-pick tests and the rivals' split come from collectSettingsPlayers, which SASPilot's 'settings' reads too. (Claude code Opus 5.5) -->
+		settingsPlayers = self.collectSettingsPlayers(iSettingsPlayer)
 		# <advc.190c>
-		bCivLeaderSetupKnown = g.isCivLeaderSetupKnown()
+		bCivLeaderSetupKnown = settingsPlayers["setupKnown"]
 		bScenario = g.isScenario()
-		bAllRandom = False
-		bNoneRandom = False
+		bAllRandom = settingsPlayers["allRandom"]
+		bNoneRandom = settingsPlayers["noneRandom"]
 		bActiveCivRandom = False
 		bActiveLeaderRandom = False
-		if bCivLeaderSetupKnown:
-			bAllRandom = True
-			bNoneRandom = True
-			for iLoopPlayer in range(gc.getMAX_CIV_PLAYERS()):
-				p = gc.getPlayer(iLoopPlayer)
-				if not p.isEverAlive() or p.isMinorCiv():
-					continue
-				if p.wasCivRandomlyChosen() or p.wasLeaderRandomlyChosen():
-					bNoneRandom = False
-				if not p.wasCivRandomlyChosen() or not p.wasLeaderRandomlyChosen():
-					bAllRandom = False
 		if bCivLeaderSetupKnown and not bAllRandom and not bNoneRandom:
 			szActivePlayerChoice = u"     "
 			bActiveCivRandom = activePlayer.wasCivRandomlyChosen()
@@ -1607,21 +1598,9 @@ class CvVictoryScreen:
 		screen.addListBoxGFC(szCivsTable, "", self.SETTINGS_PANEL_X3 + self.MARGIN, self.SETTINGS_PANEL_Y + self.MARGIN, self.SETTINGS_PANEL_WIDTH - 2*self.MARGIN, self.SETTINGS_PANEL_HEIGHT - 2*self.MARGIN, TableStyles.TABLE_STYLE_EMPTY)
 		screen.enableSelect(szCivsTable, False)
 		# <advc.190c>
-		rivalsMet = []
-		knownRivalsNotMet = []
-		iUnknownRivals = 0
-		for i in range(gc.getMAX_CIV_PLAYERS()):
-			p = gc.getPlayer(i)
-			# No functional change here
-			if not p.isEverAlive() or p.getID() == activePlayer.getID() or p.isMinorCiv():
-				continue
-			if gc.getTeam(p.getTeam()).isHasMet(activePlayer.getTeam()):
-				rivalsMet.append(p)
-			elif bCivLeaderSetupKnown:
-				if p.wasCivRandomlyChosen() and p.wasLeaderRandomlyChosen() and not g.isDebugMode():
-					iUnknownRivals += 1
-				else:
-					knownRivalsNotMet.append(p)
+		rivalsMet = [gc.getPlayer(i) for i in settingsPlayers["met"]]
+		knownRivalsNotMet = [gc.getPlayer(i) for i in settingsPlayers["knownNotMet"]]
+		iUnknownRivals = settingsPlayers["unknown"]
 
 		for p in rivalsMet: # </advc.190c>
 			# <!-- custom: add leader icon to player names in Other Players panel (claude opus 4.5) -->
@@ -1669,6 +1648,38 @@ class CvVictoryScreen:
 		screen.updateListBox(szCivsTable)
 
 		self.drawTabs()
+
+	# <!-- custom: The Settings tab's rules for players, split from showGameSettingsScreen so SASPilot's 'settings' reads them rather than its line-by-line copy (the collector audit, 2026-11-29): whether the civilizations and leaders chosen at setup are known (advc.190c), whether all or none were random, and the other players split into met, not met but with a pick that was not random, and fully random ones, counted only.
+	# bRevealAll stands for the tab's Debug Mode test, which lists a fully random rival not met too; it defaults to Debug Mode, while SASPilot passes False under its fog. (Claude code Opus 5.5) -->
+	def collectSettingsPlayers(self, iPlayer, bRevealAll=None):
+		if bRevealAll is None:
+			bRevealAll = gc.getGame().isDebugMode()
+		activePlayer = gc.getPlayer(iPlayer)
+		result = {"setupKnown": gc.getGame().isCivLeaderSetupKnown(), "allRandom": False, "noneRandom": False, "met": [], "knownNotMet": [], "unknown": 0}
+		if result["setupKnown"]:
+			result["allRandom"] = True
+			result["noneRandom"] = True
+			for iLoopPlayer in range(gc.getMAX_CIV_PLAYERS()):
+				p = gc.getPlayer(iLoopPlayer)
+				if not p.isEverAlive() or p.isMinorCiv():
+					continue
+				if p.wasCivRandomlyChosen() or p.wasLeaderRandomlyChosen():
+					result["noneRandom"] = False
+				if not p.wasCivRandomlyChosen() or not p.wasLeaderRandomlyChosen():
+					result["allRandom"] = False
+		for i in range(gc.getMAX_CIV_PLAYERS()):
+			p = gc.getPlayer(i)
+			# No functional change here
+			if not p.isEverAlive() or p.getID() == activePlayer.getID() or p.isMinorCiv():
+				continue
+			if gc.getTeam(p.getTeam()).isHasMet(activePlayer.getTeam()):
+				result["met"].append(i)
+			elif result["setupKnown"]:
+				if p.wasCivRandomlyChosen() and p.wasLeaderRandomlyChosen() and not bRevealAll:
+					result["unknown"] += 1
+				else:
+					result["knownNotMet"].append(i)
+		return result
 
 	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28).
 	# Before (2026-11-29) 'victory' had its own copy, which picked the best met team per spaceship part and per building, while the tab picks one team over all parts, and for parts only a team with the Apollo Program: at turn 310 of a space-race save the tab showed Suleiman's 1 Life Support, the command Cyrus's.

@@ -369,6 +369,8 @@ def calculateTradeRoutes(playerOrID, withPlayerOrID=None):
 	# If <withPlayerOrID> is given, only counts trade routes to their cities.
 	# If Fractional Trade Routes is active, the value returned is fractional (times 100).
 	#
+	# <!-- custom: BUG's line above is stale since advc.001 below: the yields come back already divided by 100, so a caller must not divide them again, as the Finance tab did until 2026-11-29.
+	# advc.001 divides per city without <withPlayerOrID> and once after summing with it, but tests it for truth, so partner 0 is divided per city too (Codex's review); the Finance tab passes none. See KI#1112. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	domesticTrade = domesticCount = foreignTrade = foreignCount = 0
 	# advc.001: Bugfixes merged from Dawn of Civilization
 	eTeam = PlayerUtil.getPlayerTeamID(playerOrID) # (was getPlayerTeam)

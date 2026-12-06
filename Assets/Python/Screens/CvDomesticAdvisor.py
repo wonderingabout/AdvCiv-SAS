@@ -143,7 +143,6 @@ class CvDomesticAdvisor:
 		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry; tab labels that do not depend on runtime geometry stay in init/initText, and only link widths are runtime-dependent (GPT-5.3-Codex).
 		# The Overview labels were the English literals "OVERVIEW 1" to "OVERVIEW 4" and now have text keys. (Claude code Opus 5.5) -->
 		self.PAGE_NAME_LIST = getAdvisorTabLabels("domestic")
-		self.PROCESS_WEALTH = getInfoTypeOrFail("PROCESS_WEALTH")
 		self.COLOR_POSITIVE_PREFIX = localText.getText("TXT_KEY_COLOR_POSITIVE", ())
 		self.COLOR_NEGATIVE_PREFIX = localText.getText("TXT_KEY_COLOR_NEGATIVE", ())
 		self.COLOR_REVERT_SUFFIX = localText.getText("TXT_KEY_COLOR_REVERT", ())
@@ -560,77 +559,26 @@ class CvDomesticAdvisor:
 		screen = self.getScreen()
 		screen.setLabel("DomesticTitleHeader", "Background", self.SCREEN_TITLE, CvUtil.FONT_CENTER_JUSTIFY, self.X_TITLE, self.Y_TITLE, -0.1, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
-	def drawFinanceTab(self):
-		screen = self.getScreen()
-		player = gc.getPlayer(self.iFinanceActiveLeader)
-		# <!-- custom: this is tab content inside Domestic Advisor; standalone EconomicsAdvisor-only chrome (separate header text, debug dropdown, own screen widgets) is intentionally not migrated. (GPT-5.3-Codex) -->
-
-		X_LEFT_PANEL = self.FIN_X_LEFT_PANEL
-		X_MIDDLE_PANEL = self.FIN_X_MIDDLE_PANEL
-		X_RIGHT_PANEL = self.FIN_X_RIGHT_PANEL
-		Y_TOP_PANEL = self.FIN_Y_TOP_PANEL
-		H_TOP_PANEL = self.FIN_H_TOP_PANEL
-		Y_LOCATION = self.FIN_Y_LOCATION
-		PANE_WIDTH = self.FIN_PANE_WIDTH
-		PANE_HEIGHT = self.FIN_PANE_HEIGHT
-		TEXT_MARGIN = self.FINANCE_TEXT_MARGIN
-		Y_SPACING = self.FINANCE_Y_SPACING
-		Z_CONTROLS = self.FINANCE_Z_CONTROLS
-		DZ = self.FINANCE_DZ
-
+	# <!-- custom: The Finance tab's figures, split from drawFinanceTab so SASPilot's 'finance' reads the tab's own arithmetic: it had copied the four inflated expense lines and had no commerce or income breakdown (the collector audit, 2026-11-29).
+	# The *Exact values are the income panel's floats, which the tab truncates with int() as it draws them; the other values are as drawn. (Claude code Opus 5.5) -->
+	def collectFinanceData(self, player):
+		fin = {}
 		# K-Mod - I've changed these costs to include inflation.
 		# advc.001 (comment): CvPlayer::calculateInflatedCosts applies inflation (and rounding) only once in the end.
 		# Therefore, the inflated and rounded subtotals here often don't add up correctly. Not easy to fix.
 		inflationFactor = 100 + player.calculateInflationRate()
-		totalUnitCost = (player.calculateUnitCost() * inflationFactor + 50) / 100
-		totalUnitSupply = (player.calculateUnitSupply() * inflationFactor + 50) / 100
-		totalMaintenance = (player.getTotalMaintenance() * inflationFactor + 50) / 100
-		totalCivicUpkeep = (player.getCivicUpkeep([], False) * inflationFactor + 50) / 100
-
-		totalInflatedCosts = player.calculateInflatedCosts()
-		goldCommerce = player.getCommerceRate(CommerceTypes.COMMERCE_GOLD)
-		gold = player.getGold()
-		goldFromCivs = player.getGoldPerTurn()
-		goldPerTurn = player.calculateGoldRate()
-
-		# <!-- custom: The tab was plain text throughout (the user, 2026-11-21, Civ4ScreenShot0164): each amount now carries its icon, commerce in the Commerce panel, gold in Income and Expenses, and each commerce type's own in its rate rows, and the titles theirs. (Claude code Opus 5.5) -->
-		szCommerceIcon = u" " + SASVisuals.Yield.COMMERCE_CHAR
-		szGoldIcon = u" " + SASVisuals.Commerce.GOLD_CHAR
-
-		# <!-- custom: Expenses are positive amounts subtracted from income.
-		# Use the red maintenance coin for charges, while zero stays neutral. (GPT-6.2-Sol) -->
-		# <!-- custom: Its red text now comes from SASVisuals.Commerce.colorGoldCost, shared with the city screen's maintenance. (Claude code Opus 5.5) -->
-		def expenseText(iCost):
-			return SASVisuals.Commerce.colorGoldCost(SASVisuals.Commerce.goldCostText(iCost), iCost)
-		szTreasuryPanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szTreasuryPanel, u"", "", True, True, X_LEFT_PANEL, Y_TOP_PANEL, X_RIGHT_PANEL + PANE_WIDTH - X_LEFT_PANEL, H_TOP_PANEL, PanelStyles.PANEL_STYLE_MAIN )
-		szText = localText.getText("TXT_KEY_FINANCIAL_ADVISOR_TREASURY", (gold, )).upper()
-		# <!-- custom: A negative per-turn rate is a deduction even while the treasury can cover it.
-		# Use the same red expense cue as the breakdown below. (GPT-6.2-Sol) -->
-		if goldPerTurn < 0:
-			szText += BugUtil.getText("TXT_KEY_MISC_NEG_GOLD_PER_TURN", goldPerTurn)
-			szText += u" " + SASVisuals.Font.BAD_GOLD_CHAR
-		elif goldPerTurn > 0:
-			szRateKey = "TXT_KEY_MISC_POS_GOLD_PER_TURN"
-			if gold + goldPerTurn < 0:
-				szRateKey = "TXT_KEY_MISC_POS_WARNING_GOLD_PER_TURN"
-			szText += BugUtil.getText(szRateKey, goldPerTurn)
-		screen.setLabel(self.getNextFinanceWidgetName(), szTreasuryPanel, SASTextScale.sasFontTagTitle + SASVisuals.Commerce.GOLD_CHAR + u" " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, (X_LEFT_PANEL + PANE_WIDTH + X_RIGHT_PANEL) / 2, Y_TOP_PANEL + H_TOP_PANEL / 2 - Y_SPACING / 2, Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_HELP_FINANCE_GOLD_RESERVE, -1, -1 )
-
-		szCommercePanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szCommercePanel, u"", "", True, True, X_LEFT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Yield.COMMERCE_CHAR + u" " + self.TEXT_FIN_COMMERCE.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-		szIncomePanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szIncomePanel, u"", "", True, True, X_MIDDLE_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Commerce.GOLD_CHAR + u" " + self.TEXT_FIN_INCOME_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-		szExpensePanel = self.getNextFinanceWidgetName()
-		screen.addPanel(szExpensePanel, u"", "", True, True, X_RIGHT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Font.BAD_GOLD_CHAR + u" " + self.TEXT_FIN_EXPENSES_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		fin["inflationPercent"] = inflationFactor - 100
+		fin["unitCost"] = (player.calculateUnitCost() * inflationFactor + 50) / 100
+		fin["unitSupply"] = (player.calculateUnitSupply() * inflationFactor + 50) / 100
+		fin["cityMaintenance"] = (player.getTotalMaintenance() * inflationFactor + 50) / 100
+		fin["civicUpkeep"] = (player.getCivicUpkeep([], False) * inflationFactor + 50) / 100
+		fin["expenses"] = player.calculateInflatedCosts()
+		fin["goldCommerce"] = player.getCommerceRate(CommerceTypes.COMMERCE_GOLD)
+		fin["treasury"] = player.getGold()
+		fin["goldFromCivs"] = player.getGoldPerTurn()
+		fin["goldPerTurn"] = player.calculateGoldRate()
 
 		# Commerce
-		yLocation = Y_LOCATION
 		iCommerce = 0
 		iWorkedTileCount = 0
 		iWorkedTiles = 0
@@ -645,98 +593,45 @@ class CvDomesticAdvisor:
 							iWorkedTiles += plot.getYield(YieldTypes.YIELD_COMMERCE)
 				if city.getBaseYieldRateModifier(YieldTypes.YIELD_COMMERCE, 0) != 100:
 					bMultipliers = True
-
-		yLocation += 1.5 * Y_SPACING
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_CONCEPT_WORKED_TILES", (iWorkedTileCount,)) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iWorkedTiles) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		fin["workedTileCount"] = iWorkedTileCount
+		fin["workedTileCommerce"] = iWorkedTiles
+		fin["commerceMultipliers"] = bMultipliers
 		iCommerce += iWorkedTiles
 
+		# <!-- custom: Divided by 100 once, inside calculateTradeRoutes, which advc.001 made convert fractional trade per city: base AdvCiv's EconomicsAdvisor divided the sum again, which would show a hundredth of it under fractional trade (Codex's review). See KI#1112. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		iDomesticTrade, _, iForeignTrade, _ = TradeUtil.calculateTradeRoutes(player)
-
-		# advc.086: Always show this to avoid confusion
-		if TradeUtil.isFractionalTrade():
-			iDomesticTrade //= 100
-		yLocation += Y_SPACING
-		szDomesticTrade = self.TEXT_FIN_DOMESTIC_TRADE
-		# advc.086: Call it just "Trade" if there is no foreign trade to show
-		if iForeignTrade <= 0:
-			szDomesticTrade = self.TEXT_FIN_TRADE
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + szDomesticTrade + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iDomesticTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
 		iCommerce += iDomesticTrade
-
 		if iForeignTrade > 0:
-			if TradeUtil.isFractionalTrade():
-				iForeignTrade //= 100
-			yLocation += Y_SPACING
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_FOREIGN_TRADE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iForeignTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
 			iCommerce += iForeignTrade
+		fin["domesticTrade"] = iDomesticTrade
+		fin["foreignTrade"] = iForeignTrade
 
 		iCorporations = 0
 		for city in PlayerUtil.playerCities(player):
 			if not city.isDisorder():
 				iCorporations += city.getCorporationYield(YieldTypes.YIELD_COMMERCE)
-
 		if iCorporations > 0:
-			yLocation += Y_SPACING
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_CORPORATIONS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iCorporations) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			iCommerce += iCorporations
+		fin["corporationCommerce"] = iCorporations
 
 		iSpecialists = 0
 		for city in PlayerUtil.playerCities(player):
 			if not city.isDisorder():
 				for eSpec in range(gc.getNumSpecialistInfos()):
 					iSpecialists += player.specialistYield(eSpec, YieldTypes.YIELD_COMMERCE) * (city.getSpecialistCount(eSpec) + city.getFreeSpecialistCount(eSpec))
-
 		if iSpecialists > 0:
-			yLocation += Y_SPACING
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_SPECIALISTS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iSpecialists) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			iCommerce += iSpecialists
+		fin["specialistCommerce"] = iSpecialists
 
 		# advc.001: "Current" total yield - i.e. excluding cities in disorder
 		iTotalCommerce = player.calculateCurrentTotalYield(YieldTypes.YIELD_COMMERCE)
 		iBuildings = iTotalCommerce - iCommerce
+		fin["buildingCommerce"] = iBuildings
 		if iBuildings != 0:
-			yLocation += Y_SPACING
-			suLabel = SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUILDINGS
-			if bMultipliers:
-				suLabel += u", " + self.TEXT_FIN_CIVICS_MULTIPLIERS
-			suLabel += SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", suLabel, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iBuildings) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			iCommerce += iBuildings
-
-		yLocation += 1.5 * Y_SPACING
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUG_COMMERCE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iCommerce) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-		yLocation += 0.5 * Y_SPACING
-		# <!-- custom: Replace the former screen-instance define cache with one read per commerce-control redraw so explicit runtime increment changes reach both +/- buttons; retain local reuse within this draw. See KI#128.2. (Claude code Sonnet 4.6 + GPT-6.1-Sol) -->
-		iCommercePercentChangeIncrements = SASCurrentDefines.getInt("COMMERCE_PERCENT_CHANGE_INCREMENTS")
-		for iI in range(CommerceTypes.NUM_COMMERCE_TYPES):
-			eCommerce = (iI + 1) % CommerceTypes.NUM_COMMERCE_TYPES
-			if player.isCommerceFlexible(eCommerce):
-				yLocation += Y_SPACING
-				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_PLUS )
-				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN + 24, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, -iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_MINUS )
-				szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(eCommerce).getDescription() + u" (" + unicode(player.getCommercePercent(eCommerce)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
-				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-				szRate = SASTextScale.sasFontTagLabel + unicode(player.getCommerceRate(CommerceTypes(eCommerce))) + u" " + SASVisuals.Commerce.char(eCommerce) + SASTextScale.SAS_FONT_TAG_CLOSE
-				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szRate, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
-
-		# K-Mod. Show gold rate if it hasn't been shown already
-		if not player.isCommerceFlexible(CommerceTypes.COMMERCE_GOLD):
-			yLocation += Y_SPACING
-			szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(CommerceTypes.COMMERCE_GOLD).getDescription() + u" (" + unicode(player.getCommercePercent(CommerceTypes.COMMERCE_GOLD)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			szCommerce = SASTextScale.sasFontTagLabel + unicode(goldCommerce) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szCommerce, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		fin["commerceTotal"] = iCommerce
 
 		# Income
-		yLocation = Y_LOCATION
 		iTaxRate = player.getCommercePercent(CommerceTypes.COMMERCE_GOLD)
 		multipliers = []
 		for eBldg in range(gc.getNumBuildingInfos()):
@@ -756,7 +651,8 @@ class CvDomesticAdvisor:
 		fSpecialists = 0.0
 		iWealthCount = 0
 		fWealth = 0.0
-		eWealth = self.PROCESS_WEALTH
+		# <!-- custom: Looked up here, once per call, as base AdvCiv's EconomicsAdvisor did per draw: SAS had cached it as self.PROCESS_WEALTH in initText, which runs on the screen's first opening, so SASPilot's fresh advisor object lacked it (AttributeError in game, 2026-11-29); that cache is gone, as nothing else read it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		eWealth = getInfoTypeOrFail("PROCESS_WEALTH")
 		for city in PlayerUtil.playerCities(player):
 			if not city.isDisorder():
 				fCityTaxes = city.getYieldRate(YieldTypes.YIELD_COMMERCE) * iTaxRate / 100.0
@@ -803,6 +699,183 @@ class CvDomesticAdvisor:
 		# K-Mod, karadoc
 		# The 'total minus taxes' was wrong. We don't need to use that anyway
 		# I've changed the 'taxes' output to use fTaxes instead of goldcommerce - totalminustaxes
+		fin["taxesExact"] = fTaxes
+		fin["buildingGoldExact"] = fBuildings
+		fin["buildingGoldCount"] = iBuildingCount
+		fin["headquartersGoldExact"] = fHeadquarters
+		fin["headquartersCount"] = iHeadquartersCount
+		fin["shrineGoldExact"] = fShrines
+		fin["shrineCount"] = iShrinesCount
+		fin["corporationGoldExact"] = fCorporations
+		fin["specialistGoldExact"] = fSpecialists
+		fin["wealthGoldExact"] = fWealth
+		fin["wealthCount"] = iWealthCount
+		# <!-- custom: Each entry [building, gold modifier percent, count, gold], the gold a float, as the tab shows it with its average per building. (Claude code Opus 5.5) -->
+		fin["goldMultipliers"] = multipliers
+		iIncome = fin["goldCommerce"]
+		if fin["goldFromCivs"] > 0:
+			iIncome += fin["goldFromCivs"]
+		fin["income"] = iIncome
+		return fin
+
+	def drawFinanceTab(self):
+		screen = self.getScreen()
+		player = gc.getPlayer(self.iFinanceActiveLeader)
+		# <!-- custom: this is tab content inside Domestic Advisor; standalone EconomicsAdvisor-only chrome (separate header text, debug dropdown, own screen widgets) is intentionally not migrated. (GPT-5.3-Codex) -->
+
+		X_LEFT_PANEL = self.FIN_X_LEFT_PANEL
+		X_MIDDLE_PANEL = self.FIN_X_MIDDLE_PANEL
+		X_RIGHT_PANEL = self.FIN_X_RIGHT_PANEL
+		Y_TOP_PANEL = self.FIN_Y_TOP_PANEL
+		H_TOP_PANEL = self.FIN_H_TOP_PANEL
+		Y_LOCATION = self.FIN_Y_LOCATION
+		PANE_WIDTH = self.FIN_PANE_WIDTH
+		PANE_HEIGHT = self.FIN_PANE_HEIGHT
+		TEXT_MARGIN = self.FINANCE_TEXT_MARGIN
+		Y_SPACING = self.FINANCE_Y_SPACING
+		Z_CONTROLS = self.FINANCE_Z_CONTROLS
+		DZ = self.FINANCE_DZ
+
+		# <!-- custom: The figures come from collectFinanceData, which SASPilot's 'finance' returns too, so the two cannot drift; the drawing below only lays them out. (Claude code Opus 5.5) -->
+		fin = self.collectFinanceData(player)
+		totalUnitCost = fin["unitCost"]
+		totalUnitSupply = fin["unitSupply"]
+		totalMaintenance = fin["cityMaintenance"]
+		totalCivicUpkeep = fin["civicUpkeep"]
+		totalInflatedCosts = fin["expenses"]
+		goldCommerce = fin["goldCommerce"]
+		gold = fin["treasury"]
+		goldFromCivs = fin["goldFromCivs"]
+		goldPerTurn = fin["goldPerTurn"]
+
+		# <!-- custom: The tab was plain text throughout (the user, 2026-11-21, Civ4ScreenShot0164): each amount now carries its icon, commerce in the Commerce panel, gold in Income and Expenses, and each commerce type's own in its rate rows, and the titles theirs. (Claude code Opus 5.5) -->
+		szCommerceIcon = u" " + SASVisuals.Yield.COMMERCE_CHAR
+		szGoldIcon = u" " + SASVisuals.Commerce.GOLD_CHAR
+
+		# <!-- custom: Expenses are positive amounts subtracted from income.
+		# Use the red maintenance coin for charges, while zero stays neutral. (GPT-6.2-Sol) -->
+		# <!-- custom: Its red text now comes from SASVisuals.Commerce.colorGoldCost, shared with the city screen's maintenance. (Claude code Opus 5.5) -->
+		def expenseText(iCost):
+			return SASVisuals.Commerce.colorGoldCost(SASVisuals.Commerce.goldCostText(iCost), iCost)
+		szTreasuryPanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szTreasuryPanel, u"", "", True, True, X_LEFT_PANEL, Y_TOP_PANEL, X_RIGHT_PANEL + PANE_WIDTH - X_LEFT_PANEL, H_TOP_PANEL, PanelStyles.PANEL_STYLE_MAIN )
+		szText = localText.getText("TXT_KEY_FINANCIAL_ADVISOR_TREASURY", (gold, )).upper()
+		# <!-- custom: A negative per-turn rate is a deduction even while the treasury can cover it.
+		# Use the same red expense cue as the breakdown below. (GPT-6.2-Sol) -->
+		if goldPerTurn < 0:
+			szText += BugUtil.getText("TXT_KEY_MISC_NEG_GOLD_PER_TURN", goldPerTurn)
+			szText += u" " + SASVisuals.Font.BAD_GOLD_CHAR
+		elif goldPerTurn > 0:
+			szRateKey = "TXT_KEY_MISC_POS_GOLD_PER_TURN"
+			if gold + goldPerTurn < 0:
+				szRateKey = "TXT_KEY_MISC_POS_WARNING_GOLD_PER_TURN"
+			szText += BugUtil.getText(szRateKey, goldPerTurn)
+		screen.setLabel(self.getNextFinanceWidgetName(), szTreasuryPanel, SASTextScale.sasFontTagTitle + SASVisuals.Commerce.GOLD_CHAR + u" " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, (X_LEFT_PANEL + PANE_WIDTH + X_RIGHT_PANEL) / 2, Y_TOP_PANEL + H_TOP_PANEL / 2 - Y_SPACING / 2, Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_HELP_FINANCE_GOLD_RESERVE, -1, -1 )
+
+		szCommercePanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szCommercePanel, u"", "", True, True, X_LEFT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Yield.COMMERCE_CHAR + u" " + self.TEXT_FIN_COMMERCE.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		szIncomePanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szIncomePanel, u"", "", True, True, X_MIDDLE_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Commerce.GOLD_CHAR + u" " + self.TEXT_FIN_INCOME_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		szExpensePanel = self.getNextFinanceWidgetName()
+		screen.addPanel(szExpensePanel, u"", "", True, True, X_RIGHT_PANEL, Y_LOCATION, PANE_WIDTH, PANE_HEIGHT, PanelStyles.PANEL_STYLE_MAIN )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + SASVisuals.Font.BAD_GOLD_CHAR + u" " + self.TEXT_FIN_EXPENSES_HEADER.upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, X_RIGHT_PANEL + PANE_WIDTH / 2, Y_LOCATION + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		# Commerce
+		yLocation = Y_LOCATION
+		iWorkedTileCount = fin["workedTileCount"]
+		iWorkedTiles = fin["workedTileCommerce"]
+		bMultipliers = fin["commerceMultipliers"]
+
+		yLocation += 1.5 * Y_SPACING
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_CONCEPT_WORKED_TILES", (iWorkedTileCount,)) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iWorkedTiles) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		iDomesticTrade = fin["domesticTrade"]
+		iForeignTrade = fin["foreignTrade"]
+
+		# advc.086: Always show this to avoid confusion
+		yLocation += Y_SPACING
+		szDomesticTrade = self.TEXT_FIN_DOMESTIC_TRADE
+		# advc.086: Call it just "Trade" if there is no foreign trade to show
+		if iForeignTrade <= 0:
+			szDomesticTrade = self.TEXT_FIN_TRADE
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + szDomesticTrade + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iDomesticTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_DOMESTIC_TRADE, self.iFinanceActiveLeader, 1)
+
+		if iForeignTrade > 0:
+			yLocation += Y_SPACING
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_FOREIGN_TRADE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iForeignTrade) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_TRADE, self.iFinanceActiveLeader, 1)
+
+		iCorporations = fin["corporationCommerce"]
+
+		if iCorporations > 0:
+			yLocation += Y_SPACING
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_CORPORATIONS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iCorporations) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		iSpecialists = fin["specialistCommerce"]
+
+		if iSpecialists > 0:
+			yLocation += Y_SPACING
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_SPECIALISTS + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iSpecialists) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		iBuildings = fin["buildingCommerce"]
+		if iBuildings != 0:
+			yLocation += Y_SPACING
+			suLabel = SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUILDINGS
+			if bMultipliers:
+				suLabel += u", " + self.TEXT_FIN_CIVICS_MULTIPLIERS
+			suLabel += SASTextScale.SAS_FONT_TAG_CLOSE
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", suLabel, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iBuildings) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		yLocation += 1.5 * Y_SPACING
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_BUG_COMMERCE + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(fin["commerceTotal"]) + szCommerceIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+
+		yLocation += 0.5 * Y_SPACING
+		# <!-- custom: Replace the former screen-instance define cache with one read per commerce-control redraw so explicit runtime increment changes reach both +/- buttons; retain local reuse within this draw. See KI#128.2. (Claude code Sonnet 4.6 + GPT-6.1-Sol) -->
+		iCommercePercentChangeIncrements = SASCurrentDefines.getInt("COMMERCE_PERCENT_CHANGE_INCREMENTS")
+		for iI in range(CommerceTypes.NUM_COMMERCE_TYPES):
+			eCommerce = (iI + 1) % CommerceTypes.NUM_COMMERCE_TYPES
+			if player.isCommerceFlexible(eCommerce):
+				yLocation += Y_SPACING
+				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_PLUS )
+				screen.setButtonGFC(self.getNextFinanceWidgetName(), u"", "", X_LEFT_PANEL + TEXT_MARGIN + 24, int(yLocation) + TEXT_MARGIN, 20, 20, WidgetTypes.WIDGET_CHANGE_PERCENT, eCommerce, -iCommercePercentChangeIncrements, ButtonStyles.BUTTON_STYLE_CITY_MINUS )
+				szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(eCommerce).getDescription() + u" (" + unicode(player.getCommercePercent(eCommerce)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
+				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+				szRate = SASTextScale.sasFontTagLabel + unicode(player.getCommerceRate(CommerceTypes(eCommerce))) + u" " + SASVisuals.Commerce.char(eCommerce) + SASTextScale.SAS_FONT_TAG_CLOSE
+				screen.setLabel(self.getNextFinanceWidgetName(), "Background", szRate, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+
+		# K-Mod. Show gold rate if it hasn't been shown already
+		if not player.isCommerceFlexible(CommerceTypes.COMMERCE_GOLD):
+			yLocation += Y_SPACING
+			szText = SASTextScale.sasFontTagLabel + gc.getCommerceInfo(CommerceTypes.COMMERCE_GOLD).getDescription() + u" (" + unicode(player.getCommercePercent(CommerceTypes.COMMERCE_GOLD)) + u"%)" + SASTextScale.SAS_FONT_TAG_CLOSE
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, X_LEFT_PANEL + TEXT_MARGIN + 50, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+			szCommerce = SASTextScale.sasFontTagLabel + unicode(goldCommerce) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE
+			screen.setLabel(self.getNextFinanceWidgetName(), "Background", szCommerce, CvUtil.FONT_RIGHT_JUSTIFY, X_LEFT_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+
+		# Income
+		yLocation = Y_LOCATION
+		multipliers = fin["goldMultipliers"]
+		iBuildingCount = fin["buildingGoldCount"]
+		iHeadquartersCount = fin["headquartersCount"]
+		iShrinesCount = fin["shrineCount"]
+		fTaxes = fin["taxesExact"]
+		fBuildings = fin["buildingGoldExact"]
+		fHeadquarters = fin["headquartersGoldExact"]
+		fShrines = fin["shrineGoldExact"]
+		fCorporations = fin["corporationGoldExact"]
+		fSpecialists = fin["specialistGoldExact"]
+		iWealthCount = fin["wealthCount"]
+		fWealth = fin["wealthGoldExact"]
+
 		yLocation += 1.5 * Y_SPACING
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_TAXES + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(int(fTaxes)) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
@@ -845,16 +918,14 @@ class CvDomesticAdvisor:
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_WEALTH + " (%d)" % iWealthCount + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(int(fWealth)) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
-		iIncome = goldCommerce
 		if goldFromCivs > 0:
 			yLocation += Y_SPACING
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_PER_TURN + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_INCOME, self.iFinanceActiveLeader, 1)
 			screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(goldFromCivs) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_HELP_FINANCE_FOREIGN_INCOME, self.iFinanceActiveLeader, 1)
-			iIncome += goldFromCivs
 
 		yLocation += 1.5 * Y_SPACING
 		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + self.TEXT_FIN_INCOME + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, X_MIDDLE_PANEL + TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(iIncome) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
+		screen.setLabel(self.getNextFinanceWidgetName(), "Background", SASTextScale.sasFontTagLabel + unicode(fin["income"]) + szGoldIcon + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_RIGHT_JUSTIFY, X_MIDDLE_PANEL + PANE_WIDTH - TEXT_MARGIN, yLocation + TEXT_MARGIN, Z_CONTROLS + DZ, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
 		# Expenses
 		yLocation = Y_LOCATION
