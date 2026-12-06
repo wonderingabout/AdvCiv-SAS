@@ -19,10 +19,13 @@ import tempfile
 import xml.etree.ElementTree as ElementTree
 
 from fpk_tool import FpkArchive
+# <!-- custom: civ4_paths, in CI's shared lib, holds where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
 
-# <!-- custom: The install is three folders above the mod, <Civ4>/Beyond the Sword/Mods/<mod>; CIV4_ROOT overrides it for another install.
-# Helpers now sit in LLM_Helpers folders named by job, so start from the LLM_Helpers folder instead of a fixed parent depth. (Claude code Opus 5.5) -->
-DEFAULT_ROOT = Path(os.environ.get("CIV4_ROOT") or next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent.parents[2])
+# <!-- custom: The install is three folders above the mod, <Civ4>/Beyond the Sword/Mods/<mod>.
+# It was found here from the repository's place, with a CIV4_ROOT variable of its own to override it; civ4_paths now finds it for every script, overridden by SAS_CIV4_DIR, the variable the other tools read (2026-12-02). (Claude code Opus 5.5) -->
+DEFAULT_ROOT = civ4_paths.CIV4_ROOT
 BASE_GAME = ("bts", "none", "")
 
 
@@ -365,7 +368,7 @@ def default_cache(mod):
 def main():
 	parser = argparse.ArgumentParser(description="Find Civ4 art the way the game does, in a mod first, then BtS, Warlords and the original game, loose files before FPKs.")
 	parser.add_argument("--mod", help="mod folder name under Beyond the Sword/Mods, or an absolute path; bts searches the base game only")
-	parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="Civ4 install folder (default: found from this file, or CIV4_ROOT)")
+	parser.add_argument("--root", type=Path, default=DEFAULT_ROOT, help="Civ4 install folder (default: the one holding this repository, or SAS_CIV4_DIR's parent)")
 	sub = parser.add_subparsers(dest="command", required=True)
 	p = sub.add_parser("defines", help="list art defines, such as 'ART_DEF_LEADER_*', with their files")
 	p.add_argument("pattern", nargs="?", default="ART_DEF_*")

@@ -18,6 +18,9 @@ import re
 # <!-- custom: subprocess reads Git path operations, dates and titles for --inventory. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 import subprocess
 import sys
+# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
 # <!-- custom: difflib, io and tokenize compare a SAS copy's code tokens with its base-game original for --compare. (Claude code Opus 5.5) -->
 import difflib
 import io
@@ -423,7 +426,7 @@ def write_inventory(upstream_ref):
 	print("wrote %s and the generated part of %s" % (report.relative_to(REPO).as_posix(), check.AUDIT.relative_to(REPO).as_posix()))
 
 
-LOGS = Path.home() / "Documents" / "My Games" / "beyond the sword" / "Logs"
+LOGS = civ4_paths.LOGS_DIR
 LOG_LINE = re.compile(r"^(load_module |EntryPoint module:)\s*([A-Za-z0-9_]+)")
 
 

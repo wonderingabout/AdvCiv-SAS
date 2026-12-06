@@ -110,6 +110,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`lib/advciv_release.py`](#libadvciv_releasepy)
     - [`lib/blank_lines.py`](#libblank_linespy)
     - [`lib/ci_markers.py`](#libci_markerspy)
+    - [`lib/civ4_paths.py`](#libciv4_pathspy)
     - [`lib/cpp_lex.py`](#libcpp_lexpy)
     - [`lib/git_context.py`](#libgit_contextpy)
     - [`lib/reference_spellings.py`](#libreference_spellingspy)
@@ -1366,8 +1367,8 @@ The underlying values were mostly correct, but many committed labels were missin
 Example local commands (Git Bash):
 
 ```bash
-cd "/c/Program Files (x86)/Steam/steamapps/common/Sid Meier's Civilization IV Beyond the Sword/Beyond the Sword/Mods/AdvCiv-SAS" && python .github/workflows/build/runtime/aip_predump_values.py
-cd "/c/Program Files (x86)/Steam/steamapps/common/Sid Meier's Civilization IV Beyond the Sword/Beyond the Sword/Mods/AdvCiv-SAS" && python .github/workflows/build/runtime/aip_predump_values.py --write
+cd "/c/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Beyond the Sword/Mods/AdvCiv-SAS" && python .github/workflows/build/runtime/aip_predump_values.py
+cd "/c/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Beyond the Sword/Mods/AdvCiv-SAS" && python .github/workflows/build/runtime/aip_predump_values.py --write
 ```
 
 #### `build/runtime/detail_manager.py`
@@ -1416,6 +1417,13 @@ Finds newly introduced runs of excess blank lines while preserving spacing withi
 #### `lib/ci_markers.py`
 
 Holds the one spelling of each CI marker for the checks that read them: commit-message markers, such as `[ci_update_dll]`, and source-comment ones, such as `ci_define_uncached:`; see [CI markers in commit messages](#ci-markers-in-commit-messages) and [CI markers in source comments](#ci-markers-in-source-comments).
+
+#### `lib/civ4_paths.py`
+
+Holds where the Civ4 install and its user folder are, for every script that needs them: the Steam and GOG installs' folders, the install the tools use (`SAS_CIV4_DIR` if set, else the one whose `Mods` folder holds the repository, else GOG's), and `My Games\beyond the sword` with its `Logs` folder.
+
+- Before 2026-12-02 each script worked these out itself, in five ways for the install and eight spellings of the user folder, so moving the mod from Steam to GOG would have meant finding each one; a later move needs no script change.
+- [`repository_hygiene.py`](#buildhygienerepository_hygienepy) keeps Steam's folder for its path-length check, as the longer of the two standard install paths.
 
 #### `lib/cpp_lex.py`
 
@@ -2519,7 +2527,7 @@ Checks collect every problem and fail at the end, because each fix-and-rerun rou
 Note for LLMs/Users: a single check can also be run locally, for example on Git Bash:
 
 ```bash
-py "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\.github\workflows\build\diagnostics\bbai_log.py"
+py "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\.github\workflows\build\diagnostics\bbai_log.py"
 ```
 
 ## Not currently automated

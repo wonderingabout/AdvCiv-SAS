@@ -24,15 +24,17 @@ Give each client its own settings file so you can give it a distinct player name
 
 Here is a full-path example from our Steam installation. Both INI copies go beside `Civ4BeyondSword.exe` in the inner `Beyond the Sword` folder. If Steam is installed elsewhere, find the folder that contains your executable and place both copies there.
 
+- Note: AdvCiv-SAS moved from the Steam game to the GOG one on 2026-12-02, after this test; the GOG install's `Civ4BeyondSword.exe` is in `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword`, and this walkthrough was not redone there. See the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md).
+
 ```text
-C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\SASChatTest-First.ini
-C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\SASChatTest-Second.ini
+C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\SASChatTest-First.ini
+C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\SASChatTest-Second.ini
 ```
 
 Once both INI files are in place, paste this block into PowerShell. Each command starts Civ4 with one of the INI copies, and `multiple` lets both clients run at the same time. If your installation is elsewhere, change `$civ4Dir` to the folder containing `Civ4BeyondSword.exe`. If you chose different INI filenames, change the name after `ini=` on each launch line.
 
 ```powershell
-$civ4Dir = "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword"
+$civ4Dir = "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword"
 $civ4Exe = Join-Path $civ4Dir 'Civ4BeyondSword.exe'
 Start-Process -PassThru -FilePath $civ4Exe -WorkingDirectory $civ4Dir -ArgumentList 'ini=SASChatTest-First.ini', 'multiple'
 Start-Process -PassThru -FilePath $civ4Exe -WorkingDirectory $civ4Dir -ArgumentList 'ini=SASChatTest-Second.ini', 'multiple'

@@ -80,7 +80,7 @@ python LLM_Helpers/art_viewing/art_preview.py art/craft/art/peatgatherer.dds ",A
 Run the helper commands from the mod root. For examples that use base-game assets, set this absolute path in PowerShell once per session. Adjust it if Civ IV is installed elsewhere.
 
 ```powershell
-$civ4Assets = 'C:/Program Files (x86)/Steam/steamapps/common/Sid Meier''s Civilization IV Beyond the Sword/Assets'
+$civ4Assets = 'C:/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Assets'
 ```
 
 BtS's own art is packed in `.FPK` archives: `Assets/Art0.FPK` under the Civ4 install holds the base game's buttons, atlases and models, and the `Beyond the Sword/Assets/STArt*.FPK` files hold the Final Frontier scenario's. Other mods ship their art the same way.
@@ -654,6 +654,8 @@ python LLM_Helpers/art_viewing/art_search.py "MARSH|SWAMP" marshes.png --kind fe
 `--exclude` leaves named mods out of a search. On 2026-11-09 the first pattern found 35 marsh-like terrains and features in 20 mods: Caveman2Cosmos alone has a swamp, a mangrove and a peat bog as features and a marsh and muddy ground as terrains, and Sengoku and RFCEurope have a marsh feature and a wetland terrain.
 
 The sheet below leaves out two installed mods by the maintainer's choice: RFC Dawn of Civilization, as under its [section of the license](/LICENSE.md#rfc-dawn-of-civilization-and-leoreth-controlled-project-restrictions), and Dawn of Civilization: America, whose bog and swamp models are byte-identical to RFC Dawn of Civilization's marsh models under other names.
+
+- The sheet's two "Rhye's and Fall of Civilization" tiles come from Rhye's original mod, a different mod from RFC Dawn of Civilization, which the GOG game ships among its BtS mods; they joined the sheet when it was first rendered from the GOG install on 2026-12-02.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_search_marshes.png" alt="llm_search_marshes.png" width="600">
 

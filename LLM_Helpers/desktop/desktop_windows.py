@@ -28,6 +28,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 format_json = import_module("formatting.json_format").format_json
+# <!-- custom: civ4_paths holds where the Civ4 install is, shared with the other scripts. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
 
 USER32 = ctypes.windll.user32
 WM_CLOSE = 0x0010
@@ -35,24 +38,9 @@ MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
 
-EXE_NAME = "Civ4BeyondSword.exe"
-STEAM_CIV4_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword")
-
-
-# <!-- custom: Was the Steam folder alone.
-# Now SAS_CIV4_DIR if set, else the install whose Mods folder holds this repository, else Steam's: on 2026-12-02 the user's GOG copy ran SAS beside Steam, and the user plans to move the mod there, so the tools follow the mod rather than a path to edit.
-# A worktree outside any install has no Civ4 above it, hence the Steam fallback; tools taking --civ4-dir still override it per run. (Claude code Opus 5.5) -->
-def default_civ4_dir():
-	override = os.environ.get("SAS_CIV4_DIR")
-	if override:
-		return Path(override)
-	mods = Path(__file__).resolve().parents[3]
-	if mods.name.lower() == "mods" and (mods.parent / EXE_NAME).is_file():
-		return mods.parent
-	return STEAM_CIV4_DIR
-
-
-DEFAULT_CIV4_DIR = default_civ4_dir()
+# <!-- custom: Held the Steam folder and found the install from the repository's place itself until 2026-12-02; civ4_paths, in CI's shared lib, now does that for every script, so a move of the mod needs no change here. (Claude code Opus 5.5) -->
+EXE_NAME = civ4_paths.EXE_NAME
+DEFAULT_CIV4_DIR = civ4_paths.BTS_DIR
 
 
 def make_dpi_aware():

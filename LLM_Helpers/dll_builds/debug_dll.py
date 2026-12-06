@@ -18,6 +18,10 @@ import sys
 from ctypes import wintypes
 from pathlib import Path
 
+# <!-- custom: civ4_paths, in CI's shared lib, holds where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
+
 REPO = Path(__file__).resolve().parents[2]
 DEBUG_OPT_SYMBOLS = REPO / "CvGameCoreDLL" / "Project" / "temp_files" / "Debug-opt"
 CDB = Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WindowsApps" / "cdbX86.exe"
@@ -616,7 +620,7 @@ def main():
 	vs.add_argument("--function", default="CvGame::update", help="Visual Studio's name for it, without the module, for break")
 	vs.add_argument("--steps", type=int, default=1)
 	vs.add_argument("--seconds", type=int, default=15)
-	vs.add_argument("--civ4-dir", default=r"C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword", help="for launch, the install to start; the GOG copy by default, as Steam stops a launch from Visual Studio")
+	vs.add_argument("--civ4-dir", default=str(civ4_paths.GOG_BTS_DIR), help="for launch, the install to start; the GOG copy by default, as Steam stops a launch from Visual Studio")
 	vs.add_argument("--mod", default="AdvCiv-SAS")
 	args = parser.parse_args()
 	sys.stdout.reconfigure(encoding="utf-8", errors="replace")

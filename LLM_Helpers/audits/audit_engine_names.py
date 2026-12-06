@@ -12,7 +12,11 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-BTS = REPO.parents[1]
+# <!-- custom: civ4_paths, in CI's shared lib, finds the install; BTS was the checkout's grandparent, which missed the EXEs for a clone outside an install's Mods folder (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+sys.path.insert(0, str(REPO / ".github" / "workflows" / "lib"))
+import civ4_paths
+
+BTS = civ4_paths.BTS_DIR
 DEFAULT_FILES = (BTS / "Civ4BeyondSword.exe", BTS / "Civ4BeyondSword_PitBoss.exe", BTS / "Assets" / "CvGameCoreDLL.dll")
 STRING_RUN = re.compile(rb"[\x20-\x7e]{2,}")
 

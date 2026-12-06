@@ -13,6 +13,10 @@ from pathlib import Path
 
 # <!-- custom: fpk_tool, beside this script, reads BtS's packed .FPK art without extracting it. (Claude code Opus 5.5) -->
 from fpk_tool import FpkArchive
+# <!-- custom: sys and civ4_paths, in CI's shared lib, give where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+import civ4_paths
 
 # <!-- custom: Pillow opens .dds/.tga and draws the sheet; fail with the install command if it is missing. (Claude code Opus 5.5) -->
 try:
@@ -23,7 +27,8 @@ except ImportError:
 
 # <!-- custom: Helpers now sit in LLM_Helpers folders named by job, so find the repo root from the LLM_Helpers folder instead of a fixed parent depth. (Claude code Opus 5.5) -->
 MOD_ROOT = next(path for path in Path(__file__).resolve().parents if path.name == "LLM_Helpers").parent
-CIV4_ROOT = MOD_ROOT.parents[2]
+# <!-- custom: Was MOD_ROOT.parents[2], the install above the repository; civ4_paths now finds it for every script (2026-12-02). (Claude code Opus 5.5) -->
+CIV4_ROOT = civ4_paths.CIV4_ROOT
 LLM_EXTRACTED = Path.home() / "Downloads" / "AdvCiv-SAS_LLM" / "mod_repos"
 # <!-- custom: Searched in this order, like the game: the mod, then BtS, Warlords and the original game, loose files before packed ones; extracted mods last. (Claude code Opus 5.5) -->
 DEFAULT_ROOTS = (MOD_ROOT / "Assets", MOD_ROOT, CIV4_ROOT / "Beyond the Sword" / "Assets", CIV4_ROOT / "Warlords" / "Assets", CIV4_ROOT / "Assets", LLM_EXTRACTED / "c2cmerged", LLM_EXTRACTED / "history_rewritten", LLM_EXTRACTED / "Realism" / "Assets")

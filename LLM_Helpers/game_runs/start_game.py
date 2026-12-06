@@ -55,7 +55,8 @@ def wait_until_settled(pid: int, timeout: float = 600) -> None:
 # <!-- custom: Gained mod, AdvCiv-SAS by default so earlier callers start the same game, to start another mod such as base AdvCiv and compare a screen with SAS's (2026-11-23). See KI#1107. (Claude code Opus 5.5) -->
 # <!-- custom: Gained size, None by default so earlier callers keep the profile's resolution, to start a game at a chosen resolution (2026-11-24). See KI#123.4. (Claude code Opus 5.5) -->
 # <!-- custom: Gained multiple, Civ4's launch argument for a client beside another, which main passes when a stuck client holds Civ4's single-instance lock (2026-11-26). (Claude code Opus 5.5) -->
-# <!-- custom: Gained civ4_dir, the Civ4 install to start, Steam's by default, so the user's GOG copy can run SAS too: its EXE has no Steam wrapper and lets a debugger stop on the main thread (README_DLL_Debugging.md, "GOG EXE"). (Claude code Opus 5.5) -->
+# <!-- custom: Gained civ4_dir, the Civ4 install to start, so the user's GOG copy can run SAS too: its EXE has no Steam wrapper and lets a debugger stop on the main thread (README_DLL_Debugging.md, "GOG EXE").
+# It defaults to the install whose Mods folder holds the repository, from civ4_paths, which is GOG's since the 2026-12-02 move. (Claude code Opus 5.5) -->
 def start(script: str, world_size: str, options: list[str], debug_mode: bool, ini_prefix: str = "SASStart", era: str | None = None, mod: str = "AdvCiv-SAS", size: str | None = None, multiple: bool = False, civ4_dir: Path = d.DEFAULT_CIV4_DIR) -> tuple[int, Path]:
 	base_ini = run_autoplay.USER_DIR / "CivilizationIV.ini"
 	current = re.search(r"(?mi)^\s*GameOptions\s*=\s*(\d+)", base_ini.read_bytes().decode("latin-1"))
@@ -157,7 +158,7 @@ def main() -> int:
 	parser.add_argument("--mod", default="AdvCiv-SAS", help="Mod folder name, such as AdvCiv for base AdvCiv to compare a screen; AdvCiv-SAS by default")
 	parser.add_argument("--size", metavar="WxH", help="Start at this resolution, such as 1920x1080, through the run's INI copy; the profile's own by default")
 	parser.add_argument("--list-mods", action="store_true", help="list the installed mods' folder names, for --mod, and exit")
-	parser.add_argument("--civ4-dir", type=Path, default=d.DEFAULT_CIV4_DIR, help="the Beyond the Sword folder of the Civ4 install to start, Steam's by default; another, such as a GOG copy, needs the mod in its own Mods folder, for example as a junction to this one; its per-run INIs are kept and removed there")
+	parser.add_argument("--civ4-dir", type=Path, default=d.DEFAULT_CIV4_DIR, help="the Beyond the Sword folder of the Civ4 install to start, by default the one whose Mods folder holds this repository; another, such as the Steam copy, needs the mod in its own Mods folder, for example as a junction to this one; its per-run INIs are kept and removed there")
 	args = parser.parse_args()
 	# <!-- custom: The mod folders hold archives and backups beside the mods, so only folders with an Assets folder are listed, the ones Civ4 can load (the user's idea, 2026-11-23).
 	# Read from the Civ4 install that launch_detached starts, not the repository's parent, which is elsewhere in a worktree (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->

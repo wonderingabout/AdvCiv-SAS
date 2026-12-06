@@ -1609,7 +1609,7 @@ The current Windows fallback is assembled in [BugHelp.py](/Assets/Python/BUG/Bug
 os.path.join(BugPath.getModDir(), "_0_Legacy", "Docs", "BUG", name)
 ```
 
-For a standard install, this resolves to a path such as `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\BUG\BUG Mod Help-ENG.chm`.
+For a standard install, this resolves to a path such as `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\BUG\BUG Mod Help-ENG.chm`.
 
 This possibly theoretically could be used to open other external files in Civ4 maybe (check if accurate, as i don't know too much about these). See also [KI#87](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-87).
 
@@ -2428,6 +2428,7 @@ Non-exhaustive list below:
   - The screens are laid out dynamically, from the window size and the text size, so they may happen to work, or work well enough, on a smaller window, but this is unsupported, whatever the result looks like.
 - **Rise and Fall**, AdvCiv's single-player game option where the human player plays a civilization per chapter: the inherited code stays, so it may work, but it is not tested and later changes are not checked against it, so they may break it.
   - The user does not currently play with it and does not intend to support it much in SAS, if at all (2026-11-29); SASPilot likewise has no command for its Victory screen score tab.
+- **The Steam version of the game**, from 2026-12-02: development moved to the GOG version then, so the Steam one is no longer tested. It is likely to still work, as it did until then, but a Steam-only issue may go unnoticed; see the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#install-civilization-4-beyond-the-sword-skip-if-already-done) for why GOG.
 - **Multiplayer gameplay** is unsupported and may have issues. The [two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) shows how we adapted the base AdvCiv instructions to run two Steam clients on the same Windows computer and join the same LAN game.
 - Base AdvCiv previous behaviour and now an issue in AdvCiv-SAS of trying to support reading mod (e.g., AdvCiv/AdvCiv-SAS) replay/Hall of Fame data in unmodded BTS, or unmodded BTS replay/Hall of Fame data in the mod (e.g., AdvCiv/AdvCiv-SAS): AdvCiv-SAS changes raw XML ids for game speeds, world sizes, handicaps, and other modded data; we also do not want AdvCiv-SAS data to tediously and needlessly be supported in unmodded BTS or vice-versa (launch from AdvCiv-SAS or unmodded BTS depending on data rather than make them tediously/needlessly vanilla BtS-compatible).
   - This does not affect normal saves or gameplay.

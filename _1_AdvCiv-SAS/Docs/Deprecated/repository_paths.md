@@ -15,6 +15,7 @@ Record a rename here when it is significant, not when it is old (the user, 2026-
 - [Better BTS AI's SVN history](#better-bts-ais-svn-history)
 - [Text files with base AdvCiv's names](#text-files-with-base-advcivs-names)
 - [Foreign advisors](#foreign-advisors)
+- [Repository root](#repository-root)
 
 ## Legacy documentation
 
@@ -145,3 +146,15 @@ On 2026-11-30 the Foreign advisors' one file was split by game topic (KI#1110):
 
 - Why: one class held both advisors' pages, and F3 was a subclass of it; the file name, kept since BtS, implied one advisor. See [KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110).
 - The old name shipped in releases, BtS and base AdvCiv use it, and many records cite it, so it is recorded here.
+
+## Repository root
+
+On 2026-12-02 development moved from the Steam Civ4 to the GOG one, so the repository's own folder moved:
+
+| Old path | Current path |
+| --- | --- |
+| `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS` | `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS` |
+
+- Why: the GOG EXE lets a debugger stop in, step through and catch crashes in the DLL, which Steam's hides from it; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
+- Records, logs and sample outputs written before the move keep the Steam path as recorded; scripts read the install from [`civ4_paths.py`](/.github/workflows/README.md#libciv4_pathspy) rather than spelling it out.
+- Claude Code names its per-project session folder after the repository's path, so sessions from before the move stay in the old folder; [`chat_export_paths.py`](/LLM_Helpers/chat_exports/chat_export_paths.py) reads both.

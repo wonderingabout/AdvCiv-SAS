@@ -265,7 +265,7 @@ The 41 base-game data XML files SAS has no copy of, after `GlobalDefines.xml` (2
 - Why by reader: a folder name does not tell data from presentation.
   - `Misc/` holds both `CIV4RouteInfos.xml`, which SAS carries for route movement and yields, and `CIV4WaterPlaneInfos.xml`, which only draws water.
   - `Interface/` holds both `CIV4PlayerColorInfos.xml`, which every civilization points to, and the throne room's files.
-- Paths start from the Civ4 install folder, `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\`, and name each file's newest layer, which the game loads: `Beyond the Sword/Assets/` for BtS, `Assets/` for vanilla; none of the 41 is newest in Warlords.
+- Paths start from the Civ4 install folder, `C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\`, and name each file's newest layer, which the game loads: `Beyond the Sword/Assets/` for BtS, `Assets/` for vanilla; none of the 41 is newest in Warlords.
 - "Carry" is the plan the user chose on 2026-11-27, done the same day the way `GlobalDefines.xml` was ([KI#1104.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104.2)): the 26 files are SAS's since, unchanged but for the SAS header and a copy note ([KI#1104.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104.3)); "Base game" means the copy stays there until an edit or a recurring inspection needs one in SAS.
 - Why carry, by group:
   - Rules the DLL reads: they shape the rules, the AI and map generation as SAS's own rule XML does, so in the repository they can be found by grep, show in a diff when changed and fall under CI's XML checks, rather than sitting unseen in the install.

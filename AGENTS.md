@@ -265,7 +265,7 @@ Use these specialized records for inherited regressions, suspicious behavior cha
 - The [C++ File Audit Album](/_1_AdvCiv-SAS/Docs/Source_Analysis/cpp_file_audit_album.txt) preserves an as of now discontinued systematic sweep, including clean files, false positives, stable `F###` findings and its historical continuation cursor.
   - Subsequent code changes mean its old clean-file results are not a current-tree guarantee; current work focuses on targeted AI changes and existing pending KIs.
 - Current AdvCiv-SAS source and Git are authoritative.
-  - Local comparison trees share the parent "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods": use `AdvCiv` for AdvCiv 1.14, `K-Mod` for the downloaded K-Mod 1.46 master snapshot, `civ4betterai-code-r597-trunk/CvGameCoreDLL` for Better BTS AI (SVN r597), `Taurus` for the latest downloaded Taurus source, and `Civ4CE-main/BtS/CvGameCoreDLL` for supporting vanilla/BtS tip-state comparison.
+  - Local comparison trees share the parent "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods": use `AdvCiv` for AdvCiv 1.14, `K-Mod` for the downloaded K-Mod 1.46 master snapshot, `civ4betterai-code-r597-trunk/CvGameCoreDLL` for Better BTS AI (SVN r597), `Taurus` for the latest downloaded Taurus source, and `Civ4CE-main/BtS/CvGameCoreDLL` for supporting vanilla/BtS tip-state comparison.
   - Extracted AdvCiv-SAS releases (4986 to 6200) are under "C:\Users\PC\Downloads\chatgpt_context_sources\AdvCiv-SAS_old_versions". When a player-visible regression is known to fall between two releases, diff those trees first: it narrows the search to a few files before any new logging.
     - For example, KI#136's missing red no-production circle was not pinpointed by reading the popup code, dev logs, the `commit_diffs` corpus or a base-vs-current SAS comparison: the popup path still matched base.
       - Diffing 5400 against 5500 did: only KI#103's guard in `CvCity::getProductionBarPercentages` touched production there, and it had turned the empty-queue result from `true` into `false`. Dropping it restored the circle.
@@ -317,8 +317,8 @@ Afterward, if needed, compare other mods to review our solution and find useful 
 
 If you don't know how to do something, generally mostly for UI stuff as we like to have and invent our own AI logic, generally (not a strict requirement but generally so), if you find yourself stuck or in doubt to double-check how other mods implement things, consider looking at what these mods do, as they usually have high-tech stuff that has oftentimes proven handy for the AdvCiv-SAS mod, in particular and mostly for UI:
 
-- The Middle-earth mod (in particular but not only their Platypedia) at "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\Middle-earth"
-- The C2C (Cavemen2Cosmos) mod (in particular but not only for UI/EXE stuff) at "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\Caveman2Cosmos"
+- The Middle-earth mod (in particular but not only their Platypedia) at "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\Middle-earth"
+- The C2C (Cavemen2Cosmos) mod (in particular but not only for UI/EXE stuff) at "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\Caveman2Cosmos"
 - Realism Invictus: the SVN working copy is at "C:\Users\PC\Downloads\AdvCiv-SAS_LLM\mod_repos\Realism" (see [Local LLM working folder](#local-llm-working-folder)); the installed "Realism Invictus" mod folder is a separate copy. Update the SVN working copy when a current reference is needed; do not assume the installed copy follows it.
 - When studying or porting from another mod whose files may have changed since we last looked, in a way that matters to the work at hand, update its working copy under `mod_repos/` first and check its recent log.
   - Example (2026-11-16): during EXE patch work the RI copy was one revision behind; r5656 had reworked RI's `SelfMod.cpp` the day before, which could have changed patch order or sites.
@@ -359,7 +359,7 @@ Make sure to ask before deleting or moving files/folders inside it: its mod repo
     - Take the latest art from the development version here, or read an installed mod's FPKs directly with [`fpk_tool.py`](/LLM_Helpers/README.md#fpk_toolpy); see the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#packed-fpk-archives).
   - To look at an installed mod's leaders or units, no extraction is needed: `nif_preview.py --mod` renders one by its `ART_DEF_` name and `art_gallery.py` a filtered grid, finding files in the mod, its FPKs and the base game as the game does; see [Other mods' art](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#other-mods-art).
 - `svn_history/ri/`: Realism Invictus's SVN history as greppable diffs, art and Civilopedia text left out; see [`svn_history_to_diffs.py`](/LLM_Helpers/README.md#svn_history_to_diffspy). Git repositories export the same way with [`git_history_to_diffs.py`](/LLM_Helpers/README.md#git_history_to_diffspy). Both sit here rather than in `LLM_Helpers/context/` because these mods are not in our ancestry.
-- `exe_analysis/`: the decrypted, read-only copy of the Steam `Civ4BeyondSword.exe` and its Ghidra project, for EXE memory patches; see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#reading-the-exe-with-ghidra).
+- `exe_analysis/`: EXE copies and Ghidra projects; see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#reading-the-exe-with-ghidra).
 - `llm_chat_exports/`: the shared chat transcript folder from [chat_export_paths.py](/LLM_Helpers/chat_exports/chat_export_paths.py), with the private `chatgpt-share-urls.md` list.
 - `git_bash_history/`: every command the user runs in Git Bash (Git for Windows' MINGW64 bash, in a `mintty` window titled `MINGW64:…`) in `bash_history.txt`, and each window's full text, Git's answers included, in `window_<time>.log`; see [The user's Git Bash](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#the-users-git-bash).
   - Agents' own apps show only the commands the agents run, so read [`git_bash_history.py`](/LLM_Helpers/README.md#git_bash_historypy) to see the user's amends, pushes and force-pushes before assuming what reached GitHub.
@@ -400,18 +400,19 @@ In particular but not only, these are usually helpful:
 
 The root Program Files Civ4 folder is here:
 
-- "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\"
-- The user also owns the GOG copy, where a debugger can stop in, step through and catch crashes in the DLL, unlike on Steam; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy), and the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#steam-and-gog-exes) for how the two EXEs differ: "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\"
+- "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\", the GOG copy, whose `Beyond the Sword\Mods` holds this mod and the others; there a debugger can stop in, step through and catch crashes in the DLL, unlike on Steam; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy), and the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#steam-and-gog-exes) for how the two EXEs differ.
+- The user also owns the Steam copy, which no longer holds the mods: "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\"
+- Scripts read these folders from [`civ4_paths.py`](/.github/workflows/README.md#libciv4_pathspy) rather than spelling them out, so a later move needs no script change.
 
 Also, legacy documentation (K-Mod, AdvCiv, etc.) may prove helpful, but it is lengthy, grep if needed from there:
 
-- "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\AdvCiv\manual.txt"
+- "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\AdvCiv\manual.txt"
 
 Our AdvCiv-SAS documentation is mostly located here:
 
-- root README.md: "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\README.md"
-- Docs folder: "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_1_AdvCiv-SAS\Docs"
-- Screenshots for a lot of AdvCiv-SAS elements ingame including but not only Sevopedia, Advisors, etc. They are fairly updated too if it helps: "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_1_AdvCiv-SAS\Images"
+- root README.md: "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\README.md"
+- Docs folder: "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_1_AdvCiv-SAS\Docs"
+- Screenshots for a lot of AdvCiv-SAS elements ingame including but not only Sevopedia, Advisors, etc. They are fairly updated too if it helps: "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_1_AdvCiv-SAS\Images"
 - Screenshots can help development/review by showing what the mod UI/gameplay screens and rendered `SASGameRecord` map text actually look like, not only source/docs.
   - LLMs may parse the raw text-map characters without reconstructing the visual/geographical layout as easily, so `1.291_SASGameRecord_map_text` screenshots are useful review context too.
 - Legacy/base-AdvCiv UI references are under `_0_Legacy/Images/` (see its [README](/_0_Legacy/Images/README.md) for naming and provenance): e.g. screenshots of the advisors, Sevopedia, diplomacy and other screens, plus stitched BtS and vanilla Civ4 tech trees from the web.
@@ -429,7 +430,7 @@ For finding key documentation, use grep/search as needed; documentation indexes 
 
 Compile errors (e.g., for a "Debug-opt" build) at:
 
-- "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\Project\Debug-opt\AdvCiv.log"
+- "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\CvGameCoreDLL\Project\Debug-opt\AdvCiv.log"
 
 #### Comparison with Base AdvCiv 1.12's CvMainInterface.py processed to single-line
 
@@ -441,11 +442,11 @@ See also if needed [the corresponding readme section](/LLM_Helpers/README.md#com
 
 When a Python getter seems missing or unclear (e.g., the culture breakdown error where `CvCivicInfo` has no `getCommerceChange`), use Sevopedia debug dumps to verify what Python can actually access without having to guess if a getter is exposed in Python or requires DLL changes; these debug logs are usually our first and preferred source of truth since they are real inspect logs, although they might be slightly outdated if DLL changes were made since then.
 
-- "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_1_AdvCiv-SAS\Docs\Sevopedia\Debug" (example file: [__SevoPediaCivic-gc-inner.txt](/_1_AdvCiv-SAS/Docs/Sevopedia/Debug/__SevoPediaCivic-gc-inner.txt)).
+- "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_1_AdvCiv-SAS\Docs\Sevopedia\Debug" (example file: [__SevoPediaCivic-gc-inner.txt](/_1_AdvCiv-SAS/Docs/Sevopedia/Debug/__SevoPediaCivic-gc-inner.txt)).
 
 Alternatively, the Civ4 BUG documentation is also provided as .txt, may be helpful, consider reading it for double check or grep needs if in doubt or such. It helped us find the `Destroy2DSound` python function for example, doc is helpful as reference (but lengthy):
 
-- "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\Civ4BUG_Python_API\all_classes_web.txt"
+- "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\Mods\AdvCiv-SAS\_0_Legacy\Docs\Civ4BUG_Python_API\all_classes_web.txt"
 
 ### Information Fetching online
 
@@ -974,7 +975,7 @@ Clear, accurate explanations help users and developers understand the code and i
 - Avoid `noqa` suppressions unless there is a strong reason; prefer fixing the underlying issue when practical. For each necessary suppression, name the specific rule and add a nearby comment explaining why it is needed; remove unnecessary suppressions in code being edited.
   - For actual parser compatibility, GitHub Actions now runs [`python24-compile.yml`](/.github/workflows/python24-compile.yml), which uses the Docker image from [`wonderingabout/python-2.4-docker`](https://github.com/wonderingabout/python-2.4-docker) to compile-check `Assets/Python` and `PrivateMaps` with real CPython 2.4 syntax/bytecode rules.
 - We don't always need to use linters as part of our tasks, but if we do, among them, VS Code Ruff extension is useful for open-file Problems feedback; locally installed Ruff (`py -m ruff`) is better for broad audits, saved reports, and narrow rule-by-rule autofixes.
-- Example (Git Bash): `cd "/c/Program Files (x86)/Steam/steamapps/common/Sid Meier's Civilization IV Beyond the Sword/Beyond the Sword/Mods/AdvCiv-SAS" && mkdir -p LLM_Helpers/outputs && ts=$(date +%Y%m%d_%H%M%S) && out="LLM_Helpers/outputs/ruff_all_py_${ts}.txt" && { py -m ruff check . --output-format=grouped > "$out" 2>&1 || true; } && echo "wrote $out"`
+- Example (Git Bash): `cd "/c/Program Files/GOG Galaxy/Games/Civilization IV Complete/Civ4/Beyond the Sword/Mods/AdvCiv-SAS" && mkdir -p LLM_Helpers/outputs && ts=$(date +%Y%m%d_%H%M%S) && out="LLM_Helpers/outputs/ruff_all_py_${ts}.txt" && { py -m ruff check . --output-format=grouped > "$out" 2>&1 || true; } && echo "wrote $out"`
 - Use Ruff `--fix` only for reviewed safe rules (e.g. `E713`); do not broad-autofix risky rules such as `F401`, `F841`, `E712`, old parser warnings, or anything touching Civ4 import/runtime assumptions.
 - Always review `git diff` before committing Ruff-driven changes.
 - Use the Python 2.4/3 print compatibility trick for debugging: `print("msg %s" % value)` is valid in both (single string only).
@@ -1203,8 +1204,8 @@ int WarEvaluator::evaluateScenario(bool bDiagnosticOnly, WarPlanTypes eWarPlan, 
   - Prefer builds that spare the hardware: the parallel `-fast` builds push CPU use noticeably high to save about 80 seconds, needless strain for repeated compiles, which is why our Debug-opt build is sequential, unlike base AdvCiv's (KI#38.3). See the [Computer upkeep guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Computer_Upkeep.md).
   - For local tests prefer `Debug-opt`, with assertions turned on when useful: it leaves a PDB, which helps if a test crashes.
     - To read a crash, use its Full Dump with that PDB, as in the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md).
-    - On the Steam game, do not plan on breakpoints: its main thread, which runs the game code, is hidden from debuggers, so a breakpoint there ends the game instead of stopping it; use a probe in the DLL instead.
-    - The user's GOG copy has no hidden thread, so to stop at, step through or catch a crash in the DLL, run SAS there, as in [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
+    - On the GOG copy, where SAS runs, a debugger can stop at, step through and catch a crash in the DLL, as in [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
+      - The Steam game hides its main thread from debuggers, so a breakpoint there ends the game instead of stopping it.
     - Build `Release` when you specifically need it, for example to chase a crash only Release shows, or before a commit that must ship a DLL; [`dll_define_changes.py`](/.github/workflows/README.md#buildrepositorydll_define_changespy) and [`dll_python_bindings.py`](/.github/workflows/README.md#buildrepositorydll_python_bindingspy) flag the usual cases.
   - Installing a DLL for a local test copies only the DLL into `Assets/`. Its `.build.json` joins it only for an intentional shipped `Release` update, as under [DLL inclusion in commits](#dll-inclusion-in-commits), because CI checks that a shipped DLL and its report change together.
     - Never ship an assertion or Debug-opt DLL: players would get assertion logging and its slower code, and CI accepts only a `Release` report.
