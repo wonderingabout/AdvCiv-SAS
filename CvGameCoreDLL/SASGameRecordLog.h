@@ -1560,6 +1560,19 @@ void logSASGameRecordVictory(TeamTypes eWinner, VictoryTypes eVictory);
 void logSASGameRecordRunStatus(char const* szReason);
 void logSASGameRecordPlayerEliminated(PlayerTypes ePlayer);
 void logSASGameRecordPlayerAliveChanged(PlayerTypes ePlayer, bool bRevived);
+// <!-- custom: A player's four names as the Esc menu's Your Details sets them, in its order, logged under GAME_RECORD_PLAYER_SETUP's keys. (Claude code Opus 5.5) -->
+enum SASGameRecordPlayerNameField
+{
+	SGR_PLAYER_NAME_FIELD_PLAYER,
+	SGR_PLAYER_NAME_FIELD_CIV,
+	SGR_PLAYER_NAME_FIELD_CIV_SHORT,
+	SGR_PLAYER_NAME_FIELD_CIV_ADJECTIVE,
+	NUM_SGR_PLAYER_NAME_FIELDS
+};
+// <!-- custom: The name as the game shows it, read through CvPlayer as GAME_RECORD_PLAYER_SETUP reads it: CvInitCore keeps the short name and adjective empty until a player sets them, so its getters gave oldName="" for India's "India" and "Indian" in the first test (2026-12-05). (Claude code Opus 5.5) -->
+CvWString getSASGameRecordPlayerName(PlayerTypes ePlayer, SASGameRecordPlayerNameField eField);
+// <!-- custom: GAME_RECORD_PLAYER_NAME_CHANGE for one of a player's four names changed during a game; callers pre-gate on gGameRecordLogLevel >= 1 and pass getSASGameRecordPlayerName from before the change. (Claude code Opus 5.5) -->
+void logSASGameRecordPlayerNameChange(PlayerTypes ePlayer, char const* szSource, SASGameRecordPlayerNameField eField, CvWString const& szOldName);
 // <!-- custom: Record successful game-level Debug-mode toggles at their authoritative DLL boundary. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordDebugModeChanged(bool bOldDebugMode, bool bNewDebugMode);
 // <!-- custom: One row per autosave CvGame::autoSave skips, and per initial autosave whether skipped or passed on to the EXE; szSkipReason is "-" when passed on, and dwOlderClientProcessId names the client that writes instead, or 0. See KI#996.2. (Claude code Opus 5.5) -->

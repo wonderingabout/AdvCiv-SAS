@@ -6306,13 +6306,14 @@ static void logSASGameRecordPlayerSetup(PlayerTypes ePlayer)
 	// <!-- custom: Added the two percents of the unit upgrade price: unitUpgradePercent from the player's own handicap, which human and AI players pay, and aiUnitUpgradePercent from the game's handicap, which upgradePrice applies on top while the player is AI-controlled.
 	// UNIT_UPGRADED rows held the prices actually paid, but not the percents behind them, so judging whether upgrades cost too much needed the handicap XML at hand.
 	// Both are logged as read, as control can change during autoplay. See KI#962.2. (Claude code Opus 5.5) -->
-	logSASGameRecord("GAME_RECORD_PLAYER_SETUP turn=%d player=%d team=%d alive=%d everAlive=%d human=%d humanSlot=%d currentlyHumanControlled=%d autoplayControlled=%d slotStatus=%d civLeaderChoiceKnown=%d civChosenRandomly=%d leaderChosenRandomly=%d playerName=%S civType=%s civName=%S civShortName=%S leaderType=%s leaderName=%S playerColor=%s primaryColor=%s primaryColorRGB=%d,%d,%d traits=%s favoriteCivic=%s favoriteReligion=%s handicap=%s unitUpgradePercent=%d aiUnitUpgradePercent=%d",
+	logSASGameRecord("GAME_RECORD_PLAYER_SETUP turn=%d player=%d team=%d alive=%d everAlive=%d human=%d humanSlot=%d currentlyHumanControlled=%d autoplayControlled=%d slotStatus=%d civLeaderChoiceKnown=%d civChosenRandomly=%d leaderChosenRandomly=%d playerName=%S civType=%s civName=%S civShortName=%S civAdjective=%S leaderType=%s leaderName=%S playerColor=%s primaryColor=%s primaryColorRGB=%d,%d,%d traits=%s favoriteCivic=%s favoriteReligion=%s handicap=%s",
 		GC.getGame().getGameTurn(), ePlayer, kPlayer.getTeam(), kPlayer.isAlive(), kPlayer.isEverAlive(), bCurrentlyHumanControlled,
 		bHumanSlot, bCurrentlyHumanControlled, bAutoplayControlled, kInitCore.getSlotStatus(ePlayer), bCivLeaderChoiceKnown,
 		bCivLeaderChoiceKnown ? kInitCore.wasCivRandomlyChosen(ePlayer) : -1,
 		bCivLeaderChoiceKnown ? kInitCore.wasLeaderRandomlyChosen(ePlayer) : -1, getSASDiagnosticQuoted(kPlayer.getName(0)).GetCString(),
 		szCivType, getSASDiagnosticQuoted(kPlayer.getCivilizationDescription(0)).GetCString(),
-		getSASDiagnosticQuoted(kPlayer.getCivilizationShortDescription(0)).GetCString(), szLeaderType,
+		getSASDiagnosticQuoted(kPlayer.getCivilizationShortDescription(0)).GetCString(),
+		getSASDiagnosticQuoted(kPlayer.getCivilizationAdjective(0)).GetCString(), szLeaderType,
 		getSASDiagnosticQuoted(szLeaderName).GetCString(), szPlayerColor, szPrimaryColor, iPrimaryRed, iPrimaryGreen, iPrimaryBlue,
 		getSASDiagnosticOrDash(szTraits).GetCString(), getSASInfoTypeOrNone(kPlayer.getFavoriteCivic()),
 		getSASInfoTypeOrNone(kPlayer.getFavoriteReligion()),
@@ -18799,6 +18800,48 @@ void logSASGameRecordPlayerAliveChanged(PlayerTypes ePlayer, bool bRevived)
 		kPlayer.getNumUnits(), kPlayer.calculateScore(), kPlayer.getPower(), GC.getGame().countCivPlayersAlive(),
 		GC.getGame().countCivTeamsAlive(), GC.getGame().getCivPlayersEverAlive());
 	logSASGameRecordRunStatus(bRevived ? "playerRevived" : "playerAppeared");
+}
+
+// <!-- custom: One row per name a player changed during a game, keyed as GAME_RECORD_PLAYER_SETUP's playerName, civName, civShortName and civAdjective: the setup row has the names a game starts or loads with, while a rename since, such as an agent's "SASPilot" for the "Autoplay" an autoplayed game gives, was in no row, so a narration of the game named the player wrongly from then on (the user, 2026-12-05).
+// The old and new names as the game shows them, not their text keys; a name left as it was writes no row. (Claude code Opus 5.5) -->
+CvWString getSASGameRecordPlayerName(PlayerTypes ePlayer, SASGameRecordPlayerNameField eField)
+{
+	CvPlayer const& kPlayer = GET_PLAYER(ePlayer);
+	switch (eField)
+	{
+	case SGR_PLAYER_NAME_FIELD_PLAYER: return kPlayer.getName(0);
+	case SGR_PLAYER_NAME_FIELD_CIV: return kPlayer.getCivilizationDescription(0);
+	case SGR_PLAYER_NAME_FIELD_CIV_SHORT: return kPlayer.getCivilizationShortDescription(0);
+	case SGR_PLAYER_NAME_FIELD_CIV_ADJECTIVE: return kPlayer.getCivilizationAdjective(0);
+	}
+	FAssertMsg(false, "unknown SASGameRecordPlayerNameField");
+	return L"";
+}
+
+static char const* getSASGameRecordPlayerNameFieldKey(SASGameRecordPlayerNameField eField)
+{
+	switch (eField)
+	{
+	case SGR_PLAYER_NAME_FIELD_PLAYER: return "playerName";
+	case SGR_PLAYER_NAME_FIELD_CIV: return "civName";
+	case SGR_PLAYER_NAME_FIELD_CIV_SHORT: return "civShortName";
+	case SGR_PLAYER_NAME_FIELD_CIV_ADJECTIVE: return "civAdjective";
+	}
+	FAssertMsg(false, "unknown SASGameRecordPlayerNameField");
+	return "UNKNOWN";
+}
+
+void logSASGameRecordPlayerNameChange(PlayerTypes ePlayer, char const* szSource, SASGameRecordPlayerNameField eField, CvWString const& szOldName)
+{
+	if (!GC.getGame().isFinalInitialized())
+		return;
+	CvWString const szNewName = getSASGameRecordPlayerName(ePlayer, eField);
+	if (szOldName == szNewName)
+		return;
+	CvPlayer const& kPlayer = GET_PLAYER(ePlayer);
+	logSASGameRecord("GAME_RECORD_PLAYER_NAME_CHANGE turn=%d player=%d civType=%s leaderType=%s source=%s field=%s oldName=%S newName=%S",
+		GC.getGame().getGameTurn(), ePlayer, getSASInfoTypeOrNone(kPlayer.getCivilizationType()), getSASInfoTypeOrNone(kPlayer.getLeaderType()), szSource, getSASGameRecordPlayerNameFieldKey(eField),
+		getSASDiagnosticQuoted(szOldName.GetCString()).GetCString(), getSASDiagnosticQuoted(szNewName.GetCString()).GetCString());
 }
 
 // <!-- custom: Debug mode is game-level state; record only successful transitions, not rejected toggle attempts. (ChatGPT-5.6-Sol) -->

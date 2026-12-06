@@ -437,6 +437,13 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 		CvWString szCivPassword = PASSWORD_DEFAULT;
 		CvString szEmail = ic.getEmail(eID);
 		CvString szSmtpHost = ic.getSmtpHost(eID);
+		// <!-- custom: The names before the dialog's changes, as the game shows them, for GAME_RECORD_PLAYER_NAME_CHANGE; read only when SGR records. (Claude code Opus 5.5) -->
+		CvWString aszOldNames[NUM_SGR_PLAYER_NAME_FIELDS];
+		if (gGameRecordLogLevel >= 1)
+		{
+			for (int iField = 0; iField < NUM_SGR_PLAYER_NAME_FIELDS; iField++)
+				aszOldNames[iField] = getSASGameRecordPlayerName(eID, (SASGameRecordPlayerNameField)iField);
+		}
 
 		if (pPopupReturn->getEditBoxString(0) && *(pPopupReturn->getEditBoxString(0)))
 			szLeaderName = pPopupReturn->getEditBoxString(0);
@@ -471,6 +478,12 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 		ic.setEmail(eID, szEmail);
 		ic.setSmtpHost(eID, szSmtpHost);
 		gDLL->sendPlayerInfo(eID);
+		// <!-- custom: Compared with the names as the game now shows them, which stripSpecialCharacters may have changed from the boxes' text; a name left as it was writes no row. (Claude code Opus 5.5) -->
+		if (gGameRecordLogLevel >= 1)
+		{
+			for (int iField = 0; iField < NUM_SGR_PLAYER_NAME_FIELDS; iField++)
+				logSASGameRecordPlayerNameChange(eID, "DETAILS_POPUP", (SASGameRecordPlayerNameField)iField, aszOldNames[iField]);
+		}
 
 		if (kGame.isPbem() && pPopupReturn->getButtonClicked() == 0)
 			gDLL->sendPbemTurn(NO_PLAYER);
