@@ -210,8 +210,8 @@ SAS_TECH_UI_LOW_RES_TECH_BAR_TOP_SPACE = 52
 # After the user saw Caveman2Cosmos's tech tree, which draws a picture per era behind its columns (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
 SAS_TECH_UI_ERA_BG = 1
 
-# <!-- custom: The size in pixels of the Technology Advisor's bulbing indicators, the bulb and each Great Person's and tech's icon, centred in its 55 px bottom bar; it was 24, with a 36 px bulb, which the user found too small for the bar (2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
-SAS_TECH_UI_PREF_ICON_SIZE = 36
+# <!-- custom: The size in pixels of the Technology Advisor's bulbing indicators, the bulb and each Great Person's and tech's icon, centred in its 55 px bottom bar; it was 24, with a 36 px bulb, which the user found too small for the bar, then 36, where the 64 px buttons came out a little blurred: half their size keeps them sharp (the user, 2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
+SAS_TECH_UI_PREF_ICON_SIZE = 32
 
 # <!-- custom: Foreign Advisor Glance tab: number of rival columns shown per page.
 # Page size 16 fits worldsize Huge and displays fine at 1080p, and suits worldsize SAS48 with 3 pages at 1080p. See KI#134. (Claude code Opus 4.7) -->

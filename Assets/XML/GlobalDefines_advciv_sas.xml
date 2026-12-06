@@ -227,11 +227,11 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	</Define>
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL</DefineName>
-		<iDefineIntVal>5</iDefineIntVal>
+		<iDefineIntVal>20</iDefineIntVal>
 	</Define>
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL</DefineName>
-		<iDefineIntVal>12</iDefineIntVal>
+		<iDefineIntVal>15</iDefineIntVal>
 	</Define>
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE</DefineName>
@@ -239,7 +239,7 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	</Define>
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL</DefineName>
-		<iDefineIntVal>1</iDefineIntVal>
+		<iDefineIntVal>14</iDefineIntVal>
 	</Define>
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN</DefineName>

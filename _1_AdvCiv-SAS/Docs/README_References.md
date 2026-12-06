@@ -126,7 +126,7 @@ too too, thanks,
 
 ### Art drawn for AdvCiv-SAS
 
-- The diplomacy screen's era backgrounds, about 80 pictures from cave paintings to circuits in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), and its 32 plain colors in [Assets/Art/AdvCiv_SAS/Diplomacy/Colors](/Assets/Art/AdvCiv_SAS/Diplomacy/Colors): drawn by Claude Code Opus 5.5 with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) (2026-12-03), after wonderingabout's idea of one background per era and many of its subjects, with no other artist's work in them; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+- The diplomacy screen's era backgrounds, about 100 pictures from cave paintings to circuits in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), and its 32 plain colors in [Assets/Art/AdvCiv_SAS/Diplomacy/Colors](/Assets/Art/AdvCiv_SAS/Diplomacy/Colors): drawn by Claude Code Opus 5.5 with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) (2026-12-03), after wonderingabout's idea of one background per era and many of its subjects, with no other artist's work in them; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 ## Starting your mod
 

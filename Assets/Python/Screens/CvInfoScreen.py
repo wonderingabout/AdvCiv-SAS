@@ -1476,6 +1476,10 @@ class CvInfoScreen:
 			row["vassals"] = aiVassals
 
 			row["techs"] = teamTechCounts[eTeam]
+			# <!-- custom: The era, -1 for a player not met; a rival's era showed nowhere but in the diplomacy screen's header (the user, 2026-12-03). (Claude code Opus 5.5) -->
+			row["era"] = -1
+			if bMet:
+				row["era"] = pPlayer.getCurrentEra()
 			row["research"] = -1
 			row["researchPct"] = -1
 			eCurrentResearch = pPlayer.getCurrentResearch()
@@ -1521,7 +1525,7 @@ class CvInfoScreen:
 		screen.addPanel(self.getNextWidgetName(), "", "", True, True, iPanelX, iPanelY, iPanelW, iPanelH, PanelStyles.PANEL_STYLE_SOLID)
 
 		szTable = self.getNextWidgetName()
-		screen.addTableControlGFC(szTable, 29, iTableX, iTableY, iTableW, iTableH, True, True, self.W_STATS_BUTTON_SIZE, self.H_STATS_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
+		screen.addTableControlGFC(szTable, 30, iTableX, iTableY, iTableW, iTableH, True, True, self.W_STATS_BUTTON_SIZE, self.H_STATS_BUTTON_SIZE, TableStyles.TABLE_STYLE_STANDARD)
 		screen.enableSort(szTable)
 
 		# <!-- custom: Score Tab mirrors scoreboard semantics in a sortable table: one civ per row, columns for high-value scoreboard signals. (GPT-5.3-Codex) -->
@@ -1551,9 +1555,10 @@ class CvInfoScreen:
 		iColWorstEnemy = 23
 		iColGoldenAge = 24
 		iColEspionage = 25
-		iColTechs = 26
-		iColResearch = 27
-		iColResearchPct = 28
+		iColEra = 26
+		iColTechs = 27
+		iColResearch = 28
+		iColResearchPct = 29
 
 		# <!-- custom: reserve right-side width for table scrollbar gutter in this always-expanded layout, so text does not clip/overflow under it; this budget is absorbed by V/M width balancing. (GPT-5.3-Codex) -->
 		iMaxRenderWidthReservePx = 14
@@ -1571,6 +1576,7 @@ class CvInfoScreen:
 		iResearchPctW = iPidW
 		# <!-- custom: keep Tech width equal to '%' width because both are compact progress/count metrics and are near each other, so matched width reads cleaner; Tech is fine as 2-digit like '%' in AdvCiv-SAS (no 3-digit tech counts expected). (GPT-5.3-Codex) -->
 		iTechsW = iPidW
+		iEraW = iMinColW
 		iNameW = 115
 		# <!-- custom: second pass tuning after 1665 screenshot: reduce Score/dSc slightly, widen Att/Att#, significantly widen Land% and final research %, and fund it mostly from V/M baseline. (GPT-5.3-Codex) -->
 		iScoreW = 69
@@ -1584,7 +1590,7 @@ class CvInfoScreen:
 		iResearchW = iMinColW
 		# <!-- custom: width equalization buffer goes into V/M so it grows when horizontal space allows.
 		# If needed, let V/M absorb the small width cost instead, since even accounting for double digit vassals/master and font upscaling, we rarely have that many, and if so they are still visible via Scoreboard. (GPT-5.3-Codex + ChatGPT-5.5) -->
-		iUsedW = (2 * iIconW + iScoreW + iDeltaW + iDipW + iPowerW + iPowerAbsW + iCitiesW + iPowerPerCityW + iLandPctW + iVMW + iTraitW + iTraitW + iAttNumW + iColorW + iResearchPctW + iTechsW + iAttW + 8 * iFlagW + iPidW + iNameW + iResearchW)
+		iUsedW = (2 * iIconW + iScoreW + iDeltaW + iDipW + iPowerW + iPowerAbsW + iCitiesW + iPowerPerCityW + iLandPctW + iVMW + iTraitW + iTraitW + iAttNumW + iColorW + iResearchPctW + iEraW + iTechsW + iAttW + 8 * iFlagW + iPidW + iNameW + iResearchW)
 		iExtraW = iW - iUsedW
 		iVMW += iExtraW
 		if iVMW < iMinColW:
@@ -1625,6 +1631,7 @@ class CvInfoScreen:
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColWorstEnemy, u"WE", iFlagW)
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColGoldenAge, u"GA", iFlagW)
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColEspionage, u"Esp", iFlagW)
+		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColEra, u"Era", iEraW)
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColTechs, u"Tech", iTechsW)
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearch, u"Res", iResearchW)
 		SASTextScale.setTableColumnHeaderLabel(screen, szTable, iColResearchPct, u"%", iResearchPctW)
@@ -1634,6 +1641,9 @@ class CvInfoScreen:
 		eActivePlayer = self.iActivePlayer
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextTopcivsUnknown = localText.getText("TXT_KEY_TOPCIVS_UNKNOWN", ())
+		# <!-- custom: BUG's clock options hold the era colors; read once before the loop, as above. (Claude code Opus 5.5) -->
+		ClockOpt = BugCore.game.NJAGC
+		bUseEraColor = ClockOpt.isUseEraColor()
 		for row in self.collectScoreRows():
 			ePlayer = row["player"]
 			pPlayer = gc.getPlayer(ePlayer)
@@ -1729,6 +1739,16 @@ class CvInfoScreen:
 			if eCurrentResearch != -1:
 				szResearchButton = gc.getTechInfo(eCurrentResearch).getButton()
 				iResearchSortGroup = eCurrentResearch + 1
+			# <!-- custom: The era's number, from 0 for Ancient, as a name had no room; its hover names it, its click opens its Sevopedia page, and BUG's era color option colors it, as our own era's at the top left. (Claude code Opus 5.5) -->
+			if row["era"] > -1:
+				szEra = str(row["era"])
+				if bUseEraColor:
+					iEraColor = ClockOpt.getEraColor(gc.getEraInfo(row["era"]).getType())
+					if iEraColor >= 0:
+						szEra = localText.changeTextColor(szEra, iEraColor)
+				SASTextScale.setTableIntLabel(screen, szTable, iColEra, iRow, szEra, "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_ERA, row["era"], 1, CvUtil.FONT_RIGHT_JUSTIFY)
+			else:
+				SASTextScale.setTableTextLabel(screen, szTable, iColEra, iRow, u"", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			SASTextScale.setTableIntLabel(screen, szTable, iColTechs, iRow, str(row["techs"]), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			# <!-- custom: data2 is 1, not 0: the DLL's advc.085 hook expands the scoreboard for a tech widget with data2 0. (Claude code Opus 5.5) -->
 			if szResearchButton:

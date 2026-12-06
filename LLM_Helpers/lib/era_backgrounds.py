@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # <!-- custom: In the order of CIV4EraInfos.xml, as the theme's styles and SelfMod.cpp number them. (Claude code Opus 5.5) -->
 ERA_NAMES = ("ancient", "classical", "medieval", "renaissance", "industrial", "modern", "future")
 FOLDER = ROOT / "Assets" / "Art" / "AdvCiv_SAS" / "Diplomacy" / "Eras"
-THEME = ROOT / "Resource" / "Civ4Theme_DiploEras.thm"
+THEME = ROOT / "Resource" / "Civ4Theme_SASDiploEras.thm"
 PALETTE = ROOT / "_1_AdvCiv-SAS" / "Images" / "ui_other" / "1.977_diplomacy_backgrounds_palette.PNG"
 # <!-- custom: The palette, the picture showing every color and picture, was called the sheet until 2026-12-03 (the user named it).
 # The name under which its PNG keeps the fingerprint of the pictures it shows. (Claude code Opus 5.5) -->
@@ -51,9 +51,15 @@ def pictures(era):
 	return sorted((int(file.name[:2]), file) for file in folder(era).glob("[0-9][0-9]_*.tga"))
 
 
-THEME_HEADER = """// <!-- custom: Written by LLM_Helpers/art_viewing/make_era_backgrounds.py: the diplomacy screen's era backgrounds, for SAS_EXE_P_DYNAM_DIPLO_BG 2, and its plain colors, for 1. Run it again rather than editing this file.
-// Each picture has four styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip; the TechEra ones are the Technology Advisor's era backdrops. They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
-// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel. The frame's Indent is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD's value in GlobalDefines_advciv_sas.xml, as the theme is read once when Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
+THEME_HEADER = """// AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+// (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+
+// <!-- custom: Written by LLM_Helpers/art_viewing/make_era_backgrounds.py: the diplomacy screen's era backgrounds, for SAS_EXE_P_DYNAM_DIPLO_BG 2, and its plain colors, for 1.
+// Run it again rather than editing this file.
+// Each picture has four styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip; the TechEra ones are the Technology Advisor's era backdrops.
+// They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
+// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel.
+// The frame's Indent is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD's value in GlobalDefines_advciv_sas.xml, as the theme is read once when Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
 
 with GFC_Control_Panel
 {

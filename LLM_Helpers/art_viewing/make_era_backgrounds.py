@@ -1105,6 +1105,282 @@ def papyrus(rng, color):
 	return tint(add(lines(strips, 1.0), noise(rng, 18, 16), noise(rng, 1, 12)), color)
 
 
+class Engraving(object):
+	# <!-- custom: Fine ink lines with hatched shading, as the era's own engravings, drawn four times larger and reduced: the cast reliefs looked drawn on a computer (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	def __init__(self, ink=0):
+		self.k = 4
+		self.ink = ink
+		self.sheet = Image.new("L", (SIZE * self.k, SIZE * self.k), 128)
+		self.draw = ImageDraw.Draw(self.sheet)
+
+	def scaled(self, points):
+		return [(x * self.k, y * self.k) for (x, y) in points]
+
+	def line(self, points, width=0.9):
+		self.draw.line(self.scaled(points), fill=self.ink, width=max(1, int(width * 1.45 * self.k)), joint="curve")
+
+	def shape(self, points, width=0.9, fill=102):
+		self.draw.polygon(self.scaled(points), fill=fill)
+		self.line(points + points[:1], width)
+
+	def box(self, x0, y0, x1, y1, width=0.9, fill=102):
+		self.shape([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], width, fill)
+
+	def circle(self, x, y, radius, width=0.9, fill=None):
+		self.draw.ellipse(self.scaled([(x - radius, y - radius), (x + radius, y + radius)]), outline=self.ink, width=max(1, int(width * 1.45 * self.k)), fill=fill)
+
+	def hatch(self, points, step=2.9, slope=1.0, width=0.85):
+		mask = Image.new("L", self.sheet.size, 0)
+		ImageDraw.Draw(mask).polygon(self.scaled(points), fill=255)
+		ruled = Image.new("L", self.sheet.size, 0)
+		draw = ImageDraw.Draw(ruled)
+		offset = -SIZE * 2.0
+		while offset < SIZE * 2:
+			draw.line(self.scaled([(0, offset), (SIZE, offset + SIZE * slope)]), fill=255, width=max(1, int(width * self.k)))
+			offset += step * (1 + abs(slope)) ** 0.5
+		self.sheet.paste(self.ink, mask=ImageChops.multiply(mask, ruled))
+
+	def finished(self):
+		return self.sheet.resize((SIZE, SIZE), Image.LANCZOS)
+
+
+def engraved_beam_engine(rng, color):
+	# <!-- custom: A Watt beam engine in its frame, as engraved plates of the time show it: flywheel and crank, beam on its columns, cylinder, governor and masonry. (Claude code Opus 5.5) -->
+	e = Engraving()
+	(wx, wy, r) = (62, 142, 47)
+	for (radius, width) in ((r, 1.1), (r - 2.2, 0.6), (r - 6.5, 0.9)):
+		e.circle(wx, wy, radius, width)
+	for spoke in range(8):
+		a = math.pi * spoke / 4 + 0.2
+		(c, s) = (math.cos(a), math.sin(a))
+		e.line([(wx + c * 7 - s * 2.6, wy + s * 7 + c * 2.6), (wx + c * 40 - s * 1.2, wy + s * 40 + c * 1.2)], 0.7)
+		e.line([(wx + c * 7 + s * 2.6, wy + s * 7 - c * 2.6), (wx + c * 40 + s * 1.2, wy + s * 40 - c * 1.2)], 0.7)
+	e.circle(wx, wy, 7, 1, 128)
+	e.circle(wx, wy, 2.4, 0.8, 80)
+	for x in (112, 148):
+		e.box(x, 92, x + 9, 190)
+		e.hatch([(x + 5, 92), (x + 9, 92), (x + 9, 190), (x + 5, 190)])
+		e.box(x - 3, 86, x + 12, 92)
+		e.box(x - 2, 190, x + 11, 196)
+	e.box(104, 78, 166, 86)
+	e.hatch([(104, 82), (166, 82), (166, 86), (104, 86)], 1.8, 0)
+	beam = [(30, 58), (60, 49), (134, 42), (206, 49), (232, 58), (206, 67), (134, 75), (60, 67)]
+	e.shape(beam, 1.1)
+	e.line([(38, 58), (226, 58)], 0.6)
+	e.hatch([(60, 60), (134, 60), (206, 60), (206, 66), (134, 73), (60, 66)])
+	for x in range(56, 218, 18):
+		e.line([(x, 50 + abs(x - 134) * 0.07), (x, 67 - abs(x - 134) * 0.07)], 0.6)
+	e.circle(134, 58, 5.5, 0.9, 128)
+	e.circle(134, 58, 2, 0.7, 80)
+	e.shape([(34, 60), (39, 60), (49, 154), (42, 154)], 0.8)
+	e.line([(wx, wy), (46, 154)], 2)
+	e.circle(46, 154, 3, 0.8, 128)
+	e.line([(220, 60), (220, 112)], 1.4)
+	e.line([(200, 62), (200, 88), (220, 88)], 0.8)
+	e.box(198, 118, 242, 190)
+	e.hatch([(224, 118), (242, 118), (242, 190), (224, 190)], 2.2)
+	e.hatch([(232, 118), (242, 118), (242, 190), (232, 190)], 2.2, -1.0)
+	for (y0, y1) in ((112, 118), (150, 154), (190, 196)):
+		e.box(194, y0, 246, y1)
+	for x in range(199, 244, 8):
+		e.circle(x, 115, 0.9, 0.6)
+	e.line([(180, 196), (180, 118)], 0.9)
+	for side in (-1, 1):
+		e.line([(180, 120), (180 + side * 11, 136), (180, 148)], 0.7)
+		e.circle(180 + side * 11, 136, 3.4, 0.7, 92)
+	e.box(0, 196, 256, 202, 0.9)
+	for row in range(3):
+		y = 202 + row * 13
+		e.line([(0, y + 13), (256, y + 13)], 0.8)
+		for x in range(-16 + 16 * (row % 2), 256, 32):
+			e.line([(x, y), (x, y + 13)], 0.7)
+			e.hatch([(x + 24, y), (x + 32, y), (x + 32, y + 13), (x + 24, y + 13)], 2.6)
+	return tint(add(e.finished(), noise(rng, 16, 14), noise(rng, 1, 7)), color)
+
+
+def engraved_locomotive(rng, color):
+	# <!-- custom: An early railway engine of Stephenson's kind: lagged boiler, tall chimney, slanted cylinder and tender. (Claude code Opus 5.5) -->
+	e = Engraving()
+	e.box(0, 196, 256, 200, 0.9)
+	for x in range(4, 256, 16):
+		e.box(x, 201, x + 9, 206, 0.6)
+		e.hatch([(x, 201), (x + 9, 201), (x + 9, 206), (x, 206)], 2)
+	e.box(54, 112, 138, 146, 1)
+	for y in range(117, 146, 5):
+		e.line([(54, y), (138, y)], 0.45)
+	e.hatch([(54, 132), (138, 132), (138, 146), (54, 146)], 2.2)
+	for x in (72, 96, 120):
+		e.box(x, 112, x + 2.5, 146, 0.6)
+	e.box(42, 108, 54, 150, 1)
+	e.hatch([(42, 108), (54, 108), (54, 150), (42, 150)], 2)
+	e.shape([(43, 108), (45, 52), (53, 52), (54, 108)], 1)
+	e.hatch([(49, 52), (53, 52), (54, 108), (49, 108)], 2)
+	e.shape([(41, 52), (38, 45), (60, 45), (57, 52)], 0.9)
+	e.shape([(98, 112), (100, 100), (112, 100), (114, 112)], 0.8)
+	e.circle(106, 98, 4, 0.7, 128)
+	e.box(138, 102, 164, 160, 1)
+	e.hatch([(152, 102), (164, 102), (164, 160), (152, 160)], 2.2)
+	for (x, y) in ((142, 106), (160, 106), (142, 156), (160, 156)):
+		e.circle(x, y, 1, 0.6)
+	e.shape([(124, 128), (146, 116), (149, 122), (127, 134)], 0.9)
+	e.box(40, 150, 168, 156, 0.9)
+	e.box(178, 128, 238, 160, 1)
+	e.hatch([(178, 146), (238, 146), (238, 160), (178, 160)], 2.2)
+	e.shape([(180, 128), (186, 119), (200, 115), (214, 118), (228, 116), (236, 128)], 0.8, 104)
+	e.line([(164, 154), (178, 154)], 1.4)
+	for (x, radius, spokes) in ((72, 25, 12), (142, 17, 10), (194, 15, 10), (224, 15, 10)):
+		y = 196 - radius
+		e.circle(x, y, radius, 1.2, 128)
+		e.circle(x, y, radius - 2.8, 0.6)
+		for spoke in range(spokes):
+			a = 2 * math.pi * spoke / spokes
+			e.line([(x + math.cos(a) * 3, y + math.sin(a) * 3), (x + math.cos(a) * (radius - 3), y + math.sin(a) * (radius - 3))], 0.8)
+		e.circle(x, y, 3, 0.8, 92)
+	e.line([(126, 131), (80, 164)], 1.3)
+	for puff in range(7):
+		(x, y, radius) = (54 + puff * 24, 38 - puff * 2.4, 7 + puff * 1.4)
+		for (dx, dy, part) in ((-5, 2, 0.8), (4, -3, 1.0), (9, 4, 0.7)):
+			e.draw.arc(e.scaled([(x + dx - radius * part, y + dy - radius * part), (x + dx + radius * part, y + dy + radius * part)]), 170, 350, fill=70, width=4)
+	return tint(add(e.finished(), noise(rng, 16, 14), noise(rng, 1, 7)), color)
+
+
+def vase_ships(rng, color):
+	# <!-- custom: Warships as Greek potters painted them, dark silhouettes with scratched lines between bands of meander and waves: the first trireme's flat relief looked drawn on a computer (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	k = 4
+	sheet = Image.new("L", (SIZE * k, SIZE * k), 128)
+	draw = ImageDraw.Draw(sheet)
+	(ink, scratch) = (74, 124)
+	for (ox, oy) in ((-SIZE, 0), (0, 0), (SIZE, 0)):
+		def at(points, ox=ox):
+			return [((x + ox) * k, y * k) for (x, y) in points]
+		def line(points, fill, width, ox=ox):
+			draw.line([((x + ox) * k, y * k) for (x, y) in points], fill=fill, width=int(width * k), joint="curve")
+		for (x, y) in ((20, 12), (84, 140)):
+			hull = [(0, 70), (14, 67), (19, 56), (24, 56), (27, 65), (60, 69), (104, 67), (124, 58), (134, 42), (136, 26), (128, 18), (133, 14), (142, 24), (144, 42), (138, 60), (124, 74), (98, 81), (36, 81), (16, 77)]
+			draw.polygon(at([(x + px, y + py) for (px, py) in hull]), fill=ink)
+			line([(x + 30, y + 71), (x + 112, y + 72)], scratch, 0.7)
+			line([(x + 24, y + 76), (x + 112, y + 77)], scratch, 0.7)
+			draw.ellipse(at([(x + 17, y + 68), (x + 24, y + 73)]), fill=scratch)
+			draw.ellipse(at([(x + 19.4, y + 69.4), (x + 21.8, y + 71.8)]), fill=ink)
+			line([(x + 74, y + 2), (x + 74, y + 68)], ink, 2)
+			sail = [(x + 36, y + 10), (x + 112, y + 10), (x + 114, y + 26), (x + 106, y + 42), (x + 74, y + 46), (x + 42, y + 42), (x + 34, y + 26)]
+			draw.polygon(at(sail), fill=ink)
+			for px in (50, 62, 74, 86, 98):
+				line([(x + px, y + 12), (x + px + (px - 74) * 0.12, y + 28), (x + px, y + 43)], scratch, 0.6)
+			line([(x + 36, y + 26), (x + 112, y + 26)], scratch, 0.6)
+			for (px, py) in ((34, 56), (116, 54)):
+				line([(x + 74, y + 4), (x + px, y + py)], ink, 0.7)
+			for px in range(34, 112, 7):
+				draw.ellipse(at([(x + px - 2, y + 58), (x + px + 2, y + 62)]), fill=ink)
+				line([(x + px, y + 62), (x + px, y + 69)], ink, 2.4)
+				line([(x + px, y + 74), (x + px - 8, y + 94)], ink, 1.1)
+			line([(x + 122, y + 66), (x + 134, y + 92)], ink, 1.8)
+			for px in range(0, 256, 16):
+				draw.arc(at([(px, y + 92), (px + 16, y + 104)]), 180, 350, fill=ink, width=int(1.4 * k))
+		for y in (2, 130):
+			for x in range(0, 256, 16):
+				line([(x, y + 8), (x, y), (x + 12, y), (x + 12, y + 6), (x + 5, y + 6), (x + 5, y + 3.4)], ink, 1.3)
+				line([(x, y + 8), (x + 16, y + 8)], ink, 1.3)
+	return tint(add(sheet.resize((SIZE, SIZE), Image.LANCZOS), noise(rng, 16, 14), noise(rng, 2, 8), noise(rng, 0, 4)), color)
+
+
+def town_wall(rng, color, mortar_shade=138, sizes=(44, 21), hues=0.05):
+	# <!-- custom: A town's wall as photographed, with blocks of every size, pale mortar, small stones filling the gaps, pitted faces and a tint per stone.
+	# After the photographs the user picked, one of them Wikipedia's "City wall close", as the first stone wall, and the tries before this one, looked too geometric (2026-12-03). (Claude code Opus 5.5) -->
+	stones = []
+	centres = []
+	(wide, tall) = sizes
+	# <!-- custom: Packed as a mason works: the large stones first, each tilted a little, then smaller and smaller ones into the gaps left; rows, whatever their unevenness, kept looking geometric (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	for scale in (1.0, 0.8, 0.62, 0.48, 0.36, 0.26, 0.19):
+		for attempt in range(int(900 / scale ** 0.7)):
+			half = scale * rng.uniform(0.8, 1.2)
+			stretch = rng.uniform(0.72, 1.45)
+			(cx, cy, rx, ry) = (rng.uniform(0, SIZE), rng.uniform(0, SIZE), wide * half * stretch, tall * half / stretch ** 0.5)
+			for (ox, oy, sx, sy, _) in centres:
+				dx = abs((cx - ox + SIZE * 1.5) % SIZE - SIZE / 2) / (rx + sx)
+				dy = abs((cy - oy + SIZE * 1.5) % SIZE - SIZE / 2) / (ry + sy)
+				if dx < 1 and dy < 1 and dx ** 4 + dy ** 4 < 0.9:
+					break
+			else:
+				centres.append((cx, cy, rx, ry, rng.uniform(-0.16, 0.16)))
+				stones.append((rng.uniform(0.76, 1.22), rng.uniform(-hues, hues)))
+	nearest = [[9.0e9] * SIZE for _ in range(SIZE)]
+	ids_rows = [[0] * SIZE for _ in range(SIZE)]
+	for (stone, (cx, cy, rx, ry, tilt)) in enumerate(centres):
+		(c, s) = (math.cos(tilt), math.sin(tilt))
+		reach = int(max(rx, ry) + 24)
+		for py in range(int(cy) - reach, int(cy) + reach + 1):
+			(row, owners) = (nearest[py % SIZE], ids_rows[py % SIZE])
+			for px in range(int(cx) - reach, int(cx) + reach + 1):
+				(dx, dy) = (px - cx, py - cy)
+				(u, v) = ((dx * c + dy * s) / rx, (dy * c - dx * s) / ry)
+				# <!-- custom: A distance between a circle's and a square's, so stones are blocks with round corners. (Claude code Opus 5.5) -->
+				distance = (math.sqrt(math.sqrt(u ** 4 + v ** 4)) - 1) * min(rx, ry)
+				if distance < row[px % SIZE]:
+					row[px % SIZE] = distance
+					owners[px % SIZE] = stone
+	bends = [noise(rng, radius, 127).load() for radius in (18, 18, 5, 5, 1.6, 1.6)]
+	joints = Image.new("L", (SIZE, SIZE), 0)
+	shade = Image.new("L", (SIZE, SIZE))
+	warmth = Image.new("L", (SIZE, SIZE))
+	(joint_pixels, shade_pixels, warmth_pixels) = (joints.load(), shade.load(), warmth.load())
+	owner = []
+	for y in range(SIZE):
+		owner.append([ids_rows[int(y + (bends[1][x, y] - 128) / 16.0 + (bends[3][x, y] - 128) / 26.0 + (bends[5][x, y] - 128) / 60.0) % SIZE][int(x + (bends[0][x, y] - 128) / 16.0 + (bends[2][x, y] - 128) / 22.0 + (bends[4][x, y] - 128) / 60.0) % SIZE] for x in range(SIZE)])
+	for y in range(SIZE):
+		for x in range(SIZE):
+			stone = owner[y][x]
+			if owner[y][(x + 1) % SIZE] != stone or owner[(y + 1) % SIZE][x] != stone:
+				joint_pixels[x, y] = 255
+			shade_pixels[x, y] = int(128 * stones[stone][0])
+			warmth_pixels[x, y] = int(128 + 400 * stones[stone][1])
+	# <!-- custom: The joints' edges wander finely as well as widely, as lime mortar breaks off in grains. (Claude code Opus 5.5) -->
+	(soft, cut) = (blurred(joints, 2.2), add(noise(rng, 6, 44), noise(rng, 1.3, 40)))
+	mortar = blurred(ImageChops.subtract(soft, cut, 1, 128).point(lambda v: 255 if v > 24 else 0), 0.7)
+	# <!-- custom: The stones stand out of the mortar, pitted and cracked: the light comes from above, so each has a dark line under it. (Claude code Opus 5.5) -->
+	height = add(blurred(mortar, 1.5).point(lambda v: 176 - v * 3 // 5), noise(rng, 6, 40), noise(rng, 2.4, 52), noise(rng, 1, 40))
+	light = ImageChops.subtract(ImageChops.offset(height, 0, -1), ImageChops.offset(height, 1, 1), 1, 128).point(lambda v: int(128 + (v - 128) * 0.85))
+	stains = noise(rng, 40, 30)
+	stone = add(blurred(shade, 0.8), light, stains, noise(rng, 12, 18), noise(rng, 0, 10))
+	# <!-- custom: Old lime mortar, sandy, patchy and washed out of some joints, which leaves dark gaps: an even pale filling looked like modern cement (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	filled = add(Image.new("L", (SIZE, SIZE), mortar_shade), noise(rng, 0.8, 44), noise(rng, 3, 34), noise(rng, 10, 46), stains, light)
+	washed = blurred(add(noise(rng, 7, 110), noise(rng, 1.5, 50)).point(lambda v: 255 if v > 138 else 0), 1)
+	filled = Image.composite(add(Image.new("L", (SIZE, SIZE), 58), noise(rng, 1, 22)), filled, washed)
+	(red, green, blue) = tint(stone, color).split()
+	warmth = blurred(warmth, 1)
+	red = ImageChops.multiply(red, warmth.point(lambda v: min(255, 235 + (v - 128) // 2)))
+	blue = ImageChops.multiply(blue, warmth.point(lambda v: min(255, 235 - (v - 128) // 2)))
+	green = green.point(lambda v: v * 235 // 255)
+	plain_mortar = tint(filled, [(c + sum(color) / 3.0) / 2 for c in color])
+	return Image.composite(plain_mortar, Image.merge("RGB", (red, green, blue)), mortar)
+
+
+# <!-- custom: On a 256 px tile the same stones came back often enough to look like a pattern, and at the usual strength the faces lost their grain. (Claude code Opus 5.5) -->
+town_wall.size = 512
+town_wall.strength = 70
+
+
+def sandstone_wall(rng, color):
+	return town_wall(rng, color, 88, (46, 30))
+
+
+def small_stone_wall(rng, color):
+	return town_wall(rng, color, 96, (24, 13), 0.06)
+
+
+def keep_wall(rng, color):
+	return town_wall(rng, color, 92, (31, 18), 0.04)
+
+
+def castle_wall(rng, color):
+	# <!-- custom: Cool grey blocks with dark joints, as Empire Earth's medieval castles, whose art the user likes (2026-12-03); drawn anew. (Claude code Opus 5.5) -->
+	return town_wall(rng, color, 74, (36, 17), 0.025)
+
+
+for wall in (sandstone_wall, small_stone_wall, keep_wall, castle_wall):
+	(wall.size, wall.strength) = (town_wall.size, town_wall.strength)
+
+
 def plain(rng, color):
 	# <!-- custom: The color alone with a faint grain, for a player who wants a color without a picture, as the first drafts were (the user, 2026-12-03). (Claude code Opus 5.5) -->
 	return tint(add(noise(rng, 20, 8), noise(rng, 0, 3)), color)
@@ -1119,10 +1395,10 @@ COLORS = (("blue", (36, 50, 84)), ("slate", (54, 56, 62)), ("green", (32, 70, 44
 # <!-- custom: The numbers settings choose are the places in these lists, so new variants go at the end of their era, leaving the others' numbers as they were. (Claude code Opus 5.5) -->
 ERAS = (
 	("ancient", (("cave_paintings", cave_paintings, (84, 62, 36)), ("forest", forest, (34, 54, 36)), ("sand_carvings", carvings, (84, 64, 30)), ("sand_dunes", dunes, (86, 68, 34)), ("clay", clay, (63, 41, 28)), ("clay_carvings", carvings, (72, 46, 30)), ("clay_tablet", cuneiform, (74, 54, 38)), ("reeds", reeds, (60, 52, 28)), ("cave_handprints", handprints, (84, 58, 40)), ("pyramids", pyramids, (84, 66, 36)), ("sand_tablet", cuneiform, (84, 66, 34)), ("jade_carvings", carvings, (30, 58, 42)), ("cracked_earth", stained_glass, (68, 46, 28)))),
-	("classical", (("temples", temples, (30, 58, 54)), ("silk_road", caravan, (80, 60, 30)), ("great_wall", great_wall, (44, 56, 50)), ("terracotta_army", warriors, (70, 46, 34)), ("trireme", trireme, (22, 44, 66)), ("coins", coins, (68, 54, 26)), ("lotus", lotus, (60, 32, 48)), ("scale_armour", scales, (58, 46, 30)), ("greek_key", greek_key, (52, 34, 58)), ("mosaic_floor", tesserae, (30, 48, 72)), ("constellations", constellations, (22, 34, 66)), ("temples_marble", temples, (56, 54, 50)), ("worn_temples", weathered(temples), (60, 56, 50)), ("worn_trireme", weathered(trireme), (24, 46, 66)), ("sea_chart", chart, (76, 62, 40)), ("fresco", fresco, (78, 60, 46)), ("papyrus", papyrus, (80, 68, 42)), ("worn_coins", weathered(coins), (68, 54, 26)))),
-	("medieval", (("stone", stone, (51, 50, 48)), ("stained_glass", stained_glass, (38, 44, 72)), ("stone_mossy", stone, (40, 50, 34)), ("heraldry_blue", heraldry, (28, 40, 74)), ("heraldry_green", heraldry, (24, 54, 34)), ("chain_mail", mail, (50, 52, 56)), ("manuscript_vines", vines, (60, 44, 26)), ("rose_window", rose_window, (26, 40, 74)), ("stained_glass_amber", stained_glass, (74, 48, 22)), ("stained_glass_emerald", stained_glass, (22, 60, 42)), ("heraldry_purple", heraldry, (50, 28, 58)), ("stone_light", stone, (74, 73, 71), 1.65), ("stone_pale", stone, (86, 85, 82), 1.5), ("stone_warm_light", stone, (82, 76, 66), 1.55))),
+	("classical", (("temples", temples, (30, 58, 54)), ("silk_road", caravan, (80, 60, 30)), ("great_wall", great_wall, (44, 56, 50)), ("terracotta_army", warriors, (70, 46, 34)), ("trireme", trireme, (22, 44, 66)), ("coins", coins, (68, 54, 26)), ("lotus", lotus, (60, 32, 48)), ("scale_armour", scales, (58, 46, 30)), ("greek_key", greek_key, (52, 34, 58)), ("mosaic_floor", tesserae, (30, 48, 72)), ("constellations", constellations, (22, 34, 66)), ("temples_marble", temples, (56, 54, 50)), ("worn_temples", weathered(temples), (60, 56, 50)), ("worn_trireme", weathered(trireme), (24, 46, 66)), ("sea_chart", chart, (76, 62, 40)), ("fresco", fresco, (78, 60, 46)), ("papyrus", papyrus, (80, 68, 42)), ("worn_coins", weathered(coins), (68, 54, 26)), ("trireme_teal", trireme, (22, 70, 74)), ("vase_ships", vase_ships, (22, 70, 74)), ("vase_ships_terracotta", vase_ships, (104, 60, 34), 1.7))),
+	("medieval", (("stone", stone, (51, 50, 48)), ("stained_glass", stained_glass, (38, 44, 72)), ("stone_mossy", stone, (40, 50, 34)), ("heraldry_blue", heraldry, (28, 40, 74)), ("heraldry_green", heraldry, (24, 54, 34)), ("chain_mail", mail, (50, 52, 56)), ("manuscript_vines", vines, (60, 44, 26)), ("rose_window", rose_window, (26, 40, 74)), ("stained_glass_amber", stained_glass, (74, 48, 22)), ("stained_glass_emerald", stained_glass, (22, 60, 42)), ("heraldry_purple", heraldry, (50, 28, 58)), ("stone_light", stone, (74, 73, 71), 1.65), ("stone_pale", stone, (86, 85, 82), 1.5), ("stone_warm_light", stone, (82, 76, 66), 1.55), ("town_wall", town_wall, (112, 109, 106), 1.45), ("town_wall_mauve", town_wall, (100, 90, 92), 1.45), ("sandstone_wall", sandstone_wall, (118, 102, 76), 1.42), ("small_stone_wall", small_stone_wall, (104, 108, 112), 1.45), ("keep_wall", keep_wall, (122, 111, 96), 1.42), ("castle_wall", castle_wall, (112, 116, 122), 1.36))),
 	("renaissance", (("sea_chart_discovery", discovery, (18, 54, 56)), ("damask_teal", damask, (20, 56, 52)), ("damask_purple", damask, (52, 30, 56)), ("curtain", curtain, (50, 13, 17)), ("sea_chart", chart, (76, 62, 40)), ("wood", wood, (66, 40, 25)), ("parquet", parquet, (66, 46, 28)), ("geometry_sketch", geometry, (62, 46, 30)), ("painted_ceiling", painted_ceiling, (18, 32, 70)), ("curtain_blue", curtain, (22, 34, 70)), ("sea_chart_blue", chart, (30, 52, 70)), ("damask_gold", damask, (66, 52, 24)))),
-	("industrial", (("steam_engine", steam_engine, (40, 41, 45)), ("steam_engine_copper", steam_engine, (74, 46, 30)), ("locomotive", locomotive, (58, 48, 40)), ("cogwheels", cogwheels, (70, 50, 30)), ("cogwheels_iron", cogwheels, (46, 48, 52)), ("bricks", bricks, (70, 44, 34)), ("bricks_sooty", bricks, (48, 46, 46)), ("iron_plates", iron, (47, 43, 40)), ("pipes", pipes, (60, 48, 36)), ("railway", railway, (52, 46, 42)), ("newspaper", newspaper, (56, 52, 44)), ("copper_plates", iron, (64, 40, 28)), ("pipes_copper", pipes, (72, 42, 28)))),
+	("industrial", (("steam_engine", steam_engine, (40, 41, 45)), ("steam_engine_copper", steam_engine, (74, 46, 30)), ("locomotive", locomotive, (58, 48, 40)), ("cogwheels", cogwheels, (70, 50, 30)), ("cogwheels_iron", cogwheels, (46, 48, 52)), ("bricks", bricks, (70, 44, 34)), ("bricks_sooty", bricks, (48, 46, 46)), ("iron_plates", iron, (47, 43, 40)), ("pipes", pipes, (60, 48, 36)), ("railway", railway, (52, 46, 42)), ("newspaper", newspaper, (56, 52, 44)), ("copper_plates", iron, (64, 40, 28)), ("pipes_copper", pipes, (72, 42, 28)), ("engraved_beam_engine", engraved_beam_engine, (58, 58, 60)), ("engraved_beam_engine_sepia", engraved_beam_engine, (74, 62, 44)), ("engraved_locomotive", engraved_locomotive, (58, 58, 60)))),
 	("modern", (("city_lights", city_lights, (26, 30, 44)), ("blueprint", blueprint, (20, 42, 84)), ("brushed_steel", steel, (40, 48, 60)), ("camouflage_green", camouflage, (50, 56, 36)), ("camouflage_desert", camouflage, (72, 60, 42)), ("concrete", concrete, (52, 54, 56)), ("carbon_fibre", carbon, (36, 38, 44)), ("metro_map", metro_map, (22, 24, 30)), ("radar", radar, (16, 54, 32)), ("city_lights_violet", city_lights, (38, 24, 50)), ("camouflage_navy", camouflage, (34, 46, 64)))),
 	("future", (("space", space, (26, 22, 56)), ("circuits_green", circuits, (14, 46, 30)), ("circuits_cyan", circuits, (14, 42, 54)), ("digits", digits, (12, 48, 24)), ("hexagons", hexagons, (16, 46, 62)), ("hexagons_violet", hexagons, (40, 30, 66)), ("orbits", orbits, (18, 30, 58)), ("aurora", aurora, (12, 16, 30)), ("dna", helix, (16, 44, 56)), ("digits_amber", digits, (54, 38, 14)), ("circuits_violet", circuits, (36, 24, 58)))),
 )
@@ -1143,9 +1419,15 @@ def red_contrast(image):
 def draw_variant(variant):
 	# <!-- custom: Darkened until the red text can be read on it; below 2.1 it faded into the background (2026-12-03). (Claude code Opus 5.5) -->
 	(_, pattern, color) = variant[:3]
-	image = pattern(random.Random(1000), color)
+	# <!-- custom: A pattern can ask for a larger tile than the usual 256 px, as the castle walls do. (Claude code Opus 5.5) -->
+	usual = SIZE
+	globals()["SIZE"] = getattr(pattern, "size", usual)
+	try:
+		image = pattern(random.Random(1000), color)
+	finally:
+		globals()["SIZE"] = usual
 	flat = Image.new("RGB", image.size, tuple(int(value) for value in ImageStat.Stat(image).mean[:3]))
-	image = Image.blend(flat, image, STRENGTH_PCT / 100.0)
+	image = Image.blend(flat, image, max(STRENGTH_PCT, getattr(pattern, "strength", 0)) / 100.0)
 	# <!-- custom: A variant can allow less, such as the lighter stone, asked for beside the dark Industrial one (the user, 2026-12-03). (Claude code Opus 5.5) -->
 	while red_contrast(image) < (variant[3] if len(variant) > 3 else 2.1):
 		image = image.point(lambda v: int(v * 0.96))

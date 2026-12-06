@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[4]
 CPP_SUFFIXES = {".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp", ".hxx"}
 PY_SUFFIXES = {".py"}
 XML_SUFFIXES = {".xml"}
+# <!-- custom: Theme files carry the SAS header too, for the two header rules alone: of the six SAS changed or wrote, none had one (the user noticed, 2026-12-03). (Claude code Opus 5.5) -->
+THEME_SUFFIXES = {".thm"}
 SOURCE_SUFFIXES = CPP_SUFFIXES | PY_SUFFIXES | XML_SUFFIXES
 
 CUSTOM_OPEN = "<!-- custom:"
@@ -115,7 +117,7 @@ def changed_paths(repo: Path, base_ref: str) -> list[str]:
 def maintained_source_path(path: str) -> bool:
     posix = path.replace("\\", "/")
     suffix = Path(posix).suffix.lower()
-    if suffix not in SOURCE_SUFFIXES:
+    if suffix not in SOURCE_SUFFIXES | THEME_SUFFIXES:
         return False
     lower = posix.lower()
     if "/context/" in lower or lower.startswith("_snapshot_context/"):
@@ -131,6 +133,9 @@ def maintained_source_path(path: str) -> bool:
             or lower.startswith("tests/")
             or lower.startswith(".github/workflows/")
         )
+    # <!-- custom: Codex's review found the theme files' header rules unreachable, as this left them out. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    if suffix in THEME_SUFFIXES:
+        return lower.startswith("resource/")
     return lower.startswith("assets/xml/")
 
 
@@ -847,11 +852,17 @@ def python_bindings(text: str):
     return result
 
 
+# <!-- custom: A theme file's leading comments, written as C++ ones: inherited themes open with Scaleform's block notice. (Claude code Opus 5.5) -->
+def theme_header(text: str) -> str:
+    return re.match(r"\ufeff?(?:\s+|/\*.*?\*/|//[^\n]*)*", text, re.S).group()
+
+
 # <!-- custom: Check the leading comment metadata of changed Python/XML files, rather than requiring a bulk header edit across inherited source.
 # Keep original owners' notices; the SAS notice identifies our modifications and must not be satisfied by a string literal or a later explanatory comment. (GPT-6.1-Sol) -->
+# <!-- custom: Theme files joined Python and XML. (Claude code Opus 5.5) -->
 def modification_header_errors(path: str, text: str) -> list[str]:
     suffix = Path(path).suffix.lower()
-    if suffix not in PY_SUFFIXES | XML_SUFFIXES:
+    if suffix not in PY_SUFFIXES | XML_SUFFIXES | THEME_SUFFIXES:
         return []
     remaining = text.lstrip("\ufeff \t\r\n")
     header = []
@@ -860,6 +871,8 @@ def modification_header_errors(path: str, text: str) -> list[str]:
             line, _separator, remaining = remaining.partition("\n")
             header.append(line)
             remaining = remaining.lstrip()
+    elif suffix in THEME_SUFFIXES:
+        header.append(theme_header(text))
     else:
         if remaining.startswith("<?xml"):
             _declaration, _separator, remaining = remaining.partition("?>")
@@ -876,7 +889,7 @@ def modification_header_errors(path: str, text: str) -> list[str]:
         and re.search(r"(?:\(c\)|copyright)\s+\d{4}(?:\s*-\s*\d{4})?\s+wonderingabout\s*&\s*AI/LLM helpers", metadata, re.I)
     ):
         return []
-    return [f"{path}:1: changed Python/XML file lacks the SAS modification copyright header; preserve inherited notices and add our standard header"]
+    return [f"{path}:1: changed Python, XML or theme file lacks the SAS modification copyright header; preserve inherited notices and add our standard header"]
 
 
 # <!-- custom: Follow Python's indented-suite convention even for logging guards; the compact C++ if/log rule does not apply to Python.
@@ -963,10 +976,12 @@ def modification_header_order_errors(path: str, old: str, new: str) -> list[str]
                 else:
                     break
             header = "\n".join(lines)
+        if Path(path).suffix.lower() in THEME_SUFFIXES:
+            header = theme_header(text)
         sas = header.find("modifications first developed in AdvCiv-SAS")
         owners = owner_notices(header)
         return sas, owners, prose_gap
-    if Path(path).suffix.lower() not in PY_SUFFIXES | XML_SUFFIXES:
+    if Path(path).suffix.lower() not in PY_SUFFIXES | XML_SUFFIXES | THEME_SUFFIXES:
         return []
     sas, owners, prose_gap = positions(new)
     old_sas, old_owners, old_prose_gap = positions(old)
@@ -1369,6 +1384,9 @@ def check(repo: Path, base_ref: str | None, event_name: str | None = None, warni
         count += 1
         if old != new:
             errors.extend(modification_header_errors(path, new))
+            # <!-- custom: check_change, which calls the order rule for source files, skips theme files. (Claude code Opus 5.5) -->
+            if Path(path).suffix.lower() in THEME_SUFFIXES:
+                errors.extend(modification_header_order_errors(path, old or "", new))
         history_path = renamed.get(path, path)
         # <!-- custom: A multiline block's raw text joins its lines without their indentation, so PerfectMongoose.py's indented two-line getCirclePoints note never matched upstream byte for byte; compare stripped lines, which must still appear in the same order and next to each other.
         # A comment after code on its line, such as "} // </advc.003p>", is matched as plain text instead. (Claude code Opus 5.5) -->
@@ -1433,6 +1451,8 @@ def repo_wide_rule_errors(repo: Path) -> list[str]:
         if not path or not maintained_source_path(path):
             continue
         suffix = Path(path).suffix.lower()
+        if suffix in THEME_SUFFIXES:
+            continue
         text = current_text(repo, path)
         if text is None:
             continue

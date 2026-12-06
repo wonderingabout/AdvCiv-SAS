@@ -258,7 +258,7 @@ python LLM_Helpers/art_viewing/gamefont_tga.py preview Assets/Res/Fonts/GameFont
 
 #### `make_era_backgrounds.py`
 
-Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm), which lists them for the game; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm), which lists them for the game; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 - Each run also writes the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.977_diplomacy_backgrounds_palette.PNG) with their numbers, your own included, and sample text to see how each reads; `--refresh` does only that, after changing pictures by hand.
 - `--add` adds your own `.dds`, `.png`, `.jpg` or `.tga` to an era and says its number; restart Civ4 once to load it.

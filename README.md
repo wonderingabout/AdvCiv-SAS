@@ -612,10 +612,10 @@ The World Advisor brings geography, environmental information and recorded setup
 
 See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md) for details.
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(1)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (1)_blue_commerce_sliders.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(2)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (2)_blue_commerce_sliders.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(3)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (3)_blue_commerce_sliders.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(4)_blue_commerce_sliders.JPG" alt="1.517_world_advisor (4)_blue_commerce_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(1)_blue_com_sliders.JPG" alt="1.517_world_advisor (1)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(2)_blue_com_sliders.JPG" alt="1.517_world_advisor (2)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(3)_blue_com_sliders.JPG" alt="1.517_world_advisor (3)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(4)_blue_com_sliders.JPG" alt="1.517_world_advisor (4)_blue_com_sliders.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(5)_bottom_AS.JPG" alt="1.517_world_advisor (5)_bottom_AS.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.517_world_advisor%20(5)_top_WB.JPG" alt="1.517_world_advisor (5)_top_WB.JPG" width="250"></img>
 
@@ -693,15 +693,17 @@ The record lives in [CvGame.cpp](/CvGameCoreDLL/CvGame.cpp) (`addSASProjectCompl
 
 ##### Score Tab (in the Info Screen Advisor)
 
-A new advisor we added in the info screen is the score Tab, showing a sortable (default ordered by highest score) table with all relevant scoreboard fields, plus new fields like Player color, Player ID (to distinguish identical Name/Civ/Leader/Player Color), Traits (T1 and T2) as icon chars, total Power (of a player, distinct from power ratios), total Power per City, Land%, V/M, Tech (total techs).
+A new advisor we added in the info screen is the score Tab, showing a sortable (default ordered by highest score) table with all relevant scoreboard fields, plus new fields like Player color, Player ID (to distinguish identical Name/Civ/Leader/Player Color), Traits (T1 and T2) as icon chars, total Power (of a player, distinct from power ratios), total Power per City, Land%, V/M, the Era (its number, from 0 for Ancient), Tech (total techs).
 
 Note: unlike military ratios, PowT and PoT/C are shown even for the human player, since these vary every turn
+
+The sortable Era column saves opening each rival's diplomacy screen to compare eras; see [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) for details and what an era changes in SAS.
 
 Added a clickable "Legend" text that redirects to Sevopedia Concepts' "Score Tab Columns" page that shows the legend.
 
 Added with the very nice help of GPT-5.3-Codex thanks.
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(2).JPG" alt="1.518_info_screen (2).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(2)_solid_bg_blue_com_sliders.JPG" alt="1.518_info_screen (2)_solid_bg_blue_com_sliders.JPG" width="250"></img>
 
 #### Advisors adjustments
 
@@ -786,7 +788,7 @@ This means the default is now ON, and ticking the option toggles it to OFF. Appl
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5200_inverted_bug_advisors.JPG" alt="1.5200_inverted_bug_advisors.JPG" width="250"></img>
 
-Note 2: the tech bulbing indicators show from turn 0, in one row centred in the Technology Advisor's bottom bar, 36 px icons by default (`SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py)): the bulb, then each Great Person with the next tech that would make it and, when the research queue changes it, the one after; they were hidden at turn 0 and in a game started at a later turn ([KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85), [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)).
+Note 2: the tech bulbing indicators show from turn 0, in one row centred in the Technology Advisor's bottom bar, 32 px icons by default (`SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py)): the bulb, then each Great Person with the next tech that would make it and, when the research queue changes it, the one after; they were hidden at turn 0 and in a game started at a later turn ([KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85), [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)).
 
 ### Borderless window: a fullscreen look in a window, and how it compares
 
@@ -1262,16 +1264,16 @@ See also:
 Before going more in depth about/in the changes and how to play or such documentation or other topics, here is a view of the reworked tech tree in AdvCiv-SAS (currently unfinished) (click on the images to view them in full screen or bigger size)
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png" alt="1.5160_tech_tree_merged.png" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(1)_blue.JPG" alt="1.516_technology_advisor (1)_blue.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(2)_blue.JPG" alt="1.516_technology_advisor (2)_blue.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(1)_blue_com_sliders.JPG" alt="1.516_technology_advisor (1)_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(2)_blue_com_sliders.JPG" alt="1.516_technology_advisor (2)_blue_com_sliders.JPG" width="250"></img>
 
 The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or BtS's plain background with 0.
 
 Below, the colors and the pictures at 1920 x 1080, then the pictures at 3840 x 2160; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(3)_era_colors.JPG" alt="1.516_technology_advisor (3)_era_colors.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(4)_era_pictures.JPG" alt="1.516_technology_advisor (4)_era_pictures.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(5)_era_pictures_4k.JPG" alt="1.516_technology_advisor (5)_era_pictures_4k.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(3)_colors_blue_com_sliders.JPG" alt="1.516_technology_advisor (3)_colors_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(4)_pics_blue_com_sliders.JPG" alt="1.516_technology_advisor (4)_pics_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(5)_pics4k_blue_com_sliders.JPG" alt="1.516_technology_advisor (5)_pics4k_blue_com_sliders.JPG" width="250"></img>
 
 For more details on how the tech tree was made, which historical timeline it follows, sources, more screenshots and such, upcoming changes if any more, or other information or not, please visit [README_Tech_Tree.md](/_1_AdvCiv-SAS/Docs/README_Tech_Tree.md)
 
