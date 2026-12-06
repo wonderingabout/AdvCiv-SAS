@@ -2159,6 +2159,24 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS</Tag>
 		<English>FeatureMakesValids</English>
 	</TEXT>
+	<!-- custom: The improvement rules that allow a plot beside TerrainMakesValids and FeatureMakesValids, and RequiresFeature, which the Civilopedia had not shown.
+	Worded as ways a plot qualifies, as the other rules still apply: Codex found that "Can be built on any plot with Fresh Water" overstated it, a Workshop also needing flatland. See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_SAS_HILLS_MAKE_VALID</Tag>
+		<English>[ICON_BULLET]Hills allow it, whatever their terrain</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_SAS_FRESH_WATER_MAKES_VALID</Tag>
+		<English>[ICON_BULLET]Fresh Water allows it, whatever the terrain</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_SAS_RIVER_SIDE_MAKES_VALID</Tag>
+		<English>[ICON_BULLET]A river side allows it, whatever the terrain</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_IMPROVEMENT_SAS_REQUIRES_FEATURE</Tag>
+		<English>[ICON_BULLET]Requires a Feature</English>
+	</TEXT>
 
 
 	<!-- custom: make this a separate entry for headers or such or not such -->

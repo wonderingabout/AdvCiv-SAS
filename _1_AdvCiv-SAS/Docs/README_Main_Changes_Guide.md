@@ -3176,6 +3176,9 @@ Note: New panels added or modified mostly not mentioned here for concision. See 
   - See [Sevopedia reworks (Corporations)](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-15-corporations-category).
   - (Requires AdvCiv-SAS 6733+) Sevopedia bonus pages now show the corporations that consume or produce the bonus, labelled "Cons" or "Prod", in the panel renamed from "Buildings and Projects" to "Buildings, Projects and Corporations".
     - See [Sevopedia reworks (Bonuses)](/_1_AdvCiv-SAS/Docs/README_Sevopedia_Reworks.md#example-4-bonuses-category) and [SevoPediaBonus.py](/Assets/Python/Contrib/Sevopedia/SevoPediaBonus.py).
+- (Requires AdvCiv-SAS 6982+) Sevopedia — Improvements: the Improvement Info now also shows the rules that let a plot take an improvement beside its listed terrains and features, **hills, fresh water and a river side**, such as "Hills allow it, whatever their terrain" for a Mine, whose page had shown None in both lists, and "Requires a Feature".
+  - The **Improvements Legend**, linked from each improvement's page, explains TerrainMakesValids and FeatureMakesValids: None in both is not a lack of restriction, as a plot is valid only through a listed terrain or feature, those rules, or a bonus the improvement improves.
+  - Change in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp); see [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2).
 - Many entries (religions, some techs/buildings/units/bonuses/terrains/features) now use neutral encyclopedia-style blurbs (often Wikipedia-based) for clarity/context.
 - Sevopedia — Traits: New **Trait Charts**: 2 **sortable** charts showing how widespread **pairs are in a Trait**, and **ranking for each Trait combination**, with **clickable leader buttons**.
   - The Leaders' panel's **header shows statistics** (e.g. "Leader 12/53 (22%)").

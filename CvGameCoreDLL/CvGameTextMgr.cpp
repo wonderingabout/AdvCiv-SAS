@@ -16490,6 +16490,28 @@ void CvGameTextMgr::setImprovementHelp(CvWStringBuffer &szBuffer, ImprovementTyp
 			szBuffer.append(NEWLINE);
 			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_ONLY_BUILD_FLATLANDS"));
 		}
+		// <!-- custom: The Civilopedia gave the rules that forbid a plot but not the three that allow one beside the listed terrains and features, which CvPlot::canHaveImprovement accepts alike, so a Mine's page showed None for both lists and no hint of hills.
+		// RequiresFeature, the other unlisted rule, comes with them. See KI#327.2. (Claude code Opus 5.5) -->
+		if (kImprov.isHillsMakesValid())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_HILLS_MAKE_VALID"));
+		}
+		if (kImprov.isFreshWaterMakesValid())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_FRESH_WATER_MAKES_VALID"));
+		}
+		if (kImprov.isRiverSideMakesValid())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_RIVER_SIDE_MAKES_VALID"));
+		}
+		if (kImprov.isRequiresFeature())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_REQUIRES_FEATURE"));
+		}
 	}
 
 	if (kImprov.getImprovementUpgrade() != NO_IMPROVEMENT)

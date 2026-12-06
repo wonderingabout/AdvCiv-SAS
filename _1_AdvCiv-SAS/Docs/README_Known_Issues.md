@@ -25062,6 +25062,12 @@ Update (2026-12-05): 15 more Sevopedia icon panels now use `place_icon_panel`, o
   - The text would also have been wrong: `CvPlot::canHaveImprovement` makes a plot valid only through a listed terrain or feature, hills, fresh water or a river side, so an empty list allows nothing by itself, as for a Mine, valid on hills, or a Plantation, valid only on its bonuses.
   - At the user's suggestion, the keys went and a new Sevopedia Improvements Legend, linked from each improvement's page, explains the two panels and None in them, with the bonus and other rules beside.
 
+Update (2026-12-05, later): writing the Improvements Legend found that no improvement page showed the three rules that allow a plot beside its listed terrains and features, hills, fresh water and a river side, so a Mine's page showed None in both lists and no hint of hills.
+
+- `CvGameTextMgr::setImprovementHelp` now gives them in the Civilopedia's Improvement Info, such as "Hills allow it, whatever their terrain" for a Mine, and "Requires a Feature" for an improvement with bRequiresFeature, the other rule the page lacked, beside the rules it gave already, such as "Can only be built on Flatlands".
+- The legend points to those lines. Checked in game on the Mine with a Debug-opt DLL.
+- They are worded as ways a plot qualifies, as the other rules still apply: Codex found that a first "Can be built on any plot with Fresh Water" overstated it, as a Workshop also needs flatland (GPT-6.2-Sol's review).
+
 <a id="ki-327.3"></a>
 
 ## KI#327.3 - (Pending latent inherited BUG, modmods only) The Members poll's vote totals and percentages count out of the first vote that has possible votes, not the election shown: a modmod weighing a source's votes differently per resolution would show the wrong total
