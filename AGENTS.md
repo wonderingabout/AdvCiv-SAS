@@ -401,6 +401,7 @@ In particular but not only, these are usually helpful:
 The root Program Files Civ4 folder is here:
 
 - "C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\"
+- The user also owns the GOG copy, where a debugger can stop in, step through and catch crashes in the DLL, unlike on Steam; see [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy), and the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#steam-and-gog-exes) for how the two EXEs differ: "C:\Program Files\GOG Galaxy\Games\Civilization IV Complete\Civ4\Beyond the Sword\"
 
 Also, legacy documentation (K-Mod, AdvCiv, etc.) may prove helpful, but it is lengthy, grep if needed from there:
 
@@ -1201,7 +1202,9 @@ int WarEvaluator::evaluateScenario(bool bDiagnosticOnly, WarPlanTypes eWarPlan, 
   - The default above exists to save the user's time and the agent's tokens on routine checks. In an autonomous loop the agent compiling is what saves the user's time: stopping to ask for each build would bring back the waiting the loop removes.
   - Prefer builds that spare the hardware: the parallel `-fast` builds push CPU use noticeably high to save about 80 seconds, needless strain for repeated compiles, which is why our Debug-opt build is sequential, unlike base AdvCiv's (KI#38.3). See the [Computer upkeep guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Computer_Upkeep.md).
   - For local tests prefer `Debug-opt`, with assertions turned on when useful: it leaves a PDB, which helps if a test crashes.
-    - To read a crash, use its Full Dump with that PDB, as in the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md). Do not plan on breakpoints: the Steam game's main thread, which runs the game code, is hidden from debuggers, so a breakpoint there ends the game instead of stopping it (tested 2026-11-18); use a probe in the DLL instead.
+    - To read a crash, use its Full Dump with that PDB, as in the [DLL Debugging Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md).
+    - On the Steam game, do not plan on breakpoints: its main thread, which runs the game code, is hidden from debuggers, so a breakpoint there ends the game instead of stopping it; use a probe in the DLL instead.
+    - The user's GOG copy has no hidden thread, so to stop at, step through or catch a crash in the DLL, run SAS there, as in [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
     - Build `Release` when you specifically need it, for example to chase a crash only Release shows, or before a commit that must ship a DLL; [`dll_define_changes.py`](/.github/workflows/README.md#buildrepositorydll_define_changespy) and [`dll_python_bindings.py`](/.github/workflows/README.md#buildrepositorydll_python_bindingspy) flag the usual cases.
   - Installing a DLL for a local test copies only the DLL into `Assets/`. Its `.build.json` joins it only for an intentional shipped `Release` update, as under [DLL inclusion in commits](#dll-inclusion-in-commits), because CI checks that a shipped DLL and its report change together.
     - Never ship an assertion or Debug-opt DLL: players would get assertion logging and its slower code, and CI accepts only a `Release` report.

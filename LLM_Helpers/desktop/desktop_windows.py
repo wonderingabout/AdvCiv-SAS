@@ -35,9 +35,24 @@ MOUSEEVENTF_MOVE = 0x0001
 MOUSEEVENTF_LEFTDOWN = 0x0002
 MOUSEEVENTF_LEFTUP = 0x0004
 
-# <!-- custom: Civ4 lives here on the development machine; pass --civ4-dir elsewhere. (Claude Code Opus 5.5) -->
-DEFAULT_CIV4_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword")
 EXE_NAME = "Civ4BeyondSword.exe"
+STEAM_CIV4_DIR = Path(r"C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword")
+
+
+# <!-- custom: Was the Steam folder alone.
+# Now SAS_CIV4_DIR if set, else the install whose Mods folder holds this repository, else Steam's: on 2026-12-02 the user's GOG copy ran SAS beside Steam, and the user plans to move the mod there, so the tools follow the mod rather than a path to edit.
+# A worktree outside any install has no Civ4 above it, hence the Steam fallback; tools taking --civ4-dir still override it per run. (Claude code Opus 5.5) -->
+def default_civ4_dir():
+	override = os.environ.get("SAS_CIV4_DIR")
+	if override:
+		return Path(override)
+	mods = Path(__file__).resolve().parents[3]
+	if mods.name.lower() == "mods" and (mods.parent / EXE_NAME).is_file():
+		return mods.parent
+	return STEAM_CIV4_DIR
+
+
+DEFAULT_CIV4_DIR = default_civ4_dir()
 
 
 def make_dpi_aware():
@@ -998,13 +1013,22 @@ def civ4_processes():
 # <!-- custom: Python and XML saved under Assets while an AdvCiv-SAS client runs break that game, so an agent closes such clients first; on 2026-11-20 an agent edited advisor Python while the user's own client ran, which the user said agents should simply close themselves.
 # --mod picks every client of that mod, whose command line ends in mod=\<name>, so a client of another mod is left alone; a stuck client once ignored WM_CLOSE, hence --force after --wait. (Claude Code Opus 5.5) -->
 # <!-- custom: A client's mod is its mod= argument, or for an agent-started client the Mod line of its ini= file, as SASPilot and run_autoplay.py pass no mod=: the first --mod matched only mod= and missed them (2026-11-20). (Claude Code Opus 5.5) -->
+# <!-- custom: The folder of a client's EXE, from the start of its command line, or None; added on 2026-12-02 once the user's GOG copy ran SAS beside the Steam game, so a client's install can be told apart (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def client_exe_dir(cmd):
+	m = re.match(r'\s*"([^"]+)"|\s*(\S+)', cmd or "")
+	if not m:
+		return None
+	return Path(m.group(1) or m.group(2)).parent
+
+
 def client_mod(cmd):
 	m = re.search(r'"mod=\\?([^"]+)"|mod=\\?(\S+)', cmd, re.IGNORECASE)
 	if m:
 		return m.group(1) or m.group(2)
 	m = re.search(r'ini="?([^" ]+)', cmd, re.IGNORECASE)
 	if m:
-		ini = DEFAULT_CIV4_DIR / m.group(1)
+		# <!-- custom: Read beside the client's own EXE, as Civ4 resolves ini= there: the Steam folder alone misread a client of the user's GOG copy (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		ini = (client_exe_dir(cmd) or DEFAULT_CIV4_DIR) / m.group(1)
 		if ini.exists():
 			line = re.search(r'(?mi)^\s*mod\s*=\s*(.+?)\s*$', ini.read_bytes().decode('latin-1'))
 			if line:
