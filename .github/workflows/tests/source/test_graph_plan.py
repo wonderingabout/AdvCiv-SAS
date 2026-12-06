@@ -68,6 +68,17 @@ class GraphPlanTests(unittest.TestCase):
 		self.assertEqual(len(plan[1]), 1)
 		self.assertEqual(plan[3], [("X", "B"), ("B", "A")])
 
+	def test_oval_portraits_stay_apart(self):
+		# <!-- custom: The Relations tab's page and portraits at 1920 x 1080, from 2 leaders to 48. (Claude code Opus 5.5) -->
+		for count in range(2, 49):
+			size = SASGraphPlan.getOvalSize(count, 64)
+			points = SASGraphPlan.planOval(count, 1528, 918, 64)
+			self.assertEqual(len(points), count)
+			for index, (x, y) in enumerate(points):
+				self.assertTrue(size / 2 <= x <= 1528 - size / 2 and size / 2 <= y <= 918 - size / 2, (count, x, y))
+				for x2, y2 in points[:index]:
+					self.assertTrue(abs(x - x2) >= size or abs(y - y2) >= size, (count, x, y, x2, y2))
+
 
 if __name__ == "__main__":
 	unittest.main()

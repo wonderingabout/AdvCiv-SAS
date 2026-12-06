@@ -31,7 +31,7 @@ A shot that shows a variant of another, rather than a screen of its own, carries
   - `_page1` to `_page3` (2026-11-23): one shot per page of a paged tab, here the Glance tab's three pages of 47 rivals.
 - `_individual`: the Military Advisor's Map tab with individual units shown, `1.515_military_advisor (2)_individual.JPG`.
 - `_selected_dots`: the same tab with a unit type selected, its units shown as white dots on the minimap, `1.515_military_advisor (2)_selected_dots.JPG`; it replaced the plain Map tab shot, which showed nothing more (Galley, turn 201).
-- `_hover`: a shot whose hover is the point, such as `1.513_foreign_advisor (1)_hover.JPG`, an attitude's breakdown on the Relations tab.
+- `_hover`: a shot whose hover is the point, such as `1.514_foreign_advisor (2)_hover.JPG`.
 - `_late`: a late-game save, for what only comes late, such as corporations; `1.511_domestic_advisor (4)_late.JPG` was renamed `_corporations` on 2026-12-01, naming what it shows, as `_details` does.
 - `_active` and `_built_active`: the Victory screen with a vote source built and voting.
 - `_top_WB` and `_bottom_AS`: the two ends of one long table, the Changes tab's WorldBuilder edits at the top and Advanced Start buys at the bottom.

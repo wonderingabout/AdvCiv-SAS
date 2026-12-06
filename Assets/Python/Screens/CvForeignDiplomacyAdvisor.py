@@ -13,7 +13,6 @@ import SASCurrentDefines
 import CvUtil
 import ScreenInput
 import CvScreenEnums
-import math
 # <!-- custom: The split left each advisor only the imports its own pages read; the others went, as nothing in this file used them (2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
 from SASUtils import *
 # <!-- custom: Route shared visual resources through the centralized SASVisualUtils namespace after retiring overlapping helper/cache imports; keep one canonical visual-resource boundary. (ChatGPT-5.6-Sol) -->
@@ -27,6 +26,8 @@ import DomPyHelpers
 from PyHelpers import PyPlayer as EspionagePyPlayer
 import AttitudeUtil
 import BugCore
+# <!-- custom: BugOptions saves the types of relations shown. (Claude code Opus 5.5) -->
+import BugOptions
 import BugUtil
 import FavoriteCivicDetector
 import TradeUtil
@@ -34,6 +35,8 @@ import TradeUtil
 from SASTextScale import labelText, appendListBoxStringLabel, setTableTextLabel
 # <!-- custom: SASSessionTunables holds the settings only Python reads, moved out of GlobalDefines_advciv_sas.xml. (Claude code Opus 5.5) -->
 import SASSessionTunables
+# <!-- custom: SASGraphPlan places the Relations tab's leaders. (Claude code Opus 5.5) -->
+import SASGraphPlan
 # <!-- custom: CvForeignAdvisorCommon for the shared screen code; the imports above are CvForeignAdvisor.py's, which the moved pages read. (Claude code Opus 5.5) -->
 import CvForeignAdvisorCommon
 # <!-- custom: SASGameRecordActions for this advisor's screen name on SASGameRecord's rows (SGR221). (Claude code Opus 5.5) -->
@@ -47,6 +50,23 @@ PyPlayer = DomPyHelpers.DomPyPlayer
 PyCity = DomPyHelpers.DomPyCity
 
 AdvisorOpt = BugCore.game.Advisors
+
+# <!-- custom: The Relations tab's lines: each one's color, light enough for its dark background, and how many pixels wide. See KI#134.6. (Claude code Opus 5.5) -->
+RELATIONS_WAR = 0
+RELATIONS_PACT = 1
+RELATIONS_TEAM = 2
+RELATIONS_VASSAL = 3
+RELATIONS_BORDERS = 4
+RELATIONS_CONTACT = 5
+RELATIONS_KINDS = (("PLAYER_RED_TEXT", 3), ("PLAYER_LIGHT_BLUE", 3), ("YELLOW", 3), ("CYAN", 3), ("PLAYER_GREEN", 2), ("GREY", 1))
+# <!-- custom: Pixels between two lines of the same pair. (Claude code Opus 5.5) -->
+RELATIONS_LINE_STEP = 5
+RELATIONS_FEW_LEADERS = 14
+# <!-- custom: The room the top and bottom bars take. (Claude code Opus 5.5) -->
+RELATIONS_MARGIN_Y = 55
+RELATIONS_LEGEND_ROW = 24
+RELATIONS_TOGGLE = "ForeignRelationsToggle"
+RELATIONS_LEGEND_SAMPLE = 40
 
 # <!-- custom: F3's pages over the common screen code, under its registry key foreigndiplomacy, SAS's FOREIGN_DIPLOMACY_ADVISOR screen ID and the ForeignDiplomacyAdvisor name prefix. (Claude code Opus 5.5) -->
 class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
@@ -68,19 +88,12 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			}
 
 		# <!-- custom: The Relations tab's portrait, legend, arc and line sizes, its leader selection and Shift state, and the Glance offsets, moved from CvForeignAdvisorCommon, as only these pages read them (Codex's review). See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		self.H_LEADER = 64
 		self.W_LEADER = 64
-		self.H_LEGEND = 180
-		self.W_LEGEND = 160
 		self.MARGIN_LEGEND = 10
 		self.X_LEGEND = 20
-		self.Y_LEADER_CIRCLE_TOP = 87
-		self.LINE_WIDTH = 6
 		self.iSelectedLeader = -1
 		self.listSelectedLeaders = []
 		self.iShiftKeyDown = 0
-		self.LINE_ID = "ForeignDiplomacyAdvisorLine"
-		self.nLineCount = 0
 		# <!-- custom: remove these iExtraWidth and iExtraHeight-like as we don't want yellow margins: they are distracting and not not useful; change with the help of gemini pro 3 thanks. -->
 		# self.X_GLANCE_OFFSET = 6 # advc.004: was 10
 		# self.Y_GLANCE_OFFSET = 3
@@ -212,7 +225,6 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		self.TEXT_TRADE_OPEN_BORDERS = localText.getText("TXT_KEY_TRADE_OPEN_BORDERS_STRING", ())
 		self.TEXT_PITBOSS_TEAM = localText.getText("TXT_KEY_PITBOSS_TEAM", ())
 		self.TEXT_MISC_VASSAL_SHORT = localText.getText("TXT_KEY_MISC_VASSAL_SHORT", ())
-		self.TEXT_MISC_MASTER = localText.getText("TXT_KEY_MISC_MASTER", ())
 		self.LABEL_REL_CONTACT = SASTextScale.sasFontTagLabel + self.TEXT_REL_CONTACT + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.LABEL_CONCEPT_WAR = SASTextScale.sasFontTagLabel + self.TEXT_CONCEPT_WAR + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.LABEL_TRADE_DEFENSIVE_PACT = SASTextScale.sasFontTagLabel + self.TEXT_TRADE_DEFENSIVE_PACT + SASTextScale.SAS_FONT_TAG_CLOSE
@@ -262,8 +274,6 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		self.TEXT_HEADER_NAME = BugUtil.getPlainText("TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_NAME")
 
 	def updatePageLayout(self):
-		self.Y_LEGEND = self.H_SCREEN - self.H_LEGEND - 75
-		self.X_LEADER_CIRCLE_TOP = self.X_SCREEN + 10
 		self.ESP_X_SCREEN = self.X_SCREEN
 		self.ESP_Y_SCREEN = self.Y_SCREEN
 		self.ESP_W_SCREEN = self.W_SCREEN
@@ -320,31 +330,14 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		# Added with the help of claude sonnet 4.5 and gemini 3 pro thanks; check if accurate -->
 		# <!-- custom: labelText rather than the old file's smallSymbol, which repeated it. See KI#1110. (Claude code Opus 5.5) -->
 		self.WILLING_VASSAL_ICON = labelText(SASVisuals.DynamicFont.getChar(FontSymbols.SILVER_STAR_CHAR)) # using a crown/strength symbol for vassalization
+		self.MASTER_ICON = labelText(SASVisuals.DynamicFont.getChar(FontSymbols.STAR_CHAR)) # for the Relations tab
 		self.VASSAL_ICON = labelText(SASVisuals.DynamicFont.getChar(FontSymbols.STRENGTH_CHAR))  # or use a different symbol
 
-	# <!-- custom: At each opening the selection is the viewed leader again and no Relations line is left, as in the shared code before the split. (Claude code Opus 5.5) -->
+	# <!-- custom: At each opening the selection is the viewed leader again, as in the shared code before the split. (Claude code Opus 5.5) -->
 	def resetPageState(self):
 		self.iSelectedLeader = self.iActiveLeader
 		self.listSelectedLeaders = []
 		#self.listSelectedLeaders.append(self.iSelectedLeader)
-		self.nLineCount = 0
-
-	def clearPageExtras(self):
-		self.clearAllLines()
-
-	# <!-- custom: The Relations tab's lines, moved from CvForeignAdvisorCommon with their counter: each page is its own screen, so count * pages + page keeps the names apart between pages, as for the widgets. (Claude code Opus 5.5) -->
-	def getNextLineName(self):
-		szName = self.LINE_ID + str(self.nLineCount * self.NUM_PAGES + self.iScreen)
-		self.nLineCount += 1
-		return szName
-
-	def clearAllLines(self):
-		screen = self.getScreen()
-		nLines = self.nLineCount
-		self.nLineCount = 0
-		for i in range(nLines):
-			screen.removeLineGFC(self.BACKGROUND_ID, self.getNextLineName())
-		self.nLineCount = 0
 
 	def handlePageInputFirst(self, inputClass):
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED):
@@ -354,6 +347,10 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				import CvScreensInterface
 				self.getScreen().hideScreen()
 				CvScreensInterface.showInfoScreen([CvScreensInterface.infoScreen.iScoreID, 0])
+				return 1
+			if self.getPageKey() == "RELATIONS" and inputClass.getFunctionName().startswith(RELATIONS_TOGGLE):
+				self.toggleRelationsShown(inputClass.getData1())
+				self.drawContents(False)
 				return 1
 			if (inputClass.getFunctionName() == self.GLANCE_BUTTON):
 				self.handlePlusMinusToggle()
@@ -370,6 +367,15 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			# <!-- custom: The portrait left click and the Shift key, moved from CvForeignAdvisorCommon's handleInput, as only these pages read the selection and Shift. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			elif (inputClass.getButtonType() == WidgetTypes.WIDGET_LEADERHEAD or inputClass.getButtonType() == WidgetTypes.WIDGET_LEADERHEAD_RELATIONS) and (inputClass.getFlags() & MouseFlags.MOUSE_LBUTTONUP):
 				self.iSelectedLeader = inputClass.getData1()
+				# <!-- custom: Shift adds or removes a leader; a plain click on the only selected one returns to the overview, which had taken another tab and back. (Claude code Opus 5.5) -->
+				if self.iShiftKeyDown == 1 and self.iSelectedLeader not in self.listSelectedLeaders:
+					self.listSelectedLeaders.append(self.iSelectedLeader)
+				elif self.iShiftKeyDown == 1:
+					self.listSelectedLeaders.remove(self.iSelectedLeader)
+				elif self.listSelectedLeaders == [self.iSelectedLeader]:
+					self.listSelectedLeaders = []
+				else:
+					self.listSelectedLeaders = [self.iSelectedLeader]
 				self.drawContents(False)
 				return 1
 		elif (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):
@@ -425,28 +431,12 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		placeAdvisorLegendLink(self, "CONCEPT_SAS_FOREIGN_ADVISOR_ESPIONAGE_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
 		self.refreshEspionageScreen()
 
-	#	RJG Start
-	def drawRelations (self, bInitial):
-		screen = self.getScreen()
-		#self.W_SCREEN = screen.getXResolution() - 40
-		#self.X_SCREEN = (screen.getXResolution() - 24) / 2
-
-		# <!-- custom: in the foreign advisor and similar screens, we can't see all info in one screen when there are too many players, yet the window does not use all the game window space.
-		# Make it larger, similarly to what we did for sevopedia, so that we don't have to scroll or less so.
-		# Code added with the help of gemini 3 pro and then fixed with claude sonnet 4.5's review thanks ;check if accurate -->
-		# self.X_LEADER_CIRCLE_TOP = self.X_SCREEN
-		# --- FIX: Center the web in the middle of the screen ---
-		# We take the full screen width and divide by 2 to find the center pixel
-		self.X_LEADER_CIRCLE_TOP = self.W_SCREEN // 2
-
-		self.drawRelationsBase (bInitial)
-	#	RJG End
-
 	# <!-- custom: Show the same AI attitude icon, signed score and hover breakdown as Glance (the user, 2026-11-21, Civ4ScreenShot0209).
 	# hasAttitude checks contact between the two leaders.
 	# Also check the real player's contact with both: a selected or debug-perspective leader can outlast the view that exposed it.
 	# Use the same gate for the score and the native hover. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	def getRelationsLabel(self, iPlayer, iTarget):
+	# <!-- custom: bShort leaves out the attitude's word, as 48 leaders have no room for it; its icon, score and hover stay. See KI#134.6. (Claude code Opus 5.5) -->
+	def getRelationsLabel(self, iPlayer, iTarget, bShort=False):
 		eWidget = WidgetTypes.WIDGET_GENERAL
 		if not AttitudeUtil.hasAttitude(iPlayer, iTarget):
 			return u"", eWidget
@@ -462,257 +452,176 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				return u"", eWidget
 
 		parts = []
+		# <!-- custom: A symbol each, Glance's for a vassal; with the words Vassal and Master, and parentheses around the whole, neighbours' labels overlapped. See KI#134.6. (Claude code Opus 5.5) -->
 		if gc.getTeam(iPlayerTeam).isVassal(iTargetTeam):
-			parts.append(self.TEXT_MISC_VASSAL_SHORT)
+			parts.append(self.VASSAL_ICON)
 		elif gc.getTeam(iTargetTeam).isVassal(iPlayerTeam):
-			parts.append(self.TEXT_MISC_MASTER)
+			parts.append(self.MASTER_ICON)
 		if not pPlayer.isHuman():
 			iAttitude = pPlayer.AI_getAttitude(iTarget)
 			szIcon = SASVisuals.Attitude.getIcon(iAttitude)
 			szDesc = gc.getAttitudeInfo(iAttitude).getDescription()
 			szScore = BugUtil.colorText(u"%+d" % AttitudeUtil.getAttitudeCount(iPlayer, iTarget), SASVisuals.Attitude.getColor(iAttitude))
-			parts.append(u"%s %s %s" % (szIcon, szDesc, szScore))
+			if bShort:
+				parts.append(szIcon + szScore)
+			else:
+				parts.append(u"%s %s %s" % (szIcon, szDesc, szScore))
 			eWidget = WidgetTypes.WIDGET_LEADERHEAD_RELATIONS
 		if parts:
-			return u" (" + u", ".join(parts) + u")", eWidget
+			return u" ".join(parts), eWidget
 		return u"", eWidget
 
-	def drawRelationsBase(self, bInitial):
-
-		if self.iShiftKeyDown == 1:
-			if (self.iSelectedLeader in self.listSelectedLeaders):
-				self.listSelectedLeaders.remove(self.iSelectedLeader)
-			else:
-				self.listSelectedLeaders.append(self.iSelectedLeader)
-		else:
+	def drawRelations(self, bInitial):
+		# <!-- custom: The selection changes in handlePageInputFirst now, on a click; changed here, at each redraw, it selected our own leader when the game refreshed the tab. (Claude code Opus 5.5) -->
+		if bInitial:
 			self.listSelectedLeaders = []
-			if (not bInitial):
-				self.listSelectedLeaders.append(self.iSelectedLeader)
+		# <!-- custom: Every leader sits around an oval, ours at the top, vassals beside their master, with lines between them.
+		# It was a half circle with our leader above it (K-Mod's and RJG's, inherited from BtS), where everyone's lines, open borders and plain contact included, filled the middle: 24 civilizations already made a web no line could be followed in, on a beige background (the user's idea, after Civ3's, 2026-12-04).
+		# A click on a leader shows only its relations. See KI#134.6. (Claude code Opus 5.5) -->
+		screen = self.getScreen()
+		aiLeaders = self.getRelationsRing()
+		# <!-- custom: A selected leader eliminated meanwhile has no portrait left to click, and hid every line (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		self.listSelectedLeaders = [iPlayer for iPlayer in self.listSelectedLeaders if iPlayer in aiLeaders]
+		iBaseLeader = self.iActiveLeader
+		if len(self.listSelectedLeaders) == 1:
+			iBaseLeader = self.listSelectedLeaders[0]
+		iTop = RELATIONS_MARGIN_Y
+		iHeight = self.H_SCREEN - 2 * RELATIONS_MARGIN_Y
+		iOvalHeight = iHeight - RELATIONS_LEGEND_ROW
+		szCanvas = self.getNextWidgetName()
+		screen.addDrawControl(szCanvas, SASVisuals.InterfaceArt.SAS_GRAPH_BACKGROUND, 0, iTop, self.W_SCREEN, iHeight, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
-		bNoLeadersSelected = (len(self.listSelectedLeaders) == 0)
-		bSingleLeaderSelected = (len(self.listSelectedLeaders) == 1)
-		if bSingleLeaderSelected:
-			self.iSelectedLeader = self.listSelectedLeaders[0]
+		# <!-- custom: Larger portraits for few leaders, as before, and smaller ones once the oval is crowded. (Claude code Opus 5.5) -->
+		iSize = self.W_LEADER
+		if len(aiLeaders) <= RELATIONS_FEW_LEADERS:
+			iSize = iSize * 3 / 2
+		aPoints = SASGraphPlan.planOval(len(aiLeaders), self.W_SCREEN, iOvalHeight, iSize)
+		iSize = SASGraphPlan.getOvalSize(len(aiLeaders), iSize)
 
-		# Get the Players
-		playerActive = gc.getPlayer(self.iActiveLeader)
+		# <!-- custom: The lines, under the portraits. (Claude code Opus 5.5) -->
+		self.iRelationsLines = 0
+		aLines = []
+		for i in range(len(aiLeaders)):
+			for j in range(i):
+				if self.listSelectedLeaders and aiLeaders[i] not in self.listSelectedLeaders and aiLeaders[j] not in self.listSelectedLeaders:
+					continue
+				aKinds = [iKind for iKind in self.getRelationKinds(aiLeaders[i], aiLeaders[j]) if self.getRelationsShown() & (1 << iKind)]
+				for iLine in range(len(aKinds)):
+					aLines.append((-aKinds[iLine], i, j, iLine))
+		# <!-- custom: The weakest relations first, so a war is never under open borders. (Claude code Opus 5.5) -->
+		aLines.sort()
+		for (iKind, i, j, iLine) in aLines:
+			self.drawRelationsLine(screen, szCanvas, aPoints[i], aPoints[j], -iKind, iLine * RELATIONS_LINE_STEP)
 
-		# count the leaders
-		iCount = 0
-		leaderMap = { }
-		# Count all other leaders
+		for i in range(len(aiLeaders)):
+			iPlayer = aiLeaders[i]
+			player = gc.getPlayer(iPlayer)
+			(iX, iY) = aPoints[i]
+			iY += iTop
+			szLeaderHead = self.getNextWidgetName()
+			screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(player.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, iX - iSize / 2, iY - iSize / 2, iSize, iSize, WidgetTypes.WIDGET_LEADERHEAD, iPlayer, iBaseLeader, ButtonStyles.BUTTON_STYLE_LABEL)
+			screen.setState(szLeaderHead, iPlayer in self.listSelectedLeaders)
+			# <!-- custom: The name selects its leader too, as the portrait does. (Claude code Opus 5.5) -->
+			screen.setText(self.getNextWidgetName(), "", labelText(player.getName()), CvUtil.FONT_CENTER_JUSTIFY, iX, iY + iSize / 2 + 2, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD, iPlayer, iBaseLeader)
+			# <!-- custom: The attitude is toward iBaseLeader, the selected leader, as K-Mod's already was: the active player until another is selected.
+			# setText sends clicks to handleInput, like the portrait. (GPT-6.2-Sol + Claude code Opus 5.5) -->
+			szText, eWidget = self.getRelationsLabel(iPlayer, iBaseLeader, len(aiLeaders) > SASGraphPlan.OVAL_MANY)
+			if szText:
+				screen.setText(self.getNextWidgetName(), "", labelText(szText), CvUtil.FONT_CENTER_JUSTIFY, iX, iY + iSize / 2 + 20, 0, FontTypes.GAME_FONT, eWidget, iPlayer, iBaseLeader)
+
+		placeAdvisorLegendLink(self, "CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
+		# <!-- custom: A click on a type in the legend shows or hides its lines, and the choice is kept for later games; open borders alone can fill the page (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
+		# <!-- custom: The hint and the legend share one row under the oval; the legend was a panel at the left, where leaders' names ran into it (the user's suggestion, 2026-12-04). (Claude code Opus 5.5) -->
+		iY = iOvalHeight + RELATIONS_LEGEND_ROW / 2 - 4
+		szHint = labelText(localText.getText("TXT_KEY_SAS_FOREIGN_ADVISOR_RELATIONS_HINT", ()))
+		screen.setLabel(self.getNextWidgetName(), "", szHint, CvUtil.FONT_LEFT_JUSTIFY, self.X_LEGEND, iTop + iY - 10, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		iX = self.W_SCREEN - self.X_LEGEND
+		for (iKind, szLabel) in ((RELATIONS_CONTACT, self.LABEL_REL_CONTACT), (RELATIONS_BORDERS, self.LABEL_TRADE_OPEN_BORDERS), (RELATIONS_VASSAL, self.LABEL_MISC_VASSAL_SHORT), (RELATIONS_TEAM, self.LABEL_PITBOSS_TEAM), (RELATIONS_PACT, self.LABEL_TRADE_DEFENSIVE_PACT), (RELATIONS_WAR, self.LABEL_CONCEPT_WAR)):
+			bShown = (self.getRelationsShown() & (1 << iKind)) != 0
+			iWidth = CyInterface().determineWidth(szLabel)
+			if not bShown:
+				szLabel = localText.changeTextColor(szLabel, SASVisuals.Color.GREY)
+			screen.setText(RELATIONS_TOGGLE + str(iKind), "", szLabel, CvUtil.FONT_RIGHT_JUSTIFY, iX, iTop + iY - 10, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, iKind, -1)
+			iX -= iWidth + self.MARGIN_LEGEND
+			if bShown:
+				self.drawRelationsLine(screen, szCanvas, (iX - RELATIONS_LEGEND_SAMPLE, iY), (iX, iY), iKind, 0)
+			iX -= RELATIONS_LEGEND_SAMPLE + 2 * self.MARGIN_LEGEND
+
+	# <!-- custom: The types of relations shown, one bit each, kept in BUG's settings: one choice for the overview, at first wars, pacts, teams and vassals, and one while leaders are selected, at first all. (Claude code Opus 5.5) -->
+	def getRelationsShown(self):
+		if self.listSelectedLeaders:
+			return AdvisorOpt.getRelationsShownSelected()
+		return AdvisorOpt.getRelationsShown()
+
+	def toggleRelationsShown(self, iKind):
+		iShown = self.getRelationsShown() ^ (1 << iKind)
+		if self.listSelectedLeaders:
+			AdvisorOpt.setRelationsShownSelected(iShown)
+		else:
+			AdvisorOpt.setRelationsShown(iShown)
+		BugOptions.getOptions("Advisors").write()
+
+	# <!-- custom: The leaders the player may see, ours first, then around the oval with each master between its vassals, so their lines stay short. (Claude code Opus 5.5) -->
+	def getRelationsRing(self):
+		pActiveTeam = gc.getTeam(gc.getPlayer(self.iActiveLeader).getTeam())
+		dGroups = {}
 		for iPlayer in range(gc.getMAX_PLAYERS()):
 			player = gc.getPlayer(iPlayer)
-			if (player.isAlive() and iPlayer != self.iActiveLeader and (gc.getTeam(player.getTeam()).isHasMet(playerActive.getTeam()) or gc.getGame().isDebugMode()) and not player.isBarbarian() and not player.isMinorCiv()):
-				leaderMap[iPlayer] = iCount
-				iCount = iCount + 1
-		fLeaderTop = self.Y_LEADER_CIRCLE_TOP
+			# <!-- custom: Our leader always stays, as before, even eliminated: without it the order below had no start and the tab failed (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if iPlayer != self.iActiveLeader:
+				if not player.isAlive() or player.isBarbarian() or player.isMinorCiv():
+					continue
+				# <!-- custom: Debug Mode shows everyone, met or not, as there one is omniscient and wants the whole web, such as for a screenshot; see KI#134.6 and KI#142. (Claude code Opus 5.5) -->
+				if not gc.getGame().isDebugMode() and not pActiveTeam.isHasMet(player.getTeam()):
+					continue
+			iGroup = player.getTeam()
+			for iMaster in range(gc.getMAX_TEAMS()):
+				if gc.getTeam(player.getTeam()).isVassal(iMaster):
+					iGroup = iMaster
+			dGroups.setdefault(iGroup, []).append(iPlayer)
+		aiLeaders = []
+		for iGroup in sorted(dGroups):
+			aiMasters = [iPlayer for iPlayer in dGroups[iGroup] if gc.getPlayer(iPlayer).getTeam() == iGroup]
+			aiVassals = [iPlayer for iPlayer in dGroups[iGroup] if iPlayer not in aiMasters]
+			aiLeaders += aiVassals[:len(aiVassals) / 2] + aiMasters + aiVassals[len(aiVassals) / 2:]
+		iFirst = aiLeaders.index(self.iActiveLeader)
+		return aiLeaders[iFirst:] + aiLeaders[:iFirst]
 
-		# <!-- custom: make radius wider so we use more of our expanded screen now to draw the leader relation's web.
-		# Now nicely also dynamically adjusts to screen resolution.
-		# Added with the help of gemini 3 pro, check if accurate -->
-		# fRadius = self.RADIUS_LEADER_ARC - self.H_LEADER
-		# Dynamic Resolution Scaling
-		# Define Dynamic Radius
-		# We want the web to be as tall as possible without going off the bottom.
-		# This sets radius to roughly 75% of screen height. Adjust 0.75 as needed.
-		# fRadius = (self.H_SCREEN * 0.75) - self.H_LEADER
-		fRadius = (self.H_SCREEN * 64) / 100
-		# <!-- custom: The larger radius spreads 48 civilizations more than base AdvCiv's half-ring did, but their portraits and attitude labels still overlap as of now. See KI#134.6. (Claude code Opus 5.5) -->
+	# <!-- custom: What links two leaders, the strongest first; open borders and a pact can go together, as before. (Claude code Opus 5.5) -->
+	def getRelationKinds(self, iFirst, iSecond):
+		iFirstTeam = gc.getPlayer(iFirst).getTeam()
+		iSecondTeam = gc.getPlayer(iSecond).getTeam()
+		pFirstTeam = gc.getTeam(iFirstTeam)
+		if iFirstTeam == iSecondTeam:
+			return [RELATIONS_TEAM]
+		if pFirstTeam.isVassal(iSecondTeam) or gc.getTeam(iSecondTeam).isVassal(iFirstTeam):
+			return [RELATIONS_VASSAL]
+		if not pFirstTeam.isHasMet(iSecondTeam):
+			return []
+		if pFirstTeam.isAtWar(iSecondTeam):
+			return [RELATIONS_WAR]
+		aKinds = []
+		if pFirstTeam.isDefensivePact(iSecondTeam):
+			aKinds.append(RELATIONS_PACT)
+		if pFirstTeam.isOpenBorders(iSecondTeam):
+			aKinds.append(RELATIONS_BORDERS)
+		if not aKinds:
+			aKinds.append(RELATIONS_CONTACT)
+		return aKinds
 
-		fLeaderArcTop = fLeaderTop + self.H_LEADER + 10
-		if iCount < 8:
-			iLeaderHeight = int((3 * self.H_LEADER) / 2)
-			iLeaderWidth = int((3 * self.W_LEADER) / 2)
-		else:
-			iLeaderHeight = self.H_LEADER
-			iLeaderWidth = self.W_LEADER
-
-		screen = self.getScreen()
-
-		#screen.addPanel(self.getNextWidgetName(), "", "", False, False, 0, 50, self.W_SCREEN, 667, PanelStyles.PANEL_STYLE_MAIN_WHITE)
-		#screen.addPanel(self.getNextWidgetName(), "", "", False, False, 0, 50, self.W_SCREEN, 667, PanelStyles.PANEL_STYLE_MAIN_WHITE)
-		#screen.addPanel(self.getNextWidgetName(), "", "", False, False, 0, 50, self.W_SCREEN, 667, PanelStyles.PANEL_STYLE_MAIN_WHITE)
-
-		# legend
-		screen.addPanel(self.getNextWidgetName(), u"", u"", True, False, self.X_LEGEND, self.Y_LEGEND, self.W_LEGEND, self.H_LEGEND, PanelStyles.PANEL_STYLE_IN)
-		x = self.X_LEGEND + self.MARGIN_LEGEND
-		y = self.Y_LEGEND + self.MARGIN_LEGEND
-		screen.setLabel(self.getNextWidgetName(), "", self.LABEL_REL_CONTACT, CvUtil.FONT_LEFT_JUSTIFY, x, y-10, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		y += self.MARGIN_LEGEND
-		screen.addLineGFC(self.BACKGROUND_ID, self.getNextLineName(), x, y, x + self.W_LEGEND - 2*self.MARGIN_LEGEND, y, SASVisuals.Color.WHITE)
-		y += 2 * self.MARGIN_LEGEND
-		screen.setLabel(self.getNextWidgetName(), "", self.LABEL_CONCEPT_WAR, CvUtil.FONT_LEFT_JUSTIFY, x, y-10, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		y += self.MARGIN_LEGEND
-		screen.addLineGFC(self.BACKGROUND_ID, self.getNextLineName(), x, y, x + self.W_LEGEND - 2*self.MARGIN_LEGEND, y, SASVisuals.Color.RED)
-		y += 2 * self.MARGIN_LEGEND
-		screen.setLabel(self.getNextWidgetName(), "", self.LABEL_TRADE_DEFENSIVE_PACT, CvUtil.FONT_LEFT_JUSTIFY, x, y-10, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		y += self.MARGIN_LEGEND
-		screen.addLineGFC(self.BACKGROUND_ID, self.getNextLineName(), x, y, x + self.W_LEGEND - 2*self.MARGIN_LEGEND, y, SASVisuals.Color.BLUE)
-		y += 2 * self.MARGIN_LEGEND
-		screen.setLabel(self.getNextWidgetName(), "", self.LABEL_TRADE_OPEN_BORDERS, CvUtil.FONT_LEFT_JUSTIFY, x, y-10, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		y += self.MARGIN_LEGEND
-		screen.addLineGFC(self.BACKGROUND_ID, self.getNextLineName(), x, y, x + self.W_LEGEND - 2*self.MARGIN_LEGEND, y, SASVisuals.Color.CITY_GREEN)
-		y += 2 * self.MARGIN_LEGEND
-		screen.setLabel(self.getNextWidgetName(), "", self.LABEL_PITBOSS_TEAM, CvUtil.FONT_LEFT_JUSTIFY, x, y-10, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		y += self.MARGIN_LEGEND
-		screen.addLineGFC(self.BACKGROUND_ID, self.getNextLineName(), x, y, x + self.W_LEGEND - 2*self.MARGIN_LEGEND, y, SASVisuals.Color.YELLOW)
-		y += 2 * self.MARGIN_LEGEND
-		screen.setLabel(self.getNextWidgetName(), "", self.LABEL_MISC_VASSAL_SHORT, CvUtil.FONT_LEFT_JUSTIFY, x, y-10, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-		y += self.MARGIN_LEGEND
-		screen.addLineGFC(self.BACKGROUND_ID, self.getNextLineName(), x, y, x + self.W_LEGEND - 2*self.MARGIN_LEGEND, y, SASVisuals.Color.CYAN)
-
-		# Our leader head
-
-		# K-mod (moved from below)
-		if bSingleLeaderSelected:
-			iBaseLeader = self.iSelectedLeader
-		else:
-			iBaseLeader = self.iActiveLeader
-		# K-Mod end
-		szLeaderHead = self.getNextWidgetName()
-		# <!-- custom: Disabled row kept in the current art pattern, SASVisuals.InterfaceArt, so re-enabling it follows the live line below; it still named self.SAS_ART_BUTTON_HILITE_SQUARE, an attribute gone since the art moved to SASVisuals, which define_mentions.py found (2026-11-29).
-		# Untested while disabled. (Claude code Opus 5.5) -->
-		#screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(playerActive.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE,self.X_LEADER_CIRCLE_TOP - iLeaderWidth/2, int(fLeaderTop), iLeaderWidth, iLeaderHeight, WidgetTypes.WIDGET_LEADERHEAD, self.iActiveLeader, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-		screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(playerActive.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, self.X_LEADER_CIRCLE_TOP - iLeaderWidth/2, int(fLeaderTop), iLeaderWidth, iLeaderHeight, WidgetTypes.WIDGET_LEADERHEAD, self.iActiveLeader, iBaseLeader, ButtonStyles.BUTTON_STYLE_LABEL) # K-Mod
-		if (self.iActiveLeader in self.listSelectedLeaders):
-			screen.setState(szLeaderHead, True)
-		else:
-			screen.setState(szLeaderHead, False)
-		szName = self.getNextWidgetName()
-		szLeaderName = SASTextScale.sasFontTagLabel + playerActive.getName() + SASTextScale.SAS_FONT_TAG_CLOSE
-		screen.setLabel(szName, "", szLeaderName, CvUtil.FONT_CENTER_JUSTIFY, self.X_LEADER_CIRCLE_TOP, fLeaderTop + iLeaderHeight + 5, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
-
-		# K-Mod. vassal / master label
-		szName = self.getNextWidgetName()
-		# <!-- custom: The text built here inline is now getRelationsLabel's, shared with the circle's leaders, so playerBase above is gone.
-		# setText sends clicks to handleInput, like the portrait. (GPT-6.2-Sol + Claude code Opus 5.5) -->
-		szText, eWidget = self.getRelationsLabel(self.iActiveLeader, iBaseLeader)
-		if szText:
-			screen.setText(szName, "", labelText(szText), CvUtil.FONT_CENTER_JUSTIFY, self.X_LEADER_CIRCLE_TOP, fLeaderTop + iLeaderHeight + 25, 0, FontTypes.GAME_FONT, eWidget, self.iActiveLeader, iBaseLeader)
-		# K-Mod end
-
-		# angle increment in radians (180 degree range)
-		if (iCount < 2):
-			deltaTheta = 0
-		else:
-			deltaTheta = 3.1415927 / (iCount - 1)
-
-		# draw other leaderheads
-		for iPlayer in leaderMap.keys():
-			player = gc.getPlayer(iPlayer)
-
-			# (iBaseLeader code was here)
-
-			fX = int(self.X_LEADER_CIRCLE_TOP - fRadius * math.cos(deltaTheta * leaderMap[iPlayer]) - iLeaderWidth/2)
-			fY = int(fLeaderArcTop + fRadius * math.sin(deltaTheta * leaderMap[iPlayer]) - iLeaderHeight/2)
-
-			szLeaderHead = self.getNextWidgetName()
-			screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(player.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, int(fX), int(fY), iLeaderWidth, iLeaderHeight, WidgetTypes.WIDGET_LEADERHEAD, iPlayer, iBaseLeader, ButtonStyles.BUTTON_STYLE_LABEL)
-			if (iPlayer in self.listSelectedLeaders):
-				screen.setState(szLeaderHead, True)
-			else:
-				screen.setState(szLeaderHead, False)
-
-			szName = self.getNextWidgetName()
-			szText = SASTextScale.sasFontTagLabel + player.getName() + SASTextScale.SAS_FONT_TAG_CLOSE
-			screen.setLabel(szName, "", szText, CvUtil.FONT_CENTER_JUSTIFY, fX + iLeaderWidth/2, fY + iLeaderHeight + 5, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-
-			# Leader attitude towards active player. (rewritten by K-Mod)
-			# <!-- custom: K-Mod's vassal/master and attitude text, built here and again for the center leader, now comes from getRelationsLabel, which adds the attitude's icon, score and hover.
-			# It is toward iBaseLeader, the selected leader, as K-Mod's already was: the active player only until another is selected. (Claude code Opus 5.5) -->
-			szName = self.getNextWidgetName()
-			szText, eWidget = self.getRelationsLabel(iPlayer, iBaseLeader)
-			if szText:
-				screen.setText(szName, "", labelText(szText), CvUtil.FONT_CENTER_JUSTIFY, fX + iLeaderWidth/2, fY + iLeaderHeight + 25, 0, FontTypes.GAME_FONT, eWidget, iPlayer, iBaseLeader)
-
-		# draw lines
-		for iSelectedLeader in range(gc.getMAX_PLAYERS()):
-			bDisplayed = (not gc.getPlayer(iSelectedLeader).isBarbarian() and not gc.getPlayer(iSelectedLeader).isMinorCiv() and gc.getPlayer(iSelectedLeader).isAlive() and (gc.getGame().isDebugMode() or gc.getTeam(playerActive.getTeam()).isHasMet(gc.getPlayer(iSelectedLeader).getTeam())))
-			if iSelectedLeader in self.listSelectedLeaders or (bNoLeadersSelected and bDisplayed):
-				# get selected player and location
-				if (iSelectedLeader in leaderMap):
-					thetaSelected = deltaTheta * leaderMap[iSelectedLeader]
-					fXSelected = self.X_LEADER_CIRCLE_TOP - fRadius * math.cos(thetaSelected)
-					fYSelected = fLeaderArcTop + fRadius * math.sin(thetaSelected)
-				else:
-					fXSelected = self.X_LEADER_CIRCLE_TOP
-					fYSelected = fLeaderTop + iLeaderHeight/2
-
-				for iPlayer in leaderMap.keys():
-					player = gc.getPlayer(iPlayer)
-
-					fX = self.X_LEADER_CIRCLE_TOP - fRadius * math.cos(deltaTheta * leaderMap[iPlayer])
-					fY = fLeaderArcTop + fRadius * math.sin(deltaTheta * leaderMap[iPlayer])
-
-					# draw lines
-					if (iSelectedLeader != iPlayer):
-						if (player.getTeam() == gc.getPlayer(iSelectedLeader).getTeam()):
-							szName = self.getNextLineName()
-							screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(fX), int(fY), SASVisuals.Color.YELLOW )
-						elif (gc.getTeam(player.getTeam()).isVassal(gc.getPlayer(iSelectedLeader).getTeam()) or gc.getTeam(gc.getPlayer(iSelectedLeader).getTeam()).isVassal(player.getTeam())):
-							szName = self.getNextLineName()
-							screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(fX), int(fY), SASVisuals.Color.CYAN )
-						elif (gc.getTeam(player.getTeam()).isHasMet(gc.getPlayer(iSelectedLeader).getTeam())):
-							if (gc.getTeam(player.getTeam()).isAtWar(gc.getPlayer(iSelectedLeader).getTeam())):
-								szName = self.getNextLineName()
-								screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(fX), int(fY), SASVisuals.Color.RED )
-							else:
-								bJustPeace = True
-								if (gc.getTeam(player.getTeam()).isOpenBorders(gc.getPlayer(iSelectedLeader).getTeam())):
-									fDy = fYSelected - fY
-									fDx = fXSelected - fX
-									fTheta = math.atan2(fDy, fDx)
-									if (fTheta > 0.5 * math.pi):
-										fTheta -= math.pi
-									elif (fTheta < -0.5 * math.pi):
-										fTheta += math.pi
-									fSecondLineOffsetY = self.LINE_WIDTH * math.cos(fTheta)
-									fSecondLineOffsetX = -self.LINE_WIDTH * math.sin(fTheta)
-									szName = self.getNextLineName()
-									screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected + fSecondLineOffsetX), int(fYSelected + fSecondLineOffsetY), int(fX + fSecondLineOffsetX), int(fY + fSecondLineOffsetY), SASVisuals.Color.CITY_GREEN )
-									bJustPeace = False
-								if (gc.getTeam(player.getTeam()).isDefensivePact(gc.getPlayer(iSelectedLeader).getTeam())):
-									szName = self.getNextLineName()
-									screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(fX), int(fY), SASVisuals.Color.BLUE )
-									bJustPeace = False
-								if (bJustPeace):
-									szName = self.getNextLineName()
-									screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(fX), int(fY), SASVisuals.Color.WHITE )
-
-				player = gc.getPlayer(self.iActiveLeader)
-				if (player.getTeam() == gc.getPlayer(iSelectedLeader).getTeam()):
-					szName = self.getNextLineName()
-					screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), self.X_LEADER_CIRCLE_TOP, fLeaderTop + iLeaderHeight/2, SASVisuals.Color.YELLOW )
-				elif (gc.getTeam(player.getTeam()).isVassal(gc.getPlayer(iSelectedLeader).getTeam()) or gc.getTeam(gc.getPlayer(iSelectedLeader).getTeam()).isVassal(player.getTeam())):
-					szName = self.getNextLineName()
-					screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), self.X_LEADER_CIRCLE_TOP, fLeaderTop + iLeaderHeight/2, SASVisuals.Color.CYAN )
-				elif (gc.getTeam(player.getTeam()).isHasMet(gc.getPlayer(iSelectedLeader).getTeam())):
-					if (gc.getTeam(player.getTeam()).isAtWar(gc.getPlayer(iSelectedLeader).getTeam())):
-						szName = self.getNextLineName()
-						screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), self.X_LEADER_CIRCLE_TOP, fLeaderTop + iLeaderHeight/2, SASVisuals.Color.RED )
-					else:
-						bJustPeace = True
-						if (gc.getTeam(player.getTeam()).isOpenBorders(gc.getPlayer(iSelectedLeader).getTeam())):
-							fDy = fLeaderTop + iLeaderHeight/2 - fYSelected
-							fDx = self.X_LEADER_CIRCLE_TOP - fXSelected
-							fTheta = math.atan2(fDy, fDx)
-							if (fTheta > 0.5 * math.pi):
-								fTheta -= math.pi
-							elif (fTheta < -0.5 * math.pi):
-								fTheta += math.pi
-							fSecondLineOffsetY = self.LINE_WIDTH * math.cos(fTheta)
-							fSecondLineOffsetX = -self.LINE_WIDTH * math.sin(fTheta)
-							szName = self.getNextLineName()
-							screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected + fSecondLineOffsetX), int(fYSelected + fSecondLineOffsetY), int(self.X_LEADER_CIRCLE_TOP + fSecondLineOffsetX), int(fLeaderTop + iLeaderHeight/2 + fSecondLineOffsetY), SASVisuals.Color.CITY_GREEN )
-							bJustPeace = False
-						if (gc.getTeam(player.getTeam()).isDefensivePact(gc.getPlayer(iSelectedLeader).getTeam())):
-							szName = self.getNextLineName()
-							screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(self.X_LEADER_CIRCLE_TOP), int(fLeaderTop + iLeaderHeight/2), SASVisuals.Color.BLUE )
-							bJustPeace = False
-						if (bJustPeace):
-							szName = self.getNextLineName()
-							screen.addLineGFC(self.BACKGROUND_ID, szName, int(fXSelected), int(fYSelected), int(self.X_LEADER_CIRCLE_TOP), int(fLeaderTop + iLeaderHeight/2), SASVisuals.Color.WHITE )
+	def drawRelationsLine(self, screen, szCanvas, tFrom, tTo, iKind, iOffset):
+		(szColor, iThickness) = RELATIONS_KINDS[iKind]
+		eColor = getattr(SASVisuals.Color, szColor)
+		# <!-- custom: The interface draws lines 1 px wide, so a thicker one is several side by side. (Claude code Opus 5.5) -->
+		bFlat = abs(tTo[0] - tFrom[0]) > abs(tTo[1] - tFrom[1])
+		for iSide in range(iOffset, iOffset + iThickness):
+			iX = iSide
+			iY = 0
+			if bFlat:
+				iX = 0
+				iY = iSide
+			screen.addLineGFC(szCanvas, "RelationsLine%d" % self.iRelationsLines, tFrom[0] + iX, tFrom[1] + iY, tTo[0] + iX, tTo[1] + iY, eColor)
+			self.iRelationsLines += 1
 
 	# <!-- custom: The Details tab's own functions are named ForeignDetails, such as collectForeignDetailsRows and drawForeignDetailsRow, as Details alone would grep among other screens' details.
 	# SASPilot's command is 'foreigndetails' for the same reason (the user, 2026-11-29). (Claude code Opus 5.5) -->

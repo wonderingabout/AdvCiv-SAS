@@ -5,6 +5,9 @@
 # The inherited arrows had a fixed shape per case, such as "2 columns right, 2 rows up", which fit the few OR prerequisites of one tree; with the AND prerequisites drawn too, about 45 more lines, they would have run over boxes and each other.
 # No game call here, so .github/workflows/tests/source/test_graph_plan.py checks the plan on the real tech tree. See KI#1082.6. (Claude code Opus 5.5) -->
 
+# <!-- custom: math for planOval's ellipse. (Claude code Opus 5.5) -->
+import math
+
 # <!-- custom: Two lines meeting end to end in one gap between columns would read as one, so they keep this many pixels apart or take another lane. (Claude code Opus 5.5) -->
 LANE_END_GAP = 14
 
@@ -264,3 +267,54 @@ def planLines(dTechs, aEdges, iColumnStep, iRowStep, iBoxWidth, iBoxHeight, iHea
 				elif bVertical and not bOtherVertical and iStart < iOtherLine < iEnd and iOtherStart < iLine < iOtherEnd:
 					dBranches[(iLine, iOtherLine, dColors[tNet[0]])] = 1
 	return (aParts, aHeads, dBranches.keys(), aUndrawn)
+
+
+# <!-- custom: Each leader's name and attitude under its portrait, and from how many leaders on they take two rings. (Claude code Opus 5.5) -->
+OVAL_LABEL_W = 150
+OVAL_LABELS_H = 42
+OVAL_MANY = 26
+OVAL_STEPS = 720
+
+
+# <!-- custom: The middles of iCount portraits around an oval, clockwise from its top, for the Foreign Diplomacy Advisor's Relations tab and the UN victory screen.
+# Evenly spaced along its line rather than by angle, which crowds its ends.
+# Past OVAL_MANY every other one moves inwards, so names beside each other do not overlap. See KI#134.6. (Claude code Opus 5.5) -->
+def planOval(iCount, iWidth, iHeight, iSize):
+	fCenterX = iWidth / 2.0
+	fCenterY = (iHeight - OVAL_LABELS_H) / 2.0
+	fRadiusX = fCenterX - OVAL_LABEL_W / 2
+	fRadiusY = fCenterY - iSize / 2 - 4
+	aPath = []
+	fLength = 0.0
+	fLastX = 0.0
+	fLastY = -fRadiusY
+	for iStep in range(OVAL_STEPS + 1):
+		fAngle = 2 * math.pi * iStep / OVAL_STEPS
+		fX = fRadiusX * math.sin(fAngle)
+		fY = -fRadiusY * math.cos(fAngle)
+		fLength += math.sqrt((fX - fLastX) ** 2 + (fY - fLastY) ** 2)
+		aPath.append((fLength, fX, fY))
+		fLastX = fX
+		fLastY = fY
+	aPoints = []
+	# <!-- custom: Two rings need an even number of places: with an odd one, the first and last leaders sat side by side on the outer ring and touched. (Claude code Opus 5.5) -->
+	iPlaces = iCount
+	if iCount > OVAL_MANY:
+		iPlaces += iCount % 2
+	iStep = 0
+	for i in range(iCount):
+		while aPath[iStep][0] < fLength * i / iPlaces:
+			iStep += 1
+		(fAt, fX, fY) = aPath[iStep]
+		if iCount > OVAL_MANY and i % 2 == 1:
+			fX *= 1 - OVAL_LABEL_W / fRadiusX
+			fY *= 1 - (iSize + OVAL_LABELS_H) / fRadiusY
+		aPoints.append((int(fCenterX + fX), int(fCenterY + fY)))
+	return aPoints
+
+
+# <!-- custom: The portraits' side, smaller on two rings. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def getOvalSize(iCount, iSize):
+	if iCount > OVAL_MANY:
+		return iSize * 3 / 4
+	return iSize
