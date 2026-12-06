@@ -34,6 +34,7 @@ The EXE is closed source, mods can supply arbitrary filenames, and some outputs 
     - [Startup example](#startup-example)
     - [Gameplay example](#gameplay-example)
   - [Historical comparison](#historical-comparison)
+- [XML errors](#xml-errors)
 - [SAS AI and game-record diagnostics](#sas-ai-and-game-record-diagnostics)
   - [Session headers and provenance](#session-headers-and-provenance)
     - [File names per process](#file-names-per-process)
@@ -173,6 +174,7 @@ Inventory snapshot: **2026-10-20 08:34:07 UTC**. The Python captures were taken 
 | `audio.log` | Yes | 2026-10-20 08:16:03 | Audio-manager initialization and asset loading. |
 | `resmgr.log` | Yes | 2026-10-20 08:16:31 | Resource-loading diagnostics; current sample includes texture-load failures. |
 | `xml.log` | Yes | 2026-10-20 08:16:26 | XML loading and related errors; current DLL also explicitly writes this file. |
+| `SASXMLErrors_<UTC>_<pid>.log` | Only after an XML error | 2026-12-04 13:08:28 | The text of the XML error boxes; see [XML errors](#xml-errors). |
 | `LSystem.log` | Yes | 2026-10-20 08:16:32 | City/plot LSystem diagnostics; current sample begins with the city LSystem XML. |
 | `network-2056.txt` | Yes | 2026-10-20 08:30:49 | Network diagnostics with the configured port in its filename. Other ports/instances may produce other names. |
 | `BBAI_*.log` | Yes, 28 files | 2026-10-18 14:08:54 | Timestamped detailed AI diagnostics, including older runs. |
@@ -376,6 +378,21 @@ These sources support the comparison that persistent paired assertion/action row
 - [Civ4 DLL build/debugging discussion of FAssert and Assert builds (CivFanatics)](https://forums.civfanatics.com/threads/cvgamecoredll-build-error-boost-python-list-hpp.648072/page-2)
 - [Civ4 modding discussion explaining Ignore Always / Release behavior (CivFanatics)](https://forums.civfanatics.com/threads/ai-founding-city-behavior.657249/)
 - [Recent Civ4Col/We the People assertion discussion (CivFanatics)](https://forums.civfanatics.com/threads/assertive-assert.699650/)
+
+## XML errors
+
+When XML fails to load, Civ4 opens boxes titled "XML Load Error" or "XML Error" and waits behind each. Their text was lost once someone clicked OK, so the DLL also writes it to `SASXMLErrors_<UTC>_<pid>.log`, made only when there is an error (`CvXMLLoadUtility::errorMessage`).
+
+- Why it is kept: an agent can read what went wrong and fix it by itself, with no one at the screen, and, on the SASPilot branch, SASPilot's `start` closes the boxes and reports their text.
+- Why not in `xml.log`, which the DLL also writes to: each Civ4 start empties it, and restarting is what one does after such an error. SASRuntime's observer and SASGameRecord start after most XML is read.
+- The boxes titled "XML Caching Error" do not write to it.
+
+The first rows after a closing tag was misspelt on purpose in `CIV4VictoryInfo.xml`, verbatim:
+
+```text
+utc=20261204T120828.056Z record=XML_LOAD_ERROR LoadXML call failed for GameInfo/CIV4VictoryInfo.xml.
+utc=20261204T120828.864Z record=XML_ERROR Tag: VICTORY_SPACE_RACE in Info class was incorrect   Current XML file is: xml\GameInfo/CIV4ProjectInfo.xml
+```
 
 ## SAS AI and game-record diagnostics
 

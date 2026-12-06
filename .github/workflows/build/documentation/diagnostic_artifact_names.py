@@ -15,7 +15,13 @@ import markdown_links as markdown
 
 ROOT = Path(__file__).resolve().parents[4]
 DOCUMENTS = ("README.md", "_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md")
+# <!-- custom: The logs below are named here too, each in a line that links to the inventory (the user, 2026-12-04). (Claude code Opus 5.5) -->
+GUIDE = "_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md"
 RUNTIME_NAME = re.compile(r"\b(SASRuntime[A-Za-z]+)(_[^\r\n]*?)?(\.jsonl?)\b")
+# <!-- custom: The logs named by process, by the DLL or by SASPilot and the helpers, such as SASXMLErrors_%s_%lu.log, which was in the inventory but not in the README until the user asked (2026-12-04).
+# The message asks for its reason too, as that of SASXMLErrors, that each start empties xml.log, was first told unclearly.
+# SASGameRecord's and BBAI's names are built by getSASDiagnosticLogName (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+LOG_NAME = re.compile(r'\b(SAS[A-Za-z]+_)%[^\"\r\n]*\.(?:log|jsonl?)\b|getSASDiagnosticLogName\("([A-Za-z]+)"')
 
 
 # <!-- custom: Replace process-specific suffix expressions with a wildcard, retaining exact fixed filenames and JSON versus JSONL.
@@ -42,11 +48,15 @@ def check(root):
     if not re.search(r"[\"']CvGameCoreDLL\.dll\.build\.json[\"']", wrapper):
         return ["Build-report filename construction changed; review its documented output paths."], len(paths)
     paths.update(("CvGameCoreDLL/Project/Release/CvGameCoreDLL.dll.build.json", "Assets/CvGameCoreDLL.dll.build.json"))
+    logs = {match[1] or match[2] + "_" for path in [*(root / "CvGameCoreDLL").glob("*.cpp"), *(root / "SASPilot").rglob("*.py"), *(root / "LLM_Helpers").glob("*/*.py")] for match in LOG_NAME.finditer(path.read_text(encoding="cp1252", errors="replace"))}
     errors = []
     for document in DOCUMENTS:
         text = (root / document).read_text(encoding="utf-8")
         errors.extend(f"{document}: explicitly name `{path}` beside its relevant feature/location guidance" for path in missing_paths(paths, text))
-    return errors, len(paths)
+    for document in (*DOCUMENTS, GUIDE):
+        visible = markdown.strip_html_comments(markdown.without_fenced_code((root / document).read_text(encoding="utf-8")))
+        errors.extend(f"{document}: name `{log}*` and say briefly what it is for; the inventory also says why no log that exists could hold it" for log in sorted(logs) if "`" + log not in visible and "`Logs/" + log not in visible)
+    return errors, len(paths) + len(logs)
 
 
 def main():

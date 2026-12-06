@@ -95,7 +95,7 @@ Another significant logging improvement is "flushing":
 
 Python-written rows in logs such as PythonDbg.log, PythonErr.log and PythonErr2.log gain UTC timestamps; debug notices gain searchable fields: `99 SCREEN TURNED ON` becomes `2026-10-20T08:16:29.114Z record=SCREEN_TURNED_ON screenId=99 screenType=CvScreenEnums.MAIN_INTERFACE`. Early startup and direct EXE output can remain untimestamped.
 
-Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested. Runtime diagnostics are default-off, with separate switches for source and screenshot observation:
+Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested (as with many SAS changes, most of them are optional).
 
 - `SASRuntimeStatus.json` gives the latest observed game/session and autoplay state, together with the identity of the DLL reporting it.
   - `SASRuntimeSourceChanges_*.jsonl` records live saves/edits to Python/XML, map scripts, themes and mod settings; `SASRuntimeSourceWatch_*.json` reports watcher health and host versions. A disk change does not prove an engine reload; the source watcher runs only when enabled alongside runtime diagnostics.
@@ -122,12 +122,13 @@ Alongside this observability, other changes move towards "hands-free" play and t
   - The game then goes on without waiting for a click on each, for example before autoplaying by hand: without Dawn of Man, a new or loaded game opens straight on the map.
   - Nothing they tell is lost: the event log still says what the tech splash and movies announce, such as "You have discovered Navigation!", and the Greatest Civilizations rankings stay on the Timeline Tab either way.
 - `SASAssertions_*.log` (for diagnostic DLLs) adds automatic assertion logging and silent handling, so no user intervention is tediously needed to click them all one by one in their popup that pauses autoplay (sometimes ~10,000+ manual clicks per game). Silent option settings are e.g. "Ignore Once", or revert to base behaviour (logs are live-viewable, consistent with the "open-brain" point too).
+- `SASXMLErrors_*.log` keeps the text of the boxes Civ4 opens for a mistake in an XML file, so an agent can fix it without the user reading the boxes and closing them; `xml.log` could hold it, but Civ4 empties that file at each start, and one restarts right after such an error.
 
 For local AI/LLM agents in particular:
 
 - Local AI/LLM agents, such as Claude Code or Codex, can run Civ4 themselves from the command line, and the mod ships the documentation and instructions that tell them how ([README_Game_Runs.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md)).
   - No desktop shortcut, menu or game-settings screen is clicked: a command line, such as PowerShell, starts Civ4 with its arguments, which load the save or set up the new game and request the autoplay directly.
-  - [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) launches a save, or a new game with a chosen map and leaders, autoplays the requested turns, reports how the run ended and closes Civ4; [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py) starts the autoplay inside the game.
+  - [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) launches a save, or a new game with a chosen map and leaders, autoplays the requested turns, reports how the run ended in `SASAutoplay_*.json` and closes Civ4; [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py) starts the autoplay inside the game.
   - Several Civ4 instances can run at once, each started from a command line with Civ4's `multiple` argument, with its own autoplay and its own logs ([README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md)).
   - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) takes screenshots of the game window, even under other windows, and clicks in it, so an agent can see what the game shows. See [Running Civ4 from the command line](/README.md#running-civ4-from-the-command-line).
     - This is notably helpful because Windowed Civ4 at the monitor's own resolution, such as 1920 x 1080 on a 1920 x 1080 screen, runs past the screen's bottom with its title bar and frame, so part of the game is hidden and Civ4's Print Screen saves nothing ([KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7)).
