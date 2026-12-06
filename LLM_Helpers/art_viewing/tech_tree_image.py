@@ -98,11 +98,7 @@ def main():
 	for name, tech in techs.items():
 		x, y = MARGIN + (tech["at"][0] - 1) * COLUMN_STEP, MARGIN + (tech["at"][1] - 1) * ROW_STEP
 		draw.rounded_rectangle((x, y, x + BOX_WIDTH, y + BOX_HEIGHT), 6, fill=color(BOX), outline=color(BOX_EDGE))
-		# <!-- custom: The atlas cell, as the game takes it: BtS's newer techs, such as Laser, name Corporation.dds before it, so all of them first showed Corporation's button. (Claude code Opus 5.5) -->
-		item = tech["button"]
-		if item.startswith(","):
-			item = ",," + item.split(",", 2)[2]
-		_, source, button = art_preview.resolve(item, roots, archives)
+		_, source, button = art_preview.resolve(tech["button"], roots, archives)
 		if button is None:
 			print("%s: button %s" % (name, source))
 		else:

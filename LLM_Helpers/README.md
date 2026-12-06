@@ -289,7 +289,7 @@ Writes the colored lines and arrow heads of the Technology Advisor and the Sevop
 
 - Puts Civ4 art (`.dds`, `.tga`, `.png`) side by side in one labelled PNG that an agent's image reader can open; needs Pillow.
 - Takes file paths or XML `<Button>` strings, and searches case-insensitively like the game: the mod, then BtS, Warlords and the original game (loose, then packed), then the extracted Caveman2Cosmos, History Rewritten and Realism Invictus folders; `--root` and `--fpk` add others.
-- For an atlas string it uses the standalone file if found, else cuts the 64-pixel cell (column and row counted from 1) out of the atlas, reading BtS's packed `.FPK` archives through `fpk_tool.py`. The [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md) shows how it chose Peat Works' button.
+- For an atlas string it cuts the 64-pixel cell (column and row counted from 1) out of the atlas, else uses the standalone file, reading BtS's packed `.FPK` archives through `fpk_tool.py`. The [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md) shows how it chose Peat Works' button.
 
 ```bash
 python LLM_Helpers/art_viewing/art_preview.py art/craft/art/peatgatherer.dds Art/AdvCiv_SAS/Bonuses/Peat/Peat_button.dds --out compare.png

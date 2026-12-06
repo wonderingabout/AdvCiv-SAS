@@ -67,19 +67,21 @@ def load(relative, roots, archives):
 
 
 def resolve(item, roots, archives):
-	# <!-- custom: An XML button string is either a path or ",standalone.dds,atlas.dds,column,row"; use the standalone file if found, else cut the cell out of the atlas. (Claude code Opus 5.5) -->
+	# <!-- custom: An XML button string is either a path or ",standalone.dds,atlas.dds,column,row"; take the atlas cell, as the game does, else the standalone file.
+	# The standalone file came first until 2026-12-04, but BtS's newer techs, such as Laser, all name Corporation.dds there, so all of them showed Corporation's button. (Claude code Opus 5.5) -->
 	if not item.startswith(","):
 		source, image = load(item, roots, archives)
 		return (Path(item).name, source, image) if image is not None else (None, "not found", None)
 	_, standalone, atlas, column, row = item.split(",")[:5]
-	source, image = load(standalone, roots, archives)
-	if image is not None:
-		return Path(standalone).name, source, image
 	source, image = load(atlas, roots, archives)
-	if image is None:
-		return None, "neither its standalone file nor its atlas was found", None
 	x, y = (int(column) - 1) * ATLAS_CELL, (int(row) - 1) * ATLAS_CELL
-	return "%s %s,%s" % (Path(atlas).name, column, row), source, image.crop((x, y, x + ATLAS_CELL, y + ATLAS_CELL))
+	# <!-- custom: Two improvements' buttons name cell -1,-1, which gave a blank image beside their standalone Brown_empty.dds (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if image is not None and 0 <= x <= image.width - ATLAS_CELL and 0 <= y <= image.height - ATLAS_CELL:
+		return "%s %s,%s" % (Path(atlas).name, column, row), source, image.crop((x, y, x + ATLAS_CELL, y + ATLAS_CELL))
+	source, image = load(standalone, roots, archives)
+	if image is None:
+		return None, "neither its atlas nor its standalone file was found", None
+	return Path(standalone).name, source, image
 
 
 def main():

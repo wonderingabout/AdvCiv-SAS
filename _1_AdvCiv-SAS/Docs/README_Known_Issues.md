@@ -40176,6 +40176,8 @@ Update (2026-12-09): the sizes, place, shares, gaps, header and icon size, which
 - Before and after: [base AdvCiv's old arrows](/_0_Legacy/Images/advisors/0.600_technology_advisor.JPG) and [the new lines](/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png).
   - On our tree, the old arrows leave out what a tech also needs, such as Agriculture's Pottery: it is only the small icon on Agriculture's box, and the icons cover the end of names such as Mounted Combat.
   - They also show a choice as they show a need, such as Writing, for which Agriculture or Calendar is enough: the new lines are dotted there.
+- The image of base AdvCiv's tree above first showed the same button for every newer tech, such as Laser: their XML names `Corporation.dds` before the button's place in an atlas, and the script took that file.
+  - `tech_tree_image.py` alone worked around it at first. The reader it shares with the other art scripts, `art_preview.py`'s `resolve`, now takes the atlas first, as the game does (the user's question); see the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#button-strings-and-atlases).
 
 <a id="ki-1083"></a>
 
