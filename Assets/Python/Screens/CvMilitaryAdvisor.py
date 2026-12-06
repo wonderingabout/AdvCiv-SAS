@@ -34,6 +34,11 @@ class CvMilitaryAdvisor:
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
+	# <!-- custom: Moved here from initText, which runs only when the tab draws: a collector called on a fresh advisor object had no codes. (Claude code Opus 5.5) -->
+	RESULT_WON = 0
+	RESULT_LOST = 1
+	RESULT_RETREAT = 2
+
 	def __init__(self, screenId):
 
 		self.screenId = screenId
@@ -339,9 +344,7 @@ class CvMilitaryAdvisor:
 		# <!-- custom: a red plain fairly uniform emoji like this one conveys very well visually the idea of lost/death and scans very fast -->
 		# <!-- custom: this left arrow variant is fairly clearly distinguishable from the other 2 result emojis; it is plain and dense so fills the cell nicely for retreat.
 		# Person Running was not chosen because it is too thin and visually non-homogenous, making it harder to scan quickly. (GPT-5.5) -->
-		self.RESULT_WON = 0
-		self.RESULT_LOST = 1
-		self.RESULT_RETREAT = 2
+		# <!-- custom: Moved the RESULT_ codes to class constants, at the top of the class. (Claude code Opus 5.5) -->
 
 	def updateRuntimeLayout(self, screen):
 		# <!-- custom: compute runtime shell bounds/anchors through shared helpers so Military Advisor follows the same runtime layout flow as Foreign/Info/Domestic. (GPT-5.3-Codex) -->
@@ -581,12 +584,18 @@ class CvMilitaryAdvisor:
 			return u"%d.%d" % (iStrength / 100, (iStrength % 100) / 10)
 		return u"%d" % (iStrength / 100)
 
-	def getBattleEntryColumns(self, entry):
+	# <!-- custom: Moved out of getBattleEntryColumns, so SASPilot's 'battles' counts the shown entries without decoding each (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def isBattleEntryShown(self, entry):
 		if len(entry) < 7:
+			return False
+		iWinnerUnit = entry[3]
+		iLoserUnit = entry[4]
+		return not (iWinnerUnit < 0 or iWinnerUnit >= gc.getNumUnitInfos() or iLoserUnit < 0 or iLoserUnit >= gc.getNumUnitInfos())
+
+	def getBattleEntryColumns(self, entry):
+		if not self.isBattleEntryShown(entry):
 			return None
 		iTurn, iWinner, iLoser, iWinnerUnit, iLoserUnit, iX, iY = entry[:7]
-		if iWinnerUnit < 0 or iWinnerUnit >= gc.getNumUnitInfos() or iLoserUnit < 0 or iLoserUnit >= gc.getNumUnitInfos():
-			return None
 		if SASBattleHistory.isRetreatEntry(entry):
 			iResult = self.RESULT_RETREAT
 			iColor = SASVisuals.Color.YELLOW
@@ -630,6 +639,21 @@ class CvMilitaryAdvisor:
 			iDefenderUnit = iLoserUnit
 		return (iTurn, iResult, iColor, iAttacker, iAttackerUnit, iAttackerCurrStr, iAttackerEndStr, iAttackerMaxStr, iDefender, iDefenderUnit, iDefenderCurrStr, iDefenderEndStr, iDefenderMaxStr, iX, iY)
 
+	# <!-- custom: Added for SASPilot's 'battles', which had decoded the raw slots itself (the collector audit, 2026-11-29): one entry by name, with the tab's rules applied.
+	# Unit types are None where the tab drops the entry; roleKnown False marks an entry saved before attacker and defender were recorded, which the tab shows with the winner as attacker.
+	# Strengths are times 100, 0 where not recorded; won is from self.iActivePlayer's side, as the tab colours it.
+	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot: Codex found the first version giving the raw plot under fog. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def collectBattleEntry(self, entry, iObserverTeam=None, bRevealAll=None):
+		tColumns = self.getBattleEntryColumns(entry)
+		if tColumns is None:
+			return None
+		iTurn, iResult, iColor, iAttacker, iAttackerUnit, iAttackerCurrStr, iAttackerEndStr, iAttackerMaxStr, iDefender, iDefenderUnit, iDefenderCurrStr, iDefenderEndStr, iDefenderMaxStr, iX, iY = tColumns
+		iX, iY, iTerrain, iFeature, iHillPeakTerrain, iCityContext = self.getBattleObserverPlotContext(entry, iX, iY, iObserverTeam, bRevealAll)
+		bRoleKnown = False
+		if len(entry) >= 9:
+			bRoleKnown = ((entry[7] == entry[1] and entry[8] == entry[2]) or (entry[7] == entry[2] and entry[8] == entry[1]))
+		return {"turn": iTurn, "retreat": iResult == self.RESULT_RETREAT, "won": iResult == self.RESULT_WON, "winner": entry[1], "loser": entry[2], "attacker": iAttacker, "defender": iDefender, "roleKnown": bRoleKnown, "attackerUnit": iAttackerUnit, "defenderUnit": iDefenderUnit, "attackerStart": iAttackerCurrStr, "attackerMax": iAttackerMaxStr, "attackerEnd": iAttackerEndStr, "defenderStart": iDefenderCurrStr, "defenderMax": iDefenderMaxStr, "defenderEnd": iDefenderEndStr, "endRecorded": len(entry) >= 18, "winnerUnit": entry[3], "loserUnit": entry[4], "x": iX, "y": iY, "terrain": iTerrain, "feature": iFeature, "hillPeakTerrain": iHillPeakTerrain, "cityContext": iCityContext}
+
 	def getBattlePerspectiveColumns(self, entry):
 		tColumns = self.getBattleEntryColumns(entry)
 		if tColumns is None:
@@ -660,14 +684,18 @@ class CvMilitaryAdvisor:
 		return None
 
 	# <!-- custom: Centralize subject-versus-observer plot privacy so every Battles consumer receives the same permitted coordinates and context. See KI#335. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-	def getBattleObserverPlotContext(self, entry, iX, iY):
+	# <!-- custom: Added iObserverTeam and bRevealAll for SASPilot's 'battles', whose requesting team is the observer and whose fog decides Debug Mode's reveal; the defaults keep the real active team and Debug Mode. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getBattleObserverPlotContext(self, entry, iX, iY, iObserverTeam=None, bRevealAll=None):
+		if bRevealAll is None:
+			bRevealAll = CyGame().isDebugMode()
+		if iObserverTeam is None:
+			iObserverTeam = gc.getPlayer(CyGame().getActivePlayer()).getTeam()
 		iTerrain, iFeature, iHillPeakTerrain, iCityContext = SASBattleHistory.getPlotContext(entry)
-		if CyGame().isDebugMode():
+		if bRevealAll:
 			return (iX, iY, iTerrain, iFeature, iHillPeakTerrain, iCityContext)
 		kMap = CyMap()
 		if 0 <= iX < kMap.getGridWidth() and 0 <= iY < kMap.getGridHeight():
 			pPlot = kMap.plot(iX, iY)
-			iObserverTeam = gc.getPlayer(CyGame().getActivePlayer()).getTeam()
 			if pPlot is not None and not pPlot.isNone() and pPlot.isRevealed(iObserverTeam, False):
 				return (iX, iY, iTerrain, iFeature, iHillPeakTerrain, iCityContext)
 		return (-1, -1, -1, -1, -1, 0)
