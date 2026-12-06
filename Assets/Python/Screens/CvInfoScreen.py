@@ -57,12 +57,31 @@ localText = CyTranslator()
 def isPartialScoreKnown(iGameTurn, iMetTurn):
 	return iGameTurn - iMetTurn >= 5
 
+# <!-- custom: The espionage mission that investigates a city, which lets the Wonders list show a rival's wonder under construction; -1 without espionage.
+# Moved from showScreen so collectWonderRows finds it on SASPilot's copies of the screen, which showScreen never ran on. See KI#1114. (Claude code Opus 5.5) -->
+def getInvestigateCityMission():
+	if GameUtil.isEspionage():
+		for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
+			if gc.getEspionageMissionInfo(iMissionLoop).isInvestigateCity():
+				return iMissionLoop
+	return -1
+
 
 class CvInfoScreen:
 	"Info Screen! Contains the Demographics, Wonders / Top Cities and Statistics Screens"
 
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
+
+	# <!-- custom: The Wonders list's modes, class constants rather than set in updateRuntimeLayout, so collectWonderRows can be asked for a mode on a copy of the screen that was never drawn. See KI#1114. (Claude code Opus 5.5) -->
+	szWDM_WorldWonder = "World Wonders"
+	szWDM_NatnlWonder = "National Wonders"
+	szWDM_Project = "Projects"
+	# <!-- custom: What the Wonders lists store instead of a year.
+	# Vanilla Civ4 used -9999 for "no date" or a wonder in progress, a real year under SAS's START_YEAR of -50000, so a wonder built in 9999 BC would have shown no date; -6666 marked a project in progress.
+	# Only project rows, which carry no year, hold None in a sorted list, so the order is unchanged; None sorts below every year in Python 2. See KI#1017.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	WONDER_YEAR_NONE = None
+	WONDER_YEAR_IN_PROGRESS = "IN_PROGRESS"
 
 	def __init__(self, screenId):
 
@@ -702,10 +721,6 @@ class CvInfoScreen:
 		self.X_PROJECT_ICON = self.X_WONDER_GRAPHIC + self.W_WONDER_GRAPHIC / 2
 		self.Y_PROJECT_ICON = self.Y_WONDER_GRAPHIC + self.H_WONDER_GRAPHIC / 2
 
-		self.szWDM_WorldWonder = "World Wonders"
-		self.szWDM_NatnlWonder = "National Wonders"
-		self.szWDM_Project = "Projects"
-
 		self.BUGWorldWonderWidget = self.szWDM_WorldWonder + "Widget"
 		self.BUGNatWonderWidget = self.szWDM_NatnlWonder + "Widget"
 		self.BUGProjectWidget = self.szWDM_Project + "Widget"
@@ -817,13 +832,6 @@ class CvInfoScreen:
 
 		self.setPerspective(getAdvisorValidPerspectivePlayer(self.iActivePlayer, bAllowVassalPerspective=True))
 
-		self.iInvestigateCityMission = -1
-		# See if Espionage allows graph to be shown for each player
-		if GameUtil.isEspionage():
-			for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
-				if (gc.getEspionageMissionInfo(iMissionLoop).isInvestigateCity()):
-					self.iInvestigateCityMission = iMissionLoop
-					break
 
 		self.determineKnownPlayers(iEndGame)
 
@@ -2447,6 +2455,8 @@ class CvInfoScreen:
 		self.pActiveTeam = gc.getTeam(self.iActiveTeam)
 		# advc.007: Don't reveal all when perspective switched (I guess this is possible when the game ends while in Debug mode)
 		self.bRevealAll = (self.iActiveTeam == gc.getGame().getActiveTeam() and (CyGame().isDebugMode() or CyGame().getGameState() == GameStateTypes.GAMESTATE_OVER)) # advc.077
+		# <!-- custom: The bDebug the Top 5 Cities and Wonders lists pass to isRevealed (advc.007: Debug Mode reveals only from the active team's own perspective), a field so SASPilot's copies can turn it off under its fog. (Claude code Opus 5.5) -->
+		self.bRevealDebug = (self.iActiveTeam == gc.getGame().getActiveTeam())
 
 	# DEMOGRAPHICS
 
@@ -3111,7 +3121,6 @@ class CvInfoScreen:
 
 	def drawTopCities(self):
 
-		self.calculateTopCities()
 		self.determineCityData()
 
 		screen = self.getScreen()
@@ -3168,22 +3177,9 @@ class CvInfoScreen:
 
 				pCity = self.pCityPointers[iCityLoop]
 
-				aiTempWondersList = []
-
-				# Loop through buildings
-
-				for iBuildingLoop in range(gc.getNumBuildingInfos()):
-
-					pBuilding = gc.getBuildingInfo(iBuildingLoop)
-
-					# If this building is a wonder...
-					# advc:
-					if isWorldWonderClass(pBuilding.getBuildingClassType()):
-
-						if (pCity.getNumBuilding(iBuildingLoop) > 0):
-
-							aiTempWondersList.append(iBuildingLoop)
-							aiTopCitiesNumWonders[iCityLoop] += 1
+				# <!-- custom: The city's world wonders come from collectTopCityWonders, which SASPilot reads too. See KI#1114. (Claude code Opus 5.5) -->
+				aiTempWondersList = self.collectTopCityWonders(pCity)
+				aiTopCitiesNumWonders[iCityLoop] = len(aiTempWondersList)
 
 				aaiTopCitiesWonders[iCityLoop] = aiTempWondersList
 
@@ -3213,6 +3209,28 @@ class CvInfoScreen:
 			for iWonderLoop in range(aiTopCitiesNumWonders[iCityLoop]):
 				iBuildingID = aaiTopCitiesWonders[iCityLoop][iWonderLoop]
 				screen.appendMultiListButton(szMultiListName, gc.getBuildingInfo(iBuildingID).getButton(), self.iTopCitiesWonderColumnIndexAuto, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuildingID, -1, False)
+
+	# <!-- custom: The Top 5 Cities as the tab ranks and names them: each row the city, its value and whether the tab names it, so SASPilot's 'world' reads the tab's ranking and fog rule rather than a copy of them. See KI#1114. (Claude code Opus 5.5) -->
+	def collectTopCityRows(self):
+		self.iCityValues = [0, 0, 0, 0, 0]
+		self.pCityPointers = [0, 0, 0, 0, 0]
+		self.calculateTopCities()
+		rows = []
+		for iRankLoop in range(5):
+			pCity = self.pCityPointers[iRankLoop]
+			if pCity:
+				bNamed = pCity.GetCy().isRevealed(self.iActiveTeam, self.bRevealDebug) or self.bRevealAll
+				rows.append((pCity, self.iCityValues[iRankLoop], bNamed))
+		return rows
+
+	# <!-- custom: The world wonders whose icons the tab draws under a top city, split from drawCityWonderIcons for SASPilot's 'world'. See KI#1114. (Claude code Opus 5.5) -->
+	def collectTopCityWonders(self, pCity):
+		aiWonders = []
+		for iBuildingLoop in range(gc.getNumBuildingInfos()):
+			# advc:
+			if isWorldWonderClass(gc.getBuildingInfo(iBuildingLoop).getBuildingClassType()) and pCity.getNumBuilding(iBuildingLoop) > 0:
+				aiWonders.append(iBuildingLoop)
+		return aiWonders
 
 	def calculateTopCities(self):
 
@@ -3267,9 +3285,13 @@ class CvInfoScreen:
 
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
+		# <!-- custom: Ranked and named by collectTopCityRows, which SASPilot reads too; the isRevealed or bRevealAll test below moved there. See KI#1114. (Claude code Opus 5.5) -->
+		topRows = self.collectTopCityRows()
 		for iRankLoop in range(5):
 
-			pCity = self.pCityPointers[iRankLoop]
+			pCity = None
+			if iRankLoop < len(topRows):
+				pCity = topRows[iRankLoop][0]
 
 			# If this city exists and has data we can use
 			if (pCity):
@@ -3283,9 +3305,9 @@ class CvInfoScreen:
 				else:
 					szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))#"%d %s" %(iTurnYear, self.TEXT_AD)
 				# advc.007: bDebug=True unless perspective switched
-				bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam())
+				bRevealed = topRows[iRankLoop][2]
 				# advc.001d: hasMet clause commented out, replaced gc.getGame().getActiveTeam() with self.iActiveTeam. Check bRevealAll.
-				if bRevealed or self.bRevealAll:# or gc.getTeam(pPlayer.getTeam()).isHasMet(gc.getGame().getActiveTeam()):
+				if bRevealed:# or gc.getTeam(pPlayer.getTeam()).isHasMet(gc.getGame().getActiveTeam()):
 					self.szCityNames[iRankLoop] = pCity.getName().upper()
 					self.szCityDescs[iRankLoop] = ("%s, %s" %(pPlayer.getCivilizationAdjective(0), localText.getText("TXT_KEY_MISC_FOUNDED_IN", (szTurnFounded,))))
 				else:
@@ -3400,7 +3422,8 @@ class CvInfoScreen:
 				szProjectName = pProjectInfo.getDescription()
 
 				self.aiWonderListBoxIDs.append(iProjectType)
-				self.aiTurnYearBuilt.append(-6666)
+				# <!-- custom: Was -6666. See KI#1017.2. (Claude code Opus 5.5) -->
+				self.aiTurnYearBuilt.append(self.WONDER_YEAR_IN_PROGRESS)
 				szWonderBuiltBy = self.aaWondersBeingBuilt[iWonderLoop][1]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = ""
@@ -3415,7 +3438,8 @@ class CvInfoScreen:
 				szProjectName = pProjectInfo.getDescription()
 
 				self.aiWonderListBoxIDs.append(iProjectType)
-				self.aiTurnYearBuilt.append(-9999)
+				# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+				self.aiTurnYearBuilt.append(self.WONDER_YEAR_NONE)
 				szWonderBuiltBy = self.aaWondersBuilt[iWonderLoop][2]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = self.aaWondersBuilt[iWonderLoop][3]
@@ -3434,7 +3458,8 @@ class CvInfoScreen:
 				szWonderName = pWonderInfo.getDescription()
 
 				self.aiWonderListBoxIDs.append(iWonderType)
-				self.aiTurnYearBuilt.append(-9999)
+				# <!-- custom: Was -9999, which the stats panel read as in progress. See KI#1017.2. (Claude code Opus 5.5) -->
+				self.aiTurnYearBuilt.append(self.WONDER_YEAR_IN_PROGRESS)
 				szWonderBuiltBy = self.aaWondersBeingBuilt[iWonderLoop][1]
 				self.aiWonderBuiltBy.append(szWonderBuiltBy)
 				szWonderCity = ""
@@ -3500,7 +3525,8 @@ class CvInfoScreen:
 				# Say whether this project is built yet or not
 
 				iTurnYear = self.aiTurnYearBuilt[self.iActiveWonderCounter]
-				if (iTurnYear == -6666):	# -6666 used for wonders in progress
+				# <!-- custom: Was -6666. See KI#1017.2. (Claude code Opus 5.5) -->
+				if (iTurnYear == self.WONDER_YEAR_IN_PROGRESS):	# -6666 used for wonders in progress
 					szTempText = localText.getText("TXT_KEY_BEING_BUILT", ())
 
 				else:
@@ -3575,7 +3601,8 @@ class CvInfoScreen:
 
 				szDateBuilt = ""
 
-				if (iTurnYear != -9999):	# -9999 used for wonders in progress
+				# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+				if (iTurnYear != self.WONDER_YEAR_IN_PROGRESS):	# -9999 used for wonders in progress
 					if (iTurnYear < 0):
 						szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
 					else:
@@ -3781,9 +3808,10 @@ class CvInfoScreen:
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
 								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):
-									self.aaWondersBuilt.append([-9999,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szCityName])
+									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+									self.aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szCityName])
 								else:
-									self.aaWondersBuilt.append([-9999,iProjectLoop, szTextUnknown, szTextUnknown])
+									self.aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop, szTextUnknown, szTextUnknown])
 								self.iNumWonders += 1
 
 		# Sort wonders in order of date built
@@ -3795,12 +3823,35 @@ class CvInfoScreen:
 
 	def calculateWondersList_BUG(self):
 
-		self.aaWondersBeingBuilt_BUG = []
-		self.aaWondersBuilt_BUG = []
-		self.iNumWonders = 0
+		# <!-- custom: The rows come from collectWonderRows, which SASPilot's 'world' reads too. See KI#1114. (Claude code Opus 5.5) -->
+		(self.aaWondersBeingBuilt_BUG, self.aaWondersBuilt_BUG) = self.collectWonderRows(self.szWonderDisplayMode)
+		self.iNumWonders = len(self.aaWondersBuilt_BUG)
+
+	# <!-- custom: BUG's Wonders list for one mode (szWDM_WorldWonder, szWDM_NatnlWonder or szWDM_Project), moved out of calculateWondersList_BUG.
+	# SASPilot's 'world' reads the list's own visibility rules through it: its copy of them had left out the wonders under construction.
+	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player], built ones newest first. See KI#1114. (Claude code Opus 5.5) -->
+	def collectWonderRows(self, szMode):
+
+		aaWondersBeingBuilt = []
+		aaWondersBuilt = []
+		iInvestigateCityMission = getInvestigateCityMission()
 		# advc.007: Use this to reveal all wonders in Debug mode unless perspective switched
 		# advc.001d: Check bRevealALl
-		bDebug = (CyGame().isDebugMode() or self.bRevealAll) and self.iActiveTeam == gc.getGame().getActiveTeam()
+		# <!-- custom: The perspective test reads bRevealDebug, which setPerspective sets. (Claude code Opus 5.5) -->
+		bDebug = (CyGame().isDebugMode() or self.bRevealAll) and self.bRevealDebug
+		# <!-- custom: The buildings this mode lists, found once rather than tested for every city.
+		# With every building tested in every city, SASPilot's 'world' (all three modes) took 69 ms at turn 310 of a Huge game against 10.5 ms for the copy it replaced. See KI#1114 and KI#128.10. (Claude code Opus 5.5) -->
+		aiModeBuildings = []
+		if szMode != self.szWDM_Project:
+			for iBuildingLoop in range(gc.getNumBuildingInfos()):
+				pBuilding = gc.getBuildingInfo(iBuildingLoop)
+				if pBuilding.isCapital():
+					continue
+				iBuildingClass = pBuilding.getBuildingClassType()
+				if szMode == self.szWDM_WorldWonder and isWorldWonderClass(iBuildingClass):
+					aiModeBuildings.append(iBuildingLoop)
+				elif szMode == self.szWDM_NatnlWonder and (isNationalWonderClass(iBuildingClass) or isTeamWonderClass(iBuildingClass)):
+					aiModeBuildings.append(iBuildingLoop)
 
 		# Loop through players to determine Wonders
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
@@ -3820,6 +3871,8 @@ class CvInfoScreen:
 			#if (pPlayer and not pPlayer.isBarbarian()):
 			if 1:
 
+				# <!-- custom: The mode's buildings whose class this player holds, real or free. (Claude code Opus 5.5) -->
+				aiPlayerBuildings = [iBuildingLoop for iBuildingLoop in aiModeBuildings if pPlayer.getBuildingClassCount(gc.getBuildingInfo(iBuildingLoop).getBuildingClassType()) > 0]
 				# Loop through this player's cities and determine if they have any wonders to display
 				apCityList = PyPlayer(iPlayerLoop).getCityList()
 				for pCity in apCityList:
@@ -3830,7 +3883,7 @@ class CvInfoScreen:
 					bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, bDebug) or self.bRevealAll
 
 					# Loop through projects to find any under construction
-					if self.szWonderDisplayMode == self.szWDM_Project:
+					if szMode == self.szWDM_Project:
 						for iProjectLoop in range(gc.getNumProjectInfos()):
 
 							iProjectProd = pCity.getProductionProject()
@@ -3838,17 +3891,24 @@ class CvInfoScreen:
 							# Project is being constructed
 							if iProjectProd == iProjectLoop:
 								if iPlayerTeam == self.iActiveTeam or bDebug:
-									self.aaWondersBeingBuilt_BUG.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+									aaWondersBeingBuilt.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 								# advc.001d: elif - Don't list it twice in Debug mode
 								elif (self.pActiveTeam.isHasMet(iPlayerTeam)
-								and self.iInvestigateCityMission != -1 # K-Mod, bugfix
-								and self.pActivePlayer.canDoEspionageMission(self.iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
+								and iInvestigateCityMission != -1 # K-Mod, bugfix
+								and self.pActivePlayer.canDoEspionageMission(iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
 								and bRevealed) or bDebug:
-									self.aaWondersBeingBuilt_BUG.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+									aaWondersBeingBuilt.append([iProjectLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 					# Loop through buildings
 					else:
-						for iBuildingLoop in range(gc.getNumBuildingInfos()):
+						# <!-- custom: Only the mode's buildings whose class the owner holds, and the one in production: World Wonders took 8.5 of 'world''s 20 ms at turn 310 of a Huge game when every city tested every mode building.
+						# The owner's getBuildingClassCount counts free copies too, which the city's getNumWorldWonders leaves out, so a free wonder is still listed.
+						# Before KI#1116's fix, it missed a free copy beside a real one, where a city may hold two. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						iCityProduction = pCity.GetCy().getProductionBuilding()
+						aiCityBuildings = aiPlayerBuildings
+						if iCityProduction in aiModeBuildings and iCityProduction not in aiPlayerBuildings:
+							aiCityBuildings = aiPlayerBuildings + [iCityProduction]
+						for iBuildingLoop in aiCityBuildings:
 							iBuildingProd = pCity.getProductionBuilding()
 							# <advc.001d> While I'm a it - no need to list
 							# Palaces
@@ -3857,58 +3917,55 @@ class CvInfoScreen:
 								continue
 							# World Wonder Mode
 							# advc:
-							if self.szWonderDisplayMode == self.szWDM_WorldWonder and isWorldWonderClass(pBuilding.getBuildingClassType()):
+							if szMode == self.szWDM_WorldWonder and isWorldWonderClass(pBuilding.getBuildingClassType()):
 								# Is this city building a wonder?
 								if (iBuildingProd == iBuildingLoop):
 									if (iPlayerTeam == self.iActiveTeam):
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d: elif - Don't list it twice in Debug mode
 									elif (self.pActiveTeam.isHasMet(iPlayerTeam)
-									and self.iInvestigateCityMission != -1 # K-Mod, bugfix
-									and self.pActivePlayer.canDoEspionageMission(self.iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
+									and iInvestigateCityMission != -1 # K-Mod, bugfix
+									and self.pActivePlayer.canDoEspionageMission(iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
 									and bRevealed) or bDebug:
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									# advc.001d: bRevealed added. If the city is revealed, then the active player knows the city owner from the color of the borders - and wonders are shown on the main map.
 									if iPlayerTeam == self.iActiveTeam or bRevealed or self.pActiveTeam.isHasMet(iPlayerTeam) or bDebug:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0),pCity, iPlayerLoop])
+										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0),pCity, iPlayerLoop])
 									else:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,False, szTextUnknown,pCity,gc.getBARBARIAN_PLAYER()])
+										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,False, szTextUnknown,pCity,gc.getBARBARIAN_PLAYER()])
 										# kekm: Replaced hardcoded 18 with barbarian player
 	#								print("Adding World wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
-									self.iNumWonders += 1
 
 							# National/Team Wonder Mode
-							elif self.szWonderDisplayMode == self.szWDM_NatnlWonder and (isNationalWonderClass(pBuilding.getBuildingClassType()) or isTeamWonderClass(pBuilding.getBuildingClassType())):
+							elif szMode == self.szWDM_NatnlWonder and (isNationalWonderClass(pBuilding.getBuildingClassType()) or isTeamWonderClass(pBuilding.getBuildingClassType())):
 
 								# Is this city building a wonder?
 								if (iBuildingProd == iBuildingLoop):
 									# Only show our wonders under construction
 									if iPlayerTeam == self.iActiveTeam or bDebug:
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d: elif - Don't list it twice in Debug mode
 									elif (self.pActiveTeam.isHasMet(iPlayerTeam)
-									and self.iInvestigateCityMission != -1 # K-Mod, bugfix
-									and self.pActivePlayer.canDoEspionageMission(self.iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
+									and iInvestigateCityMission != -1 # K-Mod, bugfix
+									and self.pActivePlayer.canDoEspionageMission(iInvestigateCityMission, pCity.getOwner(), pCity.plot(), -1) # advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam
 									and bRevealed) or bDebug:
-										self.aaWondersBeingBuilt_BUG.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBeingBuilt.append([iBuildingLoop,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 								# Has this city built a wonder?
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									if iPlayerTeam == self.iActiveTeam or bDebug:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
-										self.iNumWonders += 1
+										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d (comment): To hide (finished) national wonders of other teams, remove this code block:
 									elif self.pActiveTeam.isHasMet(iPlayerTeam) and bRevealed:
-										self.aaWondersBuilt_BUG.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
-										self.iNumWonders += 1
+										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 		# This array used to store which players have already used up a team's slot so team projects don't get added to list more than once
 		aiTeamsUsed = []
 
 		# Project Mode
-		if (self.szWonderDisplayMode == self.szWDM_Project):
+		if (szMode == self.szWDM_Project):
 
 			# Loop through players to determine Projects
 			# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
@@ -3932,18 +3989,23 @@ class CvInfoScreen:
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
 								if iTeamLoop == self.iActiveTeam or self.pActiveTeam.isHasMet(iTeamLoop) or bDebug:
-									self.aaWondersBuilt_BUG.append([-9999,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),None, iPlayerLoop])
+									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+									aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop,True,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),None, iPlayerLoop])
 								else:
 									# advc.001: Last param was 9999
-									self.aaWondersBuilt_BUG.append([-9999,iProjectLoop,False, szTextUnknown, None, gc.getBARBARIAN_PLAYER()])
-								self.iNumWonders += 1
+									aaWondersBuilt.append([self.WONDER_YEAR_NONE,iProjectLoop,False, szTextUnknown, None, gc.getBARBARIAN_PLAYER()])
 
 		# Sort wonders in order of date built
-		self.aaWondersBuilt_BUG.sort()
-		self.aaWondersBuilt_BUG.reverse()
+		aaWondersBuilt.sort()
+		aaWondersBuilt.reverse()
+		return (aaWondersBeingBuilt, aaWondersBuilt)
 
 #		print("List of wonders/projects Built:")
 #		print(self.aaWondersBuilt)
+
+	# <!-- custom: Whether the Wonders list names a row's city: a project row has none. See KI#1114. (Claude code Opus 5.5) -->
+	def isWonderCityShown(self, pCity):
+		return bool(pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.bRevealDebug) or self.bRevealAll))
 
 	def drawWondersList_BUG(self):
 
@@ -3992,7 +4054,8 @@ class CvInfoScreen:
 			# Check to see if active player can see this city
 			# advc.001d: replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
 			# advc.007: bDebug=True unless perspective switched.
-			bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()) or self.bRevealAll
+			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
+			bRevealed = self.isWonderCityShown(pCity)
 			if pCity and bRevealed:
 				szCityName = pCity.getName()
 			else:
@@ -4042,7 +4105,8 @@ class CvInfoScreen:
 				iWidget = WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING
 			szWonderName = pWonderInfo.getDescription()
 
-			if iTurnYearBuilt == -9999:
+			# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
+			if iTurnYearBuilt == self.WONDER_YEAR_NONE:
 				szTurnYearBuilt = u""
 			else:
 				szTurnYearBuilt = BugUtil.getDisplayYear(iTurnYearBuilt)
@@ -4050,7 +4114,8 @@ class CvInfoScreen:
 			# Check to see if active player can see this city
 			# advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
 			# advc.007: bDebug=True unless perspective switched.
-			bRevealed = pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()) or self.bRevealAll)
+			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
+			bRevealed = self.isWonderCityShown(pCity)
 			if bRevealed:
 				szCityName = pCity.getName()
 			else:
@@ -4541,11 +4606,10 @@ class CvInfoScreen:
 			# <!-- custom: With no debug dropdown its ID is empty, which is also what the EXE sends for table cells.
 			# Only resolve a perspective for a real dropdown. (GPT-6.2-Sol) -->
 			if self.DEBUG_DROPDOWN_ID and inputClass.getFunctionName() == self.DEBUG_DROPDOWN_ID:
-				self.iActivePlayer = getAdvisorDebugDropdownSelectedPlayer(screen, self.DEBUG_DROPDOWN_ID)
 				self.reset() # advc.001d
-				self.pActivePlayer = gc.getPlayer(self.iActivePlayer)
-				self.iActiveTeam = self.pActivePlayer.getTeam()
-				self.pActiveTeam = gc.getTeam(self.iActiveTeam)
+				# <!-- custom: Through setPerspective, which also sets bRevealAll and bRevealDebug for the chosen team.
+				# Setting the player and team here left bRevealDebug from the previous perspective, which the Wonders and Top 5 Cities lists read (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				self.setPerspective(getAdvisorDebugDropdownSelectedPlayer(screen, self.DEBUG_DROPDOWN_ID))
 
 				self.determineKnownPlayers()
 				# Force recache of all scores

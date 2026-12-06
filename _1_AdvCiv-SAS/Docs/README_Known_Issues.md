@@ -1237,6 +1237,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1015 - (Provisional Pending inherited AdvC diagnostic defect) Turn deactivation is logged as Turn ON](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1015)\
 [KI#1016 - (Provisional Pending UI inherited AdvC Rise/Fall defect) An endless final chapter appears already scored](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1016)\
 [KI#1017 - (Provisional Pending UI inherited AdvC Rise/Fall defect) A negative no-score sentinel is rendered as an ancient turn](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017)\
+[KI#1017.2 - (Fixed latent inherited vanilla, made reachable by SAS's calendar) The Info screen's Wonders lists stored -9999 for a missing year or a wonder in progress, a real year since SAS starts in 50000 BC: a wonder built in 9999 BC would have shown no date, or as still being built](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.2)\
 [KI#1018 - (Provisional Pending inherited AdvC startup robustness defect) Theme warning treats the mod name as a printf format](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1018)\
 [KI#1019 - (Provisional Pending inherited AdvC Rise/Fall numeric defect) Very negative totals enter fractional pow outside its real domain](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1019)\
 [KI#1020 - (Provisional Pending UI inherited AdvC Rise/Fall defect) Negative handicap modifiers are displayed with plus signs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1020)\
@@ -1957,6 +1958,7 @@ Update (2026-11-22): rejected as a false positive, as the user suspected: these 
 - BUG's `calculateWondersList_BUG` there lists other civilizations' wonders in progress whenever Debug Mode is on (its `bDebug`), as well as through an Investigate City mission; base AdvCiv's advc.001d only stops it listing the active team's twice.
 - So in Debug Mode, every civilization building the same world wonder shows it with a hammer, which fits the report. Read from the code by Claude Code Opus 5.5; the report saw it after turning Debug Mode off, which the screen may not have redrawn for.
 - The entry's own screenshots confirm it: in `Civ4ScreenShot0664` (turn 90, 1300 BC) the World Wonders list shows Shwedagon Paya for Rome (Antium), Holy Rome (Aachen), Babylon (Akkad) and the Ottomans (Istanbul), and Stonehenge for Mongolia, each with the in-progress icon in the Date column, while the wonders actually built, such as the Pagan Shrine and the Colossus, show their years; Antium's city banner on the map reads Shwedagon Paya, its current build, and no city had completed it (taken with an older SAS interface).
+- Update (2026-11-29): the `-9999` named above is now `WONDER_YEAR_IN_PROGRESS` in the plain list and `WONDER_YEAR_NONE` for a project's missing date, as `-9999` is a real year under SAS's calendar (KI#1017.2); BUG's list, which this entry's screenshots show, marks a wonder in progress by the row it comes from, not by its year.
 
 <a id="ki-11.3"></a>
 
@@ -12848,6 +12850,8 @@ Update (2026-11-27): the other fixed lookups, outside loops, are left as they ar
 - So the next step, when taken, is to count the real calls per second while hovering units and cycling, then cache what shows up, extending the caches that already refresh on a language change, as the main interface's and the Foreign Advisor's do, rather than adding one per module.
 - The check stays lexical: following helpers that a loop calls would meet method overrides and aliasing for a sub-microsecond cost, so Codex advised a report-only pass first, should a repeated pattern turn up.
 - The same day, [`python_runtime_placement.py`](/.github/workflows/README.md#buildsourcepython_runtime_placementpy) began failing on game Python outside the folders `lib/runtime_python.py` lists, which would escape every runtime Python check at once.
+- Update (2026-11-29): the same mechanism with tests rather than texts, in the Info screen's Wonders list: `calculateWondersList_BUG` tested every building in every city for each of its three modes, so SASPilot's `world`, which asks all three, took 69 ms at turn 310 of a Huge game once it read the list (KI#1114).
+  - Finding the mode's buildings once, then testing in each city only those whose class its owner holds and the one it is building, brought it to 16.3 ms with the same reply; the tab draws each mode that much faster too. The owner's class count stays exact with free copies since KI#1116, which Codex's review (GPT-6.2-Sol) found.
 
 <a id="ki-128.11"></a>
 
@@ -16158,6 +16162,8 @@ The C++ File Audit Album's C031-WIP551 / Queue 049 reader-sanity-check census ex
 That replay audit did not identify the `-10000` bound's mismatch with SAS's configured `START_YEAR=-50000`. KI#166.3 records the later cross-file/runtime finding while leaving the completed album audit unchanged.
 
 Investigated and fixed with ChatGPT-5.6-Sol and GPT-6.1-Sol; ChatGPT supplied the dynamic calendar-arithmetic bounds, with subsequent review refining intermediate-overflow coverage and keeping legacy/foreign rejection from triggering current-SAS assertions.
+
+Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
 
 <a id="ki-167"></a>
 
@@ -31726,6 +31732,8 @@ The same full Donut autoplay completed successfully. Its ordinary default calend
 
 Found as F271 during ChatGPT-5.6-Sol's C022/C023 `CvGameCoreUtils.cpp` audit; independently reviewed, fixed and documented with the help of GPT-5.6-Sol, thanks.
 
+Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
+
 <a id="ki-595"></a>
 
 ## KI#595 - (Fixed inherited AdvCiv replay-compatibility defect) Foreign replay colors wrapped into the skipped system-color prefix
@@ -36713,6 +36721,11 @@ Found as F591 during ChatGPT-5.6-Sol's C031-WIP396 audit; reconciled into Known 
 AdvC stores original building calendar years in signed 16-bit `short`. SAS begins at -50,000, so early dates wrap and can suppress the 1000-year commerce doubling for the whole normal game; use a wide year representation and update the current save schema.
 
 Found as F592 during ChatGPT-5.6-Sol's C031-WIP398 audit; reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+Update (2026-11-29): one of a family, limits written for BtS's 4000 BC start that SAS's 50000 BC start outruns: KI#166.3 (the replay reader's -10000 floor), KI#594 (fractional BC years rounded toward AD), KI#915 (building years in a 16-bit `short`) and KI#1017.2 (the Wonders lists' fake years -9999 and -6666); the user recalled the replay one while KI#1017.2 was fixed, and asked for them to link each other.
+
+- Its fix and the numeric-range storage audit's both widen `short` fields that saves store, so doing them together would break saves once; a check in game on the turn-310 save found its earliest wonder in 2850 BC, but an Advanced Start building placed on turn 0 stores 50000 BC, past the `short`'s 32768 BC.
+
 <a id="ki-916"></a>
 
 ## KI#916 - (Provisional Pending inherited unit-conversion defect) Gifting clears event immobility
@@ -38108,6 +38121,26 @@ Native score timing itself remains correct.
 AdvC practical 1271 introduced the negative penultimate sentinel and incomplete final-chapter-only display case together; Base AdvC 1.14/SAS retain them. Pending handling every negative score turn semantically before numeric comparison, with explicit text for the finished-but-unscheduled penultimate state.
 
 Found as F696/provisional KI#1017 during ChatGPT-5.6-Sol's C031-WIP608 `RFChapter.cpp` cross-layer audit; reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+<a id="ki-1017.2"></a>
+
+## KI#1017.2 - (Fixed latent inherited vanilla, made reachable by SAS's calendar) The Info screen's Wonders lists stored -9999 for a missing year or a wonder in progress, a real year since SAS starts in 50000 BC: a wonder built in 9999 BC would have shown no date, or as still being built
+
+The user asked what the `-9999` in the Info screen's Wonders code stood for, while it was split into collectors for SASPilot's `world` (KI#1114), and whether it was akin to the packed sort weights of KI#1115 (2026-11-29).
+
+- It is another kind of magic number: a fake year. The Wonders lists of [`CvInfoScreen.py`](/Assets/Python/Screens/CvInfoScreen.py) keep each row's year built, and where there is none they stored `-9999`, for a project, which has no date, and in the plain list (BUG's Wonders option off) for a wonder in progress, while `-6666` marked a project in progress there.
+- With BtS's start in 4000 BC no real year comes near them, but SAS's `START_YEAR` is -50000: BUG's list would have shown a wonder built in 9999 BC with no date, and the plain list's stats panel would have called it still being built.
+  - `-6666` could not collide, as only project rows, which never carry a real year, were compared with it; it became a constant with the rest.
+  - Neither year occurs in SAS's eight game speeds as of 2026-11-29 (the turn years computed from `CIV4GameSpeedInfo.xml`), so nothing showed wrong; a retuned calendar or a modmod's would reach them.
+- Like KI#1017, a negative sentinel that SAS's long BC calendar turns into a plausible date, hence its family; there a score turn, here a year.
+- Archaeology: vanilla Civ4's own `CvInfoScreen.py` (Civ4CE's `Civ4/` copy) has both, kept by BtS, and BUG's `calculateWondersList_BUG` reused `-9999` for its project rows, which AdvCiv kept. SAS made them reachable with its start year, -100000 in its branch's practical 4438 (`8b84454382`, 2025-03-31), then -50000 in 4789 (`357017c68e`, 2025-05-30).
+- The lists now store the class constants `WONDER_YEAR_NONE`, which is `None`, and `WONDER_YEAR_IN_PROGRESS`, a string, neither of which can be a year.
+  - `None` sorts below every year in Python 2, while `-9999` sorted above years such as -50000; the order is unchanged only because the sorted lists hold `None` on project rows alone, none of which has a year (Codex's review).
+  - In game at turn 310 the tab's three modes drew as before: 48 world wonders with their years, 21 national wonders, 22 projects without a date.
+- Its siblings, limits that SAS's 50000 BC start outruns, are KI#166.3 (replays), KI#594 (fractional BC years) and KI#915. The DLL side of the same calendar is KI#915: each building's year is stored in a 16-bit `short`, with `MIN_SHORT` for unknown, so SAS's early years wrap; Codex pointed to it while reviewing this fix.
+- A search of the runtime Python for other such numbers (`-9999`, `-6666`, `10000` and the like) found none standing for a year or a turn: the others are random ranges, units such as hundredths, or a minimum's or maximum's starting value no real value reaches. The Victory screen's `10000 - votes` only reverses a field of a list sort, which holds at any vote count.
+
+Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-29.
 
 <a id="ki-1018"></a>
 
@@ -40721,6 +40754,8 @@ A survey of every screen-like command on 2026-11-29 found 14 that read their scr
   - Over the screens it found 28, nearly all fine by contract, as SASPilot sets a screen's perspective, such as `iActivePlayer`, before calling, or calls a copy of the live screen, which has run `initText`.
   - Telling those apart needs what the caller does, so the check was dropped and the guide's note kept.
 - Open: `world`, whose Info screen rules live partly in layout and drawing code. The power ratio in `relations` and `turn` keeps its own formula on purpose, with the scoreboard's gate.
+- Update (2026-11-29, later): `world` reads the Info screen's collectors now, its last open case; its wonder modes became class constants and the investigate mission a module function, as SASPilot's copy of the screen runs neither the layout code nor `showScreen` that set them. It gained the wonders under construction the tab lists, which the copy had left out.
+  - Codex's reviews (GPT-6.2-Sol) found its fog gaps, a finished game's reveal-all and another team's perspective, the debug dropdown leaving the new `bRevealDebug` stale, and the free-copy gap behind KI#1116.
 
 Raised by wonderingabout (the collector rule); implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-28 to 2026-11-29.
 
