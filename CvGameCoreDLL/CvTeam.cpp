@@ -953,7 +953,8 @@ void CvTeam::shareCounters(TeamTypes eTeam)
 		if (iDelta > 0)
 		{
 			// <!-- custom: Inherit every project effect without emitting a false completion message/replay event for a project built earlier by the absorbed team. See KI#422. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-			changeProjectCount(eProject, iDelta, false);
+			// <!-- custom: Passes TEAM_MERGE since SGR223: the copies a team inherits in a merge left no row, so its count rose with no city building them. (Claude code Opus 5.5) -->
+			changeProjectCount(eProject, iDelta, false, NULL, PROJECT_COUNT_TEAM_MERGE);
 			// don't count the additional projects that have been added in this way
 			GC.getGame().incrementProjectCreatedCount(eProject, -iDelta);
 		}
@@ -4169,7 +4170,8 @@ void CvTeam::finalizeProjectArtTypes()
 
 // <!-- custom: The transfer mode suppresses only completion reporting; inherited projects still update counts, effects, victory state and AI production normally. See KI#422. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 // <!-- custom: Added pCity for the replay message's plot. See KI#1017.3. (Claude code Opus 5.5) -->
-void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion, CvCity const* pCity)
+// <!-- custom: Added eSASCause in SGR223 for the PROJECT_COUNT_CHANGED row; see the declaration. (Claude code Opus 5.5) -->
+void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion, CvCity const* pCity, ProjectCountCause eSASCause)
 {
 	if (iChange == 0)
 		return;
@@ -4179,6 +4181,8 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 	int iOldProjectCount = getProjectCount(eProject);
 
 	m_aiProjectCount.add(eProject, iChange);
+	// <!-- custom: Added in SGR223, here rather than on PROJECT_BUILT: the first version put the copy number there, written before Python's projectBuilt event, which can change the count, while this sees every change, a producing city's too (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (gGameRecordLogLevel >= 2 && GC.getGame().isFinalInitialized()) logSASGameRecordProjectCountChanged(getID(), eProject, iOldProjectCount, getProjectCount(eProject), eSASCause, pCity);
 	// <!-- custom: A lost copy stops counting in the completion record, so a rebuilt one does not show its date (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if (iChange < 0)
 		GC.getGame().removeSASProjectCompletions(getID(), eProject, getProjectCount(eProject));
@@ -4574,7 +4578,8 @@ void CvTeam::resetVictoryProgress()
 		FOR_EACH_ENUM(Project)
 		{
 			if (GC.getInfo(eLoopProject).getVictoryMinThreshold(eLoopVictory) > 0)
-				changeProjectCount(eLoopProject, -getProjectCount(eLoopProject));
+				// <!-- custom: Passes VICTORY_RESET since SGR223: the spaceship parts a lost capital wipes out vanished with no row. (Claude code Opus 5.5) -->
+				changeProjectCount(eLoopProject, -getProjectCount(eLoopProject), true, NULL, PROJECT_COUNT_VICTORY_RESET);
 		}
 
 		CvWString szBuffer = gDLL->getText("TXT_KEY_VICTORY_RESET",

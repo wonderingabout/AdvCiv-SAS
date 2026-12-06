@@ -10572,7 +10572,7 @@ void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory,
 	kEntry.iObjectId = iObjectId;
 	if (eCategory == SAS_WORLD_CHANGES_HISTORY_CITY)
 		kEntry.iCityId = iObjectId;
-	kEntry.szAction = (szAction == NULL ? "-" : szAction);
+	kEntry.szAction = getSASDiagnosticOrDash(szAction);
 	kEntry.szOperation = "EDIT";
 	kEntry.szTargetKind = (szTargetKind == NULL ? "NONE" : szTargetKind);
 	kEntry.szTarget = (bContentWithheld || szTarget == NULL ? "-" : szTarget);

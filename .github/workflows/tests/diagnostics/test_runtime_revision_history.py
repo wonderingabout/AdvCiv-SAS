@@ -133,6 +133,9 @@ class RuntimeRevisionTests(unittest.TestCase):
         # <!-- custom: Local LLM_Helpers tooling naming SAS_RUNTIME_* defines, such as toggle_dev_diagnostics.py, is not a Runtime implementation change. (Claude code Opus 5.5) -->
         self.write("LLM_Helpers/diagnostics/toggle_dev_diagnostics.py", "SAS_RUNTIME_STATUS_ON = 1\n")
         self.assertEqual(self.check_push(self.commit()), [])
+        # <!-- custom: Added in SGR223: SGR's map-view callers, gated on bLogSASRuntimeView, counted as a Runtime change when SGR's own keys changed there. (Claude code Opus 5.5) -->
+        self.write("CvGameCoreDLL/CvGameInterface.cpp", "if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange(\"CONTROL_GRID\", SGR_RUNTIME_VIEW_GRID, bOld, bNew);\n")
+        self.assertEqual(self.check_push(self.commit()), [])
 
     def test_checker_only_changes_keep_the_compiled_revision(self):
         for name in ("runtime_status.py", "runtime_revision_history.py"):

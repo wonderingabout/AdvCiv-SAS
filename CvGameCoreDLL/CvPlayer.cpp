@@ -13257,7 +13257,8 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 		ProjectTypes const eTargetProject = (ProjectTypes)iExtraData;
 		szBuffer = gDLL->getText("TXT_KEY_ESPIONAGE_TARGET_SOMETHING_DESTROYED_IN",
 				GC.getInfo(eTargetProject).getDescription(), pCity->getNameKey()).GetCString();
-		GET_TEAM(eTargetTeam).changeProjectCount(eTargetProject, -1);
+		// <!-- custom: Passes ESPIONAGE since SGR223: a copy a spy destroyed left no row in the record, so the count fell unexplained. (Claude code Opus 5.5) -->
+		GET_TEAM(eTargetTeam).changeProjectCount(eTargetProject, -1, true, NULL, PROJECT_COUNT_ESPIONAGE);
 		bSomethingHappened = true;
 		bShowExplosion = true;
 	}

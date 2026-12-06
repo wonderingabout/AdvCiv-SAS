@@ -10243,7 +10243,8 @@ void CvCity::popOrder(int iNum, bool bFinish, ChooseProductionPlayers eChoose, b
 		if (gGameRecordLogLevel >= 2) logSASGameRecordProjectBuilt(this, eCreateProject, iRawModifiedOverflow, iUnmodifiedOverflow, iKeptOverflow, iLostOverflowProduction, iUnusedOverflowCapacity, iOverflowGold);
 		CvEventReporter::getInstance().projectBuilt(this, eCreateProject);
 		// <!-- custom: Pass this city, for the replay message's plot. See KI#1017.3. (Claude code Opus 5.5) -->
-		GET_TEAM(getTeam()).changeProjectCount(eCreateProject, 1, true, this);
+		// <!-- custom: Passes PRODUCTION since SGR223, so the PROJECT_COUNT_CHANGED row tells a built copy from one inherited, destroyed or cheated in. (Claude code Opus 5.5) -->
+		GET_TEAM(getTeam()).changeProjectCount(eCreateProject, 1, true, this, PROJECT_COUNT_PRODUCTION);
 		// <!-- custom: Save when and where the project was completed, which the team's count alone does not keep. See KI#1017.3. (Claude code Opus 5.5) -->
 		GC.getGame().addSASProjectCompletion(*this, eCreateProject);
 		if (GC.getInfo(eCreateProject).isSpaceship())

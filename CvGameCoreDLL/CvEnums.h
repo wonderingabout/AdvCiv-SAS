@@ -1196,6 +1196,23 @@ enum TechAcquisitionCause
 #undef SAS_DIAGNOSTIC_ENUM
 };
 
+// <!-- custom: Added for SGR223's PROJECT_COUNT_CHANGED row, to say why a team's project count changed; DLL-only, not XML-indexed, Python-exposed, saved or used by the AI.
+// An enum from one list, as the war and tech causes above, rather than the strings the first draft passed, so a misspelt cause fails to compile (the user's review); UNKNOWN for a caller that passes none. (Claude code Opus 5.5) -->
+#define SAS_PROJECT_COUNT_CAUSE_ROWS(DO) \
+	DO(PROJECT_COUNT_UNKNOWN, UNKNOWN) \
+	DO(PROJECT_COUNT_PRODUCTION, PRODUCTION) \
+	DO(PROJECT_COUNT_ESPIONAGE, ESPIONAGE) \
+	DO(PROJECT_COUNT_TEAM_MERGE, TEAM_MERGE) \
+	DO(PROJECT_COUNT_VICTORY_RESET, VICTORY_RESET) \
+	DO(PROJECT_COUNT_DEBUG, DEBUG) \
+	DO(PROJECT_COUNT_PYTHON, PYTHON)
+enum ProjectCountCause
+{
+#define SAS_DIAGNOSTIC_ENUM(NAME, LABEL) NAME,
+	SAS_PROJECT_COUNT_CAUSE_ROWS(SAS_DIAGNOSTIC_ENUM)
+#undef SAS_DIAGNOSTIC_ENUM
+};
+
 // <!-- custom: DLL-only shared metadata for why an already selected research target is intentionally reconsidered or replaced.
 // This is not XML-indexed, Python-exposed, savegame-serialized, or itself an AI decision; SASGameRecord uses it now and other diagnostics can reuse the same factual cause vocabulary. (ChatGPT-5.6-Sol) -->
 // <!-- custom: Generate this SAS-owned cause enum and its existing schema labels from one list instead of maintaining both separately; preserve numeric order and any valid UNKNOWN state. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->

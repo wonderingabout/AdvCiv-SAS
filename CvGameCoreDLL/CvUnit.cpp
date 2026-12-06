@@ -7251,6 +7251,8 @@ bool CvUnit::build(BuildTypes eBuild)
 	finishMoves(); // needs to be at bottom because movesLeft() can affect workRate()...
 	if (bFinished)
 	{
+		// <!-- custom: Added in SGR223: the record had only each player's per-turn totals, so a finished build could not be joined to the AI_WORKER_TASK that sent its Worker; written before a Kill build consumes the unit. (Claude code Opus 5.5) -->
+		if (gGameRecordLogLevel >= 2) logSASGameRecordWorkerBuildFinished(*this, eBuild);
 		if (GC.getInfo(eBuild).isKill())
 			kill(true);
 	}

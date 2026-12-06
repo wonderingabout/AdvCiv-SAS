@@ -233,30 +233,26 @@ def _serialize(values):
 	return ";".join(parts)
 
 
-def _serializeChanges(oldValues, newValues):
-	changes = {}
+# <!-- custom: Replaced _serializeChanges, which joined the changes into one KEY=old>new;... value: a CHANGE row now has a GAME_RECORD_SESSION_SETTING_CHANGE row per key, so log readers need no parser of their own (SGR223).
+# Still escaped, as the DLL binding accepts only the escaped alphabet. (Claude code Opus 5.5) -->
+def _changeTriples(oldValues, newValues):
 	keys = {}
 	for key in oldValues.keys():
 		keys[key] = True
 	for key in newValues.keys():
 		keys[key] = True
+	flat = []
 	for key in sorted(keys.keys()):
 		oldValue = oldValues.get(key, "<MISSING>")
 		newValue = newValues.get(key, "<MISSING>")
 		if oldValue != newValue:
-			changes[key] = "%s>%s" % (_escape(oldValue), _escape(newValue))
-	parts = []
-	for key in sorted(changes.keys()):
-		parts.append("%s=%s" % (_escape(key), changes[key]))
-	return len(changes), ";".join(parts)
+			flat.extend([_escape(key), _escape(oldValue), _escape(newValue)])
+	return flat
 
 
-def _emit(event, reason, source, group, values, serialized=None, count=None):
-	if serialized is None:
-		serialized = _serialize(values)
-	if count is None:
-		count = len(values)
-	CyGame().logSASGameRecordSessionSettings(event, reason, source, group, count, serialized)
+# <!-- custom: Lost its serialized and count parameters in SGR223: only _changeGroups passed them, for CHANGE rows, which go through _changeTriples now, so every call left writes a SNAPSHOT of all its values. (Claude code Opus 5.5) -->
+def _emit(event, reason, source, group, values):
+	CyGame().logSASGameRecordSessionSettings(event, reason, source, group, len(values), _serialize(values))
 
 
 def _effectivePlayerOptionValues(gc, game):
@@ -677,9 +673,9 @@ def _changeGroups(previous, current, reason):
 	for group in sorted(current.keys()):
 		source, values = current[group]
 		oldSource, oldValues = previous.get(group, (source, {}))
-		count, serialized = _serializeChanges(oldValues, values)
-		if count > 0:
-			_emit("CHANGE", reason, source, group, values, serialized, count)
+		changes = _changeTriples(oldValues, values)
+		if changes:
+			CyGame().logSASGameRecordSessionSettingChanges(reason, source, group, changes)
 		previous[group] = (source, values)
 
 

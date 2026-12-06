@@ -23,7 +23,8 @@ DEFINES = "Assets/XML/GlobalDefines_advciv_sas.xml"
 HISTORY = "_1_AdvCiv-SAS/Docs/revisions/SASRuntime.md"
 # <!-- custom: The shipped external observer and its dialog companion also change runtime output/lifecycle semantics; its edits follow the same recorder-revision policy as the native publisher. (GPT-6.1-Sol) -->
 DEDICATED = {SOURCE, "CvGameCoreDLL/SASRuntimeStatusReasons.h", "Assets/SASRuntimeExitObserver.ps1", "Assets/SASRuntimeDialogObserver.cs", "Assets/SASRuntimeSourceObserver.ps1", "Assets/SASRuntimeScreenshotObserver.ps1", "Assets/SASRuntimeObserverEnvironment.ps1"}
-MARKER = re.compile(r"SASRuntime|SAS_RUNTIME|SASDllRuntimeIdentity")
+# <!-- custom: Changed to SASRuntime(?!View) in SGR223: SGR's map-view rows gate on bLogSASRuntimeView, a Runtime-like name for SASGameRecord's own runtime-view state, so editing those callers counted as a Runtime change and asked for a revision Runtime did not need. (Claude code Opus 5.5) -->
+MARKER = re.compile(r"SASRuntime(?!View)|SAS_RUNTIME|SASDllRuntimeIdentity")
 
 
 # <!-- custom: XML owns the current label; old commits still identify revisions 1-15 through their compiled marker.

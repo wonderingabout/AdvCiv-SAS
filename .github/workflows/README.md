@@ -33,6 +33,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/assets/tech_audio.py`](#buildassetstech_audiopy)
   - [Diagnostics](#diagnostics)
     - [`build/diagnostics/bbai_log.py`](#builddiagnosticsbbai_logpy)
+    - [`build/diagnostics/diagnostic_dash_fallbacks.py`](#builddiagnosticsdiagnostic_dash_fallbackspy)
     - [`build/diagnostics/diagnostic_log_safety.py`](#builddiagnosticsdiagnostic_log_safetypy)
     - [Local `--staged` option for diagnostic defaults](#local---staged-option-for-diagnostic-defaults)
     - [`build/diagnostics/diagnostic_record_format.py`](#builddiagnosticsdiagnostic_record_formatpy)
@@ -405,6 +406,14 @@ Verifies BBAI logging is disabled by default in `Assets/XML/GlobalDefines_advciv
 
 The only explicit nonzero exceptions are `SAS_BBAI_SCORE_LOG_INTERVAL_T_UNSCALED_GS=100` and `SAS_BBAI_LOG_USE_TIMESTAMPED_FILENAME=1`; these configure how enabled logging behaves but do not enable logging themselves.
 
+#### `build/diagnostics/diagnostic_dash_fallbacks.py`
+
+Keeps a DLL diagnostic's missing-value dash in the shared helpers: `szX == NULL ? "-" : szX` is `getSASDiagnosticOrDash(szX)`, and `eX == NO_X ? "-" : GC.getInfo(eX).getType()` is `getSASInfoTypeOrNone(eX)`.
+
+- Why: the lookup audit of 2026-11-11 moved these shapes to the helpers, but nothing kept them out, and 14 `szX == NULL ? "-" : szX` were back by 2026-12-01, when the user asked whether CI covered them. The helper also writes `-` for an empty string, which a bare ternary left as an empty value that broke a row's `key=value` fields.
+- A guard that protects a dereference, such as `pUnit == NULL ? "-" : getSASInfoTypeOrNone(pUnit->getUnitType())`, or a test joined to another, such as `bWithheld || szTarget == NULL ? "-" : szTarget`, is not a fallback and passes.
+- It reads every `CvGameCoreDLL` source, commented-out code left out.
+
 #### `build/diagnostics/diagnostic_log_safety.py`
 
 Verifies the BBAI and SASGameRecord final emission paths use the shared DLL-owned `logSASDiagnosticLiteralLine` writer instead of Civ4's opaque EXE `gDLL->logMsg` sink.
@@ -476,6 +485,8 @@ The runtime-defaults check also enforces independent default-off source and scre
 Dedicated runtime files always qualify, including implementation comments and the shipped `Assets/SASRuntimeExitObserver.ps1`, `Assets/SASRuntimeDialogObserver.cs`, `Assets/SASRuntimeScreenshotObserver.ps1` and optional `Assets/SASRuntimeSourceObserver.ps1` companions.
 
 Shared source/configuration changes are recognized by runtime symbols in changed lines; unusual refactors still need manual review.
+
+- `bLogSASRuntimeView` does not count: it gates SASGameRecord's own runtime-view rows, and its Runtime-like name made an SGR223 edit of those callers ask for a Runtime revision.
 
 A commit that bumps the Runtime revision must name it in its title, such as `(Runtime17)`, through the same title rule as SASGameRecord; see [`sas_revision_history.py`](#builddiagnosticssas_revision_historypy).
 
@@ -551,9 +562,10 @@ This history check complements the minimal revision/default synchronization chec
 
 Keeps SASGameRecord's [structured collection contract](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#structured-collection-contract): a value that packs several facts behind its own grammar, such as `Pplayer:Ccity@x,y` or `TECH:value;TECH:value`, is written as one row per item instead, with one `key=value` field per fact.
 
-- It reads every `.Format(` literal and every `logSASGameRecord`, `logSASGameRecordItemRow` or `addSASItemRow` row format in `CvGameCoreDLL/SASGameRecordLog.cpp`, a space before the parenthesis and adjacent literals included, and calls an item packed when it uses two or more of `:=@>/|;`, any `@`, or a point `(x,y)` joined to other data; a single separator, a single `before>after` and a point alone stay plain values.
+- It reads every `.Format(` and `CvString::format` literal, a `;` list item by item, and every `logSASGameRecord`, `logSASGameRecordItemRow` or `addSASItemRow` row format in `CvGameCoreDLL/SASGameRecordLog.cpp`, a space before the parenthesis and adjacent literals included, and calls an item packed when it uses two or more of `:=@>/|;`, any `@`, or a point `(x,y)` joined to other data; a single separator, a single `before>after` and a point alone stay plain values.
 - A packed item fails unless `REGISTRY` lists it as a legend, an internal string or already separate fields, with the reason; a listed literal that no longer exists fails too. `--list` prints every packed item with its line and classification.
-- It sees only literal formats in that file: a value built elsewhere and passed through `%s`, such as a trade list from `CvGameCoreUtils.cpp` or session settings from Python, needs review or a scan of a log; Codex's review found the trade lists' `TRADE_CITIES:cityId=N` that way, since fixed.
+- It sees only literal formats in that file: a value built elsewhere and passed through `%s`, such as a trade list from `CvGameCoreUtils.cpp`, needs review or a scan of a log; Codex's review found the trade lists' `TRADE_CITIES:cityId=N` that way, since fixed.
+  - Until SGR223 it read `.Format(` only, so the session-settings, interface-state and commerce changes built with `CvString::format` as `KEY=old>new` went unseen; a change list passed in from Python is now split into item rows by the recorder.
 - Since SASGameRecord revision 222 no data field is packed: the 35 formats the first scan found became item rows, first beside the packed fields and then, once a dual-format check matched them in three logs, in their place.
 
 Why a check, not only the written rule: on 2026-12-01, with the contract in the history doc since revision 170, Claude Code Opus 5.5 still weighed dropping packed rows by how many kilobytes they cost, until the user recalled that the point was parseable data. The first scan then found 45 of 289 formats packing facts without typed rows.

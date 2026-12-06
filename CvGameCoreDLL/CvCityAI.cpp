@@ -17443,7 +17443,12 @@ bool CvCityAI::AI_chooseUnit(UnitTypes eUnit, UnitAITypes eUnitAI, bool* pbRetry
 				getSASInfoTypeOrNone(eChangedUnitAI), eChangedUnit != eRequestedUnit,
 				eChangedUnitAI != eRequestedUnitAI, GC.getInfo(eChangedUnit).getProductionCost(), getUnitProduction(eChangedUnit),
 				getProductionNeeded(eChangedUnit));
+			// <!-- custom: Added in SGR223: the record had only the queued unit as a production target, so the role the AI asked for and the unit it substituted could not be told apart.
+			// Moved after pushOrder, logging only once the queue has grown: it tests canTrain again and a Python callback can veto it, so the first version logged orders never queued (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bool const bLogSASUnitOrder = (gGameRecordLogLevel >= 2);
+			int const iSASQueueLengthBefore = (bLogSASUnitOrder ? getOrderQueueLength() : 0);
 			pushOrder(ORDER_TRAIN, eChangedUnit, eChangedUnitAI);
+			if (bLogSASUnitOrder && getOrderQueueLength() > iSASQueueLengthBefore) logSASGameRecordAIUnitOrder(*this, eRequestedUnit, eRequestedUnitAI, eChangedUnit, eChangedUnitAI);
 		}
 		return true;
 	}

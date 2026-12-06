@@ -17,7 +17,8 @@ from diagnostic_record_format import FORMAT_INDEX, active_code, call_arguments, 
 # A written rule did not stop new ones: on 2026-12-01 a scan found 45 packed fields, which SGR222 turned into item rows; this check keeps new ones out. See the README's sgr_packed_fields.py section. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 SOURCE = "CvGameCoreDLL/SASGameRecordLog.cpp"
 # <!-- custom: Space before the parenthesis is allowed and a format's adjacent literals are joined (format_literals): Codex showed s.Format ("P%d:C%d@%d,%d") and a composite in a second adjacent literal escaping the first version. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-FORMAT_RE = re.compile(r"\.Format\s*\(")
+# <!-- custom: Added CvString::format literals in SGR223: the session-settings, interface-state and commerce changes built KEY=old>new with it, which the first version, reading .Format( only, missed; they now pass key, before and after as fields. (Claude code Opus 5.5) -->
+FORMAT_RE = re.compile(r"(?:\.Format|\bCvW?String::format)\s*\(")
 # <!-- custom: Rows written directly and the item rows queued through SASGameRecordItemRows::addSASItemRow, so an item row cannot pack a grammar either. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 ROW_RE = re.compile(r"\b(logSASGameRecord|addSASItemRow|logSASGameRecordItemRow)\s*\(")
 PLACEHOLDER_RE = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?(?:hh|h|ll|l|I64)?[diouxXeEfgGcsSp]")
@@ -62,8 +63,10 @@ def find_composites(code: str) -> list[tuple[int, str, str]]:
             continue
         line = code.count("\n", 0, match.start()) + 1
         for literal in format_literals(args[0]):
-            if is_composite(template(literal).lstrip(",;")):
-                found.append((line, literal.lstrip(",;"), "Format item"))
+                        # <!-- custom: Added with the CvString::format reading in SGR223: its snapshot lists, such as bareMap=%d;globeLayer=%s, counted as one packed value, so each ;-item is now judged alone. (Claude code Opus 5.5)-->
+            for item in literal.split(";"):
+                if is_composite(template(item).lstrip(",")):
+                    found.append((line, item.lstrip(","), "Format item"))
     for match in ROW_RE.finditer(code):
         args = call_arguments(code, match.end() - 1)
         first = FORMAT_INDEX.get(match.group(1), 0)

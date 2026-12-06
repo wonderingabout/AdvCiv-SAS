@@ -18,6 +18,55 @@
 
 namespace
 {
+	// <!-- custom: Added in SGR223 to read the changes Python passes as a flat list of key, before and after strings, so neither side builds or parses KEY=old>new text.
+	// Each is a str of the token characters the callers' percent-encoding writes, letters, digits and . _ % -, as it becomes one key=value field; a key is not empty, while a value may be, as a cleared text setting is.
+	// Anything else raises ValueError and writes nothing, the whole list checked first: Codex's review showed a space, a newline or an embedded NUL passing through a C-string copy and breaking or cutting the row, then a leading quote passing the first check, which allowed any printable character, and an emptied setting refused. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	void getSASGameRecordSettingChangesFromPython(boost::python::list const& kFlatChanges, std::vector<SASGameRecordSettingChange>& aOut)
+	{
+		int const iLength = (int)PySequence_Size(kFlatChanges.ptr());
+		if (iLength < 0 || iLength % 3 != 0)
+		{
+			PyErr_SetString(PyExc_ValueError, "setting changes must be a flat list of key, before, after strings");
+			boost::python::throw_error_already_set();
+		}
+		std::vector<std::string> aszItems;
+		for (int i = 0; i < iLength; i++)
+		{
+			PyObject* pItem = PySequence_GetItem(kFlatChanges.ptr(), i);
+			bool bValid = (pItem != NULL && PyString_Check(pItem));
+			char* szItem = NULL;
+			int iSize = 0;
+			if (bValid)
+				bValid = (PyString_AsStringAndSize(pItem, &szItem, &iSize) == 0 && (iSize > 0 || i % 3 != 0));
+			for (int j = 0; bValid && j < iSize; j++)
+			{
+				char const c = szItem[j];
+				bValid = ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '.' || c == '_' || c == '%' || c == '-');
+			}
+			if (bValid)
+				aszItems.push_back(std::string(szItem, iSize));
+			Py_XDECREF(pItem);
+			if (!bValid)
+			{
+				PyErr_Clear();
+				PyErr_SetString(PyExc_ValueError, "a setting change item must be a str of letters, digits and . _ % -, its key not empty");
+				boost::python::throw_error_already_set();
+			}
+		}
+		for (size_t i = 0; i < aszItems.size(); i += 3)
+			aOut.push_back(SASGameRecordSettingChange(aszItems[i].c_str(), aszItems[i + 1].c_str(), aszItems[i + 2].c_str()));
+	}
+
+	// <!-- custom: Added in SGR223 (Codex's review): with CHANGE moved to the change bindings, the SNAPSHOT and RESPONSE entry points still accepted one and could write the packed values= under schema=2, so they now raise. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	void refuseSASGameRecordChangeEvent(std::string const& szEvent)
+	{
+		if (szEvent == "CHANGE")
+		{
+			PyErr_SetString(PyExc_ValueError, "a CHANGE goes through logSASGameRecordSessionSettingChanges or logSASGameRecordInterfaceStateChanges");
+			boost::python::throw_error_already_set();
+		}
+	}
+
 	// <!-- custom: Python diplomacy already owns the rejected offer as TradeData objects.
 	// Pass only raw item/data integer pairs across the wrapper, then rebuild canonical TradeData here so SASGameRecord keeps one C++ trade serializer.
 	// The caller is already a rare resolved UI event. (ChatGPT-5.6-Sol) -->
@@ -429,7 +478,28 @@ int CyGame::getSASGameRecordLogLevel() const
 // <!-- custom: Keep Python's generic settings serialization behind the recorder master gate even though normal callers pre-gate collection; this also protects direct Python calls. The ini= accessor intentionally returns the path only to internal Python and never writes it. (ChatGPT-5.6-Sol) -->
 void CyGame::logSASGameRecordSessionSettings(std::string szEvent, std::string szReason, std::string szSource, std::string szGroup, int iCount, std::string szValues)
 {
+	refuseSASGameRecordChangeEvent(szEvent);
 	if (isSASGameRecordLogEnabled()) ::logSASGameRecordSessionSettings(szEvent.c_str(), szReason.c_str(), szSource.c_str(), szGroup.c_str(), iCount, szValues.c_str());
+}
+
+// <!-- custom: Added in SGR223 so Python can log setting changes as fields, not as packed KEY=old>new text; see the declaration. (Claude code Opus 5.5) -->
+void CyGame::logSASGameRecordSessionSettingChanges(std::string szReason, std::string szSource, std::string szGroup, boost::python::list& kFlatChanges)
+{
+	if (!isSASGameRecordLogEnabled())
+		return;
+	std::vector<SASGameRecordSettingChange> aChanges;
+	getSASGameRecordSettingChangesFromPython(kFlatChanges, aChanges);
+	::logSASGameRecordSessionSettingChanges(szReason.c_str(), szSource.c_str(), szGroup.c_str(), aChanges);
+}
+
+// <!-- custom: Added in SGR223 for the scoreboard's and map annotations' changes, as the binding above for the settings; gated as logSASGameRecordInterfaceState is. (Claude code Opus 5.5) -->
+void CyGame::logSASGameRecordInterfaceStateChanges(std::string szComponent, std::string szReason, boost::python::list& kFlatChanges)
+{
+	if (gGameRecordLogLevel < 2 || !isSASGameRecordActionTraceEnabled())
+		return;
+	std::vector<SASGameRecordSettingChange> aChanges;
+	getSASGameRecordSettingChangesFromPython(kFlatChanges, aChanges);
+	::logSASGameRecordInterfaceStateChanges(szComponent.c_str(), szReason.c_str(), aChanges);
 }
 
 // <!-- custom: Runtime map-view state must come from the native engine/interface rather than configured profile values; expose one level-2+ gated snapshot for GameStart/OnLoad/Python-reload baselines. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
@@ -447,6 +517,7 @@ void CyGame::logSASGameRecordScreenAction(std::string szScreen, std::string szAc
 
 void CyGame::logSASGameRecordInterfaceState(std::string szComponent, std::string szEvent, std::string szReason, int iCount, std::string szValues)
 {
+	refuseSASGameRecordChangeEvent(szEvent);
 	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled()) ::logSASGameRecordInterfaceState(szComponent.c_str(), szEvent.c_str(), szReason.c_str(), iCount, szValues.c_str());
 }
 

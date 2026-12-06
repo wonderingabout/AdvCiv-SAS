@@ -47,10 +47,33 @@ void logSASGameRecordDiagnosticContext(int iRenderQualityLevel, int iAntiAliasin
 // <!-- custom: Python-owned configuration sources use one compact row family for the post-handler baseline and rare change callbacks.
 // Values are percent-encoded before crossing the bridge, so the native writer never parses or guesses arbitrary configuration text. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordSessionSettings(char const* szEvent, char const* szReason, char const* szSource, char const* szGroup, int iCount, char const* szValues);
+// <!-- custom: Added in SGR223 so callers pass a change's key, before and after as they are; the first draft passed KEY=old>new text that the recorder split again, which the user asked to drop. (Claude code Opus 5.5) -->
+struct SASGameRecordSettingChange
+{
+	SASGameRecordSettingChange(char const* szKeyIn, char const* szBeforeIn, char const* szAfterIn) : szKey(szKeyIn), szBefore(szBeforeIn), szAfter(szAfterIn) {}
+	// <!-- custom: Added so the bool callers' 1/0 spelling lives here: each of the three wrote its own pair of 1/0 ternaries once the change became three strings in SGR223. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordSettingChange(char const* szKeyIn, bool bBefore, bool bAfter) : szKey(szKeyIn), szBefore(bBefore ? "1" : "0"), szAfter(bAfter ? "1" : "0") {}
+	std::string szKey, szBefore, szAfter;
+};
+// <!-- custom: Added in SGR223 to replace the CHANGE rows' packed values=KEY=old>new;... with a GAME_RECORD_SESSION_SETTING_CHANGE or GAME_RECORD_INTERFACE_STATE_CHANGE row per changed key. (Claude code Opus 5.5) -->
+void logSASGameRecordSessionSettingChanges(char const* szReason, char const* szSource, char const* szGroup, std::vector<SASGameRecordSettingChange> const& aChanges);
+void logSASGameRecordInterfaceStateChanges(char const* szComponent, char const* szReason, std::vector<SASGameRecordSettingChange> const& aChanges);
 // <!-- custom: Runtime map-view state has authoritative native getters and exact application points, unlike configured profile preferences.
 // Keep one compact baseline plus change-only rows so support screenshots/view differences are reconstructible without UI polling. (ChatGPT-5.6-Sol) -->
+// <!-- custom: Added in SGR223 so each runtime-view key is spelled once: the snapshot's format string and eight change callers each typed it, so a typo at a caller compiled and left its change rows unmatched to the snapshot. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+enum SASGameRecordRuntimeViewKey
+{
+	SGR_RUNTIME_VIEW_BARE_MAP,
+	SGR_RUNTIME_VIEW_GLOBE_LAYER,
+	SGR_RUNTIME_VIEW_GLOBE_VIEW,
+	SGR_RUNTIME_VIEW_GRID,
+	SGR_RUNTIME_VIEW_SCORES,
+	SGR_RUNTIME_VIEW_YIELDS,
+};
+char const* getSASGameRecordRuntimeViewKeyName(SASGameRecordRuntimeViewKey eKey);
 void logSASGameRecordRuntimeViewStateSnapshot(char const* szReason);
-void logSASGameRecordRuntimeViewBoolChange(char const* szReason, char const* szKey, bool bOldValue, bool bNewValue);
+// <!-- custom: Changed szKey to SASGameRecordRuntimeViewKey in SGR223, for the reason above. (Claude code Opus 5.5) -->
+void logSASGameRecordRuntimeViewBoolChange(char const* szReason, SASGameRecordRuntimeViewKey eKey, bool bOldValue, bool bNewValue);
 void logSASGameRecordRuntimeViewLayerChange(char const* szReason, GlobeLayerTypes eOldLayer, GlobeLayerTypes eNewLayer);
 // <!-- custom: Effective player options are applied asynchronously after the post-GameStart Python baseline.
 // Log the native CvPlayer application point so startup synchronization and real user changes are not misattributed to an unrelated options-screen exit. (ChatGPT-5.6-Sol) -->
@@ -1458,6 +1481,9 @@ void logSASGameRecordCivicChanged(PlayerTypes ePlayer, CivicOptionTypes eCivicOp
 void logSASGameRecordLastStateReligionChanged(PlayerTypes ePlayer, ReligionTypes eOldReligion, ReligionTypes eNewReligion);
 void logSASGameRecordBuildingCompletedByProduction(CvCity const* pCity, BuildingTypes eBuilding, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedOverflowCapacity, int iOverflowGold);
 void logSASGameRecordBuildingBuilt(CvCity const* pCity, BuildingTypes eBuilding);
+void logSASGameRecordAIUnitOrder(CvCity const& kCity, UnitTypes eRequestedUnit, UnitAITypes eRequestedUnitAI, UnitTypes eUnit, UnitAITypes eUnitAI);
+void logSASGameRecordWorkerBuildFinished(CvUnit const& kUnit, BuildTypes eBuild);
+void logSASGameRecordProjectCountChanged(TeamTypes eTeam, ProjectTypes eProject, int iBefore, int iAfter, ProjectCountCause eCause, CvCity const* pCity);
 void logSASGameRecordProjectBuilt(CvCity const* pCity, ProjectTypes eProject, int iRawModifiedOverflow, int iUnmodifiedOverflow, int iKeptOverflow, int iLostProduction, int iUnusedOverflowCapacity, int iOverflowGold);
 // <!-- custom: City snapshots expose stored overflow and interval production-flow rows summarize it.
 // Level-3 production-completion rows additionally preserve the exact overflow result of each completed unit/building/project; the standalone hook remains for aggregation plus lower-level exceptional/Barbarian rows. (ChatGPT-5.6-Sol) -->

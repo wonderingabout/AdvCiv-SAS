@@ -110,6 +110,9 @@ public:
 	void logSASGameRecordDiagnosticContext(int iRenderQualityLevel, int iAntiAliasingIndex, int iAntiAliasingSamples, int iGlobeViewRenderLevel, int iMovieQualityLevel);
 	// <!-- custom: Session-configuration timeline bridge plus level-2+ native runtime-view snapshot and internal active-INI resolver; caller-side gates avoid Python collection work when SASGameRecord is disabled. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	void logSASGameRecordSessionSettings(std::string szEvent, std::string szReason, std::string szSource, std::string szGroup, int iCount, std::string szValues);
+	// <!-- custom: Added in SGR223, replacing the CHANGE use of the two bindings above, whose values= packed the changes as KEY=old>new: Python passes a flat key, before, after list and the recorder writes a row per change. (Claude code Opus 5.5) -->
+	void logSASGameRecordSessionSettingChanges(std::string szReason, std::string szSource, std::string szGroup, boost::python::list& kFlatChanges);
+	void logSASGameRecordInterfaceStateChanges(std::string szComponent, std::string szReason, boost::python::list& kFlatChanges);
 	// <!-- custom: The recorder's effective level, 0 while SAS_SGR_LOG_ON is 0, so Python gates on the same value as the DLL rather than reading SAS_SGR_LOG itself, which alone no longer turns the record on or off. See SASGameRecord revision 214 (SGR214). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	int getSASGameRecordLogLevel() const;
 	void logSASGameRecordRuntimeViewStateSnapshot(std::string szReason);

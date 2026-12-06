@@ -1601,7 +1601,7 @@ void CvGame::doControl(ControlTypes eControl)
 	{
 		bool const bOldValue = kEngine.GetGridMode();
 		kEngine.SetGridMode(!bOldValue);
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GRID", "grid", bOldValue, kEngine.GetGridMode());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GRID", SGR_RUNTIME_VIEW_GRID, bOldValue, kEngine.GetGridMode());
 		break;
 	}
 
@@ -1610,7 +1610,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kUI.isBareMapMode();
 		kUI.toggleBareMapMode();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_BARE_MAP", "bareMap", bOldValue, kUI.isBareMapMode());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_BARE_MAP", SGR_RUNTIME_VIEW_BARE_MAP, bOldValue, kUI.isBareMapMode());
 		break;
 	}
 
@@ -1619,7 +1619,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kUI.isShowYields();
 		kUI.toggleYieldVisibleMode();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_YIELDS", "yields", bOldValue, kUI.isShowYields());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_YIELDS", SGR_RUNTIME_VIEW_YIELDS, bOldValue, kUI.isShowYields());
 		break;
 	}
 
@@ -1636,7 +1636,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kEngine.isGlobeviewUp();
 		kEngine.toggleGlobeview();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBELAYER", "globeView", bOldValue, kEngine.isGlobeviewUp());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBELAYER", SGR_RUNTIME_VIEW_GLOBE_VIEW, bOldValue, kEngine.isGlobeviewUp());
 		break;
 	}
 
@@ -1645,7 +1645,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kUI.isScoresVisible();
 		kUI.toggleScoresVisible();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_SCORES", "scores", bOldValue, kUI.isScoresVisible());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_SCORES", SGR_RUNTIME_VIEW_SCORES, bOldValue, kUI.isScoresVisible());
 		break;
 	}
 
@@ -1853,7 +1853,7 @@ void CvGame::doControl(ControlTypes eControl)
 		bool bOldValue = false;
 		if (bLogSASRuntimeView) bOldValue = kEngine.isGlobeviewUp();
 		kEngine.toggleGlobeview();
-		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBE_VIEW", "globeView", bOldValue, kEngine.isGlobeviewUp());
+		if (bLogSASRuntimeView) logSASGameRecordRuntimeViewBoolChange("CONTROL_GLOBE_VIEW", SGR_RUNTIME_VIEW_GLOBE_VIEW, bOldValue, kEngine.isGlobeviewUp());
 		break;
 	}
 
@@ -1994,7 +1994,7 @@ void CvGame::setGlobeView(bool b)
 	{
 		gDLL->getEngineIFace()->toggleGlobeview();
 		// <!-- custom: Rise & Fall can change globe state through this wrapper rather than a ControlTypes command; sample the actual post-toggle value only behind the level/initialization gate so this path is tracked without polling. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
-		if (gGameRecordLogLevel >= 2 && isFinalInitialized()) logSASGameRecordRuntimeViewBoolChange("SET_GLOBE_VIEW", "globeView", bOldValue, gDLL->getEngineIFace()->isGlobeviewUp());
+		if (gGameRecordLogLevel >= 2 && isFinalInitialized()) logSASGameRecordRuntimeViewBoolChange("SET_GLOBE_VIEW", SGR_RUNTIME_VIEW_GLOBE_VIEW, bOldValue, gDLL->getEngineIFace()->isGlobeviewUp());
 	}
 }
 
@@ -2492,7 +2492,8 @@ void CvGame::cheatSpaceship() const
 				int iNumReqProjects = kProject.getProjectsNeeded(eReqProject);
 				while (kTeam.getProjectCount(eReqProject) < iNumReqProjects)
 				{
-					kTeam.changeProjectCount(eReqProject, 1);
+					// <!-- custom: Passes DEBUG since SGR223, so the PROJECT_COUNT_CHANGED row tells this cheat apart from a project built in a city. (Claude code Opus 5.5) -->
+					kTeam.changeProjectCount(eReqProject, 1, true, NULL, PROJECT_COUNT_DEBUG);
 				}
 			}
 
@@ -2504,7 +2505,8 @@ void CvGame::cheatSpaceship() const
 			//cheat one space component
 			if (kTeam.getProjectCount(eProject) < kProject.getMaxTeamInstances())
 			{
-				kTeam.changeProjectCount(eProject, 1);
+				// <!-- custom: Passes DEBUG since SGR223, so the PROJECT_COUNT_CHANGED row tells this cheat apart from a project built in a city. (Claude code Opus 5.5) -->
+				kTeam.changeProjectCount(eProject, 1, true, NULL, PROJECT_COUNT_DEBUG);
 				CvPopupInfo* pInfo = new CvPopupInfo(BUTTONPOPUP_PYTHON_SCREEN, eProject);
 				pInfo->setText(L"showSpaceShip");
 				gDLL->UI().addPopup(pInfo, getActivePlayer());
