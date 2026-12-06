@@ -20,6 +20,49 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_ESPIONAGE_SHORT</Tag>
 		<English>Espionage</English>
 	</TEXT>
+	<!-- custom: The Foreign Diplomacy Advisor's Details tab and its column headers: each row holds a player, who it is, its leader, civilization and traits, how it rules, its civics and state religion, and how it leans, its attitude and favorites. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_DETAILS</Tag>
+		<English>Details</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_CIV</Tag>
+		<English>Civ</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_TRAITS</Tag>
+		<English>Traits</English>
+	</TEXT>
+	<!-- custom: Headers of the favorites' fixed columns, which had shared one "Favorites" header, kept short as the tab's legend spells them out, and of the name column at the row's end. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_CIVIC</Tag>
+		<English>Fav.C</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_FAV_RELIGION</Tag>
+		<English>Fav.R</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_NAME</Tag>
+		<English>Name</English>
+	</TEXT>
+	<!-- custom: Headers of the state religion, its holy city and the two attitude modifiers, the state religion's and the favorite civic's, whose columns had no header (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_STATE_RELIGION</Tag>
+		<English>St.R</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_HOLY_CITY</Tag>
+		<English>Holy</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_RELIGION_ATTITUDE</Tag>
+		<English>R#</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_ABBR_CIVIC_ATTITUDE</Tag>
+		<English>C#</English>
+	</TEXT>
 	<!-- custom: ordinary plot hover coordinate line; keep numeric placeholders so BBAI.log coordinates can be matched directly in-game. (GPT-5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_PLOT_HELP_COORDINATES</Tag>
@@ -1487,10 +1530,10 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_UNKNOWN</Tag>
 		<English>%d1 / %d2 unknown</English>
 	</TEXT>
-	<!-- custom: The Settings tab's other players not met whose civilization and leader were both random, out of every other player it lists, teammates and the eliminated included, so "Players" rather than AdvCiv's "Rivals" (Codex's review); AdvCiv's TXT_KEY_UNKNOWN_RIVALS gave the count alone. See KI#327.2. (Claude code Opus 5.5) -->
+	<!-- custom: The Settings tab's line saying whether our leader and civilization were picked at random, labelled since the leader line it followed moved to the Foreign Advisor's Details tab; its "x / y Unknown Players" line went with the Other Players panel, as that tab's rows show each unknown player. (Claude code Opus 5.5) -->
 	<TEXT>
-		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_UNKNOWN_PLAYERS</Tag>
-		<English>%d1 / %d2 Unknown Players</English>
+		<Tag>TXT_KEY_SAS_VICTORY_SETTINGS_OUR_PICK</Tag>
+		<English>Our leader and civilization: %s1</English>
 	</TEXT>
 	<!-- custom: Column headers of the Victory screen's Resolutions and Members tables, and their outcome text. (Claude code Opus 5.5) -->
 	<TEXT>

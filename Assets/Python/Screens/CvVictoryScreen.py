@@ -192,10 +192,10 @@ class CvVictoryScreen:
 		self.TABLE3_WIDTH_0 = self.TABLE3_WIDTH_0 / 2
 
 		iGap = self.SETTINGS_PANEL_OUTER_MARGIN
-		self.SETTINGS_PANEL_WIDTH = (self.W_SCREEN - 4 * iGap) / 3
+		# <!-- custom: Two panels, settings and options, sharing the width the third, Other Players, had: the players moved to the Foreign Advisor's Details tab, as they are each player's characteristics rather than a victory condition or a game setting, and the panel scrolled, with no hover on its traits (the user, 2026-11-29). (Claude code Opus 5.5) -->
+		self.SETTINGS_PANEL_WIDTH = (self.W_SCREEN - 3 * iGap) / 2
 		self.SETTINGS_PANEL_X1 = iGap
 		self.SETTINGS_PANEL_X2 = self.SETTINGS_PANEL_X1 + self.SETTINGS_PANEL_WIDTH + iGap
-		self.SETTINGS_PANEL_X3 = self.SETTINGS_PANEL_X2 + self.SETTINGS_PANEL_WIDTH + iGap
 		self.SETTINGS_PANEL_Y = self.Y_AREA + iGap + 10
 		self.SETTINGS_PANEL_HEIGHT = self.Y_BOTTOM_PANEL - self.Y_AREA - 2 * iGap
 		self.PAGE_LINK_WIDTH[:] = []
@@ -1394,14 +1394,8 @@ class CvVictoryScreen:
 #			showHOFSettingChecks = False
 
 #			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, self.BuffyWarningMac, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		# <!-- custom: add leader icon to active player name -->
-		szActivePlayerName = u"%s %s" % (self.getLeaderIconTag(iSettingsPlayer), localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (activePlayer.getNameKey(), activePlayer.getCivilizationShortDescriptionKey())))
-		# <!-- custom: Leader lines in the Settings tab now hover and open the leader's Sevopedia page, as the other tabs' leader cells do. (Claude code Opus 5.5) -->
-		SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, szActivePlayerName, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, activePlayer.getLeaderType(), activePlayer.getCivilizationType(), CvUtil.FONT_LEFT_JUSTIFY )
-
-		# <!-- custom: The trait lines here and in Other Players have no hover or Sevopedia link, unlike the Score tab's traits: a list box row carries one widget, while each line holds both of a leader's traits.
-		# One trait per row would give each its link but lengthen Other Players by a line per leader, about 15 at turn 100 of a Huge game, and linking the line to the leader's page would not be the traits' own hover; the user judged neither worth it (2026-11-29), and the leader line above already links that page. (Claude code Opus 5.5) -->
-		SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, u"     " + SASVisuals.Trait.getLeaderTraitsWithIcons(activePlayer.getLeaderType(), activePlayer.getCivilizationType()), WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
+		# <!-- custom: Our leader, civilization and traits, the lines that opened this panel, moved with the Other Players panel to the Foreign Advisor's Details tab, where each trait has its own hover and link, which a list-box line holding two traits could not give.
+		# This tab keeps the game's setup, so whether our own pick was random stays below, now labelled, as the name it followed went. (Claude code Opus 5.5) -->
 
 		g = gc.getGame() # advc
 		m = gc.getMap() # advc
@@ -1427,9 +1421,12 @@ class CvVictoryScreen:
 				szActivePlayerChoice += localText.getText("TXT_KEY_RANDOM_LEADER", (szCivDesc,))
 			else:
 				szActivePlayerChoice += localText.getText("TXT_KEY_MANUALLY_CHOSEN", ())
+			# <!-- custom: Labelled "Our leader and civilization:", as the leader line it followed moved to the Details tab. (Claude code Opus 5.5) -->
+			szActivePlayerChoice = localText.getText("TXT_KEY_SAS_VICTORY_SETTINGS_OUR_PICK", (szActivePlayerChoice.strip(),))
 			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, szActivePlayerChoice, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			# <!-- custom: The blank line after the opening lines, inside this branch now that our leader's lines moved out: an all-random game, which shows no pick line, opened the panel with a blank line. (Claude code Opus 5.5) -->
+			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, " ", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		# </advc.190c>
-		SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, " ", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
 		#SASTextScale.appendListBoxStringNoUpdateLabel(screen, szSettingsTable, localText.getText("TXT_KEY_SETTINGS_DIFFICULTY", (gc.getHandicapInfo(activePlayer.getHandicapType()).getTextKey(), )), WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 		# K-Mod. In multiplayer games, show both the game difficulty and the player difficulty
@@ -1600,68 +1597,8 @@ class CvVictoryScreen:
 
 		screen.updateListBox(szOptionsTable)
 
-		szCivsPanel = self.getNextWidgetName()
-		# <advc.190c>
-		# "Rivals" is misleading: teammates and vassals aren't excluded. (The active player is excluded, but also hasn't "met" itself except in a technical sense.)
-		szRivalsHeadingTag = "TXT_KEY_PLAYERS_MET" #"TXT_KEY_RIVALS_MET"
-		if bCivLeaderSetupKnown:
-			szRivalsHeadingTag = "TXT_KEY_OTHER_PLAYERS" # </advc.190c>
-		screen.addPanel(szCivsPanel, "", "", True, True, self.SETTINGS_PANEL_X3, self.SETTINGS_PANEL_Y - 10, self.SETTINGS_PANEL_WIDTH, self.SETTINGS_PANEL_HEIGHT, PanelStyles.PANEL_STYLE_MAIN)
-		szCivsHeader = self.getNextWidgetName()
-		screen.setLabel(szCivsHeader, "Background", SASTextScale.sasFontTagLabel.bold + localText.getText(szRivalsHeadingTag, ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, self.SETTINGS_PANEL_X3 + self.SETTINGS_PANEL_WIDTH / 2, self.SETTINGS_PANEL_Y + 2, self.Z_CONTROLS, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
-
-		szCivsTable = self.getNextWidgetName()
-		screen.addListBoxGFC(szCivsTable, "", self.SETTINGS_PANEL_X3 + self.MARGIN, self.SETTINGS_PANEL_Y + self.MARGIN, self.SETTINGS_PANEL_WIDTH - 2*self.MARGIN, self.SETTINGS_PANEL_HEIGHT - 2*self.MARGIN, TableStyles.TABLE_STYLE_EMPTY)
-		screen.enableSelect(szCivsTable, False)
-		# <advc.190c>
-		rivalsMet = [gc.getPlayer(i) for i in settingsPlayers["met"]]
-		knownRivalsNotMet = [gc.getPlayer(i) for i in settingsPlayers["knownNotMet"]]
-		iUnknownRivals = settingsPlayers["unknown"]
-
-		for p in rivalsMet: # </advc.190c>
-			# <!-- custom: add leader icon to player names in Other Players panel (claude opus 4.5) -->
-			szPlayerName = u"%s %s" % (self.getLeaderIconTag(p.getID()), localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (p.getNameKey(), p.getCivilizationShortDescriptionKey())))
-			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, szPlayerName, WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, p.getLeaderType(), p.getCivilizationType(), CvUtil.FONT_LEFT_JUSTIFY)
-
-			# <!-- custom: No trait hover here, for the reason given at the Settings panel's trait line. (Claude code Opus 5.5) -->
-			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, u"     " + SASVisuals.Trait.getLeaderTraitsWithIcons(p.getLeaderType(), p.getCivilizationType()), WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, " ", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-		# <advc.190c>
-		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
-		szTextRivalNotMet = localText.getText("TXT_KEY_RIVAL_NOT_MET", ())
-		for p in knownRivalsNotMet:
-			# Don't call CvPlayer functions here. Use XML data b/c that's what appears during game setup.
-			szLeader = gc.getLeaderHeadInfo(p.getLeaderType()).getDescription()
-			szCiv = gc.getCivilizationInfo(p.getCivilizationType()).getShortDescription(0)
-			szRivalInfo = szTextRivalNotMet
-			szRivalInfo += ": "
-
-			if (not p.wasCivRandomlyChosen() and not p.wasLeaderRandomlyChosen()) or g.isDebugMode():
-				# <!-- custom: add leader icon for rivals not met (claude opus 4.5) -->
-				szRivalInfo += u"%s %s" % (self.getLeaderIconTag(p.getID()), localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (szLeader, szCiv)))
-			elif not p.wasCivRandomlyChosen():
-				szRivalInfo += szCiv
-			else:
-				# <!-- custom: add leader icon when only leader is known (claude opus 4.5) -->
-				szRivalInfo += u"%s %s" % (self.getLeaderIconTag(p.getID()), szLeader)
-
-			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, szRivalInfo, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-			if not p.wasLeaderRandomlyChosen():
-				# (Not relevant for the trait string, but let's pass a proper argument anyway.)
-				eCiv = CivilizationTypes.NO_CIVILIZATION
-				if not p.wasCivRandomlyChosen():
-					eCiv = p.getCivilizationType()
-				SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, u"     " + SASVisuals.Trait.getLeaderTraitsWithIcons(p.getLeaderType(), eCiv), WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-
-			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, " ", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY) # newline
-		if iUnknownRivals > 0:
-			# <!-- custom: Out of every other player listed here, such as "3 / 15 Unknown Players", as the Victories tab counts its rivals, so "Players", as teammates and the eliminated count too (Codex's review); AdvCiv's TXT_KEY_UNKNOWN_RIVALS and TXT_KEY_ONE_UNKNOWN_RIVAL gave the count alone, and the fraction reads for one too (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
-			szUnknown = localText.getText("TXT_KEY_SAS_VICTORY_SCREEN_UNKNOWN_PLAYERS", (iUnknownRivals, len(rivalsMet) + len(knownRivalsNotMet) + iUnknownRivals))
-			SASTextScale.appendListBoxStringNoUpdateLabel(screen, szCivsTable, szUnknown, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
-		# </advc.190c>
-
-		screen.updateListBox(szCivsTable)
+		# <!-- custom: The Other Players panel, the players met and those whose setup pick was not random (advc.190c) with their traits, and the count of unknown ones, moved to the Foreign Advisor's Details tab, where each leader's civilization and traits sit in its row.
+		# CollectSettingsPlayers stays here, as the player count above and SASPilot's 'settings' still read it. (Claude code Opus 5.5) -->
 
 		self.drawTabs()
 

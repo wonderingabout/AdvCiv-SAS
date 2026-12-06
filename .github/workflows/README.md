@@ -732,6 +732,8 @@ Local image paths must start at the repository root, for example `/_1_AdvCiv-SAS
 
 The check also applies the repo-root path rule to HTML image examples in `.markdownlint*.jsonc` so config comments demonstrate the same convention.
 
+Documents listed in `IMAGE_FREE_DOCS`, as of 2026-11-30 the Main Changes Guide, take no images at all: the guide is a text overview, and its screenshots live in the root README and the topic guides it links to, so an image there would duplicate one kept elsewhere.
+
 #### `build/documentation/markdown_links.py`
 
 Local file links must begin with `/`; same-page anchors and external URLs remain valid. This prevents a document move from changing its link targets, though moving the target still requires updating links. The existing link-validation pass checks this rule without a separate scan.

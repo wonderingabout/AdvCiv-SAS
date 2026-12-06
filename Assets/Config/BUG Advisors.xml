@@ -43,8 +43,8 @@
 			<!-- <option id="EFACityTrades" key="EFA City Trades" 
 					type="boolean" default="True" 
 					get="isCityTradesTab"/> -->
-			<!-- custom: Info tab always uses drawInfoImproved in CvForeignAdvisor, so the old EFAImprovedInfo toggle is obsolete.
-			Base AdvCiv 1.12 also displayed it on the same row as the Glance attitude dropdown, which made that dropdown look like an Info-tab setting; see KI#139. (GPT-5.5) -->
+			<!-- custom: The Details tab always uses its table layout, drawForeignDetailsTable in CvForeignAdvisor, so the old EFAImprovedInfo toggle is obsolete.
+			Base AdvCiv 1.12 also displayed it on the same row as the Glance attitude dropdown, which made that dropdown look like a setting of that tab; see KI#139. (GPT-5.5 + Claude code Opus 5.5) -->
 			<!-- advc.004: default was True in K-Mod -->
 			<!-- <option id="EFAImprovedInfo" key="EFA Improved Info"
 					type="boolean" default="False" 

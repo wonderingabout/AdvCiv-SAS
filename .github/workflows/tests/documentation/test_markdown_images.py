@@ -26,6 +26,20 @@ class ImageTests(unittest.TestCase):
     def check(self, text):
         return images.image_errors(self.root / "guide.md", text)
 
+    # <!-- custom: An image in the Main Changes Guide fails even when valid elsewhere. (Claude code Opus 5.5) -->
+    def test_image_free_document_fails(self):
+        guide = self.root / "_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md"
+        guide.parent.mkdir(parents=True)
+        errors, checked = images.image_errors(guide, '<img src="/shot.png" alt="shot.png" width="250">')
+        self.assertEqual(checked, 1)
+        self.assertEqual(len(errors), 1)
+        self.assertIn("keeps no images", errors[0])
+        for text in ('<img src="https://example.com/a.png" alt="a.png" width="250">', "![a](https://example.com/a.png)"):
+            with self.subTest(text=text):
+                errors, checked = images.image_errors(guide, text)
+                self.assertEqual(len(errors), 1)
+                self.assertIn("keeps no images", errors[0])
+
     def test_valid_html_widths_and_attribute_forms(self):
         for text in (
             '<img src="/shot.png" alt="shot.png" width="250"></img>',

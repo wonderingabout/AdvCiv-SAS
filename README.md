@@ -31,7 +31,14 @@ Among other UI changes, notably, the city screen rework, main Menu rework (notab
 
 Advisors have been also expanded so they use more of the available screen space (notably now optimized for a 16:9 display), reducing the need for players to scroll, and with new information displayed as well. Advisors now also dynamically adjust to game resolution or generally much better so than before.
 
-Advisors have been reorganized for easier, logical, and even access (e.g., merge the Espionage Screen so it is now a tab of the Foreign Advisor, merge Civics, Religions, and Corporations so they are now tabs of the Policy Advisor).
+Advisors have been reorganized so they are easier to follow, more logical, and so they better use the advisor space (some were very small in content/tabs like religion while others were too crowded like Foreign Advisor, and so hard to grow/maintain/browse), and more accessible, e.g.:
+
+- The Foreign Advisor's two code files (BUG's Exotic Foreign Advisor and the base one) became one since a unified advisor was shown anyway
+- This unified Foreign Advisor is now split into the Foreign Diplomacy and Foreign Trade Advisors (was overcrowded, plus no need to tediously click to e.g. go from Glance Tab to Bonuses/Techs tabs: F3/F4 alternating shows both now.
+- The Espionage Screen became a tab of the Foreign Diplomacy Advisor, no longer buried and hard to reach.
+- The Civics, Religion and Corporation Advisors became tabs of a new Policy Advisor, so policy choices are viewed and managed in one place.
+- The Info Screen now comes before the Victory Screen, as the present before the future.
+- The Victory Screen's Other Players panel moved to the Foreign Diplomacy Advisor's Details tab (renamed from Info, which collided with the Info Screen's name, and now echoing the main menu's Your Details): it was not a victory setting, it scrolled heavily, it gave incomplete information that needed back and forth between advisors, and its one-hover-per-row list could not hover each trait, civilization or leader. See [Advisors adjustments](/README.md#advisors-adjustments).
 
 A significant UI addition is optional text upscaling (regardless of game resolution) from font 1 (smallest text size) to font 4 (largest text size) which especially helps at higher resolutions or to improve readability on lower resolutions.
 
@@ -463,7 +470,7 @@ A full Simple Game round on Pangaea with Ireland at 1920x1080, from the map to t
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(2).JPG" alt="1.313_main_menu_simple_game_exe_p (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(3).JPG" alt="1.313_main_menu_simple_game_exe_p (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(4).JPG" alt="1.313_main_menu_simple_game_exe_p (4).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(5).JPG" alt="1.313_main_menu_simple_game_exe_p (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(5)_your_details.JPG" alt="1.313_main_menu_simple_game_exe_p (5)_your_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(6).JPG" alt="1.313_main_menu_simple_game_exe_p (6).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.313_main_menu_simple_game_exe_p%20(7).JPG" alt="1.313_main_menu_simple_game_exe_p (7).JPG" width="250"></img>
 
@@ -507,7 +514,7 @@ The earlier version, before the screen was enlarged:
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(2).JPG" alt="1.310_main_menu_simple_game (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(3).JPG" alt="1.310_main_menu_simple_game (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(4).JPG" alt="1.310_main_menu_simple_game (4).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(5).JPG" alt="1.310_main_menu_simple_game (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(5)_your_details.JPG" alt="1.310_main_menu_simple_game (5)_your_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(6).JPG" alt="1.310_main_menu_simple_game (6).JPG" width="250"></img>
 
 ## UI (Ingame)
@@ -638,9 +645,25 @@ Added with the very nice help of GPT-5.3-Codex thanks.
 
 #### Advisors adjustments
 
-We notably also renamed the Foreign Advisor's Active tab to the "Treaties" tab, removing the redundant bonuses information and beautifying it with icons, and more generally reorganized tabs.
+We notably also renamed the Foreign Advisor's Active tab to the "Treaties" tab, removing the redundant bonuses information and beautifying it with icons, and its Info tab to the "Details" tab (see below), and more generally reorganized tabs.
 
 For example moving the espionage screen to now being a tab of the foreign advisor (plus beautified and upscaled to screen resolution the espionage tab), or merging into the Policy Advisor the old Civics Tab, Corporations Tab, and Religions Tab, that were either scattered or isolated.
+
+Another example is the Victory screen's Other Players panel: its Settings tab listed the players' leaders, civilizations and traits, which was a weak fit in many ways, so they moved to the Foreign Advisor's **Details** tab:
+
+- They are not a victory condition, so they had little to do on the Victory screen.
+- Nor are they a game setting, unlike the rest of the Settings tab: they are each player's own characteristics, which the Foreign Advisor gathers.
+- The panel scrolled, even on a Huge map and once expanded, and all the more with SAS48's 48 players, so seeing every player was tedious, and its count of unknown players sat at the very bottom.
+- Each row was a list line, which carries one hover and one link: the leader line had the leader's, so its civilization had none, and a trait line naming both traits had none either; one trait per line would only have lengthened the scroll.
+  - These limits were BtS's own panel's, plain text with no hover at all; AdvCiv's advc.190c added the players the setup reveals and the count of unknown ones, and SAS the icons and the leader hover.
+- It showed only leaders, civilizations and traits, while the rest worth knowing about a player, such as its attitude, state religion and civics, was in the Foreign Advisor, so the two had to be read on different screens.
+- Its count of unknown players repeated the Victories tab's.
+- The Details tab had room on its right, so a new tab was not worth it for this mostly static information; our own leader and traits moved too, as our row heads the tab.
+- The Settings tab's two remaining panels share the freed width, more room for their sometimes long rows, such as the version and commit lines.
+
+The tab was renamed from Info to **Details**, to echo **Glance** beside it: one full row per player, where Glance gives one cell per pair. It echoes the EXE's **Your Details** screen too, which sets our leader's and civilization's names for a new game: the tab shows every player's. "Info" fit poorly, as nearly all the tab shows varies during the game, and it collided with the Info screen's name.
+
+What the Details tab shows now, column by column, is in the Main Changes Guide's [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) section, under the Foreign Advisor.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(1).JPG" alt="1.511_domestic_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(1).JPG" alt="1.512_policy_advisor (1).JPG" width="250"></img>
@@ -648,7 +671,7 @@ For example moving the espionage screen to now being a tab of the foreign adviso
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(3).JPG" alt="1.512_policy_advisor (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_hover.JPG" alt="1.513_foreign_advisor (1)_hover.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2).JPG" alt="1.513_foreign_advisor (2).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3).JPG" alt="1.513_foreign_advisor (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_details.JPG" alt="1.513_foreign_advisor (3)_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(1).JPG" alt="1.514_foreign_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(2)_hover.JPG" alt="1.514_foreign_advisor (2)_hover.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(3).JPG" alt="1.514_foreign_advisor (3).JPG" width="250"></img>
@@ -683,6 +706,8 @@ Leaders, buildings, religions, traits, techs and projects shown in advisors hove
 Table headers take no link of their own, so the World Advisor's BFC tables and the Domestic Advisor's specialist columns draw their header icons as linked buttons; the Military Advisor's Map tab opens a unit's page on Ctrl+click and a leader's on right click, and the Info screen's Graph legend a leader's on Ctrl+click, as its plain click toggles the leader's line.
 
 Small icons are not always obvious, so the links help as much as the hovers: the Policy Advisor's civics, religions and corporations, with each corporation's bonuses and founding Great Person, now hover too, and the World Advisor's Peak, Hill and River headers open their pages.
+
+The Foreign Advisor's Details tab hovers and links each leader's civilization, traits and state religion; the religion had shown the leader's relations and opened nothing.
 
 Some links jump between screens: a scoreboard power ratio opens the Info screen's Score tab, its attitude cells the Foreign Advisor's Glance tab and back, and the Great General bar the Military Advisor, on its Battles tab by default.
 

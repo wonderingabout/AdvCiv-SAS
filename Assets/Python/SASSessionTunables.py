@@ -211,6 +211,17 @@ SAS_FOREIGN_UI_GLANCE_MAX_PLAYERS_PER_PAGE = 16
 # Base AdvCiv's two-line rows crowded into each other with 48 civilizations. See KI#134.5. (GPT-5.5-Thinking + GPT-5.5? + Claude code Opus 5.5) -->
 SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH = 17
 
+# <!-- custom: The Details tab's settings are named SAS_FOREIGN_UI_DETAILS_*, as the Glance and Espionage settings above are SAS_FOREIGN_UI_GLANCE_* and SAS_FOREIGN_UI_ESP_*, so one prefix finds every Foreign Advisor setting.
+# A bare DETAILS could match a Details tab of another advisor (2026-11-30). (Claude code Opus 5.5) -->
+
+# <!-- custom: Foreign Diplomacy Advisor's Details tab: 1 ends each row with the player's name and civilization as text, such as "Frederick of the Holy Roman Empire"; 0 leaves the portrait and flag alone, for a player who knows them by sight.
+# The rows' right side was empty, so the text costs no room. (Claude code Opus 5.5) -->
+SAS_FOREIGN_UI_DETAILS_NAMES_ON = 1
+
+# <!-- custom: Foreign Diplomacy Advisor's Details tab: 1 shows [0] in the R# and C# attitude columns of a met rival when nothing counts; 0 leaves the cell empty, as the user found a column of zeros distracting (2026-11-29).
+# The columns stay either way. (Claude code Opus 5.5) -->
+SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON = 0
+
 
 # <!-- custom: Zero-based position of the Military Advisor tab shown on its first opening in a Civ4 session: 0 is the first tab (as of now Summary), then add 1 for each following tab (as of now Map is one tab after Summary, so Map = 1). Map is the most useful initial view for locating and reviewing current units; subsequent close/reopen retains the last selected tab. See KI#129 (Update). (GPT-5.5 + GPT-5.6-Sol) -->
 SAS_MILIT_UI_DEFAULT_TAB = 1

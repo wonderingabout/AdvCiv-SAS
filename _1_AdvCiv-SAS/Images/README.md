@@ -35,6 +35,9 @@ A shot that shows a variant of another, rather than a screen of its own, carries
 - `_late`: a late-game save, such as `1.511_domestic_advisor (4)_late.JPG`, for corporations.
 - `_active` and `_built_active`: the Victory screen with a vote source built and voting.
 - `_top_WB` and `_bottom_AS`: the two ends of one long table, the Changes tab's WorldBuilder edits at the top and Advanced Start buys at the bottom.
+- `_details`, `_your_details` (2026-11-30): the name of the tab or screen shown, here the Foreign Advisor's Details tab, `1.513_foreign_advisor (3)_details.JPG`, and the Simple Game's Your Details screen, `1.313_main_menu_simple_game_exe_p (5)_your_details.JPG`.
+  - Unlike the suffixes above, they mark no game condition: they remind which tab a numbered shot shows, here two that echo each other's name, so a search for "details" finds both.
+  - They combine with the others, such as `1.513_foreign_advisor (3)_details_sas48.JPG`.
 - `_blue`: a non-default setting, here the blue background, shown not as our preferred look but to show that it can be changed, since many players do not know it; the suffix also reminds whoever retakes the shot to set it first.
 
 The two-client LAN walkthrough screenshots (`1.297_m_*`) have their own folder, [`multiple_instances/`](/_1_AdvCiv-SAS/Images/multiple_instances/), named after [README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) that shows them, rather than `diagnostics/`: they show the game's own menus, lobby and chat, not output from a diagnostic recorder.
