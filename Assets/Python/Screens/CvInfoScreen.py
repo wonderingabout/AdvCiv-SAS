@@ -1194,7 +1194,8 @@ class CvInfoScreen:
 				continue
 			if not Scoreboard.Scoreboard.isShowTeamScore(pPlayer.getTeam()):
 				continue
-			if not Scoreboard.Scoreboard.isShowPlayerScore(ePlayer):
+			# <!-- custom: Was Scoreboard.isShowPlayerScore, which also hides every other player while the HUD scoreboard is minimized, so this tab then listed our row alone, a scoreboard setting leaking into the Info screen (Codex found it through 'scores', 2026-11-28); only its BUG dead-civs rule is kept. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if not ((ScoreOpt.isShowDeadCivs() and pPlayer.isEverAlive()) or pPlayer.isAlive()):
 				continue
 			visiblePlayers.append(ePlayer)
 
@@ -1489,7 +1490,8 @@ class CvInfoScreen:
 			if bDebugMode:
 				iCities = pPlayer.getNumCities()
 			else:
-				iCities = PlayerUtil.getNumRevealedCities(ePlayer)
+				# <!-- custom: The cities the perspective team has revealed: PlayerUtil.getNumRevealedCities counts for the game's active team, so with another perspective (the debug dropdown, or 'scores player=') the column mixed two teams' views (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				iCities = len([1 for pCity in PlayerUtil.playerCities(pPlayer) if pCity.isRevealed(eActiveTeam, False)])
 			SASTextScale.setTableIntLabel(screen, szTable, iColCities, iRow, str(iCities), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
 			iPowerPerCity = -1
 			if iTheirPower > -1 and iCities > 0:
