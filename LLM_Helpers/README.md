@@ -40,7 +40,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `exe_analysis/` | see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#helpers-in-llm_helpersexe_analysis) |
 | `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy) and others |
 | `game_runs/` | running the game itself without a person at the keyboard, in the five groups below |
-| `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open |
+| `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open |
 | `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons |
 | `game_runs/`: checking clicks | [`check_points.py`](#check_pointspy) clicks named Civ4 points and reports what changed; [`run_steps.py`](#run_stepspy) runs clicks, keys and hovers in order with a capture of each on one sheet |
 | `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures |
@@ -201,6 +201,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`game_runs/`](#game_runs)
   - [Unattended game runs](#unattended-game-runs)
     - [`run_autoplay.py`](#run_autoplaypy)
+    - [`run_before_after.py`](#run_before_afterpy)
     - [`civ4_ui_map.json`, `capture_dropdowns.py` and `set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy)
     - [`hover_tooltips.py`, `export_pedia_concepts.py` and `export_bug_options.py`](#hover_tooltipspy-export_pedia_conceptspy-and-export_bug_optionspy)
     - [`check_points.py`](#check_pointspy)
@@ -1349,10 +1350,8 @@ python LLM_Helpers/diagnostics/compare_sasgamerecord_runs.py <before report or l
 - Written for SGR revision 219 (2026-11-29), whose overhead was first gathered by hand.
 - [`sasgamerecord_runs_compared.txt`](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) shows revision 217 against 218 on Asoka's T301 save played to victory: 4.28% more log, autoplay time within noise, identical history.
   - Refresh it with `--example-output`.
-- Getting the two runs, a recipe rather than a script, as it swaps working files and the installed DLL:
-  - Build and install the change as usual and run the save with [`run_autoplay.py`](#run_autoplaypy): the "after" run.
-  - Keep that DLL and the changed source files aside, set those files back to HEAD with `git show HEAD:<path>`, build and install, and run the same save for the same turns: the "before" run.
-  - Put the kept source and DLL back. Both runs need the same save, turns and SGR level, which the script checks where its inputs say; the history check then tells whether the change left the tracked RNG and game state alone, as an SGR change must.
+- [`run_before_after.py`](#run_before_afterpy) makes the two runs and calls this script on them.
+- Both runs need the same save, turns and SGR level, which the script checks where its inputs say; the history check then tells whether the change left the tracked RNG and game state alone, as an SGR change must.
 
 #### `expand_sasgamerecord_city_deltas.py`
 
@@ -2356,6 +2355,26 @@ These helpers let an agent run Civ4 itself: load a save or start a new game, aut
 python LLM_Helpers/game_runs/run_autoplay.py "C:/path/to/save.CivBeyondSwordSave" --turns 100
 python LLM_Helpers/game_runs/run_autoplay.py --new-game --map Pangaea --world-size WORLDSIZE_STANDARD --era ERA_ANCIENT --fixed-seeds --leaders "LEADER_ALEXANDER,-,LEADER_MANSA_MUSA" --turns 60
 ```
+
+#### `run_before_after.py`
+
+Autoplays the same saves twice, with the DLL built from a base commit's files and with the one built from the working files, then compares each pair with [`compare_sasgamerecord_runs.py`](#compare_sasgamerecord_runspy): log size, rows per record type, autoplay time and history.
+
+```bash
+python LLM_Helpers/game_runs/run_before_after.py --leg "C:/path/to/save.CivBeyondSwordSave" 100
+python LLM_Helpers/game_runs/run_before_after.py --base HEAD~1 --leg "C:/path/T200.CivBeyondSwordSave" 101 --leg "C:/path/T301.CivBeyondSwordSave" 200
+```
+
+- Why a script: the SGR revision 219 test (2026-11-29) did these steps by hand, swapping the changed source to HEAD's, building, running, then copying the kept source and DLL back. That last step was easy to forget and would leave the tree quietly on the old code.
+  - The script backs the working files and installed DLL up to `Downloads/AdvCiv-SAS_diff_backups/before_after_<time>/` first and puts them back whatever fails.
+    - It puts back each file on its own; one it cannot copy is named in a `COULD NOT PUT BACK` line, to copy by hand from that folder, and the run stops before the second build.
+    - Before touching anything it checks the saves and turns, that no Civ4 runs, and that every base file reads; a file is removed for the base run only when the base commit lacks it.
+- Each leg's report must end `COMPLETED` or `ENDED_EARLY`, with Civ4 closed and an SGR log, or the script stops rather than build or play beside a failed client.
+  - While the base run plays, the changed files hold the base's code, so VS Code and `git diff` show the change as undone until the script puts them back; the user saw it so on the first test (2026-11-29).
+- The files taken from base are those under `--scope` (default `CvGameCoreDLL`) that differ from `--base` (default `HEAD`; `HEAD~1` for a change already committed), untracked ones included; `--dry-run` lists them.
+  - `Assets` is left out by default, as the working XML and Python hold the development values the runs need, such as SGR's level.
+- The base runs first, so the tree ends on the DLL built from the working files, with its PDB in `temp_files`.
+- A leg that wins before its turns still counts: its report says `ENDED_EARLY`, and the comparison runs on it.
 
 #### `civ4_ui_map.json`, `capture_dropdowns.py` and `set_dropdown.py`
 

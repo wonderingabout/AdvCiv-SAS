@@ -218,10 +218,12 @@ def python_errors(since):
 
 
 def summarize_transitions(records):
-	state = {"loaded": False, "started": None, "ended": None, "turn": -1, "lastPopup": None}
+	state = {"loaded": False, "started": None, "ended": None, "turn": -1, "lastPopup": None, "completedTurn": -1}
 	for record in records:
 		if record.get("gameTurn", -1) >= 0:
 			state["turn"] = record["gameTurn"]
+		if record.get("record") == "player_turn_summary":
+			state["completedTurn"] = max(state["completedTurn"], record.get("gameTurn", -1))
 		if record.get("record") != "transition":
 			continue
 		if record.get("state") == "PLAYING" and record.get("reason") == "LOAD_GAME_NATIVE_READY":
@@ -247,6 +249,7 @@ def wait_for_outcome(pid, launched, args, run_id):
 	last_progress = time.monotonic()
 	history = None
 	state = summarize_transitions([])
+	ended_seen = None
 	while True:
 		time.sleep(2)
 		alive = desktop_windows.process_alive(pid)
@@ -262,6 +265,14 @@ def wait_for_outcome(pid, launched, args, run_id):
 					print("  turn=%d loaded=%d autoplay=%s" % (state["turn"], state["loaded"], "ENDED" if state["ended"] else ("ON" if state["started"] else "-")), flush=True)
 		if state["ended"] is not None:
 			cause = state["ended"].get("autoplayEndCause")
+			# <!-- custom: A scheduled end is published from CvGame::doTurn before that turn's completion (SGR's END_GAME_TURN and TURN_COMPLETED, the runtime's player_turn_summary), so closing on it raced the last turn's end.
+			# Two runs of the same save and turns closed 260 ms and 426 ms after it, and only the second recorded T204's end, so compare_sasgamerecord_rng.py saw their lifecycles part at the last checkpoint (Codex's review of run_before_after.py, 2026-11-29).
+			# Wait for that turn's summary, up to 30 s for a client that never writes one. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if cause == "SCHEDULED" and alive and state["completedTurn"] < state["ended"].get("gameTurn", -1):
+				if ended_seen is None:
+					ended_seen = time.monotonic()
+				if time.monotonic() - ended_seen < 30:
+					continue
 			return (COMPLETED if cause == "SCHEDULED" else ENDED_EARLY), state, history
 		if not alive:
 			return EXITED, state, history
