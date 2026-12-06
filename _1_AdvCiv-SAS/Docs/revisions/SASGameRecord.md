@@ -125,7 +125,7 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 ### Revision 225 - SAS practical 6937
 
 - **Date:** 2026-12-01
-- **Git commit:** pending
+- **Git commit:** `2f85320b10925359b53b24b62a998e401d6d2de0`
 - **Functional:** No (the same rows, from enums instead of compared strings)
 - **Change:** the recorder's labels that code compared as strings became enums, with the same text in every row.
   - Map annotation and DotMap operations (`SNAPSHOT`, `ADD`, `EDIT`, `REMOVE`) are `SASGameRecordAnnotationOp`, read once where `SASGameRecordActions.py` passes them; any other text now raises `ValueError` instead of writing a row with neither caption nor color.

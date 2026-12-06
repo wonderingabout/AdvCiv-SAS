@@ -599,6 +599,7 @@ bool CvArtInfoFeature::read(CvXMLLoadUtility* pXML)
 
 	CvString szTemp;
 	pXML->GetChildXmlValByName(szTemp, "TileArtType");
+	// <!-- custom: sas-ci-string-compare-exemption: the TileArtType text read from the art XML. (Claude code Opus 5.5) -->
 	if(szTemp.CompareNoCase("TILE_ART_TYPE_NONE") == 0)
 		m_eTileArtType = TILE_ART_TYPE_NONE;
 	else if(szTemp.CompareNoCase("TILE_ART_TYPE_TREES") == 0)
@@ -610,6 +611,7 @@ bool CvArtInfoFeature::read(CvXMLLoadUtility* pXML)
 	else FErrorMsg("[Jason] Unknown TileArtType.");
 
 	pXML->GetChildXmlValByName(szTemp, "LightType");
+	// <!-- custom: sas-ci-string-compare-exemption: the LightType text read from the art XML. (Claude code Opus 5.5) -->
 	if(szTemp.CompareNoCase("LIGHT_TYPE_NONE") == 0)
 		m_eLightType = LIGHT_TYPE_NONE;
 	else if(szTemp.CompareNoCase("LIGHT_TYPE_SUN") == 0)
@@ -726,6 +728,7 @@ int CvArtInfoFeature::getConnectionMaskFromString(const CvString &connectionStri
 		{
 			// found a token, parse it.
 			CvString &token = tokens[i];
+			// <!-- custom: sas-ci-string-compare-exemption: a direction token read from the art XML. (Claude code Opus 5.5) -->
 			if(token.CompareNoCase("NW") == 0)
 				connectionMask |= DIRECTION_NORTHWEST_MASK;
 			else if(token.CompareNoCase("N") == 0)

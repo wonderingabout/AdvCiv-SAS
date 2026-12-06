@@ -218,6 +218,7 @@ bool CvTerrainPlaneInfo::read(CvXMLLoadUtility* pXML)
 
 	CvString szTextVal;
 	pXML->GetChildXmlValByName( szTextVal, "FogType");
+	// <!-- custom: sas-ci-string-compare-exemption: the fog type text read from the water plane XML. (Claude code Opus 5.5) -->
 	if(szTextVal.CompareNoCase("FOG_TYPE_NONE") == 0)
 		m_eFogType = FOG_TYPE_NONE;
 	else if(szTextVal.CompareNoCase("FOG_TYPE_PARALLEL") == 0)
@@ -263,6 +264,7 @@ bool CvCameraOverlayInfo::read(CvXMLLoadUtility* pXML)
 
 	CvString szTextVal;
 	pXML->GetChildXmlValByName(szTextVal, "CameraOverlayType");
+	// <!-- custom: sas-ci-string-compare-exemption: the overlay type text read from the camera overlay XML. (Claude code Opus 5.5) -->
 	if(szTextVal.CompareNoCase("CAMERA_OVERLAY_DECAL") == 0)
 		m_eCameraOverlayType = CAMERA_OVERLAY_DECAL;
 	else if(szTextVal.CompareNoCase("CAMERA_OVERLAY_ADDITIVE") == 0)
