@@ -317,15 +317,26 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_Y_ADD</DefineName>
 		<iDefineIntVal>48</iDefineIntVal>
 	</Define>
-	<!-- custom: Within it, in percent of its height: at least this much for the conversation, below the portrait, and this much for each trade list's offers.
-	The portrait takes what the header and the conversation leave, and the trade tables what the offers leave: an offer rarely holds more than 1 to 4 items, while a table lists dozens (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	<!-- custom: Within it, in percent of its height: at least this much for the conversation, below the portrait; the portrait takes what the header and the conversation leave. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_TALK_PCT</DefineName>
 		<iDefineIntVal>28</iDefineIntVal>
 	</Define>
+	<!-- custom: The items each side's offer shows without scrolling, while the trade tables above take the height left: an offer rarely holds more than 1 to 4 items, and a table lists dozens (the user, 2026-12-03).
+	Lower it for more of the tables; was 4, as in base AdvCiv 5 fit (the user, 2026-12-04). (Claude code Opus 5.5) -->
 	<Define>
-		<DefineName>SAS_EXE_P_DYNAM_DIPLO_OFFERS_PCT</DefineName>
-		<iDefineIntVal>17</iDefineIntVal>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS</DefineName>
+		<iDefineIntVal>5</iDefineIntVal>
+	</Define>
+	<!-- custom: In pixels: an offer's row with an icon, and the list's title above the rows with the "Clear Table" button below them.
+	Both are what Civ4 draws at any resolution, so change them only if rows are cut or leave a gap, as with another theme. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_OFFER_ROW_HEIGHT</DefineName>
+		<iDefineIntVal>32</iDefineIntVal>
+	</Define>
+	<Define>
+		<DefineName>SAS_EXE_P_DYNAM_DIPLO_OFFER_REST_HEIGHT</DefineName>
+		<iDefineIntVal>69</iDefineIntVal>
 	</Define>
 	<!-- custom: How much wider the middle column is than the portrait's frame, in pixels: its header holds many buttons, and the conversation gets wider lines.
 	The portrait itself is not widened, as leaders must keep their proportions.

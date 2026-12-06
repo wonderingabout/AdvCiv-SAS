@@ -837,13 +837,9 @@ The diplomacy screen's background follows the leader's era, seven in all, whoeve
 - The colors and pictures were drawn for AdvCiv-SAS; see [Art drawn for AdvCiv-SAS](/_1_AdvCiv-SAS/Docs/README_References.md#art-drawn-for-advciv-sas). You can add your own with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
 - SASPilot, on the SASPilot branch, can show them all in one running game, by changing a leader's era and these settings live, without a restart.
 
-Below, the whole screen with its trade tables filled, then each era's default color and default picture, from Ancient to Future, and the palette of every choice.
+Below, each era's default color and default picture, from Ancient to Future, then the palette of every choice.
 
-The whole screen at 1920 x 1080, here in a Medieval game, as by then most items can be traded, such as vassal states, open borders, world maps, technologies, peace and war:
-
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.978_diplomacy_screen_tradeables.jpg" alt="1.978_diplomacy_screen_tradeables.jpg" width="250"></img>
-
-Each era's default color, the same leader and trade table in each:
+Each era's default color, the whole screen at 1920 x 1080 with its trade tables, in one game from turn 41 to 291, as items such as vassal states, technologies, peace and war become tradeable:
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient_color.jpg" alt="1.970_diplomacy_screen_ancient_color.jpg" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.971_diplomacy_screen_classical_color.jpg" alt="1.971_diplomacy_screen_classical_color.jpg" width="250"></img>
@@ -853,7 +849,7 @@ Each era's default color, the same leader and trade table in each:
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.975_diplomacy_screen_modern_color.jpg" alt="1.975_diplomacy_screen_modern_color.jpg" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.976_diplomacy_screen_future_color.jpg" alt="1.976_diplomacy_screen_future_color.jpg" width="250"></img>
 
-Each era's default picture instead (`SAS_EXE_P_DYNAM_DIPLO_BG` at 2):
+Each era's default picture instead (`SAS_EXE_P_DYNAM_DIPLO_BG` at 2), the same leaders and turns:
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient_picture.jpg" alt="1.970_diplomacy_screen_ancient_picture.jpg" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.971_diplomacy_screen_classical_picture.jpg" alt="1.971_diplomacy_screen_classical_picture.jpg" width="250"></img>

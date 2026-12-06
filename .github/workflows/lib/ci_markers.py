@@ -24,3 +24,5 @@ CHECKOUT_ONLY = "ci_checkout_only:"
 NOT_EXE_INTERNALS = "ci_not_exe_internals:"
 # <!-- custom: An image shown again in the same document on purpose, such as a screenshot in its own section and again in a gallery of every advisor; markdown_images.py fails any other repeat (the user, 2026-12-07). (Claude code Opus 5.5) -->
 IMAGE_REPEAT = "ci_image_repeat:"
+# <!-- custom: A bare number in new code is right as it is, for the reason given; bare_numbers.py asks for an enum or a setting otherwise. (Claude code Opus 5.5) -->
+BARE_NUMBER = "ci_bare_number:"

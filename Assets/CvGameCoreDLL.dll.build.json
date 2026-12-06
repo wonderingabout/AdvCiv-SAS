@@ -4,7 +4,7 @@
     "configuration":  "Release",
     "target":  "Release",
     "request":  "REBUILD",
-    "startedUtc":  "2026-12-08T15:51:00.476Z",
+    "startedUtc":  "2026-12-09T04:22:29.884Z",
     "branch":  "UNAVAILABLE",
     "commit":  "UNAVAILABLE",
     "workingTreeStatus":  "UNAVAILABLE",
@@ -17,32 +17,60 @@
                        "ancestorState":  "OBSERVED",
                        "ancestors":  [
                                          {
-                                             "processId":  24288,
+                                             "processId":  26356,
                                              "name":  "cmd.exe",
                                              "path":  "C:\\Windows\\system32\\cmd.exe",
                                              "fileVersion":  "10.0.19041.4522 (WinBuild.160101.0800)",
                                              "productVersion":  "10.0.19041.4522"
                                          },
                                          {
-                                             "processId":  11960,
+                                             "processId":  21560,
                                              "name":  "python.exe",
                                              "path":  "C:\\Users\\PC\\AppData\\Local\\Programs\\Python\\Python314\\python.exe",
                                              "fileVersion":  "3.14.10",
                                              "productVersion":  "3.14.10"
                                          },
                                          {
-                                             "processId":  24540,
-                                             "name":  "timeout.exe",
-                                             "path":  "C:\\Program Files\\Git\\usr\\bin\\timeout.exe",
+                                             "processId":  1820,
+                                             "name":  "bash.exe",
+                                             "path":  "C:\\Program Files\\Git\\bin\\..\\usr\\bin\\bash.exe",
                                              "fileVersion":  null,
                                              "productVersion":  null
                                          },
                                          {
-                                             "processId":  26644,
-                                             "name":  "timeout.exe",
-                                             "path":  "C:\\Program Files\\Git\\usr\\bin\\timeout.exe",
+                                             "processId":  2808,
+                                             "name":  "bash.exe",
+                                             "path":  "C:\\Program Files\\Git\\bin\\..\\usr\\bin\\bash.exe",
                                              "fileVersion":  null,
                                              "productVersion":  null
+                                         },
+                                         {
+                                             "processId":  6608,
+                                             "name":  "bash.exe",
+                                             "path":  "C:\\Program Files\\Git\\bin\\bash.exe",
+                                             "fileVersion":  "2.53.0.windows.2",
+                                             "productVersion":  "2.53.0.windows.2"
+                                         },
+                                         {
+                                             "processId":  23224,
+                                             "name":  "claude.exe",
+                                             "path":  "C:\\Users\\PC\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\claude-code\\2.1.337\\898e4a1935ae\\claude.exe",
+                                             "fileVersion":  "2.1.337.0",
+                                             "productVersion":  "2.1.337.0"
+                                         },
+                                         {
+                                             "processId":  22376,
+                                             "name":  "claude.exe",
+                                             "path":  "C:\\Program Files\\WindowsApps\\Claude_18.57950.0.0_x64__pzs8sxrjxfjjc\\app\\Claude.exe",
+                                             "fileVersion":  "18.57950.0",
+                                             "productVersion":  "18.57950.0"
+                                         },
+                                         {
+                                             "processId":  20672,
+                                             "name":  "claude.exe",
+                                             "path":  "C:\\Program Files\\WindowsApps\\Claude_18.57950.0.0_x64__pzs8sxrjxfjjc\\app\\Claude.exe",
+                                             "fileVersion":  "18.57950.0",
+                                             "productVersion":  "18.57950.0"
                                          }
                                      ]
                    },
@@ -99,8 +127,8 @@
                    },
     "dllBefore":  {
                       "sizeBytes":  8531968,
-                      "modifiedUtc":  "2026-12-08T15:40:35.558Z",
-                      "sha256":  "936E9481CD1324259C410FF37FDBF6CD8E49EDA8AE8BC8F8756A4DB82CA1FCB8"
+                      "modifiedUtc":  "2026-12-08T20:01:19.992Z",
+                      "sha256":  "E8137201AD05FF16C236290A2C924228901E351C2EE0F8BA27294ADBAC0226F3"
                   },
     "status":  "SUCCEEDED",
     "logFile":  "AdvCiv.log",
@@ -565,7 +593,7 @@
                               {
                                   "path":  "CvGameCoreDLL/CvEnums.h",
                                   "sizeBytes":  73175,
-                                  "modifiedUtc":  "2026-12-08T12:52:58.992Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.467Z",
                                   "sha256":  "1DCAA3F16439AD63F4F69EE19432129C7F796D245793F15F31D27EE07CDC5B3A"
                               },
                               {
@@ -654,9 +682,9 @@
                               },
                               {
                                   "path":  "CvGameCoreDLL/CvGameInterface.cpp",
-                                  "sizeBytes":  104806,
-                                  "modifiedUtc":  "2026-12-08T15:43:40.846Z",
-                                  "sha256":  "7D86BAA88F1BD016211C1313D40E9E2ABF3BFEF5FDD9E20BA6B2FC0AF9C9EB64",
+                                  "sizeBytes":  105629,
+                                  "modifiedUtc":  "2026-12-09T04:22:15.467Z",
+                                  "sha256":  "C7E4022C258484D65EE66E3F63F5694FC83A6377028FE66B39ADD12EA2FB3681",
                                   "pythonBindingsSha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
                               },
                               {
@@ -667,9 +695,9 @@
                               },
                               {
                                   "path":  "CvGameCoreDLL/CvGameTextMgr.cpp",
-                                  "sizeBytes":  764646,
-                                  "modifiedUtc":  "2026-12-08T14:28:06.628Z",
-                                  "sha256":  "BCCB51B3611836580A919BD6B6818511D6F667B4608C46920E93D84082B52E96"
+                                  "sizeBytes":  764920,
+                                  "modifiedUtc":  "2026-12-08T20:50:17.183Z",
+                                  "sha256":  "7C9B287C14A5FA74B66CF9B6AC1273EBC9C4A15953FD8667ECE6C0D4843DD120"
                               },
                               {
                                   "path":  "CvGameCoreDLL/CvGameTextMgr.h",
@@ -680,13 +708,13 @@
                               {
                                   "path":  "CvGameCoreDLL/CvGlobals.cpp",
                                   "sizeBytes":  44967,
-                                  "modifiedUtc":  "2026-12-08T12:52:59.000Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.467Z",
                                   "sha256":  "5B05223B7297C7D534B10A46A73A694FD5B14BB18C99D3CDE39A05789A1E088A"
                               },
                               {
                                   "path":  "CvGameCoreDLL/CvGlobals.h",
                                   "sizeBytes":  51386,
-                                  "modifiedUtc":  "2026-12-08T10:37:44.189Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.466Z",
                                   "sha256":  "60D17844341DD59160BA779BE375161CF3BF1A39BC59920ED3A4D0ABD3B10E84"
                               },
                               {
@@ -1004,7 +1032,7 @@
                               {
                                   "path":  "CvGameCoreDLL/CvPlayer.cpp",
                                   "sizeBytes":  699067,
-                                  "modifiedUtc":  "2026-12-08T12:52:59.003Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.466Z",
                                   "sha256":  "A552208971D35C583C201AA32082C95EDE6B86E40914886F5B4F7E17FFB8F110"
                               },
                               {
@@ -1016,7 +1044,7 @@
                               {
                                   "path":  "CvGameCoreDLL/CvPlayerAI.cpp",
                                   "sizeBytes":  1330431,
-                                  "modifiedUtc":  "2026-12-08T12:52:59.009Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.466Z",
                                   "sha256":  "A273685F21F069F1EC442A4BCC2958AAE8F090F7F96FC8D905F05DEA0049FB7A"
                               },
                               {
@@ -1196,7 +1224,7 @@
                               {
                                   "path":  "CvGameCoreDLL/CvTeam.cpp",
                                   "sizeBytes":  231536,
-                                  "modifiedUtc":  "2026-12-08T12:41:51.044Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.465Z",
                                   "sha256":  "2A9D1A68AFF523F248D13EE4D0FB4A505EE3FF4BE6DB18E27431FE15AA000D4C"
                               },
                               {
@@ -2087,7 +2115,7 @@
                               {
                                   "path":  "CvGameCoreDLL/RiseFall.cpp",
                                   "sizeBytes":  53410,
-                                  "modifiedUtc":  "2026-12-08T12:41:51.047Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.465Z",
                                   "sha256":  "88EABB1B4A7B3DB285EEF99B37A38948D87DB6531F6083BAB4FC558BDB8E8345"
                               },
                               {
@@ -2146,9 +2174,9 @@
                               },
                               {
                                   "path":  "CvGameCoreDLL/SelfMod.cpp",
-                                  "sizeBytes":  85673,
-                                  "modifiedUtc":  "2026-12-08T15:48:25.279Z",
-                                  "sha256":  "038827597E038C090595C306FFA6F7B3F65F9427533F8B43106E500CFCD27362"
+                                  "sizeBytes":  87115,
+                                  "modifiedUtc":  "2026-12-08T20:50:17.191Z",
+                                  "sha256":  "39DEA2026016552F1460765C840D3A339D6F3009954D323D7E2C33517CEE7BD9"
                               },
                               {
                                   "path":  "CvGameCoreDLL/SelfMod.h",
@@ -2255,7 +2283,7 @@
                               {
                                   "path":  "CvGameCoreDLL/UWAIAgent.cpp",
                                   "sizeBytes":  207901,
-                                  "modifiedUtc":  "2026-12-08T10:37:44.207Z",
+                                  "modifiedUtc":  "2026-12-09T04:22:15.465Z",
                                   "sha256":  "07CEA9ADA0B9433E4420C72D96D577E6F0CD08063AECE531F9FEE189322E2271"
                               },
                               {
@@ -2328,52 +2356,151 @@
     "sincePreviousBuild":  {
                                "available":  true,
                                "scope":  "PREVIOUS_BUILD_END_TO_CURRENT_BUILD_START",
-                               "previousStartedUtc":  "2026-12-08T15:38:36.918Z",
-                               "previousEndedUtc":  "2026-12-08T15:40:35.613Z",
+                               "previousStartedUtc":  "2026-12-08T19:59:24.745Z",
+                               "previousEndedUtc":  "2026-12-08T20:01:20.047Z",
                                "previousConfiguration":  "Release",
                                "previousRequest":  "REBUILD",
                                "previousStatus":  "SUCCEEDED",
                                "previousCommit":  "UNAVAILABLE",
                                "previousFileCount":  362,
                                "currentFileCount":  362,
-                               "changedCount":  4,
+                               "changedCount":  11,
                                "changes":  [
                                                {
-                                                   "path":  "CvGameCoreDLL/CvGameInterface.cpp",
-                                                   "change":  "TIMESTAMP_ONLY",
-                                                   "beforeModifiedUtc":  "2026-12-08T15:36:22.557Z",
-                                                   "afterModifiedUtc":  "2026-12-08T15:43:40.846Z"
-                                               },
-                                               {
-                                                   "path":  "CvGameCoreDLL/CyGlobalContext.cpp",
-                                                   "change":  "TIMESTAMP_ONLY",
-                                                   "beforeModifiedUtc":  "2026-12-08T15:36:22.557Z",
-                                                   "afterModifiedUtc":  "2026-12-08T15:43:40.846Z"
-                                               },
-                                               {
-                                                   "path":  "CvGameCoreDLL/SelfMod.cpp",
+                                                   "path":  "CvGameCoreDLL/CvEnums.h",
                                                    "change":  "CONTENT_CHANGED",
                                                    "after":  {
-                                                                 "sizeBytes":  85673,
-                                                                 "modifiedUtc":  "2026-12-08T15:48:25.279Z",
-                                                                 "sha256":  "038827597E038C090595C306FFA6F7B3F65F9427533F8B43106E500CFCD27362"
+                                                                 "sizeBytes":  73175,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.467Z",
+                                                                 "sha256":  "1DCAA3F16439AD63F4F69EE19432129C7F796D245793F15F31D27EE07CDC5B3A"
                                                              },
                                                    "before":  {
-                                                                  "sizeBytes":  83818,
-                                                                  "modifiedUtc":  "2026-12-08T15:36:22.558Z",
-                                                                  "sha256":  "C1194F62A4797F8F9B065F91E1B70558D68A5ACFED20EA6B763FA91D70BCCB6A"
+                                                                  "sizeBytes":  74711,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.693Z",
+                                                                  "sha256":  "969E18A0F3769BB41131B3B5ECBB8A23E7F5274DC596EC3925C7BE18F6A4C158"
                                                               }
                                                },
                                                {
-                                                   "path":  "CvGameCoreDLL/SelfMod.h",
+                                                   "path":  "CvGameCoreDLL/CvGameInterface.cpp",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  105629,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.467Z",
+                                                                 "sha256":  "C7E4022C258484D65EE66E3F63F5694FC83A6377028FE66B39ADD12EA2FB3681",
+                                                                 "pythonBindingsSha256":  "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  105574,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.693Z",
+                                                                  "sha256":  "FA296D37BAF552EA5D66348FFB060E59A231920A055169304F0F154C0565150B"
+                                                              }
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/CvGameTextMgr.cpp",
                                                    "change":  "TIMESTAMP_ONLY",
-                                                   "beforeModifiedUtc":  "2026-12-08T15:38:25.374Z",
-                                                   "afterModifiedUtc":  "2026-12-08T15:43:40.846Z"
+                                                   "beforeModifiedUtc":  "2026-12-08T19:58:13.694Z",
+                                                   "afterModifiedUtc":  "2026-12-08T20:50:17.183Z"
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/CvGlobals.cpp",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  44967,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.467Z",
+                                                                 "sha256":  "5B05223B7297C7D534B10A46A73A694FD5B14BB18C99D3CDE39A05789A1E088A"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  45711,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.695Z",
+                                                                  "sha256":  "213B6D58CBEA5B2E824F51E47D96E23DEF1E880654B8B94ECAA4007EB12F83EF"
+                                                              }
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/CvGlobals.h",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  51386,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.466Z",
+                                                                 "sha256":  "60D17844341DD59160BA779BE375161CF3BF1A39BC59920ED3A4D0ABD3B10E84"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  51675,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.696Z",
+                                                                  "sha256":  "DDBFE72A77FDACC07FED954350DB2D0DD16BCD8859E8D90929BA4C29DA624341"
+                                                              }
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/CvPlayer.cpp",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  699067,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.466Z",
+                                                                 "sha256":  "A552208971D35C583C201AA32082C95EDE6B86E40914886F5B4F7E17FFB8F110"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  699335,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.696Z",
+                                                                  "sha256":  "7244BB2574131C12F8E9D6A6CED7BA3CBBC853CD3D84B853558A2E372FAD3684"
+                                                              }
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/CvPlayerAI.cpp",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  1330431,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.466Z",
+                                                                 "sha256":  "A273685F21F069F1EC442A4BCC2958AAE8F090F7F96FC8D905F05DEA0049FB7A"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  1330789,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.698Z",
+                                                                  "sha256":  "EF0E173ACFC87A478D66CB8386BC53CA08A582AA7BF8200F7C7C61B4FD0CE8BD"
+                                                              }
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/CvTeam.cpp",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  231536,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.465Z",
+                                                                 "sha256":  "2A9D1A68AFF523F248D13EE4D0FB4A505EE3FF4BE6DB18E27431FE15AA000D4C"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  231564,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.701Z",
+                                                                  "sha256":  "6D88E3B19BD23112FBD89823C4F6207576F551EFD11D5AB795BCF500AE36FA59"
+                                                              }
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/RiseFall.cpp",
+                                                   "change":  "TIMESTAMP_ONLY",
+                                                   "beforeModifiedUtc":  "2026-12-08T12:41:51.047Z",
+                                                   "afterModifiedUtc":  "2026-12-09T04:22:15.465Z"
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/SelfMod.cpp",
+                                                   "change":  "TIMESTAMP_ONLY",
+                                                   "beforeModifiedUtc":  "2026-12-08T19:58:13.701Z",
+                                                   "afterModifiedUtc":  "2026-12-08T20:50:17.191Z"
+                                               },
+                                               {
+                                                   "path":  "CvGameCoreDLL/UWAIAgent.cpp",
+                                                   "change":  "CONTENT_CHANGED",
+                                                   "after":  {
+                                                                 "sizeBytes":  207901,
+                                                                 "modifiedUtc":  "2026-12-09T04:22:15.465Z",
+                                                                 "sha256":  "07CEA9ADA0B9433E4420C72D96D577E6F0CD08063AECE531F9FEE189322E2271"
+                                                             },
+                                                   "before":  {
+                                                                  "sizeBytes":  207915,
+                                                                  "modifiedUtc":  "2026-12-08T19:58:13.702Z",
+                                                                  "sha256":  "3456D9C3DED8FCDBE8E885EE7336E65AA1ACB5BC193433C14C4D3735EB264AFC"
+                                                              }
                                                }
                                            ]
                            },
-    "endedUtc":  "2026-12-08T15:52:58.215Z",
-    "durationMilliseconds":  117736,
+    "endedUtc":  "2026-12-09T04:24:23.613Z",
+    "durationMilliseconds":  113715,
     "exitCode":  0,
     "warningCount":  0,
     "errorCount":  0,
@@ -2398,8 +2525,8 @@
                   },
     "dllAfter":  {
                      "sizeBytes":  8531968,
-                     "modifiedUtc":  "2026-12-08T15:52:58.163Z",
-                     "sha256":  "6ABC966325ABDC4BA3643CFA561E591AC870BCBBC5D6F06CA6B7AD652235F70E"
+                     "modifiedUtc":  "2026-12-09T04:24:23.562Z",
+                     "sha256":  "99843CA306AE78847DB5AC6803D1FEAAA826721C896723F50703C91983785CD8"
                  },
     "buildInputChanges":  [
 

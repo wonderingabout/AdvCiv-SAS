@@ -40003,6 +40003,8 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
 
 Update (2026-12-03): the era colors and pictures made for this screen also show behind the Technology Advisor's era columns; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
 
+Update (2026-12-04): the offers' height became a number of items, 5 as in BtS (`SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS`), instead of a share of the screen's height: 17% gave 5 rows at 1080 pixels, but the "Clear Table" button covered the last ones. The user's screenshots showed 4 items, then, at turn 201 of another game on 2026-12-08, only 3 in full, a fourth cut behind the button.
+
 <a id="ki-1082.4"></a>
 
 ## KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns

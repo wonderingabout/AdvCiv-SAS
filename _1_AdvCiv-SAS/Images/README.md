@@ -44,7 +44,7 @@ A shot that shows a variant of another, rather than a screen of its own, carries
 - `_world_wonders`, `_national_wonders`, `_projects` (2026-12-01): the Info screen Wonders tab's three modes, one shot each of `1.518_info_screen (5)`, since the projects' turns, copies and cities need their own.
 - `_color`, `_picture` (2026-12-07): the diplomacy screen with its era's default background color or picture.
   - The diplomacy screen takes one number per era rather than one in all, by the era's number in the game, from Ancient's 0 to Future's 6: `1.970_diplomacy_screen_ancient_color.jpg` to `1.976_diplomacy_screen_future_picture.jpg`, and the palette of every background is the next, `1.977_diplomacy_backgrounds_palette.PNG`.
-  - `1.978_diplomacy_screen_tradeables.jpg` shows the whole screen with its trade tables filled; its era does not matter, so its name has none, while its game is Medieval, as by then most items can be traded.
+  - Since 2026-12-09 each is the whole screen with its trade tables, color and picture from the same save, in one game from turn 41 to 291, with a technology under research; `1.978_diplomacy_screen_tradeables.jpg`, the whole screen in a Medieval game, was dropped then, as each era's shot shows it.
   - So a number says the era at once, and each era's color and picture sort side by side.
 
 The two-client LAN walkthrough screenshots (`1.297_m_*`) have their own folder, [`multiple_instances/`](/_1_AdvCiv-SAS/Images/multiple_instances/), named after [README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) that shows them, rather than `diagnostics/`: they show the game's own menus, lobby and chat, not output from a diagnostic recorder.

@@ -24,6 +24,9 @@ import SASCurrentDefines
 # <!-- custom: SASLiveDefineOverridesBridge's change count tells when those colors or pictures changed, so the screen draws its backdrops again. See KI#1082.4. (Claude code Opus 5.5) -->
 import SASLiveDefineOverridesBridge
 
+# <!-- custom: SAS_TECH_UI_ERA_BG's values; 2 draws the pictures. (Claude code Opus 5.5) -->
+ERA_BACKDROP_NONE = 0
+ERA_BACKDROP_COLOR = 1
 # <!-- custom: The letters naming each era's picture styles in Civ4Theme_SASDiploEras.thm, Ancient's A to Future's G, as LLM_Helpers/lib/era_backgrounds.py writes them. See KI#1082.4. (Claude code Opus 5.5) -->
 ERA_BACKDROP_LETTERS = "ABCDEFG"
 # <!-- custom: The diplomacy screen's defines of each era's color and picture, in the same order; written out, so a grep for one finds this reader. See KI#1082.4. (Claude code Opus 5.5) -->
@@ -31,6 +34,8 @@ ERA_BACKDROP_COLOR_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT", "SAS_EXE_P_
 ERA_BACKDROP_PICTURE_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT", "SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE", "SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN", "SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE")
 # <!-- custom: Pixels between the backdrops' bottom and the scroll panel's, which fills its view without a vertical scrollbar. See KI#1082.4. (Claude code Opus 5.5) -->
 ERA_BACKDROP_BOTTOM_MARGIN = 6
+# <!-- custom: What the screen's height holds besides the tech tree's panel, which the era backdrops must fit too; was 134 written in both places (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+TECH_TREE_OTHER_HEIGHT = 134
 
 TEXTURE_SIZE = 24
 X_START = 6
@@ -361,7 +366,7 @@ class CvTechChooser:
 		self.TabPanels = ["TechList", "TechTrade"]
 
 #		screen.addScrollPanel(self.TabPanels[0], u"", iX, 64, iW, yPanelHeight - 142, PanelStyles.PANEL_STYLE_EXTERNAL )
-		screen.addScrollPanel(self.TabPanels[0], u"", iX, 56, iW, yPanelHeight - 134, PanelStyles.PANEL_STYLE_EXTERNAL )
+		screen.addScrollPanel(self.TabPanels[0], u"", iX, 56, iW, yPanelHeight - TECH_TREE_OTHER_HEIGHT, PanelStyles.PANEL_STYLE_EXTERNAL )
 		screen.setActivation(self.TabPanels[0], ActivationTypes.ACTIVATE_NORMAL )
 
 		screen.addScrollPanel(self.TabPanels[1], u"", 80, 64, xPanelWidth - 80, yPanelHeight - 142, PanelStyles.PANEL_STYLE_EXTERNAL )
@@ -475,7 +480,7 @@ class CvTechChooser:
 		self.szArrowLayer = None
 		self.tEraBackdropKey = self.getEraBackdropKey()
 		iMode = SASSessionTunables.SAS_TECH_UI_ERA_BG
-		if iMode <= 0:
+		if iMode == ERA_BACKDROP_NONE:
 			return
 		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
 		iBoxHeight = self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT
@@ -490,7 +495,7 @@ class CvTechChooser:
 			iTreeBottom = max(iTreeBottom, (kTech.getGridY() - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5 + iBoxHeight + 6)
 		# <!-- custom: As tall as the scroll panel shows, or as the tree if that is taller.
 		# The scroll panel is 134 px less than the screen, as in interfaceScreen; that full height added a vertical scrollbar, the panel's view being smaller than the panel, so the backdrops stop ERA_BACKDROP_BOTTOM_MARGIN above it. (Claude code Opus 5.5) -->
-		iHeight = max(iTreeBottom, self.H_SCREEN - 134 - ERA_BACKDROP_BOTTOM_MARGIN)
+		iHeight = max(iTreeBottom, self.H_SCREEN - TECH_TREE_OTHER_HEIGHT - ERA_BACKDROP_BOTTOM_MARGIN)
 		# <!-- custom: Each column takes the era most of its techs belong to, the earlier one on a tie, and a column with no tech the one before it's; neighbouring columns of one era share a backdrop.
 		# The first version started each era at its first column, but our eras overlap: Classical starts in column 4, among three Ancient techs, and Medieval in column 7, among three Classical ones, so those columns took the later era's backdrop (the user asked whether convoluted trees were handled, 2026-12-03).
 		# An era whose columns are apart gets a backdrop for each run, and a tech of another era sits on its column's backdrop. (Claude code Opus 5.5) -->
@@ -519,7 +524,7 @@ class CvTechChooser:
 			# <!-- custom: The theme has styles for the seven eras of CIV4EraInfos.xml, lettered A to G as the diplomacy screen's; an eighth era, as a modmod could add, keeps the plain background. (Claude code Opus 5.5) -->
 			if iEra >= len(ERA_BACKDROP_LETTERS):
 				continue
-			if iMode == 1:
+			if iMode == ERA_BACKDROP_COLOR:
 				szStyle = "Panel_P%02d_TechEra_Style" % SASCurrentDefines.getInt(ERA_BACKDROP_COLOR_DEFINES[iEra])
 			else:
 				szStyle = "Panel_%s%02d_TechEra_Style" % (ERA_BACKDROP_LETTERS[iEra], SASCurrentDefines.getInt(ERA_BACKDROP_PICTURE_DEFINES[iEra]))

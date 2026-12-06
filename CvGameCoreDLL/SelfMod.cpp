@@ -883,14 +883,17 @@ uint const uiDIPLO_PANELS_SITE = 0x00552026;
 uint const uiDIPLO_PANELS_FUNCTION = 0x0057F3F0;
 uint g_uiDiploPanelsFunction = 0;
 
+// <!-- custom: SAS_EXE_P_DYNAM_DIPLO_BG's values, named as bare 0 to 2 said nothing where they were compared (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+enum DiploBackground { DIPLO_BG_SEE_THROUGH, DIPLO_BG_COLOR, DIPLO_BG_PICTURE };
+
 void __cdecl sasSetDiploEraStyle(int iPlayer)
 {
 	if (!g_bDiploEraStyles || iPlayer < 0 || iPlayer >= MAX_PLAYERS)
 		return;
 	// <!-- custom: 0 is BtS's see-through panels, 1 a plain color per era and 2 a picture per era; was 0 to 5, with 1 to 4 one color for every era and 5 the pictures, replaced by a color chosen per era, so a player has the whole choice in each era (the user, 2026-12-03).
 	// ci_define_uncached: read here, as each screen opens, rather than when the patch is written, so gc.setDefineINT switches it too, as capture_diplomacy.py, on the SASPilot branch, does to show each color. (Claude code Opus 5.5) -->
-	int const iBackground = range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_BG"), 0, 2);
-	if (iBackground == 0)
+	DiploBackground const eBackground = static_cast<DiploBackground>(range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_BG"), (int)DIPLO_BG_SEE_THROUGH, (int)DIPLO_BG_PICTURE));
+	if (eBackground == DIPLO_BG_SEE_THROUGH)
 	{
 		sasWriteDiploStyles("SA0");
 		return;
@@ -919,7 +922,7 @@ void __cdecl sasSetDiploEraStyle(int iPlayer)
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE")
 	};
 	int const iEra = range(static_cast<int>(GET_PLAYER((PlayerTypes)iPlayer).getCurrentEra()), 0, ARRAYSIZE(aiPictures) - 1);
-	bool const bColor = (iBackground == 1);
+	bool const bColor = (eBackground == DIPLO_BG_COLOR);
 	int const iNumber = range(bColor ? aiColors[iEra] : aiPictures[iEra], 1, 99);
 	char szStyle[4] = { bColor ? 'P' : static_cast<char>('A' + iEra), static_cast<char>('0' + iNumber / 10), static_cast<char>('0' + iNumber % 10), 0 };
 	sasWriteDiploStyles(szStyle);
@@ -1211,13 +1214,20 @@ private:
 	void writeLayout() const
 	{
 		writeHeader(false);
-		// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare. (Claude code Opus 5.5) -->
+		// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare; a static const, as usual elsewhere, would keep the first values, so an override would not show (the user's question, 2026-12-04). (Claude code Opus 5.5) -->
 		// <!-- custom: The whole screen: never smaller than BtS's 1024 x 768, so its texts and lists fit, but never larger than the window, which wins. (Claude code Opus 5.5) -->
 		int const iMaxWidth = std::min(m_iScreenWidth, std::max(iDIPLO_STOCK_WIDTH, m_iScreenWidth * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_WIDTH_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_WIDTH_ADD")));
 		int const iHeight = std::min(m_iScreenHeight, std::max(iDIPLO_STOCK_HEIGHT, m_iScreenHeight * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEIGHT_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEIGHT_ADD")));
 		int const iGap = GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLUMN_GAP");
 		int const iHeader = GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEADER_HEIGHT");
-		int const iOffers = iHeight * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFERS_PCT") / 100;
+		// <!-- custom: A number of rows, as rows keep their size at any resolution; was 17% of the height, then that raised to whole rows, as the last one was cut (the user's remarks, 2026-12-03).
+		// At 1080 pixels that gave 5 rows, but the "Clear Table" button covered the last one, so only 4 items showed; its height now counts with the title's (the user's screenshot, 2026-12-04). (Claude code Opus 5.5) -->
+		// <!-- custom: Never more than three quarters of the height, so large numbers cannot leave the tables above no height (Codex's reviews). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		int const iOffersMax = iHeight * 3 / 4;
+		int const iOfferRow = std::max(1, GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFER_ROW_HEIGHT"));
+		int const iOfferRest = GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFER_REST_HEIGHT");
+		int const iOfferRows = range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS"), 1, std::max(1, (iOffersMax - iOfferRest) / iOfferRow));
+		int const iOffers = std::min(iOffersMax, iOfferRest + iOfferRows * iOfferRow);
 		// <!-- custom: The portrait takes the height the header and the conversation leave, or the width the trade lists leave at their minimum, in BtS's proportions.
 		// The frame around it keeps its 64 px sides and 5 px top and bottom, as its border art does not scale (RI).
 		// The middle column is as wide as that frame, so no map shows beside it, and the trade lists and the conversation get what is left. (Claude code Opus 5.5) -->
