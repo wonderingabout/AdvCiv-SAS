@@ -37,6 +37,13 @@ void CvXMLLoadUtility::logMsg(char const* szRecord, char* format, ...)
 	logSASCiv4LegacyLogRow("xml.log", szRecord, buf);
 }
 
+// <!-- custom: Loud report for an XML value its compact storage cannot hold; iKey is the map key or -1 for a plain char or short read, iOuterKey the entry of a two-level list or -1. See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void CvXMLLoadUtility::reportXmlValueDoesNotFit(TCHAR const* szTagName, int iKey, int iValue, int iStored, int iOuterKey)
+{
+	logMsg("XML_VALUE_DOES_NOT_FIT", "file=%s tag=%s outerKey=%d key=%d value=%d stored=%d\n", GC.getCurrentXMLFile().GetCString(), szTagName, iOuterKey, iKey, iValue, iStored);
+	errorMessage(CvString::format("XML value does not fit its storage: file=%s tag=%s outerKey=%d key=%d value=%d stored=%d", GC.getCurrentXMLFile().GetCString(), szTagName, iOuterKey, iKey, iValue, iStored).c_str());
+}
+
 bool CvXMLLoadUtility::CreateFXml()
 {
 	PROFILE("CreateFXML");

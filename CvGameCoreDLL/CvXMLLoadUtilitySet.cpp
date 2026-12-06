@@ -1955,7 +1955,11 @@ CvXMLLoadUtility::XMLTagPairRateIterator<EncodableMap>::next()
 				{
 					EncodableMap rateMap;
 					for (int i = 0; i < iENUM_LEN; i++)
+					{
 						rateMap.insert(i, m_aiRates[i]);
+						// <!-- custom: Report a rate its compact map cannot hold, with the entry it belongs to. See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						m_util.checkStoredXmlValue(rateMap, i, m_aiRates[i], m_szRateTagName.c_str(), iKey);
+					}
 					nextPair = std::make_pair(iKey, rateMap.encode());
 				}
 			}

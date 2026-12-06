@@ -289,6 +289,10 @@ bool CvXMLLoadUtility::GetNextXmlVal(short& r, short iDefault)
 			int i;
 			bool b = SafeGetLastNodeValue(m_pFXml, i, (int)iDefault); // advc.006d
 			r = safeIntCast<short>(i);
+			// <!-- custom: safeIntCast only asserts; report a value a short cannot hold in every build.
+			// Only the type is named: GetLastLocatedNodeTagName would give the element, but it takes no buffer length and the EXE's maximum tag length is unknown, as LoadGlobalText notes (Codex's review). See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (r != i)
+				reportXmlValueDoesNotFit("short", -1, i, r);
 			return b;
 		}
 		FErrorMsg("Error in GetNextXmlVal function, unable to find the next non-comment node");
@@ -307,6 +311,10 @@ bool CvXMLLoadUtility::GetNextXmlVal(char& r, char iDefault)
 			int i;
 			bool b = SafeGetLastNodeValue(m_pFXml, i, (int)iDefault); // advc.006d
 			r = safeIntCast<char>(i);
+			// <!-- custom: safeIntCast only asserts; report a value a char cannot hold in every build.
+			// Only the type is named: GetLastLocatedNodeTagName would give the element, but it takes no buffer length and the EXE's maximum tag length is unknown, as LoadGlobalText notes (Codex's review). See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (r != i)
+				reportXmlValueDoesNotFit("char", -1, i, r);
 			return b;
 		}
 		FErrorMsg("Error in GetNextXmlVal function, unable to find the next non-comment node");

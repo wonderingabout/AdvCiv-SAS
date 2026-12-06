@@ -1133,7 +1133,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#914 - (Provisional Pending inherited BUG/K-Mod city-preview defect) Global happiness and health are omitted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-914)\
 [KI#915 - (Fixed AdvC storage-width defect amplified by SAS chronology) Early building years wrap: a Monument built in 50000 BC stored 15536 AD, so its 1000-year culture doubling never came](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)\
 [KI#915.2 - (Fixed AdvC storage-width regression from BtS; inherited 32-bit commerce math documented as pending) A city's yield and commerce totals and a player's commerce wrapped past 32,767, and the commerce math still wraps past about 214,000: base commerce 400,108 gave the capital -93,385 research](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)\
-[KI#915.3 - (Provisional Pending AdvC compact XML storage) A building's XML yield or commerce above 127 wraps silently: Palace gold 200 read back as -56](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.3)\
+[KI#915.3 - (Addressed AdvC compact XML storage: now reported at load, the storage unchanged) A building's XML yield or commerce above 127 wrapped silently: Palace gold 200 read back as -56](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.3)\
 [KI#916 - (Provisional Pending inherited unit-conversion defect) Gifting clears event immobility](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-916)\
 [KI#917 - (Provisional Pending inherited unit-conversion defect) Gifting clears the anti-double-move timestamp](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-917)\
 [KI#918 - (Provisional Pending inherited gift-legality defect) Loaded cargo can remain on a foreign transport](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-918)\
@@ -36830,7 +36830,7 @@ Update (2026-11-30, later the same day): the storage half was reconsidered, apar
 
 <a id="ki-915.3"></a>
 
-## KI#915.3 - (Provisional Pending AdvC compact XML storage) A building's XML yield or commerce above 127 wraps silently: Palace gold 200 read back as -56
+## KI#915.3 - (Addressed AdvC compact XML storage: now reported at load, the storage unchanged) A building's XML yield or commerce above 127 wrapped silently: Palace gold 200 read back as -56
 
 Found on 2026-11-30 while checking KI#915.2: the user asked whether a fake XML building with giant values had been tried. AdvCiv stores a building's XML yield and commerce changes compactly, such as `CommerceChange` and `YieldChange` in `CvInfo_Building.h` as `CommerceChangeMap` and `YieldChangeMap`, one signed `char` each, so -128 to 127 per building.
 
@@ -36838,6 +36838,33 @@ Found on 2026-11-30 while checking KI#915.2: the user asked whether a fake XML b
 - The XML loader reads an `int` and puts it into the map, which narrows it to `char`, checked only by an assertion under `ENUM_MAP_EXTRA_ASSERTS` (Codex's review), so a modmod writing 200 gold on a building would get -56 gold without a word, where AGENTS.md prefers a loud failure.
 - A building's value is capped here before the totals' own 16-bit limit ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2)) is reached; many buildings, plots or specialists still add up in those totals.
 - Possible fixes: report an out-of-range XML value in `xml.log` or fail the load, which keeps the storage and the save layout as they are (the info maps are not saved), or widen the info maps where a larger value is wanted.
+
+Update (2026-11-30, later): the loader now reports such a value at load, and the storage stays as it is, as only a modmod's values would reach these limits.
+
+- Each place the XML loader puts a value into a compact map reads it back, and a value that came back different is reported: the tag pairs, the per-yield lists and the yield and commerce rate lists in [`CvXMLLoadUtility.h`](/CvGameCoreDLL/CvXMLLoadUtility.h), the rate pairs in [`CvXMLLoadUtilitySet.cpp`](/CvGameCoreDLL/CvXMLLoadUtilitySet.cpp), and the plain `char` and `short` reads in [`CvXMLLoadUtilityGet.cpp`](/CvGameCoreDLL/CvXMLLoadUtilityGet.cpp), whose `safeIntCast` only asserted.
+- The report, `reportXmlValueDoesNotFit` in [`CvXMLLoadUtility.cpp`](/CvGameCoreDLL/CvXMLLoadUtility.cpp), writes an `XML_VALUE_DOES_NOT_FIT` row to `xml.log` and shows the loader's usual "XML Error" box, which waits for OK before the load goes on.
+- `key` is the map's index, such as 0 for gold, or -1 for a plain `char` or `short` read; `outerKey` names the entry of a two-level list, such as the specialist of a building's `SpecialistYieldChanges`, or -1 elsewhere, as the inner index alone did not say which entry (Codex's review).
+  - A plain read's tag is its storage type alone, as naming its element would mean handing the EXE a buffer of unknown needed size (Codex's review).
+- Test: the same Palace gold 200, with Angkor Wat's Priest commerce yield set to 300, in a Debug-opt build stopped the load with this box, verbatim:
+
+```text
+XML Error
+XML value does not fit its storage: file=xml\Buildings/CIV4BuildingInfos.xml tag=CommerceChanges outerKey=-1 key=0 value=200 stored=-56
+```
+
+- then, after OK, a second box for the Priest, and `xml.log` gained:
+
+```text
+[60066.984] utc=20261130T222115.717Z record=XML_VALUE_DOES_NOT_FIT file=xml\Buildings/CIV4BuildingInfos.xml tag=CommerceChanges outerKey=-1 key=0 value=200 stored=-56
+[60082.562] utc=20261130T222131.289Z record=XML_VALUE_DOES_NOT_FIT file=xml\Buildings/CIV4BuildingInfos.xml tag=YieldChanges outerKey=1 key=2 value=300 stored=44
+```
+
+- `outerKey=1` is `SPECIALIST_PRIEST` and `key=2` commerce's slot in the yield list; no other value in SAS's XML raised it, so none was being cut before, and the XML was put back afterwards.
+- A plain `char` or `short` read was compiled but not reached in the test, as no SAS XML element read that way was given an oversized value.
+- Update (2026-12-01): asked whether other paths narrow an XML value, Codex found one more: `CvXMLInfo::read` in [`CvInfo_Base.cpp`](/CvGameCoreDLL/CvInfo_Base.cpp) reads each named integer element, such as True Starts' `iStartOfReign`, into an `int` and stores it in a `short` through `set`, which only asserts; it now reports the same way, with the element's own name as `tag`.
+  - Not tested with an oversized value.
+  - No other narrowing was found in the info classes, where a search found no other `safeIntCast` to `char` or `short`.
+  - The check is preventive: no game or XML of SAS reached these limits, which only the deliberate 200-gold test showed; it costs a read-back at load and turns a modmod's silent wrong value into an error, so it was kept (the user and Codex's review).
 
 <a id="ki-916"></a>
 
