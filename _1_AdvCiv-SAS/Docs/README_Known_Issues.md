@@ -1341,7 +1341,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1108 - (Gated inherited AdvCiv) Default builds compiled the unused implementation of ReproTest.cpp, base AdvCiv's reproducibility test, though its ENABLE_REPRO_TEST switch is off by default](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108)\
 [KI#1108.2 - (Fixed inherited BtS) The Foreign Advisors rebuilt BtS's tech prerequisite graph, TechTree, on every opening and tab click, pairing each of the 92 techs, as in BtS, base AdvCiv and, as of now, SAS, with every tech, 92 x 92 = 8,464 pairs, a count growing with the square of a mod's techs, though it was unread even in BtS's own Foreign Advisor](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108.2)\
 [KI#1109 - (Fixed inherited AdvCiv regression) Setting a string define from Python stored a bool instead: after `setDefineSTRING`, the next `getDefineSTRING` of that define raised "unidentifiable C++ exception", as AdvCiv's FVariableSystem refactor had no `char const*` setter, so the value fell to `setValue(bool)`](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1109)\
-[KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)
+[KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
+[KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)
 
 <a id="ki-1"></a>
 
@@ -40348,3 +40349,35 @@ Found and fixed by Claude Code Opus 5.5; Codex (GPT-6.2-Sol) reviewed the change
 - The November 22 candidate was tested in game at turn 307 of the ASOKA Huge save: every label matched the previous drawing, the sweep found 0 problems over 12 screens, and the audit opened all 35 tabs shown (the Rise and Fall tab is hidden there).
 
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), who reviewed it, 2026-11-22.
+
+<a id="ki-1110.2"></a>
+
+## KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page
+
+- Two lists named the XML tables the Sevopedia has a page per entry for:
+  - [`SevoPediaMain.py`](/Assets/Python/Contrib/Sevopedia/SevoPediaMain.py)'s `SAS_linkMatchDefs`, the count and info getters and the category that `link()` searches to follow a `<link>` in game text;
+  - `SASPilotCommands.py`'s `_PEDIA_KINDS`, written on 2026-11-28 for `types`, `pedia` and `uiopen name=pedia item=`, with the same getters plus an XML type prefix, the name of a `pediaJumpTo*` entry point and the categories a page lands in.
+- How the Sevopedia got there, the same step repeated as its tables were shared more widely:
+  - BUG's Sevopedia, as base AdvCiv has it, matched links in `link()` with an `if/elif` per category key (`PEDIA_MAIN_TECH`, `PEDIA_MAIN_UNIT`...), then one loop per XML table.
+  - SAS practical 5298 (`aca1924815`, 2026-01-05) made the categories one `SAS_CATEGORY_DEFS` table, with order, list, page and link key per row. The per-table loops became `SAS_linkMatchDefs`, so a category is added or moved in one row.
+  - Practical 5345 (`44f109a5ab`, 2026-01-16) added the traits row, so a trait name in game text opens its page.
+  - Practical 6687 (`70d73a41e1`, 2026-10-26) kept only what each consumer needs and built the link matching once per Sevopedia instance.
+  - On 2026-11-28 SASPilot wrote its own copy, which is the duplication this entry removes. The table moved out of the Sevopedia into `CvScreenEnums.py`, as the advisors' tabs had in KI#1110.
+- Each lacked kinds the other had: SASPilot had no `UNITCOMBAT_` or concepts, and `link()` has no eras or handicaps. Neither had votes or event triggers, whose pages the Sevopedia has.
+- Fix (the user's idea, 2026-11-28, after `ADVISOR_TABS` in KI#1110): [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py)'s `PEDIA_ITEM_KINDS` holds one row per kind: prefix, getters, the category `pediaJump` takes, the categories the page may land in, and whether `link()` matches it.
+  - `link()` takes the rows it matches from there, the same 21 in the same order, checked against the old list, as the first match wins.
+  - SASPilot reads the table directly. It now jumps through `pediaJump` with the row's category, as each `pediaJumpTo*` entry point does when the Sevopedia is in use, so it keeps no list of entry point names.
+  - `CONCEPT_` starts the types of both concept tables, so SASPilot finds a type's table by the entry's own type rather than by its prefix alone, and `types kind=CONCEPT_` lists both tables, 103 types.
+  - The landing column exists because `pediaJump` moves a building into a Wonders category and a new concept that is a shortcut into Shortcuts.
+- Two other duplicated SASPilot lists went with it:
+  - The screens a player opens were one list in `SASPilotUI.py` and their controls a second. The play role's allowed `screen` calls were a third, in `SASPilotCommands.py`. They are now one `_OPENERS` table (short name, show function, control), and the play role's list is derived from it.
+  - `uiitems` now gives each build button the order it pushes, such as `order=ORDER_TRAIN`, as `CvDLLWidgetData`'s `doTrain` to `doMaintain` do. `SASPilotCityScreenAudit.py` filters on it instead of keeping its own list of the four widgets.
+- Tested on 2026-11-28 at turn 307 of the ASOKA Huge save, play role with fog, at 1920 x 1080:
+  - `uiopen name=pedia item=` landed on the expected category for 12 types: one of each new kind, both concept tables with `CONCEPT_SHORTCUTS_UNITS` under Shortcuts, `BUILDING_PYRAMID` under World Wonders, `BUILDING_PALACE` under National Wonders, and `ERA_ANCIENT` in the Era chart.
+  - `HANDICAP_NOBLE` and `BUILDINGCLASS_PALACE` were refused with their reasons.
+  - The Sevopedia's `link()`, called on Aggressive, Mysticism, Pyramids and Recon, opened the Traits, Techs, World Wonders and Unit Categories pages, from its 21 derived rows.
+  - The city screen audit passed on Aachen, with 45 build buttons found through `order`.
+  - The advisors opened by control or show function as before, and the play role still refused `screen name=showReplay`.
+- [`pedia_item_kinds.py`](/.github/workflows/README.md#buildsourcepedia_item_kindspy) guards the table from then on: a `pediaJumpTo*` entry point whose Sevopedia page has no row fails CI, the rule that would have caught the missing votes and event triggers, as does either consumer writing a list of its own.
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-28.
