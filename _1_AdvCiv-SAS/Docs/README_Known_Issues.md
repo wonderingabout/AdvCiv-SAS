@@ -1649,6 +1649,35 @@ Update (2026-11-24): the rule is broader than a second screen. The user noticed 
 - Not saved: a window fully on the second monitor, one straddling onto it (2000 to 5844 px with the second monitor from 3840 px), and one running past the primary monitor's bottom edge, where no monitor is.
 - So Civ4 saves a screenshot only while its window lies entirely on the primary monitor. A game as large as the screen, such as 4K on a 4K monitor, overflows at the bottom unless maximized, likely because Civ4's window is not borderless: its title bar and frame add to its size; a smaller one, such as 1440p there, needs nothing.
 
+Update (2026-11-28): fitting the window has a cost, so no option is free. Switched to 3840 x 2160 during play with SASPilot's `resolution` command, on the same 3840 x 2100 work area:
+
+- As it is, the window was 3846 x 2200: the text stays sharp, pixel for pixel, but about 100 pixels of the game run below the screen, so a person watching misses them and Print Screen saves nothing.
+- Fitted to the work area, as maximizing or the SASPilot console's start-up layout does, it was 3844 x 2102: the 2160 lines of the game picture are scaled into about 2062, some 5% smaller, so the text is softer; screenshots work. The Game Runs Guide's 2026-11-20 note saw the same stretching, with blurry text, when a game window was resized to 1920 x 1080.
+- The same holds at any game resolution equal to the monitor's, such as 1080p on a 1080p monitor, not only at 4K.
+- Agents' window captures (`desktop_windows.py screenshot`, PrintWindow) show the whole game either way, the part below the screen included, so the choice matters for a person watching and for Civ4's own screenshots.
+- Tried the same day, with Print Screen pressed through `desktop_windows.py` in each state and a window capture of the scoreboard compared side by side:
+  - Native, 3846 x 2200: sharp text; Print Screen saved nothing.
+  - Maximized, 3846 x 2106: the scoreboard's text about 5% smaller and a little softer and thinner, still readable; Print Screen saved.
+  - Borderless, the title bar and frame removed through the window's style and the window placed at the monitor's exact 3840 x 2160: the picture 1:1, as sharp as native; Print Screen saved. The game kept running and went back to its normal style and to 1920 x 1080 afterwards.
+  - Repeated with a Sevopedia page open, whose small text shows it more clearly (the user's suggestion): India's history read the same in native and borderless, and smaller and a little softer maximized; Print Screen gave the same results.
+  - The borderless window also covers the taskbar's strip: a capture of the screen's bottom 180 pixels, with the taskbar at the bottom, showed the game's own Sevopedia footer (BACK, NEXT, EXIT) and no taskbar, so the whole game was in view.
+- So the rule is about the player's screen, not 4K: whenever the game's window does not fit the monitor's work area, a borderless window at the monitor's size keeps both the sharp text and Civ4's screenshots, where maximizing keeps only the screenshots.
+  - The worst spot was small text: maximized, the Sevopedia's city list lost whole pixel rows, half the "m" of Bombay and the middle of Madras (first image, zoomed twice); the second shows India's history and the third the scoreboard, native, maximized and borderless in each.
+  - Each crop is taken at the same place in the game picture. The first crops took the same fractions of each window, but a framed window starts its picture 3 pixels right and 37 down, under its title bar, so the borderless crop began 37 pixels further down the game and seemed to show less text (the user noticed); a comparison of framed and borderless captures must offset by the frame, as `desktop_windows.client_rect` gives it.
+  - The labels sit on a purple strip with white text, a colour neither the game's panels nor a window's frame use, so no strip reads as part of what is compared: on white it looked like the title bar the images are about, Windows' blue was too close to its own frames, the game's tan close to amber, and white on dark red hard to read (the user's review, 2026-11-28).
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (1).PNG" alt="1.989_window_modes_4k_game_4k_screen (1).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (2).PNG" alt="1.989_window_modes_4k_game_4k_screen (2).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (3).PNG" alt="1.989_window_modes_4k_game_4k_screen (3).PNG" width="250">
+
+- Workaround, the same day: [`desktop_windows.py borderless --pid <pid>`](/LLM_Helpers/README.md#desktop_windowspy) drops the window's title bar and frame and places it on its whole monitor; `--off` gives back the frame it had, around the same picture.
+  - SASPilot's `resolution` command does it by itself when the new size equals the monitor's, and gives the frame back at a smaller size: at 3840 x 2160 the window became exactly 3840 x 2160 and Print Screen saved, and back at 1920 x 1080 it was again the original 1926 x 1120.
+  - The first `--off` added a resizable frame Civ4's window never had, and sized the frame for an unscaled display, so on the user's 150% one the window came back 1942 x 1136; the frame styles are now kept on the window and the size measured.
+  - `SASPilotClient.py start --resolution` does the same for a game started at the monitor's size: started at 3840 x 2160, the window came up borderless at exactly 3840 x 2160, with no step by hand, and Print Screen saved.
+  - The SASPilot console no longer shrinks a game that fills its monitor, nor moves to the next monitor: it opens just behind the game and gives it the focus back, as it first opened in front of it, and the taskbar then showed over the game (the user).
+- Codex's (GPT-6.2-Sol) review the same day found three slips, fixed and retested at turn 307 of the Asoka save:
+  - `desktop_windows.py borderless` read the style before restoring the window, so a maximized window got `WS_MAXIMIZE` written back, and it reported the old rectangle as success when a Win32 call failed. It now reads the style after the restore, checks each call and the final geometry, and removes the saved frame property after `--off`.
+  - `resolution` returned before fitting the window when the mode was unchanged, and skipped a borderless window moved off its monitor. Both are fitted now: moved to (40,30), the window went back to (0,0,3840,2160), with no key pressed. A fitting failure at `start` is reported in the reply rather than raised, as the client would otherwise lose the PID of a running Civ4.
+  - The console counted a game as filling its monitor when it reached either dimension; it now needs the game's own monitor's full width and work-area height, so a tall narrow game keeps its console beside it.
+
 <a id="ki-7.2"></a>
 
 ## KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients
