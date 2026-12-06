@@ -37,6 +37,8 @@ ERA_BACKDROP_COLOR_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT", "SAS_EXE_P_
 ERA_BACKDROP_PICTURE_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT", "SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE", "SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN", "SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE")
 # <!-- custom: Pixels between the backdrops' bottom and the scroll panel's, which fills its view without a vertical scrollbar. See KI#1082.4. (Claude code Opus 5.5) -->
 ERA_BACKDROP_BOTTOM_MARGIN = 6
+# <!-- custom: The slate of the era colors, under the whole tree without era backdrops: on the inherited beige the lines hardly showed, as in the other graphs (2026-12-04). See KI#1082.6. (Claude code Opus 5.5) -->
+ERA_BACKDROP_PLAIN_STYLE = "Panel_P02_TechEra_Style"
 # <!-- custom: What the screen's height holds besides the tech tree's panel, which the era backdrops must fit too; was 134 written in both places (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 TECH_TREE_OTHER_HEIGHT = 134
 
@@ -177,6 +179,7 @@ class CvTechChooser:
 		# <!-- custom: How many backdrops the last draw added, deleted before the next, and the settings they were drawn with. See KI#1082.4. (Claude code Opus 5.5) -->
 		self.iEraBackdropCount = 0
 		self.tEraBackdropKey = None
+		self.aszLegendWidgets = []
 		self.iCivSelected = -1
 		self.aiCurrentState = []
 
@@ -358,8 +361,13 @@ class CvTechChooser:
 		screen.setText( "TechChooserExit", "Background", self.TEXT_TECH_CHOOSER_EXIT, CvUtil.FONT_RIGHT_JUSTIFY, xPanelWidth - 30, yPanelHeight - 42, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_CLOSE_SCREEN, -1, -1 )
 		screen.setActivation( "TechChooserExit", ActivationTypes.ACTIVATE_MIMICPARENTFOCUS )
 		# <!-- custom: What solid and dotted lines mean. See KI#1082.6. (Claude code Opus 5.5) -->
+		# <!-- custom: Deleted first, as switching to the old arrows in an open game left the legend on the bottom bar, where nothing else removes it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for szName in self.aszLegendWidgets:
+			screen.deleteWidget(szName)
+		self.aszLegendWidgets = []
 		if SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON:
 			SASGraphLines.drawLegend(screen, lambda: self.getNextWidgetName("TechLegend"), xPanelWidth - ARROW_LEGEND_EXIT_SPACE, yPanelHeight - TECH_BOTTOM_BAR_VISIBLE_HEIGHT / 2)
+			self.aszLegendWidgets = self.sWidgets[:]
 
 		# Header...
 		# <!-- custom: keep Tech Chooser title styling/vertical anchor aligned with migrated advisor screens (bold title + shared screen-independent Y title constant). (GPT-5.3-Codex) -->
@@ -479,8 +487,8 @@ class CvTechChooser:
 #		self.timer.logSpan("total")
 
 	def getEraBackdropKey(self):
-		# <!-- custom: What the era backdrops are drawn from: the mode, and the SASLiveDefineOverrides change count, which moves when an override changes the era colors or pictures. See KI#1082.4. (Claude code Opus 5.5) -->
-		return (SASSessionTunables.SAS_TECH_UI_ERA_BG, SASLiveDefineOverridesBridge.getChangeCount())
+		# <!-- custom: What the era backdrops and the arrows over them are drawn from: their settings, and the SASLiveDefineOverrides change count, which moves when an override changes the era colors or pictures. See KI#1082.4. (Claude code Opus 5.5) -->
+		return (SASSessionTunables.SAS_TECH_UI_ERA_BG, SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON, SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON, SASLiveDefineOverridesBridge.getChangeCount())
 
 	def drawEraBackdrops(self, screen, sPanel):
 		# <!-- custom: A panel behind each run of columns of one era, styled with the era's color or picture from Civ4Theme_SASDiploEras.thm's TechEra styles.
@@ -495,7 +503,8 @@ class CvTechChooser:
 		self.szArrowLayer = None
 		self.tEraBackdropKey = self.getEraBackdropKey()
 		iMode = SASSessionTunables.SAS_TECH_UI_ERA_BG
-		if iMode == ERA_BACKDROP_NONE:
+		# <!-- custom: The old arrows keep the inherited beige. See KI#1082.6. (Claude code Opus 5.5) -->
+		if iMode == ERA_BACKDROP_NONE and not SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON:
 			return
 		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
 		iBoxHeight = self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT
@@ -529,6 +538,8 @@ class CvTechChooser:
 			# <!-- custom: A run starts half a gap before its first column, so the boundary falls between two columns. (Claude code Opus 5.5) -->
 			aSpans.append((iEra, max(0, self.iX_LEFT_START + (iColumn - 1) * iColumnStep - 6 - self.getXSpacing() / 2)))
 		iEnd = self.iX_LEFT_START + iLastColumn * iColumnStep
+		if iMode == ERA_BACKDROP_NONE:
+			aSpans = [(0, 0)]
 		for iIndex in range(len(aSpans)):
 			(iEra, iStart) = aSpans[iIndex]
 			# <!-- custom: The first run keeps its own start, which is 0 when the tree starts in column 1; forcing 0 gave a tree starting in column 3 its first era's backdrop across columns 1 and 2 (Codex's review, GPT-6.2-Sol). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -539,7 +550,9 @@ class CvTechChooser:
 			# <!-- custom: The theme has styles for the seven eras of CIV4EraInfos.xml, lettered A to G as the diplomacy screen's; an eighth era, as a modmod could add, keeps the plain background. (Claude code Opus 5.5) -->
 			if iEra >= len(ERA_BACKDROP_LETTERS):
 				continue
-			if iMode == ERA_BACKDROP_COLOR:
+			if iMode == ERA_BACKDROP_NONE:
+				szStyle = ERA_BACKDROP_PLAIN_STYLE
+			elif iMode == ERA_BACKDROP_COLOR:
 				szStyle = "Panel_P%02d_TechEra_Style" % SASCurrentDefines.getInt(ERA_BACKDROP_COLOR_DEFINES[iEra])
 			else:
 				szStyle = "Panel_%s%02d_TechEra_Style" % (ERA_BACKDROP_LETTERS[iEra], SASCurrentDefines.getInt(ERA_BACKDROP_PICTURE_DEFINES[iEra]))
@@ -1303,7 +1316,7 @@ class CvTechChooser:
 
 		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
 		if bLines:
-			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dTechs, aEdges, iColumnStep, self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT, self.getXStart() - 8, self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT - 7, SASGraphLines.ART_SIZE, SASGraphLines.COLORS)
+			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dTechs, aEdges, iColumnStep, self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT, self.getXStart() - 8, self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT - 7, SASGraphLines.ART_SIZE, SASGraphLines.getNumColors())
 			# <!-- custom: Where the boxes are drawn: each starts 2 px after its column's start and shows 6 px less than its panel, as the inherited arrows assumed. (Claude code Opus 5.5) -->
 			SASGraphLines.drawLines(screen, sArrowPanel, lambda: self.getNextWidgetName("TechArrow"), aParts, aHeads, aBranches, self.iX_LEFT_START + 2, 5)
 		else:

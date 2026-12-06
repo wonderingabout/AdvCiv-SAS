@@ -28,6 +28,8 @@ Among other UI changes, notably, the city screen rework, main Menu rework (notab
 - new Military Advisor Summary Tab, new Composition Tab, new Battles Tab (history of all battles of all players, now stored persitently in save files even at load again as well)
 - new World Advisor with Geography tabs (BFC 1, BFC 2 and Territory), an Environment tab for pollution/global warming, and a Changes tab for saved World Changes history (WorldBuilder edits and Advanced Start actions), preserved after reloading
 - new Info Screen Score Tab and Timeline tabs (hides spoilers), and saved project completions, so the Wonders tab gives each project's year, the city that completed it and the team's copy (e.g. `SS Casing (2/5)`).
+- graphs, such as the tech tree, the Sevopedia's unit upgrades and the Foreign Advisor's relations, are easier to read: a darker background, as Civ4's bright beige left their white arrows too little contrast to tell apart, and colored and dotted arrows, which can be turned off ([KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)).
+- the Relations tab sets its leaders around an oval that uses more of the screen, so fewer lines converge, with room for 48 civilizations (SAS48), and a click on a leader shows its relations and every rival's attitude towards it, without opening the Glance tab; this rework was inspired by Civ3's Foreign Advisor ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
 
 Advisors have been also expanded so they use more of the available screen space (notably now optimized for a 16:9 display), reducing the need for players to scroll, and with new information displayed as well. Advisors now also dynamically adjust to game resolution or generally much better so than before.
 
@@ -732,8 +734,8 @@ What the Details tab shows now, column by column, is in the Main Changes Guide's
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(1).JPG" alt="1.512_policy_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(2).JPG" alt="1.512_policy_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(3).JPG" alt="1.512_policy_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1).JPG" alt="1.513_foreign_advisor (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_selected.JPG" alt="1.513_foreign_advisor (1)_selected.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_active_player.JPG" alt="1.513_foreign_advisor (1)_active_player.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_select_rival_attitudes.JPG" alt="1.513_foreign_advisor (1)_select_rival_attitudes.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2).JPG" alt="1.513_foreign_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_details.JPG" alt="1.513_foreign_advisor (3)_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(1).JPG" alt="1.514_foreign_advisor (1).JPG" width="250"></img>
@@ -918,7 +920,7 @@ As of now, SAS adjusts them to many players:
 - The Foreign Advisor's **Glance** tab pages its players, and its **Espionage** tab's compact rows fit more of them on screen.
 - The **Info graph**'s legend, which also ran up over its dropdowns, and the **Military Advisor**'s leader buttons shrink to fit.
 - The Debug Mode **Debug Info screen** pages its civilization tabs.
-- The Foreign Advisor's **Relations** tab and the UN screen, shown after a diplomatic victory, place every leader around an oval that fills the screen.
+- The Foreign Advisor's **Relations** tab and the UN screen, shown after a diplomatic victory, place every leader around an oval that fills the screen, a rework inspired by Civ3's Foreign Advisor.
 
 See [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) in the Main Changes Guide, and [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) to [KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8) for each screen beside base AdvCiv.
 
@@ -1266,23 +1268,25 @@ See also:
 
 Before going more in depth about/in the changes and how to play or such documentation or other topics, here is a view of the reworked tech tree in AdvCiv-SAS (currently unfinished) (click on the images to view them in full screen or bigger size)
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png" alt="1.5160_tech_tree_merged.png" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png" alt="1.5160_tech_tree_merged_era_colors.png" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors_white_lines.jpg" alt="1.5160_tech_tree_merged_era_colors_white_lines.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors_old_arrows.jpg" alt="1.5160_tech_tree_merged_era_colors_old_arrows.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_flat.jpg" alt="1.5160_tech_tree_merged_flat.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_pics.jpg" alt="1.5160_tech_tree_merged_era_pics.jpg" width="250"></img>
 
-[`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy), an LLM helper, made this image: it scrolls the tech tree in the running game and joins the parts. The user merged such images by hand, which was tedious, until realizing that it could be automated like many other things here.
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(1)_blue_com_sliders.JPG" alt="1.516_technology_advisor (1)_blue_com_sliders.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(2)_blue_com_sliders.JPG" alt="1.516_technology_advisor (2)_blue_com_sliders.JPG" width="250"></img>
+The whole tree with a color per era and colored lines, the default, then with white lines, with the old arrows, on a plain dark background, and with a picture per era.
 
-The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or BtS's plain background with 0.
+[`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy), an LLM helper, made these images: it scrolls the tech tree in the running game and joins the parts. The user merged such images by hand, which was tedious, until realizing that it could be automated like many other things here.
+
+The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or one plain dark background with 0.
 
 It also draws a line for each tech's needs, solid when required and dotted when one of several is enough, each tech's in its own color as on a metro map, and the Sevopedia's promotion and unit trees use the same lines ([`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans them, [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them). See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
 
-Prefer the old arrows in the Technology Advisor? Set `SAS_TECH_UI_PREREQ_LINES_ON` to `0` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py).
+Prefer white lines, as in the second image above? Set `SAS_GRAPH_LINE_COLORS_ON` to `0`. Prefer the old arrows in the Technology Advisor? Set `SAS_TECH_UI_PREREQ_LINES_ON` to `0`. Both are in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py).
 
-Below, the colors and the pictures at 1920 x 1080, then the pictures at 3840 x 2160; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
+Below, the advisor in game, with the commerce sliders' blue background; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(3)_colors_blue_com_sliders.JPG" alt="1.516_technology_advisor (3)_colors_blue_com_sliders.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(4)_pics_blue_com_sliders.JPG" alt="1.516_technology_advisor (4)_pics_blue_com_sliders.JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(5)_pics4k_blue_com_sliders.JPG" alt="1.516_technology_advisor (5)_pics4k_blue_com_sliders.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor_era_colors_blue_com_sliders.JPG" alt="1.516_technology_advisor_era_colors_blue_com_sliders.JPG" width="250"></img>
 
 For more details on how the tech tree was made, which historical timeline it follows, sources, more screenshots and such, upcoming changes if any more, or other information or not, please visit [README_Tech_Tree.md](/_1_AdvCiv-SAS/Docs/README_Tech_Tree.md)
 

@@ -531,10 +531,9 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 		placeAdvisorLegendLink(self, "CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
 		# <!-- custom: A click on a type in the legend shows or hides its lines, and the choice is kept for later games; open borders alone can fill the page (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
-		# <!-- custom: The hint and the legend share one row under the oval; the legend was a panel at the left, where leaders' names ran into it (the user's suggestion, 2026-12-04). (Claude code Opus 5.5) -->
+		# <!-- custom: The legend sits on its own row under the oval; it was a panel at the left, where leaders' names ran into it (the user's suggestion, 2026-12-04).
+		# A hint beside it repeated what the Sevopedia legend above explains, so it was dropped (the user's suggestion, 2026-12-10). (Claude code Opus 5.5) -->
 		iY = iOvalHeight + RELATIONS_LEGEND_ROW / 2 - 4
-		szHint = labelText(localText.getText("TXT_KEY_SAS_FOREIGN_ADVISOR_RELATIONS_HINT", ()))
-		screen.setLabel(self.getNextWidgetName(), "", szHint, CvUtil.FONT_LEFT_JUSTIFY, self.X_LEGEND, iTop + iY - 10, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		iX = self.W_SCREEN - self.X_LEGEND
 		for (iKind, szLabel) in ((RELATIONS_CONTACT, self.LABEL_REL_CONTACT), (RELATIONS_BORDERS, self.LABEL_TRADE_OPEN_BORDERS), (RELATIONS_VASSAL, self.LABEL_MISC_VASSAL_SHORT), (RELATIONS_TEAM, self.LABEL_PITBOSS_TEAM), (RELATIONS_PACT, self.LABEL_TRADE_DEFENSIVE_PACT), (RELATIONS_WAR, self.LABEL_CONCEPT_WAR)):
 			bShown = (self.getRelationsShown() & (1 << iKind)) != 0

@@ -14,7 +14,7 @@ import SASSessionTunables
 
 # <!-- custom: How many colors the art has, from make_graph_line_art.py; the first is white.
 # All light, as every background under them is dark, and none red, as the Renaissance one is; a new color or background needs a look at both (the user's remark). (Claude code Opus 5.5) -->
-COLORS = 7
+COLORS = 9
 # <!-- custom: A line's thickness, a branch dot's side and an arrow head's, in pixels. (Claude code Opus 5.5) -->
 THICKNESS = 2
 DOT_SIZE = 6
@@ -31,9 +31,14 @@ def _getPieces(iLength, bAny):
 	return [(iStart, min(DASH, iLength - iStart)) for iStart in range(0, iLength, DASH_STEP)]
 
 
+# <!-- custom: For planLines: 1 without colors, so it does not choose any, which took most of its 18 ms (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def getNumColors():
+	if SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON:
+		return COLORS
+	return 1
+
+
 def _getArt(szKind, iColor):
-	if not SASSessionTunables.SAS_GRAPH_LINE_COLORS_ON:
-		iColor = 0
 	return SASVisuals.InterfaceArt.getPath("SAS_GRAPH_%s_%d" % (szKind, iColor % COLORS))
 
 

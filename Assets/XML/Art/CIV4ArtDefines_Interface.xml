@@ -1797,6 +1797,22 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<Type>SAS_GRAPH_HEAD_6</Type>
 			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_6.dds</Path>
 		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_7</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_7.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_7</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_7.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_LINE_8</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/line_8.dds</Path>
+		</InterfaceArtInfo>
+		<InterfaceArtInfo>
+			<Type>SAS_GRAPH_HEAD_8</Type>
+			<Path>Art/AdvCiv_SAS/Interface/Graph_Lines/head_8.dds</Path>
+		</InterfaceArtInfo>
 
 		<!-- custom: emoji icons as dds; Long_Comments_XML.txt #31, #150 -->
 		<!-- 🕊️ emoji from emojiterra -->

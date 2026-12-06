@@ -213,7 +213,7 @@ SAS_TECH_UI_LOW_RES_SCOREBOARD_RIGHT_SPACE = 206
 # <!-- custom: optional low-res top-space replacement paired with the low-res width swap; useful to keep map-view advisor buttons accessible when Tech Chooser is widened. (GPT-5.3-Codex) -->
 SAS_TECH_UI_LOW_RES_TECH_BAR_TOP_SPACE = 52
 
-# <!-- custom: What the Technology Advisor draws behind each era's columns: 0 the plain background, as in base AdvCiv; 1 each era's plain color; 2 each era's picture.
+# <!-- custom: What the Technology Advisor draws behind each era's columns: 0 a plain dark background, or base AdvCiv's beige with the old arrows (SAS_TECH_UI_PREREQ_LINES_ON); 1 each era's plain color; 2 each era's picture.
 # Each era's color and picture are the diplomacy screen's, SAS_EXE_P_DYNAM_DIPLO_COLOR_* and _PIC_* in GlobalDefines_advciv_sas.xml, so an era's look is chosen in one place; changed there during play through SASLiveDefineOverrides, they show at the advisor's next opening.
 # After the user saw Caveman2Cosmos's tech tree, which draws a picture per era behind its columns (2026-12-03). See KI#1082.4. (Claude code Opus 5.5) -->
 SAS_TECH_UI_ERA_BG = 1

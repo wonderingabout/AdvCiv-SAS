@@ -11,8 +11,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 OUT = Path(__file__).resolve().parents[2] / "Assets" / "Art" / "AdvCiv_SAS" / "Interface" / "Graph_Lines"
-# <!-- custom: Light, for the dark backgrounds, and no red, for the Renaissance one; see SASGraphLines.py. (Claude code Opus 5.5) -->
-COLORS = ("F0F0F0", "FFD24A", "5AD7FF", "8CE878", "FF9AD2", "FFA25A", "C3ACFF")
+# <!-- custom: Light, for the dark backgrounds, and no red, for the Renaissance one; see SASGraphLines.py.
+# Nine, where there were 7 until 2026-12-04: more of them keep one color's lines further apart, and these differ more to the eye than the 7 did, whose closest two, pink and lilac, looked alike on thin lines. See KI#1082.6. (Claude code Opus 5.5) -->
+COLORS = ("F0F0F0", "FFD83A", "4DA3FF", "45E05A", "FF9ACB", "FF8040", "D070FF", "3CF0D8", "ACC777")
 # <!-- custom: The head is drawn four times larger, then shrunk, for a smooth edge. (Claude code Opus 5.5) -->
 HEAD, SCALE = 8, 4
 
@@ -27,7 +28,7 @@ def main():
 		head = Image.new("RGBA", (HEAD, HEAD), rgb + (255,))
 		head.putalpha(mask.resize((HEAD, HEAD), Image.LANCZOS))
 		head.save(OUT / f"head_{index}.dds")
-	# <!-- custom: The Foreign Diplomacy Advisor's Relations tab draws its lines over this, as they were hard to see on its beige. See KI#134.6. (Claude code Opus 5.5) -->
+	# <!-- custom: The Foreign Diplomacy Advisor's Relations tab draws its lines over this, as they were hard to see on its beige. See KI#134.6 and KI#1082.6. (Claude code Opus 5.5) -->
 	Image.new("RGBA", (HEAD, HEAD), (26, 32, 42, 255)).save(OUT / "background.dds")
 	print(f"wrote {len(COLORS) * 2 + 1} images to {OUT}")
 
