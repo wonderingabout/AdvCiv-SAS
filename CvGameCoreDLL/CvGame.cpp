@@ -640,10 +640,44 @@ void CvGame::showDawnOfMan()
 }
 
 
+// <!-- custom: Saves the year, turn and city of a completed project, which BtS's team count alone lost, so the Info screen can date and place each copy. See KI#1017.3. (Claude code Opus 5.5) -->
+void CvGame::addSASProjectCompletion(CvCity const& kCity, ProjectTypes eProject)
+{
+	SASProjectCompletion kCompletion;
+	kCompletion.iProject = eProject;
+	kCompletion.iTeam = kCity.getTeam();
+	kCompletion.iPlayer = kCity.getOwner();
+	kCompletion.iCityId = kCity.getID();
+	kCompletion.iTurn = getGameTurn();
+	kCompletion.iYear = getGameTurnYear();
+	kCompletion.iRemovedTurn = -1;
+	// <!-- custom: Called after the team's count rose, so the count is this copy's slot. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	kCompletion.iSlot = GET_TEAM(kCity.getTeam()).getProjectCount(eProject);
+	kCompletion.iX = kCity.getX();
+	kCompletion.iY = kCity.getY();
+	kCompletion.szCityName = kCity.getName();
+	m_aSASProjectCompletions.push_back(kCompletion);
+}
+
+// <!-- custom: Mark the completions whose copy slot is gone as removed, rather than delete them, so the history stays; a lowered count removes a team's last copies, so a slot above the new count is gone.
+// Two drafts guessed which copy went: the newest record, then undated copies first, and each lost the wrong date in one order of a built copy and a WorldBuilder or team-merge copy (Codex's reviews); the slot each record keeps settles it. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+void CvGame::removeSASProjectCompletions(TeamTypes eTeam, ProjectTypes eProject, int iNewCount)
+{
+	for (int i = 0; i < getNumSASProjectCompletions(); i++)
+	{
+		SASProjectCompletion& kCompletion = m_aSASProjectCompletions[i];
+		if (kCompletion.iTeam == eTeam && kCompletion.iProject == eProject && kCompletion.iRemovedTurn < 0 && kCompletion.iSlot > iNewCount)
+			kCompletion.iRemovedTurn = getGameTurn();
+	}
+}
+
+
 void CvGame::uninit()
 {
 	m_aszPastCities.clear();
 	m_aszGreatPeopleBorn.clear();
+	// <!-- custom: The project completion rows, emptied with the game's other history lists. See KI#1017.3. (Claude code Opus 5.5) -->
+	m_aSASProjectCompletions.clear();
 
 	m_deals.uninit();
 	// <advc.072> This also frees dynamically allocated memory
@@ -9415,6 +9449,7 @@ void CvGame::addReplayMessage(ReplayMessageTypes eType, PlayerTypes ePlayer, CvW
 	pMessage->setColor(eColor);
 	m_listReplayMessages.push_back(pMessage);
 	m_auiReplayMessageVisibility.push_back(uiVisibilityMask);
+	// <!-- custom: Not mirrored into SGR's log: a row per replay message was tried (2026-11-30) and dropped, as SGR already holds these events as data, such as WONDER_BUILT, GREAT_PERSON_BORN or DIPLO_VOTE_RESULT, and keeps the player-facing wording out (the user and Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 }
 
 // advc: Wrapper with CvPlot param
@@ -9637,6 +9672,26 @@ void CvGame::read(FDataStreamBase* pStream)
 		{
 			pStream->ReadString(szBuffer);
 			m_aszGreatPeopleBorn.push_back(szBuffer);
+		}
+
+		// <!-- custom: Project completions, saved after the great people. See KI#1017.3. (Claude code Opus 5.5) -->
+		m_aSASProjectCompletions.clear();
+		pStream->Read(&iSize);
+		for (uint i = 0; i < iSize; i++)
+		{
+			SASProjectCompletion kCompletion;
+			pStream->Read(&kCompletion.iProject);
+			pStream->Read(&kCompletion.iTeam);
+			pStream->Read(&kCompletion.iPlayer);
+			pStream->Read(&kCompletion.iCityId);
+			pStream->Read(&kCompletion.iTurn);
+			pStream->Read(&kCompletion.iYear);
+			pStream->Read(&kCompletion.iRemovedTurn);
+			pStream->Read(&kCompletion.iSlot);
+			pStream->Read(&kCompletion.iX);
+			pStream->Read(&kCompletion.iY);
+			pStream->ReadString(kCompletion.szCityName);
+			m_aSASProjectCompletions.push_back(kCompletion);
 		}
 	}
 
@@ -9959,6 +10014,24 @@ void CvGame::write(FDataStreamBase* pStream)
 		for (it = m_aszGreatPeopleBorn.begin(); it != m_aszGreatPeopleBorn.end(); ++it)
 		{
 			pStream->WriteString(*it);
+		}
+
+		// <!-- custom: The project completion rows, after the great people, in the order read() expects. See KI#1017.3. (Claude code Opus 5.5) -->
+		pStream->Write(m_aSASProjectCompletions.size());
+		for (size_t i = 0; i < m_aSASProjectCompletions.size(); i++)
+		{
+			SASProjectCompletion const& kCompletion = m_aSASProjectCompletions[i];
+			pStream->Write(kCompletion.iProject);
+			pStream->Write(kCompletion.iTeam);
+			pStream->Write(kCompletion.iPlayer);
+			pStream->Write(kCompletion.iCityId);
+			pStream->Write(kCompletion.iTurn);
+			pStream->Write(kCompletion.iYear);
+			pStream->Write(kCompletion.iRemovedTurn);
+			pStream->Write(kCompletion.iSlot);
+			pStream->Write(kCompletion.iX);
+			pStream->Write(kCompletion.iY);
+			pStream->WriteString(kCompletion.szCityName);
 		}
 	}
 	REPRO_TEST_END_WRITE();

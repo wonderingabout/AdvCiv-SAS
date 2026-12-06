@@ -4168,7 +4168,8 @@ void CvTeam::finalizeProjectArtTypes()
 
 
 // <!-- custom: The transfer mode suppresses only completion reporting; inherited projects still update counts, effects, victory state and AI production normally. See KI#422. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion)
+// <!-- custom: Added pCity for the replay message's plot. See KI#1017.3. (Claude code Opus 5.5) -->
+void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnounceCompletion, CvCity const* pCity)
 {
 	if (iChange == 0)
 		return;
@@ -4178,6 +4179,9 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 	int iOldProjectCount = getProjectCount(eProject);
 
 	m_aiProjectCount.add(eProject, iChange);
+	// <!-- custom: A lost copy stops counting in the completion record, so a rebuilt one does not show its date (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (iChange < 0)
+		GC.getGame().removeSASProjectCompletions(getID(), eProject, getProjectCount(eProject));
 	FAssert(getProjectCount(eProject) >= 0);
 	// advc: Moved from isProjectMaxedOut
 	FAssert(!GC.getInfo(eProject).isTeamProject() ||
@@ -4249,13 +4253,30 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 
 	if (bAnnounceCompletion && GC.getGame().isFinalInitialized() && !gDLL->GetWorldBuilderMode())
 	{
-		CvWString szBuffer = gDLL->getText( // <advc.008e>
-				kProject.nameNeedsArticle() ?
-				"TXT_KEY_MISC_COMPLETES_PROJECT_THE" :
-				"TXT_KEY_MISC_COMPLETES_PROJECT", // </advc.008e>
-				getReplayName().GetCString(), kProject.getTextKeyWide());
-		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer,
-				eColorHighlightText);
+		// <!-- custom: The replay message names the completing city as "Bismarck (Cologne*) completes the Internet!", never "in Cologne": under Civ4's rules a project belongs to the team, not a city, so "in" would suggest that taking the city takes the project; the * marks this, and the Info screen's legend explains it (the user, 2026-12-01).
+		// The Timeline drops the city for a player who has not seen the city or met its team, as the announcement to every civ names the team only (Codex's review).
+		// A project a team can hold several of also carries the team's copy number and its maximum, "the SS Casing (2/5)", as two identical lines in one year read like a doubled message on the Timeline, and the maximum spares a look in the Sevopedia (the user); it is read from the XML, so a modmod's rule shows as it is.
+		// The count has already risen here, so it is this copy's number (Codex's review).
+		// A copy announced without a city, such as one given through Python, keeps Civ4's city-free text; WorldBuilder and a team merge announce none (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		// <!-- custom: Each key written out whole, so a grep for one finds where it is used, and no string is built at each completion; a first draft appended _CITY, _NUMBERED and _THE to a CvString (the user's review). (Claude code Opus 5.5) -->
+		// <!-- custom: The article choice, "completes the SS Casing", is AdvCiv's advc.008e, kept for every form. See KI#1017.3. (Claude code Opus 5.5) -->
+		bool const bThe = kProject.nameNeedsArticle();
+		bool const bNumbered = kProject.isSeveralCopiesPerTeam();
+		CvWString const szCopy = kProject.getSASCopyLabel(getProjectCount(eProject));
+		CvWString szBuffer;
+		if (pCity != NULL)
+		{
+			char const* szKey = (bNumbered ? (bThe ? "TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED_THE" : "TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED") : (bThe ? "TXT_KEY_MISC_COMPLETES_PROJECT_CITY_THE" : "TXT_KEY_MISC_COMPLETES_PROJECT_CITY"));
+			szBuffer = gDLL->getText(szKey, getReplayName().GetCString(), pCity->getName().GetCString(), kProject.getTextKeyWide(), szCopy.GetCString());
+		}
+		else
+		{
+			char const* szKey = (bNumbered ? (bThe ? "TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED_THE" : "TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED") : (bThe ? "TXT_KEY_MISC_COMPLETES_PROJECT_THE" : "TXT_KEY_MISC_COMPLETES_PROJECT"));
+			szBuffer = gDLL->getText(szKey, getReplayName().GetCString(), kProject.getTextKeyWide(), szCopy.GetCString());
+		}
+		// <!-- custom: Vanilla Civ4 through BtS gave a project's replay message no plot, unlike a wonder's, so the Replay screen and the Timeline could not place it; give it the completing city's plot.
+		// The key choice above replaced the inherited getText call, whose article choice (advc.008e) bThe keeps. See KI#1017.3. (Claude code Opus 5.5) -->
+		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer, eColorHighlightText, pCity == NULL ? INVALID_PLOT_COORD : pCity->getX(), pCity == NULL ? INVALID_PLOT_COORD : pCity->getY());
 
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{

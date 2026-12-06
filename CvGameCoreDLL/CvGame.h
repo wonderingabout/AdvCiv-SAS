@@ -602,6 +602,26 @@ public:
 
 	bool isGreatPersonBorn(CvWString& szName) const;
 	void addGreatPersonBornName(CvWString const& szName);
+	// <!-- custom: BtS kept only each team's project count, so the Info Screen listed a completed project with no year or city, unlike a wonder.
+	// Save each completion with its team, player, city and date; the city's name is kept as it was, as the city can be razed or renamed. See KI#1017.3. (Claude code Opus 5.5) -->
+	void addSASProjectCompletion(CvCity const& kCity, ProjectTypes eProject);
+	int getNumSASProjectCompletions() const { return (int)m_aSASProjectCompletions.size(); }
+	int getSASProjectCompletionProject(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iProject; }
+	int getSASProjectCompletionTeam(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iTeam; }
+	int getSASProjectCompletionPlayer(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iPlayer; }
+	int getSASProjectCompletionCityId(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iCityId; }
+	int getSASProjectCompletionTurn(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iTurn; }
+	int getSASProjectCompletionYear(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iYear; }
+	// <!-- custom: The turn a completion stopped counting, -1 while it counts: a failed space launch or espionage lowers the team's count, and a rebuilt copy had shown the lost one's date (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	int getSASProjectCompletionRemovedTurn(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iRemovedTurn; }
+	// <!-- custom: iNewCount is the team's count after it dropped; completions in a slot above it stop counting. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	void removeSASProjectCompletions(TeamTypes eTeam, ProjectTypes eProject, int iNewCount);
+	// <!-- custom: Which of the team's copies, from 1, this completion made, so the Info screen dates the right copy whatever order built and given copies came in. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	int getSASProjectCompletionSlot(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iSlot; }
+	// <!-- custom: The completing city's plot. See KI#1017.3. (Claude code Opus 5.5) -->
+	int getSASProjectCompletionX(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iX; }
+	int getSASProjectCompletionY(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].iY; }
+	CvWString const& getSASProjectCompletionCityName(int iIndex) const { FAssertBounds(0, getNumSASProjectCompletions(), iIndex); return m_aSASProjectCompletions[iIndex].szCityName; }
 
 	DllExport int getIndexAfterLastDeal();																// Exposed to Python
 	int getNumDeals() { return m_deals.getCount(); }													// Exposed to Python
@@ -978,6 +998,23 @@ protected:
 	// advc.005c: Renamed from "DestroyedCities"
 	std::vector<CvWString> m_aszPastCities;
 	std::vector<CvWString> m_aszGreatPeopleBorn;
+	// <!-- custom: One row per completed project, in completion order. See KI#1017.3. (Claude code Opus 5.5) -->
+	struct SASProjectCompletion
+	{
+		int iProject;
+		int iTeam;
+		int iPlayer;
+		int iCityId;
+		int iTurn;
+		int iYear;
+		int iRemovedTurn;
+		int iSlot;
+		// <!-- custom: The completing city's plot, so the Info screen can name a city since captured or razed for a player who has seen its tile: its ID no longer finds it, as a captured city gets a new ID under its new owner (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+		int iX;
+		int iY;
+		CvWString szCityName;
+	};
+	std::vector<SASProjectCompletion> m_aSASProjectCompletions;
 
 	FFreeListTrashArray<VoteSelectionData> m_voteSelections;
 	FFreeListTrashArray<VoteTriggeredData> m_votesTriggered;

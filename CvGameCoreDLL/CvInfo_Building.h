@@ -527,6 +527,11 @@ public: // All const functions are exposed to Python
 	int getMaxTeamInstances() const { return m_iMaxTeamInstances; }
 	bool isTeamProject() const { return (getMaxTeamInstances() != -1); } // advc.003w: Replacing global isTeamProject(ProjectTypes)
 	bool isLimited() const { return (isWorldProject() || isTeamProject()); } // advc.003w: Replacing global isLimitedProject(ProjectTypes)
+	// <!-- custom: Whether one team can hold more than one copy, such as five SS Casings, unlike the Apollo Program (one per team) or the Manhattan Project (one in the world); the replay message and the Info screen number such a project's copies, which otherwise read alike. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool isSeveralCopiesPerTeam() const { return ((!isTeamProject() || getMaxTeamInstances() > 1) && (!isWorldProject() || getMaxGlobalInstances() > 1)); }
+	// <!-- custom: "2/5" for the team's second copy of a project it can hold five of, or "2" when no per-team maximum applies, such as a project limited only world-wide or not at all; the replay message and the Info screen give it, so a player sees how many remain without opening the Sevopedia (the user, 2026-12-01). See KI#1017.3. (Claude code Opus 5.5) -->
+	CvWString getSASCopyLabel(int iCopy) const { return (isTeamProject() ? CvWString::format(L"%d/%d", iCopy, getMaxTeamInstances()) : CvWString::format(L"%d", iCopy)); }
+	std::wstring py_getSASCopyLabel(int iCopy) const { return getSASCopyLabel(iCopy); }
 	int getProductionCost() const { return m_iProductionCost; }
 	int getNukeInterception() const { return m_iNukeInterception; }
 	// advc/ kekm38 (note): This returns a player count (not a player id)

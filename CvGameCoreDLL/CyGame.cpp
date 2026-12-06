@@ -546,6 +546,88 @@ int CyGame::getSASVersionHistoryDirtyState(int iIndex) const
 	return m_kGame.getSASVersionHistoryDirtyState(iIndex);
 }
 
+// <!-- custom: A bad index from Python raises IndexError rather than reading past the vector, which FAssertBounds alone left to crash a Release build (Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void checkSASProjectCompletionIndex(CvGame const& kGame, int iIndex)
+{
+	if (iIndex < 0 || iIndex >= kGame.getNumSASProjectCompletions())
+	{
+		PyErr_SetString(PyExc_IndexError, "SAS project completion index out of range");
+		boost::python::throw_error_already_set();
+	}
+}
+
+// <!-- custom: The project completion rows for Python, read by the Info screen's Wonders lists. See KI#1017.3. (Claude code Opus 5.5) -->
+int CyGame::getNumSASProjectCompletions() const
+{
+	return m_kGame.getNumSASProjectCompletions();
+}
+
+int CyGame::getSASProjectCompletionProject(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionProject(iIndex);
+}
+
+int CyGame::getSASProjectCompletionTeam(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionTeam(iIndex);
+}
+
+int CyGame::getSASProjectCompletionPlayer(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionPlayer(iIndex);
+}
+
+int CyGame::getSASProjectCompletionCityId(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionCityId(iIndex);
+}
+
+int CyGame::getSASProjectCompletionTurn(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionTurn(iIndex);
+}
+
+int CyGame::getSASProjectCompletionYear(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionYear(iIndex);
+}
+
+int CyGame::getSASProjectCompletionSlot(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionSlot(iIndex);
+}
+
+int CyGame::getSASProjectCompletionRemovedTurn(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionRemovedTurn(iIndex);
+}
+
+int CyGame::getSASProjectCompletionX(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionX(iIndex);
+}
+
+int CyGame::getSASProjectCompletionY(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionY(iIndex);
+}
+
+std::wstring CyGame::getSASProjectCompletionCityName(int iIndex) const
+{
+	checkSASProjectCompletionIndex(m_kGame, iIndex);
+	return m_kGame.getSASProjectCompletionCityName(iIndex).GetCString();
+}
+
 int CyGame::getNumSASWorldChangesHistoryEntries() const
 {
 	return m_kGame.getNumSASWorldChangesHistoryEntries();

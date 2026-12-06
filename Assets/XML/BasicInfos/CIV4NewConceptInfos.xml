@@ -27,6 +27,22 @@
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_VERSION_SOURCE_INFO_PEDIA</Civilopedia>
 		</NewConceptInfo>
 		<!-- custom: Hall-of-Fame legend explains reading/filtering results and current-XML limitations of older replays. See KI#166.2 and KI#166.3. (GPT-6.1-Sol) -->
+		<!-- custom: The Info screen's Timeline and Top 5 Cities / Wonders tabs each have their own legend, which link the projects' entry they share. See KI#1017.3. (Claude code Opus 5.5) -->
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
 		<NewConceptInfo>
 			<Type>CONCEPT_SAS_HALL_OF_FAME_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_HALL_OF_FAME_LEGEND</Description>

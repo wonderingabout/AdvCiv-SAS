@@ -2401,6 +2401,30 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_INFO_TIMELINE_UNKNOWN_CITY</Tag>
 		<English>an unknown city</English>
 	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes %s3_PrjctName!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY_THE</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes the %s3_PrjctName!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes %s3_PrjctName (%s4_Copy)!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_CITY_NUMBERED_THE</Tag>
+		<English>%s1_PlyrName (%s2_CityName*) completes the %s3_PrjctName (%s4_Copy)!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED</Tag>
+		<English>%s1_PlyrName completes %s2_PrjctName (%s3_Copy)!</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_MISC_COMPLETES_PROJECT_NUMBERED_THE</Tag>
+		<English>%s1_PlyrName completes the %s2_PrjctName (%s3_Copy)!</English>
+	</TEXT>
 	<!-- custom: Timeline rows for a Greatest Civilizations screen, one per rank under a title row: one long row overflowed and lost the unknown civilizations' places, and a leader name alone can repeat (the user, 2026-11-19). (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_TOPCIVS_TIMELINE_TITLE</Tag>

@@ -485,6 +485,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#299 - (Fixed AdvCiv-SAS bug) Movie-to-Music left the user's No Movies option disabled](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-299)\
 [KI#300 - (Fixed AdvCiv-SAS bug after incomplete repair) Timeline could reveal a razed hidden holy city's name](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300)\
 [KI#300.2 - (Fixed AdvCiv-SAS bug) Timeline gap: public events from players not met were hidden, though the game announces them to everyone and the Religions and Wonders tabs list them](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.2)\
+[KI#300.3 - (Fixed SAS slip) SAS's Timeline read the replay's player numbers as game players: in a three-player game the Barbarians' messages came as player 3, an empty slot, so SASPilot's timeline failed with "unidentifiable C++ exception"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.3)\
 [KI#301 - (Fixed AdvCiv-SAS compatibility bug) Non-Sevopedia Build links opened unrelated Improvements](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-301)\
 [KI#302 - (Fixed AdvCiv-SAS bug) Terrain Units (Any Build) omitted Hill and water builders](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-302)\
 [KI#303 - (Fixed AdvCiv-SAS issue) Specialist Extra Yields omitted building-wide specialist commerce](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-303)\
@@ -1241,6 +1242,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1016 - (Provisional Pending UI inherited AdvC Rise/Fall defect) An endless final chapter appears already scored](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1016)\
 [KI#1017 - (Provisional Pending UI inherited AdvC Rise/Fall defect) A negative no-score sentinel is rendered as an ancient turn](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017)\
 [KI#1017.2 - (Fixed latent inherited vanilla, made reachable by SAS's calendar) The Info screen's Wonders lists stored -9999 for a missing year or a wonder in progress, a real year since SAS starts in 50000 BC: a wonder built in 9999 BC would have shown no date, or as still being built](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.2)\
+[KI#1017.3 - (Fixed inherited vanilla Civ4 gap) A completed project had no year or city: Civ4 kept only each team's project count, so the Info screen listed the Manhattan Project with no date, and SASGameRecord alone knew when and where](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3)\
 [KI#1018 - (Provisional Pending inherited AdvC startup robustness defect) Theme warning treats the mod name as a printf format](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1018)\
 [KI#1019 - (Provisional Pending inherited AdvC Rise/Fall numeric defect) Very negative totals enter fractional pow outside its real domain](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1019)\
 [KI#1020 - (Provisional Pending UI inherited AdvC Rise/Fall defect) Negative handicap modifiers are displayed with plus signs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1020)\
@@ -23821,6 +23823,24 @@ Found by Claude Code Opus 5.5 while mapping public information through SASPilot,
 
 - Side note: the save kept in the Drive folder, `sas_pilot_sas48_islands_t120` (turn 120, 2 of 47 rivals met), was worth keeping beyond this issue: the same day it also exposed KI#118.2 and showed most of what a player can know about rivals not met (wonders, top cities, religions, vote sources, rival averages), which the SASPilot `world` command now reads.
 
+Update (2026-11-30): the Timeline also read the replay's player numbers as game players; see [KI#300.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.3).
+
+<a id="ki-300.3"></a>
+
+## KI#300.3 - (Fixed SAS slip) SAS's Timeline read the replay's player numbers as game players: in a three-player game the Barbarians' messages came as player 3, an empty slot, so SASPilot's timeline failed with "unidentifiable C++ exception"
+
+Found on 2026-11-30 while testing the project replay message of [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3): SASPilot's `timeline`, on a Tiny modern-era game of three players, failed in `cmd_timeline` on `gc.getPlayer(iPlayer).getName()` with "RuntimeError: unidentifiable C++ exception".
+
+- `CvReplayInfo::createInfo` numbers the replay's players anew, skipping every slot never alive, as vanilla Civ4's already did (its `mapPlayers`), through Warlords and BtS; AdvCiv only rewrote the loop and noted "Not sure if this is really needed". So its player 3 was the Barbarians (game player 48), while game player 3 was an empty slot with no civilization.
+- `getTimelineRecords` in [`CvInfoScreen.py`](/Assets/Python/Screens/CvInfoScreen.py) read that number as a game player, and also asked `replayInfo.getColor` with game players for the colours of unmet players.
+  - The Barbarian test, which hides a Barbarian message without a seen plot, never matched; the met test ran on an empty slot, which it skipped, and an empty slot before a live player would have tested the met status of the wrong player.
+  - The slip is SAS's own: the Timeline, first the History tab of SAS practical 5382 (`beac43db40`, 2026-01-25), read `getReplayMessagePlayer` as a game player from the start, while base AdvCiv has no such tab and its Replay screen passes the number only to `replayInfo.getColor`, which is right.
+    - SASPilot's `timeline`, on the SASPilot branch, reads the same method; games where every slot up to the last player is alive differed only for the Barbarians.
+- Each replay number is now mapped back to its game player in `createInfo`'s order, and back again for `getColor`; this holds for a replay made of the live game, which is all the Timeline reads.
+- Test: the same game's `timeline` listed its messages, the Barbarians' named "Barbarian".
+
+Implemented with the help of Claude Code Opus 5.5, 2026-11-30.
+
 <a id="ki-301"></a>
 
 ## KI#301 - (Fixed AdvCiv-SAS compatibility bug) Non-Sevopedia Build links opened unrelated Improvements
@@ -38281,6 +38301,64 @@ The user asked what the `-9999` in the Info screen's Wonders code stood for, whi
 - A search of the runtime Python for other such numbers (`-9999`, `-6666`, `10000` and the like) found none standing for a year or a turn: the others are random ranges, units such as hundredths, or a minimum's or maximum's starting value no real value reaches. The Victory screen's `10000 - votes` only reverses a field of a list sort, which holds at any vote count.
 
 Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-29.
+
+Update (2026-11-30): projects now show their year too, from a saved record of each completion; see [KI#1017.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1017.3).
+
+<a id="ki-1017.3"></a>
+
+## KI#1017.3 - (Fixed inherited vanilla Civ4 gap) A completed project had no year or city: Civ4 kept only each team's project count, so the Info screen listed the Manhattan Project with no date, and SASGameRecord alone knew when and where
+
+Raised on 2026-11-30 by the user, while choosing what data to collect next ("project recording, it's very handy, and then SGR it too").
+
+KI#1017.2 had left project rows without a date, as there was none to show: `CvTeam` keeps only, as in vanilla Civ4 and BtS, `m_aiProjectCount`, so a save did not say when or where a project was completed. SASGameRecord already wrote a `PROJECT_BUILT` row at level 2, with the turn and city, but only for games logged at that level.
+
+- [`CvGame`](/CvGameCoreDLL/CvGame.h) now saves one row per completion: project, team, player, city ID, turn, year, the copy slot it made (the team's count after it, from 1), the turn it stopped counting (-1 while it counts) and the city's name as it was, since the city can later be razed or renamed.
+  - [`CvCity`](/CvGameCoreDLL/CvCity.cpp) adds it beside the team's count; `CyGame.getNumSASProjectCompletions` and `getSASProjectCompletion*` read it, raising `IndexError` for an index out of range rather than reading past the list, which `FAssertBounds` alone left to crash a Release build (Codex's review).
+- A completion stops counting when its slot is gone: a lowered count, such as a failed space launch's parts or a project destroyed by espionage, removes a team's last copies, so `CvTeam::changeProjectCount` marks the completions above the new count, kept for the history.
+  - Two drafts guessed which copy went, the newest record, then copies given without a record first, and each dated the wrong copy in one order of a built copy and one given by WorldBuilder or a team merge (Codex's reviews); the slot settles it.
+- A defeated player's slot reused for a colony, which a human may do when no unused slot remains, reinitializes its team and clears its counts without `changeProjectCount`, so `CvPlayer::initInGame` marks that team's completions removed too; they would otherwise date the new team's copies (Codex's review). Not tested in game.
+- The Info screen's Projects lists date each team's copy by its slot, so a copy given without a completion, such as by WorldBuilder or a team merge, shows no date.
+  - The plain list had shown the city name its wonder loop read last, another city's, and had sorted by the year without showing it; it now shows the year in its detail pane, and the city, as the BUG table does, only while the city stands and is revealed, as meeting a team does not reveal its cities (Codex's review).
+  - On the SASPilot branch, SASPilot's `world` gives each project's `year`, `city` and team `copy` number, through the same collector.
+- A project's replay message now carries the completing city's plot, as a wonder's did, so the Replay screen and the Timeline can place it; `changeProjectCount` takes the city (the user: "maybe replay info too").
+  - A project completion is announced to every major civ with its team's name, so the Timeline keeps it as a public announcement, like a world wonder: with a plot, an unrevealed one would have hidden it (Codex's review).
+- Update (2026-12-01): the user found the Timeline's two identical lines in one year, "Ramesses II completes the SS Casing!", looked like a doubled message, and that the Top 5 tab showed a city the Timeline did not. Both now name the city and number the copy, through text keys of SAS's own (`TXT_KEY_MISC_COMPLETES_PROJECT_CITY`, `_NUMBERED` and `_THE`):
+  - The replay message reads "Bismarck (Cologne*) completes the Internet!", the user's wording. Under Civ4's rules a project belongs to the team, not to a city, so "completes the Internet in Cologne" was avoided, as "in" suggests the city holds it and that taking the city takes the project; the `*` marks the city that completed it, and the Projects table shows `Cologne*` the same way.
+  - A project one team can hold several of, such as the SS Casing (five per team) but not the Apollo Program (one per team) or the Manhattan Project (one in the world), carries the team's copy number, its count once this copy was completed: "the SS Casing (2)", and "SS Casing (2)" in the Projects table.
+    - `CvProjectInfo::isSeveralCopiesPerTeam` decides it for both.
+    - The maximum, such as "(2 of 5)", was left out: it is a rule a modmod can change and the Sevopedia gives it, and the count being the team's would have needed saying too (the user and Codex's review).
+  - Codex advised writing the number into the replay text in the DLL rather than matching each message to the saved completions in Python, as the DLL knows the exact count then, while a match by turn, team and project would miss copies lost since and those counted without a completion.
+  - The Timeline drops the city for a player who has not seen the city or met its team, as the announcement to every civ names the team only (Codex's review): it matches each localized form of the message, rendered with sentinels for the team, city and number, and shows the same text without the city. The name kept is the city's at completion, so a later rename is not shown.
+    - The first draft tested whether the city's plot was revealed, but a plot explored before the city was founded is revealed though the city was never seen; it now asks the city itself, and leaves the name out once the city is razed or when the city on the plot was founded at or after the completion's turn, another city, as no city is founded and completes a project in one turn (Codex's reviews).
+      - The Projects table, and SASPilot's `world` on the SASPilot branch, likewise leave out the city of a team not met, as the plain list did.
+    - A form whose translation repeats a placeholder or writes the number with separators is skipped rather than break the tab, and a city-free form is tried only on a message without a plot, as the DLL gives a plot only to one naming the city: with the city form skipped, the city-free form had taken "Bismarck (Cologne*)" for the team, keeping the city whatever the viewer knew (Codex's reviews).
+      - The patterns follow the current language, as the religion, corporation and wonder matching does, so after a language switch a line saved in another language is handled as an ordinary line; a known limit, as SAS adds English text only.
+    - The Replay screen after the game and the Hall of Fame show the stored text, the city included, and flash its plot, as they show every city then; the Timeline is the in-game view that filters.
+  - A copy announced without a city, such as one given through Python's `changeProjectCount`, keeps Civ4's city-free text, numbered where the project allows several copies; WorldBuilder and a team merge announce none, so their copies show only in the Projects list, without a city or year (Codex's review).
+  - A legend explains the `*`, the copy number, lost copies and the city's visibility: `CONCEPT_SAS_INFO_SCREEN_PROJECTS_LEGEND`, linked from each tab's own legend, `CONCEPT_SAS_INFO_SCREEN_TIMELINE_LEGEND` and `CONCEPT_SAS_INFO_SCREEN_TOP_CITIES_LEGEND`.
+    - A first draft linked both tabs to one Info screen legend; each tab now has its own, as the other advisors' tabs do, so a later note about the tab has its place (the user).
+- A `GAME_RECORD_REPLAY_MESSAGE` SASGameRecord row mirroring each replay message (draft revision 222) was tried and dropped on 2026-12-01: in a Huge Pangaea autoplay's log, which ended at turn 224, it was 462 rows, 67 KB of 41 MB (Codex's review corrected an earlier "384-turn"), and nearly every kind already had a structured row of its own, such as `WONDER_BUILT`, `GREAT_PERSON_BORN`, `RELIGION_FOUNDED` or `DIPLO_VOTE_RESULT`, with eras in `GAME_RECORD_PLAYER`; SGR keeps compact data for analysis, not the wording players see (the user and Codex's review). `CvGame::addReplayMessage` notes it, so a later reader need not try it again.
+- Update (2026-12-01, later): two choices of the update above were reversed at the user's review.
+  - The maximum is shown after all, "the SS Casing (2/5)" and `SS Casing (2/5)`, as looking it up in the Sevopedia was tedious: `CvProjectInfo::getSASCopyLabel` reads the per-team maximum from the XML, so a modmod's rule shows as it is, and a project limited only world-wide or not at all shows "(2)".
+    - The legend says what 5 is: the configured per-team limit, which a world-wide limit can restrict further, not what a launch needs (Codex's review).
+  - A city since captured or razed was left blank in the Projects list, as Codex advised, since a revealed tile does not prove the player knew the city; the user preferred to leave that to the player, as the name was handy.
+    - Its saved ID no longer finds it, as a captured city gets a new ID under its new owner, so each completion now also saves the city's plot, and a lost city is named by its name at completion, with its `*`, once the player has met its team and seen its tile, on the Timeline as in the Projects list; a city still standing is named once the city itself was seen, as before.
+    - The cost, named in the code: a tile explored only before the city was founded counts as seen.
+  - A city still standing shows its current name, as the Wonders table does for a wonder's city, so a rename made since the player last saw it shows too (Codex's review); kept, as the projects follow the wonders there.
+  - On the SASPilot branch, SASPilot's `world` gives a lost city's name with `cityLost: true`. Saves from before the plot was saved no longer load; the Huge Pangaea test saves were played again from turn 0.
+- Tests, in modern-era games through SASPilot on the SASPilot branch:
+  - The Manhattan Project completed in Timbuktu recorded `["PROJECT_MANHATTAN_PROJECT", 0, 0, 8192, 325, 1950, "Timbuktu"]` at the end of turn 325, the same after a save and reload; `world` gave `{"builder": "SASPilot", "city": "Timbuktu", "project": "PROJECT_MANHATTAN_PROJECT", "year": 1950}`.
+  - Its replay message was `[325, 30, 22, "SASPilot completes the Manhattan Project!"]`; index 99 raised "IndexError: SAS project completion index out of range".
+  - With BUG's Wonders table turned off, the Manhattan Project completed in Babylon gave the list row "Manhattan Project (Babylon)" and the detail pane "Babylon, Built, 1956 AD"; BUG's option was turned back on afterwards.
+  - SS Casings, with copies given through `changeProjectCount` as WorldBuilder gives them: a given copy, then one built at turn 325 in slot 2, which `world` dated 1950 in Thebes beside an undated one; lowering the count by one marked the built copy removed at turn 326.
+    - Then one built at turn 326 in slot 1 and a given copy: lowering the count by one kept the built copy counting, lowering it again marked it removed at turn 327.
+  - Not tested: a rival's project in an unrevealed city on the Timeline, as the test games had none.
+  - After the 2026-12-01 update, the Huge Pangaea autoplay's turn-300 save, played to turn 316, wrote `Ramesses II (Marseilles*) completes the SS Casing (2)!`, `Ramesses II (Alexandria*) completes the SS Casing (3)!` and `Ramesses II (Akhetaten*) completes the SS Cockpit!`; the Timeline showed them, public, and the Projects table showed `SS Casing (3)`, `SS Casing (2)` with `Marseilles*`, `SS Casing (1)`, `Internet` with `Cologne*`, and Alexandria's row without a city, as Germany had taken it.
+  - Every living player had seen those plots by then, so the Timeline's city-free path was tested on its matcher alone: "Ramesses II (Marseilles*) completes the SS Casing (2)!" gave "Ramesses II completes the SS Casing (2)!", "Holy Roman Empire (New (York)*) completes the SS Casing (12)!" gave "Holy Roman Empire completes the SS Casing (12)!", and "Pericles completes the Parthenon", a wonder, matched nothing.
+- Testing the Timeline found [KI#300.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-300.3).
+- Saves from before this change no longer load, as the row list is saved in `CvGame`.
+
+Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-30 to 2026-12-01.
 
 <a id="ki-1018"></a>
 
