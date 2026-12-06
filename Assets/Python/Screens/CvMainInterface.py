@@ -138,13 +138,14 @@ WidgetUtil.setWidgetHelpFunction(WIDGET_ANNOTATIONS_TOGGLE, _annotationsToggleHe
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_BREAKDOWNS, _cityBreakdownsHelp)
 # <advc.090>
 import math
-# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so the Raw Yields tracker counts every building whatever the list's filter, and SASPilot's 'city' reads the list's own figures (the collector audit). See KI#1113.
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so the Raw Yields tracker counts every building whatever the list's filter, and SASPilot's 'city' reads the list's own figures (the collector audit). See KI#1113 and KI#1114.
 # One row per building the city has, in the list's order (advc.097: active first, free and obsolete ones last): its count, whether active, and as the list shows each instance, happiness, health, yield changes per copy (the XML change plus the class change, as CvCity counts each active copy) and, active or not, Great People points (only with a unit for the class, KI#101) and commerce per instance. (Claude code Opus 5.5) -->
 def collectBuildingRows(pCity):
 	aCityBldgs = [iBuilding for iBuilding in range(gc.getNumBuildingInfos()) if pCity.getNumBuilding(iBuilding) > 0]
 	# <!-- custom: Moved here from updateCityScreen with the list: advc.097's order, active buildings first, free and obsolete ones at the end, by ID within each.
 	# Dropped AdvCiv's commented-out chronological sort, which its note there had weighed and nothing used. (Claude code Opus 5.5) -->
-	aCityBldgs = sorted(aCityBldgs, key=lambda iBuilding: iBuilding - 2000 * pCity.getNumActiveBuilding(iBuilding) + 1000 * pCity.getNumFreeBuilding(iBuilding))
+	# <!-- custom: A tuple key, (more active copies first, fewer free copies first, ID), where advc.097 packed one integer, ID - 2000 x active + 1000 x free, which mixes the groups once building IDs pass 1000. See KI#1115. (Claude code Opus 5.5) -->
+	aCityBldgs = sorted(aCityBldgs, key=lambda iBuilding: (-pCity.getNumActiveBuilding(iBuilding), pCity.getNumFreeBuilding(iBuilding), iBuilding))
 	pCiv = gc.getCivilizationInfo(pCity.getCivilizationType())
 	rows = []
 	for iBuilding in aCityBldgs:
@@ -184,7 +185,27 @@ def fillRawYieldTracker(tracker, pCity, buildingRows, tradeRows):
 	tracker.processCity(pCity)
 
 
-# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so SASPilot's 'city' reads the panel's own figures: it gave commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture (the collector audit).
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so SASPilot's 'city' reads the panel's own figures (the collector audit). See KI#1114.
+# One row per resource the city has, in the panel's order (advc.004: by happiness, then health, then amount, then ID), each with its amount, happiness, health and column: 2 when it gives happiness (or unhappiness), else 1 for health, else 0, as the panel files them. (Claude code Opus 5.5) -->
+def collectCityBonusRows(pCity):
+	# <!-- custom: advc.004's sort, moved here from updateCityScreen with the panel: by effect, amount, ID, over the resources the city has. (Claude code Opus 5.5) -->
+	aCityBonuses = [iBonus for iBonus in range(gc.getNumBonusInfos()) if pCity.hasBonus(iBonus)]
+	# <!-- custom: A tuple key, (happiness, health, amount, all descending, then ID), where advc.004 packed one integer, -10000 x happiness - 9000 x health - 1000 x amount + ID: a resource held 11 times with +1 health outweighed one giving +2 health. See KI#1115. (Claude code Opus 5.5) -->
+	aCityBonuses = sorted(aCityBonuses, key=lambda iBonus: (-pCity.getBonusHappiness(iBonus), -pCity.getBonusHealth(iBonus), -pCity.getNumBonuses(iBonus), iBonus))
+	rows = []
+	for iBonus in aCityBonuses:
+		iHappiness = pCity.getBonusHappiness(iBonus)
+		iHealth = pCity.getBonusHealth(iBonus)
+		iColumn = 0
+		if iHappiness != 0:
+			iColumn = 2
+		elif iHealth != 0:
+			iColumn = 1
+		rows.append({"bonus": iBonus, "amount": pCity.getNumBonuses(iBonus), "happiness": iHappiness, "health": iHealth, "column": iColumn})
+	return rows
+
+
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so SASPilot's 'city' reads the panel's own figures: it gave commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture (the collector audit). See KI#1114.
 # One row per route, as the screen draws them: the route's number, its partner city, its yields by type (times 100 under BUG's fractional trade, as TradeUtil gives them) and K-Mod's trade culture times 100, shown when at least 20 and USE_KMOD_TRADE_CULTURE is on.
 # iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines, passed in as it redraws often. (Claude code Opus 5.5) -->
 def collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture):
@@ -197,7 +218,8 @@ def collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture):
 	return rows
 
 
-# <!-- custom: Moved out of updateCityScreen on 2026-11-29 (the collector audit): the maintenance times 100 with inflation, as K-Mod made the screen show it; SASPilot's 'city' gave the raw getMaintenance, without inflation and cut to whole gold, a third less than the screen at 50% inflation. (Claude code Opus 5.5) -->
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29 (the collector audit): the maintenance times 100 with inflation, as K-Mod made the screen show it.
+# SASPilot's 'city' gave the raw getMaintenance, without inflation and cut to whole gold, a third less than the screen at 50% inflation. See KI#1114. (Claude code Opus 5.5) -->
 def collectMaintenanceTimes100(pCity):
 	iMaintenance = pCity.getMaintenanceTimes100()
 	# <K-Mod>
@@ -309,6 +331,23 @@ def collectGreatPeopleBreakdown(pCity):
 	if data["rate"] > 0:
 		data["turns"] = max(0, (data["threshold"] - data["progress"] + data["rate"] - 1) / data["rate"])
 	return data
+
+
+# <!-- custom: The city screen's collected panels in one place, each from its own collector above, so a reader such as SASPilot's 'city' takes the whole screen in one call and a new panel's collector is not forgotten.
+# python_city_screen_collectors.py fails when a module-level collect* function here is missing from this one (the user's idea, 2026-11-29).
+# The Raw Yields tracker is filled from the same rows (fillRawYieldTracker); iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines. See KI#1114. (Claude code Opus 5.5) -->
+def collectCityScreen(pCity, iMaxTradeRoutes, bKModTradeCulture):
+	screen = {}
+	screen["buildings"] = collectBuildingRows(pCity)
+	screen["resources"] = collectCityBonusRows(pCity)
+	screen["tradeRoutes"] = collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture)
+	screen["maintenanceTimes100"] = collectMaintenanceTimes100(pCity)
+	screen["culture"] = collectCultureBreakdown(pCity)
+	screen["greatPeople"] = collectGreatPeopleBreakdown(pCity)
+	tracker = RawYields.Tracker()
+	fillRawYieldTracker(tracker, pCity, screen["buildings"], screen["tradeRoutes"])
+	screen["rawYields"] = tracker
+	return screen
 
 
 def floor(f):
@@ -5717,23 +5756,12 @@ class CvMainInterface:
 		#if (iNumTradeRoutes > g_iNumTradeRoutes):
 		#	g_iNumTradeRoutes = iNumTradeRoutes
 		# <advc.004> Sort the resources by effect, amount, id
-		aCityBonuses = []
-		for iBonus in range(gc.getNumBonusInfos()):
-			aCityBonuses.append(iBonus)
+		# <!-- custom: That sort now runs in collectCityBonusRows, which gives the resources, their order and columns, and which SASPilot's 'city' reads too; the loops below only size and draw them. (Claude code Opus 5.5) -->
+		bonusRows = collectCityBonusRows(pHeadSelectedCity)
 		# </advc.004>
-		aCityBonuses = sorted(aCityBonuses, key=lambda iBonus: - 10000 * pHeadSelectedCity.getBonusHappiness(iBonus) - 9000 * pHeadSelectedCity.getBonusHealth(iBonus) - 1000 * pHeadSelectedCity.getNumBonuses(iBonus) + iBonus)
 		aCityBonusColumnCounts = [0, 0, 0]
-		for iBonus in aCityBonuses:
-			if not pHeadSelectedCity.hasBonus(iBonus):
-				continue
-			iHealth = pHeadSelectedCity.getBonusHealth(iBonus)
-			iHappiness = pHeadSelectedCity.getBonusHappiness(iBonus)
-			if iHappiness != 0:
-				aCityBonusColumnCounts[2] += 1
-			elif iHealth != 0:
-				aCityBonusColumnCounts[1] += 1
-			else:
-				aCityBonusColumnCounts[0] += 1
+		for bonusRow in bonusRows:
+			aCityBonusColumnCounts[bonusRow["column"]] += 1
 		bUseCityBonusButtons = (self.bCityBonusButtons and self.SAS_MAIN_UI_CITY_BONUS_ICON_MODE > 0)
 		iMaxCityBonusRows = 0
 		for iCount in aCityBonusColumnCounts:
@@ -5758,17 +5786,16 @@ class CvMainInterface:
 		iLeftCount = 0
 		iCenterCount = 0
 		iRightCount = 0
-		for iBonus in aCityBonuses:
+		for bonusRow in bonusRows:
 			bHandled = False
-			if not pHeadSelectedCity.hasBonus(iBonus):
-				continue
-			iHealth = pHeadSelectedCity.getBonusHealth(iBonus)
-			iHappiness = pHeadSelectedCity.getBonusHappiness(iBonus)
+			iBonus = bonusRow["bonus"]
+			iHealth = bonusRow["health"]
+			iHappiness = bonusRow["happiness"]
 			szBuffer = u""
 			szLeadBuffer = u""
 			szTempBuffer = szFontStart + (u"%s" %(SASVisuals.Bonus.char(iBonus)))
 			szLeadBuffer = szLeadBuffer + szTempBuffer
-			iAmount = pHeadSelectedCity.getNumBonuses(iBonus)
+			iAmount = bonusRow["amount"]
 			if iAmount > 1:
 				szTempBuffer = u"(%d)" %(iAmount)
 				szLeadBuffer = szLeadBuffer + szTempBuffer

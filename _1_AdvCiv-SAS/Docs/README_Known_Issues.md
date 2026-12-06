@@ -1353,7 +1353,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)\
 [KI#1113 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
 [KI#1113.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113.2)\
-[KI#1114 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)
+[KI#1114 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)\
+[KI#1115 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)
 
 <a id="ki-1"></a>
 
@@ -40704,3 +40705,19 @@ A survey of every screen-like command on 2026-11-29 found 14 that read their scr
 - Open: `world`, whose Info screen rules live partly in layout and drawing code. The power ratio in `relations` and `turn` keeps its own formula on purpose, with the scoreboard's gate.
 
 Raised by wonderingabout (the collector rule); implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-28 to 2026-11-29.
+
+<a id="ki-1115"></a>
+
+## KI#1115 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break
+
+The user asked about `10000 * pCity.getBonusHappiness(iBonus) - 9000 * pCity.getBonusHealth(iBonus)` in `collectCityBonusRows` (2026-11-29): what do the weights stand for, and could a larger value break them?
+
+- They pack several sort fields into one integer, each weight meant to dominate the next: the resource panel's key (advc.004) is `-10000 x happiness - 9000 x health - 1000 x amount + ID`, and the building list's (advc.097) `ID - 2000 x active + 1000 x free`.
+- That holds only while each field stays small against the weight above it. In the health column a resource held 11 times with +1 health weighs 20000, above one giving +2 health and held once, 19000, so it would sort first; +2 health, 18000, likewise outweighs +1 happiness, 10000. Building IDs reach 1000 only in a large modmod, past which active and free buildings would mix.
+  - At turn 310 it showed in Aachen's flat order: Pig, +2 health, came before Dye, +1 happiness, which the tuple key now puts first. The panel looked the same either way, as it files happiness and health resources in separate columns, each of which kept its order; SASPilot's `city`, which lists them in one sequence, now follows the intended order.
+- Archaeology through the `commit_diffs` corpus: AdvCiv brought both, the resource key with practical 3784 (`e491d6d576`, the merge of its `scalable-hud` branch into 1.06, advc.004) and the building key with 3890 (`1d337ea3a2`, "List free and obsolete city buildings last", advc.097). SAS moved them unchanged, last into the collectors of KI#1114.
+- Whether it deserved a KI was borderline, as nothing misordered on screen; it stands as the record of why the keys changed shape, and of the search for others.
+- Python 2.4 sorts tuples field by field, with no such limits: the keys are now `(-happiness, -health, -amount, ID)` and `(-active copies, free copies, ID)`, the same order within the old limits.
+- A search of the runtime Python for sort keys adding weighted fields (`key=lambda ...: ... 1000 * ...`, and `sort(lambda` with such weights) found only these two; a packed value built elsewhere and sorted later would not match that search.
+
+Raised by wonderingabout; fixed with the help of Claude Code Opus 5.5, 2026-11-29.
