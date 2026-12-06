@@ -1376,7 +1376,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1115 - (Fixed inherited AdvCiv sort keys) The city screen's resource and building lists sorted on one packed integer, such as 10000 x happiness + 9000 x health + 1000 x amount: a resource held 11 times with +1 health would outrank one held once giving +2 health, and past 1000 building types the building order would break](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1115)\
 [KI#1116 - (Fixed latent inherited BtS, where a city may hold two copies of a building) A free copy added beside a real one went unprocessed: with CITY_MAX_NUM_BUILDINGS at 2, the city held 2 copies but the player's class count and the building's effects counted 1](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1116)\
 [KI#1117 - (Worked around inherited BUG art) Traits had no button art of their own: BUG's TraitUtil.py borrowed a combat promotion for Aggressive, Mass Media for Charismatic, the Courthouse for Organized, so a trait shown as a button read as a promotion, a tech or a building](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)\
-[KI#1118 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)
+[KI#1118 - (Fixed inherited vanilla omission) WorldBuilder showed nothing for the plot under the mouse, so the units of a stack could not be told apart or counted: it now lists them, with the plot's terrain, city and owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)\
+[KI#1119 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)
 
 <a id="ki-1"></a>
 
@@ -41510,3 +41511,16 @@ The user asked (2026-12-04) whether WorldBuilder can show on hover how many and 
 
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-12-04.
 
+<a id="ki-1119"></a>
+
+## KI#1119 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner
+
+Codex's review of SASPilot's WorldBuilder commands, on the SASPilot branch (2026-12-04), found that `wbplot owner=NONE` on a city would crash.
+
+- Reproduced on a turn-201 game with Rome's plot: `RuntimeError: unidentifiable C++ exception`.
+- `CvPlot::setOwner` hands a city on the plot to the new owner through `GET_PLAYER(eNewValue)`, which `NO_PLAYER` sent to index -1.
+- WorldBuilder's [`CvWorldBuilderScreen.py`](/Assets/Python/Screens/CvWorldBuilderScreen.py) makes the same call, `setOwner(-1)`, for a right-click in the Territory tab, whatever stands on the plot. The click itself was not tried.
+- Origin: vanilla, with the same lines in Warlords, BtS, K-Mod and AdvCiv.
+- Python's `setOwner` and `setOwnerNoUnitCheck` now leave a city's plot as it is for `NO_PLAYER` ([CyPlot.cpp](/CvGameCoreDLL/CyPlot.cpp)); SASPilot's `wbplot`, on the SASPilot branch, refuses it and says why.
+
+Found by Codex (GPT-6.2-Sol); fixed with the help of Claude Code Opus 5.5, 2026-12-04.
