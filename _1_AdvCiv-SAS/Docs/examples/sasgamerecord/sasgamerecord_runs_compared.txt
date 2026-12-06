@@ -1,0 +1,18 @@
+before: SASGameRecord_20261129T152917Z_35380_load1.log  turns 301-420  end VICTORY  SGR level 3
+after:  SASGameRecord_20261129T151742Z_32796_load1.log  turns 301-420  end VICTORY  SGR level 3
+log size: 27.83 MB -> 29.02 MB (+4.28%)
+autoplay seconds: 280.4 -> 279.0 (-0.53%)
+rows: 75615 -> 82385 (+8.95%)
+record types whose count changed:
+  GAME_RECORD_CITY_TRADE_ROUTE                        0 ->     4882 (+4882)
+  GAME_RECORD_CITY_CORPORATION                        0 ->      956 (+956)
+  GAME_RECORD_VICTORY_PROJECT                         0 ->      931 (+931)
+  GAME_RECORD_SOURCE_DIFF_FILE                        2 ->        3 (+1)
+history (compare_sasgamerecord_rng.py):
+A: SASGameRecord_20261129T152917Z_35380_load1.log (129 RNG checkpoints, 129 state checkpoints, revision 219, valid)
+B: SASGameRecord_20261129T151742Z_32796_load1.log (129 RNG checkpoints, 129 state checkpoints, revision 219, valid)
+RNG checkpoints are identical.
+State fingerprint cost A: total=188 ms median=1 ms p95=2 ms max=3 ms
+State fingerprint cost B: total=191 ms median=1 ms p95=2 ms max=3 ms
+State checkpoints are identical.
+Combined interpretation: authoritative RNG and semantic CORE state match at every comparable checkpoint.

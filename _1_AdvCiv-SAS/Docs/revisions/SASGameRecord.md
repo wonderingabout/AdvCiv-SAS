@@ -114,6 +114,24 @@ Only the listed collections use this convention; other compact fields retain the
 
 ## History (latest first)
 
+### Revision 219 - SAS practical 6921
+
+- **Date:** 2026-11-30
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** From an SGR gap audit Codex (GPT-6.2-Sol) ran at the user's request during the SASPilot collector work (KI#1114), on what the saspilot branch made reachable and beyond, reviewed by it after, what the game holds that the record missed or gave from the wrong view:
+  - `GAME_RECORD_KNOWN_AREA` and `GAME_RECORD_KNOWN_AREA_TYPES` count the revealed plots' improvements and routes as the team last saw them (`getRevealedImprovementType`, `getRevealedRouteType`), the plot state the game keeps per team: the revealed pass had read the live map, so a road built out of sight counted as known.
+    - Features, nature and current yields and worked plots, which the game keeps no per-team copy of, stay the world as it is on revealed plots; their visible pass and the other callers are unchanged.
+  - `GAME_RECORD_ESPIONAGE_TEAM` adds `ourCounterespionageTurns` and `theirCounterespionageTurns`, the turns left in each direction, so coverage shows between missions too.
+  - New `GAME_RECORD_VICTORY_PROJECT`, one row per team, project victory and project beside `VICTORY_PROGRESS`'s packed `projectParts`: built, minimum, maximum, how many the team is making (`getProjectMaking`), its tech and whether known, and the team prerequisites it still lacks (`getProjectsNeeded`; a worldwide prerequisite is not checked), at level 2, as `TEAM_PROJECTS` is, so a team held back by the Apollo Program reads apart from one building parts.
+  - New `GAME_RECORD_CITY_TRADE_ROUTE`, one row per trade route beside `CITY_TRADE_PARTNERS`'s packed list: partner, foreign, `profitTimes100` to rank them and `commerce`, the route's quote alone: the city applies its trade modifier once to the sum of whole profits, so the rows' commerce can round apart from its credited total.
+  - New `GAME_RECORD_CITY_CORPORATION`, one row per corporation in a city: active, headquarters, its yields and commerce there, and `hoverMaintenanceTimes100`, its maintenance as the corporation hover shows it (`calculateShownCorporationMaintenanceTimes100`), scaled by the city's modifier and inflation, so not to be summed into the city's own maintenance, and 0 while the corporation is inactive, as the hover shows none then.
+  - [`compare_sasgamerecord_runs.py`](/LLM_Helpers/README.md#compare_sasgamerecord_runspy) was added to measure this revision against the one before on the same save; its [example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) is the victory leg below.
+    - On Asoka's Huge Pangaea game, with Debug-opt DLLs built from the recorder code before and after this change, both run with `SAS_SGR_REVISION` at the new revision, 219, T200 to T301 grew the log from 27.97 to 28.88 MB (+3.24%, 76,026 to 80,876 rows), and T301 to the victory at T420 from 27.83 to 29.02 MB (+4.28%, 75,615 to 82,385 rows).
+    - Autoplay took 226.7 and 226.1 s, then 280.4 and 279.0 s: under 0.6% apart, from one run of each.
+    - Both legs kept all their RNG and CORE state checkpoints identical (112 and 129), so the new rows left the tracked game state unchanged at every checkpoint.
+  - The audit also proposed a row for the work Workers leave undone, each plot's cached best build and its value (`AI_getBestBuild`); it needs its own sampling, as it is per plot, and is not part of this revision.
+
 ### Revision 218 - SAS practical 6904
 
 - **Date:** 2026-12-06

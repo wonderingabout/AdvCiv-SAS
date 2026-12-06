@@ -5562,7 +5562,10 @@ static void appendSASGameRecordSignedValue(CvString& szList, const char* szName,
 	szList += szItem;
 }
 
-static void addSASGameRecordPlotComposition(SASGameRecordPlotComposition& kComposition, CvPlot const& kPlot, TeamTypes eTeam)
+// <!-- custom: bKnowledgeView added for GAME_RECORD_KNOWN_AREA's revealed pass: improvements and routes as the team last saw them (getRevealedImprovementType, getRevealedRouteType), the plot state the game keeps per team.
+// The revealed pass had read the live map, so a road or improvement built out of sight counted as known (Codex's SGR audit, 2026-11-29); other callers, which describe the world, keep false.
+// Features, nature and current yields and worked plots have no per-team copy, so on revealed plots they stay the world as it is: limiting them to visible plots, first tried, changed what the revealed columns measure (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void addSASGameRecordPlotComposition(SASGameRecordPlotComposition& kComposition, CvPlot const& kPlot, TeamTypes eTeam, bool bKnowledgeView = false)
 {
 	kComposition.iPlots++;
 	if (kPlot.isWater())
@@ -5582,7 +5585,7 @@ static void addSASGameRecordPlotComposition(SASGameRecordPlotComposition& kCompo
 		kComposition.aiTerrains[kPlot.getTerrainType()]++;
 	if (kPlot.getFeatureType() != NO_FEATURE)
 		kComposition.aiFeatures[kPlot.getFeatureType()]++;
-	ImprovementTypes eImprovement = kPlot.getImprovementType();
+	ImprovementTypes const eImprovement = (bKnowledgeView ? kPlot.getRevealedImprovementType(eTeam) : kPlot.getImprovementType());
 	if (eImprovement != NO_IMPROVEMENT)
 	{
 		kComposition.iImproved++;
@@ -5592,7 +5595,7 @@ static void addSASGameRecordPlotComposition(SASGameRecordPlotComposition& kCompo
 	{
 		kComposition.iUnimprovedLand++;
 	}
-	RouteTypes eRoute = kPlot.getRouteType();
+	RouteTypes const eRoute = (bKnowledgeView ? kPlot.getRevealedRouteType(eTeam) : kPlot.getRouteType());
 	if (eRoute != NO_ROUTE)
 	{
 		kComposition.iRoaded++;
@@ -5891,7 +5894,7 @@ static void logSASGameRecordKnownArea(PlayerTypes ePlayer, const char* szReason)
 	{
 		CvPlot const& kPlot = kMap.getPlotByIndex(iI);
 		if (kPlot.isRevealed(eTeam, false))
-			addSASGameRecordPlotComposition(kRevealed, kPlot, eTeam);
+			addSASGameRecordPlotComposition(kRevealed, kPlot, eTeam, true);
 		if (kPlot.isVisible(eTeam, false))
 			addSASGameRecordPlotComposition(kVisible, kPlot, eTeam);
 	}
@@ -8335,6 +8338,36 @@ static void logSASGameRecordTeamSnapshot(TeamTypes eTeam, int iGameTurn)
 				bProjectVictory && kTeam.canLaunch(eLoopVictory), bProjectVictory ? kTeam.getLaunchSuccessRate(eLoopVictory) : -1,
 				iTravelTurns, iPartsBuilt, iPartsMinimum, iPartsMaximum, bProjectVictory ? szProjectParts.GetCString() : "-");
 		}
+		// <!-- custom: One typed row per victory project beside the packed projectParts: how many the team is making now (getProjectMaking) and what still blocks it, its tech and the projects it needs (getProjectsNeeded).
+		// So a team held back by the Apollo Program reads apart from one building several parts at once (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		// <!-- custom: Behind the team-detail level, as TEAM_PROJECTS is: the scan first ran at level 1 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if (bLogTeamDetails && bProjectVictory)
+		{
+			FOR_EACH_ENUM(Project)
+			{
+				CvProjectInfo const& kProject = GC.getInfo(eLoopProject);
+				int const iMinimum = kProject.getVictoryMinThreshold(eLoopVictory);
+				int const iMaximum = kProject.getVictoryThreshold(eLoopVictory);
+				if (iMinimum <= 0 && iMaximum <= 0)
+					continue;
+				TechTypes const eTech = kProject.getTechPrereq();
+				CvString szMissingProjects;
+				for (int iNeeded = 0; iNeeded < GC.getNumProjectInfos(); iNeeded++)
+				{
+					ProjectTypes const eNeeded = (ProjectTypes)iNeeded;
+					int const iNeed = kProject.getProjectsNeeded(eNeeded);
+					if (iNeed > 0 && kTeam.getProjectCount(eNeeded) < iNeed)
+					{
+						CvString szItem;
+						szItem.Format(szMissingProjects.empty() ? "%s:%d/%d" : ",%s:%d/%d", getSASInfoTypeOrNone(eNeeded), kTeam.getProjectCount(eNeeded), iNeed);
+						szMissingProjects += szItem;
+					}
+				}
+				logSASGameRecord("GAME_RECORD_VICTORY_PROJECT turn=%d team=%d victory=%s project=%s built=%d minimum=%d maximum=%d making=%d techPrereq=%s techKnown=%d missingProjects=%s",
+					iGameTurn, eTeam, GC.getInfo(eLoopVictory).getType(), getSASInfoTypeOrNone(eLoopProject), kTeam.getProjectCount(eLoopProject), iMinimum, iMaximum,
+					kTeam.getProjectMaking(eLoopProject), getSASInfoTypeOrNone(eTech), (eTech == NO_TECH || kTeam.isHasTech(eTech)) ? 1 : 0, getSASDiagnosticOrDash(szMissingProjects).GetCString());
+			}
+		}
 	}
 	if (bLogTeamDetails) logSASGameRecordTeamProjects(eTeam, iGameTurn);
 }
@@ -8811,8 +8844,11 @@ static void logSASGameRecordEspionage(PlayerTypes ePlayer, int iGameTurn)
 	{
 		if (!aiRivalTeamIncluded[iI])
 			continue;
-		logSASGameRecord("GAME_RECORD_ESPIONAGE_TEAM turn=%d player=%d team=%d targetTeam=%d met=%d weight=%d spendingValid=%d spending=%d pointsAgainst=%d modifier=%d",
-			iGameTurn, ePlayer, kPlayer.getTeam(), iI, aiMet[iI], aiWeights[iI], aiMet[iI], aiSpending[iI], aiPoints[iI], aiModifiers[iI]);
+		// <!-- custom: Counterespionage turns left in each direction, ours against the target and the target's against us, the full world state.
+		// The modifier and interception rows showed coverage only at the moments it acted, not its gaps between missions (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		logSASGameRecord("GAME_RECORD_ESPIONAGE_TEAM turn=%d player=%d team=%d targetTeam=%d met=%d weight=%d spendingValid=%d spending=%d pointsAgainst=%d modifier=%d ourCounterespionageTurns=%d theirCounterespionageTurns=%d",
+			iGameTurn, ePlayer, kPlayer.getTeam(), iI, aiMet[iI], aiWeights[iI], aiMet[iI], aiSpending[iI], aiPoints[iI], aiModifiers[iI],
+			kTeam.getCounterespionageTurnsLeftAgainstTeam((TeamTypes)iI), GET_TEAM((TeamTypes)iI).getCounterespionageTurnsLeftAgainstTeam(kPlayer.getTeam()));
 	}
 	for (int iI = 0; iI < MAX_PLAYERS; iI++)
 	{
@@ -11822,6 +11858,34 @@ static void logSASGameRecordCityDetail(CvCity const& kCity, int iGameTurn, SASGa
 		iGameTurn, kCity.getOwner(), kCity.getID(), iBuildings, iRegularBuildings, iNationalWonders, iTeamWonders, iWorldWonders, szBuildings.GetCString());
 	logSASGameRecord("GAME_RECORD_CITY_TRADE_PARTNERS turn=%d player=%d cityId=%d partners=%s",
 		iGameTurn, kCity.getOwner(), kCity.getID(), getSASGameRecordCityTradePartners(kCity).GetCString());
+	// <!-- custom: One typed row per trade route beside the packed partner list, with its worth, so a benchmark can tell which routes war, blockade or anarchy cost and how much (Codex's SGR audit, 2026-11-29).
+	// profitTimes100 ranks the routes (calculateTradeProfitTimes100), and commerce quotes the route alone, its whole profit through the city's trade modifier.
+	// The city sums whole profits before applying its modifier once, so the rows' commerce can round apart from the city's credited total (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for (int iSlot = 0; iSlot < kCity.getTradeRoutes(); iSlot++)
+	{
+		CvCity const* pPartner = kCity.getTradeCity(iSlot);
+		if (pPartner == NULL)
+			continue;
+		int const iProfitTimes100 = kCity.calculateTradeProfitTimes100(pPartner);
+		logSASGameRecord("GAME_RECORD_CITY_TRADE_ROUTE turn=%d player=%d cityId=%d slot=%d partnerOwner=%d partnerCityId=%d foreign=%d profitTimes100=%d commerce=%d",
+			iGameTurn, kCity.getOwner(), kCity.getID(), iSlot, pPartner->getOwner(), pPartner->getID(), pPartner->getOwner() != kCity.getOwner() ? 1 : 0,
+			iProfitTimes100, kCity.calculateTradeYield(YIELD_COMMERCE, iProfitTimes100 / 100));
+	}
+	// <!-- custom: One typed row per corporation in the city, its payoff beside the membership, spread and total maintenance already recorded: whether it is active and the headquarters, and its yields and commerce here.
+	// Its maintenance is as the corporation hover shows it, scaled by the city's modifier and inflation, so not a share to sum into the city's own maintenance (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	FOR_EACH_ENUM(Corporation)
+	{
+		if (!kCity.isHasCorporation(eLoopCorporation))
+			continue;
+		logSASGameRecord("GAME_RECORD_CITY_CORPORATION turn=%d player=%d cityId=%d corporation=%s active=%d headquarters=%d food=%d production=%d commerce=%d gold=%d research=%d culture=%d espionage=%d hoverMaintenanceTimes100=%d",
+			iGameTurn, kCity.getOwner(), kCity.getID(), getSASInfoTypeOrNone(eLoopCorporation), kCity.isActiveCorporation(eLoopCorporation) ? 1 : 0,
+			kCity.isHeadquarters(eLoopCorporation) ? 1 : 0, kCity.getCorporationYieldByCorporation(YIELD_FOOD, eLoopCorporation),
+			kCity.getCorporationYieldByCorporation(YIELD_PRODUCTION, eLoopCorporation), kCity.getCorporationYieldByCorporation(YIELD_COMMERCE, eLoopCorporation),
+			kCity.getCorporationCommerceByCorporation(COMMERCE_GOLD, eLoopCorporation), kCity.getCorporationCommerceByCorporation(COMMERCE_RESEARCH, eLoopCorporation),
+			kCity.getCorporationCommerceByCorporation(COMMERCE_CULTURE, eLoopCorporation), kCity.getCorporationCommerceByCorporation(COMMERCE_ESPIONAGE, eLoopCorporation),
+			// <!-- custom: 0 while inactive, as the hover computes the maintenance only for an active corporation (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			kCity.isActiveCorporation(eLoopCorporation) ? kCity.calculateShownCorporationMaintenanceTimes100(eLoopCorporation) : 0);
+	}
 	// <!-- custom: Large city garrisons in autoplay logs did not reveal whether an army was one parked attack stack or many defensive/miscellaneous groups.
 	// This helper is already level-3-only by caller contract, so only the six-military-unit threshold remains here; BBAI UNIT logging remains responsible for the groups' decision reasons. (GPT-5.6-Sol + ChatGPT-5.6-Sol) -->
 	if (kCityUnits.iMilitaryUnits >= 6)

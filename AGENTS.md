@@ -392,6 +392,7 @@ In particular but not only, these are usually helpful:
 - A full raw example is kept at [_1_AdvCiv-SAS/Docs/examples/sasgamerecord/SASGameRecord_example.log](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/SASGameRecord_example.log) for development/LLM review.
 - When comparing two level-3 records, run [`LLM_Helpers/diagnostics/compare_sasgamerecord_rng.py`](/LLM_Helpers/diagnostics/compare_sasgamerecord_rng.py) before manually inspecting RNG rows.
   - It validates each record's checkpoint arithmetic/state progression and reports the first authoritative-RNG or call-provenance divergence; its [maintained example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt) shows how to interpret the result.
+  - For a change to SASGameRecord itself, [`compare_sasgamerecord_runs.py`](/LLM_Helpers/README.md#compare_sasgamerecord_runspy) compares a run before and after it on the same save: log size, rows added per record type, autoplay time, and history through the RNG comparer; added for SGR revision 219 (2026-11-29), whose overhead had been gathered by hand; its [maintained example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) shows that revision's run.
 
 The root Program Files Civ4 folder is here:
 

@@ -149,6 +149,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
   - [SASGameRecord comparison helpers](#sasgamerecord-comparison-helpers)
     - [`summarize_first_city_scouting.py`](#summarize_first_city_scoutingpy)
     - [`compare_sasgamerecord_rng.py`](#compare_sasgamerecord_rngpy)
+    - [`compare_sasgamerecord_runs.py`](#compare_sasgamerecord_runspy)
     - [`expand_sasgamerecord_city_deltas.py`](#expand_sasgamerecord_city_deltaspy)
     - [`summarize_sasgamerecord_volume.py`](#summarize_sasgamerecord_volumepy)
   - [Local development diagnostics toggle](#local-development-diagnostics-toggle)
@@ -1336,6 +1337,22 @@ python LLM_Helpers\diagnostics\compare_sasgamerecord_rng.py "C:\path\run_a.log" 
 python LLM_Helpers\diagnostics\compare_sasgamerecord_rng.py "C:\path\run_a.zip" "C:\path\run_b.zip"
 python LLM_Helpers\diagnostics\compare_sasgamerecord_rng.py "C:\path\run_a.log" "C:\path\run_b.log" --example-output
 ```
+
+#### `compare_sasgamerecord_runs.py`
+
+Compares two runs of the same save, before and after an SASGameRecord change: log size, rows added or removed per record type, autoplay time, and the first history divergence through [`compare_sasgamerecord_rng.py`](#compare_sasgamerecord_rngpy). Each run is an autoplay report (`Logs/SASAutoplay_*.json`) or an SGR log.
+
+```bash
+python LLM_Helpers/diagnostics/compare_sasgamerecord_runs.py <before report or log> <after report or log>
+```
+
+- Written for SGR revision 219 (2026-11-29), whose overhead was first gathered by hand.
+- [`sasgamerecord_runs_compared.txt`](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) shows revision 217 against 218 on Asoka's T301 save played to victory: 4.28% more log, autoplay time within noise, identical history.
+  - Refresh it with `--example-output`.
+- Getting the two runs, a recipe rather than a script, as it swaps working files and the installed DLL:
+  - Build and install the change as usual and run the save with [`run_autoplay.py`](#run_autoplaypy): the "after" run.
+  - Keep that DLL and the changed source files aside, set those files back to HEAD with `git show HEAD:<path>`, build and install, and run the same save for the same turns: the "before" run.
+  - Put the kept source and DLL back. Both runs need the same save, turns and SGR level, which the script checks where its inputs say; the history check then tells whether the change left the tracked RNG and game state alone, as an SGR change must.
 
 #### `expand_sasgamerecord_city_deltas.py`
 
