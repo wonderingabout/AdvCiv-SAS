@@ -33,6 +33,7 @@ import light_source_python24_linux
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "code_history"))
 from svn_history_to_diffs import read_revision_headers
 # <!-- custom: advciv_release, in CI's shared lib folder, holds the release-branch name pattern this script's upstream detection shares with the CI checks (2026-11-22). (Claude code Opus 5.5) -->
+# <!-- custom: ci_checkout_only: packages the checkout and its Git history, with CI's advciv_release for the release branches; downloads leave .github out. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
 from advciv_release import release_version
 

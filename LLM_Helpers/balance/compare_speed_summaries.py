@@ -6,10 +6,10 @@ import argparse
 import csv
 import io
 import os
-# <!-- custom: civ4_paths, in CI's shared lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds the Civ4 user folder, spelled out in eight scripts until 2026-12-02. (Claude code Opus 5.5) -->
 import sys
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
 import civ4_paths
 import re
 from datetime import datetime, timezone

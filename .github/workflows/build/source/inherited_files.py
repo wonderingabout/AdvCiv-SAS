@@ -21,7 +21,8 @@ import tokenize
 # <!-- custom: advciv_release, in the shared lib folder, finds the base AdvCiv release SAS last merged, for --upstream-ref's default. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 from advciv_release import merged_release_or_exit
-# <!-- custom: civ4_paths, in the same lib folder, finds the install for --civ4-root's default; it was REPO.parents[2] here until 2026-12-02. (Claude code Opus 5.5) -->
+# <!-- custom: civ4_paths, in LLM_Helpers/lib as shipped tools use it too, finds the install for --civ4-root's default; it was REPO.parents[2] here until 2026-12-02. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "LLM_Helpers" / "lib"))
 import civ4_paths
 
 REPO = Path(__file__).resolve().parents[4]

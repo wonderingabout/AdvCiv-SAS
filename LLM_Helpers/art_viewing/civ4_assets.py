@@ -19,8 +19,8 @@ import tempfile
 import xml.etree.ElementTree as ElementTree
 
 from fpk_tool import FpkArchive
-# <!-- custom: civ4_paths, in CI's shared lib, holds where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / ".github" / "workflows" / "lib"))
+# <!-- custom: civ4_paths, in LLM_Helpers/lib, holds where the Civ4 install is, shared with the other scripts (2026-12-02). (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "LLM_Helpers" / "lib"))
 import civ4_paths
 
 # <!-- custom: The install is three folders above the mod, <Civ4>/Beyond the Sword/Mods/<mod>.

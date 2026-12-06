@@ -17,6 +17,7 @@ import sys
 
 
 SCAN_RELATIVE_PATHS = (
+	# <!-- custom: ci_checkout_only: fixes the repository's own files, .github among them; downloads leave .github out. (Claude code Opus 5.5) -->
 	Path(".github"),
 	Path(".gitattributes"),
 	Path(".gitignore"),
