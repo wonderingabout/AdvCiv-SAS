@@ -94,9 +94,17 @@ Because this numbering is reconstructed after the fact, the descriptions are con
 
 ### Structured collection contract
 
-Revision 170 adds a machine-oriented companion-row convention for several frequently parsed collection fields. This responds to a Claude Sonnet 5.5 review that correctly identified fields such as `spending=6:2,11:2`, `civics=OPTION:CIVIC,...` and `items=16385:UNIT:UNIT_CATAPULT:2/45@1` as hidden subgrammars that force every downstream tool to invent its own parser.
+A field that packs several facts into a grammar of its own makes every reader write its own parser, as a Claude Sonnet 5.5 review found for fields such as `items=16385:UNIT:UNIT_CATAPULT:2/45@1` (revision 170). So:
 
-The compact fields are **not removed**: they remain useful for grep/human inspection and existing readers. For new tooling, prefer the typed companion rows when available:
+- Each fact is one `key=value` field. A list item may use one separator, read with one split: `TYPE:count`, `TYPE=value`, `built/needed`, `before>after`, or a point `(x,y)` alone.
+- A collection whose items hold several facts is written as one row per item, such as `GAME_RECORD_CITY_SITE` or `GAME_RECORD_PRODUCTION_PARKED_ITEM`. [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) fails CI on a packed literal format in `SASGameRecordLog.cpp`.
+  - It cannot see a value built elsewhere and passed through `%s`, such as a shared helper's list or a setting built in Python, so review those or scan a log item by item. One remains: `GAME_RECORD_SESSION_SETTINGS` rows with `event=CHANGE`, built in [`SASGameRecordSettings.py`](/Assets/Python/SASGameRecordSettings.py), write `values=KEY=old>new`.
+- Item rows of an event carry `parentSeq=`, the `seq` of the row they belong to; periodic item rows carry the parent's own keys (turn, player or team, and the IDs) too.
+- An empty collection is **zero item rows**, with a count on the parent where that tells an empty set from a missing one, such as `targetCount=` or `ballotCount=`, rather than a magic list token.
+  - Legacy compact `-` and scalar `-1` values remain field-specific and must not be assigned one universal meaning; item rows use explicit fields such as `spendingValid` and `inactiveTurnsValid` when the distinction matters.
+- Item rows follow the parent's logging level and interval, rather than recording every live change.
+
+Some frequently parsed compact lists also have typed companion rows beside them, kept for grep and human reading; for new tooling, prefer the rows:
 
 | Compact parent field / row | Structured companion |
 | --- | --- |
@@ -106,13 +114,56 @@ The compact fields are **not removed**: they remain useful for grep/human inspec
 | `GAME_RECORD_ESPIONAGE weights=... spending=... pointsAgainst=... modifiers=...` | `GAME_RECORD_ESPIONAGE_TEAM` |
 | `spyTargets=...` / `spyMissionTargets=...` | `GAME_RECORD_ESPIONAGE_PLAYER_TARGET` |
 | `GAME_RECORD_BONUSES_*` type/count lists | `GAME_RECORD_BONUS_DETAIL` |
-| `GAME_RECORD_PRODUCTION_PARKED items=...` | `GAME_RECORD_PRODUCTION_PARKED_ITEM` |
-
-An empty structured collection means **zero companion rows** (with parent counts/context where relevant), rather than a magic list token. Legacy compact `-` and scalar `-1` values remain field-specific and must not be assigned one universal meaning; new companion rows use explicit fields such as `spendingValid` and `inactiveTurnsValid` when the distinction matters.
-
-Only the listed collections use this convention; other compact fields retain their field-specific interpretation. Companion rows follow the parent snapshot's logging level and interval, rather than recording every live change.
 
 ## History (latest first)
+
+### Revision 222 - SAS practical 6934
+
+- **Date:** 2026-12-01
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** the 35 fields that packed several facts into a grammar of their own, such as `missingProjects=PROJECT:built/needed` or `targets=Aarea=Pp:Cc@x:y`, became one row per item, 30 new row types, following the [structured collection contract](#structured-collection-contract); an event's item rows carry `parentSeq=`, its `seq`.
+  - Why: each reader had to write its own parser for such a field; revision 170 set the rule but typed only the most parsed fields, and on 2026-12-01 a scan of a 72 MB level-3 log found 45 packed fields among 289. [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) now fails CI on a new one.
+  - No data lost: both forms were first written side by side, and their values matched in 950 parent rows over three logs before the packed fields were removed. Reviewed by Codex (GPT-6.2-Sol).
+  - Size, on the same saves with the DLL built from revision 221's and 222's recorder code: T377 to T387 of a Huge game grew from 2.93 to 3.11 MB (+6%, 7,690 to 9,702 rows), T0 to T88 of a Large game from 6.06 to 6.46 MB (+7%, 16,067 to 19,886 rows); autoplay time and every RNG and state checkpoint stayed the same.
+  - Added with the rows: the trade partner's city name (`partnerCity=`); the project parts on the level-1 progress row, at launch and at reset; a `CITY_DEVELOPMENT_PLOTS` row when a city's plot set empties; and a count on each parent, under a new name so none reads as the old field, such as `targetCount=`, `ballotCount=` or `candidatePathCount=` (`-1` when not collected).
+  - `GAME_RECORD_ACTION type=DIPLO_EVENT`'s `data1Text` for `DIPLOEVENT_TARGET_CITY` was `cityId=%d,city=%S`, whose unquoted name split the row at a space, as in "New York"; it is now `-`, with the name in a quoted `targetCity=` field.
+  - The trade lists' `TRADE_CITIES:cityId=N`, in SGR and BBAI rows, became `TRADE_CITIES:N`, the giver's city ID.
+  - The writer adds `parentSeq=` itself (`logSASGameRecordItemRow`); the item rows of a setup action held back by `GAME_RECORD_INITIALIZATION_ACTIONS` are dropped with it, or written with it when setup fails.
+  - The removed fields, and what replaced them:
+    - `GAME_RECORD_TEAM warPlans=team:plan/turns`: `GAME_RECORD_TEAM_WAR_PLAN`
+    - `GAME_RECORD_WORKER_BUILDS_COMPLETED improvementTransitions=OLD>NEW:n`: `GAME_RECORD_WORKER_IMPROVEMENT_TRANSITION`
+    - `GAME_RECORD_PRODUCTION_FLOW aiTargetTransitions=OLD>NEW:n`: `GAME_RECORD_PRODUCTION_FLOW_TRANSITION`
+    - The `GAME_RECORD_PRODUCTION_PARKED` row, `items=CITY:KIND:TYPE:stored/needed@inactive`: `GAME_RECORD_PRODUCTION_PARKED_ITEM` (revision 170)
+    - `GAME_RECORD_LANDMASS_YIELDS era...=ERA:f/h/c/321`, and the legend's `eraFormat`: `GAME_RECORD_LANDMASS_ERA_YIELD`
+    - The `GAME_RECORD_LANDMASS_BONUS_COORDS` row, `bonuses=BONUS@x,y`: `GAME_RECORD_LANDMASS_BONUS`; `LANDMASS_BONUS_SUMMARY`'s `bonusCount`
+    - `GAME_RECORD_LANDMASS starts=player@x,y`: `GAME_RECORD_PLAYER_START_DENSITY`, already one row per player
+    - `GAME_RECORD_MAP_RIVER_EDGES edges=(x,y):D`, in parts: `GAME_RECORD_MAP_RIVER_EDGE`; `MAP_RIVER_EDGES` keeps its counts, without parts
+    - `projectParts=PROJECT:built/min/max` in `GAME_RECORD_VICTORY_PROGRESS`, `type=SPACESHIP_LAUNCHED` and the victory reset actions: `GAME_RECORD_VICTORY_PROJECT_PART` after each
+    - `GAME_RECORD_VICTORY_PROJECT missingProjects=PROJECT:built/needed`: `GAME_RECORD_VICTORY_PROJECT_MISSING`; `missingProjectCount=`
+    - `GAME_RECORD_VICTORY_PROGRESS_GENERAL cultureCities=Pp:Cc@x:y=culture/threshold`: `GAME_RECORD_VICTORY_CULTURE_CITY`
+    - `GAME_RECORD_AI_TARGET_CITIES targets=Aarea=Pp:Cc@x:y`: `GAME_RECORD_AI_TARGET_CITY`
+    - `GAME_RECORD_CORPORATION_POSTURE targets=...`: `GAME_RECORD_CORPORATION_MISSION`
+    - `GAME_RECORD_DIPLO_MEMORIES memories=MEMORY=count/attitude`: `GAME_RECORD_DIPLO_MEMORY`; `memoryTypes=`
+    - `GAME_RECORD_DIPLO_VOTE_SOURCE victoryVotes=VOTE:required=n,possible=n`: `GAME_RECORD_DIPLO_VICTORY_VOTE`; `victoryVoteOptionCount=`
+    - `GAME_RECORD_NAVAL_ASSAULT_POSTURE missionTargets=...`: `GAME_RECORD_NAVAL_ASSAULT_MISSION`
+    - `GAME_RECORD_CITY_NETWORK cityList="owner:id:name,..."`: `GAME_RECORD_CITY_NETWORK_CITY`
+    - `GAME_RECORD_CITY_TRADE_PARTNERS partners=owner:id:name`: `GAME_RECORD_CITY_TRADE_ROUTE` (revision 149), which gained `partnerCity=`; `partnerCount=`
+    - `GAME_RECORD_CITY_SITES rankedSites=rank@(x,y):value`: `GAME_RECORD_CITY_SITE`
+    - `GAME_RECORD_CITY_DEVELOPMENT unimprovedFeaturePlots=` / `unimprovedBonusPlots=TYPE@(x,y)`: `GAME_RECORD_CITY_DEVELOPMENT_PLOT` and `GAME_RECORD_CITY_DEVELOPMENT_PLOTS plots=`, on each full row and when the set changes
+    - `GAME_RECORD_BARBARIAN_POSITIONS units=UNIT:id:UNITAI@(x,y)`, in parts: `GAME_RECORD_BARBARIAN_UNIT`; `BARBARIAN_POSITIONS` keeps `positionedUnits=`, without parts
+    - `GAME_RECORD_BARBARIAN_SUMMARY partialResearch=TECH:progress/cost`: `GAME_RECORD_BARBARIAN_RESEARCH`
+    - `GAME_RECORD_BARBARIAN_PRESSURE citySiteGuardTargets=...`: `GAME_RECORD_BARBARIAN_SITE_GUARD`
+    - `type=GOODY_RECEIVED freeUnits=` / `barbarianUnits=UNIT:id@(x,y)[promotions]`: `GAME_RECORD_GOODY_UNIT`
+    - `type=CITY_RAZED landPopVictoryProgressBefore=` / `After=VICTORY:Ll/n:Pp/n:Mm`: `GAME_RECORD_LAND_POP_VICTORY_PROGRESS`
+    - `type=DIPLO_INTERACTION` / `DIPLO_OFFER_EVALUATED memoryChanges=Pp:MEMORY:before>after`: `GAME_RECORD_DIPLO_MEMORY_CHANGE`; `memoryChangeCount=`
+    - `GAME_RECORD_AI_RESEARCH_DECISION candidatePaths=TECH:immediate/path>AIM`: `GAME_RECORD_AI_RESEARCH_CANDIDATE`; `candidatePathCount=`, `-1` when not collected
+    - `GAME_RECORD_AI_CIVIC_OUTCOME changes=OPTION:OLD>NEW`: `GAME_RECORD_AI_CIVIC_CHANGE`; `changeCount=`
+    - `type=DIPLO_VOTE_RESULT ballots=Pp@Tt:choice:votes`: `GAME_RECORD_VOTE_BALLOT`; `ballotCount=`
+    - `GAME_RECORD_AI_BUILDING_CHOICE improvementFreeSpecialists=...`: `GAME_RECORD_AI_BUILDING_CHOICE_FREE_SPECIALIST`
+    - `type=NAVAL_BLOCKADE_STARTED` / `ENDED cities=` / `endCities=Pp:Cc@x,y`: `GAME_RECORD_NAVAL_BLOCKADE_CITY` with `phase=START` / `END`; with `startKnown=0` only `END`, the end-time capture the old `cities=` also held
+    - `GAME_RECORD_CONTROL_HANDOFF_CITY_ASSIGNMENT specialists=SPECIALIST:before>after`: `GAME_RECORD_CONTROL_HANDOFF_SPECIALIST`; `specialistChangeCount=`
+  - Not changed: `SESSION_SETTINGS`' `values=KEY=old>new`, built in Python, which the check cannot see; and `AI_UPGRADE_SKIP`'s rows for unit types without any upgrade.
 
 ### Revision 221 - SAS practical 6926
 

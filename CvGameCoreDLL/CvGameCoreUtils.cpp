@@ -1539,12 +1539,11 @@ CvString getSASTradeDataText(TradeData const& kItem, PlayerTypes eFromPlayer)
 		if (kItem.m_iData >= 0 && kItem.m_iData < GC.getNumBonusInfos())
 			return CvString(GC.getInfo((BonusTypes)kItem.m_iData).getType());
 		break;
+	// <!-- custom: Was cityId=%d, so a trade list read TRADE_CITIES:cityId=8192, a key=value inside one list item, which SGR222's packed-field rule forbids (Codex's review); the plain ID matches the other items' TYPE:value form, the giver's city ID. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	case TRADE_CITIES:
 	{
-		CvString szValue;
 		CvCity* pCity = GET_PLAYER(eFromPlayer).getCity(kItem.m_iData);
-		szValue.Format("cityId=%d", pCity == NULL ? kItem.m_iData : pCity->getID());
-		return szValue;
+		return getSASDiagnosticIntText(pCity == NULL ? kItem.m_iData : pCity->getID());
 	}
 	case TRADE_PEACE:
 	case TRADE_WAR:

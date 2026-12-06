@@ -257,6 +257,45 @@ static bool g_bSASGameRecordSessionOpen = false;
 // Raw pipe-framed ASCII-map drawing rows intentionally remain undecorated. (ChatGPT-5.6-Sol) -->
 static unsigned __int64 g_uiSASGameRecordSemanticSequence = 0;
 static unsigned __int64 g_uiSASGameRecordNextTransaction = 0;
+// <!-- custom: Structured GAME_RECORD_* rows submitted to the writer, whether emitted at once or held with a buffered initialization action; SASGameRecordItemRows compares it, as seq does not move for a held row. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static unsigned __int64 g_uiSASGameRecordRowsSubmitted = 0;
+// <!-- custom: Writes an item row of the parent whose seq is uiParentSequence; the writer adds parentSeq= itself. Defined after the writer below.
+// The first version wrote parentSeq= in each row's own format and found item rows by searching the line for it, so a quoted name such as city="New parentSeq=Town" would have passed for one (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void logSASGameRecordItemRow(unsigned __int64 uiParentSequence, TCHAR* format, ...);
+// <!-- custom: Holds a parent row's item rows until the parent is written, then writes them after it with parentSeq.
+// SGR222 replaced packed fields such as P3:C8192@41,27 with item rows; see its revision entry.
+// A packed field needed no buffer, as its list went into the parent row itself, but an item row comes after its parent while its facts are often computed first: in the loop that sums the parent's totals, or before a change, as the land and population figures before a raze.
+// Where the data stays the same, callers log the parent and then loop again instead, as for the river edges.
+// A local object, since other rows can fall between a builder and its parent (UNIT_POSTURE before NAVAL_ASSAULT_POSTURE); flush() drops the rows when no row was submitted since, as when the parent is skipped. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+struct SASGameRecordItemRows
+{
+	std::vector<std::string> aszRows;
+	unsigned __int64 uiRowsBefore;
+	SASGameRecordItemRows() : uiRowsBefore(g_uiSASGameRecordRowsSubmitted) {}
+	void addSASItemRow(TCHAR* format, ...)
+	{
+		std::string szRow;
+		va_list args;
+		va_start(args, format);
+		bool const bFormatted = CvString::formatv(szRow, format, args);
+		va_end(args);
+		if (bFormatted)
+			aszRows.push_back(szRow);
+	}
+	// <!-- custom: Writes the rows after the parent just logged, through logSASGameRecordItemRow.
+	// A held initialization action's rows are held with it, and take its seq when the flush emits it (logSASGameRecordFormattedLine). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	void flush()
+	{
+		if (g_uiSASGameRecordRowsSubmitted != uiRowsBefore)
+		{
+			unsigned __int64 const uiParentSequence = g_uiSASGameRecordSemanticSequence;
+			for (size_t iI = 0; iI < aszRows.size(); iI++)
+				logSASGameRecordItemRow(uiParentSequence, "%s", aszRows[iI].c_str());
+		}
+		aszRows.clear();
+		uiRowsBefore = g_uiSASGameRecordRowsSubmitted;
+	}
+};
 static unsigned __int64 g_uiSASGameRecordActiveTransaction = 0;
 static CvString g_szSASGameRecordActiveTransactionKind;
 // <!-- custom: SGR180 pilots causal AI links only for doomed-city evacuation.
@@ -325,7 +364,16 @@ static CvString g_szSASGameRecordSoundtrackOverrideScript;
 // <!-- custom: New-game setup can emit many real ACTION rows before the EXE reports gameStart.
 // Buffer only those actions so stable game/mod/map context stays at the top, then flush them in original order once initialization is complete. (ChatGPT-5.6-Sol) -->
 static bool g_bSASGameRecordBufferInitializingActions = false;
-static std::vector<std::pair<CvString, std::string> > g_aszSASGameRecordInitializingActions;
+// <!-- custom: A held row with whether it is an item row, which takes its parentSeq when the flush emits its action; was a pair of log name and line until SGR222. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+struct SASGameRecordHeldRow
+{
+	CvString szLogName;
+	std::string szLine;
+	bool bItemRow;
+};
+static std::vector<SASGameRecordHeldRow> g_aszSASGameRecordInitializingActions;
+// <!-- custom: Whether the last parent row was held in g_aszSASGameRecordInitializingActions, so its item rows are held after it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static bool g_bSASGameRecordLastParentHeld = false;
 
 // <!-- custom: Level-3 periodic city-detail rows are among the largest/repetitive SASGameRecord families.
 // Keep full rows as ordinary self-contained checkpoints, but between them emit only changed fields with an explicit previous/full-base turn chain.
@@ -352,6 +400,8 @@ struct SASGameRecordCityIdentityState
 };
 static std::map<std::string, SASGameRecordCityDeltaState> g_mapSASGameRecordCityDeltaStates;
 static std::map<std::string, SASGameRecordCityIdentityState> g_mapSASGameRecordCityIdentityStates;
+// <!-- custom: Each city's last unimproved bonus and feature plots as kind, type, x, y, keyed player|cityId, so GAME_RECORD_CITY_DEVELOPMENT_PLOT rows are written on a full row or when that set changes; reset with the delta states. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static std::map<std::string, std::vector<int> > g_mapSASGameRecordCityDevelopmentPlotLists;
 static const int SAS_GAME_RECORD_CITY_FULL_SNAPSHOT_CADENCE = 10;
 static void flushSASGameRecordPendingCityBombard();
 static bool g_bSASGameRecordFlushingCityBombard = false;
@@ -1840,6 +1890,7 @@ static void rollSASGameRecordLog(const char* szContext)
 	// <!-- custom: Delta reconstruction never crosses SASGameRecord files/sessions; the first city-detail observation after every new/load roll must therefore be a full row. (ChatGPT-5.6-Sol) -->
 	g_mapSASGameRecordCityDeltaStates.clear();
 	g_mapSASGameRecordCityIdentityStates.clear();
+	g_mapSASGameRecordCityDevelopmentPlotLists.clear();
 	g_szSASGameRecordLogTimestamp = createSASUtcTimestamp(kSessionStartTime);
 	if (isSASGameRecordTimestampedFilenameEnabled())
 	{
@@ -1955,8 +2006,11 @@ static bool hasSASGameRecordCityDeltaSchema(std::vector<SASGameRecordCityDeltaFi
 	return true;
 }
 
+// <!-- custom: Whether the last city-detail row was written as a _DELTA row, so a caller can tell a full snapshot from a delta, as CITY_DEVELOPMENT's plot rows do. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static bool g_bSASGameRecordLastCityRowDelta = false;
 static void compactSASGameRecordCityDetailRow(std::string& szLine)
 {
+	g_bSASGameRecordLastCityRowDelta = false;
 	std::string szType;
 	std::vector<SASGameRecordCityDeltaField> aFields;
 	if (!parseSASGameRecordDeltaFields(szLine, szType, aFields) || !isSASGameRecordCityDeltaFamily(szType))
@@ -2028,6 +2082,7 @@ static void compactSASGameRecordCityDetailRow(std::string& szLine)
 	szDeltaPrefix.Format("%s_DELTA turn=%d player=%s cityId=%s previousTurn=%d fullBaseTurn=%d changed=%d",
 		szType.c_str(), iTurn, szPlayer.c_str(), szCityId.c_str(), kState.iPreviousTurn, kState.iFullBaseTurn, (int)aiChanged.size());
 	szLine = szDeltaPrefix.GetCString();
+	g_bSASGameRecordLastCityRowDelta = true;
 	for (size_t iI = 0; iI < aiChanged.size(); iI++)
 	{
 		szLine += " ";
@@ -2052,7 +2107,8 @@ static void emitSASGameRecordLine(CvString const& szLogName, std::string szLine)
 	logSASDiagnosticLiteralLine(szLogName.GetCString(), szLine.c_str(), SAS_DIAGNOSTIC_LOG_GAME_RECORD);
 }
 
-static void logSASGameRecordFormattedLine(CvString const& szLogName, TCHAR* format, va_list args)
+// <!-- custom: bItemRow and uiParentSequence added in SGR222: an item row (logSASGameRecordItemRow) gets parentSeq= here, from the caller, or from its held action when the flush emits it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void logSASGameRecordFormattedLine(CvString const& szLogName, TCHAR* format, va_list args, bool bItemRow, unsigned __int64 uiParentSequence)
 {
 	std::string szLine;
 	// <!-- custom: KI#161.2's explicit terminator stopped MSVC 7.1 truncation from leaving unsafe unterminated output, but the fixed 2048-byte buffer still silently discarded long structured rows such as late-game building, unit-type and promotion inventories.
@@ -2073,15 +2129,30 @@ static void logSASGameRecordFormattedLine(CvString const& szLogName, TCHAR* form
 		szTransaction.Format(" tx=%I64u", g_uiSASGameRecordActiveTransaction);
 		insertSASGameRecordFieldAfterRowType(szLine, szTransaction.GetCString());
 	}
-	if (g_bSASGameRecordBufferInitializingActions && szLine.find("GAME_RECORD_ACTION ") == 0)
+	// <!-- custom: An item row follows its parent: held with a held action, dropped with it when initialization succeeds, and given the action's seq at the flush. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool const bStructured = isSASGameRecordStructuredRow(szLine);
+	if (bStructured) g_uiSASGameRecordRowsSubmitted++;
+	if (g_bSASGameRecordBufferInitializingActions && (szLine.find("GAME_RECORD_ACTION ") == 0 || (bItemRow && g_bSASGameRecordLastParentHeld)))
 	{
+		if (!bItemRow) g_bSASGameRecordLastParentHeld = true;
 		// <!-- custom: Successful initialization replaces this procedural transcript with compact finalized state.
 		// If initialization aborts, preserve event timing only on the raw fallback actions instead of adding a redundant timestamp to every normal row. (GPT-5.6-Sol) -->
 		CvString szSessionWall;
 		szSessionWall.Format(" sessionWallMilliseconds=%u", getSASElapsedMilliseconds(g_uiSASGameRecordSessionStartTime, getSASMonotonicMilliseconds()));
 		szLine += szSessionWall.GetCString();
-		g_aszSASGameRecordInitializingActions.push_back(std::make_pair(szLogName, szLine));
+		SASGameRecordHeldRow kHeld;
+		kHeld.szLogName = szLogName;
+		kHeld.szLine = szLine;
+		kHeld.bItemRow = bItemRow;
+		g_aszSASGameRecordInitializingActions.push_back(kHeld);
 		return;
+	}
+	if (bStructured && !bItemRow) g_bSASGameRecordLastParentHeld = false;
+	if (bItemRow)
+	{
+		CvString szParent;
+		szParent.Format(" parentSeq=%I64u", uiParentSequence);
+		szLine += szParent.GetCString();
 	}
 	emitSASGameRecordLine(szLogName, szLine);
 }
@@ -2101,16 +2172,39 @@ static void appendSASGameRecordType(CvString& szTypes, char const* szType)
 	appendSASDiagnosticListValue(szTypes, szType);
 }
 
+// <!-- custom: The held actions, without the item rows held with them since SGR222, so count= keeps meaning actions. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static int countSASGameRecordInitializingActions()
+{
+	int iActions = 0;
+	for (size_t iI = 0; iI < g_aszSASGameRecordInitializingActions.size(); iI++)
+	{
+		if (!g_aszSASGameRecordInitializingActions[iI].bItemRow)
+			iActions++;
+	}
+	return iActions;
+}
+
 static void flushSASGameRecordInitializingActions(bool bContextComplete)
 {
 	if (g_aszSASGameRecordInitializingActions.empty())
 		return;
 	logSASGameRecord("GAME_RECORD_INITIALIZATION_ACTIONS count=%d contextComplete=%d sessionWallMilliseconds=%u",
-		(int)g_aszSASGameRecordInitializingActions.size(), bContextComplete, getSASGameRecordSessionWallMilliseconds());
+		countSASGameRecordInitializingActions(), bContextComplete, getSASGameRecordSessionWallMilliseconds());
+	unsigned __int64 uiParentSequence = 0;
 	for (size_t iI = 0; iI < g_aszSASGameRecordInitializingActions.size(); iI++)
 	{
-		std::pair<CvString, std::string> const& kBuffered = g_aszSASGameRecordInitializingActions[iI];
-		emitSASGameRecordLine(kBuffered.first, kBuffered.second);
+		SASGameRecordHeldRow const& kBuffered = g_aszSASGameRecordInitializingActions[iI];
+		std::string szLine = kBuffered.szLine;
+		// <!-- custom: An item row held with its action had no seq to point at when formatted, so it takes the action's seq as emitted now. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if (kBuffered.bItemRow)
+		{
+			CvString szParent;
+			szParent.Format(" parentSeq=%I64u", uiParentSequence);
+			szLine += szParent.GetCString();
+		}
+		emitSASGameRecordLine(kBuffered.szLogName, szLine);
+		if (!kBuffered.bItemRow)
+			uiParentSequence = g_uiSASGameRecordSemanticSequence;
 	}
 	g_aszSASGameRecordInitializingActions.clear();
 }
@@ -2127,7 +2221,19 @@ void logSASGameRecord(TCHAR* format, ... )
 
 	va_list args;
 	va_start(args, format);
-	logSASGameRecordFormattedLine(getSASGameRecordLogName(), format, args);
+	logSASGameRecordFormattedLine(getSASGameRecordLogName(), format, args, false, 0);
+	va_end(args);
+}
+
+static void logSASGameRecordItemRow(unsigned __int64 uiParentSequence, TCHAR* format, ...)
+{
+	if (!isSASGameRecordLogEnabled())
+		return;
+	if (!g_bSASGameRecordFlushingCityBombard)
+		flushSASGameRecordPendingCityBombard();
+	va_list args;
+	va_start(args, format);
+	logSASGameRecordFormattedLine(getSASGameRecordLogName(), format, args, true, uiParentSequence);
 	va_end(args);
 }
 
@@ -3523,7 +3629,7 @@ void logSASGameRecordNewGameStarted()
 	logSASGameRecordInitialContext(true);
 	// <!-- custom: A successful initialization is represented by authoritative finalized state above, not by replaying the engine's procedural setup transcript.
 	// Keep only the count as an audit clue; failed initialization still flushes every raw buffered action from finalizeSASGameRecordLogSession. (ChatGPT-5.6-Sol) -->
-	int const iBufferedActionsNotReplayed = (int)g_aszSASGameRecordInitializingActions.size();
+	int const iBufferedActionsNotReplayed = countSASGameRecordInitializingActions();
 	g_bSASGameRecordBufferInitializingActions = false;
 	g_aszSASGameRecordInitializingActions.clear();
 	if (bLogInitialDetails || iBufferedActionsNotReplayed > 0) logSASGameRecord("GAME_RECORD_INITIAL_STATE_SUMMARY teamStateRows=%d techGroupRows=%d techTeamsCovered=%d %s bufferedActionsNotReplayed=%d source=FINALIZED_STATE sessionWallMilliseconds=%u",
@@ -3672,7 +3778,8 @@ struct SASGameRecordBlockadeContext
 	int iAffectedCities;
 	CvString szRangePlots;
 	CvString szAffectedTeams;
-	CvString szAffectedCities;
+	// <!-- custom: owner, cityId, x, y per affected city, for GAME_RECORD_NAVAL_BLOCKADE_CITY; replaced szAffectedCities' Pplayer:Ccity@x,y items in SGR222, and scopeChanged now compares it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	std::vector<int> aiAffectedCityData;
 	int iPlunderEvents;
 	int iGoldPlundered;
 	std::vector<std::pair<PlayerTypes,int> > aPlunderedCities;
@@ -3763,7 +3870,8 @@ struct SASGameRecordCityRazeContext
 	int iAIMaxVictoryStage;
 	int iAIConquestStage;
 	int iAIDominationStage;
-	CvString szLandPopVictoryProgressBefore;
+	// <!-- custom: The BEFORE rows of GAME_RECORD_LAND_POP_VICTORY_PROGRESS, captured while the city stands and written with the AFTER rows once the CITY_RAZED row is; replaced szLandPopVictoryProgressBefore in SGR222. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kLandPopRows;
 };
 static std::vector<SASGameRecordCityRazeContext> g_aSASGameRecordCityRazeContexts;
 static int g_aiSASGameRecordCitiesAcquired[MAX_PLAYERS];
@@ -4472,7 +4580,8 @@ struct SASGameRecordTerritoryDevelopment
 struct SASGameRecordCityNetwork
 {
 	std::vector<int> aiRoutes;
-	CvString szCities;
+	// <!-- custom: Each network city's owner and ID, for GAME_RECORD_CITY_NETWORK_CITY; replaced szCities, the row's quoted cityList of owner:id:name items, in SGR222. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	std::vector<std::pair<int, int> > aCityRefs;
 	int iPlots;
 	int iLandPlots;
 	int iWaterPlots;
@@ -4819,9 +4928,9 @@ static CvString getSASGameRecordWarTeams(TeamTypes eTeam)
 
 // <!-- custom: WAR_PLAN_CHANGED preserves exact transitions after the recorder begins, but a loaded save can already contain active/preparing plans.
 // Keep the current team-level target/plan/age set in periodic state so strategic intent is reconstructible without replaying earlier logs or enabling UWAI diagnostics. (ChatGPT-5.6-Sol) -->
-static CvString getSASGameRecordWarPlans(TeamTypes eTeam)
+// <!-- custom: Was GAME_RECORD_TEAM's warPlans=team:plan/stateTurns (getSASGameRecordWarPlans) until SGR222; one row per target team since, the team's snapshot giving the turn (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void logSASGameRecordTeamWarPlans(TeamTypes eTeam, int iGameTurn)
 {
-	CvString szList;
 	CvTeamAI const& kTeam = GET_TEAM(eTeam);
 	for (int iI = 0; iI < MAX_CIV_TEAMS; iI++)
 	{
@@ -4831,11 +4940,8 @@ static CvString getSASGameRecordWarPlans(TeamTypes eTeam)
 		WarPlanTypes const eWarPlan = kTeam.AI_getWarPlan(eLoopTeam);
 		if (eWarPlan == NO_WARPLAN)
 			continue;
-		CvString szItem;
-		szItem.Format(szList.empty() ? "%d:%s/%d" : ",%d:%s/%d", eLoopTeam, getSASWarPlanType(eWarPlan), kTeam.AI_getWarPlanStateCounter(eLoopTeam));
-		szList += szItem;
+		logSASGameRecord("GAME_RECORD_TEAM_WAR_PLAN turn=%d team=%d targetTeam=%d warPlan=%s stateTurns=%d", iGameTurn, eTeam, eLoopTeam, getSASWarPlanType(eWarPlan), kTeam.AI_getWarPlanStateCounter(eLoopTeam));
 	}
-	return getSASDiagnosticOrDash(szList);
 }
 
 static CvString getSASGameRecordVassalTeams(TeamTypes eTeam)
@@ -5031,15 +5137,7 @@ void flushSASGameRecordTurnChanges(int iGameTurn)
 			szItem.Format(szFeaturesRemoved.empty() ? "%s:%d" : ",%s:%d", getSASInfoTypeOrNone((FeatureTypes)iI), kWorkerBuild.aiFeaturesRemoved[iI]);
 			szFeaturesRemoved += szItem;
 		}
-		CvString szImprovementTransitions;
-		for (size_t iI = 0; iI < kWorkerBuild.aImprovementTransitions.size(); iI++)
-		{
-			SASGameRecordWorkerImprovementTransition const& kTransition = kWorkerBuild.aImprovementTransitions[iI];
-			CvString szItem;
-			szItem.Format(szImprovementTransitions.empty() ? "%s>%s:%d" : ",%s>%s:%d", getSASInfoTypeOrNone(kTransition.eOldImprovement), getSASInfoTypeOrNone(kTransition.eNewImprovement), kTransition.iCount);
-			szImprovementTransitions += szItem;
-		}
-		logSASGameRecord("GAME_RECORD_WORKER_BUILDS_COMPLETED turn=%d player=%d completed=%d improvementChanges=%d newImprovements=%d improvementRemovals=%d improvementReplacements=%d workedImprovementReplacements=%d unworkedImprovementReplacements=%d directReversalsObserved=%d directReversalsWithin5TurnsObserved=%d routeChanges=%d featureRemovals=%d bfc=%d outsideBFC=%d bonus=%d bonusImprovementResults=%d irrigationCarrierResults=%d irrigatedCarrierResults=%d dryCarrierResults=%d irrigationCarrierReplacements=%d irrigationCarrierLosses=%d growthChainResults=%d growthChainReplacements=%d builds=%s improvementTransitions=%s featuresRemoved=%s featureRemovalFinds=%d",
+		logSASGameRecord("GAME_RECORD_WORKER_BUILDS_COMPLETED turn=%d player=%d completed=%d improvementChanges=%d newImprovements=%d improvementRemovals=%d improvementReplacements=%d workedImprovementReplacements=%d unworkedImprovementReplacements=%d directReversalsObserved=%d directReversalsWithin5TurnsObserved=%d routeChanges=%d featureRemovals=%d bfc=%d outsideBFC=%d bonus=%d bonusImprovementResults=%d irrigationCarrierResults=%d irrigatedCarrierResults=%d dryCarrierResults=%d irrigationCarrierReplacements=%d irrigationCarrierLosses=%d growthChainResults=%d growthChainReplacements=%d builds=%s featuresRemoved=%s featureRemovalFinds=%d",
 			iLoggedTurn, iPlayer, kWorkerBuild.iCompleted, kWorkerBuild.iImprovementChanges, kWorkerBuild.iNewImprovements, kWorkerBuild.iImprovementRemovals,
 			kWorkerBuild.iImprovementReplacements, kWorkerBuild.iWorkedImprovementReplacements, kWorkerBuild.iUnworkedImprovementReplacements,
 			kWorkerBuild.iDirectReversalsObserved, kWorkerBuild.iDirectReversalsWithin5TurnsObserved,
@@ -5048,7 +5146,13 @@ void flushSASGameRecordTurnChanges(int iGameTurn)
 			kWorkerBuild.iIrrigationCarrierResults, kWorkerBuild.iIrrigatedCarrierResults, kWorkerBuild.iDryCarrierResults,
 			kWorkerBuild.iIrrigationCarrierReplacements, kWorkerBuild.iIrrigationCarrierLosses,
 			kWorkerBuild.iGrowthChainResults, kWorkerBuild.iGrowthChainReplacements,
-			getSASDiagnosticOrDash(szBuilds).GetCString(), getSASDiagnosticOrDash(szImprovementTransitions).GetCString(), getSASDiagnosticOrDash(szFeaturesRemoved).GetCString(), kWorkerBuild.iFeatureRemovalFinds);
+			getSASDiagnosticOrDash(szBuilds).GetCString(), getSASDiagnosticOrDash(szFeaturesRemoved).GetCString(), kWorkerBuild.iFeatureRemovalFinds);
+		// <!-- custom: Was the row's improvementTransitions=OLD>NEW:count until SGR222; one row per transition since, in recorded order (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for (size_t iI = 0; iI < kWorkerBuild.aImprovementTransitions.size(); iI++)
+		{
+			SASGameRecordWorkerImprovementTransition const& kTransition = kWorkerBuild.aImprovementTransitions[iI];
+			logSASGameRecord("GAME_RECORD_WORKER_IMPROVEMENT_TRANSITION turn=%d player=%d index=%d fromImprovement=%s toImprovement=%s count=%d", iLoggedTurn, iPlayer, (int)iI, getSASInfoTypeOrNone(kTransition.eOldImprovement), getSASInfoTypeOrNone(kTransition.eNewImprovement), kTransition.iCount);
+		}
 		kWorkerBuild.reset();
 	}
 	std::vector<CvString> aszPlotChunks;
@@ -6147,7 +6251,6 @@ struct SASGameRecordLandmassGeography
 	int iNatureProduction;
 	int iNatureCommerce;
 	int iBonusCount;
-	CvString szStartingPlayers;
 	std::vector<int> aiNoOceanConnectedAreas;
 	std::vector<int> aiNoOceanNavigableConnectedAreas;
 	std::vector<int> aiAdjacentLakeAreas;
@@ -6157,7 +6260,10 @@ struct SASGameRecordLandmassGeography
 	// The separate terrain and feature totals could not show a feature's share of the land it can occur on, such as Marsh on flat Grassland. (Claude code Opus 5.5) -->
 	std::vector<int> aiCoverCounts;
 	std::vector<int> aiBonusCounts;
-	std::vector<CvString> aszBonusCoordinates;
+	// <!-- custom: Each bonus plot's type and coordinates, for GAME_RECORD_LANDMASS_BONUS; replaced aszBonusCoordinates' BONUS@x,y strings in SGR222. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	std::vector<int> aiBonusCoordinateTypes;
+	std::vector<int> aiBonusCoordinateX;
+	std::vector<int> aiBonusCoordinateY;
 	std::vector<int> aiEraRevealedRawFood;
 	std::vector<int> aiEraRevealedRawProduction;
 	std::vector<int> aiEraRevealedRawCommerce;
@@ -6377,24 +6483,6 @@ static void getSASGameRecordLandmassPlotPotential(CvPlot const& kPlot, EraTypes 
 	}
 }
 
-static CvString getSASGameRecordEraLandmassYieldList(SASGameRecordLandmassGeography const& kLandmass, bool bBonusPotential)
-{
-	CvString szList;
-	for (int iEra = 0; iEra < GC.getNumEraInfos(); iEra++)
-	{
-		if (kLandmass.iPlots <= 0)
-			continue;
-		std::vector<int> const& aiFood = (bBonusPotential ? kLandmass.aiEraBonusPotentialFood : kLandmass.aiEraRevealedRawFood);
-		std::vector<int> const& aiProduction = (bBonusPotential ? kLandmass.aiEraBonusPotentialProduction : kLandmass.aiEraRevealedRawProduction);
-		std::vector<int> const& aiCommerce = (bBonusPotential ? kLandmass.aiEraBonusPotentialCommerce : kLandmass.aiEraRevealedRawCommerce);
-		std::vector<int> const& ai321 = (bBonusPotential ? kLandmass.aiEraBonusPotential321 : kLandmass.aiEraRevealedRaw321);
-		CvString szItem;
-		szItem.Format(szList.empty() ? "%s:%d/%d/%d/%d" : ",%s:%d/%d/%d/%d", GC.getInfo((EraTypes)iEra).getType(), (100 * aiFood[iEra]) / kLandmass.iPlots, (100 * aiProduction[iEra]) / kLandmass.iPlots, (100 * aiCommerce[iEra]) / kLandmass.iPlots, (100 * ai321[iEra]) / kLandmass.iPlots);
-		szList += szItem;
-	}
-	return getSASDiagnosticOrDash(szList);
-}
-
 static CvString getSASGameRecordLandmassBonusTypes(SASGameRecordLandmassGeography const& kLandmass)
 {
 	CvString szTypes;
@@ -6407,32 +6495,11 @@ static CvString getSASGameRecordLandmassBonusTypes(SASGameRecordLandmassGeograph
 	return getSASDiagnosticOrDash(szTypes);
 }
 
+// <!-- custom: Was GAME_RECORD_LANDMASS_BONUS_COORDS, bonuses=BONUS@x,y items split into parts of 1200 characters, until SGR222; one row per bonus plot since, LANDMASS_BONUS_SUMMARY's bonusCount giving how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 static void logSASGameRecordLandmassBonusCoordinates(SASGameRecordLandmassGeography const& kLandmass, CvString const& szLandmassName)
 {
-	std::vector<CvString> aszParts;
-	CvString szPart;
-	for (size_t iI = 0; iI < kLandmass.aszBonusCoordinates.size(); iI++)
-	{
-		CvString const& szItem = kLandmass.aszBonusCoordinates[iI];
-		if (!szPart.empty() && szPart.length() + szItem.length() + 1 > 1200)
-		{
-			aszParts.push_back(szPart);
-			szPart = "";
-		}
-		if (!szPart.empty())
-			szPart += ";";
-		szPart += szItem;
-	}
-	if (!szPart.empty())
-		aszParts.push_back(szPart);
-	if (aszParts.empty())
-	{
-		logSASGameRecord("GAME_RECORD_LANDMASS_BONUS_COORDS turn=%d landmass=%s part=1 parts=1 bonuses=-", GC.getGame().getGameTurn(), szLandmassName.GetCString());
-		return;
-	}
-	for (size_t iI = 0; iI < aszParts.size(); iI++)
-		logSASGameRecord("GAME_RECORD_LANDMASS_BONUS_COORDS turn=%d landmass=%s part=%d parts=%d bonuses=%s",
-			GC.getGame().getGameTurn(), szLandmassName.GetCString(), (int)iI + 1, (int)aszParts.size(), aszParts[iI].GetCString());
+	for (size_t iI = 0; iI < kLandmass.aiBonusCoordinateTypes.size(); iI++)
+		logSASGameRecord("GAME_RECORD_LANDMASS_BONUS turn=%d landmass=%s bonus=%s x=%d y=%d", GC.getGame().getGameTurn(), szLandmassName.GetCString(), getSASInfoTypeOrNone((BonusTypes)kLandmass.aiBonusCoordinateTypes[iI]), kLandmass.aiBonusCoordinateX[iI], kLandmass.aiBonusCoordinateY[iI]);
 }
 
 // <!-- custom: Record a map-geography snapshot once per new/load context so autoplay analysis can distinguish crowded continents, isolated islands, coast-connected landmasses, terrain/feature composition, lake/sea structure, map-resource distribution, and underlying land quality without reconstructing the map from later city history.
@@ -6626,9 +6693,9 @@ static void logSASGameRecordGeography()
 			pLandmass->iBonusCount++;
 			if (eBonus >= 0 && eBonus < (int)pLandmass->aiBonusCounts.size())
 				pLandmass->aiBonusCounts[eBonus]++;
-			CvString szBonus;
-			szBonus.Format("%s@%d,%d", getSASInfoTypeOrNone(eBonus), kPlot.getX(), kPlot.getY());
-			pLandmass->aszBonusCoordinates.push_back(szBonus);
+			pLandmass->aiBonusCoordinateTypes.push_back(eBonus);
+			pLandmass->aiBonusCoordinateX.push_back(kPlot.getX());
+			pLandmass->aiBonusCoordinateY.push_back(kPlot.getY());
 		}
 		for (int iEra = 0; iEra < GC.getNumEraInfos(); iEra++)
 		{
@@ -6693,9 +6760,6 @@ static void logSASGameRecordGeography()
 			continue;
 		iStartingPlayers++;
 		pLandmass->iStartingPlayers++;
-		CvString szItem;
-		szItem.Format(pLandmass->szStartingPlayers.empty() ? "%d@%d,%d" : ";%d@%d,%d", eLoopPlayer, pStart->getX(), pStart->getY());
-		pLandmass->szStartingPlayers += szItem;
 	}
 	if (eOcean != NO_TERRAIN)
 	{
@@ -6884,7 +6948,8 @@ static void logSASGameRecordGeography()
 		getSASInfoTypeOrNone(eIce));
 	// <!-- custom: Name the actual engine query; listing selected contributors omitted others such as per-plot extra yields.
 	// Remaining legend fields describe this recorder's estimate and encoding, not the full gameplay algorithm. (GPT-6.1-Sol) -->
-	logSASGameRecord("GAME_RECORD_GEOGRAPHY_YIELD_LEGEND nature=ENGINE_CALCULATE_NATURE_YIELD_NO_TEAM revealedRaw=nature_plus_bonus_base_yield_from_reveal_era bonusImprovedPotential=revealedRaw_plus_only_XML_valid_bonus_improvement_after_reveal_connection_and_build_tech nonBonusPlots=never_improvement_optimized routesCivicsMaturation=excluded potentialIrrigation=allowed_on_valid_bonus_improvement improvementTechYieldChanges=included score321=3F+2H+C averageScale=100 eraFormat=ERA:F/H/C/321");
+	// <!-- custom: eraFormat=ERA:F/H/C/321 was dropped in SGR222 with the era lists it described; GAME_RECORD_LANDMASS_ERA_YIELD names each value. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	logSASGameRecord("GAME_RECORD_GEOGRAPHY_YIELD_LEGEND nature=ENGINE_CALCULATE_NATURE_YIELD_NO_TEAM revealedRaw=nature_plus_bonus_base_yield_from_reveal_era bonusImprovedPotential=revealedRaw_plus_only_XML_valid_bonus_improvement_after_reveal_connection_and_build_tech nonBonusPlots=never_improvement_optimized routesCivicsMaturation=excluded potentialIrrigation=allowed_on_valid_bonus_improvement improvementTechYieldChanges=included score321=3F+2H+C averageScale=100");
 	logSASGameRecord("GAME_RECORD_GEOGRAPHY_COMPOSITION_LEGEND percentScale=100 terrainPercentDenominator=landmassPlots featurePercentDenominator=landmassPlots featurelessPercent=plots_without_feature waterBorderLand=land_plots_adjacent_to_any_water seaBorderLand=land_plots_adjacent_to_nonlake_water lakeBorderLand=land_plots_adjacent_to_lake_water borderEdgesPerLandX100=adjacent_land_water_edges_per_land_plot_times_100 iceBorderLand=land_plots_adjacent_to_FEATURE_ICE adjacentLakePlots=unique_lake_area_tiles_touching_landmass adjacentLakePerLandPercentDenominator=landmassPlots coverPercentOfLandmassDenominator=landmassPlots coverPercentOfTerrainPlotTypeDenominator=landmass_plots_of_that_terrain_and_plotType coverFeatureNone=featureless_plots noOceanConnected=non_ocean_water_topology_ignoring_impassable_features noOceanNavigable=non_ocean_water_excluding_impassable_plots sea=water_excluding_lakes coastSea=nonlake_TERRAIN_COAST oceanSea=nonlake_TERRAIN_OCEAN");
 	for (size_t iI = 0; iI < aLandmasses.size(); iI++)
 	{
@@ -6906,12 +6971,13 @@ static void logSASGameRecordGeography()
 			while (iCenterY100 >= iHeightX100) iCenterY100 -= iHeightX100;
 		}
 		CvString const szName = getSASGameRecordLandmassName(kLandmass);
-		logSASGameRecord("GAME_RECORD_LANDMASS turn=%d landmass=%s area=%d anchor=%d,%d centerX100=%d centerY100=%d plots=%d landSharePercentX100=%d habitablePlots=%d nonHabitablePlots=%d impassablePlots=%d zeroNatureYieldPlots=%d waterBorderPlots=%d seaBorderPlots=%d lakeBorderPlots=%d startingPlayers=%d starts=%s noOceanConnectedCount=%d noOceanConnectedTo=%s",
+		// <!-- custom: starts=player@x,y;... was dropped in SGR222: GAME_RECORD_PLAYER_START_DENSITY already gives each player's start and landmass as fields (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		logSASGameRecord("GAME_RECORD_LANDMASS turn=%d landmass=%s area=%d anchor=%d,%d centerX100=%d centerY100=%d plots=%d landSharePercentX100=%d habitablePlots=%d nonHabitablePlots=%d impassablePlots=%d zeroNatureYieldPlots=%d waterBorderPlots=%d seaBorderPlots=%d lakeBorderPlots=%d startingPlayers=%d noOceanConnectedCount=%d noOceanConnectedTo=%s",
 			GC.getGame().getGameTurn(), szName.GetCString(), kLandmass.iAreaId, kLandmass.iAnchorX, kLandmass.iAnchorY, iCenterX100,
 			iCenterY100, kLandmass.iPlots, getSASGameRecordPercentX100(kLandmass.iPlots, iLandPlots), kLandmass.iHabitablePlots,
 			kLandmass.iPlots - kLandmass.iHabitablePlots, kLandmass.iImpassablePlots, kLandmass.iZeroNatureYieldPlots,
 			kLandmass.iWaterBorderPlots, kLandmass.iSeaBorderPlots, kLandmass.iLakeBorderPlots, kLandmass.iStartingPlayers,
-			getSASDiagnosticOrDash(kLandmass.szStartingPlayers).GetCString(), (int)kLandmass.aiNoOceanConnectedAreas.size(),
+			(int)kLandmass.aiNoOceanConnectedAreas.size(),
 			getSASGameRecordLandmassList(aLandmasses, kLandmass.aiNoOceanConnectedAreas).GetCString());
 		std::vector<int> aiIceBlockedNoOceanAreas;
 		for (size_t iConnection = 0; iConnection < kLandmass.aiNoOceanConnectedAreas.size(); iConnection++)
@@ -6967,7 +7033,7 @@ static void logSASGameRecordGeography()
 		}
 		int const iFinalEra = GC.getNumEraInfos() - 1;
 		int const iNature321 = 3 * kLandmass.iNatureFood + 2 * kLandmass.iNatureProduction + kLandmass.iNatureCommerce;
-		logSASGameRecord("GAME_RECORD_LANDMASS_YIELDS turn=%d landmass=%s natureAvgF100=%d natureAvgH100=%d natureAvgC100=%d natureAvg321X100=%d revealedRawFinalAvgF100=%d revealedRawFinalAvgH100=%d revealedRawFinalAvgC100=%d revealedRawFinalAvg321X100=%d bonusImprovedPotentialFinalAvgF100=%d bonusImprovedPotentialFinalAvgH100=%d bonusImprovedPotentialFinalAvgC100=%d bonusImprovedPotentialFinalAvg321X100=%d eraRevealedRawAvgFHC321X100=%s eraBonusImprovedPotentialAvgFHC321X100=%s",
+		logSASGameRecord("GAME_RECORD_LANDMASS_YIELDS turn=%d landmass=%s natureAvgF100=%d natureAvgH100=%d natureAvgC100=%d natureAvg321X100=%d revealedRawFinalAvgF100=%d revealedRawFinalAvgH100=%d revealedRawFinalAvgC100=%d revealedRawFinalAvg321X100=%d bonusImprovedPotentialFinalAvgF100=%d bonusImprovedPotentialFinalAvgH100=%d bonusImprovedPotentialFinalAvgC100=%d bonusImprovedPotentialFinalAvg321X100=%d",
 			GC.getGame().getGameTurn(), szName.GetCString(), (100 * kLandmass.iNatureFood) / kLandmass.iPlots,
 			(100 * kLandmass.iNatureProduction) / kLandmass.iPlots, (100 * kLandmass.iNatureCommerce) / kLandmass.iPlots,
 			(100 * iNature321) / kLandmass.iPlots, iFinalEra < 0 ? 0 : (100 * kLandmass.aiEraRevealedRawFood[iFinalEra]) / kLandmass.iPlots,
@@ -6977,9 +7043,17 @@ static void logSASGameRecordGeography()
 			iFinalEra < 0 ? 0 : (100 * kLandmass.aiEraBonusPotentialFood[iFinalEra]) / kLandmass.iPlots,
 			iFinalEra < 0 ? 0 : (100 * kLandmass.aiEraBonusPotentialProduction[iFinalEra]) / kLandmass.iPlots,
 			iFinalEra < 0 ? 0 : (100 * kLandmass.aiEraBonusPotentialCommerce[iFinalEra]) / kLandmass.iPlots,
-			iFinalEra < 0 ? 0 : (100 * kLandmass.aiEraBonusPotential321[iFinalEra]) / kLandmass.iPlots,
-			getSASGameRecordEraLandmassYieldList(kLandmass, false).GetCString(),
-			getSASGameRecordEraLandmassYieldList(kLandmass, true).GetCString());
+			iFinalEra < 0 ? 0 : (100 * kLandmass.aiEraBonusPotential321[iFinalEra]) / kLandmass.iPlots);
+		// <!-- custom: Were LANDMASS_YIELDS' eraRevealedRawAvgFHC321X100 and eraBonusImprovedPotentialAvgFHC321X100 lists of ERA:food/production/commerce/321 until SGR222; one row per era since, with both averages (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for (int iEra = 0; iEra < GC.getNumEraInfos(); iEra++)
+		{
+			logSASGameRecord("GAME_RECORD_LANDMASS_ERA_YIELD turn=%d landmass=%s era=%s revealedRawAvgF100=%d revealedRawAvgH100=%d revealedRawAvgC100=%d revealedRawAvg321X100=%d bonusImprovedPotentialAvgF100=%d bonusImprovedPotentialAvgH100=%d bonusImprovedPotentialAvgC100=%d bonusImprovedPotentialAvg321X100=%d",
+				GC.getGame().getGameTurn(), szName.GetCString(), GC.getInfo((EraTypes)iEra).getType(),
+				(100 * kLandmass.aiEraRevealedRawFood[iEra]) / kLandmass.iPlots, (100 * kLandmass.aiEraRevealedRawProduction[iEra]) / kLandmass.iPlots,
+				(100 * kLandmass.aiEraRevealedRawCommerce[iEra]) / kLandmass.iPlots, (100 * kLandmass.aiEraRevealedRaw321[iEra]) / kLandmass.iPlots,
+				(100 * kLandmass.aiEraBonusPotentialFood[iEra]) / kLandmass.iPlots, (100 * kLandmass.aiEraBonusPotentialProduction[iEra]) / kLandmass.iPlots,
+				(100 * kLandmass.aiEraBonusPotentialCommerce[iEra]) / kLandmass.iPlots, (100 * kLandmass.aiEraBonusPotential321[iEra]) / kLandmass.iPlots);
+		}
 		logSASGameRecord("GAME_RECORD_LANDMASS_BONUS_SUMMARY turn=%d landmass=%s bonusCount=%d types=%s",
 			GC.getGame().getGameTurn(), szName.GetCString(), kLandmass.iBonusCount,
 			getSASGameRecordLandmassBonusTypes(kLandmass).GetCString());
@@ -7477,11 +7551,12 @@ static char getSASGameRecordMapAsciiPoliticalSymbol(CvMap const& kMap, SASGameRe
 
 // <!-- custom: The bounded river picture can merge edges on oversized maps.
 // Preserve every setup edge in compact coordinate chunks too, using S/E for the plot's south/east boundaries so an external tool can reconstruct exact orthogonal river crossings. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+// <!-- custom: Was GAME_RECORD_MAP_RIVER_EDGES parts of (x,y):S/E/SE items, 1500 characters each, until SGR222.
+// Now one summary row with the counts, then one GAME_RECORD_MAP_RIVER_EDGE per edge plot linked to it by parentSeq.
+// Two passes over the plots, as the summary's counts come first: this runs once per record, and it needs no buffer (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 static void logSASGameRecordRiverEdgeCoordinates()
 {
 	CvMap const& kMap = GC.getMap();
-	std::vector<CvString> aszChunks;
-	CvString szChunk;
 	int iEdgePlots = 0;
 	int iRiverEdges = 0;
 	for (int iPlot = 0; iPlot < kMap.numPlots(); iPlot++)
@@ -7490,24 +7565,19 @@ static void logSASGameRecordRiverEdgeCoordinates()
 		bool const bSouth = kPlot.isNOfRiver();
 		bool const bEast = kPlot.isWOfRiver();
 		if (!bSouth && !bEast) continue;
-		char const* const szEdgeDirections = (bSouth && bEast ? "SE" : bSouth ? "S" : "E");
 		iEdgePlots++;
 		iRiverEdges += (bSouth ? 1 : 0) + (bEast ? 1 : 0);
-		CvString szItem;
-		szItem.Format("%s(%d,%d):%s", szChunk.empty() ? "" : ";", kPlot.getX(), kPlot.getY(), szEdgeDirections);
-		if (!szChunk.empty() && szChunk.length() + szItem.length() > 1500)
-		{
-			aszChunks.push_back(szChunk);
-			szChunk.clear();
-			szItem.Format("(%d,%d):%s", kPlot.getX(), kPlot.getY(), szEdgeDirections);
-		}
-		szChunk += szItem;
 	}
-	if (!szChunk.empty()) aszChunks.push_back(szChunk);
-	if (aszChunks.empty()) aszChunks.push_back("-");
-	for (size_t iPart = 0; iPart < aszChunks.size(); iPart++)
-		logSASGameRecord("GAME_RECORD_MAP_RIVER_EDGES turn=%d edgePlots=%d riverEdges=%d part=%d parts=%d edgeFormat=(x,y):D directionCodes=S/E/SE edges=%s",
-			GC.getGame().getGameTurn(), iEdgePlots, iRiverEdges, (int)iPart + 1, (int)aszChunks.size(), aszChunks[iPart].GetCString());
+	logSASGameRecord("GAME_RECORD_MAP_RIVER_EDGES turn=%d edgePlots=%d riverEdges=%d", GC.getGame().getGameTurn(), iEdgePlots, iRiverEdges);
+	unsigned __int64 const uiParentSequence = g_uiSASGameRecordSemanticSequence;
+	for (int iPlot = 0; iPlot < kMap.numPlots(); iPlot++)
+	{
+		CvPlot const& kPlot = *kMap.plotByIndex(iPlot);
+		bool const bSouth = kPlot.isNOfRiver();
+		bool const bEast = kPlot.isWOfRiver();
+		if (bSouth || bEast)
+			logSASGameRecordItemRow(uiParentSequence, "GAME_RECORD_MAP_RIVER_EDGE x=%d y=%d south=%d east=%d", kPlot.getX(), kPlot.getY(), bSouth ? 1 : 0, bEast ? 1 : 0);
+	}
 }
 
 // <!-- custom: Render all extra geography pictures through one direct source-grid path so overview and native symbols have identical semantics.
@@ -7938,23 +8008,19 @@ static void logSASGameRecordBattleBuckets(int iGameTurn)
 	g_iSASGameRecordBattleStartTurn = iGameTurn + 1;
 }
 
-static CvString getSASGameRecordAIProductionTransitions(SASGameRecordPlayerFlow const& kFlow)
+// <!-- custom: Was PRODUCTION_FLOW's aiTargetTransitions=OLD>NEW:count (getSASGameRecordAIProductionTransitions) until SGR222; one row per kind pair since, with the flow's range (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void logSASGameRecordAIProductionTransitions(SASGameRecordPlayerFlow const& kFlow, int iGameTurn, PlayerTypes ePlayer)
 {
-	CvString szTransitions;
 	static char const* const aszKinds[NUM_SAS_PRODUCTION_KINDS] = {"UNIT", "BUILDING", "WONDER", "PROJECT", "PROCESS"};
 	for (int iOld = 0; iOld < NUM_SAS_PRODUCTION_KINDS; iOld++)
 	{
 		for (int iNew = 0; iNew < NUM_SAS_PRODUCTION_KINDS; iNew++)
 		{
 			int const iCount = kFlow.aiAIProductionTransitions[iOld * NUM_SAS_PRODUCTION_KINDS + iNew];
-			if (iCount <= 0)
-				continue;
-			CvString szItem;
-			szItem.Format(szTransitions.empty() ? "%s>%s:%d" : ",%s>%s:%d", aszKinds[iOld], aszKinds[iNew], iCount);
-			szTransitions += szItem;
+			if (iCount > 0)
+				logSASGameRecord("GAME_RECORD_PRODUCTION_FLOW_TRANSITION turn=%d range=%d-%d player=%d fromKind=%s toKind=%s count=%d", iGameTurn, g_iSASGameRecordFlowStartTurn, iGameTurn, ePlayer, aszKinds[iOld], aszKinds[iNew], iCount);
 		}
 	}
-	return getSASDiagnosticOrDash(szTransitions);
 }
 
 // <!-- custom: Generate the existing indexed label array from SAS_RECORD_AI_BUILDING_CHOICE_ORIGIN_ROWS beside its enum; retain the count sentinel and bounds check. (GPT-6.1-Sol) -->
@@ -8036,7 +8102,7 @@ static void logSASGameRecordFlowBuckets(int iGameTurn)
 			}
 			FOR_EACH_ENUM(Project)
 				appendSASGameRecordTypeCount(szProjectTypes, getSASInfoTypeOrNone(eLoopProject), kFlow.aiProjectTypes[eLoopProject]);
-			logSASGameRecord("GAME_RECORD_PRODUCTION_FLOW turn=%d range=%d-%d player=%d unitsProduced=%d unitProductionNeeded=%d unitTypes=%s unitsConscripted=%d conscriptProductionNeeded=%d conscriptedUnitTypes=%s colonyFreeDefenders=%d colonyFreeDefenderProductionNeeded=%d colonyFreeDefenderUnitTypes=%s buildingsCompleted=%d buildingProductionNeeded=%d buildingTypes=%s projectsCompleted=%d projectProductionNeeded=%d projectTypes=%s overflowActions=%d rawModifiedOverflow=%d unmodifiedOverflow=%d keptOverflow=%d lostProduction=%d unusedOverflowCapacity=%d overflowGold=%d failedInvestedProduction=%d failGold=%d aiTargetSwitches=%d aiTargetClears=%d aiInvestedTargetChanges=%d aiProductionParked=%d aiTargetResumes=%d aiProductionResumed=%d aiTargetChangedCities=%d aiMaxTargetChangesOneCity=%d aiTargetTransitions=%s aiBuildingChoices=%d aiBuildingChoiceRegular=%d aiBuildingChoiceNationalWonders=%d aiBuildingChoiceTeamWonders=%d aiBuildingChoiceWorldWonders=%d aiBuildingChoiceWithStored=%d aiBuildingChoiceStoredProduction=%d aiBuildingChoiceProductionNeeded=%d aiBuildingChoiceEffects=%s aiBuildingChoiceOrigins=%s aiBuildingChoiceTypes=%s productionDecayActions=%d productionDecayLost=%d productionInvalidatedActions=%d productionInvalidatedLost=%d productionUpgradeTransfers=%d productionUpgradeTransferred=%d productionUpgradePreservedActions=%d productionUpgradePreserved=%d",
+			logSASGameRecord("GAME_RECORD_PRODUCTION_FLOW turn=%d range=%d-%d player=%d unitsProduced=%d unitProductionNeeded=%d unitTypes=%s unitsConscripted=%d conscriptProductionNeeded=%d conscriptedUnitTypes=%s colonyFreeDefenders=%d colonyFreeDefenderProductionNeeded=%d colonyFreeDefenderUnitTypes=%s buildingsCompleted=%d buildingProductionNeeded=%d buildingTypes=%s projectsCompleted=%d projectProductionNeeded=%d projectTypes=%s overflowActions=%d rawModifiedOverflow=%d unmodifiedOverflow=%d keptOverflow=%d lostProduction=%d unusedOverflowCapacity=%d overflowGold=%d failedInvestedProduction=%d failGold=%d aiTargetSwitches=%d aiTargetClears=%d aiInvestedTargetChanges=%d aiProductionParked=%d aiTargetResumes=%d aiProductionResumed=%d aiTargetChangedCities=%d aiMaxTargetChangesOneCity=%d aiBuildingChoices=%d aiBuildingChoiceRegular=%d aiBuildingChoiceNationalWonders=%d aiBuildingChoiceTeamWonders=%d aiBuildingChoiceWorldWonders=%d aiBuildingChoiceWithStored=%d aiBuildingChoiceStoredProduction=%d aiBuildingChoiceProductionNeeded=%d aiBuildingChoiceEffects=%s aiBuildingChoiceOrigins=%s aiBuildingChoiceTypes=%s productionDecayActions=%d productionDecayLost=%d productionInvalidatedActions=%d productionInvalidatedLost=%d productionUpgradeTransfers=%d productionUpgradeTransferred=%d productionUpgradePreservedActions=%d productionUpgradePreserved=%d",
 				iGameTurn, g_iSASGameRecordFlowStartTurn, iGameTurn, ePlayer, kFlow.iUnitsCompleted, kFlow.iUnitProductionNeeded,
 				getSASDiagnosticOrDash(szUnitTypes).GetCString(), kFlow.iUnitsConscripted, kFlow.iConscriptProductionNeeded,
 				getSASDiagnosticOrDash(szConscriptedUnitTypes).GetCString(), kFlow.iColonyFreeDefenders, kFlow.iColonyFreeDefenderProductionNeeded,
@@ -8047,7 +8113,7 @@ static void logSASGameRecordFlowBuckets(int iGameTurn)
 				kFlow.iFailedInvestedProduction, kFlow.iFailGold, kFlow.iAIProductionTargetSwitches, kFlow.iAIProductionTargetClears,
 				kFlow.iAIProductionInvestedTargetChanges, kFlow.iAIProductionParked, kFlow.iAIProductionTargetResumes,
 				kFlow.iAIProductionResumed, (int)kFlow.aAIProductionTargetChangesByCity.size(),
-				getSASGameRecordMaxAIProductionTargetChangesOneCity(kFlow), getSASGameRecordAIProductionTransitions(kFlow).GetCString(),
+				getSASGameRecordMaxAIProductionTargetChangesOneCity(kFlow),
 				kFlow.iAIBuildingChoices, kFlow.iAIBuildingChoiceRegular, kFlow.iAIBuildingChoiceNationalWonders, kFlow.iAIBuildingChoiceTeamWonders,
 				kFlow.iAIBuildingChoiceWorldWonders, kFlow.iAIBuildingChoiceWithStoredProduction, kFlow.iAIBuildingChoiceStoredProduction,
 				kFlow.iAIBuildingChoiceProductionNeeded, getSASGameRecordAIBuildingChoiceEffects(kFlow).GetCString(),
@@ -8055,6 +8121,7 @@ static void logSASGameRecordFlowBuckets(int iGameTurn)
 				kFlow.iProductionDecayActions, kFlow.iProductionDecayLost, kFlow.iProductionInvalidatedActions,
 				kFlow.iProductionInvalidatedLost, kFlow.iProductionUpgradeTransfers, kFlow.iProductionUpgradeTransferred,
 				kFlow.iProductionUpgradePreservedActions, kFlow.iProductionUpgradePreserved);
+			logSASGameRecordAIProductionTransitions(kFlow, iGameTurn, ePlayer);
 		}
 		if (kFlow.hasMilitary())
 		{
@@ -8085,13 +8152,15 @@ static void logSASGameRecordFlowBuckets(int iGameTurn)
 
 // <!-- custom: Project completion rows did not show whether a project-based victory had its minimum/full component set or an active launch countdown.
 // Build one compact shared state for periodic progress and the explicit launch action. (GPT-5.6-Sol) -->
-static bool getSASGameRecordVictoryProjectState(TeamTypes eTeam, VictoryTypes eVictory, int& iPartsBuilt, int& iPartsMinimum, int& iPartsMaximum, bool& bMinimumComplete, CvString& szProjectParts)
+// <!-- custom: Gave szProjectParts, PROJECT:built/minimum/maximum items, until SGR222; now queues one GAME_RECORD_VICTORY_PROJECT_PART row per project in kRows, which each caller flushes after its own row, at its level and moment.
+// The level-2 VICTORY_PROJECT snapshot alone would miss the level-1 progress row and the launch and reset actions, whose counts a reset can clear before the next snapshot (Codex's review); see SASGameRecordItemRows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static bool getSASGameRecordVictoryProjectState(TeamTypes eTeam, VictoryTypes eVictory, int& iPartsBuilt, int& iPartsMinimum, int& iPartsMaximum, bool& bMinimumComplete, SASGameRecordItemRows& kRows)
 {
 	iPartsBuilt = 0;
 	iPartsMinimum = 0;
 	iPartsMaximum = 0;
 	bMinimumComplete = true;
-	szProjectParts.clear();
+	bool bProjectVictory = false;
 	CvTeam const& kTeam = GET_TEAM(eTeam);
 	FOR_EACH_ENUM(Project)
 	{
@@ -8106,11 +8175,10 @@ static bool getSASGameRecordVictoryProjectState(TeamTypes eTeam, VictoryTypes eV
 		iPartsMaximum += iMaximum;
 		if (iBuilt < iMinimum)
 			bMinimumComplete = false;
-		CvString szItem;
-		szItem.Format(szProjectParts.empty() ? "%s:%d/%d/%d" : ",%s:%d/%d/%d", getSASInfoTypeOrNone(eLoopProject), iBuilt, iMinimum, iMaximum);
-		szProjectParts += szItem;
+		kRows.addSASItemRow("GAME_RECORD_VICTORY_PROJECT_PART team=%d victory=%s project=%s built=%d minimum=%d maximum=%d", eTeam, getSASInfoTypeOrNone(eVictory), getSASInfoTypeOrNone(eLoopProject), iBuilt, iMinimum, iMaximum);
+		bProjectVictory = true;
 	}
-	return !szProjectParts.empty();
+	return bProjectVictory;
 }
 
 typedef std::pair<int, CvCity const*> SASGameRecordCultureCity;
@@ -8120,7 +8188,8 @@ static bool compareSASGameRecordCultureCities(SASGameRecordCultureCity const& kF
 	return kFirst.first > kSecond.first;
 }
 
-static CvString getSASGameRecordCultureVictoryCities(TeamTypes eTeam, int iRequired, int iThreshold, int& iComplete)
+// <!-- custom: Was getSASGameRecordCultureVictoryCities, giving cultureCities=Pplayer:Ccity@x:y=culture/threshold items, until SGR222; now fills aLeaders, the required number of leading cities in order, for GAME_RECORD_VICTORY_CULTURE_CITY (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void collectSASGameRecordCultureVictoryCities(TeamTypes eTeam, int iRequired, int iThreshold, int& iComplete, std::vector<SASGameRecordCultureCity>& aLeaders)
 {
 	std::vector<SASGameRecordCultureCity> aCities;
 	for (int iI = 0; iI < MAX_CIV_PLAYERS; iI++)
@@ -8139,15 +8208,8 @@ static CvString getSASGameRecordCultureVictoryCities(TeamTypes eTeam, int iRequi
 		if (aCities[iI].first >= iThreshold)
 			iComplete++;
 	}
-	CvString szCities;
 	for (int iI = 0; iI < std::min(iRequired, (int)aCities.size()); iI++)
-	{
-		CvCity const& kCity = *aCities[iI].second;
-		CvString szItem;
-		szItem.Format(szCities.empty() ? "P%d:C%d@%d:%d=%d/%d" : ",P%d:C%d@%d:%d=%d/%d", kCity.getOwner(), kCity.getID(), kCity.getX(), kCity.getY(), aCities[iI].first, iThreshold);
-		szCities += szItem;
-	}
-	return getSASDiagnosticOrDash(szCities);
+		aLeaders.push_back(aCities[iI]);
 }
 
 // <!-- custom: Periodic AreaAI checkpoints preserve the effective post-UWAI theater posture without replaying every transition since game start/load.
@@ -8176,21 +8238,21 @@ static void logSASGameRecordAreaAISnapshot(TeamTypes eTeam, int iGameTurn)
 static void logSASGameRecordAITargetCities(PlayerTypes ePlayer, int iGameTurn)
 {
 	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
-	CvString szTargets;
 	int iTargets = 0;
 	FOR_EACH_AREA(pLoopArea)
 	{
-		CvCityAI const* pTargetCity = pLoopArea->AI_getTargetCity(ePlayer);
-		if (pTargetCity == NULL)
-			continue;
-		CvString szItem;
-		szItem.Format(szTargets.empty() ? "A%d=P%d:C%d@%d:%d" : ",A%d=P%d:C%d@%d:%d", pLoopArea->getID(),
-			pTargetCity->getOwner(), pTargetCity->getID(), pTargetCity->getX(), pTargetCity->getY());
-		szTargets += szItem;
-		iTargets++;
+		if (pLoopArea->AI_getTargetCity(ePlayer) != NULL)
+			iTargets++;
 	}
-	logSASGameRecord("GAME_RECORD_AI_TARGET_CITIES turn=%d player=%d team=%d timer=%d targetCount=%d targets=%s",
-		iGameTurn, ePlayer, kPlayer.getTeam(), kPlayer.AI_getCityTargetTimer(), iTargets, getSASDiagnosticOrDash(szTargets).GetCString());
+	logSASGameRecord("GAME_RECORD_AI_TARGET_CITIES turn=%d player=%d team=%d timer=%d targetCount=%d",
+		iGameTurn, ePlayer, kPlayer.getTeam(), kPlayer.AI_getCityTargetTimer(), iTargets);
+	// <!-- custom: Was the row's targets=Aarea=Pplayer:Ccity@x:y until SGR222; one row per area since, targetCount giving how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	FOR_EACH_AREA(pLoopArea)
+	{
+		CvCityAI const* pTargetCity = pLoopArea->AI_getTargetCity(ePlayer);
+		if (pTargetCity != NULL)
+			logSASGameRecord("GAME_RECORD_AI_TARGET_CITY turn=%d player=%d area=%d targetOwner=%d targetCityId=%d x=%d y=%d", iGameTurn, ePlayer, pLoopArea->getID(), pTargetCity->getOwner(), pTargetCity->getID(), pTargetCity->getX(), pTargetCity->getY());
+	}
 }
 
 // <!-- custom: Vassal freedom is threshold/state driven rather than a random "break chance".
@@ -8241,14 +8303,15 @@ static void logSASGameRecordTeamSnapshot(TeamTypes eTeam, int iGameTurn)
 	const int iPopPctX100 = (10000 * iPopulation) / iGamePopulation;
 	SASGameRecordTeamPrevious& kPrevious = g_akSASGameRecordTeamPrevious[eTeam];
 	TeamTypes const eMaster = (kTeam.isAVassal() ? kTeam.getMasterTeam() : NO_TEAM);
-	logSASGameRecord("GAME_RECORD_TEAM turn=%d team=%d members=%s alive=%d deltaValid=%d techs=%d techsDelta=%+d techEraCounts=%s techTrading=%d goldTrading=%d land=%d landDelta=%+d landPctX100=%d landPctX100Delta=%+d pop=%d popDelta=%+d popPctX100=%d popPctX100Delta=%+d wars=%s warPlans=%s vassals=%s master=%d",
+	logSASGameRecord("GAME_RECORD_TEAM turn=%d team=%d members=%s alive=%d deltaValid=%d techs=%d techsDelta=%+d techEraCounts=%s techTrading=%d goldTrading=%d land=%d landDelta=%+d landPctX100=%d landPctX100Delta=%+d pop=%d popDelta=%+d popPctX100=%d popPctX100Delta=%+d wars=%s vassals=%s master=%d",
 		iGameTurn, eTeam, getSASGameRecordTeamMembers(eTeam).GetCString(), kTeam.isAlive(), kPrevious.bValid, iTechs,
 		getSASGameRecordDelta(kPrevious.bValid, iTechs, kPrevious.iTechs), getSASGameRecordTechEraCounts(eTeam).GetCString(),
 		kTeam.isTechTrading(), kTeam.isGoldTrading(), iLand, getSASGameRecordDelta(kPrevious.bValid, iLand, kPrevious.iLand), iLandPctX100,
 		getSASGameRecordDelta(kPrevious.bValid, iLandPctX100, kPrevious.iLandPctX100), iPopulation,
 		getSASGameRecordDelta(kPrevious.bValid, iPopulation, kPrevious.iPopulation), iPopPctX100,
 		getSASGameRecordDelta(kPrevious.bValid, iPopPctX100, kPrevious.iPopPctX100), getSASGameRecordWarTeams(eTeam).GetCString(),
-		getSASGameRecordWarPlans(eTeam).GetCString(), getSASGameRecordVassalTeams(eTeam).GetCString(), eMaster);
+		getSASGameRecordVassalTeams(eTeam).GetCString(), eMaster);
+	logSASGameRecordTeamWarPlans(eTeam, iGameTurn);
 	if (bLogTeamDetails)
 	{
 		logSASGameRecordTeamContacts(eTeam, iGameTurn, "snapshot");
@@ -8304,19 +8367,24 @@ static void logSASGameRecordTeamSnapshot(TeamTypes eTeam, int iGameTurn)
 	int const iTeamScore = kGame.getTeamScore(eTeam);
 	int const iTurnsRemaining = (kGame.getMaxTurns() <= 0 ? -1 : std::max(0, kGame.getMaxTurns() - kGame.getElapsedGameTurns()));
 	int iCultureCitiesComplete = 0;
-	CvString szCultureCities;
-	if (eCultureVictory == NO_VICTORY) szCultureCities = "-";
-	else szCultureCities = getSASGameRecordCultureVictoryCities(eTeam, iCultureCitiesRequired, iCultureThreshold, iCultureCitiesComplete);
+	std::vector<SASGameRecordCultureCity> aCultureLeaders;
+	if (eCultureVictory != NO_VICTORY) collectSASGameRecordCultureVictoryCities(eTeam, iCultureCitiesRequired, iCultureThreshold, iCultureCitiesComplete, aCultureLeaders);
 	// <!-- custom: Domination and Space already have detailed per-victory rows, and diplomatic vote-source rows already contain exact vote thresholds.
 	// Add one compact general row per team rather than one new row per missing victory, so Score/Time, Conquest, and Cultural progress become explicit without multiplying snapshot noise.
 	// Culture lists only the required number of leading cities. (GPT-5.6-Sol) -->
-	logSASGameRecord("GAME_RECORD_VICTORY_PROGRESS_GENERAL turn=%d team=%d scoreVictory=%s timeVictory=%s conquestVictory=%s culturalVictory=%s diplomaticVictory=%s teamScore=%d bestRivalScore=%d scoreLead=%+d targetScore=%d turnsRemaining=%d conquestRivals=%s conquestRivalCities=%d cultureCitiesComplete=%d cultureCitiesRequired=%d cultureThreshold=%d cultureCities=%s",
+	logSASGameRecord("GAME_RECORD_VICTORY_PROGRESS_GENERAL turn=%d team=%d scoreVictory=%s timeVictory=%s conquestVictory=%s culturalVictory=%s diplomaticVictory=%s teamScore=%d bestRivalScore=%d scoreLead=%+d targetScore=%d turnsRemaining=%d conquestRivals=%s conquestRivalCities=%d cultureCitiesComplete=%d cultureCitiesRequired=%d cultureThreshold=%d",
 		iGameTurn, eTeam, getSASInfoTypeOrNone(eScoreVictory), getSASInfoTypeOrNone(eTimeVictory),
 		getSASInfoTypeOrNone(eConquestVictory), getSASInfoTypeOrNone(eCultureVictory),
 		getSASInfoTypeOrNone(eDiplomaticVictory), iTeamScore, iBestRivalScore,
 		iBestRivalScore < 0 ? iTeamScore : iTeamScore - iBestRivalScore, kGame.getTargetScore(), iTurnsRemaining,
 		getSASDiagnosticOrDash(szConquestRivals).GetCString(), iConquestRivalCities, iCultureCitiesComplete, iCultureCitiesRequired,
-		iCultureThreshold, szCultureCities.GetCString());
+		iCultureThreshold);
+	// <!-- custom: The leading cities in order, rank 1 first; was the row's cultureCities=Pplayer:Ccity@x:y=culture/threshold until SGR222 (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for (size_t iI = 0; iI < aCultureLeaders.size(); iI++)
+	{
+		CvCity const& kCity = *aCultureLeaders[iI].second;
+		logSASGameRecord("GAME_RECORD_VICTORY_CULTURE_CITY turn=%d team=%d rank=%d owner=%d cityId=%d x=%d y=%d culture=%d threshold=%d", iGameTurn, eTeam, (int)iI + 1, kCity.getOwner(), kCity.getID(), kCity.getX(), kCity.getY(), aCultureLeaders[iI].first, iCultureThreshold);
+	}
 
 	FOR_EACH_ENUM(Victory)
 	{
@@ -8328,20 +8396,20 @@ static void logSASGameRecordTeamSnapshot(TeamTypes eTeam, int iGameTurn)
 		int iPartsMinimum = 0;
 		int iPartsMaximum = 0;
 		bool bMinimumComplete = false;
-		CvString szProjectParts;
-		bool const bProjectVictory = getSASGameRecordVictoryProjectState(eTeam, eLoopVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bMinimumComplete, szProjectParts);
+		SASGameRecordItemRows kPartRows;
+		bool const bProjectVictory = getSASGameRecordVictoryProjectState(eTeam, eLoopVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bMinimumComplete, kPartRows);
 		if (iLandNeed > 0 || iPopNeed > 0 || bProjectVictory)
 		{
 			int const iCountdown = kTeam.getVictoryCountdown(eLoopVictory);
 			int const iTravelTurns = (bProjectVictory && bMinimumComplete ? kTeam.getVictoryDelay(eLoopVictory) : -1);
-			logSASGameRecord("GAME_RECORD_VICTORY_PROGRESS turn=%d team=%d victory=%s landPctX100=%d landNeed=%d popPctX100=%d popNeed=%d projectVictory=%d launched=%d countdown=%d arrivalTurn=%d canLaunch=%d launchSuccessPercent=%d travelTurns=%d partsBuilt=%d partsMinimum=%d partsMaximum=%d projectParts=%s",
+			logSASGameRecord("GAME_RECORD_VICTORY_PROGRESS turn=%d team=%d victory=%s landPctX100=%d landNeed=%d popPctX100=%d popNeed=%d projectVictory=%d launched=%d countdown=%d arrivalTurn=%d canLaunch=%d launchSuccessPercent=%d travelTurns=%d partsBuilt=%d partsMinimum=%d partsMaximum=%d",
 				iGameTurn, eTeam, GC.getInfo(eLoopVictory).getType(), iLandPctX100, iLandNeed, iPopPctX100, iPopNeed, bProjectVictory,
 				bProjectVictory && iCountdown >= 0, iCountdown, iCountdown < 0 ? -1 : iGameTurn + iCountdown,
 				bProjectVictory && kTeam.canLaunch(eLoopVictory), bProjectVictory ? kTeam.getLaunchSuccessRate(eLoopVictory) : -1,
-				iTravelTurns, iPartsBuilt, iPartsMinimum, iPartsMaximum, bProjectVictory ? szProjectParts.GetCString() : "-");
+				iTravelTurns, iPartsBuilt, iPartsMinimum, iPartsMaximum);
+			kPartRows.flush();
 		}
-		// <!-- custom: One typed row per victory project beside the packed projectParts: how many the team is making now (getProjectMaking) and what still blocks it, its tech and the projects it needs (getProjectsNeeded).
-		// So a team held back by the Apollo Program reads apart from one building several parts at once (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		// <!-- custom: One typed row per victory project, beside VICTORY_PROJECT_PART's counts (the packed projectParts until SGR222): how many the team is making now (getProjectMaking) and what still blocks it, its tech and the projects it needs (getProjectsNeeded), so a team held back by the Apollo Program reads apart from one building several parts at once (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		// <!-- custom: Behind the team-detail level, as TEAM_PROJECTS is: the scan first ran at level 1 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if (bLogTeamDetails && bProjectVictory)
 		{
@@ -8353,21 +8421,25 @@ static void logSASGameRecordTeamSnapshot(TeamTypes eTeam, int iGameTurn)
 				if (iMinimum <= 0 && iMaximum <= 0)
 					continue;
 				TechTypes const eTech = kProject.getTechPrereq();
-				CvString szMissingProjects;
+				int iMissingProjects = 0;
 				for (int iNeeded = 0; iNeeded < GC.getNumProjectInfos(); iNeeded++)
 				{
 					ProjectTypes const eNeeded = (ProjectTypes)iNeeded;
 					int const iNeed = kProject.getProjectsNeeded(eNeeded);
 					if (iNeed > 0 && kTeam.getProjectCount(eNeeded) < iNeed)
-					{
-						CvString szItem;
-						szItem.Format(szMissingProjects.empty() ? "%s:%d/%d" : ",%s:%d/%d", getSASInfoTypeOrNone(eNeeded), kTeam.getProjectCount(eNeeded), iNeed);
-						szMissingProjects += szItem;
-					}
+						iMissingProjects++;
 				}
-				logSASGameRecord("GAME_RECORD_VICTORY_PROJECT turn=%d team=%d victory=%s project=%s built=%d minimum=%d maximum=%d making=%d techPrereq=%s techKnown=%d missingProjects=%s",
+				logSASGameRecord("GAME_RECORD_VICTORY_PROJECT turn=%d team=%d victory=%s project=%s built=%d minimum=%d maximum=%d making=%d techPrereq=%s techKnown=%d missingProjectCount=%d",
 					iGameTurn, eTeam, GC.getInfo(eLoopVictory).getType(), getSASInfoTypeOrNone(eLoopProject), kTeam.getProjectCount(eLoopProject), iMinimum, iMaximum,
-					kTeam.getProjectMaking(eLoopProject), getSASInfoTypeOrNone(eTech), (eTech == NO_TECH || kTeam.isHasTech(eTech)) ? 1 : 0, getSASDiagnosticOrDash(szMissingProjects).GetCString());
+					kTeam.getProjectMaking(eLoopProject), getSASInfoTypeOrNone(eTech), (eTech == NO_TECH || kTeam.isHasTech(eTech)) ? 1 : 0, iMissingProjects);
+				// <!-- custom: Was the row's missingProjects=PROJECT:built/needed until SGR222; one row per missing prerequisite since, missingProjectCount giving how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				for (int iNeeded = 0; iNeeded < GC.getNumProjectInfos(); iNeeded++)
+				{
+					ProjectTypes const eNeeded = (ProjectTypes)iNeeded;
+					int const iNeed = kProject.getProjectsNeeded(eNeeded);
+					if (iNeed > 0 && kTeam.getProjectCount(eNeeded) < iNeed)
+						logSASGameRecord("GAME_RECORD_VICTORY_PROJECT_MISSING turn=%d team=%d victory=%s project=%s missingProject=%s built=%d needed=%d", iGameTurn, eTeam, GC.getInfo(eLoopVictory).getType(), getSASInfoTypeOrNone(eLoopProject), getSASInfoTypeOrNone(eNeeded), kTeam.getProjectCount(eNeeded), iNeed);
+				}
 			}
 		}
 	}
@@ -8646,8 +8718,9 @@ static void logSASGameRecordCorporationPosture(PlayerTypes ePlayer, int iGameTur
 	int iSpreadMissionGroupsAtTarget = 0;
 	int iSpreadMissionGroupsWaitingGold = 0;
 	int iSpreadMissionGroupsReady = 0;
-	CvString szTargets;
 	bool const bLogTargets = (gGameRecordLogLevel >= 3);
+	// <!-- custom: Was the posture row's targets=group:exec:transport:CORP@(x,y)>(x,y):player:city:at:gold/cost until SGR222; one row per mission group since, after the posture row, whose totals this same loop sums (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kMissionRows;
 	int iGroupLoop = 0;
 	for (CvSelectionGroup const* pLoopGroup = kPlayer.firstSelectionGroup(&iGroupLoop); pLoopGroup != NULL; pLoopGroup = kPlayer.nextSelectionGroup(&iGroupLoop))
 	{
@@ -8672,24 +8745,21 @@ static void logSASGameRecordCorporationPosture(PlayerTypes ePlayer, int iGameTur
 		}
 		if (bLogTargets)
 		{
-			if (!szTargets.empty()) szTargets += ";";
 			CvPlot const* pCurrentPlot = pLoopGroup->plot();
 			CvUnit const* pTransport = pExecutive->getTransportUnit();
-			CvString szTarget;
-			szTarget.Format("%d:exec%d:transport%d:%s@(%d,%d)>(%d,%d):player%d:city%d:at%d:gold%d/cost%d",
-				pLoopGroup->getID(), pExecutive->getID(), pTransport == NULL ? -1 : pTransport->getID(), getSASInfoTypeOrNone(eCorporation),
+			kMissionRows.addSASItemRow("GAME_RECORD_CORPORATION_MISSION turn=%d player=%d groupId=%d executiveId=%d transportId=%d corporation=%s x=%d y=%d targetX=%d targetY=%d targetOwner=%d targetCityId=%d atTarget=%d gold=%d spreadCost=%d",
+				iGameTurn, ePlayer, pLoopGroup->getID(), pExecutive->getID(), pTransport == NULL ? -1 : pTransport->getID(), getSASInfoTypeOrNone(eCorporation),
 				pCurrentPlot == NULL ? -1 : pCurrentPlot->getX(), pCurrentPlot == NULL ? -1 : pCurrentPlot->getY(), pMissionPlot->getX(), pMissionPlot->getY(),
 				pTargetCity == NULL ? NO_PLAYER : pTargetCity->getOwner(), pTargetCity == NULL ? -1 : pTargetCity->getID(), bAtTarget ? 1 : 0, kPlayer.getGold(), iSpreadCost);
-			szTargets += szTarget;
 		}
 	}
 	if (iCorporationTypesPresent <= 0 && iTeamHeadquarters <= 0 && iExecutives <= 0 && iSpreadMissionGroups <= 0)
 		return;
-	logSASGameRecord("GAME_RECORD_CORPORATION_POSTURE turn=%d player=%d team=%d enabledCorporations=%d corporationTypesPresent=%d corporationCityInstances=%d teamHeadquarters=%d executives=%d executivesOnSpreadMission=%d idleExecutives=%d spreadMissionGroups=%d spreadMissionGroupsAtTarget=%d spreadMissionGroupsWaitingGold=%d spreadMissionGroupsReady=%d targets=%s",
+	logSASGameRecord("GAME_RECORD_CORPORATION_POSTURE turn=%d player=%d team=%d enabledCorporations=%d corporationTypesPresent=%d corporationCityInstances=%d teamHeadquarters=%d executives=%d executivesOnSpreadMission=%d idleExecutives=%d spreadMissionGroups=%d spreadMissionGroupsAtTarget=%d spreadMissionGroupsWaitingGold=%d spreadMissionGroupsReady=%d",
 		iGameTurn, ePlayer, kPlayer.getTeam(), iEnabledCorporations, iCorporationTypesPresent, iCorporationCityInstances, iTeamHeadquarters,
 		iExecutives, iExecutivesOnSpreadMission, std::max(0, iExecutives - iExecutivesOnSpreadMission), iSpreadMissionGroups,
-		iSpreadMissionGroupsAtTarget, iSpreadMissionGroupsWaitingGold, iSpreadMissionGroupsReady,
-		bLogTargets ? getSASDiagnosticOrDash(szTargets).GetCString() : "-");
+		iSpreadMissionGroupsAtTarget, iSpreadMissionGroupsWaitingGold, iSpreadMissionGroupsReady);
+	kMissionRows.flush();
 }
 
 static void logSASGameRecordEspionage(PlayerTypes ePlayer, int iGameTurn)
@@ -9149,7 +9219,7 @@ static void logSASGameRecordDiplomaticAttitudes(PlayerTypes ePlayer, int iGameTu
 			appendSASGameRecordAttitudeComponent(szComponents, iComponentSum, "rivalTrade", kPlayer.AI_getRivalTradeAttitude(eTowardPlayer));
 		}
 
-		CvString szMemories;
+		int iMemoryTypes = 0;
 		int iMemoryAttitude = 0;
 		for (int iJ = 0; iJ < NUM_MEMORY_TYPES; iJ++)
 		{
@@ -9159,9 +9229,7 @@ static void logSASGameRecordDiplomaticAttitudes(PlayerTypes ePlayer, int iGameTu
 				continue;
 			int const iAttitude = kPlayer.AI_getMemoryAttitude(eTowardPlayer, eMemory);
 			iMemoryAttitude += iAttitude;
-			CvString szItem;
-			szItem.Format(szMemories.empty() ? "%s=%d/%+d" : ",%s=%d/%+d", getSASMemoryType(eMemory), iCount, iAttitude);
-			szMemories += szItem;
+			iMemoryTypes++;
 		}
 		if (bLogThisBreakdown)
 		{
@@ -9178,11 +9246,19 @@ static void logSASGameRecordDiplomaticAttitudes(PlayerTypes ePlayer, int iGameTu
 				iGameTurn, ePlayer, eTowardPlayer, iComponentSum, iComponentValue, iCachedRawValue, iEffectiveValue, iEffectiveValue - iCachedRawValue,
 				getSASDiagnosticOrDash(szComponents).GetCString());
 		}
-		if (!szMemories.empty())
+		if (iMemoryTypes > 0)
 		{
 			// <!-- custom: Each item is MEMORY_TYPE=count/attitudeContribution; periodic snapshots avoid logging every routine memory decay. (GPT-5.6-Sol) -->
-			logSASGameRecord("GAME_RECORD_DIPLO_MEMORIES turn=%d player=%d toward=%d attitudeValue=%+d memoryAttitude=%+d memories=%s",
-				iGameTurn, ePlayer, eTowardPlayer, kPlayer.AI_getAttitudeVal(eTowardPlayer), iMemoryAttitude, szMemories.GetCString());
+			// <!-- custom: Those items were the row's memories= until SGR222; one GAME_RECORD_DIPLO_MEMORY row per memory type since, memoryTypes giving how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			logSASGameRecord("GAME_RECORD_DIPLO_MEMORIES turn=%d player=%d toward=%d attitudeValue=%+d memoryAttitude=%+d memoryTypes=%d",
+				iGameTurn, ePlayer, eTowardPlayer, kPlayer.AI_getAttitudeVal(eTowardPlayer), iMemoryAttitude, iMemoryTypes);
+			for (int iJ = 0; iJ < NUM_MEMORY_TYPES; iJ++)
+			{
+				MemoryTypes const eMemory = (MemoryTypes)iJ;
+				int const iCount = kPlayer.AI_getMemoryCount(eTowardPlayer, eMemory);
+				if (iCount > 0)
+					logSASGameRecord("GAME_RECORD_DIPLO_MEMORY turn=%d player=%d toward=%d memory=%s count=%d attitude=%+d", iGameTurn, ePlayer, eTowardPlayer, getSASMemoryType(eMemory), iCount, kPlayer.AI_getMemoryAttitude(eTowardPlayer, eMemory));
+			}
 		}
 	}
 }
@@ -9636,24 +9712,27 @@ static void logSASGameRecordVoteSources(int iGameTurn)
 				szVotes += szItem;
 			}
 		}
-		CvString szVictoryVotes;
+		int iVictoryVotes = 0;
 		FOR_EACH_ENUM(Vote)
 		{
-			if (!GC.getInfo(eLoopVote).isVoteSourceType(eLoopVoteSource) || !GC.getInfo(eLoopVote).isVictory())
-				continue;
-			CvString szItem;
-			szItem.Format(szVictoryVotes.empty() ? "%s:required=%d,possible=%d" : ",%s:required=%d,possible=%d", getSASInfoTypeOrNone(eLoopVote), kGame.getVoteRequired(eLoopVote, eLoopVoteSource), kGame.countPossibleVote(eLoopVote, eLoopVoteSource));
-			szVictoryVotes += szItem;
+			if (GC.getInfo(eLoopVote).isVoteSourceType(eLoopVoteSource) && GC.getInfo(eLoopVote).isVictory())
+				iVictoryVotes++;
 		}
-		if (pSourceCity == NULL && eReligion == NO_RELIGION && eSecretary == NO_TEAM && szVotingTeams.empty() && szVictoryVotes.empty())
+		if (pSourceCity == NULL && eReligion == NO_RELIGION && eSecretary == NO_TEAM && szVotingTeams.empty() && iVictoryVotes == 0)
 			continue;
-		logSASGameRecord("GAME_RECORD_DIPLO_VOTE_SOURCE turn=%d source=%s secretaryTeam=%d secretaryTimer=%d voteTimer=%d religion=%s sourceOwner=%d sourceCityId=%d sourceCity=%S sourceX=%d sourceY=%d votingTeams=%s fullTeams=%s votes=%s victoryVotes=%s",
+		logSASGameRecord("GAME_RECORD_DIPLO_VOTE_SOURCE turn=%d source=%s secretaryTeam=%d secretaryTimer=%d voteTimer=%d religion=%s sourceOwner=%d sourceCityId=%d sourceCity=%S sourceX=%d sourceY=%d votingTeams=%s fullTeams=%s votes=%s victoryVoteOptionCount=%d",
 			iGameTurn, getSASInfoTypeOrNone(eLoopVoteSource), eSecretary, kGame.getSecretaryGeneralTimer(eLoopVoteSource),
 			kGame.getVoteTimer(eLoopVoteSource), getSASInfoTypeOrNone(eReligion), pSourceCity == NULL ? -1 : pSourceCity->getOwner(),
 			pSourceCity == NULL ? -1 : pSourceCity->getID(), getSASGameRecordQuotedCityName(pSourceCity).GetCString(),
 			pSourceCity == NULL ? -1 : pSourceCity->getX(), pSourceCity == NULL ? -1 : pSourceCity->getY(),
 			getSASDiagnosticOrDash(szVotingTeams).GetCString(), getSASDiagnosticOrDash(szFullTeams).GetCString(),
-			getSASDiagnosticOrDash(szVotes).GetCString(), getSASDiagnosticOrDash(szVictoryVotes).GetCString());
+			getSASDiagnosticOrDash(szVotes).GetCString(), iVictoryVotes);
+		// <!-- custom: victoryVotes was VOTE:required=n,possible=n items until SGR222; one GAME_RECORD_DIPLO_VICTORY_VOTE row per vote option since, victoryVoteOptionCount giving how many, a new name so no reader takes it for the old field (Codex's review) (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		FOR_EACH_ENUM(Vote)
+		{
+			if (GC.getInfo(eLoopVote).isVoteSourceType(eLoopVoteSource) && GC.getInfo(eLoopVote).isVictory())
+				logSASGameRecord("GAME_RECORD_DIPLO_VICTORY_VOTE turn=%d source=%s vote=%s required=%d possible=%d", iGameTurn, getSASInfoTypeOrNone(eLoopVoteSource), getSASInfoTypeOrNone(eLoopVote), kGame.getVoteRequired(eLoopVote, eLoopVoteSource), kGame.countPossibleVote(eLoopVote, eLoopVoteSource));
+		}
 	}
 }
 
@@ -10272,7 +10351,8 @@ static void logSASGameRecordUnitPosture(PlayerTypes ePlayer, int iGameTurn)
 	int iOpenOceanGroups = 0;
 	int iGroupsWithSeaCombatSupport = 0;
 	int iGroupedSeaCombatSupportUnits = 0;
-	CvString szAssaultMissionTargets;
+	// <!-- custom: Was the posture row's missionTargets=group:missionAI@(x,y)>(x,y):team:city:cargo/capacity:support:base:ocean until SGR222; one row per group with a MissionAI since, after the posture row, whose totals this same loop sums (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kNavalMissionRows;
 	int iGroupLoop = 0;
 	for (CvSelectionGroup const* pLoopGroup = kPlayer.firstSelectionGroup(&iGroupLoop); pLoopGroup != NULL; pLoopGroup = kPlayer.nextSelectionGroup(&iGroupLoop))
 	{
@@ -10318,15 +10398,10 @@ static void logSASGameRecordUnitPosture(PlayerTypes ePlayer, int iGameTurn)
 		{
 			CvPlot const* pMissionPlot = pLoopGroup->AI().AI_getMissionAIPlot();
 			CvCity const* pMissionCity = (pMissionPlot == NULL ? NULL : pMissionPlot->getPlotCity());
-			CvString szMissionTarget;
-			szMissionTarget.Format(szAssaultMissionTargets.empty() ? "%d:%d@(%d,%d)>(%d,%d):team%d:city%d:%d/%d:support%d:base%d:ocean%d" : ";%d:%d@(%d,%d)>(%d,%d):team%d:city%d:%d/%d:support%d:base%d:ocean%d",
-				pLoopGroup->getID(), eMissionAI, (pGroupPlot == NULL ? -1 : pGroupPlot->getX()),
-				(pGroupPlot == NULL ? -1 : pGroupPlot->getY()),
-				(pMissionPlot == NULL ? -1 : pMissionPlot->getX()), (pMissionPlot == NULL ? -1 : pMissionPlot->getY()),
-				(pMissionPlot == NULL ? NO_TEAM : pMissionPlot->getTeam()),
-				(pMissionCity == NULL ? -1 : pMissionCity->getID()),
-				iGroupAssaultCargo, iGroupAssaultCapacity, iGroupSeaCombatSupport, bAtBase, bOpenOceanGroup);
-			szAssaultMissionTargets += szMissionTarget;
+			kNavalMissionRows.addSASItemRow("GAME_RECORD_NAVAL_ASSAULT_MISSION turn=%d player=%d groupId=%d missionAI=%d x=%d y=%d targetX=%d targetY=%d targetTeam=%d targetCityId=%d cargo=%d capacity=%d seaCombatSupport=%d atBase=%d openOcean=%d",
+				iGameTurn, ePlayer, pLoopGroup->getID(), (int)eMissionAI, (pGroupPlot == NULL ? -1 : pGroupPlot->getX()), (pGroupPlot == NULL ? -1 : pGroupPlot->getY()),
+				(pMissionPlot == NULL ? -1 : pMissionPlot->getX()), (pMissionPlot == NULL ? -1 : pMissionPlot->getY()), (pMissionPlot == NULL ? NO_TEAM : pMissionPlot->getTeam()),
+				(pMissionCity == NULL ? -1 : pMissionCity->getID()), iGroupAssaultCargo, iGroupAssaultCapacity, iGroupSeaCombatSupport, bAtBase ? 1 : 0, bOpenOceanGroup ? 1 : 0);
 		}
 		if (bAtBase && iGroupAssaultCargo <= 0 && eMissionAI == NO_MISSIONAI)
 			iGroupsEmptyNoMissionAIAtBase++;
@@ -10416,12 +10491,12 @@ static void logSASGameRecordUnitPosture(PlayerTypes ePlayer, int iGameTurn)
 	// <!-- custom: One compact periodic naval-projection row preserves whether completed assault lift is usable and actually being loaded/mobilized without copying per-target UWAI/InvasionGraph diagnostics into SASGameRecord.
 	// Capacity/cargo use only real UNITAI_ASSAULT_SEA transports, groups are counted once regardless of their head unit, openOceanGroups require every sea member in the current group to cross ordinary ocean, and existing empire-wide UnitAI/war-plan rows remain authoritative rather than being duplicated here.
 	// MISSIONAI_LOAD_ASSAULT belongs to land cargo groups seeking a transport, not to the assault-sea group itself; transport-side pickup readiness is represented by groupsPickup instead.
-	// At level 3, missionTargets keeps each assault group's already-stored MissionAI destination plus current/target coordinates, target team/city, cargo/capacity, sea-combat support, base state and open-ocean capability, with no target search or pathfinding. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	// At level 3, missionTargets (GAME_RECORD_NAVAL_ASSAULT_MISSION rows since SGR222) keeps each assault group's already-stored MissionAI destination plus current/target coordinates, target team/city, cargo/capacity, sea-combat support, base state and open-ocean capability, with no target search or pathfinding. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 	FAssert(iAssaultTransports == iTransportsEmpty + iTransportsPartial + iTransportsFull);
 	FAssert(iLoadedCargo == iLoadedCargoCanAttack + iLoadedCargoCannotAttack);
 	FAssert(iAssaultGroups == iGroupsEmpty + iGroupsPartial + iGroupsFull);
 	FAssert(iAssaultGroups == iGroupsNoMissionAI + iGroupsAssault + iGroupsPickup + iGroupsReinforce + iGroupsOtherMissionAI);
-	logSASGameRecord("GAME_RECORD_NAVAL_ASSAULT_POSTURE turn=%d player=%d assaultTransports=%d assaultTransportsTraining=%d cargoCapacity=%d loadedCargo=%d cargoUtilizationPercentX100=%d openOceanTransports=%d openOceanCapacity=%d openOceanLoadedCargo=%d openOceanGroups=%d transportsEmpty=%d transportsPartial=%d transportsFull=%d damagedTransports=%d assaultGroups=%d groupsEmpty=%d groupsPartial=%d groupsFull=%d groupsAtBase=%d groupsEmptyAtBase=%d groupsEmptyNoMissionAIAtBase=%d groupsLoadedAwayFromBase=%d groupsNoMissionAI=%d groupsAssault=%d groupsPickup=%d groupsReinforce=%d groupsOtherMissionAI=%d groupsMissionQueueNonempty=%d groupsHealing=%d groupsWithSeaCombatSupport=%d groupedSeaCombatSupportUnits=%d loadedCargoCanAttack=%d loadedCargoCannotAttack=%d transportUnitTypes=%s cargoUnitTypes=%s cargoUnitAI=%s missionTargets=%s",
+	logSASGameRecord("GAME_RECORD_NAVAL_ASSAULT_POSTURE turn=%d player=%d assaultTransports=%d assaultTransportsTraining=%d cargoCapacity=%d loadedCargo=%d cargoUtilizationPercentX100=%d openOceanTransports=%d openOceanCapacity=%d openOceanLoadedCargo=%d openOceanGroups=%d transportsEmpty=%d transportsPartial=%d transportsFull=%d damagedTransports=%d assaultGroups=%d groupsEmpty=%d groupsPartial=%d groupsFull=%d groupsAtBase=%d groupsEmptyAtBase=%d groupsEmptyNoMissionAIAtBase=%d groupsLoadedAwayFromBase=%d groupsNoMissionAI=%d groupsAssault=%d groupsPickup=%d groupsReinforce=%d groupsOtherMissionAI=%d groupsMissionQueueNonempty=%d groupsHealing=%d groupsWithSeaCombatSupport=%d groupedSeaCombatSupportUnits=%d loadedCargoCanAttack=%d loadedCargoCannotAttack=%d transportUnitTypes=%s cargoUnitTypes=%s cargoUnitAI=%s",
 		iGameTurn, ePlayer, iAssaultTransports, GET_PLAYER(ePlayer).AI_getNumTrainAIUnits(UNITAI_ASSAULT_SEA), iCargoCapacity, iLoadedCargo,
 		getSASGameRecordPercentX100(iLoadedCargo, iCargoCapacity), iOpenOceanTransports, iOpenOceanCapacity, iOpenOceanLoadedCargo,
 		iOpenOceanGroups, iTransportsEmpty, iTransportsPartial, iTransportsFull, iDamagedTransports, iAssaultGroups, iGroupsEmpty,
@@ -10429,7 +10504,8 @@ static void logSASGameRecordUnitPosture(PlayerTypes ePlayer, int iGameTurn)
 		iGroupsNoMissionAI, iGroupsAssault, iGroupsPickup, iGroupsReinforce, iGroupsOtherMissionAI, iGroupsMissionQueueNonempty,
 		iGroupsHealing, iGroupsWithSeaCombatSupport, iGroupedSeaCombatSupportUnits, iLoadedCargoCanAttack, iLoadedCargoCannotAttack,
 		getSASDiagnosticOrDash(szAssaultTransportTypes).GetCString(), getSASDiagnosticOrDash(szAssaultCargoTypes).GetCString(),
-		getSASDiagnosticOrDash(szAssaultCargoAI).GetCString(), getSASDiagnosticOrDash(szAssaultMissionTargets).GetCString());
+		getSASDiagnosticOrDash(szAssaultCargoAI).GetCString());
+	kNavalMissionRows.flush();
 	if (bLogPromotionDetails) logSASGameRecord("GAME_RECORD_UNIT_PROMOTIONS turn=%d player=%d promotions=%s militaryPromotions=%s",
 		iGameTurn, ePlayer, getSASDiagnosticOrDash(szPromotions).GetCString(), getSASDiagnosticOrDash(szMilitaryPromotions).GetCString());
 }
@@ -10597,9 +10673,7 @@ static void addSASGameRecordCityNetworkPlot(std::map<int, SASGameRecordCityNetwo
 	CvCity const* pCity = kPlot.getPlotCity();
 	if (pCity == NULL)
 		return;
-	CvString szCity;
-	szCity.Format(kNetwork.szCities.empty() ? "%d:%d:%S" : ",%d:%d:%S", pCity->getOwner(), pCity->getID(), pCity->getName().GetCString());
-	kNetwork.szCities += szCity;
+	kNetwork.aCityRefs.push_back(std::make_pair((int)pCity->getOwner(), pCity->getID()));
 	kNetwork.iCities++;
 	if (pCity->getOwner() == ePlayer)
 	{
@@ -10620,11 +10694,16 @@ static void logSASGameRecordCityNetworks(std::map<int, SASGameRecordCityNetwork>
 		CvString szRoutes;
 		for (int iI = 0; iI < GC.getNumRouteInfos(); iI++)
 			appendSASGameRecordTypeCount(szRoutes, getSASInfoTypeOrNone((RouteTypes)iI), kNetwork.aiRoutes[iI]);
-		logSASGameRecord("GAME_RECORD_CITY_NETWORK turn=%d player=%d plotGroupId=%d containsCapital=%d cities=%d ownCities=%d foreignCities=%d networkPlots=%d landPlots=%d waterPlots=%d routePlots=%d riverNetworkPlots=%d landTerrainNetworkPlots=%d waterNetworkPlots=%d cityList=%s routes=%s",
+		logSASGameRecord("GAME_RECORD_CITY_NETWORK turn=%d player=%d plotGroupId=%d containsCapital=%d cities=%d ownCities=%d foreignCities=%d networkPlots=%d landPlots=%d waterPlots=%d routePlots=%d riverNetworkPlots=%d landTerrainNetworkPlots=%d waterNetworkPlots=%d routes=%s",
 			iGameTurn, ePlayer, it->first, kNetwork.bContainsCapital ? 1 : 0, kNetwork.iCities, kNetwork.iOwnCities, kNetwork.iForeignCities,
 			kNetwork.iPlots, kNetwork.iLandPlots, kNetwork.iWaterPlots, kNetwork.iRoutePlots, kNetwork.iRiverNetworkPlots,
-			kNetwork.iLandTerrainNetworkPlots, kNetwork.iWaterNetworkPlots, getSASDiagnosticQuoted(kNetwork.szCities.GetCString()).GetCString(),
-			getSASDiagnosticOrDash(szRoutes).GetCString());
+			kNetwork.iLandTerrainNetworkPlots, kNetwork.iWaterNetworkPlots, getSASDiagnosticOrDash(szRoutes).GetCString());
+		// <!-- custom: Was the row's cityList="owner:id:name,..." until SGR222; one row per city since, cities= giving how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for (size_t iI = 0; iI < kNetwork.aCityRefs.size(); iI++)
+		{
+			CvCity const* pCity = GET_PLAYER((PlayerTypes)kNetwork.aCityRefs[iI].first).getCity(kNetwork.aCityRefs[iI].second);
+			logSASGameRecord("GAME_RECORD_CITY_NETWORK_CITY turn=%d player=%d plotGroupId=%d owner=%d cityId=%d city=%S", iGameTurn, ePlayer, it->first, kNetwork.aCityRefs[iI].first, kNetwork.aCityRefs[iI].second, getSASGameRecordQuotedCityName(pCity).GetCString());
+		}
 	}
 }
 
@@ -10705,27 +10784,12 @@ static void logSASGameRecordExpansion(PlayerTypes ePlayer, int iGameTurn)
 	int iPrimarySiteX = -1;
 	int iPrimarySiteY = -1;
 	int iPrimarySiteFoundValue = -1;
-	CvString szRankedCitySites;
 	if (iCitySites > 0)
 	{
 		CvPlot const& kPrimarySite = kPlayerAI.AI_getCitySite(0);
 		iPrimarySiteX = kPrimarySite.getX();
 		iPrimarySiteY = kPrimarySite.getY();
 		iPrimarySiteFoundValue = kPrimarySite.getFoundValue(ePlayer);
-		// <!-- custom: At level 3, preserve the whole already-maintained city-site shortlist rather than only its primary entry.
-		// AI_updateCitySites keeps at most four sites by default, so this stays compact and adds no city-site evaluation, map scan, pathfinding or RNG.
-		// Rank is the cached AI order and each item stores x/y plus its current found value. (ChatGPT-5.6-Sol) -->
-		if (gGameRecordLogLevel >= 3)
-		{
-			for (int iSite = 0; iSite < iCitySites; iSite++)
-			{
-				CvPlot const& kSite = kPlayerAI.AI_getCitySite(iSite);
-				CvString szSite;
-				szSite.Format(szRankedCitySites.empty() ? "%d@(%d,%d):%d" : ";%d@(%d,%d):%d",
-						iSite + 1, kSite.getX(), kSite.getY(), kSite.getFoundValue(ePlayer));
-				szRankedCitySites += szSite;
-			}
-		}
 	}
 	int iSettlers = 0;
 	int iFoundMission = 0;
@@ -10849,8 +10913,20 @@ static void logSASGameRecordExpansion(PlayerTypes ePlayer, int iGameTurn)
 		eNearestCapitalAreaKnownForeignCityPlayer, iNearestCapitalAreaKnownForeignCityId, iNearestCapitalAreaKnownForeignCityDistance,
 		iWarEnemyPlayers, iEnemyPlayersWithKnownCities, iKnownEnemyCities, eNearestKnownEnemyCityPlayer, iNearestKnownEnemyCityId,
 		iNearestKnownEnemyCityDistance);
-	if (gGameRecordLogLevel >= 3 && iCitySites > 0) logSASGameRecord("GAME_RECORD_CITY_SITES turn=%d player=%d count=%d minFoundValue=%d rankedSites=%s",
-		iGameTurn, ePlayer, iCitySites, iMinFoundValue, szRankedCitySites.GetCString());
+	// <!-- custom: At level 3, preserve the whole already-maintained city-site shortlist rather than only its primary entry.
+	// AI_updateCitySites keeps at most four sites by default, so this stays compact and adds no city-site evaluation, map scan, pathfinding or RNG.
+	// Rank is the cached AI order and each item stores x/y plus its current found value. (ChatGPT-5.6-Sol) -->
+	// <!-- custom: Those items were the row's rankedSites=rank@(x,y):foundValue until SGR222; one GAME_RECORD_CITY_SITE row per site since, read from the same cached shortlist right after the summary row, so no buffer is needed (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (gGameRecordLogLevel >= 3 && iCitySites > 0)
+	{
+		logSASGameRecord("GAME_RECORD_CITY_SITES turn=%d player=%d count=%d minFoundValue=%d", iGameTurn, ePlayer, iCitySites, iMinFoundValue);
+		unsigned __int64 const uiParentSequence = g_uiSASGameRecordSemanticSequence;
+		for (int iSite = 0; iSite < iCitySites; iSite++)
+		{
+			CvPlot const& kSite = kPlayerAI.AI_getCitySite(iSite);
+			logSASGameRecordItemRow(uiParentSequence, "GAME_RECORD_CITY_SITE turn=%d player=%d rank=%d x=%d y=%d foundValue=%d", iGameTurn, ePlayer, iSite + 1, kSite.getX(), kSite.getY(), kSite.getFoundValue(ePlayer));
+		}
+	}
 	logSASGameRecordTerritoryDevelopment(ePlayer, iGameTurn, kTerritoryDevelopment);
 }
 
@@ -11322,7 +11398,6 @@ static void logSASGameRecordProductionPipeline(PlayerTypes ePlayer, int iGameTur
 	int iInactivityCounterItems = 0;
 	int iAccumulatedInactiveTurnsTotal = 0;
 	int iMaxAccumulatedInactiveTurns = 0;
-	CvString szParked;
 	std::vector<SASGameRecordParkedProductionItem> aParkedDetails;
 	int iCityLoop = 0;
 	for (CvCity const* pCity = kPlayer.firstCity(&iCityLoop); pCity != NULL; pCity = kPlayer.nextCity(&iCityLoop))
@@ -11367,9 +11442,6 @@ static void logSASGameRecordProductionPipeline(PlayerTypes ePlayer, int iGameTur
 				iInactivityCounterItems++; iAccumulatedInactiveTurnsTotal += iInactiveTurns; iMaxAccumulatedInactiveTurns = std::max(iMaxAccumulatedInactiveTurns, iInactiveTurns);
 				if (bLogParkedDetails)
 				{
-					CvString szItem;
-					szItem.Format(szParked.empty() ? "%d:UNIT:%s:%d/%d@%d" : ",%d:UNIT:%s:%d/%d@%d", pCity->getID(), getSASInfoTypeOrNone(eLoopUnit), iStored, iNeeded, iInactiveTurns);
-					szParked += szItem;
 					SASGameRecordParkedProductionItem kItem;
 					kItem.iCityId = pCity->getID(); kItem.szKind = "UNIT"; kItem.szTarget = getSASInfoTypeOrNone(eLoopUnit);
 					kItem.iStored = iStored; kItem.iNeeded = iNeeded; kItem.iInactiveTurns = iInactiveTurns; kItem.bInactiveTurnsValid = true;
@@ -11396,9 +11468,6 @@ static void logSASGameRecordProductionPipeline(PlayerTypes ePlayer, int iGameTur
 				iInactivityCounterItems++; iAccumulatedInactiveTurnsTotal += iInactiveTurns; iMaxAccumulatedInactiveTurns = std::max(iMaxAccumulatedInactiveTurns, iInactiveTurns);
 				if (bLogParkedDetails)
 				{
-					CvString szItem;
-					szItem.Format(szParked.empty() ? "%d:%s:%s:%d/%d@%d" : ",%d:%s:%s:%d/%d@%d", pCity->getID(), bWonder ? "WONDER" : "BUILDING", getSASInfoTypeOrNone(eLoopBuilding), iStored, iNeeded, iInactiveTurns);
-					szParked += szItem;
 					SASGameRecordParkedProductionItem kItem;
 					kItem.iCityId = pCity->getID(); kItem.szKind = (bWonder ? "WONDER" : "BUILDING"); kItem.szTarget = getSASInfoTypeOrNone(eLoopBuilding);
 					kItem.iStored = iStored; kItem.iNeeded = iNeeded; kItem.iInactiveTurns = iInactiveTurns; kItem.bInactiveTurnsValid = true;
@@ -11421,9 +11490,6 @@ static void logSASGameRecordProductionPipeline(PlayerTypes ePlayer, int iGameTur
 				if (iNeeded > 0 && 4 * iStored >= 3 * iNeeded) iParkedThreeQuarterComplete++;
 				if (bLogParkedDetails)
 				{
-					CvString szItem;
-					szItem.Format(szParked.empty() ? "%d:PROJECT:%s:%d/%d@-" : ",%d:PROJECT:%s:%d/%d@-", pCity->getID(), getSASInfoTypeOrNone(eLoopProject), iStored, iNeeded);
-					szParked += szItem;
 					SASGameRecordParkedProductionItem kItem;
 					kItem.iCityId = pCity->getID(); kItem.szKind = "PROJECT"; kItem.szTarget = getSASInfoTypeOrNone(eLoopProject);
 					kItem.iStored = iStored; kItem.iNeeded = iNeeded; kItem.iInactiveTurns = 0; kItem.bInactiveTurnsValid = false;
@@ -11445,9 +11511,9 @@ static void logSASGameRecordProductionPipeline(PlayerTypes ePlayer, int iGameTur
 		iParkedFoodProductionUnitItems, iParkedFoodProductionUnitStored, iParkedBuildingItems, iParkedBuildingStored, iParkedWonderItems,
 		iParkedWonderStored, iParkedProjectItems, iParkedProjectStored, iInactivityCounterItems, iAccumulatedInactiveTurnsTotal,
 		iMaxAccumulatedInactiveTurns);
-	if (bLogParkedDetails && !szParked.empty()) logSASGameRecord("GAME_RECORD_PRODUCTION_PARKED turn=%d player=%d items=%s", iGameTurn, ePlayer, szParked.GetCString());
 	// <!-- custom: Level-3 consumers no longer need to decode `city:kind:type:stored/needed@inactive`; each parked item gets fixed typed fields.
 	// Project inactivity is explicitly unavailable because the engine has no matching project-production-time counter, rather than encoding that fact as `@-`. (Claude Sonnet 5.5 + ChatGPT-5.6-Sol) -->
+	// <!-- custom: GAME_RECORD_PRODUCTION_PARKED, those items packed in one items= field, was kept beside these rows from SGR170 and removed in SGR222 as a pure duplicate; PRODUCTION_PIPELINE's parkedItems gives how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	for (size_t iI = 0; iI < aParkedDetails.size(); iI++)
 	{
 		SASGameRecordParkedProductionItem const& kItem = aParkedDetails[iI];
@@ -11519,19 +11585,16 @@ static int getSASGameRecordCityProductionNeeded(CvCity const& kCity)
 	return iNeeded == MAX_INT ? -1 : iNeeded;
 }
 
-static CvString getSASGameRecordCityTradePartners(CvCity const& kCity)
+// <!-- custom: Was getSASGameRecordCityTradePartners, the quoted partners="owner:id:name,..." list, until SGR222; now the count, each partner being a GAME_RECORD_CITY_TRADE_ROUTE row (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static int countSASGameRecordCityTradePartners(CvCity const& kCity)
 {
-	CvString szList;
+	int iPartners = 0;
 	for (int iI = 0; iI < kCity.getTradeRoutes(); iI++)
 	{
-		CvCity const* pTradeCity = kCity.getTradeCity(iI);
-		if (pTradeCity == NULL)
-			continue;
-		CvString szItem;
-		szItem.Format(szList.empty() ? "%d:%d:%S" : ",%d:%d:%S", pTradeCity->getOwner(), pTradeCity->getID(), pTradeCity->getName().GetCString());
-		szList += szItem;
+		if (kCity.getTradeCity(iI) != NULL)
+			iPartners++;
 	}
-	return szList.empty() ? "-" : getSASDiagnosticQuoted(szList.GetCString());
+	return iPartners;
 }
 
 // <!-- custom: Settler unit-state helpers for event-based expansion diagnostics.
@@ -11616,11 +11679,15 @@ static void appendSASGameRecordPlotCoordinate(CvString& szCoordinates, CvPlot co
 	szCoordinates += szItem;
 }
 
-static void appendSASGameRecordTypedPlotCoordinate(CvString& szCoordinates, char const* szType, CvPlot const& kPlot)
+// <!-- custom: Was appendSASGameRecordTypedPlotCoordinate, writing the row's unimprovedFeaturePlots and unimprovedBonusPlots as TYPE@(x,y) items, until SGR222.
+// Now queues one GAME_RECORD_CITY_DEVELOPMENT_PLOT row and adds kind, type, x and y to aiSignature, which tells whether the set changed since the last one written (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void addSASGameRecordDevelopmentPlot(SASGameRecordItemRows& kRows, std::vector<int>& aiSignature, CvCity const& kCity, int iGameTurn, int iKind, int iType, char const* szType, CvPlot const& kPlot)
 {
-	CvString szItem;
-	szItem.Format(szCoordinates.empty() ? "%s@(%d,%d)" : ",%s@(%d,%d)", szType, kPlot.getX(), kPlot.getY());
-	szCoordinates += szItem;
+	kRows.addSASItemRow("GAME_RECORD_CITY_DEVELOPMENT_PLOT turn=%d player=%d cityId=%d kind=%s type=%s x=%d y=%d", iGameTurn, kCity.getOwner(), kCity.getID(), iKind == 0 ? "UNIMPROVED_BONUS" : "UNIMPROVED_FEATURE", szType, kPlot.getX(), kPlot.getY());
+	aiSignature.push_back(iKind);
+	aiSignature.push_back(iType);
+	aiSignature.push_back(kPlot.getX());
+	aiSignature.push_back(kPlot.getY());
 }
 
 // <!-- custom: Level-3 periodic city development is descriptive recorder state, deliberately not a Worker-AI diagnostic.
@@ -11650,8 +11717,8 @@ static void logSASGameRecordCityDevelopment(CvCity const& kCity, int iGameTurn)
 	std::vector<int> aiUnimprovedBonuses(GC.getNumBonusInfos(), 0);
 	CvString szUnimprovedLandPlots;
 	CvString szUnimprovedWaterPlots;
-	CvString szUnimprovedFeaturePlots;
-	CvString szUnimprovedBonusPlots;
+	std::vector<int> aiPlotSignature;
+	SASGameRecordItemRows kPlotRows;
 	for (CityPlotIter it(kCity); it.hasNext(); ++it)
 	{
 		CvPlot const& kPlot = *it;
@@ -11686,7 +11753,7 @@ static void logSASGameRecordCityDevelopment(CvCity const& kCity, int iGameTurn)
 			{
 				iBonusUnimproved++;
 				aiUnimprovedBonuses[eBonus]++;
-				appendSASGameRecordTypedPlotCoordinate(szUnimprovedBonusPlots, getSASInfoTypeOrNone(eBonus), kPlot);
+				addSASGameRecordDevelopmentPlot(kPlotRows, aiPlotSignature, kCity, iGameTurn, 0, eBonus, getSASInfoTypeOrNone(eBonus), kPlot);
 			}
 		}
 		if (bDevelopmentLand)
@@ -11702,7 +11769,7 @@ static void logSASGameRecordCityDevelopment(CvCity const& kCity, int iGameTurn)
 			if (eFeature != NO_FEATURE)
 			{
 				aiUnimprovedFeatures[eFeature]++;
-				appendSASGameRecordTypedPlotCoordinate(szUnimprovedFeaturePlots, getSASInfoTypeOrNone(eFeature), kPlot);
+				addSASGameRecordDevelopmentPlot(kPlotRows, aiPlotSignature, kCity, iGameTurn, 1, eFeature, getSASInfoTypeOrNone(eFeature), kPlot);
 			}
 		}
 		else
@@ -11726,7 +11793,7 @@ static void logSASGameRecordCityDevelopment(CvCity const& kCity, int iGameTurn)
 	int const iUnimprovedPlots = iDevelopmentPlots - iImprovedPlots;
 	int const iUnimprovedLand = iDevelopmentLand - iImprovedLand;
 	int const iUnimprovedWater = iDevelopmentWater - iImprovedWater;
-	logSASGameRecord("GAME_RECORD_CITY_DEVELOPMENT turn=%d player=%d cityId=%d city=%S x=%d y=%d radiusPlots=%d radiusLand=%d radiusWater=%d ownedRadiusPlots=%d ownedRadiusLand=%d ownedRadiusWater=%d notOwnedRadiusPlots=%d assignedPlots=%d assignedLand=%d assignedWater=%d ownedUnassignedPlots=%d developmentPlots=%d improvedPlots=%d unimprovedPlots=%d improvedPercentX100=%d developmentLand=%d improvedLand=%d unimprovedLand=%d improvedLandPercentX100=%d developmentWater=%d improvedWater=%d unimprovedWater=%d improvedWaterPercentX100=%d bonusImproved=%d bonusUnimproved=%d unimprovedFeatures=%s unimprovedBonuses=%s unimprovedLandPlots=%s unimprovedWaterPlots=%s unimprovedFeaturePlots=%s unimprovedBonusPlots=%s",
+	logSASGameRecord("GAME_RECORD_CITY_DEVELOPMENT turn=%d player=%d cityId=%d city=%S x=%d y=%d radiusPlots=%d radiusLand=%d radiusWater=%d ownedRadiusPlots=%d ownedRadiusLand=%d ownedRadiusWater=%d notOwnedRadiusPlots=%d assignedPlots=%d assignedLand=%d assignedWater=%d ownedUnassignedPlots=%d developmentPlots=%d improvedPlots=%d unimprovedPlots=%d improvedPercentX100=%d developmentLand=%d improvedLand=%d unimprovedLand=%d improvedLandPercentX100=%d developmentWater=%d improvedWater=%d unimprovedWater=%d improvedWaterPercentX100=%d bonusImproved=%d bonusUnimproved=%d unimprovedFeatures=%s unimprovedBonuses=%s unimprovedLandPlots=%s unimprovedWaterPlots=%s",
 		iGameTurn, ePlayer, kCity.getID(), getSASGameRecordQuotedCityName(&kCity).GetCString(), kCity.getX(), kCity.getY(), iRadiusPlots,
 		iRadiusLand, iRadiusWater, iOwnedRadiusPlots, iOwnedRadiusLand, iOwnedRadiusWater, iNotOwnedRadiusPlots, iAssignedPlots,
 		iAssignedLand, iAssignedWater, iOwnedUnassignedPlots, iDevelopmentPlots, iImprovedPlots, iUnimprovedPlots,
@@ -11734,8 +11801,19 @@ static void logSASGameRecordCityDevelopment(CvCity const& kCity, int iGameTurn)
 		getSASGameRecordPercentX100(iImprovedLand, iDevelopmentLand), iDevelopmentWater, iImprovedWater, iUnimprovedWater,
 		getSASGameRecordPercentX100(iImprovedWater, iDevelopmentWater), iBonusImproved, iBonusUnimproved,
 		getSASDiagnosticOrDash(szUnimprovedFeatures).GetCString(), getSASDiagnosticOrDash(szUnimprovedBonuses).GetCString(),
-		getSASDiagnosticOrDash(szUnimprovedLandPlots).GetCString(), getSASDiagnosticOrDash(szUnimprovedWaterPlots).GetCString(),
-		getSASDiagnosticOrDash(szUnimprovedFeaturePlots).GetCString(), getSASDiagnosticOrDash(szUnimprovedBonusPlots).GetCString());
+		getSASDiagnosticOrDash(szUnimprovedLandPlots).GetCString(), getSASDiagnosticOrDash(szUnimprovedWaterPlots).GetCString());
+	// <!-- custom: Written on a full row and when the city's plot lists differ from the last ones written: the delta compactor writes CITY_DEVELOPMENT_DELTA changed=0 for an unchanged city, so the flush's own "a row was written" test let every plot row repeat each snapshot.
+	// A first fix wrote them only on a change, so a reader starting at a full snapshot still needed earlier rows, and a list that became empty wrote nothing, as an unchanged one did (Codex's review).
+	// GAME_RECORD_CITY_DEVELOPMENT_PLOTS gives the set's size with it, plots=0 for an emptied set. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	CvString szPlotListsKey;
+	szPlotListsKey.Format("%d|%d", ePlayer, kCity.getID());
+	std::vector<int>& aiPreviousPlotSignature = g_mapSASGameRecordCityDevelopmentPlotLists[szPlotListsKey.GetCString()];
+	if (!g_bSASGameRecordLastCityRowDelta || aiPreviousPlotSignature != aiPlotSignature)
+	{
+		aiPreviousPlotSignature = aiPlotSignature;
+		kPlotRows.addSASItemRow("GAME_RECORD_CITY_DEVELOPMENT_PLOTS turn=%d player=%d cityId=%d plots=%d", iGameTurn, ePlayer, kCity.getID(), (int)kPlotRows.aszRows.size());
+		kPlotRows.flush();
+	}
 }
 
 // <!-- custom: City snapshots use the same compact religion/corporation token builders later shared by city-removal provenance.
@@ -11858,20 +11936,19 @@ static void logSASGameRecordCityDetail(CvCity const& kCity, int iGameTurn, SASGa
 	CvString const szBuildings = getSASGameRecordCityBuildings(kCity, iBuildings, iRegularBuildings, iNationalWonders, iTeamWonders, iWorldWonders);
 	logSASGameRecord("GAME_RECORD_CITY_BUILDINGS turn=%d player=%d cityId=%d total=%d regular=%d nationalWonders=%d teamWonders=%d worldWonders=%d buildings=%s",
 		iGameTurn, kCity.getOwner(), kCity.getID(), iBuildings, iRegularBuildings, iNationalWonders, iTeamWonders, iWorldWonders, szBuildings.GetCString());
-	logSASGameRecord("GAME_RECORD_CITY_TRADE_PARTNERS turn=%d player=%d cityId=%d partners=%s",
-		iGameTurn, kCity.getOwner(), kCity.getID(), getSASGameRecordCityTradePartners(kCity).GetCString());
-	// <!-- custom: One typed row per trade route beside the packed partner list, with its worth, so a benchmark can tell which routes war, blockade or anarchy cost and how much (Codex's SGR audit, 2026-11-29).
-	// profitTimes100 ranks the routes (calculateTradeProfitTimes100), and commerce quotes the route alone, its whole profit through the city's trade modifier.
-	// The city sums whole profits before applying its modifier once, so the rows' commerce can round apart from the city's credited total (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	logSASGameRecord("GAME_RECORD_CITY_TRADE_PARTNERS turn=%d player=%d cityId=%d partnerCount=%d",
+		iGameTurn, kCity.getOwner(), kCity.getID(), countSASGameRecordCityTradePartners(kCity));
+	// <!-- custom: One typed row per trade route (beside the packed partner list until SGR222), with its worth: profitTimes100 ranks the routes (calculateTradeProfitTimes100) and commerce quotes the route alone, its whole profit through the city's trade modifier; the city sums whole profits before applying its modifier once, so the rows' commerce can round apart from the city's credited total (Codex's review); so a benchmark can tell which routes war, blockade or anarchy cost and how much (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	for (int iSlot = 0; iSlot < kCity.getTradeRoutes(); iSlot++)
 	{
 		CvCity const* pPartner = kCity.getTradeCity(iSlot);
 		if (pPartner == NULL)
 			continue;
 		int const iProfitTimes100 = kCity.calculateTradeProfitTimes100(pPartner);
-		logSASGameRecord("GAME_RECORD_CITY_TRADE_ROUTE turn=%d player=%d cityId=%d slot=%d partnerOwner=%d partnerCityId=%d foreign=%d profitTimes100=%d commerce=%d",
-			iGameTurn, kCity.getOwner(), kCity.getID(), iSlot, pPartner->getOwner(), pPartner->getID(), pPartner->getOwner() != kCity.getOwner() ? 1 : 0,
-			iProfitTimes100, kCity.calculateTradeYield(YIELD_COMMERCE, iProfitTimes100 / 100));
+		// <!-- custom: partnerCity added in SGR222, the name that partners=owner:id:name packed before it was removed; a later snapshot can rename or lose that city (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		logSASGameRecord("GAME_RECORD_CITY_TRADE_ROUTE turn=%d player=%d cityId=%d slot=%d partnerOwner=%d partnerCityId=%d partnerCity=%S foreign=%d profitTimes100=%d commerce=%d",
+			iGameTurn, kCity.getOwner(), kCity.getID(), iSlot, pPartner->getOwner(), pPartner->getID(), getSASGameRecordQuotedCityName(pPartner).GetCString(),
+			pPartner->getOwner() != kCity.getOwner() ? 1 : 0, iProfitTimes100, kCity.calculateTradeYield(YIELD_COMMERCE, iProfitTimes100 / 100));
 	}
 	// <!-- custom: One typed row per corporation in the city, its payoff beside the membership, spread and total maintenance already recorded: whether it is active and the headquarters, and its yields and commerce here.
 	// Its maintenance is as the corporation hover shows it, scaled by the city's modifier and inflation, so not a share to sum into the city's own maintenance (Codex's SGR audit, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -12202,9 +12279,8 @@ static void logSASGameRecordBarbarians(int iGameTurn)
 	CvPlayer const& kBarbarians = GET_PLAYER(BARBARIAN_PLAYER);
 	std::vector<int> aiUnitTypes(GC.getNumUnitInfos(), 0);
 	std::vector<int> aiUnitAI(NUM_UNITAI_TYPES, 0);
-	std::vector<CvString> aszPositionChunks;
-	CvString szPositionChunk;
 	bool const bLogPositions = (gGameRecordLogLevel >= 3);
+	int iPositionedUnits = 0;
 	int iUnits = 0;
 	int iAnimals = 0;
 	int iLandUnits = 0;
@@ -12235,20 +12311,8 @@ static void logSASGameRecordBarbarians(int iGameTurn)
 		if (pLoopUnit->getUnitType() != NO_UNIT) aiUnitTypes[pLoopUnit->getUnitType()]++;
 		UnitAITypes const eUnitAI = pLoopUnit->AI_getUnitAIType();
 		if (eUnitAI >= 0 && eUnitAI < NUM_UNITAI_TYPES) aiUnitAI[eUnitAI]++;
-		if (bLogPositions && pPlot != NULL)
-		{
-			CvString szItem;
-			szItem.Format("%s%s:%d:%s@(%d,%d)", szPositionChunk.empty() ? "" : ",", getSASInfoTypeOrNone(pLoopUnit->getUnitType()), pLoopUnit->getID(), getSASInfoTypeOrNone(eUnitAI), pPlot->getX(), pPlot->getY());
-			if (!szPositionChunk.empty() && szPositionChunk.length() + szItem.length() > 1500)
-			{
-				aszPositionChunks.push_back(szPositionChunk);
-				szPositionChunk.clear();
-				szItem.Format("%s:%d:%s@(%d,%d)", getSASInfoTypeOrNone(pLoopUnit->getUnitType()), pLoopUnit->getID(), getSASInfoTypeOrNone(eUnitAI), pPlot->getX(), pPlot->getY());
-			}
-			szPositionChunk += szItem;
-		}
+		if (pPlot != NULL) iPositionedUnits++;
 	}
-	if (!szPositionChunk.empty()) aszPositionChunks.push_back(szPositionChunk);
 	CvString szUnitTypes;
 	CvString szUnitAI;
 	for (int iI = 0; iI < GC.getNumUnitInfos(); iI++) appendSASGameRecordTypeCount(szUnitTypes, getSASInfoTypeOrNone((UnitTypes)iI), aiUnitTypes[iI]);
@@ -12257,7 +12321,8 @@ static void logSASGameRecordBarbarians(int iGameTurn)
 	// Preserve only incomplete technologies with nonzero stored progress in the existing periodic row.
 	// Completed technologies remain exact TECH_ACQUIRED source=BARBARIAN_RESEARCH actions. (ChatGPT-5.6-Sol) -->
 	CvTeam const& kBarbarianTeam = GET_TEAM(kBarbarians.getTeam());
-	CvString szPartialResearch;
+	// <!-- custom: Was the summary's partialResearch=TECH:progress/cost until SGR222; one row per tech since, after the summary, partialResearchTechs giving how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kResearchRows;
 	int iPartialResearchTechs = 0;
 	FOR_EACH_ENUM(Tech)
 	{
@@ -12266,16 +12331,14 @@ static void logSASGameRecordBarbarians(int iGameTurn)
 		int const iProgress = kBarbarianTeam.getResearchProgress(eLoopTech);
 		if (iProgress <= 0)
 			continue;
-		CvString szItem;
-		szItem.Format("%s%s:%d/%d", szPartialResearch.empty() ? "" : ",", getSASInfoTypeOrNone(eLoopTech), iProgress, kBarbarianTeam.getResearchCost(eLoopTech));
-		szPartialResearch += szItem;
+		kResearchRows.addSASItemRow("GAME_RECORD_BARBARIAN_RESEARCH turn=%d tech=%s progress=%d cost=%d", iGameTurn, getSASInfoTypeOrNone(eLoopTech), iProgress, kBarbarianTeam.getResearchCost(eLoopTech));
 		iPartialResearchTechs++;
 	}
-	logSASGameRecord("GAME_RECORD_BARBARIAN_SUMMARY turn=%d cities=%d population=%d units=%d animals=%d nonAnimals=%d landUnits=%d seaUnits=%d cargoUnits=%d unitsInCities=%d unitsInBarbarianTerritory=%d unitsInUnownedTerritory=%d unitsInCivilizationTerritory=%d woundedUnits=%d unitTypes=%s unitAI=%s partialResearchTechs=%d partialResearch=%s",
+	logSASGameRecord("GAME_RECORD_BARBARIAN_SUMMARY turn=%d cities=%d population=%d units=%d animals=%d nonAnimals=%d landUnits=%d seaUnits=%d cargoUnits=%d unitsInCities=%d unitsInBarbarianTerritory=%d unitsInUnownedTerritory=%d unitsInCivilizationTerritory=%d woundedUnits=%d unitTypes=%s unitAI=%s partialResearchTechs=%d",
 		iGameTurn, kBarbarians.getNumCities(), kBarbarians.getTotalPopulation(), iUnits, iAnimals, iUnits - iAnimals, iLandUnits, iSeaUnits,
 		iCargoUnits, iUnitsInCities, iUnitsInBarbarianTerritory, iUnitsInUnownedTerritory, iUnitsInCivilizationTerritory, iWoundedUnits,
-		getSASDiagnosticOrDash(szUnitTypes).GetCString(), getSASDiagnosticOrDash(szUnitAI).GetCString(), iPartialResearchTechs,
-		getSASDiagnosticOrDash(szPartialResearch).GetCString());
+		getSASDiagnosticOrDash(szUnitTypes).GetCString(), getSASDiagnosticOrDash(szUnitAI).GetCString(), iPartialResearchTechs);
+	kResearchRows.flush();
 	int iCityLoop = 0;
 	for (CvCity const* pLoopCity = kBarbarians.firstCity(&iCityLoop); pLoopCity != NULL; pLoopCity = kBarbarians.nextCity(&iCityLoop))
 	{
@@ -12292,9 +12355,19 @@ static void logSASGameRecordBarbarians(int iGameTurn)
 			getSASGameRecordCityProductionKind(*pLoopCity), getSASGameRecordCityProductionType(*pLoopCity),
 			getSASGameRecordCityProductionTurns(*pLoopCity));
 	}
-	for (size_t iI = 0; iI < aszPositionChunks.size(); iI++)
-		logSASGameRecord("GAME_RECORD_BARBARIAN_POSITIONS turn=%d part=%d parts=%d units=%s",
-			iGameTurn, (int)iI + 1, (int)aszPositionChunks.size(), aszPositionChunks[iI].GetCString());
+	// <!-- custom: Was BARBARIAN_POSITIONS parts of units=UNIT:id:UNITAI@(x,y) items, 1500 characters each, until SGR222. Now one row with positionedUnits, then one GAME_RECORD_BARBARIAN_UNIT per unit on a plot, linked by parentSeq.
+	// positionedUnits rather than the summary's units, which also counts units without a plot, so a reader can check the rows are all there (Codex's review). The units are read again here, unchanged since the first loop, so no buffer is needed (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (bLogPositions)
+	{
+		logSASGameRecord("GAME_RECORD_BARBARIAN_POSITIONS turn=%d positionedUnits=%d", iGameTurn, iPositionedUnits);
+		unsigned __int64 const uiParentSequence = g_uiSASGameRecordSemanticSequence;
+		for (CvUnit const* pLoopUnit = kBarbarians.firstUnit(&iLoop); pLoopUnit != NULL; pLoopUnit = kBarbarians.nextUnit(&iLoop))
+		{
+			CvPlot const* pPlot = pLoopUnit->plot();
+			if (pPlot != NULL)
+				logSASGameRecordItemRow(uiParentSequence, "GAME_RECORD_BARBARIAN_UNIT turn=%d unitId=%d unit=%s unitAI=%s x=%d y=%d", iGameTurn, pLoopUnit->getID(), getSASInfoTypeOrNone(pLoopUnit->getUnitType()), getSASInfoTypeOrNone(pLoopUnit->AI_getUnitAIType()), pPlot->getX(), pPlot->getY());
+		}
+	}
 }
 
 // <!-- custom: Complement the omniscient barbarian summary with the pressure that this player's team can actually know about.
@@ -12379,7 +12452,8 @@ static void logSASGameRecordBarbarianPressure(PlayerTypes ePlayer, int iGameTurn
 	int iCitySiteGuardGroups = 0;
 	int iCitySiteGuardGroupsAtTarget = 0;
 	int iCitySiteAdjacentGuardGroups = 0;
-	CvString szCitySiteGuardTargets;
+	// <!-- custom: Was the pressure row's citySiteGuardTargets=group:site@(x,y)>guard(x,y):current(x,y):adjacent:at until SGR222; one row per guard group since, after the pressure row, whose counts this same loop sums (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kGuardRows;
 	bool const bLogCitySiteGuardTargets = (gGameRecordLogLevel >= 3);
 	int const iCitySites = kPlayer.AI_getNumCitySites();
 	int iGroupLoop = 0;
@@ -12415,16 +12489,9 @@ static void logSASGameRecordBarbarianPressure(PlayerTypes ePlayer, int iGameTurn
 		if (bAtTarget) iCitySiteGuardGroupsAtTarget++;
 		if (bLogCitySiteGuardTargets)
 		{
-			if (!szCitySiteGuardTargets.empty()) szCitySiteGuardTargets += ";";
 			CvPlot const& kSite = kPlayer.AI_getCitySite(iMatchedSite);
-			CvString szTarget;
-			szTarget.Format("%d:site%d@(%d,%d)>guard(%d,%d):current(%d,%d):adjacent%d:at%d",
-				pLoopGroup->getID(),
-				iMatchedSite + 1, kSite.getX(), kSite.getY(),
-				pMissionPlot->getX(), pMissionPlot->getY(),
-				kGroupPlot.getX(), kGroupPlot.getY(),
-				iMatchedDistance > 0 ? 1 : 0, bAtTarget ? 1 : 0);
-			szCitySiteGuardTargets += szTarget;
+			kGuardRows.addSASItemRow("GAME_RECORD_BARBARIAN_SITE_GUARD turn=%d player=%d groupId=%d siteRank=%d siteX=%d siteY=%d guardX=%d guardY=%d x=%d y=%d adjacent=%d atTarget=%d",
+				iGameTurn, ePlayer, pLoopGroup->getID(), iMatchedSite + 1, kSite.getX(), kSite.getY(), pMissionPlot->getX(), pMissionPlot->getY(), kGroupPlot.getX(), kGroupPlot.getY(), iMatchedDistance > 0 ? 1 : 0, bAtTarget ? 1 : 0);
 		}
 	}
 	int iBarbarianDefenseFocusAreas = -1;
@@ -12448,15 +12515,16 @@ static void logSASGameRecordBarbarianPressure(PlayerTypes ePlayer, int iGameTurn
 		iCapitalAreaBarbarianDefenseFocus = (pCapital == NULL ? -1 : (kPlayer.AI_isDefenseFocusOnBarbarians(pCapital->getArea()) ? 1 : 0));
 		iBarbarianAttackersNeeded = kPlayer.AI_neededCityAttackersVsBarbarians().ceil();
 	}
-	logSASGameRecord("GAME_RECORD_BARBARIAN_PRESSURE turn=%d player=%d team=%d human=%d barbarianCreationEra=%d visibleUnits=%d visibleAnimals=%d visibleNonAnimals=%d visibleLandUnits=%d visibleSeaUnits=%d visibleUnitsInTerritory=%d visibleUnitsWithin3OfCity=%d visibleUnitsWithin6OfCity=%d nearestVisibleUnitDistance=%d nearestVisibleUnitId=%d nearestVisibleUnit=%s nearestVisibleUnitX=%d nearestVisibleUnitY=%d revealedCities=%d visibleCities=%d knownCities=%d nearestKnownCityDistance=%d nearestKnownCityId=%d nearestKnownCityX=%d nearestKnownCityY=%d cityAttackRoleUnits=%d exploreRoleUnits=%d exploreMissionGroups=%d guardCityMissionGroups=%d citySiteGuardGroups=%d citySiteGuardGroupsAtTarget=%d citySiteAdjacentGuardGroups=%d citySiteGuardTargets=%s barbarianDefenseFocusAreas=%d capitalAreaBarbarianDefenseFocus=%d aiBarbarianAttackersNeeded=%d",
+	logSASGameRecord("GAME_RECORD_BARBARIAN_PRESSURE turn=%d player=%d team=%d human=%d barbarianCreationEra=%d visibleUnits=%d visibleAnimals=%d visibleNonAnimals=%d visibleLandUnits=%d visibleSeaUnits=%d visibleUnitsInTerritory=%d visibleUnitsWithin3OfCity=%d visibleUnitsWithin6OfCity=%d nearestVisibleUnitDistance=%d nearestVisibleUnitId=%d nearestVisibleUnit=%s nearestVisibleUnitX=%d nearestVisibleUnitY=%d revealedCities=%d visibleCities=%d knownCities=%d nearestKnownCityDistance=%d nearestKnownCityId=%d nearestKnownCityX=%d nearestKnownCityY=%d cityAttackRoleUnits=%d exploreRoleUnits=%d exploreMissionGroups=%d guardCityMissionGroups=%d citySiteGuardGroups=%d citySiteGuardGroupsAtTarget=%d citySiteAdjacentGuardGroups=%d barbarianDefenseFocusAreas=%d capitalAreaBarbarianDefenseFocus=%d aiBarbarianAttackersNeeded=%d",
 		iGameTurn, ePlayer, eTeam, kPlayer.isHuman() ? 1 : 0, GC.getGame().isBarbarianCreationEra() ? 1 : 0, iVisibleUnits, iVisibleAnimals,
 		iVisibleUnits - iVisibleAnimals, iVisibleLandUnits, iVisibleSeaUnits, iVisibleUnitsInTerritory, iVisibleUnitsWithin3OfCity,
 		iVisibleUnitsWithin6OfCity, iNearestVisibleUnitDistance, iNearestVisibleUnitId, getSASInfoTypeOrNone(eNearestVisibleUnit),
 		iNearestVisibleUnitX, iNearestVisibleUnitY, iRevealedCities, iVisibleCities, iKnownCities, iNearestKnownCityDistance,
 		iNearestKnownCityId, iNearestKnownCityX, iNearestKnownCityY, kPlayer.AI_totalUnitAIs(UNITAI_ATTACK_CITY),
 		kPlayer.AI_totalUnitAIs(UNITAI_EXPLORE), iExploreMissionGroups, iGuardCityMissionGroups, iCitySiteGuardGroups,
-		iCitySiteGuardGroupsAtTarget, iCitySiteAdjacentGuardGroups, getSASDiagnosticOrDash(szCitySiteGuardTargets).GetCString(),
+		iCitySiteGuardGroupsAtTarget, iCitySiteAdjacentGuardGroups,
 		iBarbarianDefenseFocusAreas, iCapitalAreaBarbarianDefenseFocus, iBarbarianAttackersNeeded);
+	kGuardRows.flush();
 }
 
 static void logSASGameRecordPlayerSnapshot(PlayerTypes ePlayer, int iGameTurn)
@@ -12957,9 +13025,10 @@ void logSASGameRecordBarbarianSpawn(CvUnit const* pUnit, char const* szCause)
 			iRevealedMajorTeams, iVisibleMajorTeams, eNearestCivilizationPlayer, iNearestCivilizationCityId, iNearestCivilizationCityDistance);
 }
 
-static CvString getSASGameRecordGoodyUnits(std::vector<CvUnit const*> const& apUnits, bool bIncludePromotions)
+// <!-- custom: Was getSASGameRecordGoodyUnits, the action's freeUnits and barbarianUnits as UNIT:id@(x,y)[promotions] items, until SGR222; now queues one GAME_RECORD_GOODY_UNIT row per unit, role FREE or BARBARIAN, written after the action (see SASGameRecordItemRows).
+// The promotions stay a +-joined list in that row: one simple list, not a grammar. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void queueSASGameRecordGoodyUnits(std::vector<CvUnit const*> const& apUnits, bool bIncludePromotions, SASGameRecordItemRows& kRows, char const* szRole)
 {
-	CvString szUnits;
 	for (size_t iI = 0; iI < apUnits.size(); iI++)
 	{
 		CvUnit const* pUnit = apUnits[iI];
@@ -12977,13 +13046,8 @@ static CvString getSASGameRecordGoodyUnits(std::vector<CvUnit const*> const& apU
 				szPromotions += getSASInfoTypeOrNone(eLoopPromotion);
 			}
 		}
-		CvString szItem;
-		if (szPromotions.empty())
-			szItem.Format("%s%s:%d@(%d,%d)", szUnits.empty() ? "" : ",", getSASInfoTypeOrNone(pUnit->getUnitType()), pUnit->getID(), pUnit->getX(), pUnit->getY());
-		else szItem.Format("%s%s:%d@(%d,%d)[%s]", szUnits.empty() ? "" : ",", getSASInfoTypeOrNone(pUnit->getUnitType()), pUnit->getID(), pUnit->getX(), pUnit->getY(), szPromotions.GetCString());
-		szUnits += szItem;
+		kRows.addSASItemRow("GAME_RECORD_GOODY_UNIT role=%s owner=%d unitId=%d unit=%s x=%d y=%d promotions=%s", szRole, pUnit->getOwner(), pUnit->getID(), getSASInfoTypeOrNone(pUnit->getUnitType()), pUnit->getX(), pUnit->getY(), getSASDiagnosticOrDash(szPromotions).GetCString());
 	}
-	return getSASDiagnosticOrDash(szUnits);
 }
 
 // <!-- custom: Log the resolved goody result rather than only the XML label.
@@ -12994,7 +13058,10 @@ void logSASGameRecordGoodyReceived(PlayerTypes ePlayer, CvPlot const* pPlot, CvU
 	if (pPlot == NULL || ePlayer < 0 || ePlayer >= MAX_PLAYERS || eGoody == NO_GOODY)
 		return;
 	int const iTechProgressAdded = (kResult.iTechProgressBefore < 0 || kResult.iTechProgressAfter < 0 ? -1 : kResult.iTechProgressAfter - kResult.iTechProgressBefore);
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=GOODY_RECEIVED player=%d team=%d x=%d y=%d area=%d triggerUnitId=%d triggerUnit=%s goody=%s bad=%d followup=%d upgradeRoll=%d upgradeApplied=%d additionalOutcomeAttempted=%d gold=%d newlyRevealedPlots=%d experienceGained=%d damageHealed=%d tech=%s techRewardValue=%d techStoredProgressBefore=%d techStoredProgressAdded=%d techStoredProgressAfter=%d techCost=%d techCompleted=%d freeUnitCount=%d freePromotionsGranted=%d freeUnits=%s barbarianUnitCount=%d barbarianUnits=%s",
+	SASGameRecordItemRows kUnitRows;
+	queueSASGameRecordGoodyUnits(kResult.apFreeUnits, true, kUnitRows, "FREE");
+	queueSASGameRecordGoodyUnits(kResult.apBarbarianUnits, false, kUnitRows, "BARBARIAN");
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=GOODY_RECEIVED player=%d team=%d x=%d y=%d area=%d triggerUnitId=%d triggerUnit=%s goody=%s bad=%d followup=%d upgradeRoll=%d upgradeApplied=%d additionalOutcomeAttempted=%d gold=%d newlyRevealedPlots=%d experienceGained=%d damageHealed=%d tech=%s techRewardValue=%d techStoredProgressBefore=%d techStoredProgressAdded=%d techStoredProgressAfter=%d techCost=%d techCompleted=%d freeUnitCount=%d freePromotionsGranted=%d barbarianUnitCount=%d",
 		GC.getGame().getGameTurn(), ePlayer, GET_PLAYER(ePlayer).getTeam(), pPlot->getX(), pPlot->getY(), pPlot->getArea().getID(),
 		pTriggerUnit == NULL ? -1 : pTriggerUnit->getID(),
 		pTriggerUnit == NULL ? "-" : getSASInfoTypeOrNone(pTriggerUnit->getUnitType()), getSASInfoTypeOrNone(eGoody),
@@ -13002,8 +13069,8 @@ void logSASGameRecordGoodyReceived(PlayerTypes ePlayer, CvPlot const* pPlot, CvU
 		kResult.bAdditionalOutcomeAttempted, kResult.iGold, kResult.iNewlyRevealedPlots, kResult.iExperienceGained, kResult.iDamageHealed,
 		getSASInfoTypeOrNone(kResult.eTech), kResult.iTechRewardValue, kResult.iTechProgressBefore, iTechProgressAdded,
 		kResult.iTechProgressAfter, kResult.iTechCost, kResult.bTechCompleted, (int)kResult.apFreeUnits.size(),
-		kResult.iFreePromotionsGranted, getSASGameRecordGoodyUnits(kResult.apFreeUnits, true).GetCString(),
-		(int)kResult.apBarbarianUnits.size(), getSASGameRecordGoodyUnits(kResult.apBarbarianUnits, false).GetCString());
+		kResult.iFreePromotionsGranted, (int)kResult.apBarbarianUnits.size());
+	kUnitRows.flush();
 }
 
 // <!-- custom: A hut can exhaust NUM_DO_GOODY_ATTEMPTS without finding an eligible result.
@@ -14072,7 +14139,9 @@ void logSASGameRecordCityBuilt(CvCity const* pCity)
 
 // <!-- custom: Land/population victory thresholds can change with world state, so serialize every enabled victory that actually uses either criterion rather than assuming one XML name such as VICTORY_DOMINATION.
 // L/P values are current/required percentages multiplied by 100; M is whether all applicable land/population criteria are met at this exact boundary. (ChatGPT-5.6-Sol) -->
-static CvString getSASGameRecordLandPopulationVictoryProgress(TeamTypes eTeam)
+// <!-- custom: Was getSASGameRecordLandPopulationVictoryProgress, giving VICTORY:Lland/needed:Ppop/needed:Mmet items, until SGR222; now queues one GAME_RECORD_LAND_POP_VICTORY_PROGRESS row per victory with its phase, BEFORE or AFTER the raze.
+// The needed values are -1 when the victory does not use that criterion, as the items had them (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void queueSASGameRecordLandPopulationVictoryProgress(TeamTypes eTeam, SASGameRecordItemRows& kRows, char const* szPhase)
 {
 	CvGame const& kGame = GC.getGame();
 	CvTeam const& kTeam = GET_TEAM(eTeam);
@@ -14080,7 +14149,6 @@ static CvString getSASGameRecordLandPopulationVictoryProgress(TeamTypes eTeam)
 	int const iWorldPopulation = std::max(1, kGame.getTotalPopulation());
 	int const iLandPctX100 = (10000 * kTeam.getTotalLand()) / iLandPlots;
 	int const iPopPctX100 = (10000 * kTeam.getTotalPopulation()) / iWorldPopulation;
-	CvString szResult;
 	FOR_EACH_ENUM(Victory)
 	{
 		if (!kGame.isVictoryValid(eLoopVictory))
@@ -14091,13 +14159,10 @@ static CvString getSASGameRecordLandPopulationVictoryProgress(TeamTypes eTeam)
 			continue;
 		bool const bLandMet = (iLandNeed <= 0 || 100 * kTeam.getTotalLand() >= GC.getMap().getLandPlots() * iLandNeed);
 		bool const bPopMet = (iPopNeed <= 0 || 100 * kTeam.getTotalPopulation() >= kGame.getTotalPopulation() * iPopNeed);
-		CvString szItem;
-		szItem.Format(szResult.empty() ? "%s:L%d/%d:P%d/%d:M%d" : ";%s:L%d/%d:P%d/%d:M%d",
-				GC.getInfo(eLoopVictory).getType(), iLandNeed <= 0 ? -1 : iLandPctX100, iLandNeed <= 0 ? -1 : 100 * iLandNeed,
-				iPopNeed <= 0 ? -1 : iPopPctX100, iPopNeed <= 0 ? -1 : 100 * iPopNeed, bLandMet && bPopMet);
-		szResult += szItem;
+		kRows.addSASItemRow("GAME_RECORD_LAND_POP_VICTORY_PROGRESS phase=%s victory=%s landPctX100=%d landNeededPctX100=%d popPctX100=%d popNeededPctX100=%d met=%d",
+				szPhase, GC.getInfo(eLoopVictory).getType(), iLandNeed <= 0 ? -1 : iLandPctX100, iLandNeed <= 0 ? -1 : 100 * iLandNeed,
+				iPopNeed <= 0 ? -1 : iPopPctX100, iPopNeed <= 0 ? -1 : 100 * iPopNeed, (bLandMet && bPopMet) ? 1 : 0);
 	}
-	return getSASDiagnosticOrDash(szResult);
 }
 
 static CvString getSASGameRecordCityReligionList(CvCity const& kCity, bool bHolyOnly)
@@ -14222,7 +14287,7 @@ void beginSASGameRecordCityRaze(CvCity const* pCity, PlayerTypes ePlayer)
 		kContext.iAIDominationStage = getSASDominationVictoryStageLevel(eStages);
 		kContext.iAIMaxVictoryStage = std::max(getSASCultureVictoryStageLevel(eStages), std::max(getSASSpaceVictoryStageLevel(eStages), std::max(kContext.iAIConquestStage, std::max(kContext.iAIDominationStage, getSASDiplomacyVictoryStageLevel(eStages)))));
 	}
-	kContext.szLandPopVictoryProgressBefore = getSASGameRecordLandPopulationVictoryProgress(kContext.eRazerTeam);
+	queueSASGameRecordLandPopulationVictoryProgress(kContext.eRazerTeam, kContext.kLandPopRows, "BEFORE");
 	g_aSASGameRecordCityRazeContexts.push_back(kContext);
 }
 
@@ -14247,13 +14312,14 @@ void endSASGameRecordCityRaze(PlayerTypes ePlayer)
 	int const iWorldPopulationAfter = GC.getGame().getTotalPopulation();
 	int const iLandPctX100After = (10000 * iTeamLandAfter) / std::max(1, GC.getMap().getLandPlots());
 	int const iPopPctX100After = (10000 * iTeamPopulationAfter) / std::max(1, iWorldPopulationAfter);
-	CvString const szVictoryProgressAfter = getSASGameRecordLandPopulationVictoryProgress(kContext.eRazerTeam);
+	SASGameRecordItemRows kLandPopRows = kContext.kLandPopRows;
+	queueSASGameRecordLandPopulationVictoryProgress(kContext.eRazerTeam, kLandPopRows, "AFTER");
 	CvPlot const& kRazedPlot = GC.getMap().getPlot(kContext.iX, kContext.iY);
 	PlayerTypes const eCityPlotOwnerAfter = kRazedPlot.getOwner();
 	TeamTypes const eCityPlotTeamAfter = kRazedPlot.getTeam();
 	// <!-- custom: One rare level-2 action now preserves both the destroyed city's intrinsic/contextual value and the exact empire/victory effect of deleting it.
 	// CITY_ACQUIRED + CITY_BFC/CITY_UNITS already preserve capture/BFC/tactical state, so do not duplicate those large rows here. (ChatGPT-5.6-Sol) -->
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=CITY_RAZED razer=%d razerTeam=%d razeMode=%s previousOwner=%d previousTeam=%d originalOwner=%d originalTeam=%d cityId=%d city=%S x=%d y=%d area=%d pop=%d highestPop=%d foundedTurn=%d cityAge=%d acquiredTurn=%d turnsHeld=%d occupationTurns=%d razerCulturePercent=%d previousCulturePercent=%d highestCulturePlayer=%d highestCulturePercent=%d connectedToCapital=%d capitalDistance=%d capitalSameArea=%d nearestRazerCityDistance=%d sameAreaRazerCitiesOther=%d nearestPreviousOwnerCityDistance=%d sameAreaPreviousOwnerCities=%d maintenanceTimes100=%d buildings=%d regularBuildings=%d nationalWonders=%d teamWonders=%d worldWonders=%d buildingTypes=%s religions=%s holyReligions=%s corporations=%s headquarters=%s cityPlotOwnerAfter=%d cityPlotTeamAfter=%d playerCitiesBefore=%d playerCitiesAfter=%d playerLandBefore=%d playerLandAfter=%d playerLandDelta=%+d playerPopBefore=%d playerPopAfter=%d playerPopDelta=%+d teamCitiesBefore=%d teamCitiesAfter=%d teamLandBefore=%d teamLandAfter=%d teamLandDelta=%+d landPctX100Before=%d landPctX100After=%d landPctX100Delta=%+d teamPopBefore=%d teamPopAfter=%d teamPopDelta=%+d worldPopBefore=%d worldPopAfter=%d popPctX100Before=%d popPctX100After=%d popPctX100Delta=%+d aiMaxVictoryStage=%d aiConquestStage=%d aiDominationStage=%d landPopVictoryProgressBefore=%s landPopVictoryProgressAfter=%s",
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=CITY_RAZED razer=%d razerTeam=%d razeMode=%s previousOwner=%d previousTeam=%d originalOwner=%d originalTeam=%d cityId=%d city=%S x=%d y=%d area=%d pop=%d highestPop=%d foundedTurn=%d cityAge=%d acquiredTurn=%d turnsHeld=%d occupationTurns=%d razerCulturePercent=%d previousCulturePercent=%d highestCulturePlayer=%d highestCulturePercent=%d connectedToCapital=%d capitalDistance=%d capitalSameArea=%d nearestRazerCityDistance=%d sameAreaRazerCitiesOther=%d nearestPreviousOwnerCityDistance=%d sameAreaPreviousOwnerCities=%d maintenanceTimes100=%d buildings=%d regularBuildings=%d nationalWonders=%d teamWonders=%d worldWonders=%d buildingTypes=%s religions=%s holyReligions=%s corporations=%s headquarters=%s cityPlotOwnerAfter=%d cityPlotTeamAfter=%d playerCitiesBefore=%d playerCitiesAfter=%d playerLandBefore=%d playerLandAfter=%d playerLandDelta=%+d playerPopBefore=%d playerPopAfter=%d playerPopDelta=%+d teamCitiesBefore=%d teamCitiesAfter=%d teamLandBefore=%d teamLandAfter=%d teamLandDelta=%+d landPctX100Before=%d landPctX100After=%d landPctX100Delta=%+d teamPopBefore=%d teamPopAfter=%d teamPopDelta=%+d worldPopBefore=%d worldPopAfter=%d popPctX100Before=%d popPctX100After=%d popPctX100Delta=%+d aiMaxVictoryStage=%d aiConquestStage=%d aiDominationStage=%d",
 		kContext.iGameTurn, kContext.eRazer, kContext.eRazerTeam, kContext.szRazeMode.GetCString(), kContext.ePreviousOwner,
 		kContext.ePreviousTeam, kContext.eOriginalOwner, kContext.eOriginalTeam, kContext.iCityId, kContext.szCityName.GetCString(),
 		kContext.iX, kContext.iY, kContext.iArea, kContext.iPopulation, kContext.iHighestPopulation, kContext.iFoundedTurn,
@@ -14272,8 +14338,8 @@ void endSASGameRecordCityRaze(PlayerTypes ePlayer)
 		iLandPctX100After - kContext.iLandPctX100Before, kContext.iTeamPopulationBefore, iTeamPopulationAfter,
 		iTeamPopulationAfter - kContext.iTeamPopulationBefore, kContext.iWorldPopulationBefore, iWorldPopulationAfter,
 		kContext.iPopPctX100Before, iPopPctX100After, iPopPctX100After - kContext.iPopPctX100Before, kContext.iAIMaxVictoryStage,
-		kContext.iAIConquestStage, kContext.iAIDominationStage, kContext.szLandPopVictoryProgressBefore.GetCString(),
-		szVictoryProgressAfter.GetCString());
+		kContext.iAIConquestStage, kContext.iAIDominationStage);
+	kLandPopRows.flush();
 }
 
 void logSASGameRecordCityAcquired(PlayerTypes eOldOwner, PlayerTypes eNewOwner, CvCity const* pCity, bool bConquest, bool bTrade)
@@ -14495,16 +14561,13 @@ void logSASGameRecordTradeItemAction(char const* szActionType, int iDealId, Trad
 		getSASTradeDataText(kItem, eFromPlayer).GetCString(), bFlagA ? 1 : 0, bFlagB ? 1 : 0, eCancelPlayer);
 }
 
-static CvString getSASGameRecordDiploCityText(PlayerTypes ePlayer, int iCityId)
+// <!-- custom: Was getSASGameRecordDiploCityText, whose data1Text "cityId=%d,city=%S" put a key=value pair inside one value with an unquoted name, so a city such as "New York" split the row at its space.
+// data1 and data2 already carry the player and city ID, so the name now has its own quoted targetCity field, and data1Text is "-" for this event. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static CvWString getSASGameRecordDiploTargetCityName(DiploEventTypes eDiploEvent, int iData1, int iData2)
 {
-	if (ePlayer == NO_PLAYER)
-		return CvString("-");
-	CvCity* pCity = GET_PLAYER(ePlayer).getCity(iCityId);
-	CvString szValue;
-	if (pCity != NULL)
-		szValue.Format("cityId=%d,city=%S", pCity->getID(), pCity->getName().GetCString());
-	else szValue.Format("cityId=%d", iCityId);
-	return szValue;
+	if (eDiploEvent != DIPLOEVENT_TARGET_CITY || iData1 < 0 || iData1 >= MAX_PLAYERS)
+		return CvWString(L"-");
+	return getSASGameRecordQuotedCityName(GET_PLAYER((PlayerTypes)iData1).getCity(iData2));
 }
 
 static CvString getSASGameRecordDiploData1Text(PlayerTypes ePlayer, DiploEventTypes eDiploEvent, int iData1, int iData2)
@@ -14522,7 +14585,7 @@ static CvString getSASGameRecordDiploData1Text(PlayerTypes ePlayer, DiploEventTy
 			return CvString(GC.getInfo((TechTypes)iData1).getType());
 		break;
 	case DIPLOEVENT_TARGET_CITY:
-		return getSASGameRecordDiploCityText((PlayerTypes)iData1, iData2);
+		return CvString("-");
 	case DIPLOEVENT_CONVERT:
 	case DIPLOEVENT_NO_CONVERT:
 		return GET_PLAYER(ePlayer).getStateReligion() == NO_RELIGION ? CvString("-") : CvString(GC.getInfo(GET_PLAYER(ePlayer).getStateReligion()).getType());
@@ -14559,10 +14622,10 @@ void logSASGameRecordDiploEventAction(PlayerTypes ePlayer, DiploEventTypes eDipl
 {
 	// <!-- custom: Preserve lower-value/raw EXE diplomacy events at level 3, and uncommon non-semantic events at level 2.
 	// Resolved help/demand/civic/religion/war-join/embargo interactions use the richer post-event row instead. (ChatGPT-5.6-Sol) -->
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_EVENT player=%d other=%d event=%s data1=%d data1Text=%s data2=%d data2Text=%s",
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_EVENT player=%d other=%d event=%s data1=%d data1Text=%s data2=%d data2Text=%s targetCity=%S",
 		GC.getGame().getGameTurn(), ePlayer, eOtherPlayer, getSASDiploEventType(eDiploEvent), iData1,
 		getSASGameRecordDiploData1Text(ePlayer, eDiploEvent, iData1, iData2).GetCString(), iData2,
-		getSASGameRecordDiploData2Text(eDiploEvent, iData2).GetCString());
+		getSASGameRecordDiploData2Text(eDiploEvent, iData2).GetCString(), getSASGameRecordDiploTargetCityName(eDiploEvent, iData1, iData2).GetCString());
 }
 
 // <!-- custom: Recorder policy, not diplomacy AI: identify the DiploEvent values whose generic pre-event row is replaced by a richer post-resolution state-delta row.
@@ -14685,26 +14748,25 @@ static CvString getSASGameRecordDiploInteractionSubject(PlayerTypes eActor, Dipl
 	}
 }
 
-static CvString getSASGameRecordDiploMemoryChanges(PlayerTypes eActor, PlayerTypes eOther, SASGameRecordDiploRelationState const& kBefore, SASGameRecordDiploRelationState const& kAfter)
+// <!-- custom: Was getSASGameRecordDiploMemoryChanges, the action's memoryChanges=Pplayer:MEMORY:before>after items, until SGR222; now queues one GAME_RECORD_DIPLO_MEMORY_CHANGE row per changed memory, player's memory count of toward, and returns how many, the action's memoryChangeCount (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static int queueSASGameRecordDiploMemoryChanges(PlayerTypes eActor, PlayerTypes eOther, SASGameRecordDiploRelationState const& kBefore, SASGameRecordDiploRelationState const& kAfter, SASGameRecordItemRows& kRows)
 {
-	CvString szChanges;
+	int iChanges = 0;
 	for (int iMemory = 0; iMemory < NUM_MEMORY_TYPES; iMemory++)
 	{
 		MemoryTypes const eMemory = (MemoryTypes)iMemory;
 		if (kBefore.aiActorMemory[iMemory] != kAfter.aiActorMemory[iMemory])
 		{
-			CvString szItem;
-			szItem.Format(szChanges.empty() ? "P%d:%s:%d>%d" : ",P%d:%s:%d>%d", eActor, getSASMemoryType(eMemory), kBefore.aiActorMemory[iMemory], kAfter.aiActorMemory[iMemory]);
-			szChanges += szItem;
+			kRows.addSASItemRow("GAME_RECORD_DIPLO_MEMORY_CHANGE player=%d toward=%d memory=%s before=%d after=%d", eActor, eOther, getSASMemoryType(eMemory), kBefore.aiActorMemory[iMemory], kAfter.aiActorMemory[iMemory]);
+			iChanges++;
 		}
 		if (kBefore.aiOtherMemory[iMemory] != kAfter.aiOtherMemory[iMemory])
 		{
-			CvString szItem;
-			szItem.Format(szChanges.empty() ? "P%d:%s:%d>%d" : ",P%d:%s:%d>%d", eOther, getSASMemoryType(eMemory), kBefore.aiOtherMemory[iMemory], kAfter.aiOtherMemory[iMemory]);
-			szChanges += szItem;
+			kRows.addSASItemRow("GAME_RECORD_DIPLO_MEMORY_CHANGE player=%d toward=%d memory=%s before=%d after=%d", eOther, eActor, getSASMemoryType(eMemory), kBefore.aiOtherMemory[iMemory], kAfter.aiOtherMemory[iMemory]);
+			iChanges++;
 		}
 	}
-	return getSASDiagnosticOrDash(szChanges);
+	return iChanges;
 }
 
 void logSASGameRecordResolvedDiploInteraction(PlayerTypes eActor, DiploEventTypes eDiploEvent, PlayerTypes eOther, int iData1, SASGameRecordDiploRelationState const& kBefore, SASGameRecordDiploRelationState const& kAfter)
@@ -14721,25 +14783,29 @@ void logSASGameRecordResolvedDiploInteraction(PlayerTypes eActor, DiploEventType
 	WarPlanTypes const eResponderWarPlanBefore = (bOtherRequested ? kBefore.eActorWarPlan : kBefore.eOtherWarPlan);
 	WarPlanTypes const eResponderWarPlanAfter = (bOtherRequested ? kAfter.eActorWarPlan : kAfter.eOtherWarPlan);
 
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_INTERACTION requester=%d responder=%d interaction=%s outcome=%s subject=%s event=%s requesterAttitudeValue=%d>%d responderAttitudeValue=%d>%d memoryChanges=%s requesterWarPlan=%s>%s responderWarPlan=%s>%s atWar=%d>%d",
+	SASGameRecordItemRows kMemoryRows;
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_INTERACTION requester=%d responder=%d interaction=%s outcome=%s subject=%s event=%s requesterAttitudeValue=%d>%d responderAttitudeValue=%d>%d memoryChangeCount=%d requesterWarPlan=%s>%s responderWarPlan=%s>%s atWar=%d>%d",
 		GC.getGame().getGameTurn(), eRequester, eResponder, getSASGameRecordDiploInteractionType(eDiploEvent),
 		getSASGameRecordDiploInteractionOutcome(eDiploEvent, iData1),
 		getSASGameRecordDiploInteractionSubject(eActor, eDiploEvent, iData1).GetCString(), getSASDiploEventType(eDiploEvent),
 		iRequesterAttitudeBefore, iRequesterAttitudeAfter, iResponderAttitudeBefore, iResponderAttitudeAfter,
-		getSASGameRecordDiploMemoryChanges(eActor, eOther, kBefore, kAfter).GetCString(), getSASWarPlanType(eRequesterWarPlanBefore),
+		queueSASGameRecordDiploMemoryChanges(eActor, eOther, kBefore, kAfter, kMemoryRows), getSASWarPlanType(eRequesterWarPlanBefore),
 		getSASWarPlanType(eRequesterWarPlanAfter), getSASWarPlanType(eResponderWarPlanBefore), getSASWarPlanType(eResponderWarPlanAfter),
 		kBefore.bAtWar ? 1 : 0, kAfter.bAtWar ? 1 : 0);
+	kMemoryRows.flush();
 }
 
 // <!-- custom: CvPlayer::AI_considerOfferExternal is the EXE's submitted human->AI offer boundary rather than a speculative internal valuation call.
 // Preserve rejected packages too; accepted packages will additionally produce the existing DIPLO_DEAL row. (ChatGPT-5.6-Sol) -->
 void logSASGameRecordDiploOfferEvaluated(PlayerTypes eProposer, PlayerTypes eResponder, CLinkList<TradeData> const& kProposerGives, CLinkList<TradeData> const& kResponderGives, int iChange, bool bAccepted, SASGameRecordDiploRelationState const& kBefore, SASGameRecordDiploRelationState const& kAfter)
 {
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_OFFER_EVALUATED proposer=%d responder=%d outcome=%s change=%d proposerGives=%s responderGives=%s proposerAttitudeValue=%d>%d responderAttitudeValue=%d>%d memoryChanges=%s atWar=%d",
+	SASGameRecordItemRows kMemoryRows;
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_OFFER_EVALUATED proposer=%d responder=%d outcome=%s change=%d proposerGives=%s responderGives=%s proposerAttitudeValue=%d>%d responderAttitudeValue=%d>%d memoryChangeCount=%d atWar=%d",
 		GC.getGame().getGameTurn(), eProposer, eResponder, bAccepted ? "ACCEPTED" : "REJECTED", iChange,
 		getSASTradeListText(kProposerGives, eProposer).GetCString(), getSASTradeListText(kResponderGives, eResponder).GetCString(),
 		kBefore.iOtherAttitude, kAfter.iOtherAttitude, kBefore.iActorAttitude, kAfter.iActorAttitude,
-		getSASGameRecordDiploMemoryChanges(eResponder, eProposer, kBefore, kAfter).GetCString(), kBefore.bAtWar ? 1 : 0);
+		queueSASGameRecordDiploMemoryChanges(eResponder, eProposer, kBefore, kAfter, kMemoryRows), kBefore.bAtWar ? 1 : 0);
+	kMemoryRows.flush();
 }
 
 // <!-- custom: The EXE counterproposal wrapper exposes the exact submitted package plus the additions selected by the AI.
@@ -15281,19 +15347,17 @@ void logSASGameRecordAICorporationTransit(CvUnit const* pExecutive, CvUnit const
 
 // <!-- custom: Serialize level-3 AI_bestTech alternatives as candidateTech:immediateValue/pathValue>aimTech.
 // The list is already ordered by the live chooser's distinct returned-tech preference; no valuation is repeated here. (ChatGPT-5.6-Sol) -->
-static CvString getSASGameRecordTechCandidatePaths(SASTechChoiceContext const* pChoice)
+// <!-- custom: Was getSASGameRecordTechCandidatePaths, the decision's candidatePaths=TECH:immediate/path>AIM items, until SGR222; now queues one GAME_RECORD_AI_RESEARCH_CANDIDATE row per candidate, index giving the chooser's order, and returns how many, the decision's candidatePathCount, -1 when candidates were not collected (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static int queueSASGameRecordTechCandidatePaths(SASTechChoiceContext const* pChoice, SASGameRecordItemRows& kRows)
 {
-	if (pChoice == NULL || !pChoice->bCollectCandidates || pChoice->aCandidates.empty())
-		return CvString("-");
-	CvString szResult;
+	if (pChoice == NULL || !pChoice->bCollectCandidates)
+		return -1;
 	for (size_t i = 0; i < pChoice->aCandidates.size(); i++)
 	{
 		SASTechChoiceCandidate const& kCandidate = pChoice->aCandidates[i];
-		CvString szItem;
-		szItem.Format(i == 0 ? "%s:%d/%d>%s" : ",%s:%d/%d>%s", getSASInfoTypeOrNone(kCandidate.eTech), kCandidate.iImmediateValue, kCandidate.iPathValue, getSASInfoTypeOrNone(kCandidate.eAimTech));
-		szResult += szItem;
+		kRows.addSASItemRow("GAME_RECORD_AI_RESEARCH_CANDIDATE index=%d tech=%s immediateValue=%d pathValue=%d aimTech=%s", (int)i, getSASInfoTypeOrNone(kCandidate.eTech), kCandidate.iImmediateValue, kCandidate.iPathValue, getSASInfoTypeOrNone(kCandidate.eAimTech));
 	}
-	return szResult;
+	return (int)pChoice->aCandidates.size();
 }
 
 // <!-- custom: These names currently serve only SGR, so generate private formatters here instead of exporting unused public getters through CvUnit.
@@ -15544,15 +15608,17 @@ void logSASGameRecordAIResearchDecision(CvPlayerAI const& kPlayer, char const* s
 	int const iBestPathValue = (pChoice == NULL ? -1 : pChoice->iBestPathValue);
 	int const iRunnerUpImmediateValue = (pChoice == NULL ? -1 : pChoice->iRunnerUpImmediateValue);
 	int const iRunnerUpPathValue = (pChoice == NULL ? -1 : pChoice->iRunnerUpPathValue);
-	CvString const szCandidates = getSASGameRecordTechCandidatePaths(pChoice);
-	logSASGameRecord("GAME_RECORD_AI_RESEARCH_DECISION turn=%d player=%d team=%d kind=%s source=%s requestedTech=%s currentResearchAfter=%s researchDepth=%d coordinatingPlayer=%d aimTech=%s immediateValue=%d pathValue=%d runnerUpTech=%s runnerUpAimTech=%s runnerUpImmediateValue=%d runnerUpPathValue=%d pathValueMargin=%d selectedPathIndex=%d depth0Evaluated=%d evaluatedTechs=%d evaluatedPaths=%d queueLength=%d candidatePaths=%s",
+	SASGameRecordItemRows kCandidateRows;
+	int const iCandidates = queueSASGameRecordTechCandidatePaths(pChoice, kCandidateRows);
+	logSASGameRecord("GAME_RECORD_AI_RESEARCH_DECISION turn=%d player=%d team=%d kind=%s source=%s requestedTech=%s currentResearchAfter=%s researchDepth=%d coordinatingPlayer=%d aimTech=%s immediateValue=%d pathValue=%d runnerUpTech=%s runnerUpAimTech=%s runnerUpImmediateValue=%d runnerUpPathValue=%d pathValueMargin=%d selectedPathIndex=%d depth0Evaluated=%d evaluatedTechs=%d evaluatedPaths=%d queueLength=%d candidatePathCount=%d",
 		GC.getGame().getGameTurn(), kPlayer.getID(), kPlayer.getTeam(), szKind, szSource, getSASInfoTypeOrNone(eRequestedTech),
 		getSASInfoTypeOrNone(eCurrentResearch), iResearchDepth, eCoordinatingPlayer, getSASInfoTypeOrNone(eAimTech),
 		iBestImmediateValue, iBestPathValue, getSASInfoTypeOrNone(eRunnerUpTech), getSASInfoTypeOrNone(eRunnerUpAimTech),
 		iRunnerUpImmediateValue, iRunnerUpPathValue, (eRunnerUpTech == NO_TECH ? -1 : iBestPathValue - iRunnerUpPathValue),
 		pChoice == NULL ? -1 : pChoice->iSelectedPathIndex, pChoice == NULL ? -1 : pChoice->iImmediateCandidateCount,
 		pChoice == NULL ? -1 : pChoice->iEvaluatedTechCount, pChoice == NULL ? -1 : pChoice->iPathCount, kPlayer.getLengthResearchQueue(),
-		szCandidates.GetCString());
+		iCandidates);
+	kCandidateRows.flush();
 }
 
 // <!-- custom: Resource-choice winner facts are deliberately cheap/factual and gathered only when an actual resource proposal/demand row is emitted.
@@ -15574,26 +15640,16 @@ void logSASGameRecordAICivicCandidate(PlayerTypes ePlayer, char const* szStatus,
 		kPlayer.calculateGoldRate());
 }
 
-static CvString getSASGameRecordCivicChanges(std::vector<std::pair<CivicTypes, CivicTypes> > const& aeChanges)
+// <!-- custom: Was getSASGameRecordCivicChanges, the outcome's changes=OPTION:OLD>NEW items, until SGR222; now queues one GAME_RECORD_AI_CIVIC_CHANGE row per change, written after the outcome, whose changeCount gives how many (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void queueSASGameRecordCivicChanges(std::vector<std::pair<CivicTypes, CivicTypes> > const& aeChanges, SASGameRecordItemRows& kRows)
 {
-	if (aeChanges.empty())
-		return CvString("-");
-	CvString szChanges;
 	for (size_t i = 0; i < aeChanges.size(); i++)
 	{
 		CivicTypes const eOldCivic = aeChanges[i].first;
 		CivicTypes const eNewCivic = aeChanges[i].second;
 		CivicTypes const eOptionCivic = (eNewCivic != NO_CIVIC ? eNewCivic : eOldCivic);
-		CvString szItem;
-		if (eOptionCivic == NO_CIVIC)
-			szItem = "UNKNOWN:-";
-		else
-			szItem.Format("%s:%s>%s", GC.getInfo(GC.getInfo(eOptionCivic).getCivicOptionType()).getType(), getSASInfoTypeOrNone(eOldCivic), getSASInfoTypeOrNone(eNewCivic));
-		if (!szChanges.empty())
-			szChanges += ",";
-		szChanges += szItem;
+		kRows.addSASItemRow("GAME_RECORD_AI_CIVIC_CHANGE civicOption=%s fromCivic=%s toCivic=%s", eOptionCivic == NO_CIVIC ? "-" : GC.getInfo(GC.getInfo(eOptionCivic).getCivicOptionType()).getType(), getSASInfoTypeOrNone(eOldCivic), getSASInfoTypeOrNone(eNewCivic));
 	}
-	return szChanges;
 }
 
 // <!-- custom: Final civic outcome records only a meaningful accepted bundle: an actual revolution or a concrete reason that the accepted bundle was postponed/blocked.
@@ -15602,14 +15658,16 @@ void logSASGameRecordAICivicOutcome(PlayerTypes ePlayer, char const* szOutcome, 
 {
 	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer).AI();
 	CvTeamAI const& kTeam = GET_TEAM(kPlayer.getTeam());
-	CvString const szChanges = getSASGameRecordCivicChanges(aeChanges);
+	SASGameRecordItemRows kCivicRows;
+	queueSASGameRecordCivicChanges(aeChanges, kCivicRows);
 	// <!-- custom: getGoldPerTurn is net diplomatic deal GPT; AI_doCivics uses it directly for the paid-anarchy cash-reserve gate, while calculateGoldRate is broader economy context. (ChatGPT-5.6-Sol) -->
-	logSASGameRecord("GAME_RECORD_AI_CIVIC_OUTCOME turn=%d player=%d team=%d outcome=%s changes=%s changeCount=%d plannedAnarchy=%d civicTimerBefore=%d civicTimerAfter=%d research=%s researchTurns=%d waitCivic=%s waitValue=%d waitCurrentValue=%d gold=%d goldRate=%d dealGoldPerTurn=%d goldNeeded=%d strikeTurns=%d canRevolution=%d goldenAgeTurns=%d maxAnarchyTurns=%d financialTrouble=%d wars=%d anyWarPlan=%d",
-		GC.getGame().getGameTurn(), ePlayer, kPlayer.getTeam(), szOutcome, szChanges.GetCString(), (int)aeChanges.size(), iAnarchyLength,
+	logSASGameRecord("GAME_RECORD_AI_CIVIC_OUTCOME turn=%d player=%d team=%d outcome=%s changeCount=%d plannedAnarchy=%d civicTimerBefore=%d civicTimerAfter=%d research=%s researchTurns=%d waitCivic=%s waitValue=%d waitCurrentValue=%d gold=%d goldRate=%d dealGoldPerTurn=%d goldNeeded=%d strikeTurns=%d canRevolution=%d goldenAgeTurns=%d maxAnarchyTurns=%d financialTrouble=%d wars=%d anyWarPlan=%d",
+		GC.getGame().getGameTurn(), ePlayer, kPlayer.getTeam(), szOutcome, (int)aeChanges.size(), iAnarchyLength,
 		kPlayer.AI_getCivicTimer(), iCivicTimerAfter, getSASInfoTypeOrNone(eResearch), iResearchTurns,
 		getSASInfoTypeOrNone(eWaitCivic), iWaitValue, iWaitCurrentValue, kPlayer.getGold(), kPlayer.calculateGoldRate(),
 		kPlayer.getGoldPerTurn(), iGoldNeeded, kPlayer.getStrikeTurns(), iCanRevolution, kPlayer.getGoldenAgeTurns(),
 		kPlayer.getMaxAnarchyTurns(), kPlayer.AI_isFinancialTrouble() ? 1 : 0, kTeam.getNumWars(), kTeam.AI_isAnyWarPlan() ? 1 : 0);
+	kCivicRows.flush();
 }
 
 struct SASGameRecordBonusChoiceFacts
@@ -17432,22 +17490,20 @@ static CvString getSASGameRecordVoteEligibleTeams(VoteTriggeredData const& kTrig
 	return getSASDiagnosticOrDash(szTeams);
 }
 
-static CvString getSASGameRecordVoteBallots(VoteTriggeredData const& kTriggered)
+// <!-- custom: Was getSASGameRecordVoteBallots, the result's ballots=Pplayer@Tteam:choice:votes items, until SGR222; now queues one GAME_RECORD_VOTE_BALLOT row per voting member and returns how many, the result's ballotCount (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static int queueSASGameRecordVoteBallots(VoteTriggeredData const& kTriggered, SASGameRecordItemRows& kRows)
 {
 	CvGame const& kGame = GC.getGame();
-	CvString szBallots;
+	int iBallots = 0;
 	for (PlayerIter<MAJOR_CIV> itPlayer; itPlayer.hasNext(); ++itPlayer)
 	{
 		if (!itPlayer->isVotingMember(kTriggered.eVoteSource))
 			continue;
 		PlayerVoteTypes const eChoice = kGame.getPlayerVote(itPlayer->getID(), kTriggered.getID());
-		CvString szItem;
-		szItem.Format(szBallots.empty() ? "P%d@T%d:%s:%d" : ",P%d@T%d:%s:%d",
-				itPlayer->getID(), itPlayer->getTeam(), getSASGameRecordPlayerVoteChoice(eChoice).GetCString(),
-				itPlayer->getVotes(kTriggered.kVoteOption.eVote, kTriggered.eVoteSource));
-		szBallots += szItem;
+		kRows.addSASItemRow("GAME_RECORD_VOTE_BALLOT player=%d team=%d choice=%s votes=%d", itPlayer->getID(), itPlayer->getTeam(), getSASGameRecordPlayerVoteChoice(eChoice).GetCString(), itPlayer->getVotes(kTriggered.kVoteOption.eVote, kTriggered.eVoteSource));
+		iBallots++;
 	}
-	return getSASDiagnosticOrDash(szBallots);
+	return iBallots;
 }
 
 static void getSASGameRecordVoteTarget(VoteSelectionSubData const& kVoteOption, PlayerTypes& eTargetPlayer, TeamTypes& eTargetTeam, CvCity const*& pTargetCity, PlayerTypes& eOtherPlayer, TeamTypes& eOtherTeam)
@@ -17619,7 +17675,9 @@ void logSASGameRecordVoteResult(VoteTriggeredData const* pVoteTriggered, bool bT
 	getSASGameRecordVoteTarget(pVoteTriggered->kVoteOption, eTargetPlayer, eTargetTeam, pTargetCity, eOtherPlayer, eOtherTeam);
 	TeamTypes const eSecretaryTeam = kGame.getSecretaryGeneral(pVoteTriggered->eVoteSource);
 
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_VOTE_RESULT triggeredId=%d source=%s vote=%s result=%s operation=%s sourceReligion=%s secretaryTeamBefore=%d teamVote=%d secretaryElection=%d victoryVote=%d previousOutcome=%s previouslyPassed=%d thresholdPassed=%d resolutionPassed=%d winningTeam=%d winningVotes=%d yesVotes=%d noVotes=%d abstainVotes=%d neverVotes=%d requiredVotes=%d possibleVotes=%d defaultedAbstain=%s defiers=%s endorsers=%s effects=%s ballots=%s targetPlayer=%d targetTeam=%d targetCityId=%d targetCity=%S targetX=%d targetY=%d otherPlayer=%d otherTeam=%d",
+	SASGameRecordItemRows kBallotRows;
+	int const iBallots = queueSASGameRecordVoteBallots(*pVoteTriggered, kBallotRows);
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=DIPLO_VOTE_RESULT triggeredId=%d source=%s vote=%s result=%s operation=%s sourceReligion=%s secretaryTeamBefore=%d teamVote=%d secretaryElection=%d victoryVote=%d previousOutcome=%s previouslyPassed=%d thresholdPassed=%d resolutionPassed=%d winningTeam=%d winningVotes=%d yesVotes=%d noVotes=%d abstainVotes=%d neverVotes=%d requiredVotes=%d possibleVotes=%d defaultedAbstain=%s defiers=%s endorsers=%s effects=%s ballotCount=%d targetPlayer=%d targetTeam=%d targetCityId=%d targetCity=%S targetX=%d targetY=%d otherPlayer=%d otherTeam=%d",
 		kGame.getGameTurn(), pVoteTriggered->getID(), getSASInfoTypeOrNone(pVoteTriggered->eVoteSource),
 		getSASInfoTypeOrNone(eVote), szResult, szOperation,
 		getSASInfoTypeOrNone(kGame.getVoteSourceReligion(pVoteTriggered->eVoteSource)), eSecretaryTeam, bTeamVote ? 1 : 0,
@@ -17629,9 +17687,10 @@ void logSASGameRecordVoteResult(VoteTriggeredData const* pVoteTriggered, bool bT
 		kGame.getVoteRequired(eVote, pVoteTriggered->eVoteSource), kGame.countPossibleVote(eVote, pVoteTriggered->eVoteSource),
 		getSASGameRecordVotePlayerMask(uiDefaultedAbstain).GetCString(), getSASGameRecordVotePlayerMask(uiDefiers).GetCString(),
 		getSASGameRecordVotePlayerMask(uiEndorsers).GetCString(), getSASGameRecordVoteEffects(eVote).GetCString(),
-		getSASGameRecordVoteBallots(*pVoteTriggered).GetCString(), eTargetPlayer, eTargetTeam, pVoteTriggered->kVoteOption.iCityId,
+		iBallots, eTargetPlayer, eTargetTeam, pVoteTriggered->kVoteOption.iCityId,
 		getSASGameRecordQuotedCityName(pTargetCity).GetCString(), pTargetCity == NULL ? -1 : pTargetCity->getX(),
 		pTargetCity == NULL ? -1 : pTargetCity->getY(), eOtherPlayer, eOtherTeam);
+	kBallotRows.flush();
 }
 
 void logSASGameRecordReligionFounded(ReligionTypes eReligion, PlayerTypes ePlayer)
@@ -17841,7 +17900,8 @@ void logSASGameRecordAIBuildingChoice(CvCityAI const& kCity, BuildingTypes eBuil
 	CvString szBonusProductionModifiers;
 	FOR_EACH_ENUM(Bonus)
 		appendSASGameRecordSignedValue(szBonusProductionModifiers, getSASInfoTypeOrNone(eLoopBonus), kBuilding.getBonusYieldModifier(eLoopBonus, YIELD_PRODUCTION));
-	CvString szImprovementFreeSpecialists;
+	// <!-- custom: Was the choice row's improvementFreeSpecialists=IMPROVEMENT:+n@existing=plots/specialists@potential=plots/specialists until SGR222; one row per improvement since, after the choice row, whose totals this same loop sums (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kFreeSpecialistRows;
 	int iImprovementFreeSpecialistExistingPlots = 0;
 	int iImprovementFreeSpecialistExistingCount = 0;
 	int iImprovementFreeSpecialistPotentialPlots = 0;
@@ -17852,10 +17912,8 @@ void logSASGameRecordAIBuildingChoice(CvCityAI const& kCity, BuildingTypes eBuil
 		int const iPotentialPlots = kCity.countNumImprovedPlots(perImprovementVal.first, true);
 		int const iExistingSpecialists = iExistingPlots * perImprovementVal.second;
 		int const iPotentialSpecialists = iPotentialPlots * perImprovementVal.second;
-		CvString szItem;
-		szItem.Format("%s:%+d@existing=%d/%d@potential=%d/%d", getSASInfoTypeOrNone(perImprovementVal.first), perImprovementVal.second,
-			iExistingPlots, iExistingSpecialists, iPotentialPlots, iPotentialSpecialists);
-		appendSASDiagnosticListValue(szImprovementFreeSpecialists, szItem.GetCString());
+		kFreeSpecialistRows.addSASItemRow("GAME_RECORD_AI_BUILDING_CHOICE_FREE_SPECIALIST improvement=%s specialistsPerPlot=%+d existingPlots=%d existingSpecialists=%d potentialPlots=%d potentialSpecialists=%d",
+			getSASInfoTypeOrNone(perImprovementVal.first), perImprovementVal.second, iExistingPlots, iExistingSpecialists, iPotentialPlots, iPotentialSpecialists);
 		iImprovementFreeSpecialistExistingPlots += iExistingPlots;
 		iImprovementFreeSpecialistExistingCount += iExistingSpecialists;
 		iImprovementFreeSpecialistPotentialPlots += iPotentialPlots;
@@ -17875,7 +17933,7 @@ void logSASGameRecordAIBuildingChoice(CvCityAI const& kCity, BuildingTypes eBuil
 	logSASGameRecord("GAME_RECORD_AI_BUILDING_CHOICE turn=%d player=%d team=%d cityId=%d city=%S x=%d y=%d origin=%s focusFlags=%d focus=%s building=%s buildingClass=%s category=%s decisionValue=%d decisionValueKind=%s helperMaxTurns=%d helperMinThreshold=%d helperBaseOdds=%d helperProgressOdds=%d helperEffectiveOdds=%d helperRandomRoll=%d helperForced=%d stored=%d needed=%d completionPercentX100=%d turnsLeft=%d "
 		"population=%d baseProduction=%d foodDifference=%d happySurplus=%d healthSurplus=%d healthFoodLoss=%d projectedHealthFoodRelief=%d projectedHappy=%d projectedHappyGood=%d projectedHappyBad=%d projectedActualHealth=%d projectedActualHealthGood=%d projectedActualHealthBad=%d projectedAssumedStrategicHealth=%d projectedAssumedStrategicHealthGood=%d projectedAssumedStrategicHealthBad=%d "
 		"maintenanceTimes100=%d governmentCenter=%d capital=%d oldCapitalCityId=%d oldCapitalCity=%S oldCapitalX=%d oldCapitalY=%d nationalParkStyle=%d defenseModifier=%d bombardDefenseModifier=%d militaryProductionModifier=%d spaceProductionModifier=%d freeExperience=%d foodKept=%d tradeRoutes=%d coastalTradeRoutes=%d areaTradeRoutes=%d tradeRouteModifier=%d maintenanceModifier=%d improvementFreeSpecialistExistingPlots=%d improvementFreeSpecialistExistingCount=%d improvementFreeSpecialistPotentialPlots=%d improvementFreeSpecialistPotentialCount=%d "
-		"yieldChanges=%s yieldModifiers=%s commerceChanges=%s commerceModifiers=%s domainProductionModifiers=%s domainFreeExperience=%s unitCombatFreeExperience=%s bonusProductionModifiers=%s improvementFreeSpecialists=%s",
+		"yieldChanges=%s yieldModifiers=%s commerceChanges=%s commerceModifiers=%s domainProductionModifiers=%s domainFreeExperience=%s unitCombatFreeExperience=%s bonusProductionModifiers=%s",
 		GC.getGame().getGameTurn(), ePlayer, kCity.getTeam(), kCity.getID(), getSASGameRecordQuotedCityName(&kCity).GetCString(), kCity.getX(), kCity.getY(),
 		getSASGameRecordAIBuildingChoiceOrigin(eOrigin), iFocusFlags, szFocus, getSASInfoTypeOrNone(eBuilding), GC.getInfo(kBuilding.getBuildingClassType()).getType(), szCategory,
 		iDecisionValue, szDecisionValueKind, iHelperMaxTurns, iHelperMinThreshold, bHelperOrigin ? iHelperBaseOdds : -1, iHelperProgressOdds, iHelperEffectiveOdds,
@@ -17890,7 +17948,8 @@ void logSASGameRecordAIBuildingChoice(CvCityAI const& kCity, BuildingTypes eBuil
 		iImprovementFreeSpecialistExistingPlots, iImprovementFreeSpecialistExistingCount, iImprovementFreeSpecialistPotentialPlots, iImprovementFreeSpecialistPotentialCount,
 		getSASDiagnosticOrDash(szYieldChanges).GetCString(), getSASDiagnosticOrDash(szYieldModifiers).GetCString(), getSASDiagnosticOrDash(szCommerceChanges).GetCString(),
 		getSASDiagnosticOrDash(szCommerceModifiers).GetCString(), getSASDiagnosticOrDash(szDomainProduction).GetCString(), getSASDiagnosticOrDash(szDomainExperience).GetCString(),
-		getSASDiagnosticOrDash(szUnitCombatExperience).GetCString(), getSASDiagnosticOrDash(szBonusProductionModifiers).GetCString(), getSASDiagnosticOrDash(szImprovementFreeSpecialists).GetCString());
+		getSASDiagnosticOrDash(szUnitCombatExperience).GetCString(), getSASDiagnosticOrDash(szBonusProductionModifiers).GetCString());
+	kFreeSpecialistRows.flush();
 }
 
 void logSASGameRecordAIHurryDecision(CvCity const& kCity, HurryTypes eHurry, SASGameRecordAIHurryReason eReason, UnitAITypes eUnitAI, int iHappyBalance, int iHappyDiff, int iFoodDifference, int iPopCost, int iGoldCost, int iDecisionValue, int iOverflowValue, int iDecisionMargin)
@@ -17968,7 +18027,7 @@ static void captureSASGameRecordBlockadeContext(CvUnit const& kUnit, SASGameReco
 	kContext.iAffectedCities = 0;
 	kContext.szRangePlots.clear();
 	kContext.szAffectedTeams.clear();
-	kContext.szAffectedCities.clear();
+	kContext.aiAffectedCityData.clear();
 	kContext.iPlunderEvents = 0;
 	kContext.iGoldPlundered = 0;
 	kContext.aPlunderedCities.clear();
@@ -18013,13 +18072,21 @@ static void captureSASGameRecordBlockadeContext(CvUnit const& kUnit, SASGameReco
 				continue;
 			}
 			aCities.push_back(std::make_pair(pCity->getOwner(), pCity->getID()));
-			CvString szItem;
-			szItem.Format(kContext.szAffectedCities.empty() ? "P%d:C%d@%d,%d" : ";P%d:C%d@%d,%d",
-					pCity->getOwner(), pCity->getID(), pCity->getX(), pCity->getY());
-			kContext.szAffectedCities += szItem;
+			kContext.aiAffectedCityData.push_back(pCity->getOwner());
+			kContext.aiAffectedCityData.push_back(pCity->getID());
+			kContext.aiAffectedCityData.push_back(pCity->getX());
+			kContext.aiAffectedCityData.push_back(pCity->getY());
 		}
 	}
 	kContext.iAffectedCities = (int)aCities.size();
+}
+
+// <!-- custom: Were the blockade actions' cities= and endCities=Pplayer:Ccity@x,y items until SGR222; one GAME_RECORD_NAVAL_BLOCKADE_CITY row per city since, linked to the action by parentSeq.
+// An ended blockade writes its START and END scopes; with startKnown=0 only END, the end-time capture the old cities field also held (rangeSource=END_FALLBACK, Codex's review); see SASGameRecordItemRows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void logSASGameRecordBlockadeCities(SASGameRecordBlockadeContext const& kContext, char const* szPhase, unsigned __int64 uiParentSequence)
+{
+	for (size_t iI = 0; iI + 3 < kContext.aiAffectedCityData.size(); iI += 4)
+		logSASGameRecordItemRow(uiParentSequence, "GAME_RECORD_NAVAL_BLOCKADE_CITY phase=%s owner=%d cityId=%d x=%d y=%d", szPhase, kContext.aiAffectedCityData[iI], kContext.aiAffectedCityData[iI + 1], kContext.aiAffectedCityData[iI + 2], kContext.aiAffectedCityData[iI + 3]);
 }
 
 void logSASGameRecordBlockadeChanged(CvUnit const* pUnit, bool bStarting)
@@ -18034,13 +18101,13 @@ void logSASGameRecordBlockadeChanged(CvUnit const* pUnit, bool bStarting)
 		SASGameRecordBlockadeContext kContext;
 		captureSASGameRecordBlockadeContext(*pUnit, kContext, true);
 		g_aSASGameRecordBlockades.push_back(kContext);
-		logSASGameRecord("GAME_RECORD_ACTION turn=%d type=NAVAL_BLOCKADE_STARTED player=%d team=%d unitId=%d unit=%s unitAI=%s x=%d y=%d rangePlots=%d plots=%s affectedTeams=%d teams=%s affectedCities=%d cities=%s canPlunder=%d hiddenNationality=%d alwaysHostile=%d",
+		logSASGameRecord("GAME_RECORD_ACTION turn=%d type=NAVAL_BLOCKADE_STARTED player=%d team=%d unitId=%d unit=%s unitAI=%s x=%d y=%d rangePlots=%d plots=%s affectedTeams=%d teams=%s affectedCities=%d canPlunder=%d hiddenNationality=%d alwaysHostile=%d",
 			GC.getGame().getGameTurn(), pUnit->getOwner(), pUnit->getTeam(), pUnit->getID(), getSASInfoTypeOrNone(pUnit->getUnitType()),
 			getSASInfoTypeOrNone(pUnit->AI_getUnitAIType()), pUnit->getX(), pUnit->getY(), kContext.iRangePlots,
 			getSASDiagnosticOrDash(kContext.szRangePlots.GetCString()), kContext.iAffectedTeams,
-			getSASDiagnosticOrDash(kContext.szAffectedTeams.GetCString()), kContext.iAffectedCities,
-			getSASDiagnosticOrDash(kContext.szAffectedCities.GetCString()), pUnit->canPlunder(pUnit->getPlot()) ? 1 : 0,
+			getSASDiagnosticOrDash(kContext.szAffectedTeams.GetCString()), kContext.iAffectedCities, pUnit->canPlunder(pUnit->getPlot()) ? 1 : 0,
 			pUnit->getUnitInfo().isHiddenNationality() ? 1 : 0, pUnit->isAlwaysHostile(pUnit->getPlot()) ? 1 : 0);
+		logSASGameRecordBlockadeCities(kContext, "START", g_uiSASGameRecordSemanticSequence);
 		return;
 	}
 
@@ -18061,17 +18128,18 @@ void logSASGameRecordBlockadeChanged(CvUnit const* pUnit, bool bStarting)
 	SASGameRecordBlockadeContext kEndContext;
 	captureSASGameRecordBlockadeContext(*pUnit, kEndContext, false);
 	bool const bScopeChanged = (bStartKnown &&
-			(kContext.szAffectedTeams != kEndContext.szAffectedTeams || kContext.szAffectedCities != kEndContext.szAffectedCities));
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=NAVAL_BLOCKADE_ENDED player=%d team=%d unitId=%d unit=%s unitAI=%s startKnown=%d rangeSource=%s startTurn=%d startX=%d startY=%d endX=%d endY=%d durationTurns=%d durationElapsedTurns=%d rangePlots=%d plots=%s affectedTeams=%d teams=%s affectedCities=%d cities=%s endAffectedTeams=%d endTeams=%s endAffectedCities=%d endCities=%s scopeChanged=%d plunderEvents=%d goldPlundered=%d uniquePlunderedCities=%d canPlunderAtEnd=%d",
+			(kContext.szAffectedTeams != kEndContext.szAffectedTeams || kContext.aiAffectedCityData != kEndContext.aiAffectedCityData));
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=NAVAL_BLOCKADE_ENDED player=%d team=%d unitId=%d unit=%s unitAI=%s startKnown=%d rangeSource=%s startTurn=%d startX=%d startY=%d endX=%d endY=%d durationTurns=%d durationElapsedTurns=%d rangePlots=%d plots=%s affectedTeams=%d teams=%s affectedCities=%d endAffectedTeams=%d endTeams=%s endAffectedCities=%d scopeChanged=%d plunderEvents=%d goldPlundered=%d uniquePlunderedCities=%d canPlunderAtEnd=%d",
 		GC.getGame().getGameTurn(), pUnit->getOwner(), pUnit->getTeam(), pUnit->getID(), getSASInfoTypeOrNone(pUnit->getUnitType()),
 		getSASInfoTypeOrNone(pUnit->AI_getUnitAIType()), bStartKnown ? 1 : 0, bStartKnown ? "START" : "END_FALLBACK",
 		kContext.iStartTurn, kContext.iStartX, kContext.iStartY, pUnit->getX(), pUnit->getY(), iDurationTurns, iDurationElapsedTurns,
 		kContext.iRangePlots, getSASDiagnosticOrDash(kContext.szRangePlots.GetCString()), kContext.iAffectedTeams,
-		getSASDiagnosticOrDash(kContext.szAffectedTeams.GetCString()), kContext.iAffectedCities,
-		getSASDiagnosticOrDash(kContext.szAffectedCities.GetCString()), kEndContext.iAffectedTeams,
-		getSASDiagnosticOrDash(kEndContext.szAffectedTeams.GetCString()), kEndContext.iAffectedCities,
-		getSASDiagnosticOrDash(kEndContext.szAffectedCities.GetCString()), bScopeChanged ? 1 : 0,
+		getSASDiagnosticOrDash(kContext.szAffectedTeams.GetCString()), kContext.iAffectedCities, kEndContext.iAffectedTeams,
+		getSASDiagnosticOrDash(kEndContext.szAffectedTeams.GetCString()), kEndContext.iAffectedCities, bScopeChanged ? 1 : 0,
 		kContext.iPlunderEvents, kContext.iGoldPlundered, (int)kContext.aPlunderedCities.size(), pUnit->canPlunder(pUnit->getPlot()) ? 1 : 0);
+	unsigned __int64 const uiEndedSequence = g_uiSASGameRecordSemanticSequence;
+	if (bStartKnown) logSASGameRecordBlockadeCities(kContext, "START", uiEndedSequence);
+	logSASGameRecordBlockadeCities(kEndContext, "END", uiEndedSequence);
 	if (iExisting >= 0)
 		g_aSASGameRecordBlockades.erase(g_aSASGameRecordBlockades.begin() + iExisting);
 }
@@ -18379,16 +18447,17 @@ void logSASGameRecordVictoryLaunched(PlayerTypes ePlayer, VictoryTypes eVictory)
 	int iPartsMinimum = 0;
 	int iPartsMaximum = 0;
 	bool bMinimumComplete = false;
-	CvString szProjectParts;
-	bool const bProjectVictory = getSASGameRecordVictoryProjectState(kPlayer.getTeam(), eVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bMinimumComplete, szProjectParts);
+	SASGameRecordItemRows kPartRows;
+	bool const bProjectVictory = getSASGameRecordVictoryProjectState(kPlayer.getTeam(), eVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bMinimumComplete, kPartRows);
 	int const iCountdown = kTeam.getVictoryCountdown(eVictory);
 	// <!-- custom: PROJECT_BUILT rows could only imply a spaceship launch.
 	// Record the actual launch and its exact arrival state so a Space victory no longer has to be reconstructed from component timing. (GPT-5.6-Sol) -->
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=SPACESHIP_LAUNCHED player=%d team=%d victory=%s countdown=%d arrivalTurn=%d travelTurns=%d launchSuccessPercent=%d partsBuilt=%d partsMinimum=%d partsMaximum=%d projectParts=%s",
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=SPACESHIP_LAUNCHED player=%d team=%d victory=%s countdown=%d arrivalTurn=%d travelTurns=%d launchSuccessPercent=%d partsBuilt=%d partsMinimum=%d partsMaximum=%d",
 			GC.getGame().getGameTurn(), ePlayer, kPlayer.getTeam(), GC.getInfo(eVictory).getType(),
 			iCountdown, iCountdown < 0 ? -1 : GC.getGame().getGameTurn() + iCountdown,
 			bProjectVictory && bMinimumComplete ? kTeam.getVictoryDelay(eVictory) : -1,
-			kTeam.getLaunchSuccessRate(eVictory), iPartsBuilt, iPartsMinimum, iPartsMaximum, bProjectVictory ? szProjectParts.GetCString() : "-");
+			kTeam.getLaunchSuccessRate(eVictory), iPartsBuilt, iPartsMinimum, iPartsMaximum);
+	kPartRows.flush();
 }
 
 static void logSASGameRecordVictoryProgressRemoved(TeamTypes eTeam, VictoryTypes eVictory, char const* szAction, char const* szCause, int iLaunchSuccessPercent, CvCity const* pCapital)
@@ -18398,14 +18467,15 @@ static void logSASGameRecordVictoryProgressRemoved(TeamTypes eTeam, VictoryTypes
 	int iPartsMinimum = 0;
 	int iPartsMaximum = 0;
 	bool bMinimumComplete = false;
-	CvString szProjectParts;
-	bool const bProjectVictory = getSASGameRecordVictoryProjectState(eTeam, eVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bMinimumComplete, szProjectParts);
+	SASGameRecordItemRows kPartRows;
+	bool const bProjectVictory = getSASGameRecordVictoryProjectState(eTeam, eVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bMinimumComplete, kPartRows);
 	int const iCountdown = kTeam.getVictoryCountdown(eVictory);
-	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=%s team=%d victory=%s cause=%s countdown=%d arrivalTurn=%d launchSuccessPercent=%d capitalPlayer=%d capitalCityId=%d capital=%S capitalX=%d capitalY=%d projectVictory=%d partsBuilt=%d partsMinimum=%d partsMaximum=%d projectParts=%s",
+	logSASGameRecord("GAME_RECORD_ACTION turn=%d type=%s team=%d victory=%s cause=%s countdown=%d arrivalTurn=%d launchSuccessPercent=%d capitalPlayer=%d capitalCityId=%d capital=%S capitalX=%d capitalY=%d projectVictory=%d partsBuilt=%d partsMinimum=%d partsMaximum=%d",
 			GC.getGame().getGameTurn(), szAction, eTeam, getSASInfoTypeOrNone(eVictory), szCause, iCountdown, iCountdown < 0 ? -1 : GC.getGame().getGameTurn() + iCountdown,
 			iLaunchSuccessPercent, pCapital == NULL ? NO_PLAYER : pCapital->getOwner(), pCapital == NULL ? -1 : pCapital->getID(),
 			getSASGameRecordQuotedCityName(pCapital).GetCString(), pCapital == NULL ? -1 : pCapital->getX(), pCapital == NULL ? -1 : pCapital->getY(),
-			bProjectVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum, bProjectVictory ? szProjectParts.GetCString() : "-");
+			bProjectVictory, iPartsBuilt, iPartsMinimum, iPartsMaximum);
+	kPartRows.flush();
 }
 
 void logSASGameRecordVictoryProgressResetForCapital(CvCity const* pCapital)
@@ -18670,7 +18740,9 @@ void finishSASGameRecordControlHandoffCityAssignment(CvCityAI const& kCity)
 	SASGameRecordControlHandoffCityAssignment const& kBefore = itSnapshot->second;
 	CvString szRemovedPlots;
 	CvString szAddedPlots;
-	CvString szSpecialists;
+	// <!-- custom: Was the assignment row's specialists=SPECIALIST:before>after until SGR222; one row per changed specialist since, after the assignment row, whose changed flag and specialistChangeCount this same loop sets (see SASGameRecordItemRows). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	SASGameRecordItemRows kSpecialistRows;
+	int iSpecialistChanges = 0;
 	bool bChanged = false;
 	for (int iI = 0; iI < NUM_CITY_PLOTS; iI++)
 	{
@@ -18692,9 +18764,8 @@ void finishSASGameRecordControlHandoffCityAssignment(CvCityAI const& kCity)
 		if (iBefore == iAfter)
 			continue;
 		bChanged = true;
-		CvString szItem;
-		szItem.Format(szSpecialists.empty() ? "%s:%d>%d" : ",%s:%d>%d", getSASInfoTypeOrNone((SpecialistTypes)iI), iBefore, iAfter);
-		szSpecialists += szItem;
+		kSpecialistRows.addSASItemRow("GAME_RECORD_CONTROL_HANDOFF_SPECIALIST specialist=%s before=%d after=%d", getSASInfoTypeOrNone((SpecialistTypes)iI), iBefore, iAfter);
+		iSpecialistChanges++;
 	}
 	int iFoodAfter = 0;
 	int iProductionAfter = 0;
@@ -18703,11 +18774,12 @@ void finishSASGameRecordControlHandoffCityAssignment(CvCityAI const& kCity)
 	if (kBefore.iWorkedFood != iFoodAfter || kBefore.iWorkedProduction != iProductionAfter || kBefore.iWorkedCommerce != iCommerceAfter)
 		bChanged = true;
 	// <!-- custom: Emit even when changed=0: a dirty city that actually ran the deferred assignment pass but retained the same allocation is different evidence from no handoff-time assignment pass at all. See KI#203.2. (ChatGPT-5.6-Sol) -->
-	logSASGameRecord("GAME_RECORD_CONTROL_HANDOFF_CITY_ASSIGNMENT turn=%d turnSlice=%d handoffId=%d direction=TO_HUMAN source=AI_UPDATE_ASSIGN_WORK sequence=%d player=%d cityId=%d x=%d y=%d citizensAutomated=%d dirty=%d>%d changed=%d workedRemoved=%s workedAdded=%s specialists=%s workedFood=%d>%d workedProd=%d>%d workedCommerce=%d>%d",
+	logSASGameRecord("GAME_RECORD_CONTROL_HANDOFF_CITY_ASSIGNMENT turn=%d turnSlice=%d handoffId=%d direction=TO_HUMAN source=AI_UPDATE_ASSIGN_WORK sequence=%d player=%d cityId=%d x=%d y=%d citizensAutomated=%d dirty=%d>%d changed=%d workedRemoved=%s workedAdded=%s specialistChangeCount=%d workedFood=%d>%d workedProd=%d>%d workedCommerce=%d>%d",
 		GC.getGame().getGameTurn(), GC.getGame().getTurnSlice(), kBefore.iHandoffId, kBefore.iSequence, kCity.getOwner(), kCity.getID(), kCity.getX(), kCity.getY(),
 		kBefore.bCitizensAutomated, kBefore.bDirtyBefore, kCity.AI_isAssignWorkDirty(), bChanged, getSASDiagnosticOrDash(szRemovedPlots).GetCString(),
-		getSASDiagnosticOrDash(szAddedPlots).GetCString(), getSASDiagnosticOrDash(szSpecialists).GetCString(), kBefore.iWorkedFood, iFoodAfter,
+		getSASDiagnosticOrDash(szAddedPlots).GetCString(), iSpecialistChanges, kBefore.iWorkedFood, iFoodAfter,
 		kBefore.iWorkedProduction, iProductionAfter, kBefore.iWorkedCommerce, iCommerceAfter);
+	kSpecialistRows.flush();
 	g_mapSASGameRecordControlHandoffCityAssignment.erase(itSnapshot);
 }
 

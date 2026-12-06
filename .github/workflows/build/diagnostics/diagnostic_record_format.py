@@ -15,7 +15,12 @@ import sys
 # SASGameRecord already followed the format except one unquoted city row, so both sinks share one check rather than two copies drifting apart. (Claude code Opus 5.5) -->
 SOURCE_GLOB = "CvGameCoreDLL/*.cpp"
 EXCLUDED = {"TrueStarts.cpp"}
-CALL_RE = re.compile(r'\b(logBBAI|logSASGameRecord)\(\s*"((?:[^"\\]|\\.)*)"')
+# <!-- custom: addSASItemRow queues an SGR item row written later through logSASGameRecordItemRow (SASGameRecordItemRows), so its format is a row's too.
+# Codex showed that logSASGameRecord ("...") with a space, or a format split into adjacent literals, escaped the check, which read only a first literal right after the parenthesis; the call is now matched with optional space and its format joined by format_literal. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: logSASGameRecordItemRow takes the parent's seq first and its format second (FORMAT_INDEX); the writer adds parentSeq= itself, since a line searched for it could be fooled by a quoted name (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+CALL_RE = re.compile(r'\b(logBBAI|logSASGameRecord|addSASItemRow|logSASGameRecordItemRow)\s*\(')
+FORMAT_INDEX = {"logSASGameRecordItemRow": 1}
+STRING_RE = re.compile(r'"((?:[^"\\]|\\.)*)"')
 # <!-- custom: The ID is uppercase, or a leading %s that substitutes a stable stage ID (FOUND_SITE_%s, the session-header row). (Claude code Opus 5.5) -->
 ID_RE = re.compile(r"^(?:[A-Z][A-Z0-9_]*(?:%s[A-Z0-9_]*)?|%s)(?: |$)")
 # <!-- custom: An ID followed by a bare string, e.g. player=%d %S, was the unnamed-civ shape; pre-keyed fragments such as techRows=%d %s stay legal because they use %s. (Claude code Opus 5.5) -->
@@ -59,6 +64,18 @@ def call_arguments(code: str, open_paren: int) -> list[str]:
     return args
 
 
+def format_literals(arg: str) -> list[str]:
+    # <!-- custom: The literals of one argument, with adjacent literals joined as the compiler joins them ("P%d:C" "%d@%d" is one format); literals apart, such as a ternary's two branches, stay separate. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    literals, end = [], None
+    for match in STRING_RE.finditer(arg):
+        if literals and arg[end:match.start()].strip() == "":
+            literals[-1] += match.group(1)
+        else:
+            literals.append(match.group(1))
+        end = match.end()
+    return literals
+
+
 def active_code(text: str) -> str:
     # <!-- custom: Blank out comments but keep strings and line breaks, so line numbers stay exact and "//" inside a literal is not a comment. (Claude code Opus 5.5) -->
     out = []
@@ -91,7 +108,13 @@ def check_source(name: str, text: str) -> list[str]:
     errors = []
     code = active_code(text.replace("\r\n", "\n"))
     for match in CALL_RE.finditer(code):
-        sink, fmt = match.group(1), match.group(2)
+        sink = match.group(1)
+        args = call_arguments(code, code.index("(", match.start()))
+        first = FORMAT_INDEX.get(sink, 0)
+        # <!-- custom: Only a call whose format argument is a literal is a row; this also skips the functions' own definitions, as the first version's pattern did by requiring a quote right after the parenthesis. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        if len(args) <= first or not args[first].strip().startswith('"'):
+            continue
+        fmt = format_literals(args[first])[0]
         line = code.count("\n", 0, match.start()) + 1
         where = "%s:%d" % (name, line)
         if fmt[:1].isspace():
@@ -104,14 +127,13 @@ def check_source(name: str, text: str) -> list[str]:
                 errors.append("%s: token(s) %s are not key=value fields; name or flatten them, e.g. rejectUnowned=%%d instead of rejects(unowned=%%d" % (where, ", ".join(loose[:3])))
         if UNNAMED_AFTER_ID_RE.search(fmt):
             errors.append("%s: unnamed string after an ID field (e.g. player=%%d %%S); name it, e.g. civ=%%s with the XML type" % where)
-        args = call_arguments(code, code.index("(", match.start()))
-        holders = [m for m in PLACEHOLDER_RE.finditer(fmt) if m.group(0) != "%%"]
+        holders =[m for m in PLACEHOLDER_RE.finditer(fmt) if m.group(0) != "%%"]
         for display in DISPLAY_RE.finditer(fmt):
             if display.group(2) != "%S":
                 errors.append("%s: %s= quotes display text in the literal; pass getSASDiagnosticQuoted(name).GetCString() to a bare %%S so embedded quotes are escaped" % (where, display.group(1)))
                 continue
             index = [k for k, h in enumerate(holders) if h.start() == display.start(2)]
-            if len(holders) == len(args) - 1 and index and RAW_TEXT_RE.search(args[index[0] + 1]) and not QUOTED_HELPER_RE.search(args[index[0] + 1]):
+            if len(holders) == len(args) - 1 - first and index and RAW_TEXT_RE.search(args[index[0] + 1 + first]) and not QUOTED_HELPER_RE.search(args[index[0] + 1 + first]):
                 errors.append("%s: %s=%%S display text is not passed through getSASDiagnosticQuoted; quote it, or log the XML type with %%s" % (where, display.group(1)))
         keys = KEY_RE.findall(fmt)
         repeated = sorted({key for key in keys if keys.count(key) > 1})

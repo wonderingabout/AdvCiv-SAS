@@ -35,7 +35,8 @@ class DiagnosticRecordFormatTests(unittest.TestCase):
                  'logBBAI("SCRAP_EVENT player=%d unitAI=\'%S\'", 1, L"x");': "quotes display text in the literal",
                  'logBBAI("CULTURE_WEIGHT_SUMMARY player=%d stageFlags C1=%d", 1, 2);': "not key=value fields",
                  'logBBAI("IRRIGATION_CHAIN_NO_USABLE_STEP rejects(unowned=%d foreign=%d)", 1, 2);': "not key=value fields",
-                 'logSASGameRecord("GAME_RECORD_AI_GREAT_PERSON_DECISION slowCity=%S", pSlowCity->getName().GetCString());': "not passed through getSASDiagnosticQuoted"}
+                 'logSASGameRecord("GAME_RECORD_AI_GREAT_PERSON_DECISION slowCity=%S", pSlowCity->getName().GetCString());': "not passed through getSASDiagnosticQuoted",
+                 'logSASGameRecordItemRow(uiParentSequence, "GAME_RECORD_CITY_SITE city=%S", pCity->getName().GetCString());': "not passed through getSASDiagnosticQuoted"}
         for source, expected in cases.items():
             with self.subTest(source=source):
                 self.assertTrue(any(expected in error for error in self.errors(source)), self.errors(source))
