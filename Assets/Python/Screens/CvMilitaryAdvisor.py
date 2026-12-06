@@ -1180,6 +1180,10 @@ class CvMilitaryAdvisor:
 		iNumPromotionInfos = gc.getNumPromotionInfos()
 		# <!-- custom: build the upgrade-cost list rather than just the running total so we can compute min/avg/max afterwards. (Claude code Opus 4.7) -->
 		aUpgradeCosts = []
+		# <!-- custom: Added the units behind the tab's Wounded and Upgradeable counts, so SASPilot's 'military' reads the tab's own rules: it had counted them itself and disagreed with the tab, as its wounded included civilians and its upgrades were only those affordable where the unit stands this turn (the collector audit, 2026-11-29).
+		# The tab draws only the counts. See KI#1114. (Claude code Opus 5.5) -->
+		aWoundedRows = []
+		aUpgradeRows = []
 		# <!-- custom: do NOT track an "average strength gained per upgrade" stat.
 		# CvUnitInfo::getCombat() returns base XML strength only and excludes combat modifiers (collateral, city attack, withdraw, first strikes).
 		# E.g. Catapult vs Trebuchet are concurrent siege units (not an upgrade chain in AdvCiv-SAS), with Trebuchet having lower base strength but stronger city-attack/collateral modifiers; either picked over the other for a real strategic reason that a base-strength delta would read as flat or negative.
@@ -1223,6 +1227,7 @@ class CvMilitaryAdvisor:
 					iAir += 1
 				if pUnit.getDamage() > 0:
 					iWounded += 1
+					aWoundedRows.append({"id": pUnit.getID(), "type": pUnitInfo.getType(), "damage": pUnit.getDamage(), "x": pUnit.getX(), "y": pUnit.getY()})
 				# <!-- custom: getCombat() is land/sea base strength, getAirCombat() is air; take the larger of the two so an Air-domain unit isn't compared on its 0 land combat. (Claude code Opus 4.7) -->
 				iBaseStr = pUnitInfo.getCombat()
 				iAirStr = pUnitInfo.getAirCombat()
@@ -1305,6 +1310,7 @@ class CvMilitaryAdvisor:
 						iCheapest = iPrice
 				if iCheapest >= 0:
 					aUpgradeCosts.append(iCheapest)
+					aUpgradeRows.append({"id": pUnit.getID(), "type": pUnitInfo.getType(), "x": pUnit.getX(), "y": pUnit.getY(), "to": [gc.getUnitInfo(iToUnit).getType() for iToUnit in aTargets], "cheapest": iCheapest})
 
 			(pUnit, iter) = pPlayer.nextUnit(iter, False)
 
@@ -1566,6 +1572,8 @@ class CvMilitaryAdvisor:
 			"spy_units": iSpyUnits,
 			"hidden_nat_units": iHiddenNatUnits,
 			"upgradeable": iUpgradeable,
+			"upgrade_rows": aUpgradeRows,
+			"wounded_rows": aWoundedRows,
 			"upgrade_min": iUpgradeMin,
 			"upgrade_avg": iUpgradeAvg,
 			"upgrade_max": iUpgradeMax,
