@@ -7521,7 +7521,9 @@ int CvUnit::upgradePrice(UnitTypes eUnit) const
 	if (isBarbarian())
 		return 0;
 
-	int iPrice = GC.getDefineINT(CvGlobals::BASE_UNIT_UPGRADE_COST);
+	// <!-- custom: Scaled the base price by the game speed's iTrainPercent, as the hammer difference below already is through getProductionNeeded: vanilla Civ4 kept the base flat, as Warlords, BtS and AdvCiv did, so its share of the price changed with game speed, larger on Quick and smaller on Marathon.
+	// At Normal speed, prices did not change. See KI#962.3. (Claude code Opus 5.5) -->
+	int iPrice = GC.getDefineINT(CvGlobals::BASE_UNIT_UPGRADE_COST) * GC.getInfo(GC.getGame().getGameSpeedType()).getTrainPercent() / 100;
 	iPrice += std::max(0, (GET_PLAYER(getOwner()).getProductionNeeded(eUnit) -
 			GET_PLAYER(getOwner()).getProductionNeeded(getUnitType()))) *
 			GC.getDefineINT(CvGlobals::UNIT_UPGRADE_COST_PER_PRODUCTION);

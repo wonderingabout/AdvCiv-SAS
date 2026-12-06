@@ -1175,6 +1175,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#961 - (Provisional Pending inherited AdvCiv forecast-order defect) Fictional peace state leaks across TeamTypes iteration](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-961)\
 [KI#962 - (Fixed SAS forecast regression) The global upgrade discount was omitted from ArmamentForecast's inverse](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962)\
 [KI#962.2 - (Fixed inherited vanilla Civ4 gap) The human's unit upgrade price had no handicap field, only the AI's iAIUnitUpgradePercent, so SAS lowered every price with a define; now iUnitUpgradePercent](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2)\
+[KI#962.3 - (Fixed inherited vanilla Civ4 inconsistency) The unit upgrade base price stayed 20 gold at every game speed, while the rest of the price follows it: a Horse Archer to Horse Knight upgrade cost 20 + 90 x 3 = 290 gold on Marathon, where the base is now 40, for 310](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.3)\
 [KI#963 - (Provisional Pending inherited AdvCiv forecast-state defect) Post-conquest forecasts retain pre-loss city topology](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-963)\
 [KI#964 - (Provisional Pending inherited AdvCiv comparison-scope defect) One evaluated war changes unrelated wars' armament](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-964)\
 [KI#965 - (Provisional Pending inherited AdvCiv Barbarian-context regression) Shelf spawns test water instead of their parent continent](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-965)\
@@ -37057,6 +37058,7 @@ Fix: a new optional handicap field, `iUnitUpgradePercent`, read in `upgradePrice
     - SAS (`iUnitUpgradePercent` = 75 percent, for human and AI players): 75 x 155 / 100 = 116.25, so 116 gold for the human, which seems fairer as not as high; vs `iAIUnitUpgradePercent` = 100 percent so 100 x 116 / 100 = 116 gold for the AI, which seems fairer as no longer cheaper than the human's.
     - In this example, 20 is the base price `BASE_UNIT_UPGRADE_COST` and 3 the gold per hammer of difference `UNIT_UPGRADE_COST_PER_PRODUCTION`, both inherited BtS defines in [GlobalDefines.xml](/Assets/XML/GlobalDefines.xml), read for human and AI players by `upgradePrice` and the AI's upgrade forecast.
       - The hammer difference follows game speed, as it comes from `getProductionNeeded`, while the base price does not.
+        - Update (2026-12-06): the base price follows game speed too since [KI#962.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.3).
 - The field applies after the AI's `iAIUnitUpgradePercent`, where the define did, as integer rounding depends on the order: at a raw price of 50, an AI factor of 80 and a field of 75 give 30 that way and 29 the other (Codex's review).
 - Prices did not change: on the same turn-260 save, the Military Advisor showed the same 10 upgradeable units at 71, 76 and 105 gold (minimum, average, maximum) and 766 in total, with the shipped DLL and the define, and with the new DLL and the field.
 - [`handicap_field_pairs.py`](/.github/workflows/README.md#buildxmlhandicap_field_pairspy) now fails when a handicap field the AI alone reads has no counterpart for human and AI players and no listed reason, such as `iAIWarWearinessPercent`, a difficulty lever.
@@ -37064,6 +37066,26 @@ Fix: a new optional handicap field, `iUnitUpgradePercent`, read in `upgradePrice
 - [KI#962](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962), the AI's upgrade forecast that never followed the define, is fixed with it.
 
 Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+<a id="ki-962.3"></a>
+
+## KI#962.3 - (Fixed inherited vanilla Civ4 inconsistency) The unit upgrade base price stayed 20 gold at every game speed, while the rest of the price follows it: a Horse Archer to Horse Knight upgrade cost 20 + 90 x 3 = 290 gold on Marathon, where the base is now 40, for 310
+
+Vanilla Civ4's `CvUnit::upgradePrice` adds the flat `BASE_UNIT_UPGRADE_COST` to the hammer difference times `UNIT_UPGRADE_COST_PER_PRODUCTION`. The difference comes from `getProductionNeeded`, which applies the game speed's `iTrainPercent`, so the hammer part grew on slower speeds while the base stayed the same, and the base weighed more on faster ones.
+
+- Found on 2026-12-06 after [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2), when the user asked whether the base price was tunable and whether a fairer formula existed.
+- Warlords, BtS, Better BTS AI, K-Mod and AdvCiv kept the flat base as vanilla Civ4 wrote it, as their copies and the commit history show; AdvCiv only changed how the define is read.
+  - AdvCiv's upgrade forecast, added in its "Initial commit (cont.)" (pre-SAS practical 1253, `f6ff6a182f`), assumed a 30-hammer difference without game speed, beside the flat base, so it shared the same gap.
+
+Fix: `upgradePrice` multiplies the base price by the game speed's `iTrainPercent` / 100, as the hammer difference is. At Normal speed, prices did not change.
+
+- For example, Horse Archer (50 hammers at Normal speed) to Horse Knight (95), on Noble, before the handicap's `iUnitUpgradePercent`:
+  - Normal (`iTrainPercent` 100): 20 + (95 - 50) x 3 = 155 gold, as before.
+  - Marathon (200): 100 and 190 hammers, so 20 + (190 - 100) x 3 = 290 gold in BtS, a base of 7% of the price; now 20 x 200 / 100 = 40, so 40 + 270 = 310 gold, a base of 13%, as at Normal.
+  - Quick (67): 33 and 63 hammers, so 20 + (63 - 33) x 3 = 110 gold in BtS, a base of 18%; now 20 x 67 / 100 = 13.4, so 13 + 90 = 103 gold.
+- The AI's upgrade forecast, `ArmamentForecast::productionFromUpgrades`, assumes a 30-hammer difference that ignores game speed, against the base price, so its ratio between the two held only at Normal speed; with the base scaled like the difference, the ratio holds at every speed without a code change there.
+- The Military Advisor and other Python screens show prices through `upgradePrice`, so they follow.
+- The start era's `iTrainPercent` and the handicaps' training costs scale the hammer difference too, but not the base price; they are left as they are.
 
 <a id="ki-963"></a>
 

@@ -3655,6 +3655,8 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
       - Prices did not change. See [iUnitUpgradePercent for handicaps](/README.md#iunitupgradepercent-for-handicaps) and [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2).
       - Change in [CIV4GameInfoSchema.xml](/Assets/XML/GameInfo/CIV4GameInfoSchema.xml), [CIV4HandicapInfo.xml](/Assets/XML/GameInfo/CIV4HandicapInfo.xml) and [CvUnit.cpp](/CvGameCoreDLL/CvUnit.cpp)'s `upgradePrice`.
     - (Requires AdvCiv-SAS 6901+) The AI's war forecast now counts upgrades at their full worth, where it had ignored the lower price and so counted about 25% fewer hammers. See [KI#962](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962).
+  - (Requires AdvCiv-SAS 6902+) The base price of an upgrade, `BASE_UNIT_UPGRADE_COST`, follows game speed like the rest of the price, as BtS kept it flat: on Marathon, a Horse Archer to Horse Knight upgrade costs 40 + 270 = 310 gold before the handicap's percent, where BtS charged 20 + 270 = 290.
+    - At Normal speed, prices did not change. See [KI#962.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.3).
   - Net effect: in base AdvCiv the AI paid **50%** and the human **100%** of the base upgrade cost; in AdvCiv-SAS, **both now pay 75%** of that cost.
 - **No delayed starts**: `INCREASE_START_TURN` disabled; all handicaps start on **turn 0**.
 - **AI worker speed**: `iAIWorkRateModifier` **0** on all handicaps.
