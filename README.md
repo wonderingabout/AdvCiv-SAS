@@ -1267,6 +1267,8 @@ Before going more in depth about/in the changes and how to play or such document
 
 The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or BtS's plain background with 0.
 
+It also draws a line for each tech's needs, solid when required and dotted when one of several is enough, each tech's in its own color as on a metro map, and the Sevopedia's promotion and unit trees use the same lines ([`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans them, [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them). See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
+
 Below, the colors and the pictures at 1920 x 1080, then the pictures at 3840 x 2160; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(3)_colors_blue_com_sliders.JPG" alt="1.516_technology_advisor (3)_colors_blue_com_sliders.JPG" width="250"></img>
@@ -1799,6 +1801,11 @@ These tools were built with Claude code Opus 5.5 and Codex (GPT-6.1-Sol), taking
 **`.tga` game font**: [`gamefont_tga.py`](/LLM_Helpers/README.md#gamefont_tgapy) enlarges the font's glyph rows and moves glyphs between slots; it put the Camel, Peat and Hit Movies glyphs into BonusInfo order.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_gamefont_tga_preview (2).PNG" alt="llm_gamefont_tga_preview (2).PNG" width="250">
+
+**Whole pages as one image**: [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy) scrolls the tech tree, or the Sevopedia's unit or promotion tree, captures each part and joins them in about 20 seconds per page. Merging the tech tree by hand was tedious enough that its image stayed outdated for a long time.
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.731_sevopedia_unit_tree_merged.jpg" alt="1.731_sevopedia_unit_tree_merged.jpg" width="250">
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.732_sevopedia_promotion_tree_merged.jpg" alt="1.732_sevopedia_promotion_tree_merged.jpg" width="250">
 
 **`.dds` buttons and textures**: [`art_preview.py`](/LLM_Helpers/README.md#art_previewpy) puts art side by side from file paths or XML `<Button>` strings, including cells of BtS's packed button atlases. It chose Peat Works' button among Caveman2Cosmos's peat art.
 

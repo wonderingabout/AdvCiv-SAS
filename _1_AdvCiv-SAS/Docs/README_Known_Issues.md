@@ -1323,6 +1323,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082.2 - (Fixed AdvCiv-SAS bug) SAS's port of RI's setup-size patch measured the game window before Civ4 showed it, so a scenario launched with /FXSLOAD kept BtS's 840 x 560 on its Civilization step while Your Details grew to 904 x 984](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2)\
 [KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)\
 [KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
+[KI#1082.6 - (Improved inherited) Arrows in graphs, such as the Technology Advisor's and the Sevopedia's unit upgrades, were hard to read: now an arrow for every prerequisite, dotted for OR prerequisites (`OrPreReqs`), where one of several is enough, colors to tell the arrows apart, and a darker background, as Civ4's bright beige made the inherited white arrows very hard to read](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
 [KI#1084.2 - (Worked around inherited BtS EXE weakness, met only through SASPilot, not in normal play) A quick load sent from Python during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there, while the player's own quick-load key worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2)\
@@ -40113,6 +40114,33 @@ Update (2026-12-09): the sizes, place, shares, gaps, header and icon size, which
   - The last draw's backdrops and arrow layer are deleted before each draw, rather than left to the next draw's names.
   - The first backdrop was forced to start at 0, which would have given a tree starting in column 3 its first era's backdrop across columns 1 and 2; it now keeps its own start.
   - It also asked whether the AND-prerequisite icons on the tech boxes, drawn in the scroll panel as the arrows were, stayed visible and hoverable. They did: a real mouse hover over Meditation's Polytheism icon showed its tooltip over the backdrop.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+
+<a id="ki-1082.6"></a>
+
+## KI#1082.6 - (Improved inherited) Arrows in graphs, such as the Technology Advisor's and the Sevopedia's unit upgrades, were hard to read: now an arrow for every prerequisite, dotted for OR prerequisites (`OrPreReqs`), where one of several is enough, colors to tell the arrows apart, and a darker background, as Civ4's bright beige made the inherited white arrows very hard to read
+
+- The issue, in every Civ4 version since vanilla:
+  - An arrow meant an OR prerequisite. A tech's AND prerequisites were only small icons at the top right of its box, such as Writing's on Code of Laws, whose own box had to be found by eye, columns away.
+    - So a tech could look reachable from its one arrow while it needed more, or hang with no line from what it needed, and its requirements had to be guessed.
+    - The icons also hid the end of long names, such as "Mounted Combat".
+  - Two arrows into one box, as into Writing, mean that one of the two is enough, but looked the same as a single arrow, which is simply required. Of our 87 techs with prerequisites, only 9 offer such a choice.
+- The user's idea (2026-12-04): a solid line for what a tech needs, a dotted one where one of several is enough, and no more icons.
+- [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans the lines and [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them.
+  - The old arrows had one fixed shape per distance, such as "2 columns right, 2 rows up". With about 45 more lines, some across five columns, they would have run over boxes and over each other.
+  - Each line now passes between the boxes, lines sharing a gap are spread over it, and a tech's lines share their first stretch; a dot marks where they part, to tell it from two lines crossing.
+  - Planning the 147 lines takes about a millisecond, and works for any tree, such as a modmod's; a need no line can show, such as a tech in the same column, keeps its icon.
+  - Each tech's lines have a color of their own, the one least used by the techs whose lines pass the same gaps. The seven colors are all light and none is red, as every background under them is dark and the Renaissance one red. `SAS_GRAPH_LINE_COLORS_ON` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) turns them off.
+- The Sevopedia's promotion and unit trees ([`UnitUpgradesGraph.py`](/Assets/Python/Contrib/UnitUpgradesGraph.py), inherited from BUG) were hard to read too, as the user put it:
+  - the lines were slanted and fanned out like rays, up to ten from one promotion, touching and crossing each other and other buttons like a web;
+  - nothing told "or" from "and", though some promotions need all of theirs and others one of three;
+  - they were pale lines on a beige background.
+  - They now use the same lines. Their rows and columns are further apart to leave room, and a dark panel lies under them, as white lines were hard to see on the parchment.
+- A legend says what the two kinds mean: beside Exit in the advisor, at the top right of the promotion tree.
+- `SAS_TECH_UI_REQUIRED_ICONS` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the icons back in place of their lines.
+- [`test_graph_plan.py`](/.github/workflows/tests/source/test_graph_plan.py) checks our tree: an arrow for each prerequisite, no line over a box and no two lines on each other.
+- Codex's review (GPT-6.2-Sol) found that a tree with every way blocked, or a prerequisite outside it, stopped the planner with an error, and that a need without a line would have vanished; all three are fixed and tested.
+- Tested on a turn-403 game at 1920 x 1080, with and without the icons.
 - Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
 
 <a id="ki-1083"></a>

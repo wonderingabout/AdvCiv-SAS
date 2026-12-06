@@ -702,6 +702,7 @@ Output is really nice and nicely informative too, examples below:
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(1).JPG" alt="1.730_sevopedia_promotions (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(2).JPG" alt="1.730_sevopedia_promotions (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.730_sevopedia_promotions%20(3).JPG" alt="1.730_sevopedia_promotions (3).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.732_sevopedia_promotion_tree_merged.jpg" alt="1.732_sevopedia_promotion_tree_merged.jpg" width="250"></img>
 
 ### example 13: civics category
 
