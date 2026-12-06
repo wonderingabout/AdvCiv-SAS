@@ -251,6 +251,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#138 - (Fixed) Base AdvCiv issue: Global Highlands map sizes were too large](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-138)\
 [KI#139 - (Fixed) Base AdvCiv issue: Foreign Advisor BUG menu made Glance attitude dropdown look attached to Enhanced Info Tab](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-139)\
 [KI#140 - (Fixed) Base AdvCiv issue: Foreign Advisor Glance tab showed incorrect and inconsistent +0 attitude display in self cells](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140)\
+[KI#140.2 - (Fixed inherited BUG weakness) The Foreign Diplomacy Advisor's Glance tab counted every "+N: " in the attitude hover, so a leader named "Bob +3: the Great" would have shown +7 instead of +4, as BUG's own TODO noted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140.2)\
 [KI#141 - (Fixed) Sevopedia media player 3D audio previews became very quiet after entering a game](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-141)\
 [KI#142 - (Fixed) Base AdvCiv issue: Military Advisor Map tab debug mode did not draw the full minimap section](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142)\
 [KI#143 - (Fixed) BUG configobj comment writer used undefined `_a_to_u` instead of correct `self._a_to_u`; old BUG syntax had prevented Ruff from seeing the bug](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-143)\
@@ -13391,6 +13392,29 @@ Fix applied:
 File changed:
 
 - [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+
+<a id="ki-140.2"></a>
+
+## KI#140.2 - (Fixed inherited BUG weakness) The Foreign Diplomacy Advisor's Glance tab counted every "+N: " in the attitude hover, so a leader named "Bob +3: the Great" would have shown +7 instead of +4, as BUG's own TODO noted
+
+Issue:
+
+- The Glance number, such as +4, is the sum of the modifiers in the AI's attitude hover, whose lines read like `+2: Years of peace`.
+- BUG's `getAttitudeCount` in [AttitudeUtil.py](/Assets/Python/BUG/AttitudeUtil.py) searched the whole hover at once for `[-+][0-9]+\s?: `, while the hover's last line names the target leader: `Pleased (+4) towards <leader>`.
+  - So a leader named `Bob +3: the Great`, which a custom game setup allows, would have added 3 to the number: +7 instead of +4.
+- BUG knew it: its TODO there read "Replace with simple line-by-line handling so it doesn't get tricked by leader names (": " fixes issue)". Requiring `: ` after the number had narrowed the issue, not closed it.
+- Not seen in a game: it needs such a name.
+
+Fix (2026-11-29, during the collector audit):
+
+- `getAttitudeCount` reads one modifier per line, at the line's start, once `SASTextScale.stripMarkup` has removed its colour tags, so text inside a name cannot count; the TODO is gone, quoted in the comment that replaced it.
+- In the T310 save, the new count equals the old one for all 169 player pairs, as no name there holds such text.
+
+Archaeology:
+
+- BUG wrote `AttitudeUtil.py` (Copyright (c) 2008 The BUG Mod), TODO included; it entered our history with K-Mod's import of BUG (K-Mod practical 4, `593c549b51`).
+- AdvCiv kept it: pre-SAS practical 3240 (`8ed021588e`) and 3392 (`feac1d9084`) only changed the `return 0` above it (advc.001), and base AdvCiv 1.14 still has it, as SAS did until this fix.
+- It is the same Glance number as [KI#140](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140), which hid it in self cells; the mechanism differs.
 
 <a id="ki-141"></a>
 
