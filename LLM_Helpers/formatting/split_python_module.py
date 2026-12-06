@@ -153,7 +153,13 @@ def cmd_move(args):
 			if len(helps) > 1:
 				raise SystemExit("%s: %d help lines" % (key, len(helps)))
 			if helps:
-				units.append((helps[0], helps[0] + 1, "help " + name))
+				# <!-- custom: A help is a tuple of parts since 2026-12-03, from "= (" to the line ")"; taking its first line only would leave the parts behind. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				helpEnd = helps[0] + 1
+				if lines[helps[0]].endswith("("):
+					if ")" not in lines[helpEnd:]:
+						raise SystemExit("%s: its help has no closing ')' line" % key)
+					helpEnd = lines.index(")", helpEnd) + 1
+				units.append((helps[0], helpEnd, "help " + name))
 	units.sort()
 	for k in range(len(units) - 1):
 		if units[k][1] > units[k + 1][0]:

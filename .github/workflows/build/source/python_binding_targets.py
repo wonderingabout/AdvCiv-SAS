@@ -3,9 +3,9 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 
 # <!-- custom: A Python binding must point at its own target, not a neighbour's: vanilla Civ IV bound TASK_CONSCRIPT to TASK_HURRY (KI#1090), three more enum names copied the line above (KI#1090.2), and three EventTrigger getters pointed at other getters (KI#122).
-# Three exact rules, so deliberate renames pass: an enum binding .value("NAME", VALUE) fails when NAME is itself an enumerator of the DLL's headers but VALUE is another;
-# a method binding .def("name", &Class::target) fails when Class declares its own name() and target is neither name nor its py/py_ wrapper;
-# and inside python::class_<Owner>, a .def fails when it points at a class that is neither Owner nor one of its bases, as KI#122's getNumUnits pointed CvEventInfo at CvEventTriggerInfo.
+# Three exact rules, so deliberate renames pass: an enum binding .value("NAME", VALUE) fails when NAME is itself an enumerator of the DLL's headers but VALUE is another.
+# A method binding .def("name", &Class::target) fails when Class declares its own name() and target is neither name nor its py/py_ wrapper.
+# Inside python::class_<Owner>, a .def fails when it points at a class that is neither Owner nor one of its bases, as KI#122's getNumUnits pointed CvEventInfo at CvEventTriggerInfo.
 # Comments are ignored in the bindings and the headers, as AdvCiv retires methods by commenting their declarations out. See KI#1090.2. (Claude code Opus 5.5) -->
 
 # <!-- custom: argparse parses the options, pathlib finds the files, re reads the bindings and declarations, sys reports the result. (Claude code Opus 5.5) -->

@@ -433,8 +433,8 @@ class CvDiplomacy:
 
 	def getScaledDiplomacyDisplayText(self, szText, args):
 		# <!-- custom: simple diplomacy scaling with one localization attempt and one fallback rule:
-		# if unresolved text still looks like a key (contains "_"), pass it through unchanged so EXE fallback can resolve it;
-		# otherwise scale plain/localized text directly. (GPT-5.3-Codex) -->
+		# if unresolved text still looks like a key (contains "_"), pass it through unchanged so EXE fallback can resolve it.
+		# Otherwise scale plain/localized text directly. (GPT-5.3-Codex) -->
 		tArgs = tuple(args)
 		szLocalized = localText.getText(CvUtil.convertToStr(szText), tArgs)
 		if szLocalized != szText:

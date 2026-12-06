@@ -11,8 +11,9 @@ from CvPythonExtensions import *
 import SASCurrentDefines
 #import Info as PyInfo
 import CvUtil
-# <!-- custom: SASVisualUtils for the cached religion glyph below. BugEventManager loads it before PyHelpers, as the startup log shows, so importing it here at the top costs nothing and adds no cycle;
-# a first draft imported it inside the function, which Python resolves from sys.modules on each call, needlessly. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: SASVisualUtils for the cached religion glyph below.
+# BugEventManager loads it before PyHelpers, as the startup log shows, so importing it here at the top costs nothing and adds no cycle.
+# A first draft imported it inside the function, which Python resolves from sys.modules on each call, needlessly. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 import SASVisualUtils as SASVisuals
 gc = CyGlobalContext()
 
