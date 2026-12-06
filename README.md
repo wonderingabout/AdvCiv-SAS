@@ -298,7 +298,9 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;[New .dds for mapscripts in Simple Game](/README.md#new-dds-for-mapscripts-in-simple-game)\
 [Live define overrides](/README.md#live-define-overrides)\
 [SASFastSave](/README.md#sasfastsave)\
-[Change from short to int the Found value pipeline](/README.md#change-from-short-to-int-the-found-value-pipeline)\
+[Changes from short to int](/README.md#changes-from-short-to-int)\
+&emsp;[Found value pipeline](/README.md#found-value-pipeline)\
+&emsp;[Building years](/README.md#building-years)\
 [Long Comments Archive](/README.md#long-comments-archive)\
 [External file access in Civ4 ingame (on Windows)](/README.md#external-file-access-in-civ4-ingame-on-windows)\
 [Python 2.4 compatibility for modding](/README.md#python-24-compatibility-for-modding)\
@@ -1510,7 +1512,11 @@ Their filenames expose the original leader, turn, map context, outcome when appl
 
 See the [Main Changes Guide (System - Misc)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#system---misc) for save settings and filename details.
 
-## Change from short to int the Found value pipeline
+## Changes from short to int
+
+Values AdvCiv-SAS moved from `short` to `int`, where a 16-bit value wrapped past 32,767 or below -32,768.
+
+### Found value pipeline
 
 Disclaimer: I don't know too much about these, check if accurate.
 
@@ -1538,6 +1544,12 @@ Below is the recap by GPT-5.2-Codex thanks.
 >- This does change save format because CvPlot::m_aiFoundValue and CvArea::m_aiBestFoundValue are serialized. Old saves will likely be incompatible or read garbage for found values.
 
 See [commit/e8659a5e4c4afae41306dfc04e8ec62eeb77eb99](https://github.com/wonderingabout/AdvCiv-SAS/commit/e8659a5e4c4afae41306dfc04e8ec62eeb77eb99).
+
+### Building years
+
+Building years are stored as `int` again, as BtS had them before AdvCiv's compact maps narrowed them to `short`. SAS starts in 50000 BC, so a building placed before 32768 BC, such as an Advanced Start Monument, stored a year in the far future and its 1000-year culture doubling never came ([KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)).
+
+Saves made before this change no longer load.
 
 ## Long Comments Archive
 

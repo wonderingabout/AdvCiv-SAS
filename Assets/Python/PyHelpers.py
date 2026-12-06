@@ -509,6 +509,10 @@ class PyCity:
 	def getBuildingOriginalTime(self, iBuildingID):
 		return self.city.getBuildingOriginalTime(iBuildingID)
 
+	# <!-- custom: The Info screen's Wonders lists read their cities through PyPlayer.getCityList, so this wrapper needs CyCity.hasBuildingOriginalTime too: without it, SASPilot's 'world' raised AttributeError on a turn-308 save. See KI#915. (Claude code Opus 5.5) -->
+	def hasBuildingOriginalTime(self, iBuildingID):
+		return self.city.hasBuildingOriginalTime(iBuildingID)
+
 	def getProjectProductionTurnsLeft (self, iProject, iNum):
 		return self.city.getProjectProductionTurnsLeft( iProject, iNum )
 

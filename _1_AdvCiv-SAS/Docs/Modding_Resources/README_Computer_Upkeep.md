@@ -48,6 +48,11 @@ In one parallel save-load run on 2026-11-11, the final PNG was about 921 KB, the
 | `Downloads/AdvCiv-SAS_LLM/autoplay_screenshots` | optional final PNGs from `run_autoplay.py` | See the example sizes above. |
 | `Documents/My Games/beyond the sword/Replays` | one `.CivBeyondSwordReplay` per finished game, read by the Hall of Fame | 1,018 files (479 MB) on 2026-11-12, mostly from older mod versions; all but the newest were moved to `old_20261111T230303Z`, after which the Hall of Fame showed only the newest replay |
 
+Saves are cleared by event rather than by count: when a commit changes what saves store, every older save stops loading, as SAS keeps no save compatibility across commits ([KI#46](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-46)).
+
+- Then move the loose saves in `Saves/single`, `auto` and `quick` into a subfolder named for the change, such as `old_before_short_to_int` (KI#304's era) or `old_before_ki915_int_widening` (673 saves on 2026-11-30, [KI#915](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915)), so the load list shows only saves that open, while the old ones stay for testing an older build.
+- Regenerate the saves agents test with, such as `SASPILOT_SPACERACE_T310`, with an autoplay on the new build.
+
 Crash dumps clutter by size rather than by count: a full dump of a game is 1.2 to 1.5 GB.
 
 | Place | What fills it | Seen on 2026-11-18 |

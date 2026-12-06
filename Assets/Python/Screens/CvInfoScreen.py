@@ -3620,12 +3620,14 @@ class CvInfoScreen:
 
 				# <!-- custom: Was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
 				if (iTurnYear != self.WONDER_YEAR_IN_PROGRESS):	# -9999 used for wonders in progress
-					if (iTurnYear < 0):
-						szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
-					else:
-						szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))
+					# <!-- custom: A held wonder with no recorded year, such as a free copy, now arrives as WONDER_YEAR_NONE and shows no date; None passed the < 0 test in Python 2, and -None raised a TypeError (Codex's review). See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if iTurnYear != self.WONDER_YEAR_NONE:
+						if (iTurnYear < 0):
+							szTurnFounded = localText.getText("TXT_KEY_TIME_BC", (-iTurnYear,))
+						else:
+							szTurnFounded = localText.getText("TXT_KEY_TIME_AD", (iTurnYear,))
 
-					szDateBuilt = (", %s" %(szTurnFounded))
+						szDateBuilt = (", %s" %(szTurnFounded))
 
 				else:
 					szDateBuilt = (", %s" %(localText.getText("TXT_KEY_BEING_BUILT", ())))
@@ -3702,6 +3704,13 @@ class CvInfoScreen:
 					if len( special ) != 0:
 						SASTextScale.appendListBoxStringLabel(screen, listName, special, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY )
 
+	# <!-- custom: A held wonder's year for the Wonders lists, or WONDER_YEAR_NONE when the DLL recorded none, such as for a free copy, rather than its MIN_INT marker reaching the formatter and SASPilot as 2147483648 BC (Codex's review).
+	# The DLL answers whether a year was recorded, so Python copies no marker; a start-year comparison hid real dates once WorldBuilder moved the start year. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def getWonderYear(self, pCity, iBuilding):
+		if not pCity.hasBuildingOriginalTime(iBuilding):
+			return self.WONDER_YEAR_NONE
+		return pCity.getBuildingOriginalTime(iBuilding)
+
 	def calculateWondersList(self):
 
 		self.aaWondersBeingBuilt = []
@@ -3770,9 +3779,9 @@ class CvInfoScreen:
 
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0),szCityName])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0),szCityName])
 									else:
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
 	#								print("Adding World wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
 									self.iNumWonders += 1
 
@@ -3792,9 +3801,9 @@ class CvInfoScreen:
 
 	#								print("Adding National wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
 									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0), szCityName])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0), szCityName])
 									else:
-										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
+										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
 									self.iNumWonders += 1
 
 		# This array used to store which players have already used up a team's slot so team projects don't get added to list more than once
@@ -3949,9 +3958,9 @@ class CvInfoScreen:
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									# advc.001d: bRevealed added. If the city is revealed, then the active player knows the city owner from the color of the borders - and wonders are shown on the main map.
 									if iPlayerTeam == self.iActiveTeam or bRevealed or self.pActiveTeam.isHasMet(iPlayerTeam) or bDebug:
-										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0),pCity, iPlayerLoop])
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0),pCity, iPlayerLoop])
 									else:
-										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,False, szTextUnknown,pCity,gc.getBARBARIAN_PLAYER()])
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,False, szTextUnknown,pCity,gc.getBARBARIAN_PLAYER()])
 										# kekm: Replaced hardcoded 18 with barbarian player
 	#								print("Adding World wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
 
@@ -3973,10 +3982,10 @@ class CvInfoScreen:
 								# Has this city built a wonder?
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 									if iPlayerTeam == self.iActiveTeam or bDebug:
-										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 									# advc.001d (comment): To hide (finished) national wonders of other teams, remove this code block:
 									elif self.pActiveTeam.isHasMet(iPlayerTeam) and bRevealed:
-										aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
+										aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,True,pPlayer.getCivilizationShortDescription(0), pCity, iPlayerLoop])
 
 		# This array used to store which players have already used up a team's slot so team projects don't get added to list more than once
 		aiTeamsUsed = []

@@ -1973,6 +1973,12 @@ int CyCity::getBuildingOriginalTime(int /*BuildingTypes*/ iIndex)
 	return m_pCity ? m_pCity->getBuildingOriginalTime((BuildingTypes) iIndex) : -1;
 }
 
+// <!-- custom: See CvCity::hasBuildingOriginalTime. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool CyCity::hasBuildingOriginalTime(int /*BuildingTypes*/ iIndex)
+{
+	return m_pCity ? m_pCity->hasBuildingOriginalTime((BuildingTypes)iIndex) : false;
+}
+
 int CyCity::getUnitProduction(int iIndex)
 {
 	return m_pCity ? m_pCity->getUnitProduction((UnitTypes) iIndex) : -1;
