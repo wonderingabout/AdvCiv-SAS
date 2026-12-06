@@ -481,6 +481,13 @@ def cmd_mission(args):
 	unit = gc.getPlayer(iOwner).getUnit(iUnit)
 	if unit is None or unit.isNone() or unit.isDead():
 		return {"unitGone": True}
+	# <!-- custom: A move that has arrived lets go of its order at once: the move itself is made when pushed, but the group keeps its MISSION_MOVE_TO while the mission timer plays the walk (CvSelectionGroup::updateMissionTimer), and canStartMission refuses every order while the group is busy (isBusy, the timer above 0).
+	# So in the first try-to-win playtest's redo (2026-12-05) a build right after a 'step' failed three times and was taken on the fourth try, and so did a Found at turn 55 ("cannot start MISSION_FOUND now (moves left 60...)").
+	# clearMissionQueue ends the head mission and zeroes the timer (deactivateHeadMission), as the timer's end would; only an order of its own with the unit on its target, so a move still under way or one appended to a queue is left alone. (Claude code Opus 5.5) -->
+	if eMission == MissionTypes.MISSION_MOVE_TO and not args.get("append") and (unit.getX(), unit.getY()) == (iData1, iData2):
+		group = unit.getGroup()
+		if group.getLengthMissionQueue() == 1 and group.getMissionType(0) == MissionTypes.MISSION_MOVE_TO and (group.getMissionData1(0), group.getMissionData2(0)) == (iData1, iData2):
+			group.clearMissionQueue()
 	# <!-- custom: A build the game dropped is said so rather than answered with the unit as if it took: in the first try-to-win playtest (2026-12-05) a quarry ordered at 0 moves left (turn 22) and a forest chop ordered right after the step that used the Worker's last move (turn 42) both replied normally, yet neither was in the queue, and the Worker stood idle the next turn. (Claude code Opus 5.5) -->
 	if eMission == MissionTypes.MISSION_BUILD:
 		group = unit.getGroup()
@@ -682,6 +689,8 @@ def cmd_odds(args):
 
 _HELP["builds"] = (
 	"What a unit could build on a plot, as the window's buttons offer once the unit stands there: each build with its turns for this unit once it stands there, the improvement or route it makes, and the improvement's yield change on that plot.",
+	"A chop also gives its hammers and the city they go to.",
+	"cityEffects lists the happiness and health the build changes in each nearby city, as the build's hover does, such as a forest's 0.5 health lost to a chop: goodHealth and badHealth in the whole points the city counts, the Percent fields in hundredths.",
 	"With refused=1, also each build this unit type can make that the plot refuses, with the reason.",
 	"args: unit, x, y (default the unit's plot), refused, player.",
 )
@@ -714,6 +723,15 @@ def cmd_builds(args):
 			city = plot.getWorkingCity()
 			if city is not None and not city.isNone() and city.getOrderQueueLength() > 0:
 				entry["featureProductionTo"] = {"city": city.getName(), "buildingNow": str(saspilot._orderData(city.getOrderFromQueue(0))), "note": "hammers go to the city's build when the chop ends: have the intended build first by then"}
+		# <!-- custom: The happiness and health the build changes in each nearby city, as its hover lists them: in the first try-to-win playtest (2026-12-05) the chop at (21,31) gave Pasargadae +20 hammers and, as the hover alone said, -1 health (-0.5 of a forest's), and with health that tight, chops add up.
+		# Read from the game (CyGame.getSASPilotBuildHealthJson, CvCity::goodBadHealthHappyChange); goodHealth and badHealth are the change in whole points the city counts, the Percent fields the exact hundredths, and only cities with a change are listed. (Claude code Opus 5.5) -->
+		# <!-- custom: Under fog only on a plot the team sees now, as the figures read the plot's current feature and the cities' live health; a remote plot seen long ago would reveal changes (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if hasattr(gc.getGame(), "getSASPilotBuildHealthJson") and (iTeam < 0 or plot.isVisible(iTeam, False)):
+			cityEffects = saspilot.fromJson(gc.getGame().getSASPilotBuildHealthJson(unit.getOwner(), plot.getX(), plot.getY(), i))
+			for effect in cityEffects or []:
+				effect["name"] = gc.getPlayer(effect["owner"]).getCity(effect["city"]).getName()
+			if cityEffects:
+				entry["cityEffects"] = cityEffects
 		result.append(entry)
 	if not args.get("refused"):
 		return result

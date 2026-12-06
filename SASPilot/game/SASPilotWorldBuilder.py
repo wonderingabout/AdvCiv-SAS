@@ -429,7 +429,16 @@ def cmd_wbplayer(args):
 
 
 # <!-- custom: The WorldBuilder's mode buttons by what the EXE calls for each: their own widgets are the EXE's, so 'uipress' had no effect on them. (Claude code Opus 5.5) -->
-_MODES = {"PLAYER": "WorldBuilderNormalPlayerTabModeCB", "MAP": "WorldBuilderNormalMapTabModeCB", "UNIT": "WorldBuilderToggleUnitEditCB", "CITY": "WorldBuilderToggleCityEditCB", "REVEAL": "WorldBuilderRevealTabModeCB", "DIPLOMACY": "WorldBuilderDiplomacyModeCB", "LANDMARK": "WorldBuilderLandmarkCB", "ERASE": "WorldBuilderEraseCB"}
+_MODES = {
+	"PLAYER": "WorldBuilderNormalPlayerTabModeCB",
+	"MAP": "WorldBuilderNormalMapTabModeCB",
+	"UNIT": "WorldBuilderToggleUnitEditCB",
+	"CITY": "WorldBuilderToggleCityEditCB",
+	"REVEAL": "WorldBuilderRevealTabModeCB",
+	"DIPLOMACY": "WorldBuilderDiplomacyModeCB",
+	"LANDMARK": "WorldBuilderLandmarkCB",
+	"ERASE": "WorldBuilderEraseCB",
+}
 
 
 _HELP["wbgame"] = (

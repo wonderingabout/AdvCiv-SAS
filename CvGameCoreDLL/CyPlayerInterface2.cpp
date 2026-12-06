@@ -75,6 +75,8 @@ void CyPlayerPythonInterface2(python::class_<CyPlayer>& x)
 		.def("wasCivRandomlyChosen", &CyPlayer::wasCivRandomlyChosen, "bool ()")
 		.def("wasLeaderRandomlyChosen", &CyPlayer::wasLeaderRandomlyChosen, "bool ()")
 		// </advc.190c>
+		// <!-- custom: Python needs it for SASPilot's 'trade', which had copied only the techs that unlock each kind of deal; see CyPlayer.h. (Claude code Opus 5.5) -->
+		.def("canPossiblyTradeItem", &CyPlayer::canPossiblyTradeItem, "bool (int ePlayer, int eItemType) - whether this player could give ePlayer an item of this kind at all, before the item's own checks")
 		;
 
 	/*	K-Mod, 5/jan/11: pollution flags (advc.enum: Moved from CyEnumsInterface

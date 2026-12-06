@@ -24,17 +24,40 @@ _HELP = {}
 
 
 _HELP["plot"] = (
-	"One plot in full, with its units.",
+	"One plot in full, with its units, and each player's share of its culture as the plot hover lists it (cultureShares, under fog only on a plot the team sees now).",
 	"args: x, y.",
 )
 
 
 def cmd_plot(args):
 	plot = saspilot._plot(args)
-	text = _plotsJson(plot.getX(), plot.getY(), 0, saspilot._fogTeam(args))
+	iFogTeam = saspilot._fogTeam(args)
+	text = _plotsJson(plot.getX(), plot.getY(), 0, iFogTeam)
 	if text == "[]":
 		raise ValueError("plot %d,%d is not revealed; fog is on" % (plot.getX(), plot.getY()))
-	return saspilot.RawJson(text[1:-1])
+	result = saspilot.fromJson(text[1:-1])
+	# <!-- custom: Each player's share of the plot's culture, as the plot hover lists it: in the first try-to-win playtest (2026-12-05) the hover gave "56% Persian, 43% Maya" at (22,28), a plot about to be improved near the Maya border, and 'plot' gave none.
+	# As the hover (CvGameTextMgr::setPlotHelp): calculateCulturePercent for each player ever alive with culture there, shares below 1% left out (K-Mod), and under fog only on a plot the team sees now.
+	# In the hover's order (advc.099g): the owner first, then the viewer, then the others by share; an owner with no other share listed shows 100%, as a plot owned only because owned plots surround it does (advc.001), which the first version left as an empty list (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if iFogTeam < 0 or plot.isVisible(iFogTeam, False):
+		iViewer = saspilot._activePlayerId()
+		iOwner = plot.getOwner()
+		if iFogTeam >= 0:
+			iOwner = plot.getRevealedOwner(iFogTeam, False)
+		others = []
+		for i in range(gc.getMAX_PLAYERS()):
+			if i not in (iOwner, iViewer) and gc.getPlayer(i).isEverAlive() and plot.getCulture(i) > 0 and plot.calculateCulturePercent(i) >= 1:
+				others.append({"player": i, "name": gc.getPlayer(i).getName(), "percent": plot.calculateCulturePercent(i)})
+		others.sort(lambda a, b: cmp(b["percent"], a["percent"]))
+		if iViewer != iOwner and iViewer >= 0 and plot.calculateCulturePercent(iViewer) >= 1:
+			others.insert(0, {"player": iViewer, "name": gc.getPlayer(iViewer).getName(), "percent": plot.calculateCulturePercent(iViewer)})
+		if iOwner >= 0:
+			iOwnerPercent = 100
+			if others:
+				iOwnerPercent = plot.calculateCulturePercent(iOwner)
+			others.insert(0, {"player": iOwner, "name": gc.getPlayer(iOwner).getName(), "percent": iOwnerPercent})
+		result["cultureShares"] = others
+	return result
 
 
 _HELP["plots"] = (

@@ -469,6 +469,7 @@ _HELP["trade"] = (
 	"The two columns of the diplomacy screen with another player: what each side could put on the table, techsNotOffered (techs they hold and we lack that are off the table, each with why: bTrade off in the XML, a prerequisite we lack, or the game's trade rules), tradeRoutes (whether a route with them can exist: a foreign trade route needs open borders or other free trade, the partner city revealed to us and our trade networks connected, so exploring finds partners), and for each item the other player would not give, the game's reason (DENIAL_ type).",
 	"Resource trades follow a stricter rule than trade routes, CvPlayer::canTradeNetworkWith with advc.124: their city must also reach their own capital, given as bonustrade's connected.",
 	"Gold is the most each side could give.",
+	"tradeRules says per kind of deal whether each side has a tech enabling it (us, them), the techs that do, and whether we could give them (weCanGive) and they us (theyCanGive) such an item at all, the game's own rule: a tech on either side is enough for most kinds, but a game option, a war or a vassal master's tech can still forbid one.",
 	"willTalk false: the AI will not open its trade table now, whatever its column lists.",
 	"args: with (player ID), player.",
 )
@@ -486,8 +487,22 @@ def cmd_trade(args):
 	ourTeam = gc.getTeam(player.getTeam())
 	theirTeam = gc.getTeam(other.getTeam())
 	rules = {}
-	for (szKind, szTeam, szTech) in (("tech", "isTechTrading", "isTechTrading"), ("gold", "isGoldTrading", "isGoldTrading"), ("maps", "isMapTrading", "isMapTrading"), ("openBorders", "isOpenBordersTrading", "isOpenBordersTrading"), ("defensivePact", "isDefensivePactTrading", "isDefensivePactTrading"), ("permanentAlliance", "isPermanentAllianceTrading", "isPermanentAllianceTrading"), ("vassalState", "isVassalStateTrading", "isVassalStateTrading")):
+	kinds = (
+		("tech", "isTechTrading", "isTechTrading", TradeableItems.TRADE_TECHNOLOGIES),
+		("gold", "isGoldTrading", "isGoldTrading", TradeableItems.TRADE_GOLD),
+		("maps", "isMapTrading", "isMapTrading", TradeableItems.TRADE_MAPS),
+		("openBorders", "isOpenBordersTrading", "isOpenBordersTrading", TradeableItems.TRADE_OPEN_BORDERS),
+		("defensivePact", "isDefensivePactTrading", "isDefensivePactTrading", TradeableItems.TRADE_DEFENSIVE_PACT),
+		("permanentAlliance", "isPermanentAllianceTrading", "isPermanentAllianceTrading", TradeableItems.TRADE_PERMANENT_ALLIANCE),
+		("vassalState", "isVassalStateTrading", "isVassalStateTrading", TradeableItems.TRADE_VASSAL),
+	)
+	for (szKind, szTeam, szTech, eItem) in kinds:
 		rules[szKind] = {"us": bool(getattr(ourTeam, szTeam)()), "them": bool(getattr(theirTeam, szTeam)()), "enabledBy": [gc.getTechInfo(i).getType() for i in range(gc.getNumTechInfos()) if getattr(gc.getTechInfo(i), szTech)()]}
+		# <!-- custom: Whether each side could give the other this kind of item at all, the game's own per-kind rule (CvPlayer::canPossiblyTradeItem): in the first try-to-win playtest (2026-12-05) the agent read "us": false for tech as tech trading being off, while Pacal's Writing was enough.
+		# A first fix said allowed when either side had the tech, which Codex's review found wrong under No Tech Trading, for open borders with a team at war and for vassalage, which needs the master's tech; so the DLL decides, per direction. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if hasattr(player, "canPossiblyTradeItem"):
+			rules[szKind]["weCanGive"] = bool(player.canPossiblyTradeItem(other.getID(), int(eItem)))
+			rules[szKind]["theyCanGive"] = bool(other.canPossiblyTradeItem(player.getID(), int(eItem)))
 	# <!-- custom: willTalk, as in 'relations': at war, Ewuare's column listed peace and five cities with no denial, but he answered only "Stop pestering me!"
 	# (rare diplomacy playtest, 2026-12-05). (Claude code Opus 5.5) -->
 	result = {"we": saspilot.RawJson(saspilot._tradeItemsJson(player, other.getID())), "they": saspilot.RawJson(saspilot._tradeItemsJson(other, player.getID())), "attitude": saspilot._enumName(AttitudeTypes, other.AI_getAttitude(player.getID())), "willTalk": bool(other.isHuman() or other.AI_isWillingToTalk(player.getID())), "tradeRules": rules}
@@ -575,7 +590,8 @@ _HELP["propose"] = (
 	"'data' is a type, a city name, a team or an amount.",
 	"A refusal gives no price: 'contact' with the same give= and take= opens the table, where 'diplo' lists the reply that asks the AI what it wants: OFFER when only their side holds items, COMPLETE_DEAL when both do.",
 	"A refused deal can still come as the AI's own counter-offer, which it accepts: 'SASPilotClient.py price ... accept=1' asks and accepts it, as Mao's Construction for our Seafaring did after two refused proposals. A refusal's tryCounterOffer says so.",
-	"args: with (player ID), give (list), take (list), player.",
+	"A tech taken that would make a unit queued or with hammers stored in our cities obsolete is refused unless anyway=1: the game then turns the order into an upgrade the city can build, or drops it and leaves its hammers banked for a unit that can no longer be built. The 'cities' reminder names such techs on offer too.",
+	"args: with (player ID), give (list), take (list), anyway, player.",
 )
 
 
@@ -587,6 +603,15 @@ def cmd_propose(args):
 	take = saspilot._listOf(args.get("take"))
 	szWeGive = ",".join([_tradeArg(item, player) for item in give])
 	szTheyGive = ",".join([_tradeArg(item, other) for item in take])
+	# <!-- custom: A tech taken that would make queued units obsolete is refused unless anyway=1, as an accepted deal brings it at once; see _obsoletedInQueues for what the game then does with the order and its hammers. (Claude code Opus 5.5) -->
+	if not args.get("anyway"):
+		lost = []
+		for szItem in szTheyGive.split(","):
+			if szItem and int(szItem.split(":")[0]) == int(TradeableItems.TRADE_TECHNOLOGIES):
+				iTech = int(szItem.split(":")[1])
+				lost.extend(["%s: %s" % (gc.getTechInfo(iTech).getType(), saspilot._obsoletedText(row)) for row in saspilot._obsoletedInQueues(player, iTech)])
+		if lost:
+			raise ValueError("this deal makes units of ours obsolete: %s; finish them or build something else first, or pass anyway=1" % "; ".join(lost))
 	text = saspilot._saspilotGame("proposeSASPilotDeal").proposeSASPilotDeal(player.getID(), other.getID(), szWeGive, szTheyGive)
 	# <!-- custom: sas-ci-string-compare-exemption: The DLL bridge returns the JSON null sentinel as text. (GPT-6.2-Sol) -->
 	if text == "null":

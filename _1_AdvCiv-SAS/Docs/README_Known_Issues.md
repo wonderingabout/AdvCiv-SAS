@@ -41651,7 +41651,7 @@ Found while documenting the game's scrollbar menu in the Game Runs Guide's [Scro
 
 ## KI#1124 - (Fixed SAS layout) Sevopedia panels listing buttons with a text beside each, such as an improvement's yields on a Bonus page, had uneven left edges and large, uneven gaps, and hid rows past the panel: an Artist page showed 4 of its 5 Extra Slots
 
-Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1--e52oM7zdQUa14qVt_Bj3j2N80WFrCf?usp=sharing).
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1lXYfPgBK1I_ynR1p2-QHFMWi5ASHe-qe?usp=sharing).
 
 Five Sevopedia panels show a button with a text beside it per row: the Bonus page's improvement yields, the Improvement page's Most Yield Changes and Bonus' Yields, and the Specialist page's Extra Slots and Extra Yields.
 

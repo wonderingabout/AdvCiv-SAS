@@ -53,7 +53,19 @@ def _hurryOptions(city):
 
 
 # <!-- custom: The Raw Yields lines by name, in BUG's order, the four tile lines first; its modifiers are percents. (Claude code Opus 5.5) -->
-_RAW_YIELD_KEYS = (("workedTiles", RawYields.WORKED_TILES), ("cityTiles", RawYields.CITY_TILES), ("ownedTiles", RawYields.OWNED_TILES), ("allTiles", RawYields.ALL_TILES), ("domesticTrade", RawYields.DOMESTIC_TRADE), ("foreignTrade", RawYields.FOREIGN_TRADE), ("buildings", RawYields.BUILDINGS), ("corporations", RawYields.CORPORATIONS), ("specialists", RawYields.SPECIALISTS), ("baseModifierPercent", RawYields.BASE_MODIFIER), ("productionModifierPercent", RawYields.PRODUCTION_MODIFIER))
+_RAW_YIELD_KEYS = (
+	("workedTiles", RawYields.WORKED_TILES),
+	("cityTiles", RawYields.CITY_TILES),
+	("ownedTiles", RawYields.OWNED_TILES),
+	("allTiles", RawYields.ALL_TILES),
+	("domesticTrade", RawYields.DOMESTIC_TRADE),
+	("foreignTrade", RawYields.FOREIGN_TRADE),
+	("buildings", RawYields.BUILDINGS),
+	("corporations", RawYields.CORPORATIONS),
+	("specialists", RawYields.SPECIALISTS),
+	("baseModifierPercent", RawYields.BASE_MODIFIER),
+	("productionModifierPercent", RawYields.PRODUCTION_MODIFIER),
+)
 
 
 def _namedRates(rates):
@@ -872,6 +884,12 @@ def cmd_culture(args):
 	return {"cities": result}
 
 
+def _isCultureBuilding(iBuilding):
+	# <!-- custom: A building with culture (or obsolete-safe culture, as the SAS Monument has), read from the XML. (Claude code Opus 5.5) -->
+	info = gc.getBuildingInfo(iBuilding)
+	return info.getCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0 or info.getObsoleteSafeCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0
+
+
 def _cultureBuildings(city):
-	# <!-- custom: The buildings with culture (or obsolete-safe culture) that the city can build now, read from the XML. (Claude code Opus 5.5) -->
-	return [gc.getBuildingInfo(i).getType() for i in range(gc.getNumBuildingInfos()) if (gc.getBuildingInfo(i).getCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0 or gc.getBuildingInfo(i).getObsoleteSafeCommerceChange(CommerceTypes.COMMERCE_CULTURE) > 0) and city.canConstruct(i, False, False, False)]
+	# <!-- custom: The culture buildings the city can start now; one already in its queue is not among them, as CvCity::canConstruct refuses a building queued unless bContinue (the cultureBorders reminder lists those apart). (Claude code Opus 5.5) -->
+	return [gc.getBuildingInfo(i).getType() for i in range(gc.getNumBuildingInfos()) if _isCultureBuilding(i) and city.canConstruct(i, False, False, False)]

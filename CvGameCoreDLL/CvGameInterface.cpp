@@ -3689,6 +3689,64 @@ std::string getSASPilotCityBuildsJson(int iPlayer, int iCity)
 }
 
 
+// <!-- custom: The happiness and health a build would change in each nearby city, as the build button's hover lists them (CvGameTextMgr::setHealthHappyBuildActionHelp), for SASPilot's 'builds'.
+// In the first try-to-win playtest (2026-12-05) 'builds' gave a chop's hammers but not the -1 health (-0.5) the hover showed in Pasargadae for the forest at (21,31), and with health that tight, chops add up; Python had no access to CvCity::goodBadHealthHappyChange.
+// The same cities and figures as the hover: each city revealed to the player's team whose radius holds the plot, the improvement the team sees there as the old one.
+// See SASPilot's 'builds'. (Claude code Opus 5.5) -->
+std::string getSASPilotBuildHealthJson(int iPlayer, int iX, int iY, int iBuild)
+{
+	if (iPlayer < 0 || iPlayer >= MAX_CIV_PLAYERS || iBuild < 0 || iBuild >= GC.getNumBuildInfos())
+		return "null";
+	CvPlot const* pPlot = GC.getMap().plot(iX, iY);
+	if (pPlot == NULL)
+		return "null";
+	CvPlot const& kPlot = *pPlot;
+	TeamTypes const eTeam = TEAMID((PlayerTypes)iPlayer);
+	CvBuildInfo const& kBuild = GC.getInfo((BuildTypes)iBuild);
+	ImprovementTypes const eNewImprov = kBuild.getImprovement();
+	bool const bRemoveFeature = (kPlot.isFeature() && kBuild.isFeatureRemove(kPlot.getFeatureType()));
+	if (eNewImprov == NO_IMPROVEMENT && !bRemoveFeature)
+		return "[]";
+	std::string szOut;
+	szOut += '[';
+	// <!-- custom: bDebug false where the hover passes true: the hover follows Debug Mode's view, which would add cities the team has not seen (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	ImprovementTypes const eOldImprov = kPlot.getRevealedImprovementType(eTeam, false);
+	bool bFirst = true;
+	for (NearbyCityIter itCity(kPlot); itCity.hasNext(); ++itCity)
+	{
+		if (!itCity->isRevealed(eTeam, false))
+			continue;
+		int iHappyChange, iUnhappyChange, iGoodHealthChange, iBadHealthChange, iGoodHealthPercentChange, iBadHealthPercentChange;
+		itCity->goodBadHealthHappyChange(kPlot, eNewImprov == NO_IMPROVEMENT ? eOldImprov : eNewImprov, eOldImprov, bRemoveFeature, iHappyChange, iUnhappyChange, iGoodHealthChange, iBadHealthChange, iGoodHealthPercentChange, iBadHealthPercentChange);
+		if (iHappyChange == 0 && iUnhappyChange == 0 && iGoodHealthPercentChange == 0 && iBadHealthPercentChange == 0)
+			continue;
+		if (!bFirst)
+			szOut += ',';
+		bFirst = false;
+		// <!-- custom: Signs as the hover gives them: a lost good health is negative, an added bad health positive, where goodBadHealthHappyChange counts bad health and anger as negative values. (Claude code Opus 5.5) -->
+		szOut += "{\"city\": ";
+		appendSASPilotJsonInt(szOut, itCity->getID());
+		szOut += ", \"owner\": ";
+		appendSASPilotJsonInt(szOut, itCity->getOwner());
+		szOut += ", \"happy\": ";
+		appendSASPilotJsonInt(szOut, iHappyChange);
+		szOut += ", \"unhappy\": ";
+		appendSASPilotJsonInt(szOut, -iUnhappyChange);
+		szOut += ", \"goodHealth\": ";
+		appendSASPilotJsonInt(szOut, iGoodHealthChange);
+		szOut += ", \"goodHealthPercent\": ";
+		appendSASPilotJsonInt(szOut, iGoodHealthPercentChange);
+		szOut += ", \"badHealth\": ";
+		appendSASPilotJsonInt(szOut, -iBadHealthChange);
+		szOut += ", \"badHealthPercent\": ";
+		appendSASPilotJsonInt(szOut, -iBadHealthPercentChange);
+		szOut += '}';
+	}
+	szOut += ']';
+	return szOut;
+}
+
+
 // <!-- custom: A player's units for SASPilot's 'units' command, or every living player's with iPlayer -1.
 // On a Huge map at turn 300, Python took 2 ms to read the 876 units and 6 ms to write them as JSON (2026-11-13). (Claude code Opus 5.5) -->
 // <!-- custom: iFogTeam added: with a team, only the units that team sees now, as on the map. (Claude code Fable 5.2) -->

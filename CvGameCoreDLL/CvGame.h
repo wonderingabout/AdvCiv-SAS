@@ -1222,6 +1222,7 @@ std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly);
 std::string getSASPilotEspionageJson(int iPlayer, int iUnit);
 // <!-- custom: The city AI's best build per plot of a city, for SASPilot's 'workers'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 std::string getSASPilotCityBuildsJson(int iPlayer, int iCity);
+std::string getSASPilotBuildHealthJson(int iPlayer, int iX, int iY, int iBuild); // <!-- custom: A build's happiness and health change per nearby city, as its hover lists them; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 std::string getSASPilotPathJson(int iPlayer, int iUnit, int iX, int iY, int iFlags);
 std::string getSASPilotMessagesJson(int iPlayer, int iSinceTurn);
 std::string getSASPilotCitySitesJson(int iPlayer, int iUnit); // <!-- custom: The city sites the window circles for a selected Settler; see CvGameInterface.cpp. (Claude code Opus 5.5) -->

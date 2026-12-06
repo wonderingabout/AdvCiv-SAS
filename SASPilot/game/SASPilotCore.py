@@ -1200,7 +1200,8 @@ def _requireSeen(args, iOwner, plot, szWhat):
 	return True
 
 
-def _playerFull(player):
+# <!-- custom: iFogTeam added (2026-12-06), the request's fog team as _fogTeam gives it, -1 for the full view, so the techs it now lists follow the fog rules; 'player' and 'players' pass theirs. (Claude code Opus 5.5) -->
+def _playerFull(player, iFogTeam=-1):
 	iPlayer = player.getID()
 	team = gc.getTeam(player.getTeam())
 	result = {"id": iPlayer, "team": player.getTeam(), "name": player.getName(), "civ": _typeOrNone(gc.getCivilizationInfo, player.getCivilizationType()), "leader": _typeOrNone(gc.getLeaderHeadInfo, player.getLeaderType())}
@@ -1225,6 +1226,10 @@ def _playerFull(player):
 		result["capital"] = capital.getName()
 	result["atWarWith"] = [i for i in range(gc.getMAX_CIV_TEAMS()) if i != player.getTeam() and gc.getTeam(i).isAlive() and team.isAtWar(i)]
 	result["anarchyTurns"] = player.getAnarchyTurns()
+	# <!-- custom: The techs the team knows, which the first try-to-win playtest (2026-12-05) could not count per save when comparing runs, as no command listed them.
+	# Under fog only for the viewing team or a player whose techs the viewer may see (canSeeTech), as the Foreign Advisor shows them. (Claude code Opus 5.5) -->
+	if iFogTeam < 0 or player.getTeam() == iFogTeam or gc.getPlayer(_activePlayerId()).canSeeTech(iPlayer):
+		result["techs"] = [gc.getTechInfo(i).getType() for i in range(gc.getNumTechInfos()) if team.isHasTech(i)]
 	return result
 
 
@@ -1319,13 +1324,13 @@ def cmd_heuristics(args):
 
 
 _HELP["player"] = (
-	"One player's empire summary.",
+	"One player's empire summary, with the techs its team knows (under fog only where the Foreign Advisor would show them).",
 	"args: player (default: the active player).",
 )
 
 
 def cmd_player(args):
-	return _playerFull(_player(args))
+	return _playerFull(_player(args), _fogTeam(args))
 
 
 _HELP["players"] = (
@@ -1345,7 +1350,7 @@ def cmd_players(args):
 		if not player.isEverAlive():
 			continue
 		if iTeam < 0 or player.getTeam() == iTeam:
-			result.append(_playerFull(player))
+			result.append(_playerFull(player, iTeam))
 		elif gc.getTeam(iTeam).isHasMet(player.getTeam()):
 			entry = _who(i)
 			entry["team"] = player.getTeam()
@@ -1414,7 +1419,30 @@ _HELP["fog"] = (
 # So advice is a role of its own: the session role 'play' gets facts only, which shows what an agent works out by itself, and 'assist' adds advice, so the log shows which advice an agent asked for. 'sites' stays play, as the window circles those sites for any player with a Settler selected; the city AI's builds in 'workers' are advice, as no screen shows them. (Claude code Opus 5.5) -->
 # <!-- custom: settings, for 'option', changes the player's own Civ4 and BUG settings, which outlive the game and may be shared with other clients, so only the all role allows it; reading them ('options') is play (Codex's advice, 2026-11-28).
 # 'uioption' too, as it calls BUG's setter through the screen: left play, it let the play role change what 'option' refused (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_COMMAND_ROLES = {"py": "create", "swap": "create", "autoplay": "meta", "save": "meta", "menu": "meta", "profile": "meta", "batch": "meta", "detach": "meta", "ping": "meta", "help": "meta", "role": "meta", "advise": "advice", "uiprobe": "omniscient", "meet": "create", "uisplash": "create", "wbcity": "create", "wbgame": "create", "wbplayer": "create", "wbplot": "create", "wbunit": "create", "option": "settings", "uioption": "settings"}
+_COMMAND_ROLES = {
+	"py": "create",
+	"swap": "create",
+	"autoplay": "meta",
+	"save": "meta",
+	"menu": "meta",
+	"profile": "meta",
+	"batch": "meta",
+	"detach": "meta",
+	"ping": "meta",
+	"help": "meta",
+	"role": "meta",
+	"advise": "advice",
+	"uiprobe": "omniscient",
+	"meet": "create",
+	"uisplash": "create",
+	"wbcity": "create",
+	"wbgame": "create",
+	"wbplayer": "create",
+	"wbplot": "create",
+	"wbunit": "create",
+	"option": "settings",
+	"uioption": "settings",
+}
 _ROLE_ALLOWED = {"play": ("play", "meta"), "assist": ("play", "meta", "advice"), "all": ("play", "meta", "advice", "omniscient", "create", "settings")}
 # <!-- custom: Controls that leave play, checked by value: the play role compared the control's name as typed, so its number passed (Codex's review, round 32). Loading a save is meta, as 'menu path=' is. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 _CONTROL_ROLES = (("CONTROL_WORLD_BUILDER", "create"), ("CONTROL_ADMIN_DETAILS", "omniscient"), ("CONTROL_LOAD_GAME", "meta"), ("CONTROL_QUICK_LOAD", "meta"))
@@ -2185,6 +2213,35 @@ def _tradeTechs(giver, iReceiver):
 	for entry in fromJson(_tradeItemsJson(giver, iReceiver, int(TradeableItems.TRADE_TECHNOLOGIES))):
 		result[entry["data"]] = entry.get("denial")
 	return result
+
+
+def _obsoletedInQueues(player, iTech):
+	# <!-- custom: The units of player's cities that iTech would make obsolete while queued or holding stored hammers, by research or by trade.
+	# What the game then does (CvCity::doCheckProduction): a queued order becomes an upgrade the city can build, with its hammers (upgradeProduction), else it leaves the queue, and the hammers stay banked for the old unit, which can no longer use them; the first texts said they were lost at once (Codex's review).
+	# Shared by the 'cities' reminder and 'propose' since the first try-to-win playtest (2026-12-05), where Construction from Mao made the Archer obsolete and the Archers Pasargadae (5 hammers) and Susa (9) were building left their queues unwarned, as only research was checked. (Claude code Opus 5.5) -->
+	obsoleted = [i for i in range(gc.getNumUnitInfos()) if gc.getUnitInfo(i).getObsoleteTech() == iTech]
+	result = []
+	if not obsoleted:
+		return result
+	for city in _cities(player):
+		queued = [city.getOrderFromQueue(i).iData1 for i in range(city.getOrderQueueLength()) if city.getOrderFromQueue(i).eOrderType == OrderTypes.ORDER_TRAIN]
+		for eUnit in obsoleted:
+			iStored = city.getUnitProduction(eUnit)
+			if eUnit in queued or iStored > 0:
+				result.append({"city": city.getID(), "name": city.getName(), "unit": gc.getUnitInfo(eUnit).getType(), "queued": eUnit in queued, "storedHammers": iStored})
+	return result
+
+
+def _obsoletedText(lost):
+	# <!-- custom: What becoming obsolete does to one row of _obsoletedInQueues, said as the game does it; shared by the 'cities' reminder and 'propose'. (Claude code Opus 5.5) -->
+	szText = "%s's %s" % (lost["name"], lost["unit"])
+	if lost["queued"]:
+		szText += " (queued) becomes an upgrade the city can build, or else leaves the queue"
+		if lost["storedHammers"] > 0:
+			szText += "; its %d stored hammers go into that upgrade, or else stay banked for a unit that can no longer be built" % lost["storedHammers"]
+	else:
+		szText += " has %d hammers banked that can then go into nothing" % lost["storedHammers"]
+	return szText
 
 
 def _who(iPlayer):

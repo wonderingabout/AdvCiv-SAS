@@ -37,5 +37,7 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("getSASPilotLandmass", &CyGame::getSASPilotLandmass, "tuple (int iPlayer) - the revealed landmass as {(x, y): bits}, its unowned shelf and unrevealed neighbours")
 		// <!-- custom: Python needs it for SASPilot's Regenerate Map; see CyGame.h. (Claude code Opus 5.5) -->
 		.def("regenerateSASPilotMap", &CyGame::regenerateSASPilotMap, "bool () - replace the map as the main menu's Regenerate Map does; false when it would not be offered")
+		// <!-- custom: Python needs it for SASPilot's 'builds', as CvCity::goodBadHealthHappyChange, which the build hover uses, had no binding; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+		.def("getSASPilotBuildHealthJson", &CyGame::getSASPilotBuildHealthJson, "string (int iPlayer, int iX, int iY, int iBuild) - the happiness and health the build would change in each nearby city revealed to the player's team, as its hover lists them, as JSON")
 		;
 }

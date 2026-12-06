@@ -660,7 +660,14 @@ def _openScreen(szName, bRecord):
 
 
 # <!-- custom: Each event screen by short name, its XML info table and optional CvWonderMovieScreen kind, and the screen ID it draws. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-_SPLASHES = (("era", "ERA", "Era", None, "ERA_MOVIE_SCREEN"), ("dawnofman", None, None, None, "DAWN_OF_MAN"), ("wonder", "BUILDING", "Building", 0, "WONDER_MOVIE_SCREEN"), ("religion", "RELIGION", "Religion", 1, "WONDER_MOVIE_SCREEN"), ("project", "PROJECT", "Project", 2, "WONDER_MOVIE_SCREEN"), ("techsplash", "TECH", "Tech", None, "TECH_SPLASH"))
+_SPLASHES = (
+	("era", "ERA", "Era", None, "ERA_MOVIE_SCREEN"),
+	("dawnofman", None, None, None, "DAWN_OF_MAN"),
+	("wonder", "BUILDING", "Building", 0, "WONDER_MOVIE_SCREEN"),
+	("religion", "RELIGION", "Religion", 1, "WONDER_MOVIE_SCREEN"),
+	("project", "PROJECT", "Project", 2, "WONDER_MOVIE_SCREEN"),
+	("techsplash", "TECH", "Tech", None, "TECH_SPLASH"),
+)
 # <!-- custom: Greatest Civilizations stays on the normal turn path: it draws synchronized random numbers and writes its ranking to the Timeline and SASGameRecord. (Claude code Opus 5.5) -->
 
 

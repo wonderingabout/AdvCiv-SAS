@@ -2222,6 +2222,11 @@ std::string CyGame::getSASPilotCityBuildsJson(int iPlayer, int iCity)
 	return ::getSASPilotCityBuildsJson(iPlayer, iCity);
 }
 
+std::string CyGame::getSASPilotBuildHealthJson(int iPlayer, int iX, int iY, int iBuild)
+{
+	return ::getSASPilotBuildHealthJson(iPlayer, iX, iY, iBuild);
+}
+
 std::string CyGame::getSASPilotUnitsJson(int iPlayer, int iFogTeam)
 {
 	return ::getSASPilotUnitsJson(iPlayer, iFogTeam);

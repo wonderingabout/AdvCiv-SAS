@@ -350,7 +350,25 @@ def cmd_timeline(args):
 
 
 # <!-- custom: The AI personality fields the Sevopedia's leader panel shows that most change a game (the user's point: Gandhi, Willem and Pacal do not make the same game as Montezuma, Boudica and Caesar). (Claude code Opus 5.5) -->
-_PERSONALITY_FIELDS = (("totalWar", "getMaxWarRand"), ("limitedWar", "getLimitedWarRand"), ("dogpileWar", "getDogpileWarRand"), ("makePeace", "getMakePeaceRand"), ("nearbyWarPowerRatio", "getMaxWarNearbyPowerRatio"), ("baseAttitude", "getBaseAttitude"), ("peaceWeight", "getBasePeaceWeight"), ("warmongerRespect", "getWarmongerRespect"), ("wonders", "getWonderConstructRand"), ("buildUnits", "getBuildUnitProb"), ("razeCity", "getRazeCityProb"), ("riskyAttacks", "getBaseAttackOddsChange"), ("cultureVictory", "getCultureVictoryWeight"), ("spaceVictory", "getSpaceVictoryWeight"), ("conquestVictory", "getConquestVictoryWeight"), ("dominationVictory", "getDominationVictoryWeight"), ("diplomacyVictory", "getDiplomacyVictoryWeight"))
+_PERSONALITY_FIELDS = (
+	("totalWar", "getMaxWarRand"),
+	("limitedWar", "getLimitedWarRand"),
+	("dogpileWar", "getDogpileWarRand"),
+	("makePeace", "getMakePeaceRand"),
+	("nearbyWarPowerRatio", "getMaxWarNearbyPowerRatio"),
+	("baseAttitude", "getBaseAttitude"),
+	("peaceWeight", "getBasePeaceWeight"),
+	("warmongerRespect", "getWarmongerRespect"),
+	("wonders", "getWonderConstructRand"),
+	("buildUnits", "getBuildUnitProb"),
+	("razeCity", "getRazeCityProb"),
+	("riskyAttacks", "getBaseAttackOddsChange"),
+	("cultureVictory", "getCultureVictoryWeight"),
+	("spaceVictory", "getSpaceVictoryWeight"),
+	("conquestVictory", "getConquestVictoryWeight"),
+	("dominationVictory", "getDominationVictoryWeight"),
+	("diplomacyVictory", "getDiplomacyVictoryWeight"),
+)
 
 
 def _personality(eLeader):

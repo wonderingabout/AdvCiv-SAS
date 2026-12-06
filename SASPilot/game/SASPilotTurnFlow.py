@@ -142,19 +142,23 @@ def _remindCities(player, args):
 	result = []
 	# <!-- custom: Units the current research makes obsolete: in SAS, Animal Husbandry obsoletes the Warrior, and at turn 18 of the 2026-11-19 validation run Dublin's queued Warrior and its 12 hammers vanished without a message when it landed. (Claude code Opus 5.5) -->
 	eResearch = player.getCurrentResearch()
-	obsoleted = []
 	if eResearch >= 0:
-		obsoleted = [i for i in range(gc.getNumUnitInfos()) if gc.getUnitInfo(i).getObsoleteTech() == eResearch]
+		for lost in saspilot._obsoletedInQueues(player, eResearch):
+			result.append({"text": "researching %s makes a unit obsolete: %s; finish it first or build something else" % (gc.getTechInfo(eResearch).getType(), saspilot._obsoletedText(lost)), "city": lost["city"], "unit": lost["unit"], "queued": lost["queued"], "storedHammers": lost["storedHammers"]})
+	# <!-- custom: And a tech a met leader would trade us now, as a trade brings it at once: see _obsoletedInQueues.
+	# Under the same fog rules as 'techs', whose market this reads. (Claude code Opus 5.5) -->
+	for entry in _techMarket(player, args)["wanted"]:
+		sellers = [holder["name"] for holder in entry["holders"] if holder["canTrade"] and holder.get("denial") is None and holder.get("willTalk", True)]
+		iTech = getInfoTypeOrFail(entry["tech"])
+		if not sellers or iTech == eResearch:
+			continue
+		for lost in saspilot._obsoletedInQueues(player, iTech):
+			result.append({"text": "%s, which %s would trade us, makes a unit obsolete: %s; finish it first or build something else before that trade" % (entry["tech"], ", ".join(sellers), saspilot._obsoletedText(lost)), "city": lost["city"], "unit": lost["unit"], "queued": lost["queued"], "storedHammers": lost["storedHammers"], "tech": entry["tech"]})
 	(city, iterator) = player.firstCity(False)
 	while city:
 		name = city.getName()
 		if city.getOrderQueueLength() == 0:
 			result.append({"text": "%s builds nothing" % name, "city": city.getID()})
-		for eUnit in obsoleted:
-			bQueued = city.getOrderQueueLength() > 0 and eUnit in [city.getOrderFromQueue(i).iData1 for i in range(city.getOrderQueueLength()) if city.getOrderFromQueue(i).eOrderType == OrderTypes.ORDER_TRAIN]
-			iStored = city.getUnitProduction(eUnit)
-			if bQueued or iStored > 0:
-				result.append({"text": "%s: researching %s makes %s obsolete; it then leaves the queue and its %d stored hammers are lost: finish it first or build something else" % (name, gc.getTechInfo(eResearch).getType(), gc.getUnitInfo(eUnit).getType(), iStored), "city": city.getID(), "unit": gc.getUnitInfo(eUnit).getType(), "storedHammers": iStored})
 		if city.foodDifference(True) < 0:
 			result.append({"text": "%s starves: food %d a turn" % (name, city.foodDifference(True)), "city": city.getID()})
 		if city.angryPopulation(0) > 0:
@@ -1195,13 +1199,21 @@ def _remindCultureBorders(player, args):
 			continue
 		outside = []
 		chops = []
+		chopping = []
 		for j in range(1, gc.getNUM_CITY_PLOTS()):
 			plot = city.getCityIndexPlot(j)
 			if plot is None or plot.isNone() or not plot.isRevealed(iTeam, False):
 				continue
 			iOwner = plot.getRevealedOwner(iTeam, False)
 			if iOwner == player.getID() and iChop >= 0 and plot.canBuild(iChop, player.getID(), False):
-				chops.append("%d,%d" % (plot.getX(), plot.getY()))
+				# <!-- custom: A chop a Worker of ours is making there, or one begun and left, is named apart from the forests still free, as the first try-to-win playtest (2026-12-05) asked: the reminder listed every forest as one to chop, those already being chopped included. (Claude code Opus 5.5) -->
+				workers = [plot.getUnit(k) for k in range(plot.getNumUnits()) if plot.getUnit(k).getOwner() == player.getID() and plot.getUnit(k).getBuildType() == iChop]
+				if workers:
+					chopping.append("%d,%d (Worker %d)" % (plot.getX(), plot.getY(), workers[0].getID()))
+				elif plot.getBuildProgress(iChop) > 0:
+					chopping.append("%d,%d (begun, left)" % (plot.getX(), plot.getY()))
+				else:
+					chops.append("%d,%d" % (plot.getX(), plot.getY()))
 			if iOwner != -1:
 				continue
 			iBonus = plot.getBonusType(iTeam)
@@ -1216,7 +1228,26 @@ def _remindCultureBorders(player, args):
 			szWhen = "its culture has reached its last level, so its borders grow no more"
 		else:
 			szWhen = "it makes no culture, so its borders never grow"
-		result.append({"text": "%s: %s, leaving outside them: %s; culture buildings it can build: %s; forests it can chop into one: %s" % (city.getName(), szWhen, ", ".join(outside), ", ".join(cities._cultureBuildings(city)) or "none yet", ", ".join(chops) or "none"), "city": city.getID(), "x": city.getX(), "y": city.getY(), "outside": len(outside), "cultureRate": iRate})
+		# <!-- custom: A culture building already in the queue is named as under way, with the turns left for the one being built now: at turn 43 of the same playtest's redo the reminder fired on Pasargadae while its Monument stood at 23/30, a chop into it just landed, and said nothing of either.
+		# Read from the queue, as the buildable list leaves queued buildings out (see _cultureBuildings). (Claude code Opus 5.5) -->
+		buildable = cities._cultureBuildings(city)
+		queued = []
+		for i in range(city.getOrderQueueLength()):
+			order = city.getOrderFromQueue(i)
+			if order.eOrderType == OrderTypes.ORDER_CONSTRUCT and cities._isCultureBuilding(order.iData1):
+				szName = gc.getBuildingInfo(order.iData1).getType()
+				if i == 0:
+					szName += " (building now, %d turns)" % city.getProductionTurnsLeft()
+				else:
+					szName += " (queued %d)" % (i + 1)
+				queued.append(szName)
+		szText = "%s: %s, leaving outside them: %s; culture buildings it can build: %s" % (city.getName(), szWhen, ", ".join(outside), ", ".join(buildable) or "none yet")
+		if queued:
+			szText += "; in its queue: %s" % ", ".join(queued)
+		szText += "; forests it can chop into one: %s" % (", ".join(chops) or "none")
+		if chopping:
+			szText += "; chops under way: %s" % ", ".join(chopping)
+		result.append({"text": szText, "city": city.getID(), "x": city.getX(), "y": city.getY(), "outside": len(outside), "cultureRate": iRate, "queued": queued, "chopping": chopping})
 	return result
 
 
@@ -1367,7 +1398,73 @@ def _remindStaleMarks(player, args):
 	return result
 
 
-_REMINDER_CHECKS = (("enemiesNear", _remindEnemiesNear), ("huts", _remindHuts), ("waterScouting", _remindWaterScouting), ("fogBusting", _remindFogBusting), ("idleGarrison", _remindIdleGarrison), ("exposed", _remindExposed), ("scoutBeforeFounding", _remindScoutBeforeFounding), ("research", _remindResearch), ("cities", _remindCities), ("wounded", _remindWounded), ("gold", _remindGold), ("trades", _remindTrades), ("screens", _remindScreens), ("losses", _remindLosses), ("unfinished", _remindUnfinished), ("exports", _remindExports), ("unimproved", _remindUnimproved), ("sleepingWorkers", _remindSleepingWorkers), ("idleImprovements", _remindIdleImprovements), ("sharedBonuses", _remindSharedBonuses), ("expansionSupport", _remindExpansionSupport), ("homeUnknown", _remindHomeUnknown), ("happyHealth", _remindHappyHealth), ("lowProduction", _remindLowProduction), ("borderPressure", _remindBorderPressure), ("cultureBorders", _remindCultureBorders), ("bordersSoon", _remindBordersSoon), ("sitesChanged", _remindSitesChanged), ("whip", _remindWhip), ("staleMarks", _remindStaleMarks), ("rivalMoods", _remindRivalMoods))
+def _remindMarksTaken(player, args):
+	# <!-- custom: A city-site mark a rival reaches first: in the first try-to-win playtest (2026-12-05) the Banana around (16,26) was already in Russia's borders and Lakamha was founded 5 plots from Pasargadae, and nothing said so of the marks there; staleMarks names only marks our own cities have done with.
+	# Per dot-map mark outside our cities' work areas, not a mark on a city: its plot in a rival's borders, or a rival city whose work area holds it, as the team last saw them (getRevealedOwner, cities revealed to it). (Claude code Opus 5.5) -->
+	# <!-- custom: As the team last saw them: a rival city by the owner its plot shows (getRevealedOwner), as the city's revealed flag outlives a capture the team has not seen, and a city on the mark only once revealed, as plot.isCity() also sees one founded since in the fog, which hid the warning (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	iTeam = player.getTeam()
+	ours = saspilot._cities(player)
+	rivals = []
+	for iOther in range(gc.getMAX_PLAYERS()):
+		if not gc.getPlayer(iOther).isAlive():
+			continue
+		for city in saspilot._cities(gc.getPlayer(iOther)):
+			iShown = city.plot().getRevealedOwner(iTeam, False)
+			if city.isRevealed(iTeam, False) and iShown >= 0 and gc.getPlayer(iShown).getTeam() != iTeam:
+				rivals.append((city, iShown))
+	result = []
+	for dot in saspilot._dotMapCities(player.getID()):
+		plot = gc.getMap().plot(dot["x"], dot["y"])
+		if plot.isCity() and plot.getPlotCity().isRevealed(iTeam, False):
+			continue
+		if [city for city in ours if city.getCityPlotIndex(plot) >= 0]:
+			continue
+		reasons = []
+		iOwner = plot.getRevealedOwner(iTeam, False)
+		if iOwner >= 0 and gc.getPlayer(iOwner).getTeam() != iTeam:
+			reasons.append("its plot is in %s's borders" % gc.getPlayer(iOwner).getName())
+		for (city, iShown) in rivals:
+			if city.getCityPlotIndex(plot) >= 0:
+				reasons.append("%s's %s at %d,%d, %d plot(s) away, has it in its work area" % (gc.getPlayer(iShown).getName(), city.getName(), city.getX(), city.getY(), plotDistance(dot["x"], dot["y"], city.getX(), city.getY())))
+		if reasons:
+			result.append({"x": dot["x"], "y": dot["y"], "text": "the site marked at %d,%d is reached by a rival: %s; 'mark x=%d y=%d clear=1' removes the mark" % (dot["x"], dot["y"], "; ".join(reasons), dot["x"], dot["y"])})
+	return result
+
+
+_REMINDER_CHECKS = (
+	("enemiesNear", _remindEnemiesNear),
+	("huts", _remindHuts),
+	("waterScouting", _remindWaterScouting),
+	("fogBusting", _remindFogBusting),
+	("idleGarrison", _remindIdleGarrison),
+	("exposed", _remindExposed),
+	("scoutBeforeFounding", _remindScoutBeforeFounding),
+	("research", _remindResearch),
+	("cities", _remindCities),
+	("wounded", _remindWounded),
+	("gold", _remindGold),
+	("trades", _remindTrades),
+	("screens", _remindScreens),
+	("losses", _remindLosses),
+	("unfinished", _remindUnfinished),
+	("exports", _remindExports),
+	("unimproved", _remindUnimproved),
+	("sleepingWorkers", _remindSleepingWorkers),
+	("idleImprovements", _remindIdleImprovements),
+	("sharedBonuses", _remindSharedBonuses),
+	("expansionSupport", _remindExpansionSupport),
+	("homeUnknown", _remindHomeUnknown),
+	("happyHealth", _remindHappyHealth),
+	("lowProduction", _remindLowProduction),
+	("borderPressure", _remindBorderPressure),
+	("cultureBorders", _remindCultureBorders),
+	("bordersSoon", _remindBordersSoon),
+	("sitesChanged", _remindSitesChanged),
+	("whip", _remindWhip),
+	("staleMarks", _remindStaleMarks),
+	("marksTaken", _remindMarksTaken),
+	("rivalMoods", _remindRivalMoods),
+)
 
 
 _HELP["reminders"] = (
@@ -1379,7 +1476,8 @@ _HELP["reminders"] = (
 	"A city with 1 or less to spare in happiness or health: the limit binding first, trait effects, our resources of the other kind to trade away, met civs exporting what we lack and linked trade networks (happyHealth).",
 	"A city making fewer than 3 hammers a turn, with its best unworked hammer tiles and the improvements on its tiles that would add hammers (lowProduction).",
 	"A city's strong plots (a bonus or 4+ yield) that a rival owns or whose rival culture reaches 70% of ours, with the city's culture rate and the culture buildings it can build (borderPressure).",
-	"A city whose culture would not widen its borders within CULTURE_BORDERS_TURNS, with the unowned strong plots of its radius left outside, its culture buildings and the forests it could chop into one (cultureBorders).",
+	"A city whose culture would not widen its borders within CULTURE_BORDERS_TURNS, with the unowned strong plots of its radius left outside, its culture buildings and the forests it could chop into one, apart from those already in its queue or being chopped (cultureBorders).",
+	"A city-site mark outside our cities' work areas that a rival reaches: its plot in their borders, or in the work area of a rival city we have seen (marksTaken).",
 	"A city whose borders grow within BORDERS_SOON_TURNS, with the unowned bonuses of its radius coming inside and our Workers within BORDERS_SOON_WORKER_RANGE plots and what each does, so one is there the turn they come in (bordersSoon).",
 	"A change since the last call in the 12 best city sites' priority, food, unknown plots or strong plots shared, or a site new or gone, as fog, resources, borders, wars and cities founded or destroyed all move them (sitesChanged, which the first call only records).",
 	"A build a 1-citizen whip could finish in a city with no happy or health margin left (stalled, so growing wastes food) or whose citizen regrows within 6 turns, unless whip anger runs with at most one happy face to spare (whip).",
