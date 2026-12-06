@@ -47,6 +47,10 @@ A shot that shows a variant of another, rather than a screen of its own, carries
   - Since 2026-12-09 each is the whole screen with its trade tables, color and picture from the same save, in one game from turn 41 to 291, with a technology under research; `1.978_diplomacy_screen_tradeables.jpg`, the whole screen in a Medieval game, was dropped then, as each era's shot shows it.
   - So a number says the era at once, and each era's color and picture sort side by side.
 
+A four-digit number under a screen's three-digit one marks a technical shot, kept to illustrate how something works rather than to show the screen's features, such as `1.5180_info_screen_timeline_dbg_log.PNG`, the Timeline's LOG output, and `1.5161_technology_advisor_scrollbar_menu.JPG` and `1.5181_info_screen_timeline_scrollbar_menu.JPG`, the game's right-click scroll menu (2026-12-05).
+
+- Such shots are not retaken when their screen changes, as what they illustrate stays true; the feature shots with three digits, such as `1.518_info_screen (3).JPG`, are the ones kept current.
+
 The two-client LAN walkthrough screenshots (`1.297_m_*`) have their own folder, [`multiple_instances/`](/_1_AdvCiv-SAS/Images/multiple_instances/), named after [README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) that shows them, rather than `diagnostics/`: they show the game's own menus, lobby and chat, not output from a diagnostic recorder.
 
 ## Retaking screenshots

@@ -125,7 +125,7 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 ### Revision 230 - SAS practical 6978
 
 - **Date:** 2026-12-05
-- **Git commit:** pending
+- **Git commit:** `32682bba99aab8248611ca51941437125be62f9c`
 - **Functional:** Yes
 - **Change:** `GAME_RECORD_PLAYER_SETUP` gives `civAdjective`, such as `civAdjective="Indian"`, the fourth of the names the Esc menu's Your Details sets, beside `playerName`, `civName` and `civShortName`, as the Foreign Advisor's Details tab now shows all four.
   - New `GAME_RECORD_PLAYER_NAME_CHANGE` at level 1, one row per name changed during a game, with `source=DETAILS_POPUP` for the Esc menu's Your Details or, on the SASPilot branch, `SASPILOT_YOURDETAILS` for SASPilot's `yourdetails`, `field` as the setup row's key, and `oldName` and `newName`, such as `field=playerName oldName="Autoplay" newName="SASPilot"`.

@@ -1381,7 +1381,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1119 - (Fixed inherited vanilla) Taking a city's plot from its owner, as a right-click in WorldBuilder's Territory tab does, raised "unidentifiable C++ exception": a city cannot stand on unowned land, so its plot now keeps its owner](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)\
 [KI#1120 - (Improved SAS) The city screen's left panel was laid out once, before any city was open, so its parts did not follow each other: the building list ran under the corner panel, and the sliders could not be moved without leaving their background behind](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)\
 [KI#1121 - (Clarified SAS rule) Walls and Castles also work against gunpowder and later units, which ignore them in BtS and base AdvCiv; the Sevopedia told players "Not sure"](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)\
-[KI#1122 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)
+[KI#1122 - (Fixed SAS performance issue) At every battle, the Battles tab's whole history was converted again, so each battle made the next ones slower: with 5,000 battles recorded late in a Huge game, 5 turns took 11.4 s instead of 7.7 s](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)\
+[KI#1123 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)
 
 <a id="ki-1"></a>
 
@@ -13175,6 +13176,12 @@ Why it does not bring the minimap bug back:
 - [`python_history_tables.py`](/.github/workflows/README.md#buildsourcepython_history_tablespy) now fails in CI when a table built from the game's history is not hidden while it fills, or a screen with its own minimap is made persistent (the user's idea).
 
 With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+Update (2026-12-05):
+
+- The three tables' reuse had a second effect, on SASPilot rather than the game: while a cache key matches, the Timeline, Battles and Changes tabs only show the table built on an earlier open, so SASPilot's widget recorder, whose record `uiopen` clears, saw no table and knew no area for it, and the new `uiscrollbar` found no list to scroll on a reopened Timeline.
+  - On the SASPilot branch, SASPilotUI now keeps each recorded list's area apart from the screen's record and restores it when a known widget is shown again; see [Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars).
+  - Found with the help of the user, who pointed to the Timeline's cache and its cousins.
 
 <a id="ki-130"></a>
 
@@ -41782,3 +41789,16 @@ Tested on an autoplay of 5 turns from turn 386 of a Huge Pangaea game, three tim
 Found with [`profile_civ4.py`](/LLM_Helpers/README.md#profile_civ4py), which showed that 25% of the turn time went to this conversion. It was written to answer another question, whether SASPilot would be faster in the DLL, and was then tried on the AI's turns.
 
 With the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+<a id="ki-1123"></a>
+
+## KI#1123 - (Known, left as is) In the Sevopedia, the letters that choose an item of the game's right-click scrollbar menu, such as `t` for Top, also type into SAS's search box, which then filters the list
+
+A right click on any scrollbar the game draws opens its own scroll menu, with items such as Top and Bottom chosen by their underlined letter; the [Game Runs Guide's Scrollbars](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#scrollbars) lists them.
+
+- In the Sevopedia, the search box above its item list (SAS's, after Realism Invictus's) receives those letters as well: the user typed "tttbt" there while choosing Top and Bottom (2026-12-05), and later "sb" from a unit's Background panel.
+  - The menu still scrolls, but the list is then filtered by the typed letters, and the CLEAR beside the box empties it again.
+- Left as is: the arrow keys and Enter choose an item too, and the scrollbar's arrows and track scroll without the menu, so the letters are not needed. A fix would have to know that the menu is open when a key arrives, which Python's `handleInput` was not seen to receive; it was not tried.
+- SASPilot's `uiscrollbar`, on the SASPilot branch, is not affected, as it scrolls by posted clicks on the arrows and the track and sends no keys.
+
+Found by the user while testing the scrollbar menu (2026-12-05). With the help of Claude Code Opus 5.5, thanks.
