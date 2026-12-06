@@ -786,7 +786,7 @@ This means the default is now ON, and ticking the option toggles it to OFF. Appl
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5200_inverted_bug_advisors.JPG" alt="1.5200_inverted_bug_advisors.JPG" width="250"></img>
 
-Note 2: the tech bulbing indicators may be disabled at turn 0, but should if so appear at turn 1 onwards. See [KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85).
+Note 2: the tech bulbing indicators show from turn 0, in one row centred in the Technology Advisor's bottom bar, 36 px icons by default (`SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py)): the bulb, then each Great Person with the next tech that would make it and, when the research queue changes it, the one after; they were hidden at turn 0 and in a game started at a later turn ([KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85), [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)).
 
 ### Borderless window: a fullscreen look in a window, and how it compares
 
@@ -1264,6 +1264,14 @@ Before going more in depth about/in the changes and how to play or such document
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged.png" alt="1.5160_tech_tree_merged.png" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(1)_blue.JPG" alt="1.516_technology_advisor (1)_blue.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(2)_blue.JPG" alt="1.516_technology_advisor (2)_blue.JPG" width="250"></img>
+
+The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or BtS's plain background with 0.
+
+Below, the colors and the pictures at 1920 x 1080, then the pictures at 3840 x 2160; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
+
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(3)_era_colors.JPG" alt="1.516_technology_advisor (3)_era_colors.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(4)_era_pictures.JPG" alt="1.516_technology_advisor (4)_era_pictures.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.516_technology_advisor%20(5)_era_pictures_4k.JPG" alt="1.516_technology_advisor (5)_era_pictures_4k.JPG" width="250"></img>
 
 For more details on how the tech tree was made, which historical timeline it follows, sources, more screenshots and such, upcoming changes if any more, or other information or not, please visit [README_Tech_Tree.md](/_1_AdvCiv-SAS/Docs/README_Tech_Tree.md)
 

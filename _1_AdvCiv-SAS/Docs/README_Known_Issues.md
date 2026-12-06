@@ -172,6 +172,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#83 - (Tremendously Improved) AIs not trading techs more aggressively and cheaply when rivals discover them too and there is a risk they will beat us to the sale, leaving us with nothing rather than little gold or such which would have been much better](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-83)\
 [KI#84 - (Added missing feature) Rivals of the active/human player that are willing to become the active/human player's vassal not showing an icon to quickly indicate that at a glance, in the Foreign advisor's glance tab (no pun)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-84)\
 [KI#85 - (Corrected Explanation) BUG Tech Advisor's Bulbing Indicators causing preGameStart (CvAppInterface) error at turn 0 so as in base advciv it is disabled at this turn and enabled only from turn 1 onwards, but base advciv's explanation about it affecting very large maps was incorrect: happened on a standard size map as well](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85)\
+[KI#85.2 - (Fixed an inherited AdvCiv startup workaround, and simplified) The bulbing indicators were hidden until a game's first turn passed, such as in a save started at turn 403, as the elapsed-turns guard of KI#85 counted 0 turns, small, and the Technology Advisor's translucent top and bottom bars showed the map and main interface behind them, such as a stray vertical line among the indicators; they now show from turn 0 in one simple row of larger icons, over opaque bars](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)\
 [KI#86 - (Fixed) Base AdvCiv bug, in Sevopedia bonus, in the aluminium bonus' entry, of all project tooltips showing the Apostolic Palace and redirecting to it instead of showing the project's tooltip and redirecting to said project, with the help of chatgpt 5.2 thanks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-86)\
 [KI#87 - (Fixed and Generalized) Cannot open BUG Mod Help-ENG.chm on windows in AdvCiv-SAS, but can open it on windows in base AdvCiv, even though path is the same](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-87)\
 [KI#88 - (Tremendously Improved) AI always upgrading way too much units and not teching at all, sometimes for dozen turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-88)\
@@ -1319,6 +1320,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082 - (Fixed with an EXE patch ported from Realism Invictus) BtS's EXE opened Simple Game in a fixed 850 x 569 box, so SAS had hidden its title to fit more maps](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082)\
 [KI#1082.2 - (Fixed AdvCiv-SAS bug) SAS's port of RI's setup-size patch measured the game window before Civ4 showed it, so a scenario launched with /FXSLOAD kept BtS's 840 x 560 on its Civilization step while Your Details grew to 904 x 984](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2)\
 [KI#1082.3 - (Improved, from Realism Invictus's EXE patch, then much expanded in AdvCiv-SAS) BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map; it now adjusts itself to the window, tunably, with a header of the leader's buttons and a background per era](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)\
+[KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
@@ -10280,6 +10282,32 @@ Hopefully regardless of which, this helps document and confirm the issue, as wel
 Update: somehow sometimes they appear at turn 0 and sometimes not, what matters is we reverted to base advciv code as the key information there. and that code seemingly no longer crashes now.
 
 It also did happen on a standard size map if i remember it correctly not just very large ones, and works fine as is now so leaving it as is.
+
+Update (2026-12-03): that turn-0 guard also hid the indicators at the first turn of a game started later, such as a save started at turn 403, as it counts elapsed turns rather than the turn; the error's cause was found and fixed, so the guard is gone and the indicators show from turn 0; see [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2).
+
+<a id="ki-85.2"></a>
+
+## KI#85.2 - (Fixed an inherited AdvCiv startup workaround, and simplified) The bulbing indicators were hidden until a game's first turn passed, such as in a save started at turn 403, as the elapsed-turns guard of KI#85 counted 0 turns, small, and the Technology Advisor's translucent top and bottom bars showed the map and main interface behind them, such as a stray vertical line among the indicators; they now show from turn 0 in one simple row of larger icons, over opaque bars
+
+- The user noticed on 2026-12-03, during the era backdrops' work ([KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)), that the bulbing indicators were gone, and asked to delete their old code and display them simply, without the stray thing at the bottom left that looked like a vertical line.
+- Missing: the turn-403 test save, started at that turn, counts 0 elapsed turns, so the `getElapsedGameTurns() > 0` guard kept from base AdvCiv after KI#85 skipped them while no turn had passed; the backdrops were not the cause, as they were missing with the backdrops off too.
+  - KI#85's error came from the TechPrefs that [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py) built when the module was imported, before the XML had any tech, so it had no `lTechsByFlavor` when the tech chooser was preloaded at `preGameStart`.
+  - `updateTechPrefs` now builds a TechPrefs on each draw, which costs little for our few techs, so the guard is gone, and with it `resetTechPrefs` and the OnLoad and GameStart events in [init.xml](/Assets/Config/init.xml) that called it.
+  - Built for the shown player, the TechPrefs now trims that player's known techs, the debug dropdown's player included, where the old one trimmed the active player's.
+- The stray line: the opaque background stopped 45 px above the screen's bottom, so the translucent bottom bar showed the main interface behind it, the unit panel's border as a vertical line and its "Experience" text. The background now runs under the bar.
+- The row is drawn simply, in [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py)'s `updateTechPrefs` and `addTechPrefIcon`: the bulb at the icons' size, where it was larger than them and drawn higher, then for each Great Person its icon, the next tech that would make it, or a cancel icon when none is left, and the one after the research queue only when it differs, all centred in the bottom bar with a 12 px gap between Great People (`PREF_ICON_GROUP_GAP`).
+  - The old code hid and showed fixed names; the icons are now named in order and deleted before each draw. AdvCiv's comment had doubted showing the queue's tech when the same; it now shows only when the queue changes it.
+- Tested on 2026-12-03 on the turn-403 save at 1920 x 1080, with each icon's hover read through SASPilot's `uihover`, and on a new Standard Pangaea game at turn 0, where the indicators showed and the client's `PythonErr2.log` held no traceback from `preGameStart`.
+- Update (2026-12-03, the same day): the user saw that the map showing through the title bar, such as a city's name beside the title, was the same issue at the top: the background started 51 px below the top. It now covers the whole screen, added before both bars; the first try added it after the top bar, which it then hid entirely.
+- Update (2026-12-03): at 24 px the icons were small for the bar and hard to read, one of their old downsides, the user found; the size is now `SAS_TECH_UI_PREF_ICON_SIZE` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py), 36 px by default, which the user chose from 24, 30 and 36 side by side.
+  - Centred in the bar's whole 55 px, the 36 px icons sat 5 px high, as the bar shows blue only below its frame's top edge; they now centre in that visible part, 46 px measured on a 1920 x 1080 screenshot (`TECH_BOTTOM_BAR_VISIBLE_HEIGHT`).
+  - The Technology Advisor's screenshots in the root README, `1.516_technology_advisor (1)` to `(5)`, were taken again with them, on a turn-201 game with the commerce sliders' blue background.
+- Codex's review (GPT-6.2-Sol) on 2026-12-03 found two bugs, fixed the same day:
+  - The draw stopped with an `AttributeError` when the research queue made a Great Person's first tech available: with no current tech, `pQueuedTech != pTech` compared a tech with `None`, which BUG's `Tech` cannot do. Confirmed fixed in game by unlearning Code of Laws and Writing on the turn-403 save and queueing Writing.
+  - With another player shown through the debug dropdown, the current tech's hover still filtered its missing techs by the active player's era.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+
+Update (2026-12-08): Codex's (GPT-6.2-Sol) provenance review traced the guard to AdvCiv's own rework of these indicators (advc.004a), not to BUG's TechPrefs it uses: AdvCiv's `5c007429ae` (2018-12-06) added the early return that could leave `lTechsByFlavor` unset, and `bd47281d75` (2018-12-28) added the elapsed-turns guard, its comment blaming "the new code". The exact failing path in AdvCiv's test was not traced.
 
 <a id="ki-86"></a>
 
@@ -39962,6 +39990,31 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - The portrait's frame art was indented by a fixed 100 px, half of `SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`'s 200, so another value left a gap; the generated theme now takes it from the XML, and CI checks the hand-written frames in Civ4Theme_Custom.thm. A live override still moves only the portrait, as themes are read once.
   - CI checked the pictures for duplicate numbers and 32-bit headers, but not the colors; it checks both now.
   - The next screen shows a live background change in single player only: the style is chosen on the single-player path, so multiplayer's screen keeps the last one set. The text above says so now.
+
+Update (2026-12-03): the era colors and pictures made for this screen also show behind the Technology Advisor's era columns; see [KI#1082.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4).
+
+<a id="ki-1082.4"></a>
+
+## KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns
+
+- Asked for by the user on 2026-12-03, after the diplomacy screen's era backgrounds ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)) and screenshots of Caveman2Cosmos's tech tree, which draws a picture per era behind its columns.
+  - Only the idea was taken, as the user asked for our own way that keeps the advisor's proportions: no code or art of C2C's is used, and its parallax layers, minimap and Python tooltip were left out.
+- [CvTechChooser.py](/Assets/Python/Screens/CvTechChooser.py)'s `drawEraBackdrops` attaches one panel per run of columns of one era inside the tech list's scroll panel, so it scrolls with the techs; each starts half a gap before its first column, and the tech boxes and arrows stay where they were.
+  - Each era uses the diplomacy screen's choice, `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` or `_PIC_*`, so an era's look is set in one place. `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) picks colors (1, the default), pictures (2) or none (0).
+  - [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm) has a fourth style per background for it, `TechEra`, the picture or color alone, written by [`era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
+  - Each column takes the era most of its techs belong to, the earlier one on a tie. The first version started each era at its first column, but our eras overlap: Classical starts in column 4 among three Ancient techs, and Medieval in column 7 among three Classical ones, so those columns took the later era's backdrop. The user asked whether convoluted trees were handled, which found it.
+    - An era whose columns are apart gets a backdrop for each run, and a tech of another era, such as Classical's Water Wheel in Medieval's column 8, sits on its column's backdrop.
+  - An eighth era, as a modmod could add, keeps the plain background, as the theme has styles for seven.
+- The first try hid the prerequisite arrows: they are images in the scroll panel, which stayed under the backdrop panels whatever their order, and `moveToFront`, `moveToBack` or hiding and showing them again changed nothing. They are now drawn into a transparent panel added over the backdrops; the tech boxes, added after it, still cover the arrows' ends as before.
+- The backdrops first filled the scroll panel's whole height, which added a vertical scrollbar, as its view is smaller than the panel; they now stop 6 px above (`ERA_BACKDROP_BOTTOM_MARGIN`), which filled the view without one at 1920 x 1080.
+- Tested on 2026-12-03 on a turn-403 game at 1920 x 1080 with colors and pictures, and at 3840 x 2160 with pictures, where Ancient to Industrial show at once.
+  - The BUG bulbing indicators did not show on that game with or without the backdrops, which showed only that they stayed absent (Codex's review, GPT-6.2-Sol); the cause was the elapsed-turns guard of [KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85), and with [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2)'s fix they show over the backdrops.
+- Codex's review (GPT-6.2-Sol) on 2026-12-03 found three more points, fixed the same day:
+  - The persistent screen's shortcut skipped the backdrops' settings, though the era colors and pictures may change during play through SASLiveDefineOverrides; the screen now redraws when `SAS_TECH_UI_ERA_BG` or the overrides' change count moved since its last draw, which a switch from colors to none without a forced redraw confirmed.
+  - The last draw's backdrops and arrow layer are deleted before each draw, rather than left to the next draw's names.
+  - The first backdrop was forced to start at 0, which would have given a tree starting in column 3 its first era's backdrop across columns 1 and 2; it now keeps its own start.
+  - It also asked whether the AND-prerequisite icons on the tech boxes, drawn in the scroll panel as the arrows were, stayed visible and hoverable. They did: a real mouse hover over Meditation's Polytheism icon showed its tooltip over the backdrop.
+- Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
 
 <a id="ki-1083"></a>
 

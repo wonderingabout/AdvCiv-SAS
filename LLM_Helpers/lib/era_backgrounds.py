@@ -52,7 +52,7 @@ def pictures(era):
 
 
 THEME_HEADER = """// <!-- custom: Written by LLM_Helpers/art_viewing/make_era_backgrounds.py: the diplomacy screen's era backgrounds, for SAS_EXE_P_DYNAM_DIPLO_BG 2, and its plain colors, for 1. Run it again rather than editing this file.
-// Each picture has three styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip. They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
+// Each picture has four styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip; the TechEra ones are the Technology Advisor's era backdrops. They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
 // CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel. The frame's Indent is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD's value in GlobalDefines_advciv_sas.xml, as the theme is read once when Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
 
 with GFC_Control_Panel
@@ -115,6 +115,7 @@ def frame_indent():
 	return (max(0, int(value.group(1))) & ~1) // 2
 
 
+# <!-- custom: Each background also has a TechEra style, the picture or color alone, which the Technology Advisor draws behind each era's columns (SAS_TECH_UI_ERA_BG); the diplomacy styles carry the trade panels' borders and the portrait's frame. See KI#1082.4. (Claude code Opus 5.5) -->
 def theme_text():
 	indent = frame_indent()
 	frame_layer = FRAME_LAYER % (indent, indent)
@@ -126,9 +127,11 @@ def theme_text():
 			text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
 			text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 			text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
+			text += STYLE % (name, "TechEra", PICTURE_LAYER % (picture, 0, 0, 0, 0))
 	for (number, file) in colors():
 		(name, picture) = ("P%02d" % number, COLORS.name + "/" + file.name)
 		text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
 		text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 		text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
+		text += STYLE % (name, "TechEra", PICTURE_LAYER % (picture, 0, 0, 0, 0))
 	return (text + "}\n").replace("\n", "\r\n").encode("ascii")
