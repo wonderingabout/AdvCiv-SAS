@@ -1350,7 +1350,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
 [KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)\
 [KI#1111 - (Addressed inherited and SAS habit, guarded by CI) XML data copied a full explanation onto each entry it applied to, such as "Building this on Marsh drains it first, ..." on 12 Builds, rather than pointing to one copy: 126 copies in 36 groups are now pointers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)\
-[KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)
+[KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)\
+[KI#1113 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)
 
 <a id="ki-1"></a>
 
@@ -40645,3 +40646,20 @@ BULL's fractional trade routes give each route's commerce times 100, so a total 
 - Found by Codex (GPT-6.2-Sol) reviewing the Finance tab's split into `collectFinanceData` in [`CvDomesticAdvisor.py`](/Assets/Python/Screens/CvDomesticAdvisor.py) for SASPilot's `finance`, which had read the helper's figures without the second division. The collector now divides once, in the helper, for the tab and the command alike.
 
 Found with the help of GPT-6.2-Sol; fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1113"></a>
+
+## KI#1113 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list
+
+BUG's Raw Yields view of the city screen breaks a yield down by source: worked tiles, trade, buildings, corporations, specialists. Its Tracker adds tiles, specialists and corporations itself, while `CvMainInterface.updateCityScreen` added each building's yields as it drew the building list.
+
+- SAS's building list filter buttons (SAS 5384, `978e8252b3`: All, Regular, National Wonders, World Wonders) skip the buildings they hide before that loop, so the hidden buildings never reached the tracker.
+  - Base AdvCiv counts while drawing too, which gives the right result there, as its list draws every building; so this is SAS's issue alone, neither inherited nor latent: it came with the filter and showed in game.
+- Confirmed at turn 310 of the space-race save: Aachen's commerce breakdown read worked tiles 58, domestic trade 2, foreign trade 12, buildings 8, total 80; with the list filtered to world wonders the Buildings line was gone, total 72.
+- Found while splitting the city screen into per-panel collectors for SASPilot (the collector audit): `collectBuildingRows` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py) gives every building the city has, the list filters only what it draws, and `fillRawYieldTracker` adds the buildings and trade routes from the rows. With the filter on, the breakdown now reads 80, and both lists drew as before.
+- On the SASPilot branch, `city` returns the same rows (`buildingEffects`) and the breakdown (`yieldBreakdown`).
+- Codex's review found an inherited BtS slip on the same lines: the list showed a building's class yield change times the number of copies on every copy, and the tracker added that per copy, 14 for two copies of a +1 building with a +3 class change, where `CvCity` gives 8.
+  - Rows now hold the per-copy change `CvCity` counts, which only stacked copies, as WorldBuilder or a modmod can give, ever showed.
+  - BtS's `CvMainInterface.py` wrote it as `getYieldChange(j) + getNumBuilding(i) * getBuildingYieldChange(...)` for each building row, which Civ4CE's copy shows; vanilla Civ4 and Warlords had no class yield change there, and base AdvCiv kept BtS's line.
+
+Found and fixed with the help of Claude Code Opus 5.5, 2026-11-29.
