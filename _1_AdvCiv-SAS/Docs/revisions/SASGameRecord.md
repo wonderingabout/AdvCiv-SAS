@@ -125,7 +125,7 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 ### Revision 228 - SAS practical 6967
 
 - **Date:** 2026-12-04
-- **Git commit:** pending
+- **Git commit:** `e0156c999ddea573a37847b7f11c77cb263d89fb`
 - **Functional:** Yes
 - **Change:** `GAME_RECORD_WORLD_BUILDER_EDIT` rows for `SET_NAME` record the name, such as `target="NovaRoma (was Rome)" content=RECORDED`, where they always said `WITHHELD`.
   - The World Advisor's Changes tab, which shares the text, showed "Name: Withheld" for every rename, with no setting to show it (the user's remark).

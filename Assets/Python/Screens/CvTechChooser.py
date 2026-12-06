@@ -43,6 +43,14 @@ TECH_TREE_OTHER_HEIGHT = 134
 # <!-- custom: The space the lines' legend leaves the Exit button at the bottom bar's right. See KI#1082.6. (Claude code Opus 5.5) -->
 ARROW_LEGEND_EXIT_SPACE = 150
 
+# <!-- custom: Where the old arrows leave the box, in sixths of its height, the fraction of the way at which they turn, and what their height adds to whole rows, by (columns, rows) to the tech; any other distance takes the shape of its direction.
+# The inherited code wrote out each shape's six images, 40 lines in all. See KI#1082.6. (Claude code Opus 5.5) -->
+OLD_ARROW_SHAPES = {(2, -2): (2, 5, 6, 3), (2, 2): (4, 1, 6, 3), (1, 4): (5, 1, 3, 0)}
+OLD_ARROW_UP = (2, 1, 2, 3)
+OLD_ARROW_DOWN = (4, 1, 2, 3)
+OLD_ARROW_UP_6_ROWS = (1, 1, 2, 0)
+OLD_ARROW_SIZE = 8
+
 TEXTURE_SIZE = 24
 X_START = 6
 X_INCREMENT = 27
@@ -350,7 +358,8 @@ class CvTechChooser:
 		screen.setText( "TechChooserExit", "Background", self.TEXT_TECH_CHOOSER_EXIT, CvUtil.FONT_RIGHT_JUSTIFY, xPanelWidth - 30, yPanelHeight - 42, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_CLOSE_SCREEN, -1, -1 )
 		screen.setActivation( "TechChooserExit", ActivationTypes.ACTIVATE_MIMICPARENTFOCUS )
 		# <!-- custom: What solid and dotted lines mean. See KI#1082.6. (Claude code Opus 5.5) -->
-		SASGraphLines.drawLegend(screen, lambda: self.getNextWidgetName("TechLegend"), xPanelWidth - ARROW_LEGEND_EXIT_SPACE, yPanelHeight - TECH_BOTTOM_BAR_VISIBLE_HEIGHT / 2)
+		if SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON:
+			SASGraphLines.drawLegend(screen, lambda: self.getNextWidgetName("TechLegend"), xPanelWidth - ARROW_LEGEND_EXIT_SPACE, yPanelHeight - TECH_BOTTOM_BAR_VISIBLE_HEIGHT / 2)
 
 		# Header...
 		# <!-- custom: keep Tech Chooser title styling/vertical anchor aligned with migrated advisor screens (bold title + shared screen-independent Y title constant). (GPT-5.3-Codex) -->
@@ -1273,7 +1282,8 @@ class CvTechChooser:
 
 		# <!-- custom: A solid line for a prerequisite the tech needs, a dotted one for each of several of which one is enough (the user's idea, 2026-12-04); was an arrow for each OR prerequisite, and for each AND one only its small icon on the tech's box, which hid part of long names and left the tree's real links out; most techs have a single OR prerequisite, which is needed just as an AND one is.
 		# SASGraphPlan plans the lines, which replaced 40 lines of fixed shapes, one per distance. See KI#1082.6. (Claude code Opus 5.5) -->
-		bIcons = bANDPreReq and SASSessionTunables.SAS_TECH_UI_REQUIRED_ICONS
+		bLines = SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON
+		bIcons = bANDPreReq and (SASSessionTunables.SAS_TECH_UI_REQUIRED_ICONS or not bLines)
 		dTechs = {}
 		aEdges = []
 		aIcons = []
@@ -1292,9 +1302,12 @@ class CvTechChooser:
 				aEdges += [(eTech, i, False) for eTech in aeAll]
 
 		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
-		(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dTechs, aEdges, iColumnStep, self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT, self.getXStart() - 8, self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT - 7, SASGraphLines.ART_SIZE, SASGraphLines.COLORS)
-		# <!-- custom: Where the boxes are drawn: each starts 2 px after its column's start and shows 6 px less than its panel, as the inherited arrows assumed. (Claude code Opus 5.5) -->
-		SASGraphLines.drawLines(screen, sArrowPanel, lambda: self.getNextWidgetName("TechArrow"), aParts, aHeads, aBranches, self.iX_LEFT_START + 2, 5)
+		if bLines:
+			(aParts, aHeads, aBranches, aUndrawn) = SASGraphPlan.planLines(dTechs, aEdges, iColumnStep, self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT, self.getXStart() - 8, self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT - 7, SASGraphLines.ART_SIZE, SASGraphLines.COLORS)
+			# <!-- custom: Where the boxes are drawn: each starts 2 px after its column's start and shows 6 px less than its panel, as the inherited arrows assumed. (Claude code Opus 5.5) -->
+			SASGraphLines.drawLines(screen, sArrowPanel, lambda: self.getNextWidgetName("TechArrow"), aParts, aHeads, aBranches, self.iX_LEFT_START + 2, 5)
+		else:
+			aUndrawn = self.drawOldArrows(screen, sArrowPanel, dTechs, aEdges, iColumnStep)
 
 		# <!-- custom: The inherited icons, for SAS_TECH_UI_REQUIRED_ICONS and for a prerequisite no line can show (Codex's review). See KI#1082.6. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		dIcons = {}
@@ -1304,6 +1317,50 @@ class CvTechChooser:
 			iX = self.iX_LEFT_START + (dTechs[i][0] - 1) * iColumnStep + self.getXStart() - 8 - (iIcon + 1) * X_INCREMENT
 			iY = (dTechs[i][1] - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5
 			screen.addDDSGFCAt("TechPrereqID" + str(i * 1000 + iIcon), sPanel, gc.getTechInfo(eTech).getButton(), iX, iY + 6, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TECH_PREPREQ, eTech, -1, False)
+
+	def drawOldArrowPart(self, screen, sPanel, szArt, iX, iY, iWidth, iHeight):
+		screen.addDDSGFCAt(self.getNextWidgetName("TechArrow"), sPanel, szArt, iX, iY, iWidth, iHeight, WidgetTypes.WIDGET_GENERAL, -1, -1, False)
+
+	# <!-- custom: The inherited arrows, for SAS_TECH_UI_PREREQ_LINES_ON 0 (the user's idea, 2026-12-04): right, up or down, then right.
+	# Returns the (from, to) pairs no arrow can show. See KI#1082.6. (Claude code Opus 5.5) -->
+	def drawOldArrows(self, screen, sPanel, dTechs, aEdges, iColumnStep):
+		art = SASVisuals.InterfaceArt
+		aUndrawn = []
+		for (eTech, i, bAny) in aEdges:
+			iColumns = iRows = 0
+			if dTechs.has_key(eTech):
+				(iColumns, iRows) = (dTechs[i][0] - dTechs[eTech][0], dTechs[i][1] - dTechs[eTech][1])
+			if iColumns < 1:
+				aUndrawn.append((eTech, i))
+				continue
+			iX = self.iX_LEFT_START - 6 + (dTechs[eTech][0] - 1) * iColumnStep + self.getXStart()
+			iBoxY = (dTechs[eTech][1] - 1) * self.BOX_INCREMENT_Y_SPACING * self.PIXEL_INCREMENT + 5
+			iWidth = iColumns * self.getXSpacing() + (iColumns - 1) * self.getXStart()
+			if iRows == 0:
+				iEndY = iBoxY + self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT / 2 - self.PIXEL_INCREMENT
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_X, iX, iEndY, iWidth, OLD_ARROW_SIZE)
+			else:
+				if iRows == -6:
+					shape = OLD_ARROW_UP_6_ROWS
+				elif iRows < 0:
+					shape = OLD_ARROW_SHAPES.get((iColumns, iRows), OLD_ARROW_UP)
+				else:
+					shape = OLD_ARROW_SHAPES.get((iColumns, iRows), OLD_ARROW_DOWN)
+				(iSixths, iPart, iParts, iExtraRows) = shape
+				iY = iBoxY + self.BOX_INCREMENT_HEIGHT * self.PIXEL_INCREMENT * iSixths / 6 - self.PIXEL_INCREMENT
+				iHeight = (iExtraRows + (abs(iRows) - 1) * 6) * self.PIXEL_INCREMENT
+				iTurnX = iX + iWidth * iPart / iParts
+				if iRows < 0:
+					(iEndY, szTurn1, szTurn2) = (iY - iHeight, art.ARROW_XY, art.ARROW_XMY)
+				else:
+					(iEndY, szTurn1, szTurn2) = (iY + iHeight, art.ARROW_MXMY, art.ARROW_MXY)
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_X, iX, iY, iTurnX - iX, OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, szTurn1, iTurnX, iY, OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_Y, iTurnX, min(iY, iEndY) + OLD_ARROW_SIZE, OLD_ARROW_SIZE, iHeight - OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, szTurn2, iTurnX, iEndY, OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+				self.drawOldArrowPart(screen, sPanel, art.ARROW_X, iTurnX + OLD_ARROW_SIZE, iEndY, iX + iWidth - iTurnX - OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+			self.drawOldArrowPart(screen, sPanel, art.ARROW_HEAD, iX + iWidth, iEndY, OLD_ARROW_SIZE, OLD_ARROW_SIZE)
+		return aUndrawn
 
 # BUG - GP Tech Prefs - start
 	def collectTechPrefs(self, iPlayer):

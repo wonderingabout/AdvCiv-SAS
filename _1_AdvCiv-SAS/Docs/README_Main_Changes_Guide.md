@@ -3371,8 +3371,10 @@ Make some of the data-dense advisors use using a **higher contrast background th
 - (Requires AdvCiv-SAS 6962+) The Technology Advisor draws **a line for every prerequisite**: **solid** when the tech needs it, **dotted** when one of several is enough.
   - Base AdvCiv drew arrows only for part of them, and the rest as small icons on the tech's box, which had to be matched to their techs by eye. A legend sits beside Exit.
   - The lines, planned by [`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) and drawn by [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py), go around the boxes, and each tech's have their own color, so a line can be followed as on a metro map; `SAS_GRAPH_LINE_COLORS_ON` turns the colors off.
+  - The whole tech tree fits in one image with [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy), an LLM helper that scrolls the tree in the running game and joins the parts; the user merged them by hand until realizing that this too could be automated.
   - The Sevopedia's **promotion and unit trees** use the same lines, instead of slanted ones crossing each other.
   - `SAS_TECH_UI_REQUIRED_ICONS` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py) brings the icons back. See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
+  - (Requires AdvCiv-SAS 6968+) `SAS_TECH_UI_PREREQ_LINES_ON = 0` there brings back the Technology Advisor's **old arrows**, icons included, for players who prefer them. See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
   - The top and bottom bars no longer show the map and main interface through them, which had put a city's name beside the title, and a stray vertical line and some faint text among the indicators. See [KI#85.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85.2).
 - **Inverted BUG Options** for the **Technology Advisor** and the **Religion Advisor** so they are more accessible.
   - They are now **enabled as a default**, and ticking their box disables them.

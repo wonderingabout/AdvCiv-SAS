@@ -221,7 +221,11 @@ SAS_TECH_UI_ERA_BG = 1
 # <!-- custom: 1 gives each tech's and promotion's lines a color of their own in the Technology Advisor and the Sevopedia's trees, as on a metro map (the user's words); 0 draws them all white. See KI#1082.6. (Claude code Opus 5.5) -->
 SAS_GRAPH_LINE_COLORS_ON = 1
 
-# <!-- custom: 1 shows the techs a tech needs besides its arrows as small icons on its box, as in base AdvCiv; 0 draws a solid line from each instead. See KI#1082.6. (Claude code Opus 5.5) -->
+# <!-- custom: 1 draws SAS's lines for what each tech needs, which go around the boxes; 0 draws the old arrows, as in base AdvCiv. See KI#1082.6. (Claude code Opus 5.5) -->
+SAS_TECH_UI_PREREQ_LINES_ON = 1
+
+# <!-- custom: 1 shows the techs a tech needs besides its arrows as small icons on its box, as in base AdvCiv; 0 draws a solid line from each instead.
+# The old arrows always have the icons. See KI#1082.6. (Claude code Opus 5.5) -->
 SAS_TECH_UI_REQUIRED_ICONS = 0
 
 # <!-- custom: The size in pixels of the Technology Advisor's bulbing indicators, the bulb and each Great Person's and tech's icon, centred in its 55 px bottom bar; it was 24, with a 36 px bulb, which the user found too small for the bar, then 36, where the 64 px buttons came out a little blurred: half their size keeps them sharp (the user, 2026-12-03). See KI#85.2. (Claude code Opus 5.5) -->
