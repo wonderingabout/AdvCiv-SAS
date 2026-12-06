@@ -5394,7 +5394,7 @@ void CvTeam::changeEspionagePointsAgainstTeam(TeamTypes eIndex, int iChange)
 bool CvTeam::canSeeTech(TeamTypes eOther) const
 {
 	/*	In part based on drawTechDeals in ForeignAdvisor.py.
-		Exposed to Python via CvPlayer. Therefore has to pretty foolproof.; <!-- custom: removed "Exotic" since it is now unified in a single file --> */
+		Exposed to Python via CvPlayer. Therefore has to pretty foolproof.; <!-- custom: removed "Exotic" since it is now unified in a single file; since 2026-11-30 split by topic into CvForeignTradeAdvisor.py and CvForeignDiplomacyAdvisor.py, see KI#1110 (Claude code Opus 5.5) --> */
 	CvTeam const& kOther = GET_TEAM(eOther);
 	// Can see vassal tech through "we'd like you to research ..."
 	if (getID() == kOther.getID() || kOther.isVassal(getID()))

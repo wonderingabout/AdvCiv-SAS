@@ -15,7 +15,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_FOREIGN_ADVISOR_TREATIES</Tag>
 		<English>Treaties</English>
 	</TEXT>
-	<!-- custom: short tab label for unified Foreign Advisor (use "Espionage", not "Espionage Screen"). (GPT-5.3-Codex) -->
+	<!-- custom: short tab label for the Foreign Diplomacy Advisor's Espionage tab (use "Espionage", not "Espionage Screen"); it had said the unified Foreign Advisor, before the F3 and F4 split. (GPT-5.3-Codex + Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_ESPIONAGE_SHORT</Tag>
 		<English>Espionage</English>
@@ -4421,7 +4421,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUG_OPTLABEL_FOREIGN_ADVISOR</Tag>
-		<English>Foreign Diplomacy/Trade [F3/F4]:</English>
+		<English>Foreign Trade [F4]:</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_BUG_OPTLABEL_FOREIGN_DIPLOMACY_ADVISOR</Tag>

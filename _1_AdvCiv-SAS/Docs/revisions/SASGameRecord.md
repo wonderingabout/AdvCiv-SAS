@@ -114,6 +114,16 @@ Only the listed collections use this convention; other compact fields retain the
 
 ## History (latest first)
 
+### Revision 220 - SAS practical 6925
+
+- **Date:** 2026-11-30
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** `GAME_RECORD_SCREEN_ACTION`'s `primary=` for the Foreign Trade (F4) and Foreign Diplomacy (F3) advisors is now the page among that advisor's own tabs in [`CvScreenEnums.ADVISOR_TABS`](/Assets/Python/Screens/CvScreenEnums.py), 0 to 3 for each, as each advisor now counts its own pages ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
+  - It had been one numbering across both, BUG's order with SAS's tabs added: Bonuses 0, Techs 1, Relations 2, Treaties 3, Details 4, Glance 5, Cities 6, Espionage 7; now F4 is Treaties 0, Bonuses 1, Techs 2, Cities 3, and F3 Relations 0, Glance 1, Details 2, Espionage 3, with -1 still the page last shown, so a revision 219 row and a 220 row with the same number can name different tabs.
+  - A footer tab click no longer writes a `SHOW_REQUEST` row: it went through the DLL to `showForeignAdvisorScreen`, which logged it, and the advisors now handle their own tab clicks, as the other advisors do, whose tab changes the record has never had.
+  - Openings by other screens and the Espionage shortcut now go through `showForeignAdvisorTab`, which logs the advisor's own screen token with the page.
+
 ### Revision 219 - SAS practical 6921
 
 - **Date:** 2026-11-30

@@ -10137,7 +10137,7 @@ This is another very nice feature that was missing in base advciv 1.12 and very 
 
 I had noted the issue as example 145 in base advciv 1.12 issues i had listed gradually here in [this CFC forum post](https://forums.civfanatics.com/threads/ai-city-placement-and-misc-suggestions.695343/page-7#post-16782814).
 
-Now added with the very nice help of gemini 3 pro and claude sonnet 4.5, in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py), with as of now a star icon for players who want to become vassal to us, and as of now a strength icon if they are our vassal.
+Now added with the very nice help of gemini 3 pro and claude sonnet 4.5, in [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), with as of now a star icon for players who want to become vassal to us, and as of now a strength icon if they are our vassal.
 
 Update: now also added a tooltip (on hover), in [CvDLLWidgetData.cpp](/CvGameCoreDLL/CvDLLWidgetData.cpp) with gemini 3 pro's help as well thanks.
 
@@ -13000,7 +13000,7 @@ For some unknown AdvCiv-SAS-specific reason the pre-existing "Not Connected to T
 
 File changed:
 
-- [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+- [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignTradeAdvisor.py](/Assets/Python/Screens/CvForeignTradeAdvisor.py)
 
 <a id="ki-133"></a>
 
@@ -13103,7 +13103,7 @@ Fix applied:
 
 Files changed:
 
-- [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+- [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)
 
 Update (2026-11-23): [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) to [KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8) compare the other screens with 48 civilizations, base AdvCiv beside SAS48, one follow-up per screen; KI#134.2 also shows the Glance tab's three pages.
 
@@ -13172,7 +13172,7 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
 - Base AdvCiv: the list scrolls, about 17 rows at a time, but its rows are too short for their two lines, so the text of one row runs into the next.
-- SAS: the Espionage tab's compact one-line rows fit about 28 of the 47 rivals on screen at 1080p, so a SAS48 list scrolls less, and read cleanly, with a Legend link for the fields, in [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py); `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches them on above 17 met rivals.
+- SAS: the Espionage tab's compact one-line rows fit about 28 of the 47 rivals on screen at 1080p, so a SAS48 list scrolls less, and read cleanly, with a Legend link for the fields, in [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py); `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml) switches them on above 17 met rivals.
 
 <img src="/_0_Legacy/Images/advisors/0.440_espionage_screen%20(2)_huge_48civs.JPG" alt="0.440_espionage_screen (2)_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(4)_sas48.JPG" alt="1.513_foreign_advisor (4)_sas48.JPG" width="250">
@@ -13186,7 +13186,7 @@ Update (2026-11-27): `SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH` moved with the oth
 Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026-11-23).
 
 - Base AdvCiv: the known leaders sit on a half-ring in a small panel, so at 48 the portraits pile up and their names and attitudes become unreadable.
-- SAS: the larger radius of [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py), 64% of the screen height, spreads them more, but the portraits and labels still overlap; the user finds the tab hard to read.
+- SAS: the larger radius of [CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py), 64% of the screen height, spreads them more, but the portraits and labels still overlap; the user finds the tab hard to read.
 - A possible extension would be the web-style layout the user suggested, with us at the centre, reusing the UN screen's ring.
 
 <img src="/_0_Legacy/Images/advisors/0.400_foreign_advisor_relations_huge_48civs.JPG" alt="0.400_foreign_advisor_relations_huge_48civs.JPG" width="250">
@@ -13421,7 +13421,7 @@ Fix applied:
 
 File changed:
 
-- [Assets/Python/Screens/CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py)
+- [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)
 
 <a id="ki-140.2"></a>
 
@@ -40294,7 +40294,7 @@ Not a bug but a rule, written down so the files it covers can point to it.
   - Those came in when SAS changed or offered them, often fixed in the same commit, such as "Fix Oasis.py" (2026-02-08). A first commit that copies the file unchanged keeps the later diff to SAS's own change; the base copy also stays in the Civ4 install to diff against.
   - So what decides is whether SAS uses a file, not whether SAS has changed it yet: a file SAS uses should be in the repository, greppable and diffable for every agent, and ready for a later change; doing it once ends the question.
   - A first payoff the same day: once in the repository, the copies met SAS's CI, and its duplicate-line check on `CvDebugInfoScreen.py` led to [KI#1105](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1105), a vanilla table bug that had gone unseen while the file ran from the install, where no check or search of ours reached it.
-  - An unused file stays out, even when something imports it: [`CvForeignAdvisor.py`](/Assets/Python/Screens/CvForeignAdvisor.py) imports `TechTree` and constructs it (`self.objTechTree = TechTree.TechTree()`), and nothing then reads the stored object.
+  - An unused file stays out, even when something imports it: [`CvForeignAdvisor.py`, now `CvForeignAdvisorCommon.py`](/Assets/Python/Screens/CvForeignAdvisorCommon.py) imports `TechTree` and constructs it (`self.objTechTree = TechTree.TechTree()`), and nothing then reads the stored object.
   - Runtime does not change: the game takes a mod's file before BtS's, Warlords' and vanilla's, so an unchanged copy loads the same code. See [Which copy runs](/_1_AdvCiv-SAS/Docs/Source_Analysis/inherited_files_audit.md#which-copy-runs) in the inherited files audit, which also records the loading claims corrected on the way.
   - Base AdvCiv and K-Mod ship only base-game files they changed: on 2026-11-22, none of their 81 and 50 Python and XML files sharing a BtS path was byte-identical to it.
 - Done (2026-11-22): the files the logs above showed loading, other than `TechTree.py`, were copied, each with the SAS header and a comment naming its source's layer and full path, and which layers ship it, such as BtS's `C:\Program Files (x86)\Steam\steamapps\common\Sid Meier's Civilization IV Beyond the Sword\Beyond the Sword\Assets\Python\Screens\CvWorldBuilderScreen.py` (the newest of the vanilla Civ4, Warlords and BtS copies).
@@ -40602,7 +40602,7 @@ Found by Claude Code Opus 5.5 while fixing KI#1107, and split from it at the use
   - With 92 techs, as in BtS, base AdvCiv and, as of now, SAS, and 4 AND plus 4 OR prerequisite slots per tech, that is 736 prerequisite reads, each two calls into the DLL, then 92 x 92 = 8,464 tech pairs with up to two list checks each, so up to 16,928, on every opening and every tab click of both Foreign Advisors, Diplomacy (F3) and Trade (F4), which share the class, as the DLL routes each tab click through `showForeignAdvisorScreen` and so `interfaceScreen`; not once per game, load or instance.
   - The pairs grow with the square of the tech count; with the mods installed locally on 2026-11-23: BtS, base AdvCiv and SAS 92 x 92 = 8,464, Middle-earth 88 x 88 = 7,744, BASE 6.4 159 x 159 = 25,281, Realism Invictus 203 x 203 = 41,209 and Caveman2Cosmos 943 x 943 = 889,249.
   - It offers `RequiredPrereqs`, `OptionalPrereqs`, `RequiredLeadsTo` and `OptionalLeadsTo`; a search of the installed Python of vanilla, Warlords, BtS, K-Mod, base AdvCiv and SAS on 2026-11-23 found them called nowhere but in `TechTree.py` itself.
-- Where: [CvForeignAdvisor.py](/Assets/Python/Screens/CvForeignAdvisor.py) imported it and built `self.objTechTree = TechTree.TechTree()` in `interfaceScreen`, and nothing read `objTechTree`.
+- Where: [CvForeignAdvisor.py, now CvForeignAdvisorCommon.py](/Assets/Python/Screens/CvForeignAdvisorCommon.py) imported it and built `self.objTechTree = TechTree.TechTree()` in `interfaceScreen`, and nothing read `objTechTree`.
   - The Foreign Advisor's Techs tab, `drawTechDeals`, never used it.
 - Origin: BtS's own `CvExoticForeignAdvisor.py` already built it and never read it. No layer had a use for it; each took the whole file and changed other parts, so the unread line rode along. From the `commit_diffs` corpus:
   - Better BTS AI's r381 (2008-08-07) added its copy of the file, line included, and r529 (2010-03-01) removed that copy again.
@@ -40648,6 +40648,35 @@ Found and fixed by Claude Code Opus 5.5; Codex (GPT-6.2-Sol) reviewed the change
 - The November 22 candidate was tested in game at turn 307 of the ASOKA Huge save: every label matched the previous drawing, the sweep found 0 problems over 12 screens, and the audit opened all 35 tabs shown (the Rise and Fall tab is hidden there).
 
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), who reviewed it, 2026-11-22.
+
+- Update (2026-11-30): the Foreign Advisor was the last screen with tab numbers of its own, `SCREEN_DICT`, one numbering across F3 and F4 in BUG's order with SAS's tabs added (Bonuses 0, Techs 1, Relations 2, Treaties 3, Details 4, Glance 5, advc.ctr's Cities 6, Espionage 7).
+  - The numbers had to be unique across both advisors because their footer tabs were BUG's `WIDGET_FOREIGN_ADVISOR`: a click went through the DLL back to `showForeignAdvisorScreen(number)`, which told F3 from F4 by the number alone, and `CvScreensInterface.py` listed F3's four numbers by key a second time.
+  - The two had been kept as one advisor's code, a leftover of BUG's Foreign and Exotic Foreign Advisors from before the registry; the registry, the F3 and F4 keys, the screen IDs and SASPilot already treated them as two.
+  - Each now counts its own pages from the registry, 0 to 3, and handles its own footer clicks (`WIDGET_GENERAL`, as the Policy advisor's), each page staying its own screen, named by its key, such as `ForeignTradeAdvisorBONUS`, so switching pages leaves nothing of the old one; F4's widgets took the prefix `ForeignTradeAdvisor`, as page numbers now repeat between the two.
+  - `showForeignAdvisorScreen` opens F4 alone, as the DLL's F4 key calls it, and other screens open a tab by advisor and key with `showForeignAdvisorTab`, such as Info's Glance link and the Espionage shortcut; on the SASPilot branch, its `screen` command takes it in the play role, where a number had opened F3 for 2, 4, 5 and 7.
+  - SASGameRecord's `primary=` follows the new numbers ([revision 220](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#revision-220---sas-practical-6925)).
+- Checked in game on Asoka's turn-200 save: every tab of both advisors by footer press, back and forth, with the same widget count on each return; a real mouse click on F4's Techs tab; F4 reopening on Techs and F3 on Glance; the Espionage key and Glance by key; no Python error.
+
+Raised by wonderingabout; designed with Codex (GPT-6.2-Sol), whose review proposed each advisor's own pages and footer handling, and implemented with the help of Claude Code Opus 5.5, 2026-11-30.
+
+- Update 2 (2026-11-30): the code followed. F3 had been a subclass of the one class that held both advisors' pages, so each held the other's tabs, texts and options unused.
+  - The pages now split by game topic: [`CvForeignDiplomacyAdvisor.py`](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py) holds Relations, Details, Glance and Espionage, and [`CvForeignTradeAdvisor.py`](/Assets/Python/Screens/CvForeignTradeAdvisor.py), which was `CvForeignAdvisor.py`, holds Treaties, Bonuses, Techs and Cities.
+  - What both use, opening, layout, the footer, redrawing, cleanup and input dispatch, is in [`CvForeignAdvisorCommon.py`](/Assets/Python/Screens/CvForeignAdvisorCommon.py), which each subclasses with its own hooks, so neither inherits the other's pages and the shared code is not copied twice.
+  - The Trade file took the old one's history (`git mv`), as most of its code had been F4's; the old name would have kept implying one advisor, and the common code had no BtS counterpart to keep its name.
+  - The BUG options followed: one "Foreign [F4]" section had held F3's Glance Attitudes and War Trades with F4's Deal Turns Left; they are now a Foreign Diplomacy [F3] and a Foreign Trade [F4] section, with their option IDs and INI keys unchanged.
+  - The renamed file is listed in the [renamed repository paths](/_1_AdvCiv-SAS/Docs/Deprecated/repository_paths.md#foreign-advisors).
+  - Weighed before finishing, as the user questioned whether the split was worth it beyond step 1's routing: step 1 had already removed `SCREEN_DICT`, but kept one class serving both advisors, with F3 built on F4's class, unlike Policy, Domestic and Military, each one class for one advisor.
+    - The split leaves two advisors that depend on nothing of each other, over shared screen code; the March 2026 merge of the Exotic Foreign Advisor had joined two files that made up one advisor, a different case.
+  - Codex's reviews found the first split still carrying F3's state in the common code, which moved to F3: the Relations portrait, legend and line sizes, the leader selection, the Shift key and the Relations lines.
+    - Fields nothing read, the `ForeignAdvisorPrint` helper and the imports each file no longer used went, and the footer reads its labels from `getAdvisorTabLabels`.
+    - The debug drop-down's name is kept from its drawing, cleared at each page's opening, so a page opened after debug mode was turned off no longer accepts the earlier page's drop-down event.
+    - `NUM_FOREIGN_SCREENS = 8`, the shared count, became each advisor's page count from the registry.
+  - The split had made F3's title keep its old size after a live font change, as the common code cached it with its font tag once per language; the cache now holds the translated text, and the tag is added at each opening.
+  - Left as they are, as nothing showed them wrong: each page as its own screen, pages told apart by key, the one `Foreign_Screen_DIRTY_BIT` (opening F3 hid F4, so one is active at a time), and `SASUtils.py`, which a later change could split into advisor and general helpers.
+- Checked in game on the same save: each tab's widget count matched the unsplit code's; on the SASPilot branch, its `foreigndetails`, `bonustrade`, `techs`, `deals` and `espionage` read the new classes; Espionage's + and - buttons changed a weight and restored it; BUG's Advisors options showed both sections; no Python error.
+  - After the cleanup, on Asoka's turn-204 save: all 8 tabs and reopening; a Relations portrait's left click selected its leader and redrew the lines, and a right click on another leader closed the advisor for diplomacy; an F4 portrait's left click kept the advisor open; a Glance attitude cell opened the Info screen's Score tab, whose attitude cell opened Glance back; `uifont title=2` showed F3's title at font 2 on the next opening, and `reset=1` at 4 again; no Python error.
+
+Questioned and weighed by wonderingabout; reviewed by Codex (GPT-6.2-Sol), and implemented with the help of Claude Code Opus 5.5, 2026-11-30.
 
 <a id="ki-1110.2"></a>
 
