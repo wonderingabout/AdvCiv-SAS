@@ -1323,6 +1323,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.4)\
 [KI#1083 - (Fixed inherited BtS bug) BtS's setup screens titled map script options "SELECT A ELEPHANT" or "SELECT A REGIONS", from a generic "Select a" prefix](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1083)\
 [KI#1084 - (Open, not caused by SASPilot) Leaving a Huge turn-305 game for another save crashed Civ4 inside the EXE, every time, while loading that save first worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084)\
+[KI#1084.2 - (Worked around inherited BtS EXE weakness, met only through SASPilot, not in normal play) A quick load sent from Python during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there, while the player's own quick-load key worked](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2)\
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
 [KI#1085.2 - (Fixed inherited vanilla, untested in SAS) The Pitboss server's patch dialog would ask its question as TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC, a key vanilla's PbWizard.py uses but base-game text lacks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085.2)\
 [KI#1086 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's move of the Sevopedia colors into SASVisuals missed one reader, so Down in the Index after a search raised a Python exception](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1086)\
@@ -40069,6 +40070,35 @@ So the crash comes from leaving this game, not from loading it, and from none of
 - Steps to take it further: try the same reload in base AdvCiv, leave the game through the main menu as a player would, and compare a Huge game at turn 100 and 200 to see whether size or unit count sets it off.
 
 Found and narrowed down by Claude code Opus 5.5 on 2026-11-13, after Codex (GPT-6.1-Sol) suggested the save-and-reload check; wonderingabout saw the first crash and asked for it to be captured and debugged.
+
+Update (2026-12-04): a quick load sent from Python during an Advanced Start crashed inside the EXE too, in any game rather than this one; leaving the Advanced Start's WorldBuilder mode before loading ended that crash, a mode this game was not in, so it is an entry of its own, fixed while this one stays open; see KI#1084.2.
+
+<a id="ki-1084.2"></a>
+
+## KI#1084.2 - (Worked around inherited BtS EXE weakness, met only through SASPilot, not in normal play) A quick load sent from Python during an Advanced Start crashed Civ4 every time, and so did SASPilot's load of any save there, while the player's own quick-load key worked
+
+On 2026-12-03, testing SASPilot's `advancedstart`, a save loaded in the open game while an Advanced Start was under way crashed Civ4 on each of three tries, in the EXE's main loop: a null pointer at `0x41BE2B`, with no DLL code on the stack.
+
+- Hiding the Advanced Start's screen first did not help. Going to the main menu from there worked, and so did loading the same save from the menu or in a fresh client.
+- On 2026-12-04, `CyInterface().setWorldBuilder(False)` before the load ended the crash: the Advanced Start runs in the EXE's WorldBuilder mode, which the load otherwise left on. SASPilot's `menu path=` and `start --save`, on the SASPilot branch, now do so; six loads out of six worked, one of them from an Advanced Start into another.
+- The user asked whether it was inherited, so the game's own ways were tried the same day: a quick load during an Advanced Start crashed too, twice out of two, while one in an ordinary game and a load through the game's Load Game dialog during an Advanced Start worked.
+  - The DLL only asks the EXE to quick load (`gDLL->QuickLoad()`), and the crash is in the EXE, so it is most likely as old as BtS; base BtS and AdvCiv were not run.
+  - Leaving the WorldBuilder mode first did not help there. Loading the quick save as AdvCiv does in fullscreen (`exitingToMainMenu`, advc.003d) after leaving it did, three out of three, so `CvGame::doControl` now does both during an Advanced Start.
+
+Found and fixed by Claude code Opus 5.5; wonderingabout made the full dumps and asked whether players could meet it.
+
+Update (2026-12-08): while this workaround was ported from the SASPilot branch to main, the user challenged this entry's title, then "(Fixed inherited EXE crash) A quick load during an Advanced Start crashed Civ4 every time", which read as if players could meet the crash in normal play, as BtS's own quick load would, and asked to try it to be sure. That claim, and the bullet above saying the game's own quick load crashed, turned out wrong:
+
+- First test: Claude code Opus 5.5 pressed the player's quick-load key, Shift+F8, during an Advanced Start, on main's DLL from before the workaround.
+  - The game did not crash and loaded the quick save each time, four times out of four, in four new games: three with the Dawn of Man screen on, and one with it off, as the development values turn it off.
+  - One of them loaded a quick save just made in its own Advanced Start.
+- The user was still not sure and asked to look at the 2026-12-04 session's log. It showed that the "game's own ways" above had in fact been sent through SASPilot, as `gc.getGame().doControl(ControlTypes.CONTROL_QUICK_SAVE)` and SASPilot's `control control=CONTROL_QUICK_LOAD`, in a game SASPilot had loaded, while the session's notes said a player's key had been pressed: a wrong claim by that session's agent, which took the game's own control, sent from Python, for the player's key.
+- Second test: the key was then pressed in that game's save itself, `SASPILOT_ADVSTART_MID`, during its Advanced Start. It loaded twice, the quick save being the one the crashes had loaded, made during that same Advanced Start; with a popup open, such as a choice of research, the key did nothing, as in any game.
+- Result: only a quick load sent from Python, as SASPilot's, is known to crash, not the player's key. The weakness is still the EXE's and inherited from BtS, which brought Advanced Start: only BtS's SDK in Civ4CE has `isInAdvancedStart` or `GAMEOPTION_ADVANCED_START`, so vanilla's and Warlords' EXEs cannot meet it.
+- So the fix above is a workaround: the EXE's quick load still crashes when called that way, and the DLL no longer calls it during an Advanced Start, loading the same file through `exitingToMainMenu` instead. It stays in `CvGame::doControl`, as a call from Python goes through it too, and so does any later work driving the game from Python.
+- What the EXE does wrong was not traced; the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#quick-load-from-python-during-an-advanced-start-ki10842) holds what is known of its internals. A real fix would patch the EXE.
+
+Checked by Claude code Opus 5.5 with `start_game.py` and `desktop_windows.py`; wonderingabout challenged the normal-play claim and asked for the test.
 
 <a id="ki-1085"></a>
 

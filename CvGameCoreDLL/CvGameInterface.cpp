@@ -1701,14 +1701,18 @@ void CvGame::doControl(ControlTypes eControl)
 	}
 
 	case CONTROL_QUICK_LOAD:
+	{
 		if (bLogSASControl) logSASGameRecordControlRequest(eControl, !isNetworkMultiPlayer());
 		if (isNetworkMultiPlayer()) // SP only!
 			break;
+		// <!-- custom: A quick load sent from Python during an Advanced Start, as SASPilot's control command does, crashed Civ4 each time, in the EXE; the player's own quick-load key did not.
+		// Leaving its WorldBuilder mode first, in which the Advanced Start runs, and loading as AdvCiv does in fullscreen ended it; leaving that mode alone did not. See KI#1084.2. (Claude code Opus 5.5) -->
+		bool const bAdvancedStart = kUI.isInAdvancedStart();
 		// <advc.003d>
 		/*  Loading works fine in windowed mode, and when a debugger is
 			attached, exitingToMainMenu can actually be quite slow.
 			(Fullscreen pretty much rules out that a debugger is attached.) */
-		if (gDLL->getGraphicOption(GRAPHICOPTION_FULLSCREEN))
+		if (bAdvancedStart || gDLL->getGraphicOption(GRAPHICOPTION_FULLSCREEN))
 		{
 			/*  On my system, it's "C:\\Users\\Administrator\\Documents\\My Games\\Beyond the Sword\\Saves\\single\\quick\\QuickSave.CivBeyondSwordSave";
 				the user directory can vary. */
@@ -1720,14 +1724,20 @@ void CvGame::doControl(ControlTypes eControl)
 				std::ifstream quickSaveFile(szQuickSavePath);
 				if (quickSaveFile.good())
 				{
+					// <!-- custom: Only with a save to load, or the Advanced Start would lose its screen for nothing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+					if (bAdvancedStart)
+						kUI.setWorldBuilder(false);
 					kUI.exitingToMainMenu(szQuickSavePath.c_str());
 					break;
 				}
 			}
 			FErrorMsg("Failed to find quicksave");
 		} // </advc.003d>
-		gDLL->QuickLoad();
+		// <!-- custom: Never during an Advanced Start, where it crashes. See KI#1084.2. (Claude code Opus 5.5) -->
+		if (!bAdvancedStart)
+			gDLL->QuickLoad();
 		break;
+	}
 
 	// <!-- custom: Revision 151 pairs the existing camera control requests with authoritative Boolean result changes for modes that expose cheap getters.
 	// Cycle-flying-mode and camera rotation remain request-only because they have no equivalent Boolean result contract. (ChatGPT-5.6-Sol) -->

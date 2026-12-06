@@ -28,6 +28,7 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;&emsp;[The patch](#the-patch)\
 &emsp;&emsp;[Tests](#tests)\
 &emsp;&emsp;[Lessons](#lessons)\
+[Quick load from Python during an Advanced Start (KI#1084.2)](#quick-load-from-python-during-an-advanced-start-ki10842)\
 [Realism Invictus patch map](#realism-invictus-patch-map)\
 &emsp;[UI scaling patches](#ui-scaling-patches)\
 &emsp;[Graphics and animation fixes](#graphics-and-animation-fixes)\
@@ -303,6 +304,14 @@ Each test ran a Debug-opt build through SASPilot, reading the page and the patch
 - The bug sat in the EXE, out of Python's and the DLL's reach, so map-script guards could only hide it; an EXE patch at the transition that should reset the state fixed its cause.
 
 Found and fixed with the help of Claude code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol). See KI#106.
+
+## Quick load from Python during an Advanced Start (KI#1084.2)
+
+Not patched: the DLL works around this crash in `CvGame::doControl` by not calling the EXE's quick load during an Advanced Start, so what the EXE does wrong was not traced. [KI#1084.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2) has the history and the tests.
+
+- A quick load sent from Python during an Advanced Start, as SASPilot's, crashed in the EXE's main loop: the crash dump, read on 2026-12-03, showed a null object at `0x41BE2B`, with no DLL code on the stack. The player's own quick-load key did not crash.
+- `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`; Ghidra found it for SASPilot's loads, not to trace this crash.
+- Which object is null at `0x41BE2B`, and why, was not looked into. A real fix would trace it and patch the EXE, as `SelfMod.cpp` patches the diplomacy screen.
 
 ## Realism Invictus patch map
 
