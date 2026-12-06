@@ -114,6 +114,13 @@ Only the listed collections use this convention; other compact fields retain the
 
 ## History (latest first)
 
+### Revision 218 - SAS practical 6904
+
+- **Date:** 2026-12-06
+- **Git commit:** pending
+- **Functional:** Yes (two new fields)
+- **Change:** `GAME_RECORD_PLAYER_SETUP` adds `unitUpgradePercent`, read from the player's own handicap, and `aiUnitUpgradePercent`, read from the game's handicap, which `CvUnit::upgradePrice` applies on top while the player is AI-controlled; `GAME_RECORD_UNIT_UPGRADED` rows held the prices paid, but not the percents behind them ([KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2)).
+
 ### Revision 217 - SAS practical 6888
 
 - **Date:** 2026-11-27

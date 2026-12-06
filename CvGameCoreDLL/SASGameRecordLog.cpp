@@ -6087,7 +6087,10 @@ static void logSASGameRecordPlayerSetup(PlayerTypes ePlayer)
 	// <!-- custom: CvInitCore preserves whether civilization and leader were assigned through Random.
 	// Older/imported saves can lack that provenance, so keep unknown distinct from a verified manual choice. (ChatGPT-5.6-Sol) -->
 	bool const bCivLeaderChoiceKnown = kInitCore.isCivLeaderSetupKnown();
-	logSASGameRecord("GAME_RECORD_PLAYER_SETUP turn=%d player=%d team=%d alive=%d everAlive=%d human=%d humanSlot=%d currentlyHumanControlled=%d autoplayControlled=%d slotStatus=%d civLeaderChoiceKnown=%d civChosenRandomly=%d leaderChosenRandomly=%d playerName=%S civType=%s civName=%S civShortName=%S leaderType=%s leaderName=%S playerColor=%s primaryColor=%s primaryColorRGB=%d,%d,%d traits=%s favoriteCivic=%s favoriteReligion=%s handicap=%s",
+	// <!-- custom: Added the two percents of the unit upgrade price: unitUpgradePercent from the player's own handicap, which human and AI players pay, and aiUnitUpgradePercent from the game's handicap, which upgradePrice applies on top while the player is AI-controlled.
+	// UNIT_UPGRADED rows held the prices actually paid, but not the percents behind them, so judging whether upgrades cost too much needed the handicap XML at hand.
+	// Both are logged as read, as control can change during autoplay. See KI#962.2. (Claude code Opus 5.5) -->
+	logSASGameRecord("GAME_RECORD_PLAYER_SETUP turn=%d player=%d team=%d alive=%d everAlive=%d human=%d humanSlot=%d currentlyHumanControlled=%d autoplayControlled=%d slotStatus=%d civLeaderChoiceKnown=%d civChosenRandomly=%d leaderChosenRandomly=%d playerName=%S civType=%s civName=%S civShortName=%S leaderType=%s leaderName=%S playerColor=%s primaryColor=%s primaryColorRGB=%d,%d,%d traits=%s favoriteCivic=%s favoriteReligion=%s handicap=%s unitUpgradePercent=%d aiUnitUpgradePercent=%d",
 		GC.getGame().getGameTurn(), ePlayer, kPlayer.getTeam(), kPlayer.isAlive(), kPlayer.isEverAlive(), bCurrentlyHumanControlled,
 		bHumanSlot, bCurrentlyHumanControlled, bAutoplayControlled, kInitCore.getSlotStatus(ePlayer), bCivLeaderChoiceKnown,
 		bCivLeaderChoiceKnown ? kInitCore.wasCivRandomlyChosen(ePlayer) : -1,
@@ -6097,7 +6100,8 @@ static void logSASGameRecordPlayerSetup(PlayerTypes ePlayer)
 		getSASDiagnosticQuoted(szLeaderName).GetCString(), szPlayerColor, szPrimaryColor, iPrimaryRed, iPrimaryGreen, iPrimaryBlue,
 		getSASDiagnosticOrDash(szTraits).GetCString(), getSASInfoTypeOrNone(kPlayer.getFavoriteCivic()),
 		getSASInfoTypeOrNone(kPlayer.getFavoriteReligion()),
-		getSASInfoTypeOrNone(kPlayer.getHandicapType()));
+		getSASInfoTypeOrNone(kPlayer.getHandicapType()), (kPlayer.getHandicapType() == NO_HANDICAP ? -1 : GC.getInfo(kPlayer.getHandicapType()).getUnitUpgradePercent()),
+		GC.getInfo(GC.getGame().getHandicapType()).getAIUnitUpgradePercent());
 }
 
 static void logSASGameRecordAttitudeLegend()
