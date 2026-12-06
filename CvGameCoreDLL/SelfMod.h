@@ -47,4 +47,8 @@ namespace smc
 	extern Civ4BeyondSwordPatches BtS_EXE;
 }
 
+// <!-- custom: New: a windowed game fills its monitor without a frame while SAS_BORDERLESS_WINDOW_ON is 1.
+// Not an EXE patch, but it finds the game window with the patches' own helper; called by CvGame::setScreenDimensions and after a live define override. See KI#7.3. (Claude code Opus 5.5) -->
+void sasUpdateBorderlessWindow();
+
 #endif

@@ -35,6 +35,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#6 - (now worked around) Too long XML code comments cause errors or game crashes](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-6)\
 [KI#7 - Screenshots on multi screen display (if playing civ4 with "windowed" and not fullscreen as well) don't work if not taken in primary screen](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7)\
 [KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.2)\
+[KI#7.3 - (Improved) BtS offers a window that can leave part of the screen unused, or a fullscreen mode that makes switching to other programs awkward; a borderless window now fills the monitor at any resolution, switched while playing](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3)\
 [KI#8 - Do not edit python files while running the game, even modifying unused/unreached code may cause weird errors](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-8)\
 [KI#9 - Art (and maybe other assets too or not) XML assets silently causing a game crash during init/game load/startup instead of telling us which asset was missing (no error)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-9)\
 [KI#10 - some text characters in XML TXT_KEY tags are not displayed correctly ingame (as `?` or causing other arti(e?)facts maybe too indeed for example), while some like `&` cause an XML error and asset failing to load entirely](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-10)\
@@ -1702,6 +1703,8 @@ Update (2026-11-28): fitting the window has a cost, so no option is free. Switch
   - SASPilot's `resolution`, on its branch, returned before fitting the window when the mode was unchanged, and skipped a borderless window moved off its monitor. Both are fitted now: moved to (40,30), the window went back to (0,0,3840,2160), with no key pressed. A fitting failure at `start` is reported in the reply rather than raised, as the client would otherwise lose the PID of a running Civ4.
   - SASPilot's console counted a game as filling its monitor when it reached either dimension; it now needs the game's own monitor's full width and work-area height, so a tall narrow game keeps its console beside it.
 
+Update (2026-12-03): the game can now do this by itself, at any resolution, with `SAS_BORDERLESS_WINDOW_ON`; see [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
+
 <a id="ki-7.2"></a>
 
 ## KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients
@@ -1713,6 +1716,30 @@ After Second exited to Windows, First remained in the game and showed a dialog w
 First's observer recorded them, but the shared `SASRuntimeStatus.json` still described Second's clean exit, so those rows reported `STATUS_IDENTITY_MISMATCH` for the Runtime context.
 
 The reason First's view was missing while both clients ran is unconfirmed, as is any connection to the monitor-specific behavior in KI#7. [Two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md#screenshot-and-exit-observations)
+
+<a id="ki-7.3"></a>
+
+## KI#7.3 - (Improved) BtS offers a window that can leave part of the screen unused, or a fullscreen mode that makes switching to other programs awkward; a borderless window now fills the monitor at any resolution, switched while playing
+
+- Asked for by the user on 2026-12-03: a 1080p or 1440p game that looks fullscreen on a 4K monitor, but stays a window, so the Start key and other programs work as usual.
+- `SAS_BORDERLESS_WINDOW_ON` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), 0 by default, or in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt) while playing, which took about 10 seconds to apply. Civ4's Full Screen option must be off.
+  - The DLL takes the window's frame away and places it on its whole monitor, then gives the frame back when switched off. It does so again after a resolution change.
+  - The game keeps its resolution and Windows stretches the picture. The mouse still hits what it points at: hovering a city and a unit button gave their own tooltips at 1080p on a 4K monitor.
+- The picture is sharpest at the monitor's own resolution. At 4K, 1080p is exactly 2 times larger and close to sharp, while 1440p, 1.5 times, is visibly blurry, as the user noticed.
+  - Compared with a maximized window with its frame, on the Sevopedia's India page as KI#7's 4K comparison was (2026-12-03, the user's question).
+    - Maximized, the game picture is shown at 3840 x 2066 under the title bar, while borderless shows it at the monitor's 3840 x 2160.
+    - So maximized stretches it less in height than in width: 1920 x 1080 by 2 in width and 1.91 in height, 2560 x 1440 by 1.5 and 1.43.
+    - At 1080p borderless matched the reference, the game's own pixels each doubled, while maximized lost pixel rows: the city names were thinner and narrower.
+    - At 1440p both were soft, as 1.5 blends neighbouring pixels, but borderless kept the letters' proportions, while maximized squeezed them in height.
+    - So borderless is the sharper of the two at either size, and fully sharp at exact halves of the monitor, such as 1080p or 720p on 4K.
+    - The images show the city list at 1080p, then at 1440p, each pixel doubled: the game's own picture with each pixel repeated, as a perfect stretch would show it, then maximized, then borderless. They were made with [`contact_sheet.py`](/LLM_Helpers/README.md#contact_sheetpy)'s new `--stretch`, `--even`, `--label` and `--gap`.
+    - Each label gives the exact sizes and the factor, as agents read the text rather than the images (the user). KI#7's three 4K images were relabeled the same way: 3840 x 2160 at its own size (x1), maximized at 3840 x 2066 (x1 wide, x0.96 high), borderless at 3840 x 2160 (x1).
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1080p_game_4k_screen.PNG" alt="1.989_window_modes_1080p_game_4k_screen.PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1440p_game_4k_screen.PNG" alt="1.989_window_modes_1440p_game_4k_screen.PNG" width="250">
+
+- The taskbar stays hidden while the game is the active window, and shows again while another program is.
+- SASPilot's main-menu clicks, on the SASPilot branch, are measured on a 1920 x 1080 window, so switch the setting off before it drives the menus.
+- Made with the help of Claude Code Opus 5.5.
 
 <a id="ki-8"></a>
 

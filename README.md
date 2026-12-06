@@ -244,6 +244,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 &emsp;["Willing to become a vassal" and vassal icons in foreign advisor's glance tab](/README.md#willing-to-become-a-vassal-and-vassal-icons-in-foreign-advisors-glance-tab)\
 &emsp;[Hovers and Sevopedia links across advisors](/README.md#hovers-and-sevopedia-links-across-advisors)\
 &emsp;[Inverted BUG options](/README.md#inverted-bug-options)\
+&emsp;[Borderless window: a fullscreen look in a window, and how it compares](/README.md#borderless-window-a-fullscreen-look-in-a-window-and-how-it-compares)\
 &emsp;[Diplomacy Screen](/README.md#diplomacy-screen)\
 &emsp;&emsp;[Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen)\
 &emsp;[Miscellaneous screens](/README.md#miscellaneous-screens)\
@@ -786,6 +787,31 @@ This means the default is now ON, and ticking the option toggles it to OFF. Appl
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5200_inverted_bug_advisors.JPG" alt="1.5200_inverted_bug_advisors.JPG" width="250"></img>
 
 Note 2: the tech bulbing indicators may be disabled at turn 0, but should if so appear at turn 1 onwards. See [KI#85](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-85).
+
+### Borderless window: a fullscreen look in a window, and how it compares
+
+A borderless window fills its monitor without a frame, at any resolution, like fullscreen, while the Start key and other programs keep working as usual. SAS can switch a running game to it, by a setting or by tools. See [KI#7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7) and [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
+
+- How to switch to it, with Civ4's Full Screen option off:
+  - Players: set `SAS_BORDERLESS_WINDOW_ON` to 1 in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing; it stays borderless across resolution changes, and 0 gives back the frame and the window's place.
+  - Agents and tools: [`desktop_windows.py borderless --pid <pid>`](/LLM_Helpers/README.md#desktop_windowspy) for any running Civ4, `--off` to undo; on the SASPilot branch, SASPilot's `resolution` command and `SASPilotClient.py start --resolution` go borderless by themselves when the size equals the monitor's.
+
+Compared with the other two ways to show a windowed game, at its own size with its frame or maximized with its frame, borderless is never worse than maximized, and fully sharp when the game's resolution is the monitor's or an exact fraction of it.
+
+- Game at the monitor's resolution, here 3840 x 2160 on a 3840 x 2160 monitor:
+  - Own size: sharp, but with its frame the window is 3846 x 2200, so about 100 pixels of the game run below the taskbar's edge, and Civ4's Print Screen then saves nothing (KI#7).
+  - Maximized: the picture is squeezed into 3840 x 2066 under the title bar (x1 wide, x0.96 high), so small text loses pixel rows.
+  - Borderless: the picture at the monitor's 3840 x 2160 (x1), as sharp as its own size, and Print Screen works.
+  - The images show the Sevopedia's city list, India's history and the scoreboard in each mode.
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (1).PNG" alt="1.989_window_modes_4k_game_4k_screen (1).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (2).PNG" alt="1.989_window_modes_4k_game_4k_screen (2).PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_4k_game_4k_screen (3).PNG" alt="1.989_window_modes_4k_game_4k_screen (3).PNG" width="250">
+
+- Game smaller than the monitor, here 1920 x 1080 and 2560 x 1440 on 3840 x 2160, where maximized and borderless stretch the picture:
+  - 1920 x 1080, borderless at 3840 x 2160 (x2): sharp, each game pixel an exact 2 x 2 block, and the text easier to read from afar; maximized at 3840 x 2066 (x2 wide, x1.91 high) drops pixel rows.
+  - 2560 x 1440, borderless (x1.5): a little soft, as a game pixel cannot fill 1.5 screen pixels, so neighbouring pixels are blended; maximized (x1.5 wide, x1.43 high) is softer and squeezed too. For sharp text at that size, keep the window at its own size or play at 1920 x 1080 or 3840 x 2160.
+  - The images show the city list at 1920 x 1080, then at 2560 x 1440: the game's own picture with each pixel repeated, as a perfect stretch would show it, then maximized, then borderless.
+
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1080p_game_4k_screen.PNG" alt="1.989_window_modes_1080p_game_4k_screen.PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/ui_other/1.989_window_modes_1440p_game_4k_screen.PNG" alt="1.989_window_modes_1440p_game_4k_screen.PNG" width="250">
 
 ### Diplomacy Screen
 

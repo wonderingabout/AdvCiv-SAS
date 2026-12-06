@@ -3464,6 +3464,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - The column of the portrait and the conversation is wider, and the trade lists narrower.
   - Tunable while playing, size, place and proportions, with the `SAS_EXE_P_DYNAM_DIPLO_*` defines. After **Realism Invictus**'s EXE patch; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
   - Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp).
+- (Requires AdvCiv-SAS 6948+) **Borderless window, a fullscreen look in a window**: with `SAS_BORDERLESS_WINDOW_ON` set to 1, a windowed game fills its monitor without a frame, at any resolution, while the Start key and other programs work as usual; the root README's [borderless window section](/README.md#borderless-window-a-fullscreen-look-in-a-window-and-how-it-compares) gives the ways to switch to it and compares it with own size and maximized; see [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
 - Beautified the **Diplomacy Screen**'s **trading rows** with **icons** (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact; and **leader icons** (make peace / declare war / embargo)). Change in `CvPlayer::getItemTradeString`. See [README.md: Diplomacy Screen](/README.md#diplomacy-screen).
 - **Main Interface (Common)**: Moved **minimap to the right-edge** for quicker read.
   - Add **details** to most **progress bars**; e.g. in the Tech bar `Fusion: 2245 / 5774 (35)`.
