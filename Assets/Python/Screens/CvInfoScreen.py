@@ -947,7 +947,12 @@ class CvInfoScreen:
 				iSentinel = szKnown.find(szPlayerSentinel)
 				if iSentinel != -1:
 					aFoundingTexts.append((szKnown[:iSentinel], szKnown[iSentinel + len(szPlayerSentinel):], localText.getText(szUnknownKey, (szWonder,)), True))
-		return aFoundingTexts
+		# <!-- custom: Grouped by how they end, by length, so getHiddenReligionFoundedText looks a text's ending up instead of trying all 120 on it; the number keeps their order, as the first match counts. See KI#129.2. (Claude code Opus 5.5) -->
+		dFoundingTextsByEnding = {}
+		for iOrder in range(len(aFoundingTexts)):
+			szPrefix, szSuffix, szUnknown, bNamesBuilder = aFoundingTexts[iOrder]
+			dFoundingTextsByEnding.setdefault(len(szSuffix), {}).setdefault(szSuffix, []).append((iOrder, szPrefix, szUnknown, bNamesBuilder))
+		return dFoundingTextsByEnding
 
 	# <!-- custom: The replay texts of a project's completion, by the project's name, as [(compiled pattern, bNamesCity, city-free key, bNumbered, project name)], for matchProjectTimelineText.
 	# A completion is announced to every major civ with its team's name (CvTeam::changeProjectCount), so it is public, but its replay text, "Bismarck (Cologne*) completes the SS Casing (2)!", also names the city, which the announcement does not; each localized form is rendered with sentinels and turned into a pattern, so the player, city and copy number are read back whatever their order in the language. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1007,14 +1012,22 @@ class CvInfoScreen:
 				return (localText.getText(szCityFreeKey, (match.group("team"), szProjectName)), True)
 		return (None, False)
 
-	def getHiddenReligionFoundedText(self, szReplayText, aFoundingTexts):
+	# <!-- custom: Takes the texts grouped by their ending, dFoundingTextsByEnding, instead of the list aFoundingTexts, to try only those that fit. See KI#129.2. (Claude code Opus 5.5) -->
+	def getHiddenReligionFoundedText(self, szReplayText, dFoundingTextsByEnding):
 		# <!-- custom: Match the localized founding template through its sentinel-derived parts rather than an English substring or the current city object's current name. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 		# <!-- custom: Returns the faraway-land text and bNamesBuilder, or (None, None).
 		# bNamesBuilder was first a "city" or "player" string, but a misspelt string would have compared false without any error, while a misspelt variable name fails; two kinds fit a boolean. See KI#300.2. (Claude code Opus 5.5) -->
-		for szPrefix, szSuffix, szUnknown, bNamesBuilder in aFoundingTexts:
-			if szReplayText.startswith(szPrefix) and szReplayText.endswith(szSuffix):
-				return szUnknown, bNamesBuilder
-		return None, None
+		iTextLength = len(szReplayText)
+		best = None
+		for iLength, dEndings in dFoundingTextsByEnding.items():
+			if iLength > iTextLength:
+				continue
+			for row in dEndings.get(szReplayText[iTextLength - iLength:], ()):
+				if szReplayText.startswith(row[1]) and (best is None or row[0] < best[0]):
+					best = row
+		if best is None:
+			return None, None
+		return best[2], best[3]
 
 	# <!-- custom: Timeline cache - builds cached entries for faster tab loading (Claude Opus 4.5) -->
 	def buildTimelineCache(self, bForceRebuild = False):
@@ -1108,16 +1121,21 @@ class CvInfoScreen:
 		# <!-- custom: Projects' completions are major events; their patterns are built once per rebuild, like the founding texts. See KI#1017.3. (Claude code Opus 5.5) -->
 		iMajorEventMessage = getattr(ReplayMessageTypes, "REPLAY_MESSAGE_MAJOR_EVENT", -1)
 		if self.bRevealAll:
-			aReligionFoundingTexts = []
+			dFoundingTextsByEnding = {}
 			dProjectPatterns = {}
 		else:
-			aReligionFoundingTexts = self.getReligionFoundingTimelineTexts()
+			dFoundingTextsByEnding = self.getReligionFoundingTimelineTexts()
 			dProjectPatterns = self.getProjectTimelinePatterns()
 
 		# Iterate backwards (newest first) so no reverse needed later
 		for iMessage in range(iNumMessages - 1, -1, -1):
 			# <!-- custom: Skip the Greatest Civilizations rows dHiddenMessages marks above, when SAS_INFO_UI_TIMELINE_TOP_CIVS_ON is 0. (Claude code Opus 5.5) -->
 			if dHiddenMessages.has_key(iMessage):
+				continue
+			# <!-- custom: Messages without a text come first: at turn 387 of a Huge game they were 7,636 of 8,531, the plot owners for the replay's map, and each was checked for hiding before it was dropped for its empty text.
+			# Reading the text first made the entries take 39 ms instead of 59 to build. See KI#129.2. (Claude code Opus 5.5) -->
+			szText = replayInfo.getReplayMessageText(iMessage)
+			if not szText:
 				continue
 			iPlayer = replayInfo.getReplayMessagePlayer(iMessage)
 			# <!-- custom: The game player behind the replay's number. See KI#300.3. (Claude code Opus 5.5) -->
@@ -1132,7 +1150,6 @@ class CvInfoScreen:
 			bNamesBuilder = False
 			bKeepStoredText = False
 			szProjectCityFreeText = None
-			szText = None
 			szTextNoColor = None
 			bMetPlayer = True
 
@@ -1156,17 +1173,15 @@ class CvInfoScreen:
 			# Finding a reliable barbarian hide required checking revealed owner rather than plot visibility alone; optional debug line left for future verification, not tested with this exact code path. (GPT-5.2-Codex); Long_Comments_py.txt #13 -->
 			# <!-- custom: Classify founding messages even when the plot is now visible; a razed holy city has no current object from which to infer whether its historical replay name was known. See KI#300. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 			if not self.bRevealAll:
-				szText = replayInfo.getReplayMessageText(iMessage)
-				if szText:
-					szTextNoColor = self.RE_COLOR_CLOSE.sub("", self.RE_COLOR_OPEN.sub("", szText))
-					szHiddenReligionText, bNamesBuilder = self.getHiddenReligionFoundedText(szTextNoColor, aReligionFoundingTexts)
-					if szHiddenReligionText is not None:
+				szTextNoColor = self.RE_COLOR_CLOSE.sub("", self.RE_COLOR_OPEN.sub("", szText))
+				szHiddenReligionText, bNamesBuilder = self.getHiddenReligionFoundedText(szTextNoColor, dFoundingTextsByEnding)
+				if szHiddenReligionText is not None:
+					bAllowHiddenPlotMessage = True
+				# <!-- custom: A project's completion is public, kept even for an unrevealed plot or an unmet team, as the hidden-plot and met tests below would hide it now that it carries the completing city's plot. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				elif eMessageType == iMajorEventMessage:
+					szProjectCityFreeText, bKeepStoredText = self.matchProjectTimelineText(szTextNoColor, dProjectPatterns, iX > -1 and iY > -1)
+					if bKeepStoredText:
 						bAllowHiddenPlotMessage = True
-					# <!-- custom: A project's completion is public, kept even for an unrevealed plot or an unmet team, as the hidden-plot and met tests below would hide it now that it carries the completing city's plot. See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-					elif eMessageType == iMajorEventMessage:
-						szProjectCityFreeText, bKeepStoredText = self.matchProjectTimelineText(szTextNoColor, dProjectPatterns, iX > -1 and iY > -1)
-						if bKeepStoredText:
-							bAllowHiddenPlotMessage = True
 
 			bHide = False
 			if not self.bRevealAll:
@@ -1195,11 +1210,6 @@ class CvInfoScreen:
 					bHide = True
 
 			if bHide:
-				continue
-
-			if szText is None:
-				szText = replayInfo.getReplayMessageText(iMessage)
-			if szText == "":
 				continue
 
 			iTurnMsg = replayInfo.getReplayMessageTurn(iMessage)
@@ -1267,10 +1277,8 @@ class CvInfoScreen:
 			screen.moveToFront(self.TIMELINE_TABLE_ID)
 			return
 		screen.deleteWidget(self.TIMELINE_TABLE_ID)
-		if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
-			self.TIMELINE_TABLE_CACHE_KEY = timelineTableCacheKey
-		else:
-			self.TIMELINE_TABLE_CACHE_KEY = None
+		# <!-- custom: The key is set once the table is filled, so a table left half-filled by an error is built again (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		self.TIMELINE_TABLE_CACHE_KEY = None
 		self.szTimelineList = self.TIMELINE_TABLE_ID
 		screen.addTableControlGFC(self.szTimelineList, 1, self.X_TIMELINE_TABLE, self.Y_TIMELINE_TABLE, self.W_TIMELINE_TABLE, self.H_TIMELINE_TABLE, False, False, 24, 24, TableStyles.TABLE_STYLE_STANDARD)
 		screen.setTableColumnHeader(self.szTimelineList, 0, u"", self.W_TIMELINE_TABLE)
@@ -1279,8 +1287,12 @@ class CvInfoScreen:
 			szText = SASTextScale.sasFontTagLabel + self.TEXT_TIMELINE_EMPTY + SASTextScale.SAS_FONT_TAG_CLOSE
 			iRow = screen.appendTableRow(self.szTimelineList)
 			SASTextScale.setTableTextLabel(screen, self.szTimelineList, 0, iRow, szText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+			if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
+				self.TIMELINE_TABLE_CACHE_KEY = timelineTableCacheKey
 			return
 
+		# <!-- custom: Hidden only while its rows are added, then shown again, as for the Military Advisor's Battles table. See KI#129.2. (Claude code Opus 5.5) -->
+		screen.hide(self.szTimelineList)
 		# Cache is already in display order (newest first).
 		fnAppendRow = screen.appendTableRow
 		fnSetText = SASTextScale.setTableTextLabel
@@ -1288,6 +1300,9 @@ class CvInfoScreen:
 		for szFormattedText in aEntries:
 			iRow = fnAppendRow(szWidget)
 			fnSetText(screen, szWidget, 0, iRow, szFormattedText, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+		screen.show(self.szTimelineList)
+		if self.IS_SAS_INFO_UI_TIMELINE_CACHE_ON:
+			self.TIMELINE_TABLE_CACHE_KEY = timelineTableCacheKey
 
 	def canReuseTimelineTableWidget(self, screen, aEntries):
 		iExpectedRows = len(aEntries)

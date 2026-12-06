@@ -879,6 +879,9 @@ class CvWorldAdvisorScreen:
 		# <!-- custom: A filtered summary may have no rows even though the save contains events; distinguish an empty view from missing history and keep LOG available. (GPT-6.1-Sol) -->
 		if not aGroups:
 			screen.setLabel(self.getNextWidgetName(), "Background", SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_WORLD_ADVISOR_CHANGES_SUMMARY_EMPTY", ()) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, self.W_SCREEN / 2, self.CONTENT_Y_TOP + 90, self.Z_CONTROLS, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+		# <!-- custom: Hidden only while its rows are added, then shown again, as for the Military Advisor's Battles table. See KI#129.2. (Claude code Opus 5.5) -->
+		if aGroups:
+			screen.hide(self.CHANGES_TABLE_ID)
 		for iFirstEntry, iEntry, iAppliedSteps, tRow in reversed(aGroups):
 			if iAppliedSteps > 1:
 				self.CHANGES_COMPACT_GROUPS[iEntry] = (iFirstEntry, iAppliedSteps)
@@ -948,6 +951,8 @@ class CvWorldAdvisorScreen:
 					if value is None:
 						value = u"-"
 					SASTextScale.setTableTextLabel(screen, self.CHANGES_TABLE_ID, iNumericCol + iOffset, iRow, value, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_RIGHT_JUSTIFY)
+		if aGroups:
+			screen.show(self.CHANGES_TABLE_ID)
 
 	def getChangesHistoryCompactKey(self, iEntry):
 		game = CyGame()
