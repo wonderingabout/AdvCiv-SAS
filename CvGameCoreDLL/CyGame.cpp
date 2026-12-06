@@ -1589,7 +1589,7 @@ void CyGame::setName(TCHAR* szNewValue)
 	m_kGame.setName(szNewValue);
 	if (bWorldBuilderEdit && szOldName != m_kGame.getName())
 	{
-		GC.getGame().recordSASWorldBuilderEdit(SAS_WORLD_CHANGES_HISTORY_GAME, "SET_NAME", -1, -1, NO_PLAYER, -1, "NAME", "-", -1, -1, true, false, false);
+		GC.getGame().recordSASWorldBuilderNameEdit(SAS_WORLD_CHANGES_HISTORY_GAME, -1, -1, NO_PLAYER, -1, szOldName, m_kGame.getName());
 	}
 }
 

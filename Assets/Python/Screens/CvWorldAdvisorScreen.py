@@ -1346,6 +1346,10 @@ class CvWorldAdvisorScreen:
 		szTarget = game.getSASWorldChangesHistoryTarget(iEntry)
 		# <!-- custom: A retained SCRIPT target is literal applied data, not an XML identifier.
 		# Use an escaped representation for controls/bytes and angle brackets so it cannot inject table markup or fake LOG rows; empty text remains a meaningful edit. (GPT-6.1-Sol) -->
+		# <!-- custom: A name as it reads, without the escapes a script needs; only the angle brackets could change the table's markup.
+		# See the DLL's recordSASWorldBuilderNameEdit. (Claude code Opus 5.5) -->
+		if szKind == "NAME":
+			return self.getChangesHistoryTokenText("", szKind) + u": " + unicode(szTarget, "utf-8").replace(u"<", u"[").replace(u">", u"]")
 		if szKind == "SCRIPT":
 			return self.getChangesHistoryTokenText("", szKind) + u": " + unicode(repr(szTarget)).replace(u"<", u"\\x3c").replace(u">", u"\\x3e")
 		if szTarget and szTarget != "-":

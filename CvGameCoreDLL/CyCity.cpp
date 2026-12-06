@@ -1892,7 +1892,7 @@ void CyCity::setName(std::wstring szNewValue, bool bFound)
 				!GC.IsGraphicsInitialized());
 		if (bWorldBuilderEdit && szOldName != m_pCity->getName())
 		{
-			GC.getGame().recordSASWorldBuilderEdit(SAS_WORLD_CHANGES_HISTORY_CITY, "SET_NAME", m_pCity->getX(), m_pCity->getY(), m_pCity->getOwner(), m_pCity->getID(), "NAME", "-", -1, -1, true, false, false);
+			GC.getGame().recordSASWorldBuilderNameEdit(SAS_WORLD_CHANGES_HISTORY_CITY, m_pCity->getX(), m_pCity->getY(), m_pCity->getOwner(), m_pCity->getID(), szOldName, m_pCity->getName());
 		}
 	}
 }
