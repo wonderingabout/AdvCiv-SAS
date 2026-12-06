@@ -16,7 +16,7 @@ import UnitUtil
 # <!-- custom: remove/comment unused or duplicated imports. (GPT-5.2-Codex (summarized)) -->
 #import string
 
-import PyHelpers 
+import PyHelpers
 PyPlayer = PyHelpers.PyPlayer
 
 import BugUtil
@@ -65,7 +65,7 @@ class PLE:
 
 		self.nPLEAllFilters = self.nPLEFilterGroupHealth | self.nPLEFilterGroupDomain | self.nPLEFilterGroupType | self.nPLEFilterGroupOwner | self.nPLEFilterGroupMove
 
-		# set all filters to active -> all units 
+		# set all filters to active -> all units
 		self.nPLEFilter = self.nPLEAllFilters
 
 		self.PLOT_LIST_BUTTON_NAME = "MyPlotListButton"
@@ -239,7 +239,7 @@ class PLE:
 			self.setPLEUnitList(True)
 			# mt.debug("update init:"+str(self.iLoopCnt))
 
-		# check if the current unit has changed (eg. when it is unloaded). 
+		# check if the current unit has changed (eg. when it is unloaded).
 		# if so, do a reinit PLE Unit List
 		pHeadSelectedUnit = CyInterface().getHeadSelectedUnit()
 		try:
@@ -336,7 +336,7 @@ class PLE:
 							if self.iRowOffset < self.getMaxRow():
 								bUpArrow = True
 
-							nCol = self.getCol( iCount ) 
+							nCol = self.getCol( iCount )
 							nRow = self.getRow( iCount ) - self.iRowOffset
 							if ((nRow >= 0) and (iCount < nNumUnits ) and (nRow < self.getMaxRow())):
 								self.displayUnitPlotListObjects(screen, pLoopUnit, nRow, nCol)
@@ -766,7 +766,7 @@ class PLE:
 				self.showPromoInfoPane(id)
 			return 1
 		elif ( inputClass.getNotifyCode() == NotifyCode.NOTIFY_CURSOR_MOVE_OFF ):
-			self.hidePromoInfoPane()				
+			self.hidePromoInfoPane()
 			return 1
 		elif ( inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED ):
 			self.doPromotion(id)
@@ -900,7 +900,7 @@ class PLE:
 
 	############## functions for visual objects (show and hide) ######################
 
-	# PLE Grouping Mode Switcher 
+	# PLE Grouping Mode Switcher
 	def setupPLEGroupModeButtons(self, screen):
 		if (self.nPLEGrpMode == self.PLE_GRP_UNITTYPE):
 			screen.changeImageButton(self.PLE_GRP_UNITTYPE, SASVisuals.InterfaceArt.PLE_GRP_UNITTYPE)
@@ -1003,10 +1003,10 @@ class PLE:
 		for nCol in range(self.getMaxCol()+1):
 			for nRow in range(self.getMaxRow()+1):
 				# <!-- custom: replace string.zfill(...) with str(...).zfill(...); compatible with Python 2.4 (str.zfill since 2.2), so string import isn't needed. Credit: ChatGPT. (GPT-5.2-Codex (summarized)) -->
-				# 
+				#
 				szStringUnitPromo = self.PLOT_LIST_PROMO_NAME + str(nRow).zfill(2) + str(nCol).zfill(2)
 				screen.hide( szStringUnitPromo )
-				# 
+				#
 				szStringUnitUpgrade = self.PLOT_LIST_UPGRADE_NAME + str(nRow).zfill(2) + str(nCol).zfill(2)
 				screen.hide( szStringUnitUpgrade )
 
@@ -1201,7 +1201,7 @@ class PLE:
 		for i in range(len(self.lPLEUnitList)):
 			pUnit = self.getInterfacePlotUnit(i)
 			if (pUnit.IsSelected()):
-				CyInterface().selectUnit(pUnit, False, True, False)	
+				CyInterface().selectUnit(pUnit, False, True, False)
 
 	# function saves all units not matching actual filter criteria in a temp list by type
 	def saveFilteredUnitsByType(self, pCompareUnit, bShift):
@@ -1230,7 +1230,7 @@ class PLE:
 						# remove cargo unit from NOK array and append it to OK array
 						self.lPLEUnitListTempNOK.remove(pLoopUnitNOK)
 						self.lPLEUnitListTempOK.append(pLoopUnitNOK)
-		# if Shift is pressed, we also have to keep the already selected units 
+		# if Shift is pressed, we also have to keep the already selected units
 		if bShift:
 			lTempNOK = self.lPLEUnitListTempNOK[:]
 			lTempOK = self.lPLEUnitListTempOK[:]
@@ -1253,7 +1253,7 @@ class PLE:
 			pUnitTypeInfo = gc.getUnitInfo(pLoopUnit.getUnitType())
 			eDomainType = pUnitTypeInfo.getDomainType()
 			# has the unit the correct domain and ismatching the current filter criteria
-			if (eDomainType == eCompareDomain) and (self.checkDisplayFilter(pLoopUnit)):					
+			if (eDomainType == eCompareDomain) and (self.checkDisplayFilter(pLoopUnit)):
 				# unit has to be displayed
 				self.lPLEUnitListTempOK.append(pLoopUnit)
 			else:
@@ -1314,7 +1314,7 @@ class PLE:
 		for i in range(len(self.lPLEUnitListTempNOK)):
 			pLoopUnit = self.lPLEUnitListTempNOK[i]
 			eDomainType = gc.getUnitInfo(pLoopUnit.getUnitType()).getDomainType()
-			# move unit to temp plot. 
+			# move unit to temp plot.
 			if iMode == 0:
 				pTempPlot = dTempPlots[eDomainType]
 				pLoopUnit.setXY( pTempPlot.getX(), pTempPlot.getY(), False, True, False )
@@ -1337,7 +1337,7 @@ class PLE:
 			self.pActPlotListUnit = pUnit
 			self.iActPlotListGroup = pUnit.getGroupID()
 			CyInterface().selectGroup( self.pActPlotListUnit, false, false, false )
-	#			# check if the group has been changed 
+	#			# check if the group has been changed
 	#			if (self.iLastPlotListGroup != self.iActPlotListGroup):
 	#				self.deselectAll()
 	#			# deselect last selected unit
@@ -1418,7 +1418,7 @@ class PLE:
 		x = self.getX( nCol )
 		y = self.getY( nRow )
 
-		# create the button name 
+		# create the button name
 		szString = self.PLOT_LIST_BUTTON_NAME + str(iCount)
 
 		# set unit button image
@@ -1465,7 +1465,7 @@ class PLE:
 	# checks if the unit matches actual filter conditions
 	def checkDisplayFilter(self, pUnit):
 
-		# in case of Promotion or Upgrade Display 
+		# in case of Promotion or Upgrade Display
 		if (self.nPLEGrpMode == self.PLE_GRP_PROMO):
 			# if unit is not promotion ready -> return
 			if not pUnit.isPromotionReady():
@@ -1475,7 +1475,7 @@ class PLE:
 			if not mt.checkAnyUpgrade(pUnit):
 				return False
 		elif pUnit.isCargo():
-			# in case the unit is a cargo unit, the decision is made by the tranporting unit. 
+			# in case the unit is a cargo unit, the decision is made by the tranporting unit.
 			# that ensures, that cargo is always displayed or not displayed together with its tranporting unit
 			return self.checkDisplayFilter(pUnit.getTransportUnit())
 
@@ -1599,7 +1599,7 @@ class PLE:
 			# retrieve combat strength :
 			# - baseCombat is only set for ground units
 			# - airBaseCombat is set used for ait units
-			# - bombardRate is only set for Artillery 
+			# - bombardRate is only set for Artillery
 			# - bombRate is only set for Bombers
 			# the following calculation makes artillery/bombers listed before tanks/fighters
 			iCombatStr = pUnit.baseCombatStr() + 100 * pUnit.bombardRate() + pUnit.airBaseCombatStr() + 100 * pUnitTypeInfo.getBombRate()
@@ -1608,7 +1608,7 @@ class PLE:
 			# retrieve unit level
 			iLevel = pUnit.getLevel()
 			# retrieve unit experience
-			iXP = pUnit.getExperience()	
+			iXP = pUnit.getExperience()
 			# if unit has cargo...
 			if pUnit.cargoSpace() > 0:
 				iTransportUnit = pUnit.getID()
@@ -1616,10 +1616,10 @@ class PLE:
 				iTransportUnit = 0
 			# in case of promotion view, do not consider combat strngth, unit level and unit experience. Otherise the sorting will change during promotion process
 			if (self.nPLEGrpMode == self.PLE_GRP_PROMO):
-				# return negatives for some elements for descending sorting of related column.			
+				# return negatives for some elements for descending sorting of related column.
 				tReturn = (iPlayer, eDomainType, -iGroupID, 0, -eUnitType, 0, 0, iTransportUnit, 0, pUnit.getID(), pUnit)
 			else:
-				# return negatives for some elements for descending sorting of related column.			
+				# return negatives for some elements for descending sorting of related column.
 				tReturn = (iPlayer, eDomainType, -iGroupID, -iCombatStr, -eUnitType, -iLevel, -iXP, iTransportUnit, 0, pUnit.getID(), pUnit)
 			return tReturn
 
@@ -1631,7 +1631,7 @@ class PLE:
 		for i in range(pPlot.getNumUnits()):
 			# retrieve single unit
 			pUnit = pPlot.getUnit(i)
-			# only units which are visible for the player 
+			# only units which are visible for the player
 			if not pUnit.isInvisible(gc.getPlayer(gc.getGame().getActivePlayer()).getTeam(), true):
 				# check if the unit is loaded into any tranporter
 				# append empty list element. Each element stores the following information in given order :
@@ -1645,7 +1645,7 @@ class PLE:
 	def getInterfacePlotUnit(self, i):
 		return self.lPLEUnitList[i][self.IDX_UNIT]
 
-	# displays all the possible promotion buttons for a unit 
+	# displays all the possible promotion buttons for a unit
 	def displayUnitPromos(self, screen, pUnit, nRow, nCol):
 		lPromos = mt.getPossiblePromos(pUnit)
 		# remove the 'Lead by Warlord' promotion, if any
@@ -1692,7 +1692,7 @@ class PLE:
 		iPromo = self.dUnitPromoList[idUnit][idPromo-1]
 		pUnit.promote(iPromo, -1)
 
-	# displays all the possible upgrade buttons for a unit 
+	# displays all the possible upgrade buttons for a unit
 	def displayUnitUpgrades(self, screen, pUnit, nRow, nCol):
 		lUpgrades = []
 		lUnits = []
@@ -1760,7 +1760,7 @@ class PLE:
 				if (pLoopUnit.getUnitType() == iCompUnitType):
 					pLoopUnit.doCommand(CommandTypes.COMMAND_UPGRADE, iUnitType, 0)
 		else:
-			pUnit.doCommand(CommandTypes.COMMAND_UPGRADE, iUnitType, 0)		
+			pUnit.doCommand(CommandTypes.COMMAND_UPGRADE, iUnitType, 0)
 
 	##################### info pane (mouse over) functions ########################
 
@@ -1779,14 +1779,14 @@ class PLE:
 		# promo info
 		szPromoInfo = SASTextScale.sasFontTagLabel + mt.removeLinks(CyGameTextMgr().getPromotionHelp(iPromo, false)) + SASTextScale.SAS_FONT_TAG_CLOSE + u"\n"
 
-		# unit level 
+		# unit level
 		iLevel = pUnit.getLevel()
 		iMaxLevel = mt.GetPossiblePromotions(pUnit.experienceNeeded(), pUnit.getExperience())
 		if iMaxLevel != iLevel:
 			# actual / available (= number of possible promotions)
 			szLevel = SASTextScale.sasFontTagLabel + localText.getText("INTERFACE_PANE_LEVEL", ()) + u"%i / %i" % (iLevel, (iMaxLevel+iLevel)) + SASTextScale.SAS_FONT_TAG_CLOSE + u"\n"
 		else:
-			# actual 
+			# actual
 			szLevel = SASTextScale.sasFontTagLabel + localText.getText("INTERFACE_PANE_LEVEL", ()) + u"%i" % iLevel + SASTextScale.SAS_FONT_TAG_CLOSE + u"\n"
 
 		# unit experience (actual / needed)
@@ -1841,7 +1841,7 @@ class PLE:
 		iUpgradePricePlot = mt.getUpgradePrice(pUnit, iUnitType, 2)
 		iUpgradePriceAll = mt.getUpgradePrice(pUnit, iUnitType, 3)
 
-		iGold = gc.getActivePlayer().getGold()	
+		iGold = gc.getActivePlayer().getGold()
 		if iUpgradePriceSingle > iGold:
 			szUpgradePriceSingle = localText.changeTextColor(u"%i"%iUpgradePriceSingle, PleOpt.getUpgradeNotPossibleColor())
 		else:
@@ -1857,7 +1857,7 @@ class PLE:
 
 		szUpgradePrice = szUpgradePriceSingle + u" / " + szUpgradePricePlot + u" / " + szUpgradePriceAll+ u" %s" % SASVisuals.Yield.COMMERCE_CHAR + u"\n"
 
-		szUpgradeHelp = localText.getText("TXT_KEY_PLE_UPGRADE_HELP", () )		
+		szUpgradeHelp = localText.getText("TXT_KEY_PLE_UPGRADE_HELP", () )
 
 		szText = (SASTextScale.sasFontTagLabel + szUnitName + szCombatType + szStrength + szMovement + szRange + szSpecialText + szUpgradePrice + szUpgradeHelp + SASTextScale.SAS_FONT_TAG_CLOSE)
 
@@ -1897,7 +1897,7 @@ class PLE:
 		# unit type description + unit name (if given)
 		szUnitName = SASTextScale.sasFontTagLabel + localText.changeTextColor(pUnit.getName(), PleOpt.getUnitNameColor()) + szOwner + SASTextScale.SAS_FONT_TAG_CLOSE + u"\n"
 
-		# strength 
+		# strength
 		if (eUnitDomain == DomainTypes.DOMAIN_AIR):
 			fCurrStrength = float(pUnit.airBaseCombatStr() * pUnit.currHitPoints()) / pUnit.maxHitPoints()
 			fMaxStrength = float(pUnit.airBaseCombatStr())
@@ -1918,7 +1918,7 @@ class PLE:
 			else:
 				# advc.069: Leading space removed b/c this goes on a new line
 				szTurnsToHeal = u"(Not Healing)"
-		else: 
+		else:
 			iTurnsToHeal = 0
 			szCurrStrength = u" %i" % fCurrStrength
 			szMaxStrength = u""
@@ -1987,7 +1987,7 @@ class PLE:
 			szCargo = u""
 
 		# fortify bonus
-		szFortifyBonus = u"" 
+		szFortifyBonus = u""
 		iFortifyBonus = pUnit.fortifyModifier()
 		if iFortifyBonus > 0:
 			szFortifyBonus = SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_UNIT_HELP_FORTIFY_BONUS", (iFortifyBonus, )) + u"\n" + SASTextScale.SAS_FONT_TAG_CLOSE
@@ -2129,7 +2129,7 @@ class PLE:
 		return dy
 
 	def checkInfoPane(self, tMousePos):
-		if self.bInfoPaneActive and (self.iInfoPaneCnt == (self.iLastInfoPaneCnt+1)): 
+		if self.bInfoPaneActive and (self.iInfoPaneCnt == (self.iLastInfoPaneCnt+1)):
 			if (tMousePos.x < self.tLastMousePos[0]-self.iMousePosTol or tMousePos.x > self.tLastMousePos[0]+self.iMousePosTol or tMousePos.y < self.tLastMousePos[1]-self.iMousePosTol or tMousePos.y > self.tLastMousePos[1]+self.iMousePosTol):
 				self.hideInfoPane()
 				if self.bUnitPromoButtonsActive:
@@ -2269,8 +2269,8 @@ class PLE:
 				screen.setBarPercentage( szStringMoveBar, InfoBarTypes.INFOBAR_EMPTY, 1.0 )
 			else:
 				fMaxMoves = float(pLoopUnit.baseMoves())
-				#fCurrMoves = fMaxMoves - (pLoopUnit.getMoves() / float(gc.getMOVE_DENOMINATOR())) 
-				fCurrMoves = float(pLoopUnit.movesLeft()) / float(gc.getMOVE_DENOMINATOR()) 
+				#fCurrMoves = fMaxMoves - (pLoopUnit.getMoves() / float(gc.getMOVE_DENOMINATOR()))
+				fCurrMoves = float(pLoopUnit.movesLeft()) / float(gc.getMOVE_DENOMINATOR())
 				# mt.debug("c/m/r:%f/%f/%f"%(fCurrMoves, fMaxMoves, float( fCurrMoves ) / float( fMaxMoves ) ))
 				if (fMaxMoves):
 					screen.setBarPercentage( szStringMoveBar, InfoBarTypes.INFOBAR_STORED, fCurrMoves / fMaxMoves )
@@ -2284,7 +2284,7 @@ class PLE:
 
 	def _displayUnitPlotList_Mission( self, screen, pLoopUnit, szString, iCount, x, y, iSize ):
 		# display the mission or activity info
-		if (self.bShowMissionInfo): 
+		if (self.bShowMissionInfo):
 			# TODO: Switch to UnitUtil.getOrder()
 			# place the activity info below the unit icon.
 			szFileNameAction = ""

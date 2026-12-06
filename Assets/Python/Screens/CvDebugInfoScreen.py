@@ -36,7 +36,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 
 	def __init__(self):
 		self.setScreenValues("DebugInfoScreen", CvScreenEnums.DEBUG_INFO_SCREEN)
-		
+
 		self.DebugInfoMap = {
 			0 : { 'DESC': "Team Relations", 'DATA': self.drawTeamRelations },
 			1 : { 'DESC': "Player Attitudes", 'DATA': self.drawPlayerAttitudes },
@@ -96,16 +96,16 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 		# Create Drop Down so the user can select the screen they want
 		# <!-- custom: Was at (405, 47), under the title; now at the top left, where the advisors put their debug dropdown, so the table starts right under the top bar. See KI#1105.2. (Claude code Opus 5.5) -->
 		screen.addDropDownBoxGFC(self.szDebugInfoPulldownID, 22, 12, 300, WidgetTypes.WIDGET_GENERAL, -1, -1,FontTypes.GAME_FONT )
-		
+
 		# adds the screen names to the drop down using the DebugInfoMap - always selects the last one that was selected
 		bSelected = false
-		
+
 		for i in range(len(self.DebugInfoMap)):
 			if i == g_iLastScreen:
 				bSelected = true
-			
+
 			strInfoName = self.DebugInfoMap[i].get('DESC')
-			
+
 			screen.addPullDownString( self.szDebugInfoPulldownID, strInfoName, i, -1, bSelected )
 			bSelected = false
 		#draw the contents with the last selected screen
@@ -115,234 +115,234 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 		'Based on dropdown selection the screen will draw the appropriate info screen'
 		global g_iLastScreen
 		g_iLastScreen = iInfoType
-		
+
 		entry = self.DebugInfoMap.get(iInfoType)
 		entry.get('DATA')()
-			
+
 	def drawTeamRelations(self):
 		' draws a table showing the relations of teams '
 		#CvUtil.pyPrint('CvDebugInfoScreen->drawTeamRelations')
 		d_TableData = {}
 		d_TableData[0] = self.setTeams()
-		
+
 		strBuffer = ""
 		iconName = "Error"
 		entry = "None"
 		list_loopRowData = []
-		
+
 		for x in range(self.iNumTeams):
-			
+
 			strBuffer = gc.getTeam(x).getName()
 			list_loopRowData.append(strBuffer)
 			strBuffer = ""
-			
+
 			for y in range(self.iNumTeams):
 				pTeamX = gc.getTeam(x)
 				pTeamY = gc.getTeam(y)
-								
+
 				# if the same team
 				if ( not x == y ):
-					
+
 					# if teams have met
 					if pTeamX.isHasMet(y):
-					
+
 						# if at peace
 						if not pTeamX.isAtWar(y):
-						
+
 							# if open borders
 							if pTeamX.isDefensivePact(y):
 								strBuffer = "DefensivePact"
-							
+
 							# if open borders
 							elif pTeamX.isOpenBorders(y):
 								strBuffer = "OpenBorders"
-							
+
 							# else use peace icon
 							else:
 								strBuffer = "Peace"
-								
+
 						# else indicate at War
 						else:
 							strBuffer = "War"
-					
+
 					# else they have not met
 					else:
 						strBuffer = "NotMet"
-				
+
 				# else use ally icon
 				else:
 					strBuffer = "Team"
-				
+
 				list_loopRowData.append(strBuffer)
-			
+
 			d_TableData[x+1] = list_loopRowData
 			list_loopRowData = []
-		
+
 		# add data to table
 		self.setTableData(d_TableData)
 
 		return 0
-	
+
 	def drawPlayerAttitudes(self):
 		' draws a table showing the attitudes between players '
 		#CvUtil.pyPrint('CvDebugInfoScreen->drawPlayerAttitudes')
 		self.bAttitude = True
 		d_TableData = {}
 		d_TableData[0] = self.setPlayers()
-		
+
 		strBuffer = ""
 		iconName = "None"
 		list_loopRowData = []
-		
+
 		for x in range(self.iNumPlayers):
-			
+
 			strBuffer = gc.getPlayer(x).getName()
 			list_loopRowData.append(strBuffer)
 			strBuffer = ""
-			
+
 			for y in range(self.iNumPlayers):
 				pPlayerX = gc.getPlayer(x)
 				pPlayerY = gc.getPlayer(y)
-				
+
 				pTeamX = gc.getTeam(pPlayerX.getTeam())
 				pTeamY = gc.getTeam(pPlayerY.getTeam())
-				
+
 				# if the same Player
 				if ( not x == y ):
-					
+
 					# if teams have met
 					if pTeamX.isHasMet(y):
-					
+
 						iPlayerXAttitudeTowardPlayerY = pPlayerX.AI_getAttitude(y)
-												
+
 						strBuffer = "%s" %(gc.getAttitudeInfo(iPlayerXAttitudeTowardPlayerY).getDescription(),)
 						list_loopRowData.append(strBuffer)
 						strBuffer = ""
 						continue # prevents the value from getting overwritten by a font icon
-					
+
 					# else they have not met
 					else:
 						strBuffer = "NotMet"
-						
+
 				# else use ally icon
 				else:
 					strBuffer = "Ally"
-				
+
 				list_loopRowData.append(strBuffer)
 				strBuffer = ""
-			
+
 			d_TableData[x+1] = list_loopRowData
 			list_loopRowData = []
-		
+
 		# add data to table
 		self.setTableData(d_TableData)
-		
+
 		return 0
-	
+
 	def drawPlayerCivics(self):
 		d_TableData = {}
 		strName = ""
 		list_loopRowData = []
-		
-		d_TableData[0] = self.setPlayers("Civics")	
-		
+
+		d_TableData[0] = self.setPlayers("Civics")
+
 		for i in range( gc.getNumCivicOptionInfos() ):
 			strName = gc.getCivicOptionInfo(i).getDescription()
 			list_loopRowData.append(strName)
-			
+
 			for j in range( self.iNumPlayers ):
 				strName = gc.getCivicInfo( int(gc.getPlayer(j).getCivics(i)) ).getDescription()
 				list_loopRowData.append(strName)
-			
+
 			d_TableData[i+1] = list_loopRowData
 			list_loopRowData = []
-		
+
 		self.setTableData(d_TableData)
-		
+
 		return 0
-	
+
 	def drawPlayerOverviewInfo(self):
 		d_TableData = {}
 		strName = ""
 		list_loopRowData = []
-		
+
 		d_TableData[0] = self.setPlayers("Civ Info")
-		
+
 		for i in range( len(self.CivInfoItems) ):
 			strName = self.CivInfoItems[i]
 			list_loopRowData.append(strName)
-			
+
 			for j in range( self.iNumPlayers ):
 				player = PyPlayer(j)
 				pPlayer = gc.getPlayer(j)
-				
+
 				CivInfoFnx = [pPlayer.getPower(),pPlayer.getAssets(),player.getGold(), player.getGoldCommerceRate(), player.calculateResearchRate(), player.getTotalMaintenance(),
 					player.getCivicUpkeep(), player.calculateUnitCost(), player.calculateUnitSupply(), player.getNumCities(),
 					player.getNumUnits(), player.getTotalPopulation(), player.getTotalLand(), player.getCurrentTechName()]
 
 				strName = str(CivInfoFnx[i])
 				list_loopRowData.append(strName)
-			
+
 			d_TableData[i+1] = list_loopRowData
 			list_loopRowData = []
-		
+
 		self.setTableData(d_TableData)
-		
+
 		return 0
-	
+
 	def drawPlayerUnitAITypes(self):
 		self.TITLE_X = 200
 		self.COLUMN_X = 75
-		
+
 		d_TableData = {}
 		strName = ""
 		list_loopRowData = []
-		
+
 		d_TableData[0] = self.setPlayers("Unit AI")
-		
+
 		for i in range( UnitAITypes.NUM_UNITAI_TYPES ):
 			strName = gc.getUnitAIInfo(i).getDescription()
 			# <!-- custom: Vanilla's strName.strip("UNITAI_") dropped its result, so rows read UNITAI_SETTLE, and strip removes those letters from both ends rather than the prefix, so kept it would have turned UNITAI_ATTACK_CITY into CK_CITY; the prefix is now cut, as meant. See KI#1105.3. (Claude code Opus 5.5) -->
 			if strName.startswith("UNITAI_"):
 				strName = strName[len("UNITAI_"):]
 			list_loopRowData.append(strName)
-			
-			for j in range( self.iNumPlayers ):		
+
+			for j in range( self.iNumPlayers ):
 				strName = "%s" %( int(gc.getPlayer(j).AI_getNumAIUnits(i)), )
 				list_loopRowData.append(strName)
-			
+
 			d_TableData[i+1] = list_loopRowData
 			list_loopRowData = []
-		
+
 		self.setTableData(d_TableData)
-		
+
 		return 0
-		
+
 	def drawPlayerAvailableResources(self):
 		' Draws a table showing how many of each resource the player can trade '
 		d_TableData = {}
 		list_loopRowData = []
-		
+
 		d_TableData[0] = self.setPlayers("Available Bonuses")
-		
+
 		for i in range( gc.getNumBonusInfos() ):
 			list_loopRowData.append(gc.getBonusInfo(i).getDescription())
-			
+
 			for j in range( self.iNumPlayers ):
 				list_loopRowData.append( int(gc.getPlayer(j).getNumAvailableBonuses(i)) )
 			d_TableData[i+1] = list_loopRowData
 			list_loopRowData = []
 
 		self.setTableData(d_TableData)
-		
+
 		return 0
 
 	def generateBonusDistributionList(self):
 		"Displays Bonus Advisor Popup"
 		d_TableData = {}
-		
+
 		map = CyMap()
-	
+
 		areas = CvMapGeneratorUtil.getAreas()
 		area_sizes = [(area.getNumTiles(), area) for area in areas]
 		area_sizes.sort() # sort by size -- biggest area last
@@ -353,14 +353,14 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 		# <!-- custom: Was [u"BonusDistro"] + [u"Area"] + [u"Size"] ..., one header more than each row has values, so every value after the area ID sat one header to its left: a Huge Water map's main continent showed its 1505 tiles under "Area" (2026-11-23).
 		# Dropped "Area": "BonusDistro" now titles the area IDs in column 0, as the screen's other tabs put their title over their row labels, and the in-game table lined up. See KI#1105. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		title_list = [u"BonusDistro"] + [u"Size"] + [u"Starting Plots"] + [u"Unique Bonus Types"] + [u"Total Bonuses"]
-		
+
 		bonusList = ""
 		for bonus in bonus_infos:
 			bonusList += bonus.getDescription()[0]
 		title_list += bonusList
 
 		d_TableData[0] = title_list
-		
+
 		total = 0
 		loopRowData = []
 		for i in range(len(areas)):
@@ -368,7 +368,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 			area_string = "%d" % area.getID()
 			if area.isWater():
 				area_string = "w" + area_string
-				
+
 			loopRowData.append(area_string)
 			loopRowData.append("%d" % area.getNumTiles())
 			start_plots = area.getNumStartingPlots()
@@ -381,7 +381,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 				loopRowData.append("%d" % num_unique)
 			else:
 				loopRowData.append("")
-	
+
 			total_in_area = area.getNumTotalBonuses()
 			total += total_in_area
 			loopRowData.append("%d" % total_in_area)
@@ -394,7 +394,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 					loopRowData.append("")
 			d_TableData[i+1] = loopRowData
 			loopRowData = []
-	
+
 		# Add last row of totals:
 		last_row = len(areas) + 1
 		loopRowData.append("Total")
@@ -412,10 +412,10 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 				loopRowData.append("-")
 		iLastRow = len(d_TableData)
 		d_TableData[iLastRow] = loopRowData
-		
+
 		#print d_TableData
 		self.setTableData(d_TableData)
-	
+
 	def setTeams(self, strTitle = "Teams"):
 		self.bTeam = true
 		self.iNumTeams = gc.getGame().countCivTeamsEverAlive()
@@ -424,17 +424,17 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 	def setPlayers(self, strTitle = "Players"):
 		self.iNumPlayers = gc.getGame().countCivPlayersEverAlive()
 		return self.buildPlayerTitleData(strTitle)
-		
+
 	def setTableData(self, d_TableData):
 		' adds the Table Data to the screen '
 		screen = self.getScreen()
-		
+
 		numColumns = len(d_TableData[0])
-		
+
 		#print "NumColumns = %d" %numColumns
 		#print d_TableData
-		
-		
+
+
 		szTableName = self.getNextWidgetName()
 		# <!-- custom: Was 1000 x 580 at (0, 100), with 150 px for the first column and 70 for each other; now the table fills the screen's maximized area, and the other columns share the width left of the first, no narrower than vanilla's 70.
 		# The table does not scroll sideways, so columns past its right edge were never shown, such as Map Details' bonuses after about the 8th; when they cannot all fit, the first column stays and the others are paged with arrows in the bottom bar, as the Foreign Advisor's Glance tab pages its players. See KI#1105.2. (Claude code Opus 5.5) -->
@@ -494,26 +494,26 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 	def buildTeamTitleData(self, strTitle):
 		' return a '
 		title_list = []
-		
+
 		for i in range( self.iNumTeams ):
 			strName = gc.getTeam(i).getName()
 
 			title_list.append( strName )
-	
+
 		title_list.insert( 0,strTitle )
-		
+
 		return title_list
 
 	def buildPlayerTitleData(self, strTitle):
 		' return a '
 		title_list = []
-		
+
 		for i in range( self.iNumPlayers ):
 			strName = gc.getPlayer(i).getName()
 			title_list.append( strName )
-	
+
 		title_list.insert( 0,strTitle )
-		
+
 		return title_list
 
 	# returns a unique ID for a widget in this screen
@@ -521,7 +521,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 		szName = self.WIDGET_ID + str(self.nWidgetCount)
 		self.nWidgetCount += 1
 		return szName
-		
+
 	def deleteAllWidgets(self, iNumPermanentWidgets = 0):
 		screen = self.getScreen()
 		i = self.nWidgetCount - 1
@@ -529,7 +529,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 			self.nWidgetCount = i
 			screen.deleteWidget(self.getNextWidgetName())
 			i -= 1
-		
+
 		self.nWidgetCount = iNumPermanentWidgets
 		self.yMessage = 5
 
@@ -537,7 +537,7 @@ class CvDebugInfoScreen(CvGFCScreen.CvGFCScreen):
 		screen = self.getScreen()
 		'called when the player activates the drop down box'
 		#print inputClass.getNotifyCode()
-		
+
 		if ( inputClass.getNotifyCode() == int(NotifyCode.NOTIFY_LISTBOX_ITEM_SELECTED) ) :
 			#return
 			szPulldownID = str(inputClass.getID())

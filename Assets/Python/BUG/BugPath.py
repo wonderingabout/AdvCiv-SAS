@@ -13,7 +13,7 @@
 ##   Returns True if running as a mod, False otherwise.
 ##
 ## isNoCustomAssets()
-##   Returns True if the NoCustomAssets setting is 1 in the mod's INI file, 
+##   Returns True if the NoCustomAssets setting is 1 in the mod's INI file,
 ##   False if 0 or when not running as a mod.
 ##
 ## getModName()
@@ -101,7 +101,7 @@ def isMac():
 
 def getModName():
 	# Returns the name of the mod as specified in CvModName.
-	#	
+	#
 	# See the file "Assets/Python/Contrib/CvModName.py" for more information.
 	#
 	initModName()
@@ -114,7 +114,7 @@ def isMod():
 	return _isMod
 
 def isNoCustomAssets():
-	# Returns True if the NoCustomAssets setting is 1 in the mod's INI file, 
+	# Returns True if the NoCustomAssets setting is 1 in the mod's INI file,
 	# False if 0 or when not running as a mod.
 	#
 	initNoCustomAssetsSetting()
@@ -199,7 +199,7 @@ def findAssetFile(name, subdir=None):
 
 def findDataFile(name, subdir=None):
 	# Returns the full path to the named data file.
-	# 
+	#
 	return getFilePath(getDataDir(), name, subdir)
 
 def findSettingsFile(name, subdir=None):
@@ -574,9 +574,9 @@ def initDataFolder():
 	dataDirs = (
 		join(getRootDir(), getModName()),	# My Games\BTS\BUG Mod
 		join(getUserDir(), getModName()),	# My Games\BUG Mod
-		join(getAppDir(), getModName()),	 # Civ4\BTS\BUG Mod
-		join(getModDir(), DATA_FOLDER),	  # Civ4\BTS\Mods\BUG Mod 3.6\Data
-		join(getModDir()),				   # Civ4\BTS\Mods\BUG Mod 3.6
+		join(getAppDir(), getModName()),	# Civ4\BTS\BUG Mod
+		join(getModDir(), DATA_FOLDER),		# Civ4\BTS\Mods\BUG Mod 3.6\Data
+		join(getModDir()),					# Civ4\BTS\Mods\BUG Mod 3.6
 	)
 	for dir in dataDirs:
 		if setDataDir(dir):
@@ -606,7 +606,7 @@ def setDataDir(dir):
 			_dataDir = dir
 			_settingsDir = settingsDir
 			# advc.009: Caller handles this now
-			#_infoDir = join(dir, INFO_FOLDER) 
+			#_infoDir = join(dir, INFO_FOLDER)
 			BugConfigTracker.add("Settings_Directory", _settingsDir)
 			return True
 	return False

@@ -1207,7 +1207,7 @@ def SAS_getCorporationsGroupedByEra_fromBaseList(baseList, bSortLists, getCorpor
 # <!-- custom: in Sevopedia specialists, group regular and great specialists (those whose <Type> contains "GREAT_").
 # The earlier grouping implementation was derived from RFC Dawn of Civilization and adapted with ChatGPT 5.2. (ChatGPT-5.6-Sol) -->
 # Notes (kept conservative)
-# 	- "Great specialists" detection is exactly RFC’s convention: getType().find("GREAT_") > -1. 
+# 	- "Great specialists" detection is exactly RFC’s convention: getType().find("GREAT_") > -1.
 # 	- I reused TXT_KEY_PEDIA_CATEGORY_SPECIALIST for the regular header (so it’s localized), and I used the literal string "Great Specialists" for the great header (since your mod likely doesn’t have RFC’s TXT_KEY_PEDIA_HEADER_GREAT_SPECIALIST). If you want, you can later add your own TXT_KEY and swap that line to localText.getText("TXT_KEY_PEDIA_HEADER_GREAT_SPECIALIST", ()).
 def SAS_getSpecialistsGroupedByType(bSortLists):
 	specialistsList = []
@@ -1283,8 +1283,8 @@ def SAS_getCivicsGroupedByCivicOption(bSortLists):
 		# 	tmp.sort()
 
 		if civicsList:
-			civicsList.append(("", -1))  # spacer between groups
-		civicsList.append((gc.getCivicOptionInfo(iOption).getDescription(), -1))  # header
+			civicsList.append(("", -1))												# spacer between groups
+		civicsList.append((gc.getCivicOptionInfo(iOption).getDescription(), -1))	# header
 
 		for x in tmp:
 			civicsList.append(x)

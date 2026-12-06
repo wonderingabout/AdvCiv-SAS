@@ -6,7 +6,8 @@
 # <!-- custom: Inspired by CvDebugInfoScreen.py's dispatch table, which vanilla Civ4 lined up with tabs, such as 'DESC':\t"Team Relations", \t\t\t'DATA':, while SAS's own Sevopedia charts used runs of spaces that drifted out of line with each rename, such as SevoPediaWorldSizeChart.py's "W/H Ratio*", a few spaces short of its column.
 # That dispatch table has only one column to align, so this rule single-spaces it; the Sevopedia charts are the tab tables to follow.
 # Like a formatter's check, a line fails when it differs from the layout --fix gives: a table with two or more columns to align on 4-column tab stops, as .editorconfig sets, each one tab past its widest entry, and one space everywhere else, so stray double spaces and one-column alignment such as "WORLDSIZE_ARENA:  1," become one space.
-# Commented-out code follows the same layout; prose comments, the gap before a trailing comment, strings and indentation are left alone. See KI#21.8. (Claude code Opus 5.5) -->
+# Commented-out code follows the same layout; prose comments, strings and indentation are left alone. See KI#21.8. (Claude code Opus 5.5) -->
+# <!-- custom: Since 2026-12-06 it also aligns adjacent trailing comments meant as a column, and drops spaces and tabs at line ends, which it had left alone; the gap before a lone trailing comment still stays as written. See KI#21.9. (Claude code Opus 5.5) -->
 
 # <!-- custom: pathlib walks the folders, argparse reads the options, io feeds each file to tokenize, ast tells commented-out code from prose that happens to parse. (Claude code Opus 5.5) -->
 from pathlib import Path
@@ -150,7 +151,55 @@ def relayout(lines, rows):
 
 
 def fixed_text(text, gaps, unsafe):
-	return commented_code_laid_out(code_laid_out(text, gaps, unsafe))
+	return without_trailing_whitespace(trailing_comments_laid_out(commented_code_laid_out(code_laid_out(text, gaps, unsafe))))
+
+
+def trailing_comments_laid_out(text):
+	# <!-- custom: Adjacent lines with trailing comments, where one or more gaps before the comment is a tab or two spaces or more, are a column too, aligned on the first tab stop past their widest code with tabs only.
+	# BugPath.py's dataDirs rows had their comments after a tab, a tab and a space or four tabs and three spaces, so they lined up in no editor but the one they were written in (the user, 2026-12-06).
+	# A lone trailing comment aligns with nothing, so its gap stays as written. (Claude code Opus 5.5) -->
+	lines = source_lines(text)
+	tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+	multiline_rows = {row for token in tokens if token.start[0] != token.end[0] for row in range(token.start[0], token.end[0] + 1)}
+	trailing = {}
+	for token in tokens:
+		if token.type == tokenize.COMMENT and token.start[0] not in multiline_rows:
+			line = lines[token.start[0] - 1]
+			if line[:token.start[1]].strip():
+				trailing[token.start[0]] = token.start[1]
+	# <!-- custom: Only lines whose own gap aligns join a run: the first draft took every adjacent trailing comment once one gap aligned, so savemap.py's "map = CyMap() # advc.savem" markers, one space after their code, were pushed out to line up with an unrelated comment below them. (Claude code Opus 5.5) -->
+	codes = dict((row, lines[row - 1][:start].rstrip(" \t")) for row, start in trailing.items())
+	rows = sorted(row for row, start in trailing.items() if "\t" in lines[row - 1][len(codes[row]):start] or start - len(codes[row]) >= 2)
+	replaced = {}
+	index = 0
+	while index < len(rows):
+		run = [rows[index]]
+		while index + 1 < len(rows) and rows[index + 1] == run[-1] + 1:
+			index += 1
+			run.append(rows[index])
+		index += 1
+		if len(run) < 2:
+			continue
+		stop = (max(visual_width(codes[row]) for row in run) // TAB_WIDTH + 1) * TAB_WIDTH
+		for row in run:
+			column, tabs = visual_width(codes[row]), 0
+			while column < stop:
+				column = (column // TAB_WIDTH + 1) * TAB_WIDTH
+				tabs += 1
+			replaced[row] = codes[row] + "\t" * tabs + lines[row - 1][trailing[row]:]
+	return "".join(replaced.get(row, line) for row, line in enumerate(lines, 1))
+
+
+def without_trailing_whitespace(text):
+	# <!-- custom: Spaces and tabs at the end of a line hold nothing, yet show as changes whenever an editor trims them, and git diff --check flags them; 2,351 such lines in 133 runtime Python files were trimmed when this rule was added (2026-12-06).
+	# A line inside a multi-line string keeps them, as they belong to the string. (Claude code Opus 5.5) -->
+	lines = source_lines(text)
+	inside = {row for token in tokenize.generate_tokens(io.StringIO(text).readline) if token.start[0] != token.end[0] for row in range(token.start[0], token.end[0])}
+	out = []
+	for row, line in enumerate(lines, 1):
+		body = line.rstrip("\r\n")
+		out.append(line if row in inside else body.rstrip(" \t") + line[len(body):])
+	return "".join(out)
 
 
 def commented_code_laid_out(text):

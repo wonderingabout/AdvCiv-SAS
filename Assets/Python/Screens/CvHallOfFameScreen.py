@@ -87,7 +87,7 @@ class CvHallOfFameScreen:
 
 	def hideScreen(self):
 		screen = self.getScreen()
-		screen.hideScreen()									
+		screen.hideScreen()
 
 	def updateLayoutForResolution(self, screen):
 		# <!-- custom: Hall of Fame now uses replay-style fullscreen layout so table/dropdowns scale with resolution and reduce wasted margins at widescreen. (GPT-5.3-Codex) -->
@@ -448,7 +448,7 @@ class CvHallOfFameScreen:
 						localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (replayInfo.getLeaderName(), replayInfo.getShortCivDescription())),
 						replayInfo.getNormalizedScore(),
 						szFinalDate,
-						replayInfo.getFinalScore(), 
+						replayInfo.getFinalScore(),
 						szVictory,
 						# <advc.106i>
 						szHandicap,
@@ -481,7 +481,7 @@ class CvHallOfFameScreen:
 			screen.appendTableRow(self.TABLE_ID)
 			# <advc.106i> Replacing hardcoded column numbers
 			iColumn = 0
-			if bAllowReplay: 
+			if bAllowReplay:
 				# Moved up:
 				screen.attachControlToTableCell(szButtonName, self.TABLE_ID, i, iColumn)
 				iColumn += 1
@@ -555,52 +555,52 @@ class CvHallOfFameScreen:
 	# handle the input for this screen...
 	def handleInput (self, inputClass):
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_LISTBOX_ITEM_SELECTED):
-			if (inputClass.getFunctionName() == self.LEADER_DROPDOWN_ID):			
+			if (inputClass.getFunctionName() == self.LEADER_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.LEADER_DROPDOWN_ID)
 				self.iLeaderFilter = screen.getPullDownData(self.LEADER_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.DIFFICULTY_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.DIFFICULTY_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.DIFFICULTY_DROPDOWN_ID)
 				self.iHandicapFilter = screen.getPullDownData(self.DIFFICULTY_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.MAPSIZE_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.MAPSIZE_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.MAPSIZE_DROPDOWN_ID)
 				self.iWorldFilter = screen.getPullDownData(self.MAPSIZE_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.CLIMATE_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.CLIMATE_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.CLIMATE_DROPDOWN_ID)
 				self.iClimateFilter = screen.getPullDownData(self.CLIMATE_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.SEALEVEL_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.SEALEVEL_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.SEALEVEL_DROPDOWN_ID)
 				self.iSeaLevelFilter = screen.getPullDownData(self.SEALEVEL_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.ERA_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.ERA_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.ERA_DROPDOWN_ID)
 				self.iEraFilter = screen.getPullDownData(self.ERA_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.SPEED_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.SPEED_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.SPEED_DROPDOWN_ID)
 				self.iSpeedFilter = screen.getPullDownData(self.SPEED_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.VICTORY_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.VICTORY_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.VICTORY_DROPDOWN_ID)
 				self.iVictoryFilter = screen.getPullDownData(self.VICTORY_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.MULTIPLAYER_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.MULTIPLAYER_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.MULTIPLAYER_DROPDOWN_ID)
 				self.iMultiplayerFilter = screen.getPullDownData(self.MULTIPLAYER_DROPDOWN_ID, iIndex)
 				self.drawContents()
-			elif (inputClass.getFunctionName() == self.SORT_DROPDOWN_ID):			
+			elif (inputClass.getFunctionName() == self.SORT_DROPDOWN_ID):
 				screen = self.getScreen()
 				iIndex = screen.getSelectedPullDownID(self.SORT_DROPDOWN_ID)
 				self.iSortBy = screen.getPullDownData(self.SORT_DROPDOWN_ID, iIndex)
@@ -618,5 +618,5 @@ class CvHallOfFameScreen:
 		return 0
 
 	def update(self, fDelta):
-		return					
+		return
 

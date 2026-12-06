@@ -343,7 +343,7 @@ class TerraMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 		# Now add a random region of arctic islands
 		twWidth = int(thirdworldDimension * self.iW)
 		twHeight = int(thirdworldDimension * self.iH)
-		if boreal == 0: 
+		if boreal == 0:
 			twEastX = nwEastX
 			twWestX = twEastX - twWidth
 		else:

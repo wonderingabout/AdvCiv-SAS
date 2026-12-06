@@ -48,7 +48,7 @@ class CvDawnOfMan:
 
 		# Create screen
 
-		screen = CyGInterfaceScreen( "CvDawnOfMan", self.iScreenID )		
+		screen = CyGInterfaceScreen( "CvDawnOfMan", self.iScreenID )
 		# <!-- custom: A SASPilot preview opens immediately in a running game and leaves the real Dawn of Man switch alone. (GPT-6.2-Sol) -->
 		self.bPreview = bPreview
 		ePopupState = PopupStates.POPUPSTATE_QUEUED
@@ -215,7 +215,7 @@ class CvDawnOfMan:
 		screen = CyGInterfaceScreen( "CvDawnOfMan", self.iScreenID )
 
 		self.W_SCREEN = screen.getXResolution()
-		self.H_SCREEN = screen.getYResolution()		
+		self.H_SCREEN = screen.getYResolution()
 
 		self.W_TECH = 425
 		self.H_TECH = 80

@@ -1,5 +1,5 @@
 ## Sid Meier's Civilization 4
-## 
+##
 ## This file is part of the UnitUpgradesPediaMod by Vovan
 ## Automatic layout algorithm by Progor
 ##
@@ -158,7 +158,7 @@ class UnitUpgradesGraph:
 		if (unitFrom >= 0 and graph.has_key(unitFrom) and unitTo >= 0 and graph.has_key(unitTo)):
 			graph[unitFrom].upgradesTo.add(unitTo)
 			graph[unitTo].upgradesFrom.add(unitFrom)
-			CvUtil.pyPrint(self.unitToString(unitFrom) + " upgrades to " + self.unitToString(unitTo) + ".")			
+			CvUtil.pyPrint(self.unitToString(unitFrom) + " upgrades to " + self.unitToString(unitTo) + ".")
 
 	def getActivePlayer(self):
 		"Gets the id of the active player for UU upgrades"
@@ -287,7 +287,7 @@ class UnitUpgradesGraph:
 		#CvUtil.pyPrint("3:\n" + str(self.mGraphs))
 
 		for mGraph in self.mGraphs:
-			#remove links that would otherwise have to jump 
+			#remove links that would otherwise have to jump
 			for (unit, node) in mGraph.graph.iteritems():
 				for u in node.upgradesTo.copy():
 					if (not mGraph.graph.has_key(u)):

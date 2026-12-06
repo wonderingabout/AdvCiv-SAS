@@ -74,7 +74,7 @@ def enabledOptionChanged (pIniObject, bNewValue):
 	return True
 
 def addSign (pPlot, ePlayer, szCaption):
-	# Wrapper for CyEngine.addSign() which stores sign data. 
+	# Wrapper for CyEngine.addSign() which stores sign data.
 	# If -1 is passed for ePlayer, the sign is assumed to be a landmark that everyone can see.
 	#
 	#BugUtil.debug("EventSigns.addSign(pPlot = %s, ePlayer = %s, szCaption = %s)" % (str(pPlot), str(ePlayer), szCaption))
@@ -441,7 +441,7 @@ class PlotSigns:
 		#
 		szCaption = ""
 		if ePlayer in self.signDict:
-			szCaption = self.signDict[ePlayer] 
+			szCaption = self.signDict[ePlayer]
 		return szCaption
 
 	def setSign(self, ePlayer, szCaption):
@@ -456,7 +456,7 @@ class PlotSigns:
 		# Removes Caption for a given player on this plot.
 		#
 		if ePlayer in self.signDict:
-			del self.signDict[ePlayer] 
+			del self.signDict[ePlayer]
 		else:
 			BugUtil.warn("EventSigns PlotSigns.removeSign() failed to find a caption for Player %d at Plot (%d,%d)" % (ePlayer, self.iX, self.iY))
 

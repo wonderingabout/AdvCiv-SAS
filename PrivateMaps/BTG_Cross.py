@@ -44,7 +44,7 @@ def getDescriptionMain():
 	return "Default design keeps one more hub than players (empty central prize hub), with AdvCiv-SAS scaling for large player counts and SAS48 world size."
 
 def getDescriptionSecond():#Script tip : (on TOP)
-	return "Make sure to gage how good the middle hub is (2 level of options to improve it) and how exposed you are to sea attacks"	
+	return "Make sure to gage how good the middle hub is (2 level of options to improve it) and how exposed you are to sea attacks"
 
 def getDescriptionThird():#Option : (at the bottom)"
 	return ""
@@ -53,7 +53,7 @@ def getDescriptionScenario():#Scenario : (at the bottom)"
 	return "Best for 2v2 Teamers, mostly Renaissance. Best if the threat of sea attack is present quickly but not immediate"
 
 def getDescriptionBalance():#Balance : (at the bottom)"
-	return "If teamers don't improve land of empty hub too much (positioning too good), but definitely do for CTON to maximise appetite"		
+	return "If teamers don't improve land of empty hub too much (positioning too good), but definitely do for CTON to maximise appetite"
 
 def isAdvancedMap():
 	"This map should not show up in simple mode"
@@ -127,13 +127,13 @@ def getCustomMapOptionDescAt(argsList):
 			2: "TXT_KEY_MAP_SCRIPT_2_PLOTS_WIDE",
 			3: "TXT_KEY_MAP_SCRIPT_3_PLOTS_WIDE",
 			4: "TXT_KEY_MAP_SCRIPT_4_PLOTS_WIDE",
-			5: "TXT_KEY_MAP_SCRIPT_5_PLOTS_WIDE"			
+			5: "TXT_KEY_MAP_SCRIPT_5_PLOTS_WIDE"
 			},
 		3: {
 			0: "4 Regions",
 			1: "5 Regions",
 			2: "9 Regions",
-			3: "7 Regions",			
+			3: "7 Regions",
 			},
 		4: {
 			0: "Standard",
@@ -163,10 +163,10 @@ def getCustomMapOptionDescAt(argsList):
 			1: "Far - 20 Tiles away",
 			2: "Close - 12 Tiles away",
 			3: "Super Close - 8 Tiles away"
-			},	
+			},
 		10: {
 			0: "Normal Hub",
-			1: "Wealthy Hub",			
+			1: "Wealthy Hub",
 			2: "Amazing Hub"
 			},
 		11: {
@@ -287,7 +287,7 @@ def beforeGeneration():
 	global iNumRegions
 	global regions_in_use
 	global remaining_regions
-	global remaining_regionsTwo#2.21z Cheezy	
+	global remaining_regionsTwo#2.21z Cheezy
 
 	#2.22
 	global isBTPon
@@ -303,19 +303,19 @@ def beforeGeneration():
 	global iPlayers
 
 	#2.18 - 2.22
-	global iNumSpectators 
+	global iNumSpectators
 	if isBTPon:
 		iNumSpectators = gc.getGame().countCivPlayersEverSpectator()
 	else:
-		iNumSpectators = 0		
+		iNumSpectators = 0
 
 	# Number of regions
 	iRegionsBase = 5
 	if (CyMap().getCustomMapOption(3) == 0):
 		iRegionsBase = 4
-	elif (CyMap().getCustomMapOption(3) == 1):	
+	elif (CyMap().getCustomMapOption(3) == 1):
 		iRegionsBase = 5
-	elif (CyMap().getCustomMapOption(3) == 2):	
+	elif (CyMap().getCustomMapOption(3) == 2):
 		iRegionsBase = 9
 	elif (CyMap().getCustomMapOption(3) == 3):#Bigger grid for 7
 		iRegionsBase = 7
@@ -335,10 +335,10 @@ def beforeGeneration():
 	# Some regions may go unused. We need to track the ones that have been used.
 	regions_in_use = []
 	remaining_regions = []
-	remaining_regionsTwo = []#2.21z Cheezey	
+	remaining_regionsTwo = []#2.21z Cheezey
 	for loopy in range(iNumRegions):
 		remaining_regions.append(loopy)
-		remaining_regionsTwo.append(loopy)#2.21z Cheezey		
+		remaining_regionsTwo.append(loopy)#2.21z Cheezey
 
 	# Templates are nested by keys: {NumRegions: {RegionID: [WestLon, EastLon, SouthLat, NorthLat]}}
 	templates = {4: {0: [0.0, 0.334, 0.334, 0.667],
@@ -513,9 +513,9 @@ class GridMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 				coreWidth = coreEastX - coreWestX + 1
 				coreHeight = coreNorthY - coreSouthY + 1
 
-				self.generatePlotsInRegion(25, coreWidth, coreHeight, coreWestX, coreSouthY, 1, 3, self.iHorzFlags, self.iTerrainFlags, 5, 5, True, 3, -1, False, False)		
+				self.generatePlotsInRegion(25, coreWidth, coreHeight, coreWestX, coreSouthY, 1, 3, self.iHorzFlags, self.iTerrainFlags, 5, 5, True, 3, -1, False, False)
 
-		#2.21z - Back to common part										   
+		#2.21z - Back to common part
 
 		# Generate spokes
 		map = CyMap()
@@ -547,7 +547,7 @@ class GridMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					if spoke_width > 3:#2.21z
 						self.addLandPlot(i + self.iW + self.iW)
 					if spoke_width > 4:#2.21z
-						self.addLandPlot(i - self.iW - self.iW)						
+						self.addLandPlot(i - self.iW - self.iW)
 
 				for y in range(iSouthY, iNorthY+1):
 					i = y*self.iW + iCenterX
@@ -658,15 +658,15 @@ def addFeatures():
 	# Now add the features.
 	featuregen = FeatureGenerator()
 
-	#2.10 -- Adding this --	featuregen.__init__(iIcePercent=0)	
+	#2.10 -- Adding this --	featuregen.__init__(iIcePercent=0)
 	if (CyMap().getCustomMapOption(8) == 3):
 		featuregen.__init__(iJunglePercent=0, iForestPercent=90, jungle_grain=5, forest_grain=6)#, iIcePercent=0)
 	elif (CyMap().getCustomMapOption(8) == 2):
 		featuregen.__init__(iJunglePercent=0, iForestPercent=75, jungle_grain=5, forest_grain=6)#, iIcePercent=0)
 	elif (CyMap().getCustomMapOption(8) == 1):
 		featuregen.__init__(iJunglePercent=0, iForestPercent=60, jungle_grain=5, forest_grain=6)#, iIcePercent=0)
-	else: 		
-		featuregen.__init__(iJunglePercent=0, iForestPercent=40, jungle_grain=5, forest_grain=6)#, iIcePercent=0)	
+	else:
+		featuregen.__init__(iJunglePercent=0, iForestPercent=40, jungle_grain=5, forest_grain=6)#, iIcePercent=0)
 
 	featuregen.addFeatures()
 
@@ -730,9 +730,9 @@ def assignStartingPlots():
 	minX = max(3, int(minLon * iW))
 	minY = max(3, int(minLat * iH))
 
-	# region_data: [WestX, EastX, SouthY, NorthY, 
+	# region_data: [WestX, EastX, SouthY, NorthY,
 	# numLandPlotsinRegion, numCoastalPlotsinRegion,
-	# numOceanPlotsinRegion, iRegionNetYield, 
+	# numOceanPlotsinRegion, iRegionNetYield,
 	# iNumLandAreas, iNumPlotsinRegion]
 	global region_data
 	region_data = {}
@@ -883,10 +883,10 @@ def assignStartingPlots():
 				playerID = shuffledPlayers[assignLoop]
 				reg = assignLoop % iNumRegions
 
-			elif iNumTeams == 2 and iNumSpectators > 0:	
+			elif iNumTeams == 2 and iNumSpectators > 0:
 				#2.18 -- It wasn't working with Spectator, I kinda force the scenario for when spectator watches 2 teams
 				playerID = shuffledPlayers[assignLoop]
-				reg = assignLoop % iNumRegions			
+				reg = assignLoop % iNumRegions
 
 			else:#Together
 				playerID = orderedPlayers[assignLoop]
@@ -987,7 +987,7 @@ def assignStartingPlots():
 		# Successfully assigned start plots, continue back to C++
 		return None
 
-	elif (CyMap().getCustomMapOption(1) >= 2):	
+	elif (CyMap().getCustomMapOption(1) >= 2):
 
 		# Loop through players/regions.
 		dX = 0
@@ -1022,10 +1022,10 @@ def assignStartingPlots():
 				playerID = shuffledPlayers[assignLoop]
 				reg = assignLoop % iNumRegions
 
-			elif iNumTeams == 2 and iNumSpectators > 0:	
+			elif iNumTeams == 2 and iNumSpectators > 0:
 				#2.18 -- It wasn't working with Spectator, I kinda force the scenario for when spectator watches 2 teams
 				playerID = shuffledPlayers[assignLoop]
-				reg = assignLoop % iNumRegions			
+				reg = assignLoop % iNumRegions
 
 			else:#Together
 				playerID = orderedPlayers[assignLoop]
@@ -1180,7 +1180,7 @@ def normalizeAddExtras():
 				for dy in range(-7,7):
 					p = map.plot(startx+dx,starty+dy)
 					if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):
-						plotsfurther.append(p)	
+						plotsfurther.append(p)
 						if p.getBonusType(-1) == ivoryBonus:
 							has_ivory = True
 						if p.getBonusType(-1) == gold:
@@ -1188,7 +1188,7 @@ def normalizeAddExtras():
 						if p.getBonusType(-1) == silver:
 							has_precious = True
 						if p.getBonusType(-1) == gemsBonus:
-							has_precious = True				
+							has_precious = True
 
 			for dx in range(-5,5):#1 notch closer than other maps
 				for dy in range(-5,5):
@@ -1197,12 +1197,12 @@ def normalizeAddExtras():
 					if (( abs(dx) >= 4 or abs(dy) >=4) and not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):#1 notch closer than other maps
 						if ((abs(dx) >= 1 and abs(dy) >= 1)):#too tight otherwise on this map
 							if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
-								plotsboundaries.append(p)					
+								plotsboundaries.append(p)
 
 			if (CyMap().getCustomMapOption(4) == 1):
 				if not has_oil:
 
-					random.shuffle(plotsclose) 
+					random.shuffle(plotsclose)
 					for p in plotsclose:
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(oil, True):
 							p.setBonusType(oil)
@@ -1216,7 +1216,7 @@ def normalizeAddExtras():
 
 				if not has_alu:
 
-					random.shuffle(plotsclose) 
+					random.shuffle(plotsclose)
 					for p in plotsclose:
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(alu, True):
 							p.setBonusType(alu)
@@ -1231,7 +1231,7 @@ def normalizeAddExtras():
 			if (CyMap().getCustomMapOption(5) == 1):
 				if not has_ivory:
 
-					random.shuffle(plotsfurther) 
+					random.shuffle(plotsfurther)
 					for p in plotsfurther:
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(ivoryBonus, True):
 							p.setBonusType(ivoryBonus)
@@ -1246,7 +1246,7 @@ def normalizeAddExtras():
 			if (CyMap().getCustomMapOption(6) == 1):
 				if not has_precious:
 
-					random.shuffle(plotsboundaries) 
+					random.shuffle(plotsboundaries)
 					for p in plotsboundaries:
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(silver, True):
 							p.setBonusType(silver)
@@ -1271,16 +1271,16 @@ def normalizeAddExtras():
 		'''p = map.plot(map.getGridWidth()/2,map.getGridHeight()/2)
 		p.setBonusType(gold)'''
 
-		pig = getInfoTypeOrFail("BONUS_PIG")	
-		wheat = getInfoTypeOrFail("BONUS_WHEAT")	
-		bronze = getInfoTypeOrFail("BONUS_COPPER")	
+		pig = getInfoTypeOrFail("BONUS_PIG")
+		wheat = getInfoTypeOrFail("BONUS_WHEAT")
+		bronze = getInfoTypeOrFail("BONUS_COPPER")
 		corn = getInfoTypeOrFail("BONUS_CORN")
 
 		iW = map.getGridWidth()
 		iH = map.getGridHeight()
 
 		midW = iW/2
-		midH = iH /2		
+		midH = iH /2
 		if (CyMap().getCustomMapOption(3) == 3):#Bigger grid for 7	- 2.23
 			midW = iW * 625 / 1000
 			midH = iH * 625 / 1000
@@ -1288,12 +1288,12 @@ def normalizeAddExtras():
 		plotsrange = []
 		for dx in range(-4,4):
 			for dy in range(-4,4):
-				p = map.plot(midW+dx,midH+dy)	
+				p = map.plot(midW+dx,midH+dy)
 				if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):
 					if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
-						plotsrange.append(p)				
+						plotsrange.append(p)
 
-		random.shuffle(plotsrange) 
+		random.shuffle(plotsrange)
 		for p in plotsrange:
 			if (p.canHaveBonus(pig, True)):
 				p.setBonusType(pig)
@@ -1315,18 +1315,18 @@ def normalizeAddExtras():
 				if (p.canHaveBonus(corn, True)):
 					p.setBonusType(corn)
 					plotsrange.remove(p)
-					break		
+					break
 			for p in plotsrange:
 				p.setBonusType(gemsBonus)
 				plotsrange.remove(p)
-				break						
+				break
 
 		'''p = map.plot(map.getGridWidth()/2+2,map.getGridHeight()/2-1)
 		p.setBonusType(gems)'''
 
 	#2.15
 	iW = map.getGridWidth()
-	iH = map.getGridHeight()		
+	iH = map.getGridHeight()
 
 	if (CyMap().getCustomMapOption(11) >= 1):
 		for iX in range(iW):
@@ -1371,7 +1371,7 @@ def mirrorizeMap():
 			pPlot = map.plot(iX, iY)
 
 			pPlot.setImprovementType(-1)
-			pPlot.setBonusType(-1)	
+			pPlot.setBonusType(-1)
 			pPlot.setFeatureType(-1, -1)
 			pPlot.setNOfRiver(False, CardinalDirectionTypes.CARDINALDIRECTION_WEST)
 			pPlot.setWOfRiver(False, CardinalDirectionTypes.CARDINALDIRECTION_NORTH)

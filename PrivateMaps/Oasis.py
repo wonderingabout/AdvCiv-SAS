@@ -447,7 +447,7 @@ class OasisTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 
 		return lat
 
-	def generateTerrain(self):		
+	def generateTerrain(self):
 		terrainData = [0]*(self.iWidth*self.iHeight)
 		for x in range(self.iWidth):
 			for y in range(self.iHeight):
@@ -855,13 +855,13 @@ number for each new river. Each plot can have only one riverID attached to it.
 def addNileStyleRiverFlowingNorth(center, maxshift, startX, startY, iDirectionOdds):
 	# Nile-Style river flowing north, will stop at first water plot.
 	#
-	# WARNING: This routine does not protect against running off the 
+	# WARNING: This routine does not protect against running off the
 	# left/right edge of the map!
 	# Use center and maxshift to ensure that the river range is legal.
 	#
-	# WARNING: This routine does not detect or handle the presence of 
-	# other rivers. You either need to keep its lane clear of other 
-	# rivers or add new code (or find a version with the code added) 
+	# WARNING: This routine does not detect or handle the presence of
+	# other rivers. You either need to keep its lane clear of other
+	# rivers or add new code (or find a version with the code added)
 	# to handle intersections with other rivers.
 	#
 	# Please keep these warnings in place if you borrow this function.
@@ -923,7 +923,7 @@ def addNileStyleRiverFlowingNorth(center, maxshift, startX, startY, iDirectionOd
 			for segment in range(segmentLength):
 				if iX >= right:
 					break
-				else: 
+				else:
 					iX += 1
 					pRiverPlot = map.plot(iX, iY)
 					pRiverPlot.setNOfRiver(true, CardinalDirectionTypes.CARDINALDIRECTION_EAST)

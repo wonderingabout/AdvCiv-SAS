@@ -49,7 +49,7 @@ class SevoPediaCivic:
 		self.X_ICON = self.X_CIVIC_PANE + (self.H_CIVIC_PANE - self.H_ICON) / 2
 		self.Y_ICON = self.Y_CIVIC_PANE + (self.H_CIVIC_PANE - self.H_ICON) / 2
 
-		self.X_STATS = self.X_ICON + self.W_ICON 
+		self.X_STATS = self.X_ICON + self.W_ICON
 		self.Y_STATS = 141
 		self.W_STATS = 250
 		self.H_STATS = 200

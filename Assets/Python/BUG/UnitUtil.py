@@ -40,7 +40,7 @@ strategicBonuses = set()
 # unit ID -> set of tech IDs
 unitTechs = dict()
 
-# unit ID -> tuple ( set of units which can upgrade to it, 
+# unit ID -> tuple ( set of units which can upgrade to it,
 #                    set of units to which it can be upgraded )
 # e.g. Bowman -> ( (Archer),
 #                  (Longbowman, Crossbowman, Rifleman, ...) )
@@ -408,7 +408,7 @@ def canCityBuildUnit(unitInfo, city, eAskingTeam, checkBonuses=True):
 	# religion
 	if unitInfo.isPrereqReligion():
 		if not city or city.getReligionCount() > 0:
-			# EF: Seems odd to enforce NO religions in the city, 
+			# EF: Seems odd to enforce NO religions in the city,
 			#     but this is how CvPlot.canTrain() does it.
 			#     The function should actually be called isPrereqNoReligion().
 			return False

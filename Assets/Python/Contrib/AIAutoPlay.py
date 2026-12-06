@@ -412,10 +412,10 @@ class AIAutoPlay :
 		if not self.bBenchmark:
 			return # </advc>
 		benchmarkEndTime = time.clock()
-		timeElapsed = benchmarkEndTime - self.benchmarkStartTime	
+		timeElapsed = benchmarkEndTime - self.benchmarkStartTime
 		popupInfo = PyPopup.PyPopup(game.getActivePlayer())
 		popupInfo.setHeaderString("Benchmark complete!") # advc: Put this in the header
-		popupInfo.setBodyString("Elapsed time: " + str(timeElapsed) + " seconds. turns: " + str(self.numTurns))	
+		popupInfo.setBodyString("Elapsed time: " + str(timeElapsed) + " seconds. turns: " + str(self.numTurns))
 		popupInfo.launch(true, PopupStates.POPUPSTATE_QUEUED)
 	# </BM1>
 

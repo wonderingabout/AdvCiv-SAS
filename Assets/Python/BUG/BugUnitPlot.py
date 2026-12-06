@@ -113,7 +113,7 @@ class BupPanel:
 				# </advc.092>
 				WidgetTypes.WIDGET_PLOT_LIST_SHIFT, -1, -1,
 				ButtonStyles.BUTTON_STYLE_ARROW_LEFT)
-		screen.setButtonGFC(sBupStringBase + "Plus", u"", "", 
+		screen.setButtonGFC(sBupStringBase + "Plus", u"", "",
 				# <advc.092>
 				gRect("PlotListPlus").x() + self.CellSize / 4, gRect("PlotListPlus").y(),
 				gRect("PlotListPlus").width(), gRect("PlotListPlus").height(),
@@ -501,7 +501,7 @@ class BupPanel:
 
 ############## functions for visual objects (show and hide) ######################
 
-	# PLE Grouping Mode Switcher 
+	# PLE Grouping Mode Switcher
 
 class BupUnit:
 	def __init__(self, pUnit):

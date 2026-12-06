@@ -736,8 +736,8 @@ def generatePlotTypes():
 class ISTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 	def getLatitudeAtPlot(self, iX, iY):
 		"returns 0.0 for tropical, up to 1.0 for polar"
-		lat = CvMapGeneratorUtil.TerrainGenerator.getLatitudeAtPlot(self, iX, iY) 	# range [0,1]
-		lat = 0.07 + 0.56*lat				# range [0.07, 0.56]
+		lat = CvMapGeneratorUtil.TerrainGenerator.getLatitudeAtPlot(self, iX, iY)	# range [0,1]
+		lat = 0.07 + 0.56*lat														# range [0.07, 0.56]
 		return lat
 
 def generateTerrainTypes():
@@ -751,8 +751,8 @@ def generateTerrainTypes():
 class ISFeatureGenerator(CvMapGeneratorUtil.FeatureGenerator):
 	def getLatitudeAtPlot(self, iX, iY):
 		"returns 0.0 for tropical, up to 1.0 for polar"
-		lat = CvMapGeneratorUtil.FeatureGenerator.getLatitudeAtPlot(self, iX, iY) 	# range [0,1]
-		lat = 0.07 + 0.56*lat				# range [0.07, 0.56]
+		lat = CvMapGeneratorUtil.FeatureGenerator.getLatitudeAtPlot(self, iX, iY)	# range [0,1]
+		lat = 0.07 + 0.56*lat														# range [0.07, 0.56]
 		return lat
 
 def addFeatures():

@@ -448,9 +448,9 @@ def assignStartingPlots():
 	minX = max(3, int(minLon * iW))
 	minY = max(3, int(minLat * iH))
 
-	# region_data: [WestX, EastX, SouthY, NorthY, 
+	# region_data: [WestX, EastX, SouthY, NorthY,
 	# numLandPlotsinRegion, numCoastalPlotsinRegion,
-	# numOceanPlotsinRegion, iRegionNetYield, 
+	# numOceanPlotsinRegion, iRegionNetYield,
 	# iNumLandAreas, iNumPlotsinRegion]
 	region_data = {}
 	region_best_areas = {}

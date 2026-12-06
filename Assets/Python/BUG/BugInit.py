@@ -7,6 +7,9 @@
 ## Copyright (c) 2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 from CvPythonExtensions import *
 import BugConfig
@@ -90,11 +93,11 @@ def loadMod(name):
 
 def addInit(name, function):
 	# Calls function after all mods are loaded.
-	#	
+	#
 	# If all mods have been loaded, the function is called immediately.
 	# Modules should use this function to setup a one-time initialization function
 	# that requires an initialized CyGlobalContext.
-	#	
+	#
 	# name - short descriptive string used in debug messages, typically the module's name
 	# function - the function to call
 	#

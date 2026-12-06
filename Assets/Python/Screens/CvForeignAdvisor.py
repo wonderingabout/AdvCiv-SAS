@@ -182,12 +182,12 @@ class CvForeignAdvisor:
 		##########################
 
 		# If 'True', the amount for each surplus resource is subtracted by one. So it shows how many you
-		# can give away without losing the resource yourself. This value isn't affected by any default 
+		# can give away without losing the resource yourself. This value isn't affected by any default
 		# layout.
 		self.RES_SHOW_EXTRA_AMOUNT = False # advc.073: was True
 
 		# If 'True', the amount's are shown as an overlay on top of the lower left corner of the resources.
-		# If 'False', the amount's are shown below the resources so you'll need to use a higher value for 
+		# If 'False', the amount's are shown below the resources so you'll need to use a higher value for
 		# self.RES_SURPLUS_HEIGHT (see below).
 		# advc.073 (comment): I doubt that False will work correctly with the changes I've made
 		self.RES_SHOW_SURPLUS_AMOUNT_ON_TOP = True
@@ -569,7 +569,7 @@ class CvForeignAdvisor:
 			else:
 				iScreen = self.iScreen
 
-		if (self.iScreen != iScreen):	
+		if (self.iScreen != iScreen):
 			self.killScreen()
 			self.iScreen = iScreen
 
@@ -750,7 +750,7 @@ class CvForeignAdvisor:
 
 			if (objLoopPlayer.isAlive() and iLoopPlayer != self.iActiveLeader and not objLoopPlayer.isBarbarian() and not objLoopPlayer.isMinorCiv()):
 				if (gc.getTeam(objLoopPlayer.getTeam()).isHasMet(gc.getPlayer(self.iActiveLeader).getTeam()) or gc.getGame().isDebugMode()):
-					nDeals = 0				
+					nDeals = 0
 					for i in range(gc.getGame().getIndexAfterLastDeal()):
 						deal = gc.getGame().getDeal(i)
 						if ((deal.getFirstPlayer() == iLoopPlayer and deal.getSecondPlayer() == self.iActiveLeader) or (deal.getSecondPlayer() == iLoopPlayer and deal.getFirstPlayer() == self.iActiveLeader)):
@@ -781,7 +781,7 @@ class CvForeignAdvisor:
 			screen.attachPanel(playerPanelName, innerPanelName, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
 
 			dealPanelName = self.getNextWidgetName()
-			screen.attachListBoxGFC(innerPanelName, dealPanelName, "", TableStyles.TABLE_STYLE_EMPTY)	
+			screen.attachListBoxGFC(innerPanelName, dealPanelName, "", TableStyles.TABLE_STYLE_EMPTY)
 			screen.enableSelect(dealPanelName, False)
 
 			# <!-- custom: keep one row per deal so each row remains clickable for cancel (WIDGET_DEAL_KILL); only merge items within that single deal row. (GPT-5.3-Codex) -->
@@ -944,7 +944,7 @@ class CvForeignAdvisor:
 		else:
 			self.listSelectedLeaders = []
 			if (not bInitial):
-				self.listSelectedLeaders.append(self.iSelectedLeader)	
+				self.listSelectedLeaders.append(self.iSelectedLeader)
 
 		bNoLeadersSelected = (len(self.listSelectedLeaders) == 0)
 		bSingleLeaderSelected = (len(self.listSelectedLeaders) == 1)
@@ -1059,7 +1059,7 @@ class CvForeignAdvisor:
 
 			# (iBaseLeader code was here)
 
-			fX = int(self.X_LEADER_CIRCLE_TOP - fRadius * math.cos(deltaTheta * leaderMap[iPlayer]) - iLeaderWidth/2) 
+			fX = int(self.X_LEADER_CIRCLE_TOP - fRadius * math.cos(deltaTheta * leaderMap[iPlayer]) - iLeaderWidth/2)
 			fY = int(fLeaderArcTop + fRadius * math.sin(deltaTheta * leaderMap[iPlayer]) - iLeaderHeight/2)
 
 			szLeaderHead = self.getNextWidgetName()
@@ -1189,7 +1189,7 @@ class CvForeignAdvisor:
 		self.nLineCount = 0
 		for i in range(nLines):
 			screen.removeLineGFC(self.BACKGROUND_ID, self.getNextLineName())
-		self.nLineCount = 0	
+		self.nLineCount = 0
 
 	def deleteAllWidgets(self):
 		screen = self.getScreen()
@@ -1200,7 +1200,7 @@ class CvForeignAdvisor:
 			i -= 1
 
 		self.nWidgetCount = 0
-		self.clearAllLines()			
+		self.clearAllLines()
 
 	def update(self, fDelta):
 		if (CyInterface().isDirty(InterfaceDirtyBits.Foreign_Screen_DIRTY_BIT) == True):
@@ -2044,7 +2044,7 @@ class CvForeignAdvisor:
 
 		self.resIconGrid.createGrid()
 
-		# find all players that need to be listed 
+		# find all players that need to be listed
 		self.resIconGrid.clearData()
 		tradeData = TradeData()
 		tradeData.ItemType = TradeableItems.TRADE_RESOURCES
@@ -2303,7 +2303,7 @@ class CvForeignAdvisor:
 		self.techIconGrid.setMinRowSpace(self.MIN_ROW_SPACE)
 
 		# 3. Set widths for the specific text columns (Status, Gold)
-		# Note: IconGrid_BUG does NOT allow setting widths for Icon columns (Wants, Can Research, etc). 
+		# Note: IconGrid_BUG does NOT allow setting widths for Icon columns (Wants, Can Research, etc).
 		# It calculates them automatically by dividing the remaining space evenly.
 		# self.techIconGrid.setHeader( iTechColLeader, self.TEXT_LEADER )
 		# self.techIconGrid.setHeader( iTechColStatus, "" )

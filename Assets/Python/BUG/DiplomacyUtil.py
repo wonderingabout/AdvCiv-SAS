@@ -6,7 +6,7 @@
 ## Contacting Rivals
 ##
 ##   canContact(playerOrID, toPlayerOrID)
-##     Returns True if <player> can attempt to contact <toPlayer> given game settings, 
+##     Returns True if <player> can attempt to contact <toPlayer> given game settings,
 ##     initial contact, and war-time situation.
 ##
 ##   isWillingToTalk(playerOrID, toPlayerOrID)
@@ -56,7 +56,7 @@ g_eventManager = None
 ## Contacting Rivals
 
 def canContact(playerOrID, toPlayerOrID):
-	# Returns True if <player> can attempt to contact <toPlayer> given game settings, 
+	# Returns True if <player> can attempt to contact <toPlayer> given game settings,
 	# initial contact, and war-time situation without regard to willingness to talk.
 	#
 	# - They must not be the same player

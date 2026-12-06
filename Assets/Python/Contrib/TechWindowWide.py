@@ -85,7 +85,7 @@ class CvTechSplashScreen:
 #		self.H_QUOTE = self.H_UPPER_PANEL - (self.iMarginSpace * 2) - 38
 		self.H_QUOTE = self.H_UPPER_PANEL - (self.Y_QUOTE - self.Y_UPPER_PANEL) - (self.iMarginSpace * 2)
 
-#---Geändert START - siehe original Datei -----------------		
+#---Geändert START - siehe original Datei -----------------
 		# Lower Panel
 
 		self.X_LOWER_PANEL = self.X_MAIN_PANEL + self.iMarginSpace
@@ -118,7 +118,7 @@ class CvTechSplashScreen:
 		self.X_EXIT = self.X_MAIN_PANEL + (self.W_MAIN_PANEL / 2) - 55
 		self.Y_EXIT = self.Y_MAIN_PANEL + self.H_MAIN_PANEL - 45
 		self.W_EXIT = 120
-		self.H_EXIT = 30	
+		self.H_EXIT = 30
 
 	def interfaceScreen(self, iTech):
 
@@ -230,7 +230,7 @@ class CvTechSplashScreen:
 		listName = self.getNextWidgetName()
 
 		szSpecialText = CyGameTextMgr().getTechHelp(self.iTech, True, False, False, True, -1)[1:]
-		screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL_PANEL+10, self.Y_SPECIAL_PANEL+5, self.W_SPECIAL_PANEL-20, self.H_SPECIAL_PANEL-20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)	
+		screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL_PANEL+10, self.Y_SPECIAL_PANEL+5, self.W_SPECIAL_PANEL-20, self.H_SPECIAL_PANEL-20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 #---Eingefügt START - kann komplett gelöscht werden --------------
 		# Allows -> LeadsTo
@@ -327,7 +327,7 @@ class CvTechSplashScreen:
 			if (CyGlobalContext().getCivicInfo(j).getTechPrereq() == self.iTech):
 				screen.attachImageButton( panelName3, "", CyGlobalContext().getCivicInfo(j).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, j, 1, False )
 
-#---Eingefügt ENDE ------------------------------------------------		
+#---Eingefügt ENDE ------------------------------------------------
 
 	# returns a unique ID for a widget in this screen
 	def getNextWidgetName(self):

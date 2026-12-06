@@ -46,24 +46,24 @@
 ##    a. try to get the advanced naming convention
 ##    b. if it returns 'DEFAULT', then get the combat based naming convention
 ##    c. if naming convention is 'DEFAULT', get default naming convention
-## 
+##
 ## 2. determine if you have 'civ naming' or no valid naming codes in your naming convention, if YES, return 'NULL'
 ## 3. determine if you have 'random' in your naming convention, if YES, call random engine and return value
 ## 4. determine if you have 'random civ related' in your naming convention, if YES, call random civ related engine and return value
-## 
+##
 ## 5. swap out fixed items (ie unit, combat type, domain, leader, civilization, city, etc) from naming convention
-## 
+##
 ## 6. determine if you have any count items in naming convention; return if FALSE
-## 
+##
 ## 7. determine key for counting (this information is stored in the save file)
 ## a. get latest count from save (if not found, initilize)
 ## b. increment count by 1
 ## c. test against total (if required), adjust total and 2nd total if required
-## 
+##
 ## 8. format count items
-## 
+##
 ## 9. replace formatted count items in naming convention
-## 
+##
 ## 10. return name
 ##-------------------------------------------------------------------
 #
@@ -120,8 +120,8 @@ class UnitNameEventManager:
 		self.Prompt = "Enter a rename convention"
 
 	def __eventUnitRenameBegin(self, argsList):
-		header = "Unit Name Testing (cancel to quit)"  #BugUtil.getPlainText("TXT_KEY_REMINDER_HEADER")
-		prompt = self.Prompt   #"Enter a rename convention"   #BugUtil.getPlainText("TXT_KEY_REMINDER_PROMPT")
+		header = "Unit Name Testing (cancel to quit)"	#BugUtil.getPlainText("TXT_KEY_REMINDER_HEADER")
+		prompt = self.Prompt							#"Enter a rename convention"   #BugUtil.getPlainText("TXT_KEY_REMINDER_PROMPT")
 		ok = BugUtil.getPlainText("TXT_KEY_MAIN_MENU_OK")
 		cancel = BugUtil.getPlainText("TXT_KEY_POPUP_CANCEL")
 		popup = PyPopup.PyPopup(RENAME_EVENT_ID, EventContextTypes.EVENTCONTEXT_SELF)
@@ -602,7 +602,7 @@ class UnitReName(object):
 			return phonetic_array[(i - 1) % 26]
 		elif (fmt == "g"):   # greek
 			return greek_array[(i - 1) % 24]
-		elif (fmt == "n"):   # number    
+		elif (fmt == "n"):   # number
 			return str(i)
 		elif (fmt == "o"):   # ordinal
 			return self.getOrdinal(i)

@@ -157,14 +157,14 @@ def beforeGeneration():
 	iTeams = gc.getGame().countCivTeamsEverAlive()
 	bThisMapBalanced = False # Balanced means use only "fair" templates where all continents are roughly the same value. The "fair" template is always to be ID# 0 in the template data list.
 
-	# If binary shift is employed for any layers, use these values to decide whether 
+	# If binary shift is employed for any layers, use these values to decide whether
 	# or not to shift all such layers in this map instance.
 	#
-	# The binary shift allows a single templateID to be able to reverse itself 
+	# The binary shift allows a single templateID to be able to reverse itself
 	# (north-south, or east-west) to be able to contain up to four "versions" of one pattern.
 	#
 	# If binary shift is not employed, the alternative is random shift within a range.
-	# Ideally I would have included both options concurrently, but the line on more 
+	# Ideally I would have included both options concurrently, but the line on more
 	# and more sophistication has to be drawn somewhere!
 	#
 	# Binary shift rolls (one each for horizontal or vertical shifting):
@@ -229,9 +229,9 @@ def beforeGeneration():
 	# Choose a template for this game.
 	if bThisMapBalanced:
 		templateID = 0
-		# For "One Per Team" setting, ensure (reasonably) fair continents for each 
-		# team by using the zero template. If you want to be able to play team matches 
-		# on unbalanced templates, then manually set the number of continents on 
+		# For "One Per Team" setting, ensure (reasonably) fair continents for each
+		# team by using the zero template. If you want to be able to play team matches
+		# on unbalanced templates, then manually set the number of continents on
 		# startup. For instance, for four teams, set it to 4 instead of to One Per Team.
 	else:
 		templateID = dice.get(configs[iNumConts], "Template - Custom Continents PYTHON")

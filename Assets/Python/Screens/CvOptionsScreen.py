@@ -365,9 +365,9 @@ class CvOptionsScreen:
 				szWidgetName = "GameOptionCheckBox_" + str(iOptionLoop)
 				#gc.getPlayer(gc.getGame().getActivePlayer()).isOption(iOptionLoop)
 				bOptionOn = UserProfile.getPlayerOption(iOptionLoop)
-				#if ((i+1) <= (PlayerOptionTypes.NUM_PLAYEROPTION_TYPES+1)/2): 
+				#if ((i+1) <= (PlayerOptionTypes.NUM_PLAYEROPTION_TYPES+1)/2):
 				#	vbox = vbox1
-				#else: 
+				#else:
 				#	vbox = vbox2
 				vbox = vbox2 # advc.076: Put any new options in the right column
 				tab.attachCheckBox(vbox, szWidgetName, szOptionDesc, self.callbackIFace, szCallbackFunction, szWidgetName, bOptionOn)
@@ -429,7 +429,7 @@ class CvOptionsScreen:
 
 		tab = self.pTabControl
 
-		tab.attachVBox("GraphicsForm", "GraphicsVBox")		
+		tab.attachVBox("GraphicsForm", "GraphicsVBox")
 
 		tab.attachScrollPanel("GraphicsVBox", "GraphicsPanel")
 		tab.setLayoutFlag("GraphicsPanel", "LAYOUT_SIZE_HEXPANDING")
@@ -648,7 +648,7 @@ class CvOptionsScreen:
 		# advc.076: Moved into subroutine
 		self.attachExitButton(tab)
 
-	# <advc.076> 
+	# <advc.076>
 	def attachGraphicsOption(self, tab, panel, iOption, bAsPlayerOption=False):
 		self.attachOption(tab, panel, iOption, False, bAsPlayerOption)
 
@@ -709,7 +709,7 @@ class CvOptionsScreen:
 
 		tab = self.pTabControl
 
-		tab.attachVBox("AudioForm", "AudioVBox")		
+		tab.attachVBox("AudioForm", "AudioVBox")
 
 		tab.attachScrollPanel("AudioVBox", "AudioPanel")
 		tab.setLayoutFlag("AudioPanel", "LAYOUT_SIZE_HEXPANDING")
@@ -988,7 +988,7 @@ class CvOptionsScreen:
 
 		tab = self.pTabControl
 
-		tab.attachVBox("OtherForm", "OtherVBox")		
+		tab.attachVBox("OtherForm", "OtherVBox")
 
 		tab.attachScrollPanel("OtherVBox", "OtherPanel")
 		tab.setLayoutFlag("OtherPanel", "LAYOUT_SIZE_HEXPANDING")
@@ -1115,7 +1115,7 @@ class CvOptionsScreen:
 		szWidgetName = "DeleteProfileButton"
 		tab.attachButton("ProfilePanelVBox", szWidgetName, szOptionDesc, self.callbackIFace, szCallbackFunction, szWidgetName)
 
-		########## NETWORKING		
+		########## NETWORKING
 		# advc.076: Remove the entire network panel
 		#tab.attachVBox("OtherPanelHBox", "NetVBox")
 		#tab.setLayoutFlag("NetVBox", "LAYOUT_SIZE_HEXPANDING")

@@ -157,7 +157,7 @@ def beforeGeneration():
 	# Some regions may go unused. We need to track the ones that have been used.
 	regions_in_use = []
 	remaining_regions = []
-	for loopy in range(iNumRegions): 
+	for loopy in range(iNumRegions):
 		remaining_regions.append(loopy)
 
 	# Templates are nested by keys: {NumRegions: {RegionID: [WestLon, EastLon, SouthLat, NorthLat]}}
@@ -456,9 +456,9 @@ def assignStartingPlots():
 	minX = max(3, int(minLon * iW))
 	minY = max(3, int(minLat * iH))
 
-	# region_data: [WestX, EastX, SouthY, NorthY, 
+	# region_data: [WestX, EastX, SouthY, NorthY,
 	# numLandPlotsinRegion, numCoastalPlotsinRegion,
-	# numOceanPlotsinRegion, iRegionNetYield, 
+	# numOceanPlotsinRegion, iRegionNetYield,
 	# iNumLandAreas, iNumPlotsinRegion]
 	global region_data
 	region_data = {}
@@ -751,7 +751,7 @@ def normalizeAddExtras():
 				best = quality
 				player0 = i
 
-	start_plot = gc.getPlayer(player0).getStartingPlot() 
+	start_plot = gc.getPlayer(player0).getStartingPlot()
 	startx0, starty0 = start_plot.getX(), start_plot.getY()
 
 	# find region by location

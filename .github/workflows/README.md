@@ -1578,7 +1578,8 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
   - Only a table with two or more columns to align keeps tabs, such as the charts or `CvCustomizableDomesticAdvisor.py`'s `COLUMNS_LIST`. A key-to-value map such as `WorldSizeTypes.WORLDSIZE_ARENA:  1,`, an enum or an assignment list gains little from one aligned column, and a column whose cells are all as wide aligns nothing, so they get one space.
 - Commented-out code follows the same rule: a run of comment lines whose text parses as Python, such as `CvCustomizableDomesticAdvisor.py`'s disabled `GRANK_*` rows, is laid out at the column it starts at.
   - Prose stays as written, including the map scripts' `#   FILE:    Wheel.py` notices, which parse in Python 3 as variable annotations, a syntax Python 2.4 does not have.
-- Strings, indentation and the gap before a trailing comment are left alone; a prose comment aligned with spaces, such as `COLUMNS_LIST`'s column header, needs aligning by hand after `--fix`.
+- Strings and indentation are left alone; a prose comment aligned with spaces, such as `COLUMNS_LIST`'s column header, needs aligning by hand after `--fix`.
+- Since 2026-12-06, adjacent trailing comments whose gaps are a tab or two spaces or more align on the first tab stop past their widest code, as `BugPath.py`'s `dataDirs` comments do, and every line drops its trailing spaces and tabs, except inside a multi-line string; a lone trailing comment keeps its gap. See [KI#21.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.9).
 - A long table such as `COLUMNS_LIST` shows its columns only when its rows fit the editor: with VS Code's word wrap on, zoom out (Ctrl+-) to see the grid.
 - Tooling Python under `.github`, `LLM_Helpers` and `tests` is not checked, as it is indented with spaces.
 

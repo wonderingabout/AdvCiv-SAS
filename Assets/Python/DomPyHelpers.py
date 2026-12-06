@@ -18,9 +18,9 @@ class DomPyPlayer (PyHelpers.PyPlayer):
 		return self.player.greatPeopleThreshold(false)
 
 class DomPyCity (PyHelpers.PyCity):
-### Custom Includes 
+### Custom Includes
 
-### 12monkeys - Modified Special Domestic Advisor - begin 
+### 12monkeys - Modified Special Domestic Advisor - begin
 
 ## 12monkeys - 1.61 - begin
 #	def getVisibleDefenseModifier(self):
@@ -32,25 +32,25 @@ class DomPyCity (PyHelpers.PyCity):
 
 	def getWarWearinessModifier(self):
 		return self.city.getWarWearinessModifier()
-		
+
 	def getBuildingDefense(self):
 		return self.city.getBuildingDefense()
 
 	def canConscript(self):
 		return self.city.canConscript()
-		
+
 	def getConscriptUnit(self):
 		return self.city.getConscriptUnit()
-		
+
 	def getDefenseDamage(self):
 		return self.city.getDefenseDamage()
-		
+
 	def getAirModifier(self):
 		return self.city.getAirModifier()
-		
+
 	def getNaturalDefense(self):
 		return self.city.getNaturalDefense()
-		
+
 	def getTotalDefense(self, bIgnoreBuilding):
 		return self.city.getTotalDefense(bIgnoreBuilding)
 
@@ -59,7 +59,7 @@ class DomPyCity (PyHelpers.PyCity):
 
 	def calculateDistanceMaintenance(self):
 		return self.city.calculateDistanceMaintenance()
-		
+
 	def calculateNumCitiesMaintenance(self):
 		return self.city.calculateNumCitiesMaintenance()
 
@@ -74,14 +74,14 @@ class DomPyCity (PyHelpers.PyCity):
 
 	def isCoastal(self):
 		return self.city.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())
-	
+
 	def isVisible(self, eTeam, bDebug):
 		return self.city.isVisible(eTeam, bDebug)
 
 	def getBaseYieldRate(self, eIndex):
 		return self.city.getBaseYieldRate(eIndex)
-	
-### 12monkeys - Modified Special Domestic Advisor - end 
+
+### 12monkeys - Modified Special Domestic Advisor - end
 
 
 	def isGovernmentCenter(self):

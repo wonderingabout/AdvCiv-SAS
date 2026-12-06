@@ -1640,10 +1640,10 @@ class CvMainInterface:
 		iBuildFilterRowY = iHurryRowY
 		gSetRect("CityBuildFilterBtns", "Top", iBuildFilterRowX, iBuildFilterRowY, iBuildFilterRowW, iMediumBtnH)
 		lBuildFilterBtns = RowLayout(gRect("CityBuildFilterBtns"), 0, 0, 4, iBuildFilterSpacing, iMediumBtnW, iMediumBtnH)
-		gSetRectangle("BuildFilter0", lBuildFilterBtns.next())  # All
-		gSetRectangle("BuildFilter1", lBuildFilterBtns.next())  # Buildings
-		gSetRectangle("BuildFilter2", lBuildFilterBtns.next())  # National
-		gSetRectangle("BuildFilter3", lBuildFilterBtns.next())  # World
+		gSetRectangle("BuildFilter0", lBuildFilterBtns.next())	# All
+		gSetRectangle("BuildFilter1", lBuildFilterBtns.next())	# Buildings
+		gSetRectangle("BuildFilter2", lBuildFilterBtns.next())	# National
+		gSetRectangle("BuildFilter3", lBuildFilterBtns.next())	# World
 		gSetRect("CityHurryBtns", "Top", iHurryRowX, iHurryRowY, iHurryRowW, iMediumBtnH)
 		lHurryBtns = RowLayout(gRect("CityHurryBtns"), 0, 0, 3, iHurrySpacing, iMediumBtnW, iMediumBtnH)
 		gSetRectangle("Hurry0", lHurryBtns.next())
@@ -2576,7 +2576,7 @@ class CvMainInterface:
 			if (CyInterface().getShowInterface() == InterfaceVisibility.INTERFACE_SHOW or CyInterface().isCityScreenUp()):
 				szTextPosKey = "EndTurnText"
 			else:
-				szTextPosKey = "EndTurnTextMin"			
+				szTextPosKey = "EndTurnTextMin"
 			screen.moveItem("EndTurnText", gPoint(szTextPosKey).x(), gPoint(szTextPosKey).y(), -0.1)
 		else:
 			screen.hideEndTurn("EndTurnText")
@@ -6649,8 +6649,8 @@ class CvMainInterface:
 		# <!-- custom: compute available scoreboard height and cap visible rows; show scroll buttons when player count exceeds capacity. See KI#134.2. (Claude code Sonnet 4.6 + Claude code Opus 5.5) -->
 		# <!-- custom: buttons sit just above GlobeToggle; iScoreBottom is panel text-bottom = buttons_y - gap - iSidePad, so panel is exactly symmetric (9px each side) matching original. (Claude code Sonnet 4.6) -->
 		iSScrollBtnSz = gRect("ScoreScrollUp").width()
-		iSScrollY = gRect("GlobeToggle").y() - iSScrollBtnSz  # buttons flush above GlobeToggle
-		iScoreBottom = iSScrollY - VSPACE(2) - VSPACE(9)  # 2px gap + 9px panel bottom margin
+		iSScrollY = gRect("GlobeToggle").y() - iSScrollBtnSz	# buttons flush above GlobeToggle
+		iScoreBottom = iSScrollY - VSPACE(2) - VSPACE(9)		# 2px gap + 9px panel bottom margin
 		# </advc.092>
 		gSetPoint("ScoreTextLowerRight", PointLayout(gRect("MiniMap").xRight(), iScoreBottom))
 		iMaxRows = self._scoreboardMaxRows()

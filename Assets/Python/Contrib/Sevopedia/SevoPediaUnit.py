@@ -687,7 +687,7 @@ class SevoPediaUnit:
 
 		# Terrain Attack/Defense bonuses
 		# <!-- custom: note peak is handled here as well (i.e. same as for the other terrains only here), except for hills that follow a different modifier formula with getHillsAttackModifier and getHillsDefenseModifier -->
-		for i in range(gc.getNumTerrainInfos()):	
+		for i in range(gc.getNumTerrainInfos()):
 			iTerrainAttack = unitInfo.getTerrainAttackModifier(i)
 			iTerrainDefense = unitInfo.getTerrainDefenseModifier(i)
 
@@ -722,7 +722,7 @@ class SevoPediaUnit:
 			iButtonIndex += 1
 
 		# Feature Attack/Defense bonuses
-		for i in range(gc.getNumFeatureInfos()):	
+		for i in range(gc.getNumFeatureInfos()):
 			iFeatureAttack = unitInfo.getFeatureAttackModifier(i)
 			iFeatureDefense = unitInfo.getFeatureDefenseModifier(i)
 

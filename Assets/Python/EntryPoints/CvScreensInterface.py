@@ -1435,8 +1435,8 @@ def featAccomplishedOnFocusCallback(argsList):
 ## Handle Close Map
 #######################################################################################
 HandleCloseMap = { DAWN_OF_MAN : dawnOfMan,
-					SPACE_SHIP_SCREEN : spaceShip,			
-					TECH_CHOOSER : techChooser,			
+					SPACE_SHIP_SCREEN : spaceShip,
+					TECH_CHOOSER : techChooser,
 				# add new screens here
 				}
 

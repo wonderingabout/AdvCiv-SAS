@@ -514,7 +514,7 @@ class CvPolicyAdvisorScreen:
 
 		for j in range(gc.getNumCivicInfos()):
 
-			if (gc.getCivicInfo(j).getCivicOptionType() == iCivicOption):										
+			if (gc.getCivicInfo(j).getCivicOptionType() == iCivicOption):
 				screen.setState(self.getPolicyButtonName(j), self.m_paeCurrentPolicies[iCivicOption] == j)
 
 				if (self.m_paeDisplayPolicies[iCivicOption] == j):
@@ -527,7 +527,7 @@ class CvPolicyAdvisorScreen:
 					screen.hide(self.getPolicyButtonName(j))
 
 	# Will draw the radio buttons (and revolution)
-	def drawAllButtons(self):				
+	def drawAllButtons(self):
 
 		for i in range(gc.getNumCivicOptionInfos()):
 
@@ -543,7 +543,7 @@ class CvPolicyAdvisorScreen:
 			fY += self.TEXT_MARGIN
 
 			for j in range(gc.getNumCivicInfos()):
-				if (gc.getCivicInfo(j).getCivicOptionType() == i):										
+				if (gc.getCivicInfo(j).getCivicOptionType() == i):
 					fY += 2 * self.TEXT_MARGIN
 
 					# <!-- custom: The buttons had no hover; WIDGET_HELP_CIVIC adds the civic's help, leaving the clicks to PolicyButton. (Claude code Opus 5.5) -->
@@ -561,7 +561,7 @@ class CvPolicyAdvisorScreen:
 			return True
 		return False
 
-	def unHighlight(self, iCivic):		
+	def unHighlight(self, iCivic):
 		iCivicOption = gc.getCivicInfo(iCivic).getCivicOptionType()
 		if self.m_paeDisplayPolicies[iCivicOption] != self.m_paeCurrentPolicies[iCivicOption]:
 			self.m_paeDisplayPolicies[iCivicOption] = self.m_paeCurrentPolicies[iCivicOption]
@@ -588,7 +588,7 @@ class CvPolicyAdvisorScreen:
 		self.getScreen().setState(self.getPolicyButtonName(iCivicPrev), False)
 
 		# highlight the new widget
-		self.highlight(iCivic)		
+		self.highlight(iCivic)
 		self.getScreen().setState(self.getPolicyButtonName(iCivic), True)
 
 		return 0
@@ -638,16 +638,16 @@ class CvPolicyAdvisorScreen:
 		screen.setLabel(self.HELP_HEADER_NAME + str(iCivicOption), "Background", SASTextScale.sasFontTagLabel + gc.getCivicInfo(self.m_paeDisplayPolicies[iCivicOption]).getDescription().upper() + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, fX + self.HEADINGS_WIDTH/2, self.HELP_TOP + self.TEXT_MARGIN, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
 
 		fY = self.HELP_TOP - self.BIG_BUTTON_SIZE
-		szHelpImageID = self.HELP_IMAGE_NAME + str(iCivicOption)		
+		szHelpImageID = self.HELP_IMAGE_NAME + str(iCivicOption)
 		screen.setImageButton(szHelpImageID, gc.getCivicInfo(iCivic).getButton(), fX + self.HEADINGS_WIDTH/2 - self.BIG_BUTTON_SIZE/2, fY, self.BIG_BUTTON_SIZE, self.BIG_BUTTON_SIZE, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iCivic, 1)
 
 		fY = self.HELP_TOP + 3 * self.TEXT_MARGIN
-		szHelpAreaID = self.HELP_AREA_NAME + str(iCivicOption)		
+		szHelpAreaID = self.HELP_AREA_NAME + str(iCivicOption)
 		screen.addMultilineText(szHelpAreaID, SASTextScale.sasFontTagLabel + szHelpText + SASTextScale.SAS_FONT_TAG_CLOSE, fX+5, fY, self.HEADINGS_WIDTH-7, self.HELP_BOTTOM - fY-2, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	# Will draw the help text
 	def drawAllHelpText(self):
-		for i in range (gc.getNumCivicOptionInfos()):		
+		for i in range (gc.getNumCivicOptionInfos()):
 
 			fX = self.HEADINGS_SPACING + (self.HEADINGS_WIDTH + self.HEADINGS_SPACING) * i
 
@@ -670,7 +670,7 @@ class CvPolicyAdvisorScreen:
 		while (i < gc.getNumCivicOptionInfos() and not bChange):
 			if (self.m_paeCurrentPolicies[i] != self.m_paeOriginalPolicies[i]):
 				bChange = True
-			i += 1		
+			i += 1
 
 		# Make the revolution button
 		screen.deleteWidget(self.EXIT_NAME)
@@ -691,7 +691,7 @@ class CvPolicyAdvisorScreen:
 
 		screen.setLabel("PolicyRevText", "Background", SASTextScale.sasFontTagLabel + szText + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, self.X_SCREEN, self.BOTTOM_LINE_TOP + self.TEXT_MARGIN//2, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
-		# Maintenance		
+		# Maintenance
 		#szText = localText.getText("TXT_KEY_CIVIC_SCREEN_UPKEEP", (activePlayer.getCivicUpkeep(self.m_paeDisplayPolicies, True), ))
 		szText = localText.getText("TXT_KEY_CIVIC_SCREEN_UPKEEP", (activePlayer.getCivicUpkeep(self.m_paeDisplayPolicies, True)*(100+activePlayer.calculateInflationRate())/100, )) # K-Mod
 		screen.setLabel("PolicyUpkeepText", "Background", SASTextScale.sasFontTagLabel + szText + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, self.X_SCREEN, self.BOTTOM_LINE_TOP + self.BOTTOM_LINE_HEIGHT - 2 * self.TEXT_MARGIN, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
@@ -705,7 +705,7 @@ class CvPolicyAdvisorScreen:
 			# advc.001d: Clause added to prevent revolution when viewing another civ's civics through the Debug menu
 			if self.iActivePlayer == gc.getGame().getActivePlayer() and activePlayer.canRevolution(0):
 				messageControl = CyMessageControl()
-				messageControl.sendUpdateCivics(self.m_paeDisplayPolicies)			
+				messageControl.sendUpdateCivics(self.m_paeDisplayPolicies)
 			screen = self.getScreen()
 			screen.hideScreen()
 

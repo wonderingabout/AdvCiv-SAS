@@ -47,10 +47,10 @@ def isDetectionNecessary ():
 	return gDetectionNecessary
 
 def getFavoriteCivicInfo (iPlayer):
-	# Returns the FavoriteCivic object for the given player. 
+	# Returns the FavoriteCivic object for the given player.
 	#
-	# If we aren't detecting favorite civic info, creates and returns a new object 
-	# with the correct data. If the player ID isn't valid or there was some other 
+	# If we aren't detecting favorite civic info, creates and returns a new object
+	# with the correct data. If the player ID isn't valid or there was some other
 	# problem, None is returned.
 	#
 	favorite = None
@@ -131,7 +131,7 @@ def doUpdate ():
 											favorite.removePossible(eOtherCivic)
 									else:
 										BugUtil.debug("     -- Players do NOT share civic %d (%s) and %s is NOT giving the diplo modifier." % (eCivic, gc.getCivicInfo(eCivic).getText(), pPlayer.getName()))
-										BugUtil.debug("         -- This doesn't tell us anything new.") 
+										BugUtil.debug("         -- This doesn't tell us anything new.")
 				BugUtil.debug(" -- Finished update for %s: %s" % (pPlayer.getName(), str(favorite)))
 		#dump()
 
@@ -146,7 +146,7 @@ def initData ():
 			gFavoriteByPlayer[iPlayer] = FavoriteCivic(iPlayer)
 
 def initHelpers ():
-	# Initialize the helper data structures, clearing all previous data. 
+	# Initialize the helper data structures, clearing all previous data.
 	#
 	# Because most of the functions in this module always start out checking
 	# whether detection is necessary, this is stored in a global Boolean which
@@ -156,7 +156,7 @@ def initHelpers ():
 	# The other helper which is setup here is a dict of civics keyed on their
 	# category. This is useful because the civic detection algorithms often
 	# need to exclude either an entire category or all but one civic in a
-	# given category. This data structure allows us to simply iterate over a 
+	# given category. This data structure allows us to simply iterate over a
 	# specific category instead of having to iterate over all civics each time.
 	#
 	global gDetectionNecessary
@@ -206,7 +206,7 @@ class FavoriteCivic:
 	# only begin tracking civics and therefore explicitly listing possibilities once
 	# the active player has met the other player and some knowledge has been gained.
 	#
-	# This means there is some special handling on methods such as isPossible() to 
+	# This means there is some special handling on methods such as isPossible() to
 	# show all civics as possible even though the internal data structure is empty.
 	#
 

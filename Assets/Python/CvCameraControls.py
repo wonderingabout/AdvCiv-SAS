@@ -1,6 +1,6 @@
 ## Sid Meier's Civilization 4
 ## Copyright Firaxis Games 2005
-## 
+##
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
@@ -64,7 +64,7 @@ class CvCameraControls:
 		# advc (note): This gets called when the singleton g_CameraControls is instantiated at the end of this file. I think this is really the only thing that gets called. CvAppInterface.py assigns some calls to the function keys when the Python console is up. That macro mechanism still works, but the calls ultimately have no effect because CvCameraControls.onUpdate is not getting called (see comment there).
 		self.resetCameraControls()
 
-	def resetCameraControls( self ):	
+	def resetCameraControls( self ):
 		self.resetRotate()
 		self.resetZoom()
 		self.resetTurn()
@@ -92,13 +92,13 @@ class CvCameraControls:
 
 	def moveCameraXPlots( self, iNumPlots ):
 		' moves the camera iNumPlots on the X coord '
-		fRotateUnits = iNumPlots * self.SINGLE_PLOT_UNITS		
+		fRotateUnits = iNumPlots * self.SINGLE_PLOT_UNITS
 		# advc.001: Was moveCamera, which doesn't exist.
 		self.doMoveCamera( ( fRotateUnits, 0.0, 0.0 ) )
 
 	def moveCameraYPlots( self, iNumPlots ):
 		' moves the camera iNumPlots on the Y coord '
-		fRotateUnits = iNumPlots * self.SINGLE_PLOT_UNITS		
+		fRotateUnits = iNumPlots * self.SINGLE_PLOT_UNITS
 		# advc.001: see above
 		self.doMoveCamera( ( 0.0, fRotateUnits, 0.0 ) )
 
@@ -132,7 +132,7 @@ class CvCameraControls:
 	def doRotateCamera( self, fRotateDestination, fRotateSpeed ):
 		self.bRotate = True
 		self.fRotateDestination = fRotateDestination
-		self.fRotateSpeed = fRotateSpeed		
+		self.fRotateSpeed = fRotateSpeed
 
 		if ( self.fRotateDestination == "Continuous" ):
 			self.bRotateContinuous = True
@@ -182,7 +182,7 @@ class CvCameraControls:
 ######################
 # Zoom Controls
 ######################
-	def doZoomCamera( self, fZoomDestination, fZoomSpeed ): 
+	def doZoomCamera( self, fZoomDestination, fZoomSpeed ):
 		' moves the camera and checks if camera has reached destination '
 		if ( fZoomDestination ):
 			# toggle zoom camera control updates on
@@ -210,7 +210,7 @@ class CvCameraControls:
 
 		if ( self.zoomDirection):
 			if ( self.zoomDirection == 'ZoomIn' ):
-				fNewZoom = CyCamera().GetZoom() - fZoomModifier			
+				fNewZoom = CyCamera().GetZoom() - fZoomModifier
 			elif ( self.zoomDirection == 'ZoomOut' ):
 				fNewZoom = CyCamera().GetZoom() + fZoomModifier
 
@@ -241,7 +241,7 @@ class CvCameraControls:
 
 	#def doTurnCamera( self, fTurnDestination, fTurnSpeed = self.TURN_SPEED_DEFAULT ):
 	def doTurnCamera( self, fTurnDestination, fTurnSpeed ):
-		' moves the camera and checks if camera has reached destination '		
+		' moves the camera and checks if camera has reached destination '
 		self.fTurnDestination = fTurnDestination + CyCamera().GetBaseTurn()
 		if ( fTurnDestination != 0.0 ):
 			self.bTurn = True

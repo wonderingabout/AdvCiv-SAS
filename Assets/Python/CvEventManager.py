@@ -7,7 +7,7 @@
 ## CvEventManager
 ## This class is passed an argsList from CvAppInterface.onEvent
 ## The argsList can contain anything from mouse location to key info
-## The EVENTLIST that are being notified can be found 
+## The EVENTLIST that are being notified can be found
 
 from CvPythonExtensions import *
 # <!-- custom: SASTextScale's addMessage and addImmediateMessage give Python's messages the label font the DLL gives its own, as CyInterface()'s went to the EXE at the stock size. See KI#117.2. (Claude code Opus 5.5) -->
@@ -185,7 +185,7 @@ class CvEventManager:
 		#   entries have name, beginFunction, applyFunction [, randomization weight...]
 		#
 		# Normal events first, random events after
-		#	
+		#
 		################## Events List ###############################
 		self.Events={
 			CvUtil.EventEditCityName : ('EditCityName', self.__eventEditCityNameApply, self.__eventEditCityNameBegin),
@@ -198,7 +198,7 @@ class CvEventManager:
 			CvUtil.EventWBScriptPopup : ('WBScriptPopup', self.__eventWBScriptPopupApply, self.__eventWBScriptPopupBegin),
 			CvUtil.EventWBStartYearPopup : ('WBStartYearPopup', self.__eventWBStartYearPopupApply, self.__eventWBStartYearPopupBegin),
 			CvUtil.EventShowWonder: ('ShowWonder', self.__eventShowWonderApply, self.__eventShowWonderBegin),
-		}	
+		}
 #################### EVENT STARTERS ######################
 	def handleEvent(self, argsList):
 		'EventMgr entry point'
@@ -214,7 +214,7 @@ class CvEventManager:
 			ret = fxn(argsList[1:idx])
 		return ret
 
-#################### EVENT APPLY ######################	
+#################### EVENT APPLY ######################
 	def beginEvent( self, context, argsList=-1 ):
 		'Begin Event'
 		entry = self.Events[context]
@@ -453,7 +453,7 @@ class CvEventManager:
 		else:
 			szAttackerName = localText.getText("TXT_KEY_TRAIT_PLAYER_UNKNOWN", ())
 
-		if (iIsAttacker == 0):				
+		if (iIsAttacker == 0):
 			combatMessage = localText.getText("TXT_KEY_COMBAT_MESSAGE_HIT", (szDefenderName, cdDefender.sUnitName, iDamage, cdDefender.iCurrHitPoints, cdDefender.iMaxHitPoints))
 			# <!-- custom: route Combat Log lines through CvUtil.addCombatMessageScaled so they follow SAS label upscaling. (GPT-5.3-Codex) -->
 			CvUtil.addCombatMessageScaled(cdAttacker.eOwner, combatMessage)
@@ -920,7 +920,7 @@ class CvEventManager:
 		'City is renamed'
 		pCity = argsList[0]
 		if (pCity.getOwner() == gc.getGame().getActivePlayer()):
-			self.__eventEditCityNameBegin(pCity, True)	
+			self.__eventEditCityNameBegin(pCity, True)
 
 	def onCityHurry(self, argsList):
 		'City is renamed'
@@ -970,7 +970,7 @@ class CvEventManager:
 
 		return 0
 
-#################### TRIGGERED EVENTS ##################	
+#################### TRIGGERED EVENTS ##################
 
 	def __eventEditCityNameBegin(self, city, bRename):
 		popup = PyPopup.PyPopup(CvUtil.EventEditCityName, EventContextTypes.EVENTCONTEXT_ALL)
@@ -981,7 +981,7 @@ class CvEventManager:
 		popup.setEditBoxMaxCharCount( 15 )
 		popup.launch()
 
-	def __eventEditCityNameApply(self, playerID, userData, popupReturn):	
+	def __eventEditCityNameApply(self, playerID, userData, popupReturn):
 		'Edit City Name Event'
 		iCityID = userData[0]
 		bRename = userData[1]
@@ -1037,13 +1037,13 @@ class CvEventManager:
 		popup.createEditBox(pUnit.getNameNoDesc())
 		popup.launch()
 
-	def __eventEditUnitNameApply(self, playerID, userData, popupReturn):	
+	def __eventEditUnitNameApply(self, playerID, userData, popupReturn):
 		'Edit Unit Name Event'
 		iUnitID = userData[0]
 		unit = gc.getPlayer(playerID).getUnit(iUnitID)
 		newName = popupReturn.getEditBoxString(0)
 		if (len(newName) > 25):
-			newName = newName[:25]			
+			newName = newName[:25]
 		unit.setName(newName)
 
 	def __eventWBAllPlotsPopupBegin(self, argsList):

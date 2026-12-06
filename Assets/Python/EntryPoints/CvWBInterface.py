@@ -21,7 +21,7 @@ def writeDesc(argsList):
 	global lastFileRead
 	lastFileRead=None
 	return WBDesc.write(fileName)
-	
+
 def readAndApplyDesc(argsList):
 	"Read in and apply a high-level desc of the world.  In-game load only"
 	fileName = argsList[0]
@@ -40,14 +40,14 @@ def readDesc(argsList):
 		if (ret==0):
 			lastFileRead=fileName
 	else:
-		ret=0		
+		ret=0
 	return ret
-		
-def applyMapDesc():	
+
+def applyMapDesc():
 	"After reading, applies the map loaded data"
 	return WBDesc.applyMap()
 
-def applyInitialItems():	
+def applyInitialItems():
 	"After reading, applies player units, cities, and techs"
 	return WBDesc.applyInitialItems()
 
@@ -58,7 +58,7 @@ def getAssignedStartingPlots():
 def initWBEditor(argsList):
 	"Called from the Worldbuilder app - sends to CvWBPopups for handling"
 	return CvWBPopups.CvWBPopups().initWB(argsList)
-	
+
 def getGameData():
 	"after reading a save file, return game/player data as a tuple"
 	t=()
@@ -75,54 +75,54 @@ def getGameData():
 	eraType = CvUtil.findInfoTypeNum(gc.getEraInfo, gc.getNumEraInfos(), WBDesc.gameDesc.eraType)
 	gameSpeedType = CvUtil.findInfoTypeNum(gc.getGameSpeedInfo, gc.getNumGameSpeedInfos(), WBDesc.gameDesc.speedType)
 	calendarType = CvUtil.findInfoTypeNum(gc.getCalendarInfo, gc.getNumCalendarInfos(), WBDesc.gameDesc.calendarType)
-	
+
 	t=t+(worldSizeType,)
 	t=t+(climateType,)
 	t=t+(seaLevelType,)
 	t=t+(eraType,)
 	t=t+(gameSpeedType,)
 	t=t+(calendarType,)
-	
+
 	t=t+(len(WBDesc.gameDesc.options),)
 	for i in range(len(WBDesc.gameDesc.options)):
 		option = CvUtil.findInfoTypeNum(gc.getGameOptionInfo, gc.getNumGameOptionInfos(), WBDesc.gameDesc.options[i])
 		t=t+(option,)
-	
+
 	t=t+(len(WBDesc.gameDesc.mpOptions),)
 	for i in range(len(WBDesc.gameDesc.mpOptions)):
 		mpOption = CvUtil.findInfoTypeNum(gc.getMPOptionInfo, gc.getNumMPOptionInfos(), WBDesc.gameDesc.mpOptions[i])
 		t=t+(mpOption,)
-	
+
 	t=t+(len(WBDesc.gameDesc.forceControls),)
 	for i in range(len(WBDesc.gameDesc.forceControls)):
 		forceControl = CvUtil.findInfoTypeNum(gc.getForceControlInfo, gc.getNumForceControlInfos(), WBDesc.gameDesc.forceControls[i])
 		t=t+(forceControl,)
-	
+
 	t=t+(len(WBDesc.gameDesc.victories),)
 	for i in range(len(WBDesc.gameDesc.victories)):
 		victory = CvUtil.findInfoTypeNum(gc.getVictoryInfo, gc.getNumVictoryInfos(), WBDesc.gameDesc.victories[i])
 		t=t+(victory,)
-	
+
 	t=t+(gameTurn,)
 	t=t+(maxTurns,)
 	t=t+(maxCityElimination,)
 	t=t+(numAdvancedStartPoints,)
 	t=t+(targetScore,)
-	
+
 	return t
-	
+
 def getModPath():
 	"Returns the path for the Mod that this scenario should load (if applicable)"
 	return (WBDesc.gameDesc.szModPath)
-	
+
 def getMapDescriptionKey():
 	"Returns the TXT_KEY Description of the map to be displayed in the map/mod selection screen"
 	return (WBDesc.gameDesc.szDescription)
-	
+
 def isRandomMap():
 	"If true, this is really a mod, not a scenario"
 	return (WBDesc.gameDesc.iRandom)
-	
+
 def getPlayerData():
 	"after reading a save file, return player data as a tuple, terminated by -1"
 	t=()
@@ -133,7 +133,7 @@ def getPlayerData():
 		handicapType = CvUtil.findInfoTypeNum(gc.getHandicapInfo, gc.getNumHandicapInfos(), WBDesc.playersDesc[i].handicap)
 		color = CvUtil.findInfoTypeNum(gc.getPlayerColorInfo, gc.getNumPlayerColorInfos(), WBDesc.playersDesc[i].color)
 		artStyle = gc.getTypesEnum(WBDesc.playersDesc[i].artStyle)
-		
+
 		t=t+(civType,)
 		t=t+(WBDesc.playersDesc[i].isPlayableCiv,)
 		t=t+(leaderType,)
@@ -143,9 +143,9 @@ def getPlayerData():
 		t=t+(artStyle,)
 		t=t+(WBDesc.playersDesc[i].isMinorNationCiv,)
 		t=t+(WBDesc.playersDesc[i].isWhiteFlag,)
-				
+
 	return t
-		
+
 def getPlayerDesc():
 	"after reading a save file, return player description data (wide strings) as a tuple"
 	t=()
@@ -155,5 +155,5 @@ def getPlayerDesc():
 		t=t+(WBDesc.playersDesc[i].szLeaderName,)
 		t=t+(WBDesc.playersDesc[i].szCivAdjective,)
 		t=t+(WBDesc.playersDesc[i].szFlagDecal,)
-		
+
 	return t

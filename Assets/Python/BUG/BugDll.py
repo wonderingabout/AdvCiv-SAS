@@ -150,7 +150,7 @@ def isWidget(widget, bugWidget):
 
 def isWidgetVersion(version, widget, bugWidget):
 	# Returns True if <widget> has the same value as <bugWidget>, False otherwise.
-	#	
+	#
 	# If the BUG DLL isn't present, doesn't have the correct version, or the widget doesn't exist, False is safely returned.
 	#
 	if isVersion(version):

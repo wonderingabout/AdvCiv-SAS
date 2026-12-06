@@ -560,13 +560,13 @@ class SevoPediaTech(CvPediaScreen.CvPediaScreen):
 				#   iOverlayY = self.Y_OBSOLETES + 36
 				#   iButtonSpacing = 64 + 4
 				# -->
-				iButtonSize = 64  # Actual button size in panel (BUTTON_SIZE_CUSTOM)
-				iOverlaySize = self.RED_X_BUTTON_SIZE  # Size of the thin red X DDS (128px to fit properly)
-				iOverlayOffset = (iButtonSize - iOverlaySize) / 2  # Center overlay on button (will be negative if overlay > button)
-				iCurrentX = self.X_OBSOLETES + 10 + iOverlayOffset  # Starting position with centering offset
+				iButtonSize = 64									# Actual button size in panel (BUTTON_SIZE_CUSTOM)
+				iOverlaySize = self.RED_X_BUTTON_SIZE				# Size of the thin red X DDS (128px to fit properly)
+				iOverlayOffset = (iButtonSize - iOverlaySize) / 2	# Center overlay on button (will be negative if overlay > button)
+				iCurrentX = self.X_OBSOLETES + 10 + iOverlayOffset	# Starting position with centering offset
 				# <!-- custom: for some reason after switching from addDDSGFC to addDDSGFCAt to fix linking issues clicking (right click works but left click doesn't which is not consistent with how other panel's clicking works (either left only or both), the RedX has shifted vertically a bit, so we need to reduce the original + 36 added to iOverlayY -->
-				iOverlayY = self.Y_OBSOLETES + 8 + iOverlayOffset  # Y position with centering offset
-				iButtonSpacing = iButtonSize + 4  # Actual button spacing (64 + 4 = 68)
+				iOverlayY = self.Y_OBSOLETES + 8 + iOverlayOffset	# Y position with centering offset
+				iButtonSpacing = iButtonSize + 4					# Actual button spacing (64 + 4 = 68)
 
 				# Process buildings
 				for iBuilding in obsoleteBuildings:

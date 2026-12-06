@@ -451,7 +451,7 @@ class MoreCiv4lertsEvent( AbstractMoreCiv4lertsEvent):
 				#removedTrades = previousTrades.difference(currentTrades).intersection(desiredBonuses)
 				#if (removedTrades):
 				#	szRemovedTrades = self.buildBonusString(removedTrades)
-				#	message = #localText.getText("TXT_KEY_MORECIV4LERTS_BONUS_NOT_AVAIL",	
+				#	message = #localText.getText("TXT_KEY_MORECIV4LERTS_BONUS_NOT_AVAIL",
 				#								(gc.getPlayer(iLoopPlayer).getName(), szRemovedTrades))
 				#	self._addMessageNoIcon(iActivePlayer, message)
 				# </advc.106>
@@ -667,7 +667,7 @@ class MoreCiv4lertsEvent( AbstractMoreCiv4lertsEvent):
 		for loopPlayer in TradeUtil.getPeaceTradePartners(player):
 			if (loopPlayer.canTradeItem(iPlayerID, tradeData, False)):
 				# advc.104i: Added call to AI_isWillingToTalk; the crucial UWAI check is in there.
-				if (loopPlayer.getTradeDenial(iPlayerID, tradeData) == DenialTypes.NO_DENIAL and loopPlayer.AI_isWillingToTalk(iPlayerID)): 
+				if (loopPlayer.getTradeDenial(iPlayerID, tradeData) == DenialTypes.NO_DENIAL and loopPlayer.AI_isWillingToTalk(iPlayerID)):
 					currentTrades.add(loopPlayer.getID())
 		return currentTrades
 

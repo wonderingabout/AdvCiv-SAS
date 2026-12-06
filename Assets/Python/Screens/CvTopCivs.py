@@ -360,7 +360,7 @@ class CvTopCivs:
 	#####################################################################################################################################
 
 	def handleInput( self, inputClass ):
-		self.screen = CyGInterfaceScreen( "CvTopCivs", CvScreenEnums.TOP_CIVS )		
+		self.screen = CyGInterfaceScreen( "CvTopCivs", CvScreenEnums.TOP_CIVS )
 
 		if ( inputClass.getFunctionName() == "Exit" and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED ):
 			self.screen.hideScreen()

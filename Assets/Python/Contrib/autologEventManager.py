@@ -887,7 +887,7 @@ class AutoLogEvent(AbstractAutoLogEvent):
 		'Improvement Built'
 		iImprovement, iX, iY = argsList
 
-		if iImprovement in (-1, getInfoTypeOrFail("IMPROVEMENT_GOODY_HUT"), getInfoTypeOrFail("IMPROVEMENT_CITY_RUINS")):  
+		if iImprovement in (-1, getInfoTypeOrFail("IMPROVEMENT_GOODY_HUT"), getInfoTypeOrFail("IMPROVEMENT_CITY_RUINS")):
 			return
 
 		pPlot = CyMap().plot(iX,iY)
@@ -909,7 +909,7 @@ class AutoLogEvent(AbstractAutoLogEvent):
 		'Improvement Destroyed'
 		iImprovement, iOwner, iX, iY = argsList
 
-		if iImprovement in (-1, getInfoTypeOrFail("IMPROVEMENT_GOODY_HUT"), getInfoTypeOrFail("IMPROVEMENT_CITY_RUINS")):  
+		if iImprovement in (-1, getInfoTypeOrFail("IMPROVEMENT_GOODY_HUT"), getInfoTypeOrFail("IMPROVEMENT_CITY_RUINS")):
 			return
 
 		pPlot = CyMap().plot(iX,iY)
@@ -1435,8 +1435,8 @@ class AutoLogEvent(AbstractAutoLogEvent):
 				# Don't try to get a civ's attitude with itself
 				if iCiv1 == iCiv2:
 					continue
-				zsCiv1 = gc.getPlayer(iCiv1).getCivilizationAdjective(0)  #getCivilizationShortDescription(0)
-				zsCiv2 = gc.getPlayer(iCiv2).getCivilizationAdjective(0)  #getCivilizationShortDescription(0)
+				zsCiv1 = gc.getPlayer(iCiv1).getCivilizationAdjective(0)	#getCivilizationShortDescription(0)
+				zsCiv2 = gc.getPlayer(iCiv2).getCivilizationAdjective(0)	#getCivilizationShortDescription(0)
 				zsNewAttitude = gc.getAttitudeInfo(gc.getPlayer(iCiv1).AI_getAttitude(iCiv2)).getDescription()
 				zKey = ziMaxCiv * iCiv1 + iCiv2
 				message = "Attitude, %s, %s, %s, %s" % (zsCiv1, zsCiv2, self.CIVAttitude[zKey], zsNewAttitude)

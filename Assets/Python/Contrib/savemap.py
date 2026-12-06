@@ -130,14 +130,14 @@ def savemap(argsList=None):
 		startingPlotsXY.append(pPlotXY)
 
 	# determine terrain etc
-	plotTypes = {}          # default 3 (PLOT_OCEAN in BTS)
-	terrainTypes = {}       # default 6 (TERRAIN_OCEAN in BTS)
-	bonuses = {}            # default -1
-	features = {}           # default -1
-	featureVarieties = {}   # default 0
-	improvements = {}       # default -1
-	riverwe = {}            # default -1
-	riverns = {}            # default -1
+	plotTypes = {}			# default 3 (PLOT_OCEAN in BTS)
+	terrainTypes = {}		# default 6 (TERRAIN_OCEAN in BTS)
+	bonuses = {}			# default -1
+	features = {}			# default -1
+	featureVarieties = {}	# default 0
+	improvements = {}		# default -1
+	riverwe = {}			# default -1
+	riverns = {}			# default -1
 
 	for i in range(0,height):
 		for j in range(0,width):

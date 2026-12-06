@@ -56,6 +56,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#21.6 - (Addressed) Old python code not being optimized, with many ruff linter (that we added) VS Code errors that don't allow to read the files](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.6)\
 [KI#21.7 - (Addressed, guarded by CI) SAS's Ruff and multi-line cleanups kept coming undone: a year of hand sweeps had no CI gate for these rules, so on 2026-11-22 64 Ruff findings and 25 multi-line calls were back or left](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.7)\
 [KI#21.8 - (Addressed, guarded by CI) Runtime Python lined its tables up with runs of spaces, which drifted out of line with each rename, and held stray double spaces, while vanilla Civ4's `CvDebugInfoScreen.py` lined its dispatch table up with tabs: 2,269 lines in 89 files now use tabs for tables of two or more columns and one space elsewhere](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.8)\
+[KI#21.9 - (Addressed inherited and SAS slips, guarded by CI) Runtime Python kept spaces and tabs at the end of 2,348 lines, and its adjacent trailing comments meant as a column, such as BugPath.py's dataDirs, followed a tab, a tab and a space, or four tabs and three spaces, so they lined up in no editor](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.9)\
 [KI#22 - (Now fixed) Obsolete bonuses (such as BONUS_ELEPHANTS) in tech advisor (i.e. tech tree view) failing to redirect to Sevopedia bonus with id none causing an error, unlike obsolete buildings (like BUILDING_SPIRAL_MINARET for example) successfully showing the building item's page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-22)\
 [KI#22.5 - (Addressed) Seemingly fixed weird flavors or XML fields: Mistakes?](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-22.5)\
 [KI#22.6 - (Addressed) XML tweaks and fixes](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-22.6)\
@@ -2372,6 +2373,23 @@ SAS's own Sevopedia charts, about 190 rows in `SevoPediaEraChart.py`, `SevoPedia
 See also [KI#21.7](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.7) for the multi-line call and Ruff gates.
 
 Found and refined by the user; the check and the sweep by Claude Code Opus 5.5, with Codex (GPT-6.2-Sol)'s review finding the six issues above.
+
+<a id="ki-21.9"></a>
+
+## KI#21.9 - (Addressed inherited and SAS slips, guarded by CI) Runtime Python kept spaces and tabs at the end of 2,348 lines, and its adjacent trailing comments meant as a column, such as BugPath.py's dataDirs, followed a tab, a tab and a space, or four tabs and three spaces, so they lined up in no editor
+
+[`python_aligned_columns.py`](/.github/workflows/README.md#buildsourcepython_aligned_columnspy) ([KI#21.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.8)) left two layouts alone: the gap before a trailing comment, and spaces and tabs at line ends, which it dropped only on lines it changed.
+
+- Found on 2026-12-06: the user saw BugPath.py's `dataDirs` comments out of line in VS Code, then a grep of a comma and two tabs found more such runs.
+  - `join(getAppDir(), getModName()),` was followed by a tab and a space before its comment, and `join(getModDir()),` by four tabs and three spaces, so the comments lined up only where they were written.
+- Trailing spaces and tabs hold nothing, yet show as changes whenever an editor trims them, and `git diff --check` flags them.
+- Compared with base AdvCiv 1.14's copies of the files, 467 of the line ends and 19 of the comment rows were inherited, such as BugPath.py's `dataDirs` comments from BUG; the rest came from SAS edits.
+
+Fix: the check now aligns adjacent trailing comments meant as a column, on the first tab stop past their widest code, with tabs only, and drops spaces and tabs at the end of every line, except inside a multi-line string, where they belong to the string. Its `--fix` changed 2,348 line ends and 73 comment gaps in 137 files; only whitespace changed.
+
+- A trailing comment counts as part of a column when its own gap is a tab or two spaces or more, and a run needs two such lines in a row.
+  - The first draft took every adjacent trailing comment once one gap aligned, so savemap.py's `map = CyMap() # advc.savem` markers, one space after their code, were pushed out to line up with an unrelated comment below them.
+- A lone trailing comment aligns with nothing, so its gap stays as written, as do about 290 such comments.
 
 <a id="ki-22"></a>
 

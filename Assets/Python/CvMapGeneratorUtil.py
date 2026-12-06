@@ -167,9 +167,9 @@ class FractalWorld:
 		best_split_x, best_split_y = 0,0
 
 		if self.map.isWrapX():
-			best_split_x = self.findBestSplitX(stripRadius)		
+			best_split_x = self.findBestSplitX(stripRadius)
 		if self.map.isWrapY():
-			best_split_y = self.findBestSplitY(stripRadius)		
+			best_split_y = self.findBestSplitY(stripRadius)
 
 		self.shiftPlotTypesBy(best_split_x, best_split_y)
 
@@ -400,7 +400,7 @@ class HintedWorld(FractalWorld):
 		x,y = self.normalizeBlock(x,y)
 		if self.inBounds(x,y):
 			return self.data[self.w*y + x]
-		else: 
+		else:
 			return None
 
 	def blockToPlot(self, blockx, blocky):
@@ -408,7 +408,7 @@ class HintedWorld(FractalWorld):
 		plotx, ploty = scalex*(blockx), scaley*(blocky)
 		return (int(plotx), int(ploty))
 
-	# nested class to describe a continent in the hinted world	
+	# nested class to describe a continent in the hinted world
 	class Continent:
 		def __init__(self, world, numBlocks, x, y, maxradius):
 			self.world = world
@@ -712,8 +712,8 @@ def printMap(data, w, h, markerx=-1, markery=-1):
 #
 # FracXExp is the width of the source fractal.
 # FracYExp is the height of the source fractal.
-# These exponents are raised to powers of two. So a value of FracXExp = 7 
-# means 2^7, which would be 128 units wide. FracXExp = 6 would be only 64 
+# These exponents are raised to powers of two. So a value of FracXExp = 7
+# means 2^7, which would be 128 units wide. FracXExp = 6 would be only 64
 # units wide. FracYExp works the same way.
 #
 # Default values are 7 for FracXExp and 6 for FracYExp, or 128x64 matrix.
@@ -723,10 +723,10 @@ def printMap(data, w, h, markerx=-1, markery=-1):
 # use with very small regions. 6x5 proved to be the smallest that I trust. Higher
 # exponents will generate more defined and refined fractal outputs, but at the
 # cost of increased calculation times. I would not recommend using exponents
-# higher than 9. (Larger than 512 even in only one direction is hopeless for Civ4's 
-# True Pathfinding processes, anyway. The game would be unplayably slow!) So I 
-# recommend sticking with 7 as maximum exponent unless your map will be more than 
-# 32 (4x4) plot blocks (128 plots) in at least one dimension. Sticking between the 
+# higher than 9. (Larger than 512 even in only one direction is hopeless for Civ4's
+# True Pathfinding processes, anyway. The game would be unplayably slow!) So I
+# recommend sticking with 7 as maximum exponent unless your map will be more than
+# 32 (4x4) plot blocks (128 plots) in at least one dimension. Sticking between the
 # ranges of 6 and 8 for whole maps, and 5 and 7 for regions, is recommended.
 #
 # Shift is a boolean flag as to whether or not to shift plots in that region.
@@ -806,8 +806,8 @@ class MultilayeredFractal:
 		self.wholeworldPlotTypes = [PlotTypes.PLOT_OCEAN] * (self.iW*self.iH) # Global
 		self.fracXExp = fracXExp
 		self.fracYExp = fracYExp
-		# Note: there is no checkForOverrideDefaultUserInputVariances() 
-		# function for MultilayeredFractal. You should control any 
+		# Note: there is no checkForOverrideDefaultUserInputVariances()
+		# function for MultilayeredFractal. You should control any
 		# user input variances per region, in your region definitions.
 
 	def shiftRegionPlots(self, iRegionWidth, iRegionHeight, iStrip=15):
@@ -815,8 +815,8 @@ class MultilayeredFractal:
 		stripRadius = min(15, iStrip)
 		stripRadius = max(3, iStrip)
 		best_split_x, best_split_y = 0,0
-		best_split_x = self.findBestRegionSplitX(iRegionWidth, iRegionHeight, stripRadius)		
-		best_split_y = self.findBestRegionSplitY(iRegionWidth, iRegionHeight, stripRadius)		
+		best_split_x = self.findBestRegionSplitX(iRegionWidth, iRegionHeight, stripRadius)
+		best_split_y = self.findBestRegionSplitY(iRegionWidth, iRegionHeight, stripRadius)
 		self.shiftRegionPlotsBy(best_split_x, best_split_y, iRegionWidth, iRegionHeight)
 
 	def shiftRegionPlotsBy(self, xshift, yshift, iRegionWidth, iRegionHeight):
@@ -1377,7 +1377,7 @@ class TerrainGenerator:
 			terrainVal = self.terrainTundra
 		elif lat < self.fGrassLatitude:
 			terrainVal = self.terrainGrass
-		else: 
+		else:
 			desertVal = self.deserts.getHeight(iX, iY)
 			# <advc.129c>
 			if self.bEarthlike:

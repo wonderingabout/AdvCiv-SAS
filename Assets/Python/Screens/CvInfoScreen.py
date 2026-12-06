@@ -393,9 +393,9 @@ class CvInfoScreen:
 		self.szPopulationTitle = u"%s (%s)" % (self.TEXT_POPULATION, SASVisuals.Font.CITIZEN_CHAR)
 
 		# <!-- custom: rank buttons for demographics tab, added with claude opus 4.5's help thanks. -->
-		szRank1IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_TROPHY  # 🏆
-		szRank2IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_2ND_PLACE_MEDAL  # 🥈
-		szRank3IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_3RD_PLACE_MEDAL  # 🥉
+		szRank1IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_TROPHY			# 🏆
+		szRank2IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_2ND_PLACE_MEDAL	# 🥈
+		szRank3IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_3RD_PLACE_MEDAL	# 🥉
 
 		# <!-- custom: precompute full image tag strings for efficiency, added with claude opus 4.5's help thanks. -->
 		self.szRank1ImgTag = SASTextScale.imageText(szRank1IconPath, self.iRankIconSize)
@@ -498,8 +498,8 @@ class CvInfoScreen:
 
 		self.szWonderDisplayMode = self.szWDM_WorldWonder
 
-		self.iWonderID = -1			# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
-		self.iActiveWonderCounter = 0		# Screen ID for this wonder (0, 1, 2, etc.) - different from the above variable
+		self.iWonderID = -1				# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
+		self.iActiveWonderCounter = 0	# Screen ID for this wonder (0, 1, 2, etc.) - different from the above variable
 
 		self.aiWonderListBoxIDs = []
 		self.aiTurnYearBuilt = []
@@ -547,8 +547,8 @@ class CvInfoScreen:
 
 		# Timeline tab layout - vertically centered between header and footer panels
 		# Content area boundaries (between the two panels)
-		self.CONTENT_Y_TOP = self.PANEL_HEIGHT  # Header panel bottom
-		self.CONTENT_Y_BOTTOM = self.H_SCREEN - self.PANEL_HEIGHT  # Footer panel top
+		self.CONTENT_Y_TOP = self.PANEL_HEIGHT						# Header panel bottom
+		self.CONTENT_Y_BOTTOM = self.H_SCREEN - self.PANEL_HEIGHT	# Footer panel top
 
 		# Table positioning - truly centered
 		self.X_TIMELINE_TABLE = self.X_MARGIN
@@ -707,7 +707,7 @@ class CvInfoScreen:
 
 		self.szWonderDisplayMode = self.szWDM_WorldWonder
 
-		self.iWonderID = -1 			# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
+		self.iWonderID = -1				# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
 		self.iActiveWonderCounter = 0	# Screen ID for this wonder (0, 1, 2, etc.) - different from the above variable
 
 	# STATISTICS
@@ -2455,14 +2455,14 @@ class CvInfoScreen:
 	def getHealthValue(self, pPlayer):
 		iGood = pPlayer.calculateTotalCityHealthiness()
 		iBad = pPlayer.calculateTotalCityUnhealthiness()
-		return (iGood * 100) / max(1, iGood + iBad)	 
+		return (iGood * 100) / max(1, iGood + iBad)
 
 	# <advc.077> Optional param added
 	def getRank(self, aiGroup, iPlayer = -1):
 		if iPlayer < 0:
 			iPlayer = self.iActivePlayer # </advc.077>
 		aiGroup.sort()
-		aiGroup.reverse()		
+		aiGroup.reverse()
 		iRank = 1
 		for (iLoopValue, iLoopPlayer) in aiGroup:
 			if iLoopPlayer == iPlayer:
@@ -2884,7 +2884,7 @@ class CvInfoScreen:
 		iRankCol = -1
 		if not self.bRankInValueColumn:
 			iNextCol += 1
-			iRankCol = iNextCol 
+			iRankCol = iNextCol
 			SASTextScale.setTableColumnHeaderLabel(screen, szTable, iRankCol, self.TEXT_RANK, self.W_DEMOGRAPHICS_COL_VALUE)
 		iNextCol += 1
 		iValueCol = iNextCol
@@ -3136,7 +3136,7 @@ class CvInfoScreen:
 
 			self.szCityAnimWidgets.append(self.getNextWidgetName())
 			# advc.001d: Replaced gc.getGame().getActiveTeam() with self.iActiveTeam. But don't check bRevealAll - addPlotGraphicGFC requires the city to be revealed, will show an empty tile otherwise.
-			# advc.007: bDebug=True unless perspective switched. 
+			# advc.007: bDebug=True unless perspective switched.
 			if pCity.isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()):
 				screen.addPlotGraphicGFC(self.szCityAnimWidgets[iWidgetLoop], self.X_CITY_ANIMATION, self.Y_ROWS_CITIES[iWidgetLoop] + self.Y_CITY_ANIMATION_BUFFER - self.H_CITY_ANIMATION / 2, self.W_CITY_ANIMATION, self.H_CITY_ANIMATION, pPlot, iDistance, false, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
@@ -3719,7 +3719,7 @@ class CvInfoScreen:
 										self.aaWondersBeingBuilt.append([iBuildingProd, pPlayer.getCivilizationShortDescription(0)])
 
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
-									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):								
+									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):
 										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0),szCityName])
 									else:
 										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
@@ -3741,7 +3741,7 @@ class CvInfoScreen:
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 
 	#								print("Adding National wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
-									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):								
+									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):
 										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0), szCityName])
 									else:
 										self.aaWondersBuilt.append([pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
@@ -3774,7 +3774,7 @@ class CvInfoScreen:
 
 							for iI in range(pTeam.getProjectCount(iProjectLoop)):
 
-								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):								
+								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):
 									self.aaWondersBuilt.append([-9999,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szCityName])
 								else:
 									self.aaWondersBuilt.append([-9999,iProjectLoop, szTextUnknown, szTextUnknown])
@@ -3985,7 +3985,7 @@ class CvInfoScreen:
 
 			# Check to see if active player can see this city
 			# advc.001d: replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
-			# advc.007: bDebug=True unless perspective switched. 
+			# advc.007: bDebug=True unless perspective switched.
 			bRevealed = pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()) or self.bRevealAll
 			if pCity and bRevealed:
 				szCityName = pCity.getName()
@@ -4043,7 +4043,7 @@ class CvInfoScreen:
 
 			# Check to see if active player can see this city
 			# advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
-			# advc.007: bDebug=True unless perspective switched. 
+			# advc.007: bDebug=True unless perspective switched.
 			bRevealed = pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()) or self.bRevealAll)
 			if bRevealed:
 				szCityName = pCity.getName()

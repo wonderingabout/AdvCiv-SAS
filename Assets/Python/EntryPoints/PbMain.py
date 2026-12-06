@@ -19,31 +19,31 @@ bAdmin = False
 
 #
 # entry point function
-# 
+#
 def create():
 	global app
 	app = PbWizard.StartupIFace(0)
-	
+
 #
 # entry point function
 #
 def run():
 	global app
 	app.startWizard()
-	
+
 #
 # entry point function
 #
 def update():
 	global bAdmin
 	global app
-	
+
 	if (not bAdmin):
 		app = PbAdmin.AdminIFace(0)
 		bAdmin = True
-		
+
 	app.update()
-	
+
 #
 # entry point functions
 #
@@ -52,51 +52,51 @@ def patchAvailable(argsList):
 	patchName = argsList[0]
 	patchUrl = argsList[1]
 	app.patchAvailable(patchName, patchUrl)
-	
+
 def patchProgress(argsList):
 	global app
 	bytesRecvd = argsList[0]
 	bytesTotal = argsList[1]
 	app.patchProgress(bytesRecvd, bytesTotal)
-	
+
 def patchDownloadComplete(argsList):
 	global app
 	bSuccess = argsList[0]
 	app.patchDownloadComplete(bSuccess)
-	
+
 def appUpToDate():
 	app.upToDate()
-	
+
 def refreshRow(argsList):
 	global app
 	rowNum = argsList[0]
 	app.refreshRow(rowNum)
-	
+
 def refreshCustomMapOptions(argsList):
 	global app
 	mapName = argsList[0]
 	app.refreshCustomMapOptions(mapName)
-	
+
 def refreshAdvancedStartPoints(argsList):
 	global app
 	iPoints = argsList[0]
 	app.refreshAdvancedStartPoints(iPoints)
-	
+
 def getMessageOfTheDay():
 	global app
 	return app.getMotD()
-	
+
 def addChatMessage(argsList):
 	global app
 	szMessage = argsList[0]
 	app.addChatMessage(szMessage)
-	
+
 def displayMessageBox(argsList):
 	global app
 	szTitle = argsList[0]
 	szDesc = argsList[1]
 	app.displayMessageBox(szTitle, szDesc)
-	
+
 def sendEmail(argsList):
 	# <!-- custom: One import per line, as CI's Ruff E401 asks; same modules, imported when an e-mail is sent. (Claude code Opus 5.5) -->
 	import sys
@@ -104,17 +104,17 @@ def sendEmail(argsList):
 	import MimeWriter
 	import base64
 	import StringIO
-			
-	szAddr = argsList[0]	
-	szHost = argsList[1]	
+
+	szAddr = argsList[0]
+	szHost = argsList[1]
 	szLogin = argsList[2]
 	szPassword = argsList[3]
-	szGameName = argsList[4]	
+	szGameName = argsList[4]
 	bUseTimer = argsList[5]
 	iTimeLeft = argsList[6]
 	szFrom = argsList[7]
 	szYear = argsList[8]
-	
+
 	if len(szAddr) == 0 or len(szHost) == 0:
 		# <!-- custom: print x became print(x), the same output in Python 2.4, so CI's Ruff, which parses Python 3, can read this function (KI#21.7). (Claude code Opus 5.5) -->
 		print('host or address empty')
@@ -128,7 +128,7 @@ def sendEmail(argsList):
 		print("Login: %s" % (szLogin, ))
 	else:
 		print("Not using authentication")
-	
+
 	message = StringIO.StringIO()
 	writer = MimeWriter.MimeWriter(message)
 
@@ -136,14 +136,14 @@ def sendEmail(argsList):
 	writer.addheader('From', szFrom)
 	writer.addheader('Subject', localText.getText("TXT_KEY_PITBOSS_EMAIL_SUBJECT", (szGameName, szYear)))
 	writer.addheader('MIME-Version', '1.0')
-	
+
 	szBody = localText.getText("TXT_KEY_PITBOSS_EMAIL_BODY", (szGameName,))
 	if (bUseTimer):
 		szBody += u"\n"
 		szBody += localText.getText("TXT_KEY_PITBOSS_EMAIL_TIMER", (iTimeLeft,))
 
 	body = writer.startbody('text/plain')
-	body.write(szBody)	
+	body.write(szBody)
 
 	# send the mail
 	try:
@@ -184,4 +184,4 @@ def sendEmail(argsList):
 	except:
 		return 1
 	return 0
-		
+

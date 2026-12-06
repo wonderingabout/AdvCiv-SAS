@@ -521,6 +521,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - This is a pure formatting no-op (Python ignores blank lines), but it makes large files denser, easier to scan, easier to grep, and more manageable for future review/LLM-assisted cleanup.
   - Comments and code are untouched; only **vertical whitespace** is normalized.
 - A later **horizontal whitespace** pass also **stripped spaces/tabs** from otherwise empty Python lines to reduce invisible diff/lint noise: done with the help of `^[\t ]+$` find regexp with replace all (to nothing) globally on VS Code.
+  - (Requires AdvCiv-SAS 6903+) Line ends followed: 2,348 runtime Python lines lost their trailing spaces and tabs, and 73 trailing comments meant as a column, such as BugPath.py's `dataDirs` ones, now align on one tab stop; [`python_aligned_columns.py`](/.github/workflows/README.md#buildsourcepython_aligned_columnspy) keeps both so. See [KI#21.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.9).
 - Convert **single quote to double quote** (e.g. `'BONUS_IRON'` to `"BONUS_IRON"`), which allowed to **detect and fix incorrect fields** and later strengthen them with `getInfoTypeOrFail(...)`.
 - **GitHub workflow build checks:**
   - added GitHub Actions checks under [`.github/workflows`](/.github/workflows/) to catch forgotten debug/default settings and data drift at each commit.

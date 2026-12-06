@@ -118,7 +118,7 @@ class SevoPediaPromotion:
 				screen.attachLabel(panelName, "", localText.getText("TXT_KEY_OR", ()))
 				screen.attachImageButton(panelName, "", gc.getPromotionInfo(ePromoOr3).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, ePromoOr3, 1, False)
 				if (ePromo > -1):
-					screen.attachLabel(panelName, "", ")")			
+					screen.attachLabel(panelName, "", ")")
 		eTech = gc.getPromotionInfo(self.iPromotion).getTechPrereq()
 		if (eTech > -1):
 			screen.attachImageButton(panelName, "", gc.getTechInfo(eTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, eTech, 1, False)

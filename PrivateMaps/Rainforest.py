@@ -230,7 +230,7 @@ class RainforestFeatureGenerator(CvMapGeneratorUtil.FeatureGenerator):
 		self.mapRand = self.gc.getGame().getMapRand()
 		self.forests = CyFractal()
 
-		self.iFlags = 0 
+		self.iFlags = 0
 
 		self.iGridW = self.map.getGridWidth()
 		self.iGridH = self.map.getGridHeight()
@@ -314,16 +314,16 @@ def assignStartingPlots():
 	# - Sirian - May 16, 2007
 	#
 	#
-	# In order to prevent "pockets" from forming, where civs can be blocked in 
-	# by Peaks or lakes, causing a "dud" map, pathing must be checked for each 
-	# new start plot before it hits the map. Any pockets that are detected must 
-	# be opened. The following process takes care of this need. Soren created a 
+	# In order to prevent "pockets" from forming, where civs can be blocked in
+	# by Peaks or lakes, causing a "dud" map, pathing must be checked for each
+	# new start plot before it hits the map. Any pockets that are detected must
+	# be opened. The following process takes care of this need. Soren created a
 	# useful function that already lets you know how far a given plot is from
-	# the closest nearest civ already on the board. MinOriginalStartDist is that 
-	# function. You can get-- or setMinoriginalStartDist() as a value attached 
+	# the closest nearest civ already on the board. MinOriginalStartDist is that
+	# function. You can get-- or setMinoriginalStartDist() as a value attached
 	# to each plot. Any value of -1 means no valid land-hills-only path exists to
-	# a civ already placed. For Highlands, that means we have found a pocket 
-	# and it must be opened. A valid legal path from all civs to all other civs 
+	# a civ already placed. For Highlands, that means we have found a pocket
+	# and it must be opened. A valid legal path from all civs to all other civs
 	# is required for this map to deliver reliable, fun games every time.
 	#
 	# - Sirian - 2005
@@ -359,7 +359,7 @@ def assignStartingPlots():
 		playerID = shuffledPlayers[assign_loop]
 		player = gc.getPlayer(playerID)
 
-		# Use the absolute approach for findStart from CvMapGeneratorUtil, which 
+		# Use the absolute approach for findStart from CvMapGeneratorUtil, which
 		# ignores areaID quality and finds the best local situation on the board.
 		findstart = CvMapGeneratorUtil.findStartingPlot(playerID)
 		sPlot = map.plotByIndex(findstart)
@@ -390,9 +390,9 @@ def assignStartingPlots():
 			print("-+-+-")
 			continue
 
-		# If the process has reached this point, then this player is stuck 
-		# in a "pocket". This could be an island, a valley surrounded by peaks, 
-		# or an area blocked off by peaks. Could even be that a major line 
+		# If the process has reached this point, then this player is stuck
+		# in a "pocket". This could be an island, a valley surrounded by peaks,
+		# or an area blocked off by peaks. Could even be that a major line
 		# of peaks and lakes combined is bisecting the entire map.
 		print("-----")
 		print("Player")
@@ -419,8 +419,8 @@ def assignStartingPlots():
 		print(fMinDistance)
 		print("-----")
 
-		# Now we draw an invisible line, plot by plot, one plot wide, from 
-		# the current start to the nearest start, converting peaks along the 
+		# Now we draw an invisible line, plot by plot, one plot wide, from
+		# the current start to the nearest start, converting peaks along the
 		# way in to hills, and lakes in to flatlands, until a path opens.
 
 		# Bulldoze the path until it opens!

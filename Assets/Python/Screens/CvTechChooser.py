@@ -648,7 +648,7 @@ class CvTechChooser:
 			if (eLoopUnit != -1):
 # BUG - 3.19 No Espionage - start
 				# CvUnitInfo.getEspionagePoints() was added in 319
-				if (GameUtil.getVersion() < 319 or gc.getUnitInfo(eLoopUnit).getEspionagePoints() == 0 or not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE)):				
+				if (GameUtil.getVersion() < 319 or gc.getUnitInfo(eLoopUnit).getEspionagePoints() == 0 or not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE)):
 # BUG - 3.19 No Espionage - end
 					screen.addDDSGFCAt( szFreeUnitButton, szTechRecord, gc.getPlayer(gc.getGame().getActivePlayer()).getUnitButton(eLoopUnit), iX + fX, iY + Y_ROW, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_FREE_UNIT, eLoopUnit, i, False )
 					fX += X_INCREMENT
@@ -951,7 +951,7 @@ class CvTechChooser:
 				screen.addDDSGFCAt( szTerrainTradeButton, szTechRecord, SASVisuals.InterfaceArt.getPath(szArtInfoType), iX + fX, iY + Y_ROW, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TERRAIN_TRADE, i, j, False )
 				fX += X_INCREMENT
 
-		j = gc.getNumTerrainInfos()	
+		j = gc.getNumTerrainInfos()
 		if gc.getTechInfo(i).isRiverTrade():
 			# advc.124: Ability not used currently, but still, for consistency:
 			#and not (gc.getTeam(gc.getPlayer(self.iCivSelected).getTeam()).isRiverTrade()):
@@ -1277,7 +1277,7 @@ class CvTechChooser:
 				self.bPrefsShowing = False
 			return
 		# <advc.004a>
-		iX = self.PREF_ICON_LEFT 
+		iX = self.PREF_ICON_LEFT
 		iY = self.PREF_ICON_BOTTOM
 		# </advc.004a>
 
@@ -1286,7 +1286,7 @@ class CvTechChooser:
 		# discover icon heading
 		# <advc.004a> Not sure if the big light bulb really helps
 		bShowIconHeading = True
-		if bShowIconHeading: 
+		if bShowIconHeading:
 			iIconSize = 36 # was 48 </advc.004a>
 			# advc.004a: Position handled above
 			#iX = self.PREF_ICON_LEFT + 5 * PREF_ICON_SIZE / 4 - iIconSize / 2

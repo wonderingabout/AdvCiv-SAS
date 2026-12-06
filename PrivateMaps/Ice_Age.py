@@ -22,11 +22,11 @@ from SASUtils import getInfoTypeOrFail
 
 # SIRIAN'S NOTES
 #
-# Ice Age turned out to be a fun script. The extreme difference between the 
-# width and height pulls unusual results from the fractal generator: many 
-# wide, short landmasses that offer a unique map balance. Combined with the 
-# lower sea levels (lots of water from the oceans locked in the polar ice), 
-# this script offers a uniquely snaky and intertwining set of lands. The 
+# Ice Age turned out to be a fun script. The extreme difference between the
+# width and height pulls unusual results from the fractal generator: many
+# wide, short landmasses that offer a unique map balance. Combined with the
+# lower sea levels (lots of water from the oceans locked in the polar ice),
+# this script offers a uniquely snaky and intertwining set of lands. The
 # lands are also close to one another, allowing intense early naval activity.
 #
 # This script can be particularly fun for team games!

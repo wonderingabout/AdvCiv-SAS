@@ -174,7 +174,7 @@ class Attitude:
 	# If the two IDs are the same or the two players have not met, the
 	# class will be filled with generic default values. We also check to see
 	# that the active player has met both players, and the accessor functions
-	# will react differently depending on if this is the case. 
+	# will react differently depending on if this is the case.
 	#
 
 	def __init__ (self, iThisPlayer, iTargetPlayer):
@@ -186,7 +186,7 @@ class Attitude:
 		self.iTargetPlayer = iTargetPlayer
 		self.iAttitudeSum = 0
 		self.iAttitudeModifiers = {}
-		self.bHasActiveMetBoth = CyGame().isDebugMode() or (pActiveTeam.isHasMet(iThisTeam) and pActiveTeam.isHasMet(iTargetTeam)) 
+		self.bHasActiveMetBoth = CyGame().isDebugMode() or (pActiveTeam.isHasMet(iThisTeam) and pActiveTeam.isHasMet(iTargetTeam))
 		self.eAttitudeType = AttitudeTypes.NO_ATTITUDE
 		# This might be better off being something descriptive such as
 		# "players have not met" or "players are the same"
@@ -356,7 +356,7 @@ def getWorstEnemyTeam(playerOrID):
 
 def getWorstEnemyTeams():
 	# Returns a dictionary of the team IDs that are each team's worst enemy.
-	#	
+	#
 	# The key is team ID; the value is the worst enemy team ID.
 	# If a team has no worst enemy, -1 is stored as its value.
 	# Ignores dead, human, barbarian, and minor teams.

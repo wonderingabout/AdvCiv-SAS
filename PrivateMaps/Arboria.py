@@ -162,7 +162,7 @@ def generatePlotTypes():
 	if not cont:
 		print("Couldn't create continent! Reverting to C implementation.")
 		CyPythonMgr().allowDefaultImpl()
-	else:		
+	else:
 		for x in range(hinted_world.w):
 			for y in (0, hinted_world.h - 1):
 				hinted_world.setValue(x,y, 1) # force ocean at poles
@@ -190,7 +190,7 @@ class ArboriaTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 	def getLatitudeAtPlot(self, iX, iY):
 		return None
 
-	def generateTerrain(self):		
+	def generateTerrain(self):
 		map = CyMap()
 		iWidth = map.getGridWidth()
 		iHeight = map.getGridHeight()

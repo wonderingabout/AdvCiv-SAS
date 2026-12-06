@@ -59,11 +59,11 @@ class CvPediaPromotion:
 #		self.ITEMS_SEPARATION = 2
 
 	# Screen construction function
-	def interfaceScreen(self, iPromotion):	
+	def interfaceScreen(self, iPromotion):
 
 		self.iPromotion = iPromotion
 
-		self.top.deleteAllWidgets()						
+		self.top.deleteAllWidgets()
 
 		screen = self.top.getScreen()
 
@@ -161,11 +161,11 @@ class CvPediaPromotion:
 
 		eTech = gc.getPromotionInfo(self.iPromotion).getTechPrereq()
 		if (eTech > -1):
-			screen.attachImageButton( panelName, "", gc.getTechInfo(eTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, eTech, 1, False )		
+			screen.attachImageButton( panelName, "", gc.getTechInfo(eTech).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, eTech, 1, False )
 
 		eReligion = gc.getPromotionInfo(self.iPromotion).getStateReligionPrereq()
 		if (eReligion > -1):
-			screen.attachImageButton( panelName, "", gc.getReligionInfo(eReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, eReligion, 1, False )		
+			screen.attachImageButton( panelName, "", gc.getReligionInfo(eReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_CUSTOM, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, eReligion, 1, False )
 
 	def placeSpecial(self):
 
@@ -177,7 +177,7 @@ class CvPediaPromotion:
 		listName = self.top.getNextWidgetName()
 
 		szSpecialText = CyGameTextMgr().getPromotionHelp(self.iPromotion, True)[1:]
-		screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL_PANE+5, self.Y_SPECIAL_PANE+30, self.W_SPECIAL_PANE-10, self.H_SPECIAL_PANE-35, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)	
+		screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL_PANE+5, self.Y_SPECIAL_PANE+30, self.W_SPECIAL_PANE-10, self.H_SPECIAL_PANE-35, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	def placeUnitGroups(self):
 		screen = self.top.getScreen()
@@ -199,7 +199,7 @@ class CvPediaPromotion:
 
 		screen = self.top.getScreen()
 
-		if bRedraw:		               
+		if bRedraw:
 			screen.clearListBoxGFC(self.top.LIST_ID)
 
 		# sort techs alphabetically
@@ -215,7 +215,7 @@ class CvPediaPromotion:
 				if bRedraw:
 					screen.appendListBoxStringNoUpdate( self.top.LIST_ID, listSorted[iI][0], WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, listSorted[iI][1], 0, CvUtil.FONT_LEFT_JUSTIFY )
 				if listSorted[iI][1] == self.iPromotion:
-					iSelected = i			
+					iSelected = i
 				i += 1
 
 		if bRedraw:

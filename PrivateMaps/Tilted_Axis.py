@@ -1,7 +1,7 @@
 #
 #	FILE:	 Tilted_Axis.py
 #	AUTHOR:  Bob Thomas (Sirian)
-#	PURPOSE: Global map script - Simulates a world with its rotational axis 
+#	PURPOSE: Global map script - Simulates a world with its rotational axis
 #	         tipped over on to its side. This is also a square map.
 #-----------------------------------------------------------------------------
 #	Copyright (c) 2005 Firaxis Games, Inc. All rights reserved.

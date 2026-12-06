@@ -33,13 +33,13 @@ def getDescriptionSecond():#Script tip : (on TOP)
 	return "The 'size factor' option has a huge impact, it determines if the donut in the center can be reach by a very thin 1 tile layer at the bottom, or if boats will be necessary "
 
 def getDescriptionThird():#Option : (at the bottom)"
-	return "Perfect for 4v4, with favoring a 'non-bridge' configuration, so that the bottom and top players will have to decide to build galleys very quickly or not."	
+	return "Perfect for 4v4, with favoring a 'non-bridge' configuration, so that the bottom and top players will have to decide to build galleys very quickly or not."
 
 def getDescriptionScenario():#Scenario : (at the bottom)"
 	return "On 3v3 also good, will make more sense to leave a band of land in that case. Don't play other player counts"
 
 def getDescriptionBalance():#Balance : (at the bottom)"
-	return ""	
+	return ""
 
 def getNumCustomMapOptions():
 	return 6
@@ -91,21 +91,21 @@ def getCustomMapOptionDescAt(argsList):
 		2: {
 			0: "1 Player by Team on Island",
 			1: "All Outer land"
-			},			
+			},
 		3: {
 			0: "Normal Resources",
 			1: "Extra Resources"
-		},	
+		},
 		4: {
 			0: "Normal",
 			1: "Top v Bottom",
 			2: "Anywhere"
-			},				
+			},
 		5: {
 			0: "TXT_KEY_MAP_WRAP_FLAT",
 			1: "TXT_KEY_MAP_WRAP_CYLINDER",
 			2: "TXT_KEY_MAP_WRAP_TOROID"
-			}			
+			}
 		}
 	if not selection_names.has_key(iOption):
 		sas_warn_simple_game_stale_option_once(iOption, getNumCustomMapOptions())
@@ -144,7 +144,7 @@ def isRandomCustomMapOption(argsList):
 
 def getWrapX():
 	map = CyMap()
-	return (map.getCustomMapOption(5) == 1 or map.getCustomMapOption(5) == 2)	
+	return (map.getCustomMapOption(5) == 1 or map.getCustomMapOption(5) == 2)
 
 def getWrapY():
 	map = CyMap()
@@ -160,15 +160,15 @@ def normalizeAddExtras():
 	BTPForceResourceLand(100,True,getInfoTypeOrFail("BONUS_OIL"),10,False,getInfoTypeOrFail("TERRAIN_DESERT"))
 	BTPForceResourceLand(100,False,getInfoTypeOrFail("BONUS_ALUMINUM"),10,True,getInfoTypeOrFail("TERRAIN_PLAINS"))
 
-	if (CyMap().getCustomMapOption(1) >= 2):	
-		BTPForceEnrichFood(100,True,getInfoTypeOrFail("BONUS_BANANA"),5,3,False,getInfoTypeOrFail("TERRAIN_PLAINS"))	
+	if (CyMap().getCustomMapOption(1) >= 2):
+		BTPForceEnrichFood(100,True,getInfoTypeOrFail("BONUS_BANANA"),5,3,False,getInfoTypeOrFail("TERRAIN_PLAINS"))
 		BTPForceEnrichFood(100,True,getInfoTypeOrFail("BONUS_PIG"),5,4,True,getInfoTypeOrFail("TERRAIN_PLAINS"))
-		BTPForceEnrichFood(100,True,getInfoTypeOrFail("BONUS_WHEAT"),7,5,True,getInfoTypeOrFail("TERRAIN_PLAINS"))				
+		BTPForceEnrichFood(100,True,getInfoTypeOrFail("BONUS_WHEAT"),7,5,True,getInfoTypeOrFail("TERRAIN_PLAINS"))
 
 	if (CyMap().getCustomMapOption(3) >= 1):
 		doUUCenter()
 
-	#End Map Specific		
+	#End Map Specific
 
 	CyPythonMgr().allowDefaultImpl()	# do the rest of the usual normalizeStartingPlots stuff, don't overrride
 
@@ -184,9 +184,9 @@ def doUUCenter():
 
 	BTPresourceFromCenter(2,7+iExtraTile,getInfoTypeOrFail("BONUS_WHALE"),getInfoTypeOrFail("TERRAIN_COAST"))
 
-	BTPresourceFromCenter(1,5+iExtraTile,getInfoTypeOrFail("BONUS_SILVER"),getInfoTypeOrFail("TERRAIN_PLAINS"))			
+	BTPresourceFromCenter(1,5+iExtraTile,getInfoTypeOrFail("BONUS_SILVER"),getInfoTypeOrFail("TERRAIN_PLAINS"))
 	BTPresourceFromCenter(1,5+iExtraTile,getInfoTypeOrFail("BONUS_GEMS"),getInfoTypeOrFail("TERRAIN_PLAINS"))
-	BTPresourceFromCenter(1,5+iExtraTile,getInfoTypeOrFail("BONUS_GOLD"),getInfoTypeOrFail("TERRAIN_PLAINS"))	
+	BTPresourceFromCenter(1,5+iExtraTile,getInfoTypeOrFail("BONUS_GOLD"),getInfoTypeOrFail("TERRAIN_PLAINS"))
 
 	#2.23 Elephants every two players rather than 3
 	BTPresourceFromCenter(2,6+iExtraTile,getInfoTypeOrFail("BONUS_IVORY"),getInfoTypeOrFail("TERRAIN_PLAINS"))
@@ -195,11 +195,11 @@ def doUUCenter():
 	BTPresourceFromCenter(2,8+iExtraTile,getInfoTypeOrFail("BONUS_SILK"),getInfoTypeOrFail("TERRAIN_PLAINS"))
 	BTPresourceFromCenter(2,8+iExtraTile,getInfoTypeOrFail("BONUS_SPICES"),getInfoTypeOrFail("TERRAIN_PLAINS"))
 	BTPresourceFromCenter(2,8+iExtraTile,getInfoTypeOrFail("BONUS_SUGAR"),getInfoTypeOrFail("TERRAIN_PLAINS"))
-	BTPresourceFromCenter(2,8+iExtraTile,getInfoTypeOrFail("BONUS_DYE"),getInfoTypeOrFail("TERRAIN_PLAINS"))		
+	BTPresourceFromCenter(2,8+iExtraTile,getInfoTypeOrFail("BONUS_DYE"),getInfoTypeOrFail("TERRAIN_PLAINS"))
 	BTPresourceFromCenter(2,8+iExtraTile,getInfoTypeOrFail("BONUS_INCENSE"),getInfoTypeOrFail("TERRAIN_DESERT"))
 
-	BTPresourceFromCenter(2,6+iExtraTile,getInfoTypeOrFail("BONUS_DEER"),getInfoTypeOrFail("TERRAIN_TUNDRA"))				
-	BTPresourceFromCenter(2,6+iExtraTile,getInfoTypeOrFail("BONUS_FUR"),getInfoTypeOrFail("TERRAIN_TUNDRA"))						
+	BTPresourceFromCenter(2,6+iExtraTile,getInfoTypeOrFail("BONUS_DEER"),getInfoTypeOrFail("TERRAIN_TUNDRA"))
+	BTPresourceFromCenter(2,6+iExtraTile,getInfoTypeOrFail("BONUS_FUR"),getInfoTypeOrFail("TERRAIN_TUNDRA"))
 
 def addBonusType(argsList):
 
@@ -236,14 +236,14 @@ def getGridSize(argsList):
 		WorldSizeTypes.WORLDSIZE_STANDARD: (9,9),
 		WorldSizeTypes.WORLDSIZE_LARGE: (10,10),
 		WorldSizeTypes.WORLDSIZE_HUGE: (11,11)
-	}			
+	}
 
 	if (argsList[0] == -1): # (-1,) is passed to function on loads
 		return []
 	[eWorldSize] = argsList
 	return sas_lookup_world_size_with_calibrated_sas(eWorldSize, grid_sizes)
 
-	#return (10, 10) 
+	#return (10, 10)
 
 def minStartingDistanceModifier():
 	return -12
@@ -297,19 +297,19 @@ class DonutFractalWorld(CvMapGeneratorUtil.FractalWorld):
 				elif fDistance < iHoleRadius:#inside
 
 					if fDistance == iHoleRadius - 1:#Specific Lagoon map, makes edge blurry and boatable
-						iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")						
+						iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")
 						if (iProba < 60):
-							self.plotTypes[i] = PlotTypes.PLOT_LAND					
+							self.plotTypes[i] = PlotTypes.PLOT_LAND
 					elif fDistance == iHoleRadius - 2:#Specific Lagoon map, makes edge blurry and boatable
-						iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")						
+						iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")
 						if (iProba < 80):
-							self.plotTypes[i] = PlotTypes.PLOT_LAND						
+							self.plotTypes[i] = PlotTypes.PLOT_LAND
 					else:#that's the normal one
 						iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")
 						if (iProba < 18):
 							self.plotTypes[i] = PlotTypes.PLOT_HILLS
 						else :
-							self.plotTypes[i] = PlotTypes.PLOT_LAND			
+							self.plotTypes[i] = PlotTypes.PLOT_LAND
 
 				else:
 					hillVal = self.hillsFrac.getHeight(x,y)
@@ -324,7 +324,7 @@ class DonutFractalWorld(CvMapGeneratorUtil.FractalWorld):
 
 		for x in range(self.iNumPlotsX):
 			for y in range(self.iNumPlotsY):
-				i = y*self.iNumPlotsX + x	
+				i = y*self.iNumPlotsX + x
 
 				#A - Extreme sides solid
 				if x <= iSmallWidthSize or x >= self.map.getGridWidth() - iSmallWidthSize or y <= iSmallWidthSize or y >= self.map.getGridWidth() - iSmallWidthSize:
@@ -346,17 +346,17 @@ class DonutFractalWorld(CvMapGeneratorUtil.FractalWorld):
 
 				#C make a bridge for the lagoon
 				if (CyMap().getCustomMapOption(0) == 0): #This option is worth 1 if bridge activated
-					if x >= iCenterX -1 and x <= iCenterX +1:				
+					if x >= iCenterX -1 and x <= iCenterX +1:
 						if ((y >= iWidthSize and y <= iWidthSize + 1) or (y >= self.map.getGridHeight() - iWidthSize - 1 and y <= self.map.getGridHeight() - iWidthSize)):
 							iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")
 							if (iProba < 40):
 								self.plotTypes[i] = PlotTypes.PLOT_HILLS
 				if (CyMap().getCustomMapOption(0) == 1): #this is WITH the bridge, I want to make sure it's there
-					if x >= iCenterX - 2 and x <= iCenterX +2:				
+					if x >= iCenterX - 2 and x <= iCenterX +2:
 						if ((y >= iWidthSize -1 and y <= iWidthSize + 1) or (y >= self.map.getGridHeight() - iWidthSize - 1 and y <= self.map.getGridHeight() - iWidthSize + 1)):
 							iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")
 							if (iProba < 95):
-								self.plotTypes[i] = PlotTypes.PLOT_HILLS					
+								self.plotTypes[i] = PlotTypes.PLOT_HILLS
 
 		# <!-- custom: BTG shifted the handcrafted Lagoon plot array on wrapped maps but kept starting regions, center terrain/rivers and resources at unshifted coordinates.
 		# Keeping the designed array fixed makes every downstream coordinate refer to the same geography. See KI#270. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
@@ -407,7 +407,7 @@ class DonutTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 	def getLatitudeAtPlot(self, iX, iY):
 		return None
 
-	def generateTerrain(self):		
+	def generateTerrain(self):
 		terrainData = [0]*(self.iWidth*self.iHeight)
 		for x in range(self.iWidth):
 			for y in range(self.iHeight):
@@ -426,12 +426,12 @@ class DonutTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 		if iProba <= 3:
 			terrainVal = getInfoTypeOrFail("TERRAIN_DESERT")
 		elif iProba <= 30:
-			terrainVal = getInfoTypeOrFail("TERRAIN_PLAINS")				
+			terrainVal = getInfoTypeOrFail("TERRAIN_PLAINS")
 		else:#then normal
 			if val >= self.iGrassBottom:
 				terrainVal = self.terrainGrass
 			else:
-				terrainVal = self.terrainPlains	
+				terrainVal = self.terrainPlains
 
 		if (terrainVal == TerrainTypes.NO_TERRAIN):
 			return self.map.plot(iX, iY).getTerrainType()
@@ -449,14 +449,14 @@ def addRivers():#Lagoon 2.26 -- Adding this because it's direct after Generate p
 					p.setTerrainType(getInfoTypeOrFail("TERRAIN_TUNDRA"), True, True)
 			if (x >= CyMap().getGridWidth()/2 -3 and x <= CyMap().getGridWidth()/2 +2 and y >= CyMap().getGridHeight()/2 -1 and y <= CyMap().getGridHeight()/2):
 				p = CyMap().plot(x,y)
-				iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")							
+				iProba = CyGlobalContext().getGame().getMapRandNum(100,"iProba")
 				if (iProba < 75):
 					p.setPlotType(PlotTypes.PLOT_PEAK,True,True)
 				else:
-					p.setTerrainType(getInfoTypeOrFail("TERRAIN_DESERT"), True, True)	
+					p.setTerrainType(getInfoTypeOrFail("TERRAIN_DESERT"), True, True)
 
 	#Need to finish by doing normal rivers
-	CyPythonMgr().allowDefaultImpl()				
+	CyPythonMgr().allowDefaultImpl()
 
 def generateTerrainTypes():
 	NiTextOut("Generating Terrain (Python Donut) ...")
@@ -470,7 +470,7 @@ class DonutFeatureGenerator(CvMapGeneratorUtil.FeatureGenerator):
 		ice = 0
 
 	def addJunglesAtPlot(self, pPlot, iX, iY, lat):
-		jungle = 0	
+		jungle = 0
 
 def addFeatures():
 	NiTextOut("Adding Features (Python Donut) ...")
@@ -479,7 +479,7 @@ def addFeatures():
 	return 0
 
 def beforeGeneration():
-	#copy /inspired by inland			
+	#copy /inspired by inland
 	"Set up global variables for start point templates"
 	global templates
 	# <!-- custom: Store shuffled template assignments by actual player ID because alive slots need not be compact. See KI#267. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
@@ -635,7 +635,7 @@ def beforeGeneration():
 		playerTemplateByID[playerID] = templateIDs[iChooseTemplate]
 		del templateIDs[iChooseTemplate]
 
-	return None		
+	return None
 
 def findStartingPlot(argsList):
 	# Set up for maximum of 18 players! If more, use default implementation.
@@ -681,19 +681,19 @@ def findStartingPlot(argsList):
 		else:
 			return true
 
-	return CvMapGeneratorUtil.findStartingPlot(playerID, isValid)#2.22 Simplified this part by calling common logic	
+	return CvMapGeneratorUtil.findStartingPlot(playerID, isValid)#2.22 Simplified this part by calling common logic
 
 def normalizeStartingPlotLocations():
 
-	gc = CyGlobalContext()	
-	dice = gc.getGame().getMapRand()	
+	gc = CyGlobalContext()
+	dice = gc.getGame().getMapRand()
 
 	if (CyMap().getCustomMapOption(4) == 1):
 		BTPTopBottomTwoTeams(False)
 	elif (CyMap().getCustomMapOption(4) == 2):
 		return
 	else:
-		CyPythonMgr().allowDefaultImpl()#this is the bit that puts team together and is normal case	
+		CyPythonMgr().allowDefaultImpl()#this is the bit that puts team together and is normal case
 
 def startHumansOnSameTile():
 
@@ -704,27 +704,27 @@ def startHumansOnSameTile():
 def BTGSong():
 	return 0
 
-def BTPTopBottomTwoTeams(isBTG):							
-	gc = CyGlobalContext()	
+def BTPTopBottomTwoTeams(isBTG):
+	gc = CyGlobalContext()
 
-	#2.19 debug		
-	random.seed(gc.getGame().getMapRand().get(30000, "Shuffle Plots - PYTHON"))	
+	#2.19 debug
+	random.seed(gc.getGame().getMapRand().get(30000, "Shuffle Plots - PYTHON"))
 
 	iEverAliveTeamCount = 0
 
-	for iI in range(gc.getMAX_CIV_TEAMS()):	
+	for iI in range(gc.getMAX_CIV_TEAMS()):
 		if isBTG:
 			if gc.getTeam(iI).isEverAlive() and not gc.getTeam(iI).isSpectator() and not gc.getTeam(iI).isBarbarian():
 				iEverAliveTeamCount += 1
 		else:
 			if gc.getTeam(iI).isEverAlive() and not gc.getTeam(iI).isBarbarian():
-				iEverAliveTeamCount += 1			
+				iEverAliveTeamCount += 1
 
 	if gc.getGame().countCivPlayersEverAlive() <= 3:
-		return None			
+		return None
 
 	if (gc.getGame().countCivPlayersEverAlive() % 2) != 0 :#verify it's even number, if not don't apply
-		return None	
+		return None
 
 	elif not iEverAliveTeamCount == 2:
 		return None
@@ -736,16 +736,16 @@ def BTPTopBottomTwoTeams(isBTG):
 
 		listTeams = []
 		#2.23 Improve for spectators
-		for iI in range(gc.getMAX_CIV_TEAMS()):	
+		for iI in range(gc.getMAX_CIV_TEAMS()):
 			if isBTG:
 				if not gc.getTeam(iI).isSpectator():
-					if gc.getTeam(iI).isEverAlive():				
+					if gc.getTeam(iI).isEverAlive():
 						listTeams.append(gc.getTeam(iI).getID())
 			else:
-				if gc.getTeam(iI).isEverAlive():				
-					listTeams.append(gc.getTeam(iI).getID())				
+				if gc.getTeam(iI).isEverAlive():
+					listTeams.append(gc.getTeam(iI).getID())
 
-		random.shuffle(listTeams)		
+		random.shuffle(listTeams)
 		teamOne = listTeams[0]
 		teamTwo = listTeams[1]
 		###########################
@@ -755,11 +755,11 @@ def BTPTopBottomTwoTeams(isBTG):
 		halfHeight = iH / 2
 		for iI in range(gc.getMAX_CIV_PLAYERS()):
 			if isBTG:
-				if (gc.getPlayer(iI).isAlive() and not gc.getPlayer(iI).isSpectator()):		
+				if (gc.getPlayer(iI).isAlive() and not gc.getPlayer(iI).isSpectator()):
 					listPlayer.append(gc.getPlayer(iI).getID())
 			else:
-				if (gc.getPlayer(iI).isAlive()):		
-					listPlayer.append(gc.getPlayer(iI).getID())				
+				if (gc.getPlayer(iI).isAlive()):
+					listPlayer.append(gc.getPlayer(iI).getID())
 
 		# <!-- custom: BTG retried random candidates without a bound, hanging when unequal teams made full Top-v-Bottom separation impossible.
 		# Require equal teams and pair the finite misplaced-player lists; if the current starts cannot be paired completely, leave normalization unchanged. See KI#268. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
@@ -816,13 +816,13 @@ def BTPForceResourceLand(iProbaTreshold,bMainLandOnly,iResourceType,iDistance,bM
 						p = map.plot(startx+dx,starty+dy)
 						#if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):
 						if (bMainLandOnly == True) :
-							if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()) and p.getArea() == CyMap().findBiggestArea(False).getID():	
+							if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()) and p.getArea() == CyMap().findBiggestArea(False).getID():
 								iBonusCount = 0
 								for tx in range(3):
 									for ty in range(3):
 										testP = CyMap().plot(startx+dx+tx-1,starty+dy+ty-1)
 										if (testP.getBonusType(-1) != -1):
-											iBonusCount += 1		
+											iBonusCount += 1
 								if iBonusCount >= 1:
 									plotsboundaries.append(p)
 								elif not p.isRiver():
@@ -831,44 +831,30 @@ def BTPForceResourceLand(iProbaTreshold,bMainLandOnly,iResourceType,iDistance,bM
 									plotsboundariesSafe.append(p)#all the tiles are no bonus, this has priority
 								if p.getBonusType(-1) == iResourceType:
 									has_resource = True
-						if (bMainLandOnly == False) :								
-							if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):			
+						if (bMainLandOnly == False) :
+							if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):
 								iBonusCount = 0
 								for tx in range(3):
 									for ty in range(3):
 										testP = CyMap().plot(startx+dx+tx-1,starty+dy+ty-1)
 										if (testP.getBonusType(-1) != -1):
-											iBonusCount += 1		
+											iBonusCount += 1
 								if iBonusCount >= 1:
 									plotsboundaries.append(p)
 								elif not p.isRiver():
-									plotsboundariesSafeNoRiver.append(p)										
+									plotsboundariesSafeNoRiver.append(p)
 								else :
 									plotsboundariesSafe.append(p)#all the tiles are no bonus, this has priority
 								if p.getBonusType(-1) == iResourceType:
 									has_resource = True
 
 				if not has_resource:
-					if len(plotsboundariesSafeNoRiver) > 0:	#2.34 new block									
-						random.shuffle(plotsboundariesSafeNoRiver)	
+					if len(plotsboundariesSafeNoRiver) > 0:	#2.34 new block
+						random.shuffle(plotsboundariesSafeNoRiver)
 						for p in plotsboundariesSafeNoRiver:
 							if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
 								if bMakeHill:
-									p.setPlotType(PlotTypes.PLOT_HILLS, True, True)						
-								else:
-									p.setPlotType(PlotTypes.PLOT_LAND, True, True)
-								p.setTerrainType(iForceTerrain, True, True)
-								p.setBonusType(iResourceType)
-								p.setFeatureType(-1,-1)#2.34 avoid resource on floodplains transformed into 5F
-								has_resource = True
-								break						
-
-					elif len(plotsboundariesSafe) > 0:										
-						random.shuffle(plotsboundariesSafe)	
-						for p in plotsboundariesSafe:
-							if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
-								if bMakeHill:
-									p.setPlotType(PlotTypes.PLOT_HILLS, True, True)						
+									p.setPlotType(PlotTypes.PLOT_HILLS, True, True)
 								else:
 									p.setPlotType(PlotTypes.PLOT_LAND, True, True)
 								p.setTerrainType(iForceTerrain, True, True)
@@ -877,21 +863,35 @@ def BTPForceResourceLand(iProbaTreshold,bMainLandOnly,iResourceType,iDistance,bM
 								has_resource = True
 								break
 
-					else:								
-						random.shuffle(plotsboundaries)	
-						for p in plotsboundaries:
+					elif len(plotsboundariesSafe) > 0:
+						random.shuffle(plotsboundariesSafe)
+						for p in plotsboundariesSafe:
 							if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
 								if bMakeHill:
-									p.setPlotType(PlotTypes.PLOT_HILLS, True, True)						
+									p.setPlotType(PlotTypes.PLOT_HILLS, True, True)
 								else:
 									p.setPlotType(PlotTypes.PLOT_LAND, True, True)
 								p.setTerrainType(iForceTerrain, True, True)
 								p.setBonusType(iResourceType)
 								p.setFeatureType(-1,-1)#2.34 avoid resource on floodplains transformed into 5F
 								has_resource = True
-								break				
+								break
 
-def BTPForceEnrichFood(iProbaTreshold,bMainLandOnly,iResourceType,iMaxDistance,iMinDistance,bMakeHill,iForceTerrain):		
+					else:
+						random.shuffle(plotsboundaries)
+						for p in plotsboundaries:
+							if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
+								if bMakeHill:
+									p.setPlotType(PlotTypes.PLOT_HILLS, True, True)
+								else:
+									p.setPlotType(PlotTypes.PLOT_LAND, True, True)
+								p.setTerrainType(iForceTerrain, True, True)
+								p.setBonusType(iResourceType)
+								p.setFeatureType(-1,-1)#2.34 avoid resource on floodplains transformed into 5F
+								has_resource = True
+								break
+
+def BTPForceEnrichFood(iProbaTreshold,bMainLandOnly,iResourceType,iMaxDistance,iMinDistance,bMakeHill,iForceTerrain):
 
 	gc = CyGlobalContext()
 	map = CyMap()
@@ -911,61 +911,61 @@ def BTPForceEnrichFood(iProbaTreshold,bMainLandOnly,iResourceType,iMaxDistance,i
 					for dy in range(-iMaxDistance,iMaxDistance):
 						p = map.plot(startx+dx,starty+dy)
 						if (bMainLandOnly == True) :
-							if ((dx != 0) or (dy != 0)) and (not p.isImpassable()) and (not p.isWater()) and p.getArea() == CyMap().findBiggestArea(False).getID():				
+							if ((dx != 0) or (dy != 0)) and (not p.isImpassable()) and (not p.isWater()) and p.getArea() == CyMap().findBiggestArea(False).getID():
 								if ((abs(dx) >= iMinDistance) and (abs(dy) >= iMinDistance)):
 									iBonusCount = 0
 									for tx in range(3):
 										for ty in range(3):
 											testP = CyMap().plot(startx+dx+tx-1,starty+dy+ty-1)
 											if (testP.getBonusType(-1) != -1):
-												iBonusCount += 1		
+												iBonusCount += 1
 									if iBonusCount >= 1:
 										plotsboundaries.append(p)
 									else :
 										plotsboundariesSafe.append(p)#all the tiles are no bonus, this has priority
 
 						if (bMainLandOnly == False) :
-							if ((dx != 0) or (dy != 0)) and (not p.isImpassable()) and (not p.isWater()):				
+							if ((dx != 0) or (dy != 0)) and (not p.isImpassable()) and (not p.isWater()):
 								if ((abs(dx) >= iMinDistance) and (abs(dy) >= iMinDistance)):
 									iBonusCount = 0
 									for tx in range(3):
 										for ty in range(3):
 											testP = CyMap().plot(startx+dx+tx-1,starty+dy+ty-1)
 											if (testP.getBonusType(-1) != -1):
-												iBonusCount += 1		
+												iBonusCount += 1
 									if iBonusCount >= 1:
 										plotsboundaries.append(p)
 									else :
-										plotsboundariesSafe.append(p)#all the tiles are no bonus, this has priority								
+										plotsboundariesSafe.append(p)#all the tiles are no bonus, this has priority
 
 				if len(plotsboundariesSafe) > 0:
 
-					random.shuffle(plotsboundariesSafe)	
+					random.shuffle(plotsboundariesSafe)
 					for p in plotsboundariesSafe:
 						#if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(iResourceType, True):
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS):#I don't care, I make my own plot anyway
 							if bMakeHill:
-								p.setPlotType(PlotTypes.PLOT_HILLS, True, True)						
+								p.setPlotType(PlotTypes.PLOT_HILLS, True, True)
 							else:
 								p.setPlotType(PlotTypes.PLOT_LAND, True, True)
-							p.setTerrainType(iForceTerrain, True, True)#I Like to see it in this case too					
+							p.setTerrainType(iForceTerrain, True, True)#I Like to see it in this case too
 							p.setBonusType(iResourceType)
-							p.setFeatureType(-1, -1)#2.25 -- Need remove floodplains, and forest then	
+							p.setFeatureType(-1, -1)#2.25 -- Need remove floodplains, and forest then
 							break
 
-				else:	
+				else:
 					random.shuffle(plotsboundaries)
 					for p in plotsboundaries:
 						#if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(iResourceType, True):
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS):#I don't care, I make my own plot anyway
 							if bMakeHill:
-								p.setPlotType(PlotTypes.PLOT_HILLS, True, True)						
+								p.setPlotType(PlotTypes.PLOT_HILLS, True, True)
 							else:
 								p.setPlotType(PlotTypes.PLOT_LAND, True, True)
-							p.setTerrainType(iForceTerrain, True, True)#I Like to see it in this case too					
+							p.setTerrainType(iForceTerrain, True, True)#I Like to see it in this case too
 							p.setBonusType(iResourceType)
-							p.setFeatureType(-1, -1)#2.25 -- Need remove floodplains, and forest then	
-							break		
+							p.setFeatureType(-1, -1)#2.25 -- Need remove floodplains, and forest then
+							break
 
 def BTPresourceFromCenter(minFromCenter,maxFromCenter,iResourceType,iTerrainType):
 
@@ -979,7 +979,7 @@ def BTPresourceFromCenter(minFromCenter,maxFromCenter,iResourceType,iTerrainType
 	for dx in range(-maxFromCenter,maxFromCenter):
 		for dy in range(-maxFromCenter,maxFromCenter):
 			p = CyMap().plot(centerX+dx,centerY+dy)
-			#if (((dx >= minFromCenter) or (dx <= -minFromCenter)) and ((dy >= minFromCenter) or (dy <=-minFromCenter))): 
+			#if (((dx >= minFromCenter) or (dx <= -minFromCenter)) and ((dy >= minFromCenter) or (dy <=-minFromCenter))):
 			if ((abs(dx) >= minFromCenter) and (abs(dy) >= minFromCenter)):
 				if (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):
 
@@ -989,7 +989,7 @@ def BTPresourceFromCenter(minFromCenter,maxFromCenter,iResourceType,iTerrainType
 						for ty in range(3):
 							testP = CyMap().plot(centerX+dx+tx-1,centerY+dy+ty-1)
 							if (testP.getBonusType(-1) != -1):
-								iBonusCount += 1		
+								iBonusCount += 1
 
 					if iBonusCount >= 1:
 						plotsboundaries.append(p)
@@ -998,14 +998,14 @@ def BTPresourceFromCenter(minFromCenter,maxFromCenter,iResourceType,iTerrainType
 
 	if len(plotsboundariesSafe) > 0:
 
-		random.shuffle(plotsboundariesSafe)	
+		random.shuffle(plotsboundariesSafe)
 		for p in plotsboundariesSafe:
 			if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
 				p.setTerrainType(iTerrainType,True,True)
 				#p.setTerrainType(getInfoTypeOrFail("TERRAIN_DESERT"),True,True)#for debug
 				p.setBonusType(iResourceType)
 				p.setFeatureType(-1, -1)
-				break	
+				break
 
 	else:
 		random.shuffle(plotsboundaries)
@@ -1014,4 +1014,4 @@ def BTPresourceFromCenter(minFromCenter,maxFromCenter,iResourceType,iTerrainType
 				p.setTerrainType(iTerrainType,True,True)
 				p.setBonusType(iResourceType)
 				p.setFeatureType(-1, -1)
-				break	
+				break

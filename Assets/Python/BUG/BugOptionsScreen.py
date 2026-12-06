@@ -10,6 +10,9 @@
 ## Copyright (c) 2007 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 from CvPythonExtensions import *
 import CvEventInterface
@@ -122,7 +125,7 @@ class BugOptionsScreen:
 		return self.pTabControl
 
 	def refreshScreen(self):
-		return 1		
+		return 1
 
 	def interfaceScreen(self):
 		"Initial creation of the screen"

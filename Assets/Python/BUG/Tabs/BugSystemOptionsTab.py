@@ -5,6 +5,9 @@
 ## Copyright (c) 2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugOptionsTab
 import CvModName
@@ -31,7 +34,7 @@ class BugSystemOptionsTab(BugOptionsTab.BugOptionsTab):
 		screen.setLayoutFlag(right, "LAYOUT_SIZE_HPREFERREDEXPANDING")
 		self.addLabel(screen, right, "Version", CvModName.getDisplayNameAndVersion() + " (" + CvModName.getCivNameAndVersion() + ")")
 
-#		screen.attachHSeparator(column, column + "Sep1")		
+#		screen.attachHSeparator(column, column + "Sep1")
 #		self.addLabel(screen, column, "Subversion", "Subversion (SVN):")
 #		self.addCheckbox(screen, column, "Core__CheckForUpdates")
 #		columnL, columnR = self.addTwoColumnLayout(screen, column, "Core")

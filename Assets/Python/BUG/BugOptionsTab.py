@@ -5,6 +5,9 @@
 ## Copyright (c) 2007 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugOptions
 import BugUtil
@@ -74,7 +77,7 @@ class BugOptionsTab:
 		"Creates and returns the options tab panel with Exit and Help buttons"
 		# VBox with two blocks: scrolling control panel and Exit button with separator
 		vbox = self.name + "VBox"
-		screen.attachVBox(self.tab, vbox)		
+		screen.attachVBox(self.tab, vbox)
 
 		# scrollpane
 		scrollpane = self.name + "Scroll"

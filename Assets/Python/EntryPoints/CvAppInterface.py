@@ -31,16 +31,16 @@ gc = CyGlobalContext()
 def init():
 	# for PythonExtensions Help File
 	PythonHelp = 0		# doesn't work on systems which haven't installed Python
-			
+
 	# dump Civ python module directory
-	if PythonHelp:		
+	if PythonHelp:
 		import CvPythonExtensions
 		helpFile=file("CvPythonExtensions.hlp.txt", "w")
 		sys.stdout=helpFile
-		import pydoc                  
+		import pydoc
 		pydoc.help(CvPythonExtensions)
 		helpFile.close()
-	
+
 	sys.stderr=CvUtil.RedirectError()
 	sys.excepthook = CvUtil.myExceptHook
 	sys.stdout=CvUtil.RedirectDebug()
@@ -48,19 +48,19 @@ def init():
 def onSave():
 	'Here is your chance to save data.  This function should return a string'
 	import CvWBDesc
-	import pickle	
+	import pickle
 	import CvEventInterface
 	# if the tutorial is active, it will save out the Shown Messages list
 	saveDataStr = pickle.dumps( CvEventInterface.onEvent( ('OnSave',0,0,0,0,0 ) ) )
 	return saveDataStr
-	
+
 def onLoad(argsList):
 	'Called when a file is loaded'
-	import pickle	
+	import pickle
 	import CvEventInterface
-	loadDataStr=argsList[0]	
+	loadDataStr=argsList[0]
 	if len(loadDataStr):
-		CvEventInterface.onEvent( ('OnLoad',pickle.loads(loadDataStr),0,0,0,0,0 ) )	
+		CvEventInterface.onEvent( ('OnLoad',pickle.loads(loadDataStr),0,0,0,0,0 ) )
 
 def preGameStart():
 	import CvScreensInterface
@@ -82,9 +82,9 @@ def preGameStart():
 			NiTextOut("Preloading tech chooser")
 			CvScreensInterface.showTechChooser()
 			CvScreensInterface.techChooser.hideScreen()
-		
+
 	NiTextOut("Loading main interface...")
-	CvScreensInterface.showMainInterface()	
+	CvScreensInterface.showMainInterface()
 
 def onPbemSend(argsList):
 	# <!-- custom: The same five modules the PBEM mail sender always imported, one per line now, as Ruff's E401 asks. See KI#21.7. (Claude code Opus 5.5) -->
@@ -93,16 +93,16 @@ def onPbemSend(argsList):
 	import MimeWriter
 	import base64
 	import StringIO
-			
-	szToAddr = argsList[0]	
-	szFromAddr = argsList[1]	
-	szSubject = argsList[2]	
+
+	szToAddr = argsList[0]
+	szFromAddr = argsList[1]
+	szSubject = argsList[2]
 	szPath = argsList[3]
 	szFilename = argsList[4]
 	szHost = argsList[5]
 	szUser = argsList[6]
 	szPassword = argsList[7]
-	
+
 	# <!-- custom: BtS's Python 2 print statements became single-string print(...) calls, which Python 2.4 and Ruff both parse; "%s" keeps the one space a comma put between items. See KI#1104. (Claude code Opus 5.5) -->
 	print('sending e-mail')
 	print('To: %s' % szToAddr)
@@ -112,7 +112,7 @@ def onPbemSend(argsList):
 	print('File: %s' % szFilename)
 	print('Server: %s' % szHost)
 	print('User: %s' % szUser)
-	
+
 	if len(szFromAddr) == 0 or len(szHost) == 0:
 		# <!-- custom: was a Python 2 print statement, which Ruff cannot parse. See KI#1104. (Claude code Opus 5.5) -->
 		print('host or address empty')
@@ -153,33 +153,33 @@ def onPbemSend(argsList):
 		smtp.sendmail(szFromAddr, szToAddr, message.getvalue())
 		smtp.quit()
 	except smtplib.SMTPAuthenticationError, e:
-		SASTextScale.addImmediateMessage("Authentication Error: The server didn't accept the username/password combination provided.", "")	
-		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")	
+		SASTextScale.addImmediateMessage("Authentication Error: The server didn't accept the username/password combination provided.", "")
+		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")
 		return 1
 	except smtplib.SMTPHeloError, e:
-		SASTextScale.addImmediateMessage("The server refused our HELO reply.", "")	
-		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")	
+		SASTextScale.addImmediateMessage("The server refused our HELO reply.", "")
+		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")
 		return 1
 	except smtplib.SMTPConnectError, e:
-		SASTextScale.addImmediateMessage("Error establishing connection.", "")	
-		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")	
+		SASTextScale.addImmediateMessage("Error establishing connection.", "")
+		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")
 		return 1
 	except smtplib.SMTPDataError, e:
-		SASTextScale.addImmediateMessage("The SMTP server didn't accept the data.", "")	
-		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")	
+		SASTextScale.addImmediateMessage("The SMTP server didn't accept the data.", "")
+		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")
 		return 1
 	except smtplib.SMTPRecipientsRefused, e:
-		SASTextScale.addImmediateMessage("All recipient addresses refused.", "")	
+		SASTextScale.addImmediateMessage("All recipient addresses refused.", "")
 		return 1
 	except smtplib.SMTPSenderRefused, e:
-		SASTextScale.addImmediateMessage("Sender address refused.", "")	
-		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")	
+		SASTextScale.addImmediateMessage("Sender address refused.", "")
+		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")
 		return 1
 	except smtplib.SMTPResponseException, e:
-		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")	
+		SASTextScale.addImmediateMessage("Error %d: %s" % (e.smtp_code, e.smtp_error), "")
 		return 1
 	except smtplib.SMTPServerDisconnected:
-		SASTextScale.addImmediateMessage("Not connected to any SMTP server", "")	
+		SASTextScale.addImmediateMessage("Not connected to any SMTP server", "")
 		return 1
 	except:
 		return 1

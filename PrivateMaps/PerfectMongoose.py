@@ -4,7 +4,7 @@
 ## customized for the AdvCiv mod. The AdvCiv changes are marked with
 ## "advc" comments, "advc.001" for bugfixes, "advc.oxi" for getCirclePoints
 ## bugfixes adopted from CFC user Oxidized, "advc.027" for the integration of
-## AdvCiv's starting position algorithm. 
+## AdvCiv's starting position algorithm.
 ## Also corrected some debug output that used "FairWeather" as the map name.
 ## Version history up to v3.3 moved to the end of the file.
 ##
@@ -621,7 +621,7 @@ class MapConstants:
 			self.hmWidth += 1
 		# <advc>
 		# Portion of desert tiles that receive an oasis
-		self.OasisPercent = self.OasisMinChance + (self.OasisMaxChance - self.OasisMinChance) * PRand.random() 
+		self.OasisPercent = self.OasisMinChance + (self.OasisMaxChance - self.OasisMinChance) * PRand.random()
 		# Far fewer than the 15 set initially
 		self.maximumMeteorCount = (3 * mmap.getWorldSize()) // 2 + 1
 		if self.SeaLevelFactor > 1.2:
@@ -659,7 +659,7 @@ class MapConstants:
 		self.LakeSizePerDrainage3 = (50.0 / self.SeaLevelFactor) - mmap.getWorldSize() * 3
 		# </advc>
 		# advc: Deleted; can be looked up in-game in AdvCiv. And it's tedious to keep it up to date here.
-		#self.optionsString = 
+		#self.optionsString =
 
 		#run_smooth_tests() # advc.test
 

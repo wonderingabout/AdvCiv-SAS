@@ -33,13 +33,13 @@
 #
 #      Requies - for the "Special" Domestic Advisor, the basis of this mod. Credits from his mod include:
 #
-#        terrasol - "for the changes to the color of the text to indicate problem values and for changes 
+#        terrasol - "for the changes to the color of the text to indicate problem values and for changes
 #                    which fix the non-English language problems and additional small changes"
 #        Arkeide - "for the base code to jumping to a city on the list."
 #        rendermad - "for the suggestion of making garrison colored when < 1"
 #        =DOCTOR= - "for the suggestion of putting in Culture and GP Thresholds"
 #        Tubby Rower - "for the unfortunately unimplementable mouseover idea"
-#        eotinb - "for the suggestion of putting in the city automation information and for some general 
+#        eotinb - "for the suggestion of putting in the city automation information and for some general
 #                  comments and ideas"
 #        sportybrian - "for the suggestion of highlighting with different colors for the 0, and very positive levels."
 #
@@ -101,7 +101,7 @@ import time
 gc = CyGlobalContext()
 
 #	IMPORTANT INFORMATION
-#	
+#
 #	All widget names MUST be unique when creating screens.  If you create a widget named 'Hello', and then try to create another named 'Hello', it will modify the first hello.
 #
 #	Also, when attaching widgets, 'Background' is a reserve word meant for the background widget.  Do NOT use 'Background' to name any widget, but when attaching to the background, please use the 'Background' keyword.
@@ -326,7 +326,7 @@ class CvCustomizableDomesticAdvisor:
 		self.COLOR_DICT_DICT = {
 			"PROBLEM": self.PROBLEM_VALUES_DICT,
 			"NEUTRAL": self.NEUTRAL_VALUES_DICT,
-			"GREAT": self.GREAT_VALUES_DICT,			
+			"GREAT": self.GREAT_VALUES_DICT,
 			}
 
 		# This creates the set of ALL coloring keys.
@@ -1600,7 +1600,7 @@ class CvCustomizableDomesticAdvisor:
 
 				# Commerce
 				for i in range(CommerceTypes.NUM_COMMERCE_TYPES):
-					iCommerce = city.getBuildingCommerceByBuilding(i, buildingNumber) 
+					iCommerce = city.getBuildingCommerceByBuilding(i, buildingNumber)
 					if iCommerce > 0:
 						szReturn += u"%d%s" %( iCommerce, SASVisuals.Commerce.char(i) )
 
@@ -2080,7 +2080,7 @@ class CvCustomizableDomesticAdvisor:
 			# Bring down the curtain...
 			screen.moveToFront( "Background" )
 
-			# Build the table	
+			# Build the table
 			if not self.PAGES[self.currentPageNum]["showSpecControls"] and \
 				not self.PAGES[self.currentPageNum]["showCultureLegend"] and \
 				not self.PAGES[self.currentPageNum]["showGPLegend"]:
@@ -2758,7 +2758,7 @@ class CvCustomizableDomesticAdvisor:
 						p["columns"] = newColumns
 
 					# Updated from version 0 to version 1 format. Fall through to update version 1 format in the future
-					version = 1						
+					version = 1
 
 				if(version != self.PICKLED_VERSION):
 					self.PAGES = None
@@ -2777,7 +2777,7 @@ class CvCustomizableDomesticAdvisor:
 				# advc.002b: Column width increased for CULTURE (was 53), PRODUCTION, GOLD, RESEARCH (were 38).
 				self.PAGES = [
 					{
-						"name" : "Executive Summary", 
+						"name" : "Executive Summary",
 						"showSpecControls" : False,
 						"showCultureLegend" : False,
 						"showGPLegend" : False,
@@ -2805,7 +2805,7 @@ class CvCustomizableDomesticAdvisor:
 						]
 					},
 					{
-						"name" : "Specialization", 
+						"name" : "Specialization",
 						"showSpecControls" : True,
 						"showCultureLegend" : True,
 						"showGPLegend" : True,
@@ -2829,7 +2829,7 @@ class CvCustomizableDomesticAdvisor:
 						]
 					},
 					{
-						"name" : "Top Cities - National", 
+						"name" : "Top Cities - National",
 						"showSpecControls" : False,
 						"showCultureLegend" : False,
 						"showGPLegend" : False,
@@ -2850,7 +2850,7 @@ class CvCustomizableDomesticAdvisor:
 						]
 					},
 					{
-						"name" : "Top Cities - Global", 
+						"name" : "Top Cities - Global",
 						"showSpecControls" : False,
 						"showCultureLegend" : False,
 						"showGPLegend" : False,
@@ -2894,7 +2894,7 @@ class CvCustomizableDomesticAdvisor:
 			else:
 				self.PAGES = [
 					{
-						"name" : "Default View", 
+						"name" : "Default View",
 						"showSpecControls" : False,
 						"showCultureLegend" : False,
 						"showGPLegend" : False,
@@ -2922,7 +2922,7 @@ class CvCustomizableDomesticAdvisor:
 						]
 					},
 					{
-						"name" : "Specialists", 
+						"name" : "Specialists",
 						"showSpecControls" : True,
 						"showCultureLegend" : True,
 						"showGPLegend" : True,
@@ -2946,7 +2946,7 @@ class CvCustomizableDomesticAdvisor:
 						]
 					},
 					{
-						"name" : "Growth", 
+						"name" : "Growth",
 						"showSpecControls" : False,
 						"showCultureLegend" : False,
 						"showGPLegend" : False,

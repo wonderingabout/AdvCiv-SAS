@@ -25,15 +25,15 @@ gc = CyGlobalContext()
 #####################################################################
 # Class : AStar
 #####################################################################
-# class provides functions to create a path from plot A to plot B for 
-# a given unit. 
-# Main function to be used from outsiede are : 
+# class provides functions to create a path from plot A to plot B for
+# a given unit.
+# Main function to be used from outsiede are :
 # 	generatePath()	: creates a path and prepares the reults
 # 	getPath()		: retrurns the path if one has been found
 #	generateArea()	: creates an area a unit can move to
 #	getArea()		: returns the area if one has been created
 # see the methods for further definitions
-#####################################################################				
+#####################################################################
 class AStar:
 
 	def __init__(self):
@@ -42,8 +42,8 @@ class AStar:
 		self.pTargetPlot = None
 		self.pFromPlot = None
 		self.pUnit = None
-		self.fHeuristicMvmtFactor = 0.0 				# possible smallest cost value a move from plot to plot will take
-		self.fHeuristicTieBreak = float(1.0/1000.0) 	# assuming the paths are shorter than 400 steps
+		self.fHeuristicMvmtFactor = 0.0				# possible smallest cost value a move from plot to plot will take
+		self.fHeuristicTieBreak = float(1.0/1000.0)	# assuming the paths are shorter than 400 steps
 		self.bResultValid = false
 		self.iLoopCount = 0
 		self.eDomain = 0
@@ -71,7 +71,7 @@ class AStar:
 		d2 = abs(min(y1, y2)+CyMap().getGridHeight()-max(y1, y2))
 		return min(d1, d2)
 
-	# calculates the heuristic 
+	# calculates the heuristic
 	def calcHeuristic(self, pPlot):
 		if self.nMode == self.MODE_PATH:
 			# using "diagonal distance" method
@@ -143,7 +143,7 @@ class AStar:
 					# check in case sof a sea unit, if there is a land bridge to cross
 					if (dx != 0) and (dy != 0) and (self.eDomain == DomainTypes.DOMAIN_SEA):
 						bCont = not self.fnCheckLandBridge(pPlot, dx, dy)
-					else: 
+					else:
 						bCont = true
 					if bCont:
 						# check if the plot is passable
@@ -172,23 +172,23 @@ class AStar:
 						else:
 							if self.nMode == self.MODE_AREA:
 								self.pCloseList.set(pNewPlot, pPlot, -1, 0)
-		return 
+		return
 
-	# 
+	#
 	# returns the path data which has been generate by "generatePath()" method.
-	# It only returns a result when there is a valid result stored. If there is 
+	# It only returns a result when there is a valid result stored. If there is
 	# no valid result, the function returns an empty list
 	# Attention : The first element of the returned list, is the last plot of the path!!!
 	# The Method should only be called, if the "generatePath()" method has been called before.
 	#
 	# Parameters:
 	# 	none
-	# Returns: 
+	# Returns:
 	# 	list in the format [(xn,yn), .... , (x2,y2), (x1,y1), (x0,y0)]
-	# 	where 
-	#		(xn,yn) : is the to-plot tuple and 
+	# 	where
+	#		(xn,yn) : is the to-plot tuple and
 	#		(x0,y0) : is the from-plot tuple. x and y are ints.
-	# 
+	#
 	def getPath(self):
 		lPath = []
 		if self.bResultValid:
@@ -197,35 +197,35 @@ class AStar:
 			while true:
 				# adding target plot to the path
 				lPath.append(self.pCloseList.getXY(pWorkPlot))
-				# looking for the parent of the 
+				# looking for the parent of the
 				pParentPlot = self.pCloseList.getParent(pWorkPlot)
 				# make parent the work plot
 				pWorkPlot = pParentPlot
 				# check if we reached from plot
 				if (pWorkPlot.getX() == self.pFromPlot.getX()) and (pWorkPlot.getY() == self.pFromPlot.getY()):
 					break
-		return lPath			
+		return lPath
 
 	#
-	# tries to find a path from plot A to B and returns the overall movement costs for 
+	# tries to find a path from plot A to B and returns the overall movement costs for
 	# the unit. If no path could be found -1 is returned.
 	# To get the path itself, the method getPath() must be called afterwards.
-	# 
+	#
 	# Parameters:
-	# 	pUnit			: CyUnit 
+	# 	pUnit			: CyUnit
 	# 	pFromPlot 		: CyPlot
 	# 	pToPlot 		: CyPlot
 	# 	bIgnoreMovesLeft: bool
 	# Returns:
 	#	int 		(the costs to get from pFromPlot to pToPlot. -1 if no path could be found)
 	#
-	# The parameter "bIgnoreMovesLeft" can be used to reduce execution time. If the parameter is true, 
-	# the algorithm stops a single path examiation if the remaining moves of a unit are not enough 
-	# to reach the target plot. This significantly speeds up the algorithm in case you want to look for the 
-	# the movable area. 
-	# The parameter should be set to false in case you want to find a path from plot A to B without 
+	# The parameter "bIgnoreMovesLeft" can be used to reduce execution time. If the parameter is true,
+	# the algorithm stops a single path examiation if the remaining moves of a unit are not enough
+	# to reach the target plot. This significantly speeds up the algorithm in case you want to look for the
+	# the movable area.
+	# The parameter should be set to false in case you want to find a path from plot A to B without
 	# cost restrictions.
-	# 
+	#
 	def generatePath(self, pUnit, pFromPlot, pToPlot, bIgnoreMovesLeft):
 
 		# clear the actual results
@@ -251,18 +251,18 @@ class AStar:
 			return -1
 		if not (self.pUnit.canMoveOrAttackInto(pToPlot, true)):
 			# To plot not passable -> break
-			return -1		
+			return -1
 
 		# calculates some values for the heuristic
 		self.calculateHeuristicFactors()
 
 		# put start plot on the open list
-		self.pOpenList.set(pCurrentPlot, pCurrentPlot, 0, self.calcHeuristic(pNewPlot))	
+		self.pOpenList.set(pCurrentPlot, pCurrentPlot, 0, self.calcHeuristic(pNewPlot))
 
 		# repeat until target plot is reached
 		while (true):
 			self.addAdjacents(pCurrentPlot)
-			self.moveToClose(pCurrentPlot)	
+			self.moveToClose(pCurrentPlot)
 			if (self.pCloseList.exists(self.pTargetPlot)):
 				# path found
 				break
@@ -289,15 +289,15 @@ class AStar:
 	# returns the area which has been found by "generateArea()". If no valid result is stored, an
 	# empty list is retured.
 	# The method should only be called, if the "generateArea()" method has been called before.
-	# 
+	#
 	# Parameters:
 	# 	none
 	# Returns:
 	# 	list on the format [((x0,y0),c0), ((x1,y1),c1), ... , ((xn,yn),cn)]
 	# 	where :
-	#		(x,y) : is a tuple of ints describing the plots coordinates 
-	#		c : the movements costs to get to the plot. -1 if the plot is impassable 
-	# 
+	#		(x,y) : is a tuple of ints describing the plots coordinates
+	#		c : the movements costs to get to the plot. -1 if the plot is impassable
+	#
 	def getArea(self):
 		lArea = []
 		if self.bResultValid:
@@ -308,17 +308,17 @@ class AStar:
 					lAPlot = self.pCloseList.getNext()
 				iCosts = self.pCloseList.getGCosts(CyMap().plot(lAPlot[0], lAPlot[1]))
 				lArea.append((lAPlot, iCosts))
-		return lArea		
+		return lArea
 
 	#
-	# creates an area a unit can move to within its remaining movement points. 
+	# creates an area a unit can move to within its remaining movement points.
 	# the function always returns 1, because even an empty list is a result.
 	# to get the area itself, after the generateArea function, the method getArea() must be called
 	#
-	# Paramters : 
-	#	pUnit		: CyUnit 
+	# Paramters :
+	#	pUnit		: CyUnit
 	#	pFromPlot 	: CyPlot
-	# Returns : 
+	# Returns :
 	#	int 		(constant 1)
 	#
 	def generateArea(self, pUnit, pFromPlot):
@@ -344,12 +344,12 @@ class AStar:
 		self.calculateHeuristicFactors()
 
 		# put start plot on the open list
-		self.pOpenList.set(pCurrentPlot, pCurrentPlot, 0, self.calcHeuristic(pNewPlot))	
+		self.pOpenList.set(pCurrentPlot, pCurrentPlot, 0, self.calcHeuristic(pNewPlot))
 
 		# repeat until target plot is reached
 		while (true):
 			self.addAdjacents(pCurrentPlot)
-			self.moveToClose(pCurrentPlot)	
+			self.moveToClose(pCurrentPlot)
 			if (self.pOpenList.len() == 0):
 				# list is empty -> all plots are examined
 				break
@@ -367,14 +367,14 @@ class AStar:
 # Class : AStarMoveArea
 #####################################################################
 # class provides functions to create a list of plots a unit can move within its left moves. It also provides some functions to display and clear the this area.
-# Main function to be used from outsiede are : 
+# Main function to be used from outsiede are :
 # 	highlightMoveArea()		: calculates and highlights the area the can move to and computes the plot colors
 #	dehighlightMoveArea()	: clears the display of that area
 # see the methods for further definitions
-# 
+#
 # the colors of the signle plots can be set in the __init__ section of the class
 # COLOR_CLEAR can be used for no highlighting at all
-#####################################################################		
+#####################################################################
 class AStarMoveArea:
 
 	def __init__(self):
@@ -441,7 +441,7 @@ class AStarMoveArea:
 		elif pTeam.isAtWar(self.iActivePlayerTeam):
 			return PleOpt.MH_Color_Passable_Enemy_Territory()
 		else:
-			return PleOpt.MH_Color_Passable_Neutral_Territory()			
+			return PleOpt.MH_Color_Passable_Neutral_Territory()
 
 	# checks if there are revelaed plots adjacent to the given plot
 	def checkAdjacentRevealed(self, pPlot):
@@ -478,7 +478,7 @@ class AStarMoveArea:
 				if self.checkAdjacentRevealed(pPlot):
 					self.dPlotList[tPlot] = PleOpt.MH_Color_Passable_Terrain()
 				else:
-					self.dPlotList[tPlot] = self.COL_NO		
+					self.dPlotList[tPlot] = self.COL_NO
 
 	#
 	# highlights the area a unit can move to with its remaining movement points
@@ -487,7 +487,7 @@ class AStarMoveArea:
 	# 	pUnit : CyUnit
 	# Returns:
 	# 	int		(constant 1)
-	# 
+	#
 	def highlightMoveArea(self, pUnit):
 		# init some variables
 		self.pUnit = pUnit
@@ -518,18 +518,18 @@ class AStarMoveArea:
 
 	# displays the area on the screen
 	def highlightMoves(self):
-		for plot, color in self.dPlotList.items(): 
+		for plot, color in self.dPlotList.items():
 			if color != self.COL_NO:
 				CyEngine().addColoredPlotAlt(plot[0], plot[1], PlotStyles.PLOT_STYLE_TARGET, self.PLE_HIGHLIGHT_PLOTS, color, .5)
 
 	#
-	# clears the disaply of the area 
+	# clears the disaply of the area
 	#
 	# Parameters:
 	# 	none
 	# Returns:
 	# 	int		(constant 1)
-	# 
+	#
 	def dehighlightMoveArea(self):
 		CyEngine().clearColoredPlots(self.PLE_HIGHLIGHT_PLOTS)
 		return 1
@@ -539,9 +539,9 @@ class AStarMoveArea:
 #####################################################################
 # class which is used to handle a specific plot format
 # the plot data is stored as tuple in the format (x, y)
-# class provides several function to handle this format 
-# Only for internal use. 
-#####################################################################		
+# class provides several function to handle this format
+# Only for internal use.
+#####################################################################
 class AStarPlot:
 
 	def __init__(self):
@@ -587,7 +587,7 @@ class AStarPlot:
 #####################################################################
 # class wto handle the open and close list for the AStar algorithm
 # for internal use only
-#####################################################################		
+#####################################################################
 class AStarList:
 
 	def __init__(self):
@@ -604,7 +604,7 @@ class AStarList:
 	def clear(self):
 		self.dList = {}
 
-	# creates a AStarPlot 
+	# creates a AStarPlot
 	# x, y: int
 	# return: AStarPlot
 	def makeAPlotXY(self, x, y):
@@ -612,7 +612,7 @@ class AStarList:
 		pAPlot.setXY(x, y)
 		return pAPlot
 
-	# creates a AStarPlot 
+	# creates a AStarPlot
 	# pPlot = CyPlot
 	# return: AStarPlot
 	def makeAPlot(self, pPlot):

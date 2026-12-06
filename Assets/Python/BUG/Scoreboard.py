@@ -464,7 +464,7 @@ class Scoreboard:
 				defaultSpacing = 0
 		else:
 			defaultSpacing = ScoreOpt.getColumnSpacing() - 1 + 0
-		x = LayoutDict.gPoint("ScoreTextLowerRight").x() 
+		x = LayoutDict.gPoint("ScoreTextLowerRight").x()
 		y = LayoutDict.gPoint("ScoreTextLowerRight").y()
 		y -= height
 		# </advc.092>
@@ -628,7 +628,7 @@ class Scoreboard:
 						screen.setText(name, "Background", displayValue,
 								align,
 								# advc.002b: text offset
-								x - adjustX, y - p * height + iYTextOffset, Z_DEPTH, 
+								x - adjustX, y - p * height + iYTextOffset, Z_DEPTH,
 								FontTypes.SMALL_FONT,
 								*widget)
 						screen.show(name)

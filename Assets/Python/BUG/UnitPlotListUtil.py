@@ -90,22 +90,22 @@ class UnitList:
 
 #	def getMaxCol(self):
 #		return ((self.xResolution - (iMultiListXL+iMultiListXR) - 68) / 34)
-#		
+#
 #	def getMaxRow(self):
-#		return ((self.yResolution - 160) / PleOpt.getVerticalSpacing()) 
-#		
+#		return ((self.yResolution - 160) / PleOpt.getVerticalSpacing())
+#
 #	def getRow(self, i):
 #		return i / self.getMaxCol()
 
 #	def getCol(self, i):
 #		return i % self.getMaxCol()
-#		
+#
 #	def getX(self, nCol):
 #		return 315 + (nCol * PleOpt.getHoriztonalSpacing())
-#		
+#
 #	def getY(self, nRow):
 #		return self.yResolution - 169 - (nRow * PleOpt.getVerticalSpacing())
-#		
+#
 #	def getI(self, nRow, nCol):
 #		return ( nRow * self.getMaxCol() ) + ( nCol % self.getMaxCol() )
 

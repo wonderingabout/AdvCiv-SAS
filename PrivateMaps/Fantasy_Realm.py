@@ -325,7 +325,7 @@ class FantasyFeatureGenerator(CvMapGeneratorUtil.FeatureGenerator):
 		self.mapRand = self.gc.getGame().getMapRand()
 		self.forests = CyFractal()
 
-		self.iFlags = 0 
+		self.iFlags = 0
 
 		self.iGridW = self.map.getGridWidth()
 		self.iGridH = self.map.getGridHeight()

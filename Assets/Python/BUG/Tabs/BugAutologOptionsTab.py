@@ -5,6 +5,9 @@
 ## Copyright (c) 2007-2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugOptionsTab
 
@@ -21,7 +24,7 @@ class BugAutologOptionsTab(BugOptionsTab.BugOptionsTab):
 
 		left, right = self.addTwoColumnLayout(screen, column, "Autolog")
 		self.addCheckbox(screen, left, "Autolog__Enabled")
-		self.addCheckbox(screen, right, "Autolog__Silent")		
+		self.addCheckbox(screen, right, "Autolog__Silent")
 
 		# File and Format
 		screen.attachHSeparator(column, column + "Sep1")
@@ -76,7 +79,7 @@ class BugAutologOptionsTab(BugOptionsTab.BugOptionsTab):
 		self.addCheckbox(screen, col3, "Autolog__LogProjects")
 		self.addCheckbox(screen, col1, "Autolog__LogCityWhipStatus")
 		self.addCheckbox(screen, col2, "Autolog__LogCityGrowth")
-		self.addCheckbox(screen, col3, "Autolog__LogCityBorders")	
+		self.addCheckbox(screen, col3, "Autolog__LogCityBorders")
 		screen.attachHSeparator(right, right + "Sep5a")
 		screen.attachHSeparator(left, left + "Sep5b")
 
@@ -99,7 +102,7 @@ class BugAutologOptionsTab(BugOptionsTab.BugOptionsTab):
 		#self.addCheckbox(screen, col4, "Autolog__LogTradeAll")
 		self.addCheckbox(screen, col1, "Autolog__LogTributeDemand")
 		self.addCheckbox(screen, col2, "Autolog__LogEmbargoDemand")
-		self.addCheckbox(screen, col3, "Autolog__LogReligionDemand")	
+		self.addCheckbox(screen, col3, "Autolog__LogReligionDemand")
 		screen.attachHSeparator(right, right + "Sep7a")
 		screen.attachHSeparator(left, left + "Sep7b")
 

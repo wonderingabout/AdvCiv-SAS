@@ -939,12 +939,12 @@ def _chart_to_csv_cell(text):
 # Centralized here to reduce code duplication and ensure consistent styling. (Claude Opus 4.5) -->
 
 # <!-- custom: In-Category Chart Constants -->
-INCHART_ICON_SIZE = 24              # Icon button size in table cells (leaders, civs, techs)
-INCHART_ICON_SPACING = 2            # Spacing between icon columns
-INCHART_ROW_HEIGHT = 24             # Table row height
-INCHART_TABLE_MARGIN = 8            # Margin around table inside panel
-INCHART_TABLE_INNER = 6             # Inner padding for tables
-INCHART_MIN_ICON_COL_WIDTH = 16     # Minimum icon column width after scaling
+INCHART_ICON_SIZE = 24			# Icon button size in table cells (leaders, civs, techs)
+INCHART_ICON_SPACING = 2		# Spacing between icon columns
+INCHART_ROW_HEIGHT = 24			# Table row height
+INCHART_TABLE_MARGIN = 8		# Margin around table inside panel
+INCHART_TABLE_INNER = 6			# Inner padding for tables
+INCHART_MIN_ICON_COL_WIDTH = 16	# Minimum icon column width after scaling
 
 def inchart_calc_icon_col_width(tableW, fixedColsW, maxIcons, iconSize=None, iconSpacing=None):
 	# Calculate icon column width, scaling down if necessary to fit.

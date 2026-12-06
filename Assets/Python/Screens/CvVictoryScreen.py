@@ -122,8 +122,8 @@ class CvVictoryScreen:
 		self.Vote_DipVic_ID = "BUGVoteDiplomaticVictory_Widget"
 		self.Vote_X = 20
 		self.Vote_Y = 688
-		self.VoteType = 1  # 1 = Pope or GenSec, 2 = Diplomatic Victory
-		self.VoteBody = 1  # 1 = AP, 2 = UN
+		self.VoteType = 1	# 1 = Pope or GenSec, 2 = Diplomatic Victory
+		self.VoteBody = 1	# 1 = AP, 2 = UN
 
 		self.Vote_AP_ID = "BUGVoteAP_Widget"
 		self.Vote_UN_ID = "BUGVoteUN_Widget"
@@ -1160,7 +1160,7 @@ class CvVictoryScreen:
 
 	# <advc.703>
 	def showRiseFall(self):
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 		screen.addPanel(self.getNextWidgetName(), "", "", False, False, self.X_AREA-10, self.Y_AREA-15, self.W_AREA+20, self.H_AREA+30, PanelStyles.PANEL_STYLE_BLUE50)
 		szTable = self.getNextWidgetName()
@@ -1358,7 +1358,7 @@ class CvVictoryScreen:
 		return -1
 
 	def showGameSettingsScreen(self):
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 
 		# <!-- custom: Victory-condition tabs support debug/vassal perspective, but Game Settings describe the actual player's game setup; keep this tab anchored to the real active player. (GPT-5.5) -->
@@ -1374,7 +1374,7 @@ class CvVictoryScreen:
 		screen.addListBoxGFC(szSettingsTable, "", self.SETTINGS_PANEL_X1 + self.MARGIN, self.SETTINGS_PANEL_Y + self.MARGIN, self.SETTINGS_PANEL_WIDTH - 2*self.MARGIN, self.SETTINGS_PANEL_HEIGHT - 2*self.MARGIN, TableStyles.TABLE_STYLE_EMPTY)
 		screen.enableSelect(szSettingsTable, False)
 
-# K-Mod, disabled the following		
+# K-Mod, disabled the following
 #		if showHOFSettingChecks and BugPath.isMac():
 #			failedHOFChecks = True
 #			showHOFSettingChecks = False
@@ -1769,7 +1769,7 @@ class CvVictoryScreen:
 			for j in range(gc.getNumVoteSourceInfos()):
 				if (gc.getBuildingInfo(i).getVoteSourceType() == j):
 					iUNTeam = -1
-					bUnknown = true 
+					bUnknown = true
 					for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
 						if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
 							if (gc.getTeam(iLoopTeam).getBuildingClassCount(gc.getBuildingInfo(i).getBuildingClassType()) > 0):
@@ -1789,7 +1789,7 @@ class CvVictoryScreen:
 				break
 		# K-Mod end
 
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 
 		# Start filling in the table below
@@ -1990,7 +1990,7 @@ class CvVictoryScreen:
 									iBestCultureTeam = iLoopTeam
 					# </advc>
 					#iCulturePercent = int((100.0 * bestCulture) / victory.getTotalCultureRatio())
-					# advc.004: The above is neither helpful nor really a percentage. Let's simply show the target ratio for now. What's really needed is, I think, the ratio of bestCulture to secondBestCulture, where secondBestCulture is computed w/o checking isHasMet. Or possibly that ratio divided by victory.getTotalCultureRatio (meaning that 100% is needed for victory). 
+					# advc.004: The above is neither helpful nor really a percentage. Let's simply show the target ratio for now. What's really needed is, I think, the ratio of bestCulture to secondBestCulture, where secondBestCulture is computed w/o checking isHasMet. Or possibly that ratio divided by victory.getTotalCultureRatio (meaning that 100% is needed for victory).
 					iCulturePercent = victory.getTotalCultureRatio()
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_PERCENT_CULTURE", (iCulturePercent, )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName() + ":", "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)

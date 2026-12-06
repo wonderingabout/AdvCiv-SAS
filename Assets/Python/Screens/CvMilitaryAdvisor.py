@@ -2208,7 +2208,7 @@ class CvMilitaryAdvisor:
 			self.refreshUnitSelection(True)
 		elif (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):
 			if (inputClass.getData() == int(InputTypes.KB_LSHIFT) or inputClass.getData() == int(InputTypes.KB_RSHIFT)):
-				self.iShiftKeyDown = inputClass.getID() 
+				self.iShiftKeyDown = inputClass.getID()
 
 		return 0
 
@@ -2258,7 +2258,7 @@ class CvMilitaryAdvisor:
 				self.selectedPlayerList.append(iPlayer)
 		else:
 			self.selectedPlayerList = []
-			self.selectedPlayerList.append(iPlayer)	
+			self.selectedPlayerList.append(iPlayer)
 
 		self.refresh(True)
 
@@ -2283,7 +2283,7 @@ class CvMilitaryAdvisor:
 			self.selectedUnitList.remove(selectedUnit)
 		else:
 			self.selectedUnitList.append(selectedUnit)
-		self.refreshUnitSelection(false)		
+		self.refreshUnitSelection(false)
 
 	# <!-- custom: refactor refreshUnitSelection to reduce redundancy while preserving behavior. Credit: ChatGPT 5.2; Gemini 3 Pro review. (GPT-5.2-Codex (summarized)) -->
 	# <!-- custom: add icon overlays on listbox rows with indent. Credit: Claude Opus 4.5. (GPT-5.2-Codex (summarized)) -->
@@ -2325,8 +2325,8 @@ class CvMilitaryAdvisor:
 		iListW = self.W_TEXT - 2*self.PANEL_MARGIN
 		iListH = self.H_TEXT - 2*self.PANEL_MARGIN - 15
 		# <!-- custom: Extra text-indent is only needed when icons are disabled. (GPT-5.3-Codex) -->
-		szUnitIndentSpace = u"  "  # <!-- custom: level 1: unit-type rows (e.g. Warrior (3)) (GPT-5.3-Codex) -->
-		szDetailIndentSpace = u"      "  # <!-- custom: level 2: individual unit detail rows (expanded view) (GPT-5.3-Codex) -->
+		szUnitIndentSpace = u"  "		# <!-- custom: level 1: unit-type rows (e.g. Warrior (3)) (GPT-5.3-Codex) -->
+		szDetailIndentSpace = u"      "	# <!-- custom: level 2: individual unit detail rows (expanded view) (GPT-5.3-Codex) -->
 		if self.IS_SAS_MILIT_UI_UNIT_COMBATS_UNITS_ICONS:
 			# <!-- custom: with inline icons enabled, remove legacy text-side indents so icon indent/gap can be tuned independently; otherwise icon-indent edits would drag icon and text together.
 			# This notably lets us keep unit icons close to unit text for readability instead of forcing a wide icon->text gap. (GPT-5.3-Codex) -->
@@ -2368,7 +2368,7 @@ class CvMilitaryAdvisor:
 				kUnitInfo = gc.getUnitInfo(iUnit)
 				self.unitsList[iUnit] = (kUnitInfo.getUnitCombatType(), iUnit, [], 0)
 
-			for iPlayer in range(gc.getMAX_PLAYERS()):			
+			for iPlayer in range(gc.getMAX_PLAYERS()):
 				player = PyPlayer(iPlayer)
 				if (player.isAlive()):
 					unitList = player.getUnitList()
@@ -2386,7 +2386,7 @@ class CvMilitaryAdvisor:
 							if (iPlayer == self.iActivePlayer):
 								iNumUnits += 1
 							if loopUnit.getVisualOwner() in self.selectedPlayerList:
-								self.unitsList[unitType][2].append(loopUnit)							
+								self.unitsList[unitType][2].append(loopUnit)
 
 							self.unitsList[unitType] = (self.unitsList[unitType][0], self.unitsList[unitType][1], self.unitsList[unitType][2], iNumUnits)
 
@@ -2429,7 +2429,7 @@ class CvMilitaryAdvisor:
 						# <!-- custom: Expanded Map-tab unit rows already belong to the selected player; use the DLL omit-owner wrapper to avoid repeated owner suffixes like "PC", which also corrupted worker build rows such as "Build a Cottage" into "Build a PC". See KI#130. (GPT-5.5); note: this also fixes stray leader name in unit rows, which was unneeded since selected leader is already visible. -->
 						szDescription = CyGameTextMgr().getSpecificUnitHelpOmitOwner(loopUnit, true, false, self.iPromotionInlineIconSize)
 
-						listMatches = re.findall("<.*?color.*?>", szDescription)	
+						listMatches = re.findall("<.*?color.*?>", szDescription)
 						for szMatch in listMatches:
 							szDescription = szDescription.replace(szMatch, u"")
 
@@ -2512,6 +2512,6 @@ class CvMilitaryAdvisor:
 				else:
 					szButton = gc.getLeaderHeadInfo(gc.getPlayer(iLoopPlayer).getLeaderType()).getButton()
 				screen.addCheckBoxGFC(self.getLeaderButton(iLoopPlayer), szButton, SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, x, y, iButtonSize, iButtonSize, WidgetTypes.WIDGET_MINIMAP_HIGHLIGHT, 2, iLoopPlayer, ButtonStyles.BUTTON_STYLE_LABEL)
-				screen.setState(self.getLeaderButton(iLoopPlayer), (iLoopPlayer in self.selectedPlayerList))				
+				screen.setState(self.getLeaderButton(iLoopPlayer), (iLoopPlayer in self.selectedPlayerList))
 
 		self.refreshUnitSelection(bReload)

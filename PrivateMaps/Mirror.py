@@ -279,7 +279,7 @@ def generateTerrainTypes():
 	# Smooth any graphical glitches these changes may have produced.
 	map.recalculateAreas()
 
-	# Now generate the terrain.	
+	# Now generate the terrain.
 	NiTextOut("Generating Terrain (Python Mirror) ...")
 	terraingen = CvMapGeneratorUtil.TerrainGenerator()
 	terrainTypes = terraingen.generateTerrain()
@@ -423,7 +423,7 @@ def addLakes():
 	# Smooth any graphical glitches these changes may have produced.
 	map.recalculateAreas()
 
-	# Now add the lakes.	
+	# Now add the lakes.
 	return CyPythonMgr().allowDefaultImpl()
 
 def addFeatures():
@@ -618,7 +618,7 @@ def assignStartingPlots():
 	# Check for the special case of two teams with even players.
 	# If found, force perfect mirrorization of start plots!
 	#
-	# (This is necessary because the default start plot process 
+	# (This is necessary because the default start plot process
 	# resolves "ties" differently on each side due to minor
 	# differences in the order of operations. Odd but true!)
 	#
