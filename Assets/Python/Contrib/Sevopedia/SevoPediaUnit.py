@@ -766,6 +766,15 @@ class SevoPediaUnit:
 			noMilitarySupportCostText = localText.getText("TXT_KEY_UNIT_NO_MILITARY_SUPPORT_COST", ())
 			szSpecialText += u"\n%s%s" % (bullet, noMilitarySupportCostText)
 
+		# <!-- custom: Whether Walls, Castles and the like work against this unit, for land units that can attack and ships that can bombard: BtS's gunpowder and later units ignore them, SAS's do not, and no page told it.
+		# The text leads with the field and its value: at the end, after "e.g. Walls, Castle", the field seemed to describe the buildings (the user's remark).
+		# Not for aircraft, whose bombing does not follow the field (KI#929). See KI#1121. (Claude code Opus 5.5) -->
+		if unitInfo.getDomainType() != DomainTypes.DOMAIN_AIR and (unitInfo.getBombardRate() > 0 or (unitInfo.getDomainType() == DomainTypes.DOMAIN_LAND and unitInfo.getCombat() > 0 and not unitInfo.isOnlyDefensive())):
+			if unitInfo.isIgnoreBuildingDefense():
+				szSpecialText += u"\n" + localText.getText("TXT_KEY_PEDIA_SAS_UNIT_IGNORES_BUILDING_DEFENSE", ())
+			else:
+				szSpecialText += u"\n" + localText.getText("TXT_KEY_PEDIA_SAS_UNIT_FACES_BUILDING_DEFENSE", ())
+
 		# <!-- custom: if unit grants unit(s) on capture, code added thanks to claude ai as well as my prompt and adjustments or such -->
 		unitCaptureClassType = unitInfo.getUnitCaptureClassType()
 		if unitCaptureClassType != -1:

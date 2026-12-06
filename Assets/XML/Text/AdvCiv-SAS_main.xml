@@ -1438,20 +1438,21 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 
 	<!-- custom: Long_Comments_XML.txt #154 -->
+	<!-- custom: The next three texts told players which units they apply to, followed by "Not sure": they no longer say, as each unit's page does. See KI#1121. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_DEFENSE_RAISE</Tag>
-		<English>[ICON_BULLET]Raises [ICON_DEFENSE] to %d1_Mod%% against All Units (using now bIgnoreBuildingDefense 0 (for all units? Not sure.))</English>
+		<English>[ICON_BULLET]Raises [ICON_DEFENSE] to %d1_Mod%%</English>
 	</TEXT>
 	<!-- custom: Long_Comments_XML.txt #221 -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_DEFENSE_MOD</Tag>
-		<English>[ICON_BULLET]+%d1_Mod%% Building [ICON_DEFENSE] (against pre-Renaissance Units (only? Not sure.))</English>
+		<English>[ICON_BULLET]+%d1_Mod%% Building [ICON_DEFENSE]</English>
 	</TEXT>
 	<!-- From CIV4GameText_Warlords_Changed.xml.
 		 To be consistent with the above. -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_BOMBARD_DEFENSE_MOD</Tag>
-		<English>[ICON_BULLET]%D1_Mod%% [ICON_DEFENSE] Bombardment (by pre-Renaissance Units (only? Not sure.))</English>
+		<English>[ICON_BULLET]%D1_Mod%% [ICON_DEFENSE] Bombardment</English>
 	</TEXT>
 
 
@@ -5355,5 +5356,21 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<TEXT>
 		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ANY</Tag>
 		<English>One of these is enough</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_UNIT_FACES_BUILDING_DEFENSE</Tag>
+		<English>[ICON_BULLET]bIgnoreBuildingDefense: 0 (attack reduced by defensive buildings [ICON_DEFENSE], e.g. Walls, Castle)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_UNIT_IGNORES_BUILDING_DEFENSE</Tag>
+		<English>[ICON_BULLET]bIgnoreBuildingDefense: 1 (attack not reduced by defensive buildings [ICON_DEFENSE], e.g. Walls, Castle)</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_MISSING_DELAY</Tag>
+		<English>[ICON_BULLET]Launching with %s1 missing delays the arrival by %s2%%</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_MISSING_SUCCESS</Tag>
+		<English>[ICON_BULLET]Launching with %s1 missing lowers the chance of success by %s2%%</English>
 	</TEXT>
 </Civ4GameText>

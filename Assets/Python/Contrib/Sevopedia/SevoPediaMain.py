@@ -972,7 +972,9 @@ class SevoPediaMain(CvPediaScreen.CvPediaScreen):
 			screen.show(self.NEXT_ID)
 			screen.show(self.SAS_CLEAR_ID)
 
-		if not self.isContentsShowing() or self.iCategory != iCategory or bForce:
+		# <!-- custom: Also when the category has no item list, as its list generator draws the whole page: a click on the Speeds chart while it was open left it empty, as deleteAllWidgets above had cleared it.
+		# The other charts, the Hints, both trees and the Index did the same. See KI#119. (Claude code Opus 5.5) -->
+		if not self.isContentsShowing() or self.iCategory != iCategory or bForce or self.SAS_lastItemsWidget is None:
 			BugUtil.debug("Drawing item list %d" % iCategory)
 			# <!-- custom: search bar for the left item list (chatgpt 5.2 + claude opus 4.5) -->
 			# <!-- custom: reset search state on every category change.
