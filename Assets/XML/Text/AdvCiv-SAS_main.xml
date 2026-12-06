@@ -2159,6 +2159,32 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_FEATURE_MAKES_VALIDS</Tag>
 		<English>FeatureMakesValids</English>
 	</TEXT>
+	<!-- custom: Titles of the expanded AI Personality Panel's leader panels: one per part with four free columns, one strip with two or three, and a civilization and traits panel when the strip has no room.
+	Traits has its own key, as the leader page's TXT_KEY_PEDIA_LEADER_TRAITS is empty in SAS, which left the first Traits panel untitled. See KI#1126. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADER_CIV</Tag>
+		<English>Civilization</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADER_TRAITS</Tag>
+		<English>Traits</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADER_FAV_CIVIC</Tag>
+		<English>Favorite Civic</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADER_FAV_RELIGION</Tag>
+		<English>Favorite Religion</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADER_CIV_AND_TRAITS</Tag>
+		<English>Civ and Traits</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_LEADER_CIV_TRAITS_FAVORITES</Tag>
+		<English>Civ, Traits and Favorites</English>
+	</TEXT>
 	<!-- custom: The improvement rules that allow a plot beside TerrainMakesValids and FeatureMakesValids, and RequiresFeature, which the Civilopedia had not shown.
 	Worded as ways a plot qualifies, as the other rules still apply: Codex found that "Can be built on any plot with Fresh Water" overstated it, a Workshop also needing flatland. See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	<TEXT>

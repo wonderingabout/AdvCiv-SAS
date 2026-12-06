@@ -103,6 +103,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/repository/workflow_script_coverage.py`](#buildrepositoryworkflow_script_coveragepy)
   - [Runtime](#runtime)
     - [`build/runtime/aip.py`](#buildruntimeaippy)
+    - [`build/runtime/aip_invert_directions.py`](#buildruntimeaip_invert_directionspy)
     - [`build/runtime/aip_predump_values.py`](#buildruntimeaip_predump_valuespy)
     - [`build/runtime/detail_manager.py`](#buildruntimedetail_managerpy)
     - [`build/runtime/hands_free_defaults.py`](#buildruntimehands_free_defaultspy)
@@ -1363,6 +1364,21 @@ Fails when a check script under `.github/workflows/build/` is not named by any w
 #### `build/runtime/aip.py`
 
 Verifies the Sevopedia Leader AI Personality Panel is enabled, uses the predumped cache by default, does not dump recomputed cache data to the log by default, and has a non-empty predumped cache file.
+
+#### `build/runtime/aip_invert_directions.py`
+
+Checks that each AI Personality Panel field's ranking direction, its invert flag in [ai_utils_shared_with_civ4.py](/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py), matches its row in the AIP guide's [Ranking directions](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#ranking-directions) tables and its (Inverted) mark and label in the Leader Legend, and that each of the 85 audited fields, the direct fields, thresholds, contacts and memory families, has a row with its evidence filled in; Flavors and No War At, never inverted, are not checked.
+
+- Why: the flags were set by hand, partly by older LLMs, and two were wrong when the user had them all audited against the DLL on 2026-12-05: WAllianceMaker ranked Pacal, whose war bribe roll has the lowest chance at the same war duration, as the likeliest to offer one, and Diff Relig ACL ranked opposite to its own AC ([KI#1126.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.2)).
+  - Each row records what a higher raw value does in the DLL and the function it was traced to, so a flipped flag or a new field fails until its evidence is written down.
+- What it cannot do: tell whether that evidence is right, which stays a review of the DLL. Codex advised against inferring a direction from sibling fields, such as an AC and its ACL sharing one, as signed changes, absolute caps and penalty sizes legitimately differ; CloseBordSpark is inverted while its siblings are not, as its label names the friction.
+- Its first run found the Leader Legend, which calls its list exhaustive, missing the PermAlliance refusal threshold, now added.
+- Checked on a scratch copy with one flag flipped and one row deleted: it reported the flag against both the table and the Legend, and the missing row, in one run.
+- Codex's review then found that it passed with the evidence cells blanked and with a getter listed twice in the Legend, the last line winning; it now rejects both, and a Legend label differing from the code's.
+
+```bash
+python .github/workflows/build/runtime/aip_invert_directions.py
+```
 
 #### `build/runtime/aip_predump_values.py`
 

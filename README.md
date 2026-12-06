@@ -10,18 +10,19 @@ Heavy reworks were made, while otherwise mostly staying in the base AdvCiv frame
 
 As for in particular UI in Sevopedia, which now adjusts dynamically depending on current resolution without needing a restart anymore, notably but not only:
 
-- Leader (AI Personality Panel with detailed XML statistics and min/max/percentile ranking per field, clickable leader animations to select attitude (e.g. furious, friendly, etc.) or action (e.g. greet, disagree, etc.))
 - Items being grouped (by Era, Type, etc.)
 - new Search Bar
 - Keyboard navigation (UP/DOWN for category-list items; LEFT/RIGHT for BACK/NEXT pages visited)
 - Index as Category and as the Home
 - New Charts (Handicaps, Speeds, Eras, World Sizes, and within categories (e.g. Traits charts, Tradeability and Starting Techs charts))
+- Leader (AI Personality Panel with detailed XML statistics and a 0 to 100 score per field between the lowest and highest leader, each field's direction audited against the DLL, clickable leader animations to select attitude (e.g. furious, friendly, etc.) or action (e.g. greet, disagree, etc.))
 - Media Player (Movies with audio support, and Music with the ~1750 audio scripts that can be listened to)
 - Vote (Votesources and Votes)
 - EventTrigger (Event Triggers and Events)
 - Routes (e.g. Road and Railroad)
-- Expanded Panel (Playground for text/background color selection and maximized text, Animations e.g. for bonuses, leaders, buildings, etc.).
 - Legend links to Sevopedia entries to various UI tabs including in Sevopedia, advisors, etc.
+- Expanded Panels (Playground for text/background color selection and maximized text, Animations e.g. for bonuses, leaders, buildings, etc.).
+  - The AI Personality Panel expands over the whole page too, showing every field even at 1920 x 1080, where the three columns ran past the bottom, grouped by meaning, and kept open while browsing leaders with Up/Down, as the other expanded panels are.
 
 Among other UI changes, notably, the city screen rework, main Menu rework (notably multiple random main menu music support (shuffle-bag)). As for advisor screens in particular, and they have been reworked or new ones were added. For example, notably:
 
@@ -1089,6 +1090,14 @@ Also, animation occupies all page height but width is a percentage of height (e.
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.841_sevopedia_expanded_content%20(2).JPG" alt="1.841_sevopedia_expanded_content (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.842_sevopedia_expanded_lh%20(1).JPG" alt="1.842_sevopedia_expanded_lh (1).JPG" width="250"></img>
 
+The leader page's AI Personality Panel has an EXPAND too, which shows every category and row over the whole page: at 1920 x 1080 its three columns ran past the bottom, hiding the last rows.
+
+- Expanded, the rows are grouped by meaning, such as each ACL beside its AC and AD, the memories in one column, and the leader's civilization, traits and favorites below, so a screenshot of it gives the leader at a glance.
+- It stays open while browsing leaders, with Up/Down or BACK/NEXT, to compare them.
+- See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md), the [AI Personality Panel guide](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md) and [KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126).
+
+<img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(1).JPG" alt="1.623_sevopedia_leaders_ai_expanded (1).JPG" width="250"></img>
+
 ### Other new categories
 
 #### Linking custom categories (e.g. Builds, Traits, Routes)
@@ -1140,6 +1149,8 @@ One of the main and most significant Sevopedia changes in AdvCiv-SAS is the new 
 Not a strictly new feature per se as the xml fields and their values per leader already existed, but now displaying most of them at each Sevopedia leader (and also the ranking of leaders for each of these displayed fields's values) is indeed new (as well as the new aggregated attributes such as contact probs, positive/negative memory affections/resentments being implemented and some optionally displayable or not shown for concision as table is full with a lot of data).
 
 It is computationally lightweight, as all the values are already provided in the mod before the game is launched, the game just displays this data.
+
+Since then (2026-12-05), an EXPAND shows the panel over the whole page, every field even at 1920 x 1080, grouped by meaning (see [Expanded Panels](/README.md#expanded-panels)), and each field's ranking direction was audited against the DLL, which found two backwards, now fixed and guarded by CI ([KI#1126.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.2)).
 
 As always, ChatGPT is a key co-author and main code contributor and with the help of other AIs (See [Authors](/README.md#authors)) thanks.
 
@@ -2554,6 +2565,8 @@ Non-exhaustive list below:
 - BUG Military Advisor [CvBUGMilitaryAdvisor.py](/Assets/Python/Screens/CvBUGMilitaryAdvisor.py) and BUG Custom Domestic Advisor [CvCustomizableDomesticAdvisor.py](/Assets/Python/Screens/CvCustomizableDomesticAdvisor.py) (in particular about the Custom Domestic Advisor it is lacking the Finance Tab that the AdvCiv-SAS equivalent as of now has); see also [KI#123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123)): we may ship a fix/tweak/change or change here and there or not, and they may work but we as of now don't support them (we have SAS-specific equivalent or clearly better alternative advisors so no need to bother supporting them).
 - **Resolutions below 1920 x 1080**: these are old resolutions, too small for the information many SAS screens show, to name just two, the AI Personality Panel's wide table of leaders' AI values and the Military Advisor's Battles tab with its many columns; and I don't play at them myself.
   - The screens are laid out dynamically, from the window size and the text size, so they may happen to work, or work well enough, on a smaller window, but this is unsupported, whatever the result looks like.
+- **Rare tight spots with the largest text, font 4, at 1920 x 1080**: font 4 is meant for larger resolutions, such as 2560 x 1440, and is rarely needed at 1080p, so some tight or overlooked spots may not display as intended there.
+  - It still mostly works: the Foreign Advisor's Glance tab and the Sevopedia's leader pages fit, and the AI Personality Panel's EXPAND then also covers the Sevopedia's lists to fit ([KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126)).
 - **Rise and Fall**, AdvCiv's single-player game option where the human player plays a civilization per chapter: the inherited code stays, so it may work, but it is not tested and later changes are not checked against it, so they may break it.
   - The user does not currently play with it and does not intend to support it much in SAS, if at all (2026-11-29); SASPilot likewise has no command for its Victory screen score tab.
 - **The Steam version of the game**, from 2026-12-02: development moved to the GOG version then, so the Steam one is no longer tested. It is likely to still work, as it did until then, but a Steam-only issue may go unnoticed; see the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#install-civilization-4-beyond-the-sword-skip-if-already-done) for why GOG.

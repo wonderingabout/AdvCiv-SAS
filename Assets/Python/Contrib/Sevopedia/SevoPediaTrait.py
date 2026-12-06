@@ -51,6 +51,8 @@ def precomputeTraitStatisticsCache():
 	numLeaders = gc.getNumLeaderHeadInfos()
 
 	# Build traitId -> [leaderIds] mapping (used for per-trait pairing lookups)
+	# <!-- custom: A leader without traits would appear on no Traits page and in no pair below.
+	# Left unsupported, as no such leader is intended: all 55 SAS leaders have two traits, as in BtS and AdvCiv, while 8 have no favorite religion (2026-12-05). (Claude code Opus 5.5) -->
 	traitLeaders = {}
 	for iTrait in range(numTraits):
 		traitLeaders[iTrait] = []
