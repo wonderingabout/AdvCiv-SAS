@@ -2087,8 +2087,13 @@ class CvMilitaryAdvisor:
 		szBestDefendedRow = u"-"
 		if dStats["best_defense_city"] and dStats["best_defense"] > 0:
 			szBestDefendedRow = u"%s (+%d%%)" % (dStats["best_defense_city"], dStats["best_defense"])
+		# <!-- custom: Each place's units as a share of all our units, which these seven rows split between them, in the tab's own count (share%) form so they total 100%.
+		# Bare counts left the whole to add up (the user's x / y idea, 2026-11-29).
+		# The whole is the seven counts' sum, not dStats["total"], which also counts a unit with no plot while it is being removed, whose share would go to the largest row (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		aDeploymentCounts = [dStats["in_cities"], dStats["in_own_territory"], dStats["in_allied"], dStats["in_neutral"], dStats["in_enemy"], dStats["in_wild"], dStats["at_sea"]]
+		aDeploymentCells = _partPct(aDeploymentCounts, sum(aDeploymentCounts))
 		aDeployment = [
-			(self.TEXT_SUMMARY_IN_CITIES, unicode(dStats["in_cities"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_CITIES, aDeploymentCells[0], eNone, -1, -1),
 			(self.TEXT_SUMMARY_BEST_DEFENDED, szBestDefendedRow, eNone, -1, -1, 1, -1),
 			(self.TEXT_SUMMARY_AVG_DEFENSE, u"+%d%%" % dStats["avg_defense"], eNone, -1, -1, 1, -1),
 		]
@@ -2097,14 +2102,14 @@ class CvMilitaryAdvisor:
 		# In Own Territory keeps its own blank separator above as it's a different category (our own land, no diplomatic relation involved).
 		# Wild + At Sea also stay paired but get a separator from the diplomatic block since they're unowned plots, not "foreign". (Claude code Opus 4.7) -->
 		aDeployment.extend([
-			(self.TEXT_SUMMARY_IN_OWN_TERRITORY, unicode(dStats["in_own_territory"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_OWN_TERRITORY, aDeploymentCells[1], eNone, -1, -1),
 			(None, None, eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_ALLIED, unicode(dStats["in_allied"]), eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_NEUTRAL, unicode(dStats["in_neutral"]), eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_ENEMY, unicode(dStats["in_enemy"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_ALLIED, aDeploymentCells[2], eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_NEUTRAL, aDeploymentCells[3], eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_ENEMY, aDeploymentCells[4], eNone, -1, -1),
 			(None, None, eNone, -1, -1),
-			(self.TEXT_SUMMARY_IN_WILD, unicode(dStats["in_wild"]), eNone, -1, -1),
-			(self.TEXT_SUMMARY_AT_SEA, unicode(dStats["at_sea"]), eNone, -1, -1),
+			(self.TEXT_SUMMARY_IN_WILD, aDeploymentCells[5], eNone, -1, -1),
+			(self.TEXT_SUMMARY_AT_SEA, aDeploymentCells[6], eNone, -1, -1),
 			(None, None, eNone, -1, -1),
 			# <!-- custom: Defenses live in Deployment beside best-defended city rather than Support cost math; concrete fortification rows are appended below from XML effects rather than named building classes. (Claude code Opus 4.7 + GPT-5.5 + ChatGPT-5.6-Sol) -->
 			(self.TEXT_SUMMARY_DEFENSES, u"", eNone, -1, -1, 0, -1),

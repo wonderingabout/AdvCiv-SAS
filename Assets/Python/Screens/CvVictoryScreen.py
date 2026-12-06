@@ -836,16 +836,21 @@ class CvVictoryScreen:
 			sString += localText.getText("TXT_KEY_BUG_VICTORY_VOTES_REQUIRED", (sVoteReq,))
 		SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, sString, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
+		# <!-- custom: Each candidate's total out of the votes possible (iMaxVotes, which the percentages above use), as x / y (the user's x / y idea, 2026-11-29).
+		# iMaxVotes is the first vote with any possible votes, not necessarily the one shown, which a modmod could tell apart (Codex's review). See KI#327.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		szOutOf = u""
+		if iMaxVotes > 0:
+			szOutOf = u" / %d" % iMaxVotes
 		if iCand1Known == 1:
 			# color code the totals
-			sVoteTotal = str(iVoteTotal[0])
+			sVoteTotal = str(iVoteTotal[0]) + szOutOf
 			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[0], iVoteCand[0], iVoteTotal[0] > iVoteTotal[1], self.VoteType == 2)
 			if iColor != -1:
 				sVoteTotal = localText.changeTextColor(sVoteTotal, iColor)
 			SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, sVoteTotal, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_CENTER_JUSTIFY)
 
 		if iCand2Known == 1:
-			sVoteTotal = str(iVoteTotal[1])
+			sVoteTotal = str(iVoteTotal[1]) + szOutOf
 			iColor = self.getVoteTotalColor(iVoteReq, iVoteTotal[1], iVoteCand[1], iVoteTotal[1] > iVoteTotal[0], self.VoteType == 2)
 			if iColor != -1:
 				sVoteTotal = localText.changeTextColor(sVoteTotal, iColor)
@@ -2218,7 +2223,8 @@ class CvVictoryScreen:
 					# <!-- custom: The required building's row now hovers and opens its Sevopedia page. (Claude code Opus 5.5) -->
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_BUILDING", (szNumber, gc.getBuildingClassInfo(i).getTextKey())), "", WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, gc.getBuildingClassInfo(i).getDefaultBuildingIndex(), -1, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
-					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, iOurBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+					# <!-- custom: The counts as x / y of the buildings needed, as the space rows give "0 / 5" (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+					SASTextScale.setTableTextLabel(screen, szTable, 3, iRow, u"%d / %d" % (iOurBuildings, iBuildingNeeded), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					if (iBestBuildingTeam != -1):
 						# <!-- custom: add leader icon (claude opus 4.5) -->
@@ -2228,7 +2234,7 @@ class CvVictoryScreen:
 						if iBestPlayer >= 0:
 							szBestButton = self.getLeaderButton(iBestPlayer)
 						self.setLeaderCell(screen, szTable, 4, iRow, szBestName, szBestButton, iBestPlayer, CvUtil.FONT_LEFT_JUSTIFY)
-						SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, iBestBuildings, "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
+						SASTextScale.setTableTextLabel(screen, szTable, 5, iRow, u"%d / %d" % (iBestBuildings, iBuildingNeeded), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 					bEntriesFound = True
 

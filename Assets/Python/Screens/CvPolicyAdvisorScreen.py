@@ -831,9 +831,12 @@ class CvPolicyAdvisorScreen:
 			sCities = "%s [%i]:" % (self.szCities, len(cityList))
 			screen.setLabelAt("ReligionCityCountHeader", szArea, SASTextScale.sasFontTagLabel + sCities + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, self.LEFT_EDGE_TEXT, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 			xLoop = self.X_RELIGION_START
+			# <!-- custom: Cities with the religion, temples and monasteries, each out of our cities, as x / y like the Victories tab's space rows.
+			# A bare count left the reader to find the total in the header (the user's x / y idea, 2026-11-29).
+			# Temples first counted out of the cities with the religion, but a temple stays after a missionary replaces its city's religion, so that could read 1 / 0 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			for iRel in self.RELIGIONS:
 				if gc.getGame().getReligionGameTurnFounded(iRel) >= 0:
-					screen.setLabelAt("ReligionCityCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i" % iCities[iRel]) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					screen.setLabelAt("ReligionCityCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i / %i" % (iCities[iRel], len(cityList))) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				xLoop += self.DX_RELIGION
 
 			iY += self.RELIGION_ROW_STEP_Y
@@ -841,7 +844,7 @@ class CvPolicyAdvisorScreen:
 			xLoop = self.X_RELIGION_START
 			for iRel in self.RELIGIONS:
 				if gc.getGame().getReligionGameTurnFounded(iRel) >= 0:
-					screen.setLabelAt("ReligionTempleCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i" % iTemple[iRel]) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					screen.setLabelAt("ReligionTempleCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i / %i" % (iTemple[iRel], len(cityList))) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				xLoop += self.DX_RELIGION
 
 			iY += self.RELIGION_ROW_STEP_Y
@@ -849,7 +852,7 @@ class CvPolicyAdvisorScreen:
 			xLoop = self.X_RELIGION_START
 			for iRel in self.RELIGIONS:
 				if gc.getGame().getReligionGameTurnFounded(iRel) >= 0:
-					screen.setLabelAt("ReligionMonasteryCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i" % iMonastery[iRel]) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
+					screen.setLabelAt("ReligionMonasteryCount" + str(iRel), szArea, SASTextScale.sasFontTagLabel + ("%i / %i" % (iMonastery[iRel], len(cityList))) + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_CENTER_JUSTIFY, xLoop, iY, self.DZ, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 				xLoop += self.DX_RELIGION
 
 			iY += self.RELIGION_ROW_STEP_Y
