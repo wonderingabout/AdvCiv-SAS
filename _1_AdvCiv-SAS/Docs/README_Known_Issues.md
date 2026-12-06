@@ -36760,6 +36760,15 @@ Update (2026-11-30): fixed, as the user asked once the advisor tab work was done
   - A first version copied `MIN_INT` into `SASMagicNumbers.py`, which the user questioned; a second treated any year before `getStartYear()` as unknown, which Codex showed hides a real 50000 BC date once WorldBuilder moves the start year to 4000 BC.
 - Fixed with the help of Claude Code Opus 5.5 + GPT-6.2-Sol, thanks.
 
+Update (2026-11-30, later): a sweep for the rest of this family, limits written for a 4000 BC start, found one more, in WorldBuilder, now fixed.
+
+- DLL: no year is stored narrower than `int`, and the only year bound left, the replay reader's, was already made dynamic by KI#166.3; the other matches for -10000 or -99999 are scores or weights, not years.
+- Python: the screens that show a year (the Info screen's Top Cities and Wonders, the Military Advisor, the Victory screen) format it from the game's own value; the Dawn of Man screen and `CvAdvisorUtils` compare the year with the `START_YEAR` define on purpose, to tell a game started at the default year; two inherited trailing comments in the Info screen still name the Wonders lists' old -6666 and -9999, beside the KI#1017.2 notes that replaced them.
+- Searched for -9999, -6666, -10000, -32768, -4000, years compared with fixed numbers and years kept in `short` or `char`, at the user's suggestion after the four calendar issues above.
+- Codex (GPT-6.2-Sol)'s review of the sweep found the one it missed: WorldBuilder's start-year spinner in [`CvEventManager.py`](/Assets/Python/CvEventManager.py), inherited from BtS, was fixed at -5000 to 5000, so it opened on SAS's -50000, outside its own range, and confirming it could move the start year to -5000.
+  - Its range now reaches the game's start year and the `START_YEAR` define; opened through SASPilot on a turn-308 save, it showed -50000, and the start year stayed -50000 with no Python error. Confirming it through WorldBuilder's own menu was not tried.
+  - Also found, and left: `CvWBDesc.py` reads a WorldBuilder scenario file without a `StartYear` as 4000 BC, a fallback for vanilla-era files; files that give their year are read as written.
+
 <a id="ki-915.2"></a>
 
 ## KI#915.2 - (Fixed AdvC storage-width regression from BtS; inherited 32-bit commerce math documented as pending) A city's yield and commerce totals and a player's commerce wrapped past 32,767, and the commerce math still wraps past about 214,000: base commerce 400,108 gave the capital -93,385 research
