@@ -1355,24 +1355,33 @@ void sasUpdateBorderlessWindow()
 		return;
 	// <!-- custom: The frame taken away and the window's old place, both given back when the setting is switched off; 0 while the window has its own.
 	// Kept with its window, so a window the EXE makes anew is never taken for ours (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: The place is the window's whole placement, as kept by GetWindowPlacement, rather than its outer rectangle: a maximized window got the frame back at its maximized corner with WS_MAXIMIZE still set, so it was neither maximized nor where it had been (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	static LONG s_iFrame = 0;
 	static HWND s_hFrameless = NULL;
-	static RECT s_kPlace;
+	static WINDOWPLACEMENT s_kPlacement;
 	if (hWnd != s_hFrameless)
 		s_iFrame = 0;
-	LONG const iStyle = GetWindowLongA(hWnd, GWL_STYLE);
 	if (GC.getDefineBOOL("SAS_BORDERLESS_WINDOW_ON"))
 	{
 		// <!-- custom: No frame that we did not take means BtS's fullscreen, or a window another tool made borderless: left alone. (Claude code Opus 5.5) -->
-		if ((iStyle & WS_CAPTION) == WS_CAPTION)
+		if ((GetWindowLongA(hWnd, GWL_STYLE) & WS_CAPTION) == WS_CAPTION)
 		{
 			if (s_iFrame == 0)
-				GetWindowRect(hWnd, &s_kPlace);
-			s_iFrame = (iStyle & (WS_CAPTION | WS_THICKFRAME));
+			{
+				s_kPlacement.length = sizeof(s_kPlacement);
+				if (!GetWindowPlacement(hWnd, &s_kPlacement))
+					return;
+				// <!-- custom: A maximized window is restored first, without taking the keyboard, as resizing it while maximized kept WS_MAXIMIZE; desktop_windows.py's borderless does the same. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if (IsZoomed(hWnd))
+					ShowWindow(hWnd, SW_SHOWNOACTIVATE);
+			}
+			s_iFrame = (GetWindowLongA(hWnd, GWL_STYLE) & (WS_CAPTION | WS_THICKFRAME));
 			s_hFrameless = hWnd;
 		}
 		else if (s_iFrame == 0)
 			return;
+		// <!-- custom: The style is read after the restore above, which clears WS_MAXIMIZE. (Claude code Opus 5.5) -->
+		LONG const iStyle = GetWindowLongA(hWnd, GWL_STYLE);
 		MONITORINFO kMonitor;
 		kMonitor.cbSize = sizeof(kMonitor);
 		if (!GetMonitorInfo(MonitorFromWindow(hWnd, MONITOR_DEFAULTTONEAREST), &kMonitor))
@@ -1389,12 +1398,23 @@ void sasUpdateBorderlessWindow()
 	}
 	else if (s_iFrame != 0)
 	{
+		// <!-- custom: The frame goes back around the current resolution, which may have changed meanwhile, at the window's old top-left corner, and a window that was maximized is maximized again. (Claude code Opus 5.5) -->
+		LONG const iStyle = GetWindowLongA(hWnd, GWL_STYLE);
 		RECT kRect = { 0, 0, GC.getGame().getScreenWidth(), GC.getGame().getScreenHeight() };
 		AdjustWindowRect(&kRect, iStyle | s_iFrame, FALSE);
 		SetWindowLongA(hWnd, GWL_STYLE, iStyle | s_iFrame);
-		SetWindowPos(hWnd, NULL, s_kPlace.left, s_kPlace.top, kRect.right - kRect.left, kRect.bottom - kRect.top, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
-		RemovePropA(hWnd, "SAS_BORDERLESS_WINDOW");
-		s_iFrame = 0;
+		SetWindowPos(hWnd, NULL, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+		WINDOWPLACEMENT kPlacement = s_kPlacement;
+		kPlacement.rcNormalPosition.right = kPlacement.rcNormalPosition.left + kRect.right - kRect.left;
+		kPlacement.rcNormalPosition.bottom = kPlacement.rcNormalPosition.top + kRect.bottom - kRect.top;
+		kPlacement.showCmd = (s_kPlacement.showCmd == SW_SHOWMAXIMIZED ? SW_SHOWMAXIMIZED : SW_SHOWNOACTIVATE);
+		bool const bPlaced = SetWindowPlacement(hWnd, &kPlacement) != 0;
+		// <!-- custom: Forgotten only once the frame is back, so a failed step is tried again at the next update rather than leaving the window borderless with nothing to restore (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if (bPlaced && (GetWindowLongA(hWnd, GWL_STYLE) & s_iFrame) == s_iFrame)
+		{
+			RemovePropA(hWnd, "SAS_BORDERLESS_WINDOW");
+			s_iFrame = 0;
+		}
 	}
 }
 

@@ -330,7 +330,8 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	<!-- custom: How much wider the middle column is than the portrait's frame, in pixels: its header holds many buttons, and the conversation gets wider lines.
 	The portrait itself is not widened, as leaders must keep their proportions.
 	The trade lists get the rest: their rows are short, and easier to read when narrower.
-	The frame's art is drawn for 200 (its Indent in Civ4Theme_Custom.thm is half of it); another number leaves a gap or covers the portrait's edge. (Claude code Opus 5.5) -->
+	The frame's art is indented by half of this value in the themes, which Civ4 reads once at start: after changing it here, set the two Indent lines in Civ4Theme_Custom.thm to half of it and run make_era_backgrounds.py with its refresh option, as CI checks.
+	A live override moves the portrait but not its frame, so another number leaves a gap or covers the portrait's edge until then (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD</DefineName>
 		<iDefineIntVal>200</iDefineIntVal>

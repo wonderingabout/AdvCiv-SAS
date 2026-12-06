@@ -5,8 +5,9 @@
 # <!-- custom: What make_era_backgrounds.py, which draws the diplomacy screen's era backgrounds, and CI's check of them share: which pictures there are, the theme file that lists them, and their fingerprint.
 # Apart from the drawing, as CI has no Pillow. See KI#1082.3. (Claude code Opus 5.5) -->
 
-# <!-- custom: hashlib makes the fingerprint, Path finds the pictures. (Claude code Opus 5.5) -->
+# <!-- custom: hashlib makes the fingerprint, re reads the frame's inset from the defines, Path finds the pictures. (Claude code Opus 5.5) -->
 import hashlib
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -52,7 +53,7 @@ def pictures(era):
 
 THEME_HEADER = """// <!-- custom: Written by LLM_Helpers/art_viewing/make_era_backgrounds.py: the diplomacy screen's era backgrounds, for SAS_EXE_P_DYNAM_DIPLO_BG 2, and its plain colors, for 1. Run it again rather than editing this file.
 // Each picture has three styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip. They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
-// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel. The 100 is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD. See KI#1082.3. (Claude code Opus 5.5) -->
+// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel. The frame's Indent is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD's value in GlobalDefines_advciv_sas.xml, as the theme is read once when Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
 
 with GFC_Control_Panel
 {
@@ -79,7 +80,7 @@ FRAME_LAYER = """				layer {
 					DestCombine		= 	GColorCombine(BlendSource,Disable);
 					Image			= 	GBitmap("../../../../Resource/Civ4/Custom/dip_Cpanel.tga", HVGrid, 1, 1, 0, 0);
 					Margin			= 	GRectMargin(64,17,64,164);
-					Indent			=	GRectMargin(100,0,100,0);
+					Indent			=	GRectMargin(%d,0,%d,0);
 					}
 """
 STYLE = """	style SF_CtrlTheme_Civ4_Control_Panel_%s_%s_Style
@@ -104,18 +105,30 @@ STYLE = """	style SF_CtrlTheme_Civ4_Control_Panel_%s_%s_Style
 """
 
 
+def frame_indent():
+	# <!-- custom: The portrait's frame art is indented by half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD on each side, as SelfMod.cpp widens the middle column by it; written as 100 here and in Civ4Theme_Custom.thm, it left a gap once the define was tuned (Codex's review, 2026-12-03).
+	# Read from the XML, as SelfMod.cpp rounds it: a live override still moves the portrait alone, as themes are read once. See KI#1082.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	defines = (ROOT / "Assets" / "XML" / "GlobalDefines_advciv_sas.xml").read_text(encoding="utf-8")
+	value = re.search(r"<DefineName>SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD</DefineName>\s*<iDefineIntVal>(-?\d+)<", defines)
+	if value is None:
+		raise RuntimeError("SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD is not in GlobalDefines_advciv_sas.xml")
+	return (max(0, int(value.group(1))) & ~1) // 2
+
+
 def theme_text():
+	indent = frame_indent()
+	frame_layer = FRAME_LAYER % (indent, indent)
 	text = THEME_HEADER
 	for (index, era) in enumerate(ERA_NAMES):
 		for (number, file) in pictures(era):
 			name = "%s%02d" % ("ABCDEFG"[index], number)
 			picture = FOLDER.name + "/" + folder(era).name + "/" + file.name
-			text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + FRAME_LAYER)
+			text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
 			text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 			text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 	for (number, file) in colors():
 		(name, picture) = ("P%02d" % number, COLORS.name + "/" + file.name)
-		text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + FRAME_LAYER)
+		text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
 		text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 		text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 	return (text + "}\n").replace("\n", "\r\n").encode("ascii")

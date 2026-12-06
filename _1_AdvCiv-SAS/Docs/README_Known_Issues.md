@@ -1747,6 +1747,12 @@ The reason First's view was missing while both clients ran is unconfirmed, as is
 - SASPilot's main-menu clicks, on the SASPilot branch, are measured on a 1920 x 1080 window, so switch the setting off before it drives the menus.
 - Made with the help of Claude Code Opus 5.5.
 
+Update (2026-12-03): Codex's (GPT-6.2-Sol) review of the borderless window found three slips, fixed the same day:
+
+- The DLL kept the window's outer rectangle only, so a maximized window got its frame back at its maximized corner with `WS_MAXIMIZE` still set. It now keeps the whole placement, restores a maximized window before taking its frame, and maximizes it again when the frame comes back.
+- Switching off forgot the frame even when giving it back failed; it is now forgotten only once the frame is back, so the next update tries again.
+- On the SASPilot branch, SASPilot's `resolution`, leaving a borderless monitor-sized game for a smaller size, gave the frame back first, and a failure after the game took the request, such as the keep dialog unseen and the old size coming back, left the game framed at the monitor's size. It now waits for the revert and fits the window to the size the game kept.
+
 <a id="ki-7.4"></a>
 
 ## KI#7.4 - (Observed) JPG screenshots, Civ4's own and the README's crops alike, showed lighter patches on the diplomacy screen's dark plain backgrounds that the game does not show: JPG turns their faint grain, one or two shades high, into 8 x 8 blocks of one shade each, at any quality
@@ -39894,7 +39900,7 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
       - Each is darkened until the trade tables' red text can be read on it. The first Future circuits were as bright as the text crossing them, and the first Classical marble looked like Modern's steel, as the user noted, so each era's default also has its own color.
       - The first Classical ones, Greek keys, laurels and columns, were hard to recognize as the era and only Western, as the user noted, so they now show the classical world from Rome to China, such as its temples, the Silk Road and the Great Wall.
       - The first Industrial cogs were flat and looked like a phone's settings icon, too modern for steam, so machines are now drawn as cast iron, lit from one side.
-      - `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE` choose each era's picture by the number its file starts with, also while playing; the next diplomacy screen shows it.
+      - `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE` choose each era's picture by the number its file starts with, also while playing; the next diplomacy screen shows it in single player, while multiplayer's screen keeps the style last set, as the style is chosen on the single-player path only (Codex's review, 2026-12-03).
         - A number with no picture gives plain grey panels, without a crash (tested with 55), so a mistake shows at once.
         - The first version used one fixed file per era, read only when Civ4 starts, so each try took a restart, as the user noted. Now all are in the theme from the start, in [Civ4Theme_DiploEras.thm](/Resource/Civ4Theme_DiploEras.thm), and the DLL asks for one by name.
         - To use your own, replace a file, or add one with the script's `--add`, such as `--add modern my_picture.dds`, then restart Civ4 once.
@@ -39921,6 +39927,11 @@ Found by wonderingabout; traced and fixed with the help of Claude code Opus 5.5.
   - A scenario launched with `/FXSLOAD`, whose setup steps had kept a stock size in [KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2), gets the same size too: the DLL takes the resolution from the main interface, not from measuring the window.
   - Not tested: the multiplayer variant of the screen, and Steam in game.
 - Made with the help of Claude Code Opus 5.5 and GPT-6.2-Sol.
+- Codex's (GPT-6.2-Sol) review of the commit the same day found four slips, fixed:
+  - `capture_diplomacy.py`, on the SASPilot branch, ignored failed commands, so a background that did not switch could be saved under the expected one's fingerprint, which CI accepted, and a failure left the game in another era; each command is now checked and the game put back in a `finally`.
+  - The portrait's frame art was indented by a fixed 100 px, half of `SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD`'s 200, so another value left a gap; the generated theme now takes it from the XML, and CI checks the hand-written frames in Civ4Theme_Custom.thm. A live override still moves only the portrait, as themes are read once.
+  - CI checked the pictures for duplicate numbers and 32-bit headers, but not the colors; it checks both now.
+  - The next screen shows a live background change in single player only: the style is chosen on the single-player path, so multiplayer's screen keeps the last one set. The text above says so now.
 
 <a id="ki-1083"></a>
 

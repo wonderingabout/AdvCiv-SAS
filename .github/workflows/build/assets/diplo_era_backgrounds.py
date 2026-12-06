@@ -53,11 +53,20 @@ def main():
 		value = re.search(r"<DefineName>%s</DefineName>\s*<iDefineIntVal>(\d+)<" % name, defines)
 		if value is None or int(value.group(1)) not in dict(era_backgrounds.colors()):
 			failures.append("%s does not name a color in %s" % (name, era_backgrounds.COLORS.name))
-	# <!-- custom: The shared colors too, as the theme reads them the same way; only the eras' pictures were checked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	for (_, file) in era_backgrounds.colors():
+	# <!-- custom: The colors as the pictures: two with one number would write two styles of one name, and a 24-bit one would show nothing; checked for the pictures only at first (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	colors = era_backgrounds.colors()
+	if len(dict(colors)) != len(colors):
+		failures.append("%s has two colors with the same number" % era_backgrounds.COLORS.name)
+	for (_, file) in colors:
 		header = file.read_bytes()[:18]
 		if len(header) < 18 or header[2] != 2 or header[16] != 32:
 			failures.append("%s/%s is not an uncompressed 32-bit .tga, so the theme would show nothing" % (era_backgrounds.COLORS.name, file.name))
+	# <!-- custom: The stock-style frames in Civ4Theme_Custom.thm are written by hand, so their inset is checked against the define as the generated theme's is (Codex's review, 2026-12-03). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	indent = era_backgrounds.frame_indent()
+	custom = (era_backgrounds.ROOT / "Resource" / "Civ4Theme_Custom.thm").read_text(encoding="latin-1")
+	frames = re.findall(r'dip_Cpanel\.tga"[^}]*?Indent\s*=\s*GRectMargin\((\d+),0,(\d+),0\)', custom)
+	if not frames or any(frame != (str(indent), str(indent)) for frame in frames):
+		failures.append("Civ4Theme_Custom.thm's portrait frames are indented by %s, not %d, half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD" % (sorted(set(frames)), indent))
 	# <!-- custom: Compared as text, so a checkout with LF or CRLF line ends passes alike; the bytes failed checkout_byte_compares.py. (Claude code Opus 5.5) -->
 	if era_backgrounds.THEME.read_text(encoding="ascii") != era_backgrounds.theme_text().decode("ascii").replace("\r\n", "\n"):
 		failures.append("%s does not list the pictures as they are; %s" % (era_backgrounds.THEME.name, REFRESH))
