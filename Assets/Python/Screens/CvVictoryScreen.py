@@ -28,6 +28,8 @@ from SASUtils import *
 import SASSessionTunables
 # <!-- custom: CvScreenEnums holds ADVISOR_TABS, the shared tab registry this screen's tabs are paired with by key. See KI#1110. (Claude code Opus 5.5) -->
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 # <!-- custom: AdvCiv-SAS readability pass: use LABEL as the base victory-screen text tag (instead of BODY) for clearer upscaled UI text. (GPT-5.3-Codex) -->
 # <!-- custom: add trait icons in the Settings tab (claude opus 4.5). -->
 
@@ -48,12 +50,16 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
-VICTORY_CONDITION_SCREEN = 0
-GAME_SETTINGS_SCREEN = 1
-UN_RESOLUTION_SCREEN = 2
-UN_MEMBERS_SCREEN = 3
+# <!-- custom: The tabs' positions in CvScreenEnums.ADVISOR_TABS rather than BtS's literals 0 to 3 and advc.703's 4, the same values today.
+# The screen pairs its tabs with the registry by key, so a reordered registry would have kept drawing right while SASGameRecord's TAB_SHOWN rows, which read the key at this position, named the wrong tab (Codex's review, SGR221). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: This screen's registry name, from its screen ID, read by the page constants below and the class. (Claude code Opus 5.5) -->
+VICTORY_ADVISOR_KEY = CvScreenEnums.getAdvisorKey(CvScreenEnums.VICTORY_SCREEN)
+VICTORY_CONDITION_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "VICTORIES")
+GAME_SETTINGS_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "SETTINGS")
+UN_RESOLUTION_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "RESOLUTIONS")
+UN_MEMBERS_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "MEMBERS")
 # advc.703
-RF_SCORE_SCREEN = 4
+RF_SCORE_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "RISE_FALL_SCORE")
 # <!-- custom: BUG's Members tab codes, named as BtS names this file's tabs, such as the inherited UN_MEMBERS_SCREEN = 3: the vote shown (VoteType), the voting body (VoteBody), and a member's predicted vote.
 # As bare numbers they were unclear at a glance and brittle, a 1 meaning the election, the Apostolic Palace or the first candidate depending on the line.
 # iVote meant the vote type in getVoteReq and getVotesForWhichCandidate but the chosen candidate where the rows are drawn, so 'iVote == 1' read either way; they are now iVoteType and iChosenCandidate.
@@ -81,22 +87,18 @@ class CvVictoryScreen:
 		self.BACKGROUND_ID = "VictoryScreenBackground"
 		self.HEADER_ID = "VictoryScreenHeader"
 		self.WIDGET_ID = "VictoryScreenWidget"
-		self.VC_TAB_ID = "VictoryTabWidget"
-		self.SETTINGS_TAB_ID = "SettingsTabWidget"
-		self.UN_RESOLUTION_TAB_ID = "VotingTabWidget"
-		self.UN_MEMBERS_TAB_ID = "MembersTabWidget"
-		# <!-- custom: Each tab's page screen and widget ID by its key in CvScreenEnums.ADVISOR_TABS, and the lists built in the registry's order, so the labels it gives (getAdvisorTabLabels) stay paired with their pages if the registry is reordered; Codex's review found these lists positional. See KI#1110. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-		dPageScreen = {"VICTORIES": VICTORY_CONDITION_SCREEN, "SETTINGS": GAME_SETTINGS_SCREEN, "RESOLUTIONS": UN_RESOLUTION_SCREEN, "MEMBERS": UN_MEMBERS_SCREEN}
-		dPageTab = {"VICTORIES": self.VC_TAB_ID, "SETTINGS": self.SETTINGS_TAB_ID, "RESOLUTIONS": self.UN_RESOLUTION_TAB_ID, "MEMBERS": self.UN_MEMBERS_TAB_ID}
-		aszKeys = [szKey for (szKey, szTextKey, szOption) in CvScreenEnums.getAdvisorTabs("victory") if szOption is None]
-		self.PAGE_SCREEN_IDS = [dPageScreen[szKey] for szKey in aszKeys]
-		self.PAGE_TAB_IDS = [dPageTab[szKey] for szKey in aszKeys]
-		self.PAGE_NAME_LIST = []
-		self.PAGE_LINK_WIDTH = []
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' do: each tab's widget is this prefix and its registry key, and its page is its position there.
+		# They had been four widget names typed one by one (VictoryTabWidget, SettingsTabWidget...), plus advc.703's RiseFallTabWidget, paired with their pages through two dictionaries by key and a filtered key list, a second and third copy of the registry's order (the user's review, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(VICTORY_ADVISOR_KEY)
+		self.TAB_KEYS = CvScreenEnums.getAdvisorTabKeys(VICTORY_ADVISOR_KEY)
+		self.PAGE_DRAW = {"VICTORIES": self.showVictoryConditionScreen, "SETTINGS": self.showGameSettingsScreen, "RESOLUTIONS": self.showVotingScreen, "MEMBERS": self.showMembersScreen, "RISE_FALL_SCORE": self.showRiseFall}
+		for szKey in self.TAB_KEYS:
+			if not self.PAGE_DRAW.has_key(szKey):
+				raise KeyError("Victory screen tab %s of CvScreenEnums.ADVISOR_TABS has no draw function in PAGE_DRAW" % szKey)
 		self.SPACESHIP_SCREEN_BUTTON = 1234
 
 		# <advc.703>
-		self.RF_SCORE_TAB_ID = "RiseFallTabWidget"
+
 		# Adopted from CvReligionScreen:
 		self.AREA1_ID = "RiseFallAreaWidget1"
 		self.AREA2_ID = "RiseFallAreaWidget2"
@@ -198,9 +200,6 @@ class CvVictoryScreen:
 		self.SETTINGS_PANEL_X2 = self.SETTINGS_PANEL_X1 + self.SETTINGS_PANEL_WIDTH + iGap
 		self.SETTINGS_PANEL_Y = self.Y_AREA + iGap + 10
 		self.SETTINGS_PANEL_HEIGHT = self.Y_BOTTOM_PANEL - self.Y_AREA - 2 * iGap
-		self.PAGE_LINK_WIDTH[:] = []
-		for i in range(len(self.PAGE_TAB_IDS)):
-			self.PAGE_LINK_WIDTH.append(self.DX_LINK)
 
 	def scaleColumnsToWidth(self, aiBaseWidths, iTargetWidth):
 		iBaseTotal = sum(aiBaseWidths)
@@ -266,9 +265,8 @@ class CvVictoryScreen:
 		self.EXIT_TEXT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.HEADER_TEXT = SASTextScale.sasFontTagTitle.bold + localText.getText("TXT_KEY_VICTORY_SCREEN_TITLE", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry; the Rise and Fall score tab needs its game option, so drawTabs still adds it only then (advc.703). See KI#1110. (Claude code Opus 5.5) -->
-		self.TAB_SETTINGS = getAdvisorTabLabel("victory", "SETTINGS")
-		self.TAB_SCORE = getAdvisorTabLabel("victory", "RISE_FALL_SCORE")
-		self.PAGE_NAME_LIST[:] = getAdvisorTabLabels("victory")
+		self.TAB_SETTINGS = getAdvisorTabLabel(VICTORY_ADVISOR_KEY, "SETTINGS")
+		self.TAB_LABELS = [getAdvisorTabLabel(VICTORY_ADVISOR_KEY, szKey) for szKey in self.TAB_KEYS]
 		self.TEXT_DIPLOMATIC = localText.getText("TXT_KEY_BUG_VICTORY_DIPLOMATIC", ())
 		self.LABEL_SETTINGS_HEADER = SASTextScale.sasFontTagLabel.bold + self.TAB_SETTINGS + SASTextScale.SAS_FONT_TAG_CLOSE
 		self.LABEL_OPTIONS_HEADER = SASTextScale.sasFontTagLabel.bold + localText.getText("TXT_KEY_MAIN_MENU_CUSTOM_SETUP_OPTIONS", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
@@ -409,6 +407,8 @@ class CvVictoryScreen:
 		self.iActivePlayer = getAdvisorValidPerspectivePlayer(self.iActivePlayer, bAllowVassalPerspective=True)
 		if self.iScreen == -1:
 			self.iScreen = VICTORY_CONDITION_SCREEN
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(SASGameRecordActions.SCREEN_VICTORY_SCREEN, VICTORY_ADVISOR_KEY, self.iScreen)
 
 		# Set the background widget and exit button
 		screen.addDDSGFC(self.BACKGROUND_ID, SASVisuals.InterfaceArt.MAINMENU_SLIDESHOW_LOAD, 0, 0, self.W_SCREEN, self.H_SCREEN, WidgetTypes.WIDGET_GENERAL, -1, -1 )
@@ -435,33 +435,24 @@ class CvVictoryScreen:
 		# </advc.703>
 
 	def redrawActiveTab(self):
-		if self.iScreen == VICTORY_CONDITION_SCREEN:
-			self.showVictoryConditionScreen()
-		elif self.iScreen == GAME_SETTINGS_SCREEN:
-			self.showGameSettingsScreen()
-		elif self.iScreen == UN_RESOLUTION_SCREEN:
-			self.showVotingScreen()
-		elif self.iScreen == UN_MEMBERS_SCREEN:
-			self.showMembersScreen()
-		elif self.iScreen == RF_SCORE_SCREEN:
-			self.showRiseFall()
+		self.PAGE_DRAW[self.TAB_KEYS[self.iScreen]]()
 
 	def drawTabs(self):
 		screen = self.getScreen()
 
 		# <!-- custom: always show Voting/Members tabs for exhaustive navigation, even when no vote source is currently active; empty screens are preferable to hidden tabs so users can discover all sections. (GPT-5.3-Codex) -->
-		aszPageTabIDs = list(self.PAGE_TAB_IDS)
-		aszPageNames = list(self.PAGE_NAME_LIST)
-		aiPageLinkWidths = list(self.PAGE_LINK_WIDTH)
-		aiPageScreenIDs = list(self.PAGE_SCREEN_IDS)
-		# <advc.703>
-		if gc.getGame().isOption(GameOptionTypes.GAMEOPTION_RISE_FALL):
-			aszPageTabIDs.append(self.RF_SCORE_TAB_ID)
-			aszPageNames.append(self.TAB_SCORE)
-			aiPageLinkWidths.append(self.DX_LINK)
-			aiPageScreenIDs.append(RF_SCORE_SCREEN)
-		# </advc.703>
-		drawAdvisorFooterTabs(screen, aszPageTabIDs, aszPageNames, aiPageLinkWidths, self.iScreen, self.Y_LINK, 0, SASVisuals.Color.YELLOW, aiInactiveData1=aiPageScreenIDs, iXStart=self.X_LINK - self.DX_LINK / 2)
+		aszPageTabIDs = []
+		aszPageNames = []
+		aiPageScreenIDs = []
+		for iPage in range(len(self.TAB_KEYS)):
+			# <!-- custom: A tab whose registry row names a game option shows only in such a game, as advc.703's Rise and Fall score tab did through its own check. (Claude code Opus 5.5) -->
+			szOption = CvScreenEnums.getAdvisorTabs(VICTORY_ADVISOR_KEY)[iPage][2]
+			if szOption is not None and not gc.getGame().isOption(getInfoTypeOrFail(szOption)):
+				continue
+			aszPageTabIDs.append(self.TAB_WIDGET_PREFIX + self.TAB_KEYS[iPage])
+			aszPageNames.append(self.TAB_LABELS[iPage])
+			aiPageScreenIDs.append(iPage)
+		drawAdvisorFooterTabs(screen, aszPageTabIDs, aszPageNames, [self.DX_LINK] * len(aszPageTabIDs), self.iScreen, self.Y_LINK, 0, SASVisuals.Color.YELLOW, aiInactiveData1=aiPageScreenIDs, iXStart=self.X_LINK - self.DX_LINK / 2)
 
 	def drawVoteSourceInactiveFallback(self, szIntroText, aiVoteBuildingClass):
 		screen = self.getScreen()
@@ -2602,23 +2593,14 @@ class CvVictoryScreen:
 				# <!-- custom: preserve the current Victory sub-tab when changing debug/vassal perspective; old code forced the first Victories tab. (GPT-5.5) -->
 				self.redrawActiveTab()
 		elif (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED):
-			if (sWidget == self.VC_TAB_ID and self.iScreen != VICTORY_CONDITION_SCREEN):
-				self.iScreen = VICTORY_CONDITION_SCREEN
-				self.showVictoryConditionScreen()
-			elif (sWidget == self.SETTINGS_TAB_ID and self.iScreen != GAME_SETTINGS_SCREEN):
-				self.iScreen = GAME_SETTINGS_SCREEN
-				self.showGameSettingsScreen()
-			elif (sWidget == self.UN_RESOLUTION_TAB_ID and self.iScreen != UN_RESOLUTION_SCREEN):
-				self.iScreen = UN_RESOLUTION_SCREEN
-				self.showVotingScreen()
-			elif (sWidget == self.UN_MEMBERS_TAB_ID and self.iScreen != UN_MEMBERS_SCREEN):
-				self.iScreen = UN_MEMBERS_SCREEN
-				self.showMembersScreen()
-			# <advc.703>
-			elif (sWidget == self.RF_SCORE_TAB_ID and self.iScreen != RF_SCORE_SCREEN):
-				self.iScreen = RF_SCORE_SCREEN
-				self.showRiseFall()
-			# </advc.703>
+			# <!-- custom: Every footer tab by its registry key, its page in data1, the shown tab being inert; five branches, advc.703's Rise and Fall tab among them, had each compared one typed widget name. (Claude code Opus 5.5) -->
+			if (sWidget.startswith(self.TAB_WIDGET_PREFIX)):
+				iPage = inputClass.getData1()
+				if iPage >= 0 and iPage != self.iScreen:
+					self.iScreen = iPage
+					# <!-- custom: A tab change, advc.703's Rise and Fall tab included, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+					SASGameRecordActions.logTabShown(SASGameRecordActions.SCREEN_VICTORY_SCREEN, VICTORY_ADVISOR_KEY, self.iScreen)
+					self.redrawActiveTab()
 
 			elif (sWidget == self.Vote_Pope_ID and self.VoteType == MEMBERS_VOTE_DIPLO_VICTORY):
 				self.VoteType = MEMBERS_VOTE_ELECTION

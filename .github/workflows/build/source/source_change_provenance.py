@@ -1118,9 +1118,11 @@ def has_base_game_copy_header(text: str, sources: dict[str, str]) -> bool:
 
 # <!-- custom: base_copy added: True for a file new in the range that is a manifest-listed base-game copy, whose original comments and imports are then not reported. (Claude code Opus 5.5) -->
 # <!-- custom: Gains moved_directives, the import and include lines removed and added across all changed files, which check() gathers, so a directive moved between files with its code is not taken for a new or dropped dependency (2026-11-28). (Claude code Opus 5.5) -->
-# <!-- custom: Gains base_legacy_comments, the inherited comment blocks every changed file held at the base, which check() gathers, so an inherited comment moved or copied to another file with its code is not taken for new prose: splitting CvForeignAdvisor.py into the Foreign Trade and Diplomacy advisors (KI#1110) failed 174 unchanged inherited comments as rewritten, the Firaxis and K-Mod header lines each new file keeps among them (2026-11-30).
-# Only wording one of those files already held passes, so new or reworded prose still fails. (Claude code Opus 5.5) -->
-def check_change(path: str, old_text: str | None, new_text: str | None, warnings: list[str] | None = None, restored_comment=None, base_copy: bool = False, moved_directives: tuple[set, set] = (set(), set()), base_legacy_comments: frozenset = frozenset()) -> list[str]:
+# <!-- custom: Gains moved_comments and header_comments, which check() gathers: an inherited comment removed from one changed file and added to another moved with its code, and a changed file's header comment may be copied into another file's header, so neither is taken for new prose.
+# Splitting CvForeignAdvisor.py into the Foreign Trade and Diplomacy advisors (KI#1110) failed 174 unchanged inherited comments as rewritten, the Firaxis and K-Mod header lines each new file keeps among them (2026-11-30).
+# A first version accepted any wording a changed file held at the base.
+# Codex's review found that let one comment be replaced by another file's unrelated text, so a moved comment must now have left another file, once per removal, and a copy is allowed only between headers. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def check_change(path: str, old_text: str | None, new_text: str | None, warnings: list[str] | None = None, restored_comment=None, base_copy: bool = False, moved_directives: tuple[set, set] = (set(), set()), moved_comments: Counter | None = None, header_comments: frozenset = frozenset()) -> list[str]:
     suffix = Path(path).suffix.lower()
     if suffix not in SOURCE_SUFFIXES or new_text is None:
         return []
@@ -1172,7 +1174,10 @@ def check_change(path: str, old_text: str | None, new_text: str | None, warnings
         if removed_without_header[without_sas_header(block)] > 0:
             removed_without_header[without_sas_header(block)] -= 1
             continue
-        if block.normalized in base_legacy_comments:
+        if moved_comments is not None and moved_comments[block.normalized] > 0:
+            moved_comments[block.normalized] -= 1
+            continue
+        if block.normalized in header_comments and block.start < first_code_line(new_text):
             continue
         errors.append(
             "%s:%d: new/rewritten non-custom comment; preserve inherited wording (reflow-only is allowed) "
@@ -1315,6 +1320,17 @@ def merged_parents(repo: Path, base: str) -> list[str]:
     return list(dict.fromkeys(parents))
 
 
+# <!-- custom: The first line that is code, an import or include, a definition or an XML element, so the comments above it are the file's header. (Claude code Opus 5.5) -->
+FIRST_CODE_RE = re.compile(r"^\s*(import |from |#\s*include|class |def |<[A-Za-z?])")
+
+
+def first_code_line(text: str) -> int:
+    for number, line in enumerate(text.splitlines(), 1):
+        if FIRST_CODE_RE.match(line):
+            return number
+    return len(text.splitlines()) + 1
+
+
 def check(repo: Path, base_ref: str | None, event_name: str | None = None, warnings: list[str] | None = None) -> tuple[list[str], int]:
     base = ensure_base(repo, base_ref, event_name)
     if base is None:
@@ -1326,12 +1342,17 @@ def check(repo: Path, base_ref: str | None, event_name: str | None = None, warni
     base_game_paths = base_game_manifest_paths(repo)
     # <!-- custom: The import and include lines removed and added across all changed files, so a directive that moved from one file to another is told apart from a new or dropped dependency (see check_change). (Claude code Opus 5.5) -->
     moved_directives = (set(), set())
-    # <!-- custom: The inherited comment blocks each changed file held at the base, deleted files included, so check_change can tell a comment moved or copied between them from new prose. (Claude code Opus 5.5) -->
-    base_legacy = set()
+    # <!-- custom: The inherited comment blocks removed from each changed file, deleted files included, and the inherited blocks of each one's header at the base, so check_change can tell a comment moved, or a header copied, between them from new prose. (Claude code Opus 5.5) -->
+    moved_comments = Counter()
+    header_comments = set()
     for path in changed_paths(repo, base):
         suffix = Path(path).suffix.lower()
         if suffix in SOURCE_SUFFIXES:
-            base_legacy.update(block.normalized for block in comments(git_text(repo, base, renamed.get(path, path)) or "", suffix) if not block.custom)
+            base_text = git_text(repo, base, renamed.get(path, path)) or ""
+            base_blocks = comments(base_text, suffix)
+            moved_comments.update(block.normalized for block in unmatched_blocks(base_blocks, comments(current_text(repo, path) or "", suffix), custom=False)[0])
+            header_end = first_code_line(base_text)
+            header_comments.update(block.normalized for block in base_blocks if not block.custom and block.start < header_end)
         if suffix not in CPP_SUFFIXES | PY_SUFFIXES:
             continue
         old = git_text(repo, base, renamed.get(path, path)) or ""
@@ -1368,7 +1389,7 @@ def check(repo: Path, base_ref: str | None, event_name: str | None = None, warni
                         return True
             return False
         base_copy = old is None and path in base_game_paths and has_base_game_copy_header(new, base_game_paths[path])
-        errors.extend(check_change(path, old, new, warnings, restored_comment, base_copy, moved_directives, frozenset(base_legacy)))
+        errors.extend(check_change(path, old, new, warnings, restored_comment, base_copy, moved_directives, moved_comments, frozenset(header_comments)))
     return errors, count
 
 

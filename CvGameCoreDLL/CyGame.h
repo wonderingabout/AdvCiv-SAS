@@ -115,7 +115,8 @@ public:
 	void logSASGameRecordRuntimeViewStateSnapshot(std::string szReason);
 	// <!-- custom: Revision 151 bridges Python-owned screen/navigation and local interface state into the native recorder without exposing a generic arbitrary-log-string API.
 	// Callers still pre-gate level 2+. (ChatGPT-5.6-Sol) -->
-	void logSASGameRecordScreenAction(std::string szScreen, std::string szAction, int iPrimary, int iSecondary);
+	// <!-- custom: szTab added, the tab's key in CvScreenEnums.ADVISOR_TABS or "-", passed on to the row's tab= field (SGR221). (Claude code Opus 5.5) -->
+	void logSASGameRecordScreenAction(std::string szScreen, std::string szAction, int iPrimary, int iSecondary, std::string szTab);
 	void logSASGameRecordInterfaceState(std::string szComponent, std::string szEvent, std::string szReason, int iCount, std::string szValues);
 	// <!-- custom: Map annotations are free-form user text owned by the EXE, so use a dedicated bridge with fixed metadata and an explicit content-withheld flag rather than the generic interface-state serializer. (ChatGPT-5.6-Sol) -->
 	void logSASGameRecordMapAnnotationSummary(std::string szEvent, std::string szReason, int iTotal, int iVisible, int iHidden, int iAdded, int iEdited, int iRemoved, bool bContentWithheld);

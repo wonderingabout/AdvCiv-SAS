@@ -40678,6 +40678,11 @@ Raised by wonderingabout; designed with Codex (GPT-6.2-Sol), whose review propos
 
 Questioned and weighed by wonderingabout; reviewed by Codex (GPT-6.2-Sol), and implemented with the help of Claude Code Opus 5.5, 2026-11-30.
 
+- Update 3 (2026-11-30): with each tab named in the registry, SASGameRecord now records the tab every tabbed advisor shows, by its key, on opening and on a tab change ([revision 221](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md#revision-221---sas-practical-6926)); it had only which advisor a request opened.
+- Update 4 (2026-11-30): every advisor's footer tabs now follow the registry alone, each widget named from the registry as the advisor's short name, `Tab` and the tab key, such as `militaryTabBATTLES`, where Domestic, Policy, Military, World and Info had numbered names, typed lists of their pages and, in Policy and Military, typed widget names, and every advisor, the Foreign ones and Victory included, typed its own prefix, such as `MilitaryAdvisorTab` (the user, 2026-11-30).
+  - Domestic and Military switched tabs on any `WIDGET_GENERAL` click whose `data1` happened to be a page number; they now check the tab prefix too.
+  - On the SASPilot branch, SASPilot gets a stable widget name per tab; the click handlers match the prefix and read the page from `data1`, so a trailing digit Civ4 may split off a key such as `OVERVIEW1` does not matter (Codex's review). All eight advisors' tabs were pressed by name in game there, each showing its page.
+
 <a id="ki-1110.2"></a>
 
 ## KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page

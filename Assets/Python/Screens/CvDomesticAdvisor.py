@@ -9,6 +9,8 @@ import SASCurrentDefines
 import CvUtil
 import ScreenInput
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 import BugUtil
 import PlayerUtil
 import TradeUtil
@@ -39,6 +41,9 @@ class CvDomesticAdvisor:
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
 	def __init__(self):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "domestic", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(CvScreenEnums.DOMESTIC_ADVISOR)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_DOMESTIC_ADVISOR
 		self.listSelectedCities = []
 		self.iLanguageLoaded = -1
 		self.iActivePlayer = CyGame().getActivePlayer()
@@ -70,18 +75,19 @@ class CvDomesticAdvisor:
 		self.OVERVIEW_HEADER_ICON_Y = 2
 		self.Y_TITLE = SAS_ADVISOR_TITLE_Y
 		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
-		self.PAGE_OVERVIEW1 = CvScreenEnums.getAdvisorTabIndex("domestic", "OVERVIEW1")
-		self.PAGE_OVERVIEW2 = CvScreenEnums.getAdvisorTabIndex("domestic", "OVERVIEW2")
-		self.PAGE_OVERVIEW3 = CvScreenEnums.getAdvisorTabIndex("domestic", "OVERVIEW3")
-		self.PAGE_OVERVIEW4 = CvScreenEnums.getAdvisorTabIndex("domestic", "OVERVIEW4")
-		self.PAGE_FINANCE = CvScreenEnums.getAdvisorTabIndex("domestic", "FINANCE")
+		self.PAGE_OVERVIEW1 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW1")
+		self.PAGE_OVERVIEW2 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW2")
+		self.PAGE_OVERVIEW3 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW3")
+		self.PAGE_OVERVIEW4 = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "OVERVIEW4")
+		self.PAGE_FINANCE = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "FINANCE")
 		# <!-- custom: add Overview 2/3/4 tabs for BUG-style per-city status, culture/GP progress, and people/organization data in the AdvCiv-SAS non-BUG Domestic Advisor. (Claude code Opus 4.7; cleaned/extended by GPT-5.5) -->
-		self.PAGE_IDS = [self.PAGE_OVERVIEW1, self.PAGE_OVERVIEW2, self.PAGE_OVERVIEW3, self.PAGE_OVERVIEW4, self.PAGE_FINANCE]
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been DomesticTabButton0 to 4 by page number, with the valid pages a typed list of the five page constants. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
+		self.PAGE_IDS = range(len(CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)))
 		self.OVERVIEW_PAGE_IDS = [self.PAGE_OVERVIEW1, self.PAGE_OVERVIEW2, self.PAGE_OVERVIEW3, self.PAGE_OVERVIEW4]
 		self.iPage = self.PAGE_OVERVIEW1
-		self.PAGE_TAB_IDS = []
-		for iPage in self.PAGE_IDS:
-			self.PAGE_TAB_IDS.append("DomesticTabButton" + str(iPage))
+		self.PAGE_TAB_IDS = CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)
 		self.PAGE_LINK_WIDTH = []
 		self.TABLE_OVERVIEW1 = "CityListBackground1"
 		self.TABLE_OVERVIEW2 = "CityListBackground2"
@@ -142,7 +148,7 @@ class CvDomesticAdvisor:
 		self.TEXT_EXIT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 		# <!-- custom: Tab labels come from CvScreenEnums.ADVISOR_TABS, the shared tab registry; tab labels that do not depend on runtime geometry stay in init/initText, and only link widths are runtime-dependent (GPT-5.3-Codex).
 		# The Overview labels were the English literals "OVERVIEW 1" to "OVERVIEW 4" and now have text keys. (Claude code Opus 5.5) -->
-		self.PAGE_NAME_LIST = getAdvisorTabLabels("domestic")
+		self.PAGE_NAME_LIST = getAdvisorTabLabels(self.ADVISOR_KEY)
 		self.COLOR_POSITIVE_PREFIX = localText.getText("TXT_KEY_COLOR_POSITIVE", ())
 		self.COLOR_NEGATIVE_PREFIX = localText.getText("TXT_KEY_COLOR_NEGATIVE", ())
 		self.COLOR_REVERT_SUFFIX = localText.getText("TXT_KEY_COLOR_REVERT", ())
@@ -187,6 +193,8 @@ class CvDomesticAdvisor:
 	# Screen construction function
 	def interfaceScreen(self, argsList=None):
 		self.iActivePlayer = getAdvisorValidPerspectivePlayer(self.iActivePlayer, bIncludeBarbarians=True, bAllowVassalPerspective=True)
+		# <!-- custom: The page before this request, so an open advisor switched to another tab by it logs TAB_SHOWN (SGR221). (Claude code Opus 5.5) -->
+		iOldPage = self.iPage
 		if argsList is not None:
 			if isinstance(argsList, (list, tuple)) and len(argsList) > 0:
 				if argsList[0] in self.PAGE_IDS:
@@ -201,12 +209,17 @@ class CvDomesticAdvisor:
 		self.updateRuntimeTabLinkWidths()
 
 		if screen.isActive():
+			if self.iPage != iOldPage:
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 			self.drawContents()
 			return
 
 		screen.setRenderInterfaceOnly(True)
 		screen.setDimensions(self.X_SCREEN, self.Y_SCREEN, self.nScreenWidth, self.nScreenHeight)
 		screen.showScreen(PopupStates.POPUPSTATE_IMMEDIATE, False)
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 
 		# Here we set the background widget and exit button, and we show the screen
 		screen.addDrawControl("DomesticAdvisorBackground", SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, 0, 0, self.nScreenWidth, self.nScreenHeight, WidgetTypes.WIDGET_GENERAL, -1, -1 )
@@ -1689,10 +1702,13 @@ class CvDomesticAdvisor:
 		# Calls function mapped in DomesticAdvisorInputMap
 		#
 		# only get from the map if it has the key
-		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL:
+		# <!-- custom: Only a footer tab, by its prefix: any WIDGET_GENERAL click whose data1 happened to be a page number had switched tabs. (Claude code Opus 5.5) -->
+		if inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX):
 			iData1 = inputClass.getData1()
 			if iData1 in self.PAGE_IDS and iData1 != self.iPage:
 				self.iPage = iData1
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iPage)
 				self.drawContents()
 				return 1
 		if self.iPage == self.PAGE_FINANCE and inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED and inputClass.getButtonType() == WidgetTypes.WIDGET_CHANGE_PERCENT:

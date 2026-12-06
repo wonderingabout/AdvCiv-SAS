@@ -14,6 +14,8 @@ import SASCurrentDefines
 import CvUtil
 import ScreenInput
 import CvScreenEnums
+# <!-- custom: SASGameRecordActions for the TAB_SHOWN row this advisor writes when it shows a tab (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
 #import time
 import math
@@ -84,6 +86,12 @@ class CvInfoScreen:
 	WONDER_YEAR_IN_PROGRESS = "IN_PROGRESS"
 
 	def __init__(self, screenId):
+		# <!-- custom: This advisor's registry name, from its screen ID, and its SASGameRecord screen token, each set once: the registry calls and the TAB_SHOWN rows had typed the name, such as "info", at each call (the user's question, 2026-11-30). See KI#1110. (Claude code Opus 5.5) -->
+		self.ADVISOR_KEY = CvScreenEnums.getAdvisorKey(screenId)
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_INFO_SCREEN
+		# <!-- custom: The footer tabs follow CvScreenEnums.ADVISOR_TABS alone, as the Foreign advisors' and the Victory screen's do: the tab widgets' names and the valid pages come from the registry.
+		# They had been InfoTabButton plus the page number. See KI#1110. (Claude code Opus 5.5) -->
+		self.TAB_WIDGET_PREFIX = CvScreenEnums.getAdvisorTabWidgetPrefix(self.ADVISOR_KEY)
 
 		# <advc.077> Settings for Demographics tab
 		# Shows the active player's value and rank in a single column
@@ -139,7 +147,7 @@ class CvInfoScreen:
 
 		# <!-- custom: The tabs' text keys and order come from CvScreenEnums.ADVISOR_TABS, the shared tab registry, and each draw function is matched by the tab's key rather than by position, so the two lists cannot pair a label with another tab's page.
 		# Tab numbers given from outside (such as the scoreboard's power ratio opening Score) still follow the registry's order. See KI#1110. (Claude code Opus 5.5) -->
-		self.PAGE_NAME_LIST = CvScreenEnums.getAdvisorTabTextKeys("info")
+		self.PAGE_NAME_LIST = CvScreenEnums.getAdvisorTabTextKeys(self.ADVISOR_KEY)
 		drawByKey = {
 			"GRAPH": self.drawGraphTab,
 			"SCORE": self.drawScoreTab,
@@ -148,7 +156,7 @@ class CvInfoScreen:
 			"TOP_CITIES": self.drawTopCitiesTab,
 			"STATISTICS": self.drawStatsTab,
 		}
-		self.PAGE_DRAW_LIST = [drawByKey[szKey] for szKey in CvScreenEnums.getAdvisorTabKeys("info")]
+		self.PAGE_DRAW_LIST = [drawByKey[szKey] for szKey in CvScreenEnums.getAdvisorTabKeys(self.ADVISOR_KEY)]
 
 		self.PAGE_LINK_WIDTH = [] # game text is not available at the time this function is called, so we can't calculate the widths yet.
 		# K-Mod end
@@ -163,12 +171,12 @@ class CvInfoScreen:
 
 		# <!-- custom: Score Tab ID insertion; all later tab IDs shift by +1. (GPT-5.3-Codex) -->
 		# <!-- custom: Page numbers are the tabs' positions in CvScreenEnums.ADVISOR_TABS, the shared tab registry, rather than literals that repeated its order. See KI#1110. (Claude code Opus 5.5) -->
-		self.iGraphID = CvScreenEnums.getAdvisorTabIndex("info", "GRAPH")
-		self.iScoreID = CvScreenEnums.getAdvisorTabIndex("info", "SCORE")
-		self.iTimelineID = CvScreenEnums.getAdvisorTabIndex("info", "TIMELINE")
-		self.iDemographicsID = CvScreenEnums.getAdvisorTabIndex("info", "DEMOGRAPHICS")
-		self.iTopCitiesID = CvScreenEnums.getAdvisorTabIndex("info", "TOP_CITIES")
-		self.iStatsID = CvScreenEnums.getAdvisorTabIndex("info", "STATISTICS")
+		self.iGraphID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "GRAPH")
+		self.iScoreID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "SCORE")
+		self.iTimelineID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "TIMELINE")
+		self.iDemographicsID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "DEMOGRAPHICS")
+		self.iTopCitiesID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "TOP_CITIES")
+		self.iStatsID = CvScreenEnums.getAdvisorTabIndex(self.ADVISOR_KEY, "STATISTICS")
 
 		# <!-- custom: move screen-independent Info Screen layout constants to init; updateRuntimeLayout now focuses on runtime-dependent geometry. (GPT-5.3-Codex) -->
 		# <!-- custom: X/Y margins are screen-independent constants set in init. (GPT-5.3-Codex) -->
@@ -780,6 +788,8 @@ class CvInfoScreen:
 			# Its power-ratio click must reach Score even when another Info tab is already open. (GPT-6.2-Sol) -->
 			if 0 < iTabID < len(self.PAGE_NAME_LIST) and iTabID != self.iActiveTab:
 				self.iActiveTab = iTabID
+				# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+				SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 				self.redrawContents()
 			return
 		self.updateRuntimeLayout(screen)
@@ -848,6 +858,8 @@ class CvInfoScreen:
 			self.iActiveTab = iTabID
 		elif self.iActiveTab == -1 or self.iActiveTab >= len(self.PAGE_NAME_LIST):
 			self.iActiveTab = self.iGraphID
+		# <!-- custom: The tab shown on opening, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+		SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 
 		if (self.iNumPlayersMet > 1):
 			self.iShowingPlayer = 666#self.iActivePlayer
@@ -869,7 +881,7 @@ class CvInfoScreen:
 		aszTabWidgetIDs = []
 		for i in range(len(self.PAGE_NAME_LIST)):
 			aszTabLabels.append(localText.getText(self.PAGE_NAME_LIST[i], ()).upper())
-			aszTabWidgetIDs.append("InfoTabButton" + str(i))
+			aszTabWidgetIDs.append(CvScreenEnums.getAdvisorTabWidgetIDs(self.ADVISOR_KEY)[i])
 		drawAdvisorFooterTabs(screen, aszTabWidgetIDs, aszTabLabels, self.PAGE_LINK_WIDTH, self.iActiveTab, self.Y_LINK, 0, SASVisuals.Color.YELLOW)
 
 		if (self.iActiveTab >= 0 and self.iActiveTab < len(self.PAGE_NAME_LIST)):
@@ -4717,8 +4729,10 @@ class CvInfoScreen:
 			# (K-Mod version)
 			if (inputClass.getButtonType() == WidgetTypes.WIDGET_GENERAL):
 				iData1 = inputClass.getData1()
-				if (iData1 != self.iActiveTab and iData1 >= 0 and iData1 < len(self.PAGE_NAME_LIST) and szWidgetName == "InfoTabButton"+str(iData1)):
+				if (iData1 != self.iActiveTab and iData1 >= 0 and iData1 < len(self.PAGE_NAME_LIST) and inputClass.getFunctionName().startswith(self.TAB_WIDGET_PREFIX)):
 					self.iActiveTab = iData1
+					# <!-- custom: A tab change, for SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5) -->
+					SASGameRecordActions.logTabShown(self.SGR_SCREEN, self.ADVISOR_KEY, self.iActiveTab)
 					self.reset()
 					self.redrawContents()
 

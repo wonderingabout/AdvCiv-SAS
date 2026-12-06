@@ -56,7 +56,9 @@ def added_line_numbers(repo, commit):
     return added
 
 
-# <!-- custom: inherited_doubles added: the repeated lines the commit's changed files already held at its parent, so a double moved to another file with its code is not taken for a new one: splitting CvForeignAdvisor.py (KI#1110) moved BUG's three commented-out addPanel lines into CvForeignDiplomacyAdvisor.py, which failed as added (2026-11-30). (Claude code Opus 5.5) -->
+# <!-- custom: inherited_doubles added: the repeated comment lines the commit's changed files already held at its parent, so a commented-out double moved to another file with its code is not taken for a new one.
+# Splitting CvForeignAdvisor.py (KI#1110) moved BUG's three commented-out addPanel lines into CvForeignDiplomacyAdvisor.py, which failed as added (2026-11-30).
+# Comment lines only: Codex's review found that any doubled line, code included, let a newly doubled call pass because another changed file already held that pair. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def duplicate_errors(path, lines, numbers, inherited_doubles=frozenset()):
     errors = []
     for number in sorted(numbers):
@@ -135,7 +137,7 @@ def cpp_include_commit_errors(repo, commit):
 
 
 def parent_doubles(repo, commit):
-    # <!-- custom: The lines that repeat their neighbour in the parent's copy of each file the commit changes, deleted files included; a root or merge commit has none to compare. (Claude code Opus 5.5) -->
+    # <!-- custom: The comment lines that repeat their neighbour in the parent's copy of each file the commit changes, deleted files included; a root or merge commit has none to compare. (Claude code Opus 5.5) -->
     parents = git(repo, "rev-list", "--parents", "-n", "1", commit).decode().split()[1:]
     if len(parents) != 1:
         return frozenset()
@@ -148,7 +150,7 @@ def parent_doubles(repo, commit):
         except RuntimeError:
             continue
         lines = raw.replace("\r\n", "\n").split("\n")
-        doubles.update(lines[i].strip() for i in range(1, len(lines)) if lines[i] == lines[i - 1])
+        doubles.update(lines[i].strip() for i in range(1, len(lines)) if lines[i] == lines[i - 1] and lines[i].strip().startswith(("#", "//")))
     return frozenset(doubles)
 
 

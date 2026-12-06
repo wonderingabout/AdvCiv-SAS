@@ -288,8 +288,8 @@ def showMilitaryAdvisorTab(iPage):
 		# Use the same in-place redraw as a Map tab click, so the page ID and visible content change together. (GPT-6.2-Sol) -->
 		if militaryAdvisor.getScreen().isActive():
 			if militaryAdvisor.iActivePage != iPage:
-				militaryAdvisor.iActivePage = iPage
-				militaryAdvisor.redrawContents()
+				# <!-- custom: Through the advisor's own tab change, which also writes SASGameRecord's TAB_SHOWN row (SGR221). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				militaryAdvisor.showPage(iPage)
 			return
 		militaryAdvisor.iActivePage = iPage
 	CyGame().doControl(ControlTypes.CONTROL_MILITARY_SCREEN)

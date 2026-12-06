@@ -36,8 +36,9 @@ from SASTextScale import labelText, appendListBoxStringLabel, setTableTextLabel
 import SASSessionTunables
 # <!-- custom: CvForeignAdvisorCommon for the shared screen code; the imports above are CvForeignAdvisor.py's, which the moved pages read. (Claude code Opus 5.5) -->
 import CvForeignAdvisorCommon
+# <!-- custom: SASGameRecordActions for this advisor's screen name on SASGameRecord's rows (SGR221). (Claude code Opus 5.5) -->
+import SASGameRecordActions
 
-# globals
 gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
@@ -52,11 +53,13 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 	"Foreign Diplomacy Advisor Screen"
 
 	def __init__(self):
-		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "foreigndiplomacy", "ForeignDiplomacyAdvisor", CvScreenEnums.FOREIGN_DIPLOMACY_ADVISOR)
+		CvForeignAdvisorCommon.CvForeignAdvisorCommon.__init__(self, "ForeignDiplomacyAdvisor", CvScreenEnums.FOREIGN_DIPLOMACY_ADVISOR)
 
 	# <!-- custom: Replaced this file's initText, which only set F3's title over CvForeignAdvisor's texts: the common class's initText now builds the shared texts and the title from TITLE_TEXT_KEY, which each advisor sets here with its pages. See KI#1110. (Claude code Opus 5.5) -->
 	def initPages(self):
 		self.TITLE_TEXT_KEY = "TXT_KEY_FOREIGN_ADVISOR_TITLE"
+		# <!-- custom: This advisor's name on SASGameRecord's screen rows, as on its SHOW_REQUEST rows (SGR221). (Claude code Opus 5.5) -->
+		self.SGR_SCREEN = SASGameRecordActions.SCREEN_FOREIGN_DIPLOMACY_ADVISOR
 		self.DRAW_DICT = {
 			"RELATIONS": self.drawRelations,
 			"DETAILS": self.drawDetails,

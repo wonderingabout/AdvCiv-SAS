@@ -128,7 +128,8 @@ class SevoScreenEnums:
 
 # <!-- custom: The footer tabs of every tabbed advisor, in one place, as this file already holds every screen's ID (the user's idea, 2026-11-22, akin to SevoScreenEnums).
 # Each screen kept its own list in its own shape (ID lists, text keys built at draw time, two key sets in the Foreign Advisor, a Rise and Fall tab added in the Victory screen), so code that needed every tab, such as SASPilot's tab listing, had to open each screen and read what it drew.
-# Advisors are in hotkey order, each with its key from CIV4ControlInfos.xml in a comment (the Tech Chooser, F6, has no footer tabs); each is (short name as SASPilot's uiopen takes it, screen ID, control that opens it, tabs), and each tab is (key, text key of its label, game option it needs or None).
+# Advisors are in hotkey order, each with its key from CIV4ControlInfos.xml in a comment (the Tech Chooser, F6, has no footer tabs, so it has no entry: one would list a tab SASPilot's uiopen and advisor_tab_registry.py could not find, and its SHOW_REQUEST row already records its opening for SASGameRecord).
+# Each is (short name as SASPilot's uiopen takes it, screen ID, control that opens it, tabs), and each tab is (key, text key of its label, game option it needs or None).
 # The screens draw their labels and tab order from here and keep their own widget names and page IDs, so input handling is unchanged. A tab's position is its page number where a screen numbers pages by position, so reordering here reorders the screen.
 # Plain tuples and string keys are enough: the keys are read when a screen sets up or draws its tab bar, not per frame, while the active page is already an integer; a separate numeric enum would be another list to keep in step.
 # Keep each tab tuple beside its advisor and hotkey so the whole entry is in one place. Naming the tuples separately also builds them once at import; the lookup dictionaries below are the same either way. (GPT-6.2-Sol)
@@ -202,8 +203,10 @@ ADVISOR_TABS = (
 # Five screens kept those numbers as their own constants (Domestic PAGE_OVERVIEW1 = 0, World iTerritoryID = 2...), a second copy of the order; they now take them from getAdvisorTabIndex at init. See KI#1110. (Claude code Opus 5.5) -->
 _ADVISOR_TABS_BY_NAME = {}
 _ADVISOR_TAB_INDEX = {}
+_ADVISOR_KEY_BY_SCREEN = {}
 for (_sasAdvisor, _sasScreen, _sasControl, _sasTabs) in ADVISOR_TABS:
 	_ADVISOR_TABS_BY_NAME[_sasAdvisor] = _sasTabs
+	_ADVISOR_KEY_BY_SCREEN[_sasScreen] = _sasAdvisor
 	for _sasIndex in range(len(_sasTabs)):
 		_ADVISOR_TAB_INDEX[(_sasAdvisor, _sasTabs[_sasIndex][0])] = _sasIndex
 
@@ -213,6 +216,13 @@ def getAdvisorTabs(szAdvisor):
 	if not _ADVISOR_TABS_BY_NAME.has_key(szAdvisor):
 		raise KeyError("no advisor %s in CvScreenEnums.ADVISOR_TABS" % szAdvisor)
 	return _ADVISOR_TABS_BY_NAME[szAdvisor]
+
+
+# <!-- custom: An advisor's short name from its screen ID, which each advisor already holds for its screen, so it names itself once from the registry rather than typing its name at each registry call; unknown IDs fail loudly. (Claude code Opus 5.5) -->
+def getAdvisorKey(eScreen):
+	if not _ADVISOR_KEY_BY_SCREEN.has_key(eScreen):
+		raise KeyError("no advisor with screen ID %d in CvScreenEnums.ADVISOR_TABS" % eScreen)
+	return _ADVISOR_KEY_BY_SCREEN[eScreen]
 
 
 def getAdvisorTabIndex(szAdvisor, szTabKey):
@@ -228,6 +238,18 @@ def getAdvisorTabKeys(szAdvisor):
 
 def getAdvisorTabTextKeys(szAdvisor):
 	return [tab[1] for tab in getAdvisorTabs(szAdvisor)]
+
+
+# <!-- custom: The footer tab widgets' names come from the registry too, the advisor's short name, "Tab" and the tab key, such as militaryTabBATTLES; each screen had typed its own prefix, such as "MilitaryAdvisorTab", beside the registry's name for it (the user, 2026-11-30).
+# Click handlers match the prefix and read the page from data1, so a trailing digit Civ4 may split off a key such as OVERVIEW1 does not matter. See KI#1110. (Claude code Opus 5.5) -->
+def getAdvisorTabWidgetPrefix(szAdvisor):
+	getAdvisorTabs(szAdvisor)
+	return szAdvisor + "Tab"
+
+
+def getAdvisorTabWidgetIDs(szAdvisor):
+	szPrefix = getAdvisorTabWidgetPrefix(szAdvisor)
+	return [szPrefix + szKey for szKey in getAdvisorTabKeys(szAdvisor)]
 
 
 # <!-- custom: Enrich Python screen diagnostics by deriving names once from this catalog, instead of repeating ID-to-name tables at log callers.
