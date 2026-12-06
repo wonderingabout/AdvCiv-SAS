@@ -39,6 +39,49 @@ TRAIT_STATS_MOVE_LEFT_TO_RIGHT_W = 30
 # allPairsMinMax: (minCount, maxCount) - for ranking bar normalization
 TRAIT_STATISTICS_CACHE = None
 
+# <!-- custom: The Effects panel's text, moved out of placeSpecial so code can read the page's own text, as SASPilot's 'pedia' does on the SASPilot branch: in the first try-to-win playtest (2026-12-05) 'pedia type=TRAIT_ORGANIZED' gave no effects, as the trait's lines exist only inside a leader's parseLeaderTraits text, which the page cut out while drawing.
+# iLeader is a leader with the trait, the page's own; without one, the first such leader. None when no leader has the trait. (Claude code Opus 5.5) -->
+def collectTraitEffects(iTrait, iLeader=-1):
+	if iLeader == -1:
+		for iCandidate in range(gc.getNumLeaderHeadInfos()):
+			if gc.getLeaderHeadInfo(iCandidate).hasTrait(iTrait):
+				iLeader = iCandidate
+				break
+	if iLeader == -1:
+		return None
+	leader = gc.getLeaderHeadInfo(iLeader)
+	trait = gc.getTraitInfo(iTrait)
+	szText = CyGameTextMgr().parseLeaderTraits(iLeader, -1, False, True)
+	szSpecial = u""
+	bFirst = True
+	bFound = False
+	bSkip = True
+	for line in szText.splitlines():
+		if not line.startswith(" "):
+			# leader or trait
+			if line.find(">%s<" % leader.getDescription()) != -1:
+				continue # leader, ignore
+			elif line.find(">%s<" % trait.getDescription()) != -1:
+				# the trait we want
+				bFound = True
+				bSkip = False
+			else:
+				# some other trait
+				if bFound:
+					break
+				bSkip = True
+		else:
+			if not bSkip:
+				if bFirst:
+					bFirst = False
+				else:
+					szSpecial += "\n"
+				szSpecial += line[2:]  # strip first two spaces
+	if not bFound:
+		return None
+	return szSpecial
+
+
 def precomputeTraitStatisticsCache():
 	# Precompute and cache trait statistics data. Called once from SevoPediaMain.placeTraits()
 	# on first Traits category click. Returns the cache dict.
@@ -389,35 +432,8 @@ class SevoPediaTrait:
 		screen.enableSelect(listName, False)
 
 		if self.iLeader != -1:
-			leader = gc.getLeaderHeadInfo(self.iLeader)
-			trait = gc.getTraitInfo(self.iTrait)
-			szText = CyGameTextMgr().parseLeaderTraits(self.iLeader, -1, False, True)
-			szSpecial = u""
-			bFirst = True
-			bFound = False
-			bSkip = True
-			for line in szText.splitlines():
-				if not line.startswith(" "):
-					# leader or trait
-					if line.find(">%s<" % leader.getDescription()) != -1:
-						continue # leader, ignore
-					elif line.find(">%s<" % trait.getDescription()) != -1:
-						# the trait we want
-						bFound = True
-						bSkip = False
-					else:
-						# some other trait
-						if bFound:
-							break
-						bSkip = True
-				else:
-					if not bSkip:
-						if bFirst:
-							bFirst = False
-						else:
-							szSpecial += "\n"
-						szSpecial += line[2:]  # strip first two spaces
-			if bFound:
+			szSpecial = collectTraitEffects(self.iTrait, self.iLeader)
+			if szSpecial is not None:
 				szSpecial = SASTextScale.labelText(szSpecial)
 				screen.addMultilineText(listName, szSpecial, self.X_SPECIAL+5, self.Y_SPECIAL+32, self.W_SPECIAL-10, self.H_SPECIAL-40, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
