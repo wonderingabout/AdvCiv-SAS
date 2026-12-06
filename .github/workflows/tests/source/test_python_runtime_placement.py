@@ -36,7 +36,7 @@ class PythonRuntimePlacementTests(unittest.TestCase):
 		self.assertTrue(checker.is_runtime("Assets/Python/CvUtil.py"))
 		self.assertTrue(checker.is_runtime("PrivateMaps/Pangaea.py"))
 		self.assertFalse(checker.is_runtime("Assets/PythonOther/x.py"))
-		self.assertFalse(checker.is_runtime("LLM_Helpers/saspilot/SASPilotCommands.py"))
+		self.assertFalse(checker.is_runtime("LLM_Helpers/saspilot/SASPilotCore.py"))
 
 
 if __name__ == "__main__":

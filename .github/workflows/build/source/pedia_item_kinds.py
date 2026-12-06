@@ -4,7 +4,7 @@
 #
 # Build check: the Sevopedia's item kinds come from CvScreenEnums.PEDIA_ITEM_KINDS, and every Sevopedia page an entry point jumps to by item has a row there.
 
-# <!-- custom: Until 2026-11-28 two lists named the Sevopedia's item kinds, SevoPediaMain's SAS_linkMatchDefs and SASPilotCommands' _PEDIA_KINDS, and each lacked kinds the other had; neither had votes or event triggers, though CvScreensInterface has pediaJumpToVote and pediaJumpToEventTrigger.
+# <!-- custom: Until 2026-11-28 two lists named the Sevopedia's item kinds, SevoPediaMain's SAS_linkMatchDefs and SASPilotCore' _PEDIA_KINDS, and each lacked kinds the other had; neither had votes or event triggers, though CvScreensInterface has pediaJumpToVote and pediaJumpToEventTrigger.
 # This check keeps the table the one source:
 # - each row is (prefix, count method, info method, category, landing categories, link-matched), with SevoScreenEnums categories that exist and the row's category among its landing ones;
 # - each pediaJumpTo* entry point's Sevopedia category is a row's category, unless JUMPS_WITHOUT_ROW says why it has none;
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[4]
 ENUMS = Path("Assets/Python/Screens/CvScreenEnums.py")
 SCREENS_INTERFACE = Path("Assets/Python/EntryPoints/CvScreensInterface.py")
 # <!-- custom: Each file reading the table, with the name it assigns from it. (Claude code Opus 5.5) -->
-CONSUMERS = ((Path("Assets/Python/Contrib/Sevopedia/SevoPediaMain.py"), "self.SAS_linkMatchDefs"), (Path("SASPilot/game/SASPilotCommands.py"), "_PEDIA_KINDS"))
+CONSUMERS = ((Path("Assets/Python/Contrib/Sevopedia/SevoPediaMain.py"), "self.SAS_linkMatchDefs"), (Path("SASPilot/game/SASPilotCatalog.py"), "_PEDIA_KINDS"))
 # <!-- custom: Entry points whose item is not an index into one XML table, with why. (Claude code Opus 5.5) -->
 JUMPS_WITHOUT_ROW = {"PEDIA_GAME_SPEED_CHART": "pediaJumpToGameSpeed's item packs a speed and a culture level, which SevoPediaGameSpeedChart unpacks"}
 
