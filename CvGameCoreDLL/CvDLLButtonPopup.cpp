@@ -398,11 +398,12 @@ void CvDLLButtonPopup::OnOkClicked(CvPopup* pPopup, PopupReturn *pPopupReturn, C
 	case BUTTONPOPUP_CHOOSEELECTION:
 		{
 			VoteSelectionData* pData = kGame.getVoteSelection(info.getData1());
-			if (pData != NULL &&
-				pPopupReturn->getButtonClicked() < (int)pData->aVoteOptions.size())
+			// <!-- custom: None sent nothing, so the stored proposals were never deleted; it now sends -1, for which CvGame::setVoteChosen only deletes them. See KI#632. (ChatGPT-5.6-Sol + Claude code Opus 5.5) -->
+			if (pData != NULL)
 			{
-				CvMessageControl::getInstance().sendChooseElection((VoteTypes)
-						pPopupReturn->getButtonClicked(), info.getData1());
+				int const iClicked = pPopupReturn->getButtonClicked();
+				bool const bNone = (iClicked < 0 || iClicked >= (int)pData->aVoteOptions.size());
+				CvMessageControl::getInstance().sendChooseElection(bNone ? -1 : iClicked, info.getData1());
 			}
 		}
 		break;
@@ -1352,7 +1353,8 @@ bool CvDLLButtonPopup::launchChooseElectionPopup(CvPopup* pPopup, CvPopupInfo &i
 	bool bEarlyElection = (GC.getGame().getSecretaryGeneralTimer(eVoteSource) > 0);
 	m_kUI.popupAddGenericButton(pPopup, gDLL->getText(
 			bEarlyElection ? "TXT_KEY_EARLY_ELECTION" : // advc.178
-			"TXT_KEY_NONE").c_str(), NULL, GC.getNumVoteInfos(), WIDGET_GENERAL);
+			// <!-- custom: None was numbered GC.getNumVoteInfos(), 22, which is also a proposal's number once there are more than 22, so clicking it proposed that one; the number after the last proposal never is. See KI#632. (ChatGPT-5.6-Sol + Claude code Opus 5.5) -->
+			"TXT_KEY_NONE").c_str(), NULL, (int)pVoteSelectionData->aVoteOptions.size(), WIDGET_GENERAL);
 	m_kUI.popupLaunch(pPopup, false, POPUPSTATE_IMMEDIATE);
 	return true;
 }
