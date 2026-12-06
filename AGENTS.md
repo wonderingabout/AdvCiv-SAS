@@ -795,6 +795,17 @@ Clear, accurate explanations help users and developers understand the code and i
     - What 75 represents: is it 75 gold? 75 units? and what is 90, what makes 90. 90 degrees (angle)? Also how 75 leads to 120 or 90 is lost looking at prose: 75 + 120? 120 - 90? 75 * 90? Thus requiring tedious figuring it out.
   - All these intermediate steps, and possibly others, could have been avoided by laying it out raw and detailed. In exchange, we did not gain much by using needless poetry: saving words is not necessary or too valuable in itself, nor is having a technical text be smooth or pretty, and most importantly the point did not become clearer.
   - This also did not explain to which players this applied (humans only? AIs?), how the computation works, and grossly the game impact of this change.
+- Try to make implicit references explicit as it usually helps tell what is what: agents may forget it over time, or it increases the risk of mistakes.
+  - Example (2026-12-06, KI#38.8):
+    - Implicit: "`CyCityInterface1.cpp`, at 404 bindings, failed the build with C1067 when one more was added"
+    - Clarified: "`CyCityInterface1.cpp`, at 404 bindings, failed the build with C1067 (VC2003's debug-information limit) when a 405th binding was added to it, so new city bindings go to `CyCityInterface2.cpp`"
+    - The latter, explicit version, clarifies: "one more" what? One more binding? One more file like `*2.cpp`? One more build? One more error like C1067? Also 404 may sound like an error code, so 405th makes it clearer it's just the last entry that was available.
+- Avoid poetic or smoothing wordings that obscure, and sometimes falsify, what is true or our understanding of it: the reader then has to work it out, for no practical gain.
+  - Example (2026-12-06, KI#1113.2): BUG's Raw Yields view is unsupported in SAS. Claude Code Opus 5.5 first wrote that "only part of this function is supported", then that "SAS keeps the computation behind it right, but did not fix the view's UI", which read as if SAS supported part of it.
+    - The truth: on main nothing but that view reads those numbers, so nothing of it is supported; its numbers are right only as a side effect of KI#1113's fix.
+    - The cost: the framing suggested a supported part worth keeping, so the user wondered whether to refactor the computation out of the view, work that had no purpose, which was wasteful and confusing.
+    - Plain: "this BUG function is unsupported in SAS: the Raw Yields view it draws is off by default, as SAS's own city screen panels already show the city's yields, such as each trade route's, which SAS reworked and beautified".
+      - The first drafts were too focused on defending what is and is not supported, which obscured the what and the why; this plain wording also says why: SAS's own reworked view already shows the city's yields, so BUG's is not needed, which helps understand what the issue is about.
 
 #### Unsupported and deprecated features
 

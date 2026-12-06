@@ -1649,8 +1649,9 @@ class CvVictoryScreen:
 
 		self.drawTabs()
 
-	# <!-- custom: The Settings tab's rules for players, split from showGameSettingsScreen so SASPilot's 'settings' reads them rather than its line-by-line copy (the collector audit, 2026-11-29): whether the civilizations and leaders chosen at setup are known (advc.190c), whether all or none were random, and the other players split into met, not met but with a pick that was not random, and fully random ones, counted only.
-	# bRevealAll stands for the tab's Debug Mode test, which lists a fully random rival not met too; it defaults to Debug Mode, while SASPilot passes False under its fog. (Claude code Opus 5.5) -->
+	# <!-- custom: The Settings tab's rules for players, split from showGameSettingsScreen for SASPilot's 'settings' (2026-11-29).
+	# It tells whether the civilizations and leaders chosen at setup are known (advc.190c), whether all or none were random, and the other players split into met, not met but with a pick that was not random, and fully random ones, counted only.
+	# bRevealAll stands for the tab's Debug Mode test, which lists a fully random rival not met too; it defaults to Debug Mode, while SASPilot passes False under its fog. See KI#1114. (Claude code Opus 5.5) -->
 	def collectSettingsPlayers(self, iPlayer, bRevealAll=None):
 		if bRevealAll is None:
 			bRevealAll = gc.getGame().isDebugMode()
@@ -1682,9 +1683,9 @@ class CvVictoryScreen:
 		return result
 
 	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28).
-	# Before (2026-11-29) 'victory' had its own copy, which picked the best met team per spaceship part and per building, while the tab picks one team over all parts, and for parts only a team with the Apollo Program: at turn 310 of a space-race save the tab showed Suleiman's 1 Life Support, the command Cyrus's.
 	# iPlayer is whose view the tab shows (the active player, or the debug dropdown's); its team decides who is met and which rival cities are seen.
-	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen; it defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen.
+	# It defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectVictoryRows(self, iPlayer, bRevealAll=None):
 		activePlayer = PyHelpers.PyPlayer(iPlayer)
 		iActiveTeam = gc.getPlayer(iPlayer).getTeam()

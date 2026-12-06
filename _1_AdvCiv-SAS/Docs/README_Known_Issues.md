@@ -1350,8 +1350,10 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
 [KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)\
 [KI#1111 - (Addressed inherited and SAS habit, guarded by CI) XML data copied a full explanation onto each entry it applied to, such as "Building this on Marsh drains it first, ..." on 12 Builds, rather than pointing to one copy: 126 copies in 36 groups are now pointers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)\
-[KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)\
-[KI#1113 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)
+[KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)\
+[KI#1113 - (Fixed SAS) With the city screen's building list filtered, such as to world wonders, BUG's Raw Yields breakdown left out the hidden buildings: Aachen's commerce read 72 instead of 80, without the Palace's +8, as it was filled while drawing the list](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)\
+[KI#1113.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113.2)\
+[KI#1114 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)
 
 <a id="ki-1"></a>
 
@@ -40631,7 +40633,7 @@ Fix: in 36 groups of three or more copies of an explanation, the first entry kee
 
 <a id="ki-1112"></a>
 
-## KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under fractional trade routes the Finance tab divided trade by 100 twice, showing 2 foreign trade where 211 was due, as advc.001 had put the division inside TradeUtil.calculateTradeRoutes but left the tab's own
+## KI#1112 - (Fixed incomplete inherited AdvCiv fix, latent) Under BULL's fractional trade routes the Finance tab would have shown 2 foreign trade where 211 was due: AdvCiv's advc.001 made TradeUtil.calculateTradeRoutes divide by 100 itself, and the tab, which BUG had written to divide once, then divided again
 
 BULL's fractional trade routes give each route's commerce times 100, so a total must be divided by 100 once.
 
@@ -40644,6 +40646,8 @@ BULL's fractional trade routes give each route's commerce times 100, so a total 
 - Codex noticed a second inherited quirk in the same advc.001 code: it divides once after summing when a partner is given, but tests the partner ID for truth, so partner 0 is divided per city like the whole; the Finance tab passes none, and the helper's note says so.
 - It never showed: `FRACTIONAL_TRADE` stays False, as the DLL does not expose `calculateTradeProfitTimes100`, so a turn-310 test cannot catch it either. The 2 against 211 in the title is that test's foreign trade, as the tab would have shown it with the option on.
 - Found by Codex (GPT-6.2-Sol) reviewing the Finance tab's split into `collectFinanceData` in [`CvDomesticAdvisor.py`](/Assets/Python/Screens/CvDomesticAdvisor.py) for SASPilot's `finance`, which had read the helper's figures without the second division. The collector now divides once, in the helper, for the tab and the command alike.
+- In short: 211 commerce of foreign trade, already divided by the helper, was divided again with integer division, 211 // 100 = 2, so the tab would have read 2 instead of 211, not 2.11 or 200. BUG had it right; AdvCiv's helper change introduced the second division, a regression rather than an unfinished fix; SAS carried it, unseen.
+- No before and after screenshots exist: neither AdvCiv nor SAS ever turned fractional trade on (see above), so the tab always drew the right figure.
 
 Found with the help of GPT-6.2-Sol; fixed with the help of Claude Code Opus 5.5, 2026-11-29.
 
@@ -40663,3 +40667,40 @@ BUG's Raw Yields view of the city screen breaks a yield down by source: worked t
   - BtS's `CvMainInterface.py` wrote it as `getYieldChange(j) + getNumBuilding(i) * getBuildingYieldChange(...)` for each building row, which Civ4CE's copy shows; vanilla Civ4 and Warlords had no class yield change there, and base AdvCiv kept BtS's line.
 
 Found and fixed with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-1113.2"></a>
+
+## KI#1113.2 - (Not supported, known) BUG's Raw Yields view of the city screen is not upscaled and its yield buttons cannot be clicked: its table keeps BUG's small font, and the Food, Production and Commerce buttons sit over its first row
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1WV2_d9Nw5mldm3e4WnTxRooeVErrrlLM?usp=sharing).
+
+The user's screenshots at turn 310 (2026-11-29): Aachen with the Raw Yields view (`Civ4ScreenShot0813.JPG`) beside Prague with the trade route panel (`Civ4ScreenShot0814.JPG`).
+
+- The view's rows, Worked Tiles, Domestic Trade, Foreign Trade and Buildings, are drawn in BUG's small font by `RawYields.Tracker.fillTable`, which does not use SAS's `SASTextScale`, while the panels around them are upscaled.
+- Its Food, Production and Commerce buttons, which switch the yield shown, are laid over the Worked Tiles row, so clicks did not reach them.
+- The view is off by default (BUG's Show Raw Yields option), and SAS's own panels already show the city's yields, so it is listed under [Not supported in AdvCiv-SAS](/README.md#not-supported-in-advciv-sas): known, not fixed. KI#1113 fixed its figures.
+- A possible fix, the user's idea from the screenshots: the commerce sliders panel above it could move up, leaving room for the buttons on their own row, or for one more trade route or building row; or the view could merge into the trade route panel with a toggle button.
+
+Reported by wonderingabout, 2026-11-29.
+
+<a id="ki-1114"></a>
+
+## KI#1114 - (Fixed SASPilot) SASPilot's 18 screen commands copied their screens' formulas instead of reading them, and several drifted: 'victory' named Cyrus for a spaceship part where the tab named Suleiman, 'city' gave maintenance without inflation, 'hurry' said a whip saved a turn it did not
+
+A copied formula is brittle: each copy has to be found and changed with every rule change, by hand, which is tedious and error-prone, and a missed one drifts silently, as these had.
+
+AGENTS.md's collector rule (2026-11-28): a SASPilot command that gives what a screen shows reads it through the screen's own code, and where a screen computes its values while drawing, that part becomes a collector the screen draws from and the command returns.
+
+A survey of every screen-like command on 2026-11-29 found 14 that read their screens cleanly and the rest copying formulas, some already disagreeing.
+
+- Each fix is listed, with what the copy got wrong and how it was checked in game, in the SASPilot Guide's Screens' own figures: `greatpeople`, `rivaltechs`, `civics`, `military`, `relations`, `victory`, `bonustrade`, `finance`, `settings`, `techs`, `battles`, `hurry` and `citizens`, `city`'s maintenance, trade routes, buildings, yield breakdown and resources, `deals` and `canceldeal`, `builds` and `corporations`.
+- The city screen's panel collectors are gathered by `collectCityScreen` in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py), which `city` reads in one call, at the user's suggestion; [`python_city_screen_collectors.py`](/.github/workflows/README.md#buildsourcepython_city_screen_collectorspy) fails when a new panel's collector is left out of it.
+- The collectors' comments in the screens give their contract; this entry and the guide keep the history, so each comment ends with `See KI#1114.`
+- Splitting the screens found bugs of their own: the Finance tab's double division of fractional trade (KI#1112), the Raw Yields breakdown losing filtered buildings (KI#1113), and packed sort keys (KI#1115). Codex's reviews of each split found fog leaks in the copies, such as `battles` giving a battle's plot the tab hides (KI#335).
+- Two traps came up twice, each recorded beside the rule in the guide: a collector reading what `initText` sets, which SASPilot's fresh advisor object never runs (`PROCESS_WEALTH`, the Battles tab's `RESULT_` codes), and a binding file at the compiler's debug-information limit (KI#38.8).
+- A CI check for the first trap was tried (2026-11-29, at the user's suggestion): flag a `collect*` method's `self.X` reads that neither the class body nor `__init__` sets.
+  - Over the screens it found 28, nearly all fine by contract, as SASPilot sets a screen's perspective, such as `iActivePlayer`, before calling, or calls a copy of the live screen, which has run `initText`.
+  - Telling those apart needs what the caller does, so the check was dropped and the guide's note kept.
+- Open: `world`, whose Info screen rules live partly in layout and drawing code. The power ratio in `relations` and `turn` keeps its own formula on purpose, with the scoreboard's gate.
+
+Raised by wonderingabout (the collector rule); implemented with the help of Claude Code Opus 5.5 and reviewed with the help of GPT-6.2-Sol, 2026-11-28 to 2026-11-29.

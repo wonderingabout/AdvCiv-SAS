@@ -1952,8 +1952,8 @@ class CvForeignAdvisor:
 		self.SURPLUS_CIRCLE_Y_START = self.SURPLUS_TABLE_Y + 5
 
 	# <!-- custom: The Bonuses tab's figures, computed apart from its drawing so SASPilot's 'bonustrade' returns the tab's own lists rather than a second copy of its tests (the user's collector rule, 2026-11-28).
-	# Before (2026-11-29) 'bonustrade' had its own copy, which left out the tab's rule for a human partner: a human never denies, so the tab files what we already have and do not need for a corporation under "no need" (JOKING), and what the human has only one of or needs for a corporation under "won't export" (NO_GAIN), while the copy listed both as exports.
-	# Returns our resources (surplus with their count, then the ones we have only one of, advc.073) and one row per leader met, in the tab's order. (Claude code Opus 5.5) -->
+	# For a human partner, who never denies, the tab files what we already have and do not need for a corporation under "no need" (JOKING), and what the human has only one of or needs for a corporation under "won't export" (NO_GAIN).
+	# Returns our resources (surplus with their count, then the ones we have only one of, advc.073) and one row per leader met, in the tab's order. See KI#1114. (Claude code Opus 5.5) -->
 	def collectResourceDealRows(self, iActiveLeader):
 		activePlayer = gc.getPlayer(iActiveLeader)
 
@@ -2202,7 +2202,10 @@ class CvForeignAdvisor:
 	# <!-- custom: Moved out of drawTechDeals, so SASPilot's 'techs' reads the tab's own rules rather than copies of them (the collector audit, 2026-11-29).
 	# One row per leader met, in player order as the tab lists them: whether the leader shows its techs (canSeeTech, advc.120d), the BUG status, the gold it could pay and each tech column; tech lists hold IDs, and wontTrade pairs each tech with the denial the tab tests but does not show.
 	# canGive lists every tech we could offer that leader, denied or not, as 'techs' offers them; the tab's Wants column keeps only those without a denial (Codex's review).
-	# noTechTradingHint marks where the tab writes the No Tech Trading note in the Will Trade column: on row 0, when that leader cannot offer some tech and the option is on (advc.550i). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# noTechTradingHint marks where the tab writes the No Tech Trading note in the Will Trade column: on row 0, when that leader cannot offer some tech and the option is on (advc.550i).
+	# tradeableTechs(giver, iReceiver) gives the techs giver could put on the table for iReceiver, each with its denial, None when giver would trade; by default the tab's own canTradeItem and getTradeDenial in Python (tradeableTechs below).
+	# SASPilot passes the DLL's trade table, the same two calls per tech in C++ and faster; the tab keeps Python, as the shipped DLL lacks the table.
+	# bRevealAll fills the tech columns of a leader whose techs canSeeTech hides too, still marked hidden, for SASPilot with its fog off; the tab never does. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectTechDealRows(self, iActiveLeader, tradeableTechs=None, bRevealAll=False):
 		if tradeableTechs is None:
 			tradeableTechs = self.tradeableTechs

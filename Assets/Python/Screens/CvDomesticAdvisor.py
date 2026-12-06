@@ -559,8 +559,8 @@ class CvDomesticAdvisor:
 		screen = self.getScreen()
 		screen.setLabel("DomesticTitleHeader", "Background", self.SCREEN_TITLE, CvUtil.FONT_CENTER_JUSTIFY, self.X_TITLE, self.Y_TITLE, -0.1, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
-	# <!-- custom: The Finance tab's figures, split from drawFinanceTab so SASPilot's 'finance' reads the tab's own arithmetic: it had copied the four inflated expense lines and had no commerce or income breakdown (the collector audit, 2026-11-29).
-	# The *Exact values are the income panel's floats, which the tab truncates with int() as it draws them; the other values are as drawn. (Claude code Opus 5.5) -->
+	# <!-- custom: The Finance tab's figures, split from drawFinanceTab for SASPilot's 'finance' (2026-11-29).
+	# The *Exact values are the income panel's floats, which the tab truncates with int() as it draws them; the other values are as drawn. See KI#1114. (Claude code Opus 5.5) -->
 	def collectFinanceData(self, player):
 		fin = {}
 		# K-Mod - I've changed these costs to include inflation.

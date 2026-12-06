@@ -642,7 +642,7 @@ class CvMilitaryAdvisor:
 	# <!-- custom: Added for SASPilot's 'battles', which had decoded the raw slots itself (the collector audit, 2026-11-29): one entry by name, with the tab's rules applied.
 	# Unit types are None where the tab drops the entry; roleKnown False marks an entry saved before attacker and defender were recorded, which the tab shows with the winner as attacker.
 	# Strengths are times 100, 0 where not recorded; won is from self.iActivePlayer's side, as the tab colours it.
-	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot: Codex found the first version giving the raw plot under fog. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot: Codex found the first version giving the raw plot under fog. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectBattleEntry(self, entry, iObserverTeam=None, bRevealAll=None):
 		tColumns = self.getBattleEntryColumns(entry)
 		if tColumns is None:
