@@ -21705,8 +21705,9 @@ void CvGameTextMgr::getAirBombPlotHelp(CvPlot const& kPlot, CvUnit& kHeadSelecte
 	CvCity const* pBombardCity = kPlot.getPlotCity();
 	if (pBombardCity != NULL && pBombardCity->isRevealed(eActiveTeam))
 	{
+		// <!-- custom: Was getDefenseModifier(true), without buildings, as AdvCiv's aircraft all ignore them: it said that a Bomber would do no damage to a city that only has Walls. See KI#929. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		int const iMaxDamage = (pBombardCity->isVisible(eActiveTeam) ?
-				pBombardCity->getDefenseModifier(true) : MAX_INT);
+				pBombardCity->getDefenseModifier(false) : MAX_INT);
 		int iDamage = 0;
 		for (CLLNode<IDInfo> const* pNode = gDLL->UI().headSelectionListNode();
 			pNode != NULL; pNode = gDLL->UI().nextSelectionListNode(pNode))

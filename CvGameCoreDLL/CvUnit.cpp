@@ -5110,12 +5110,17 @@ CvUnit::StructureTypes CvUnit::getDestructibleStructureAt(CvPlot const& kTarget,
 // advc: Moved out of CvUnit::airBomb
 int CvUnit::airBombDefenseDamage(CvCity const& kCity) const
 {
-	/*  <advc.004c> Same as in damageToBombardTarget except that IgnoreBuildingDefense
-		doesn't have to be checked here b/c all air units have that */
+	// <advc.004c>
 	int iDefWithBuildings = kCity.getDefenseModifier(false);
 	int iDefSansBuildings = kCity.getDefenseModifier(true);
-	FAssertMsg(iDefSansBuildings > 0 || isHuman(),
+	// <!-- custom: Was iDefSansBuildings, as AdvCiv's aircraft all ignore buildings' defense; SAS's do not, so a city that only has Walls is a target too. See KI#929. (ChatGPT-5.6-Sol + Claude code Opus 5.5) -->
+	FAssertMsg(iDefWithBuildings > 0 || isHuman(),
 			"The AI shoudn't bombard cities whose def is already 0");
+	// <!-- custom: AdvCiv (advc.004c) makes Air Bomb missions stronger for units that ignore Walls/Castle defense (bIgnoreBuildingDefense 1), but did not check this value, as all its air units have 1.
+	// AdvCiv-SAS changed the value to 0, so a Bomber lowered 50% defense from Walls/Castle by 40 instead of 16, with 20% defense from culture.
+	// The value is now checked, as in damageToBombardTarget, which also avoids a division by 0 where culture gives no defense. See KI#929 and KI#1121. (ChatGPT-5.6-Sol + Claude code Opus 5.5) -->
+	if (!ignoreBuildingDefense() || iDefSansBuildings <= 0)
+		return airBombCurrRate();
 	return (airBombCurrRate() * scaled(iDefWithBuildings, iDefSansBuildings)).round();
 }
 
@@ -5160,7 +5165,7 @@ bool CvUnit::airBomb(CvPlot& kTarget, /* advc.004c: */ bool* pbIntercepted, bool
 		//pCity->changeDefenseModifier(-airBombCurrRate());
 		// advc.004c:
 		pCity->changeDefenseModifier(-std::max(0, airBombDefenseDamage(*pCity)));	
-		if (bLogAirBombDetails) logSASGameRecordCityBombard(this, pCity, "AIR", airBombCurrRate(), true, iGameRecordDefenseModifierBefore, iGameRecordDefenseDamageBefore);
+		if (bLogAirBombDetails) logSASGameRecordCityBombard(this, pCity, "AIR", airBombCurrRate(), ignoreBuildingDefense(), iGameRecordDefenseModifierBefore, iGameRecordDefenseDamageBefore);
 		szBuffer = gDLL->getText("TXT_KEY_MISC_YOU_DEFENSES_REDUCED_TO",
 				pCity->getNameKey(), pCity->getDefenseModifier(false), getNameKey());
 		gDLL->UI().addMessage(pCity->getOwner(), true, // advc.004g: was false
