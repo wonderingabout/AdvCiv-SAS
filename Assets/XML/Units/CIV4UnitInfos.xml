@@ -1359,7 +1359,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<TechTypes/>
 			<BonusType>NONE</BonusType>
 			<PrereqBonuses/>
-			<!-- custom: removed the wonder effect from industrious as was too op and unreliable, give a buffed version of the base advciv trait +/- civ4 for worker type of units instead, was TRAIT_EXPANSIVE 25 -->
+			<!-- custom: was TRAIT_EXPANSIVE 25; see UNIT_WORKER's ProductionTraits. (Claude code Opus 5.5) -->
 			<ProductionTraits>
 				<ProductionTrait>
 					<ProductionTraitType>TRAIT_INDUSTRIOUS</ProductionTraitType>
@@ -1617,7 +1617,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<TechTypes/>
 			<BonusType>NONE</BonusType>
 			<PrereqBonuses/>
-			<!-- custom: removed the wonder effect from industrious as was too op and unreliable, give a buffed version of the base advciv trait +/- civ4 for worker type of units instead, was TRAIT_EXPANSIVE 25 -->
+			<!-- custom: was TRAIT_EXPANSIVE 25; see UNIT_WORKER's ProductionTraits. (Claude code Opus 5.5) -->
 			<ProductionTraits>
 				<ProductionTrait>
 					<ProductionTraitType>TRAIT_INDUSTRIOUS</ProductionTraitType>
@@ -1875,7 +1875,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<TechTypes/>
 			<BonusType>NONE</BonusType>
 			<PrereqBonuses/>
-			<!-- custom: removed the wonder effect from industrious as was too op and unreliable, give a buffed version of the base advciv trait +/- civ4 for worker type of units instead, was TRAIT_EXPANSIVE 25 -->
+			<!-- custom: was TRAIT_EXPANSIVE 25; see UNIT_WORKER's ProductionTraits. (Claude code Opus 5.5) -->
 			<ProductionTraits>
 				<ProductionTrait>
 					<ProductionTraitType>TRAIT_INDUSTRIOUS</ProductionTraitType>
@@ -2133,7 +2133,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<TechTypes/>
 			<BonusType>NONE</BonusType>
 			<PrereqBonuses/>
-			<!-- custom: removed the wonder effect from industrious as was too op and unreliable, give a buffed version of the base advciv trait +/- civ4 for worker type of units instead, was TRAIT_EXPANSIVE 25 -->
+			<!-- custom: was TRAIT_EXPANSIVE 25; see UNIT_WORKER's ProductionTraits. (Claude code Opus 5.5) -->
 			<ProductionTraits>
 				<ProductionTrait>
 					<ProductionTraitType>TRAIT_INDUSTRIOUS</ProductionTraitType>
@@ -6259,7 +6259,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<UnitAIType>UNITAI_COUNTER</UnitAIType>
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
-				<!-- custom: maybe they can help counter swordsmen or something, while otherwise still being used offensively if needed -->
+				<!-- custom: See UNIT_AXEMAN's UnitAIs (UNITAI_CITY_COUNTER). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_CITY_COUNTER</UnitAIType>
 					<bUnitAI>1</bUnitAI>
@@ -6487,7 +6487,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<UnitAIType>UNITAI_COUNTER</UnitAIType>
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
-				<!-- custom: maybe they can help counter swordsmen or something, while otherwise still being used offensively if needed -->
+				<!-- custom: See UNIT_AXEMAN's UnitAIs (UNITAI_CITY_COUNTER). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_CITY_COUNTER</UnitAIType>
 					<bUnitAI>1</bUnitAI>
@@ -6720,7 +6720,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<UnitAIType>UNITAI_COUNTER</UnitAIType>
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
-				<!-- custom: maybe they can help counter swordsmen or something, while otherwise still being used offensively if needed -->
+				<!-- custom: See UNIT_AXEMAN's UnitAIs (UNITAI_CITY_COUNTER). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_CITY_COUNTER</UnitAIType>
 					<bUnitAI>1</bUnitAI>
@@ -7980,7 +7980,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: by that time and as of now longbowmen or such are available and a better / more efficient option for AIs for defense, but human players can still go for these with the defensive promotions, so no defensive unitai hereas of now -->
+			<!-- custom: See UNIT_MACEMAN's UnitAIs. (Claude code Opus 5.5) -->
 			<UnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK</UnitAIType>
@@ -8010,7 +8010,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<!-- custom: was TECH_CIVIL_SERVICE and TECH_MACHINERY -->
 			<ObsoleteTech>TECH_FIREARMS</ObsoleteTech>
 			<PrereqTech>TECH_CIVIL_SERVICE</PrereqTech>
-			<!-- custom: Civil Service no longer requires Iron Working globally, but Macemen retain it individually so the economic path does not unlock heavy melee units by itself. (GPT-5.6-Sol) -->
+			<!-- custom: See UNIT_MACEMAN's TechTypes. (Claude code Opus 5.5) -->
 			<TechTypes>
 				<PrereqTech>TECH_IRON_WORKING</PrereqTech>
 				<PrereqTech>NONE</PrereqTech>
@@ -8208,7 +8208,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: by that time and as of now longbowmen or such are available and a better / more efficient option for AIs for defense, but human players can still go for these with the defensive promotions, so no defensive unitai hereas of now -->
+			<!-- custom: See UNIT_MACEMAN's UnitAIs. (Claude code Opus 5.5) -->
 			<UnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK</UnitAIType>
@@ -8238,7 +8238,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<!-- custom: was TECH_CIVIL_SERVICE and TECH_MACHINERY -->
 			<ObsoleteTech>TECH_FIREARMS</ObsoleteTech>
 			<PrereqTech>TECH_CIVIL_SERVICE</PrereqTech>
-			<!-- custom: Civil Service no longer requires Iron Working globally, but Macemen retain it individually so the economic path does not unlock heavy melee units by itself. (GPT-5.6-Sol) -->
+			<!-- custom: See UNIT_MACEMAN's TechTypes. (Claude code Opus 5.5) -->
 			<TechTypes>
 				<PrereqTech>TECH_IRON_WORKING</PrereqTech>
 				<PrereqTech>NONE</PrereqTech>
@@ -9642,14 +9642,12 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 				</UnitAI>
 			</UnitAIs>
 			<NotUnitAIs>
-				<!-- custom: this seems to be specifically against city attack suicides which i want to explicitly disable for most units, i don't know if would/will help, would be nice if would help (in preventing these) -->
+				<!-- custom: See UNIT_ARCHER's NotUnitAIs (UNITAI_ATTACK_CITY_LEMMING). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK_CITY_LEMMING</UnitAIType>
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
-				<!-- custom: may be cool if AI used these as explore units due to their high withdraw chance but may be confused as an explore unit maybe (?)
-				making the AI militarily less effective (/efficient too?)
-				so disabling it -->
+				<!-- custom: See UNIT_ARCHER's NotUnitAIs (UNITAI_EXPLORE). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_EXPLORE</UnitAIType>
 					<bUnitAI>1</bUnitAI>
@@ -9881,14 +9879,12 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 				</UnitAI>
 			</UnitAIs>
 			<NotUnitAIs>
-				<!-- custom: this seems to be specifically against city attack suicides which i want to explicitly disable for most units, i don't know if would/will help, would be nice if would help (in preventing these) -->
+				<!-- custom: See UNIT_ARCHER's NotUnitAIs (UNITAI_ATTACK_CITY_LEMMING). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK_CITY_LEMMING</UnitAIType>
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
-				<!-- custom: may be cool if AI used these as explore units due to their high withdraw chance but may be confused as an explore unit maybe (?)
-				making the AI militarily less effective (/efficient too?)
-				so disabling it -->
+				<!-- custom: See UNIT_ARCHER's NotUnitAIs (UNITAI_EXPLORE). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_EXPLORE</UnitAIType>
 					<bUnitAI>1</bUnitAI>
@@ -10135,14 +10131,12 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 				</UnitAI>
 			</UnitAIs>
 			<NotUnitAIs>
-				<!-- custom: this seems to be specifically against city attack suicides which i want to explicitly disable for most units, i don't know if would/will help, would be nice if would help (in preventing these) -->
+				<!-- custom: See UNIT_ARCHER's NotUnitAIs (UNITAI_ATTACK_CITY_LEMMING). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK_CITY_LEMMING</UnitAIType>
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
-				<!-- custom: may be cool if AI used these as explore units due to their high withdraw chance but may be confused as an explore unit maybe (?)
-				making the AI militarily less effective (/efficient too?)
-				so disabling it -->
+				<!-- custom: See UNIT_ARCHER's NotUnitAIs (UNITAI_EXPLORE). (Claude code Opus 5.5) -->
 				<UnitAI>
 					<UnitAIType>UNITAI_EXPLORE</UnitAIType>
 					<bUnitAI>1</bUnitAI>
@@ -10553,7 +10547,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: more versatile unit, can definitely be used for attack i think but avoid city attack as melee units are less likely to be there defending; see also code comment note at UNIT_ARCHER -->
+			<!-- custom: See UNIT_CROSSBOWMAN's UnitAIs. (Claude code Opus 5.5) -->
 			<UnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK</UnitAIType>
@@ -10584,7 +10578,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<PrereqReligion>NONE</PrereqReligion>
 			<PrereqCorporation>NONE</PrereqCorporation>
 			<PrereqBuilding>NONE</PrereqBuilding>
-			<!-- custom: Move Crossbows from Civil Service to Engineering, weakening the overloaded Bureaucracy path and giving Engineering a more distinct military role. (GPT-5.6-Sol) -->
+			<!-- custom: See UNIT_CROSSBOWMAN's PrereqTech. (Claude code Opus 5.5) -->
 			<ObsoleteTech>TECH_FIREARMS</ObsoleteTech>
 			<PrereqTech>TECH_ENGINEERING</PrereqTech>
 			<TechTypes/>
@@ -10766,7 +10760,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: more versatile unit, can definitely be used for attack i think but avoid city attack as melee units are less likely to be there defending; see also code comment note at UNIT_ARCHER -->
+			<!-- custom: See UNIT_CROSSBOWMAN's UnitAIs. (Claude code Opus 5.5) -->
 			<UnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK</UnitAIType>
@@ -10797,7 +10791,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<PrereqReligion>NONE</PrereqReligion>
 			<PrereqCorporation>NONE</PrereqCorporation>
 			<PrereqBuilding>NONE</PrereqBuilding>
-			<!-- custom: Move Crossbows from Civil Service to Engineering, weakening the overloaded Bureaucracy path and giving Engineering a more distinct military role. (GPT-5.6-Sol) -->
+			<!-- custom: See UNIT_CROSSBOWMAN's PrereqTech. (Claude code Opus 5.5) -->
 			<ObsoleteTech>TECH_FIREARMS</ObsoleteTech>
 			<PrereqTech>TECH_ENGINEERING</PrereqTech>
 			<TechTypes/>
@@ -10987,7 +10981,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: more versatile unit, can definitely be used for attack i think but avoid city attack as melee units are less likely to be there defending; see also code comment note at UNIT_ARCHER -->
+			<!-- custom: See UNIT_CROSSBOWMAN's UnitAIs. (Claude code Opus 5.5) -->
 			<!-- custom: this civ-specific variant is also a solid defensive choice unlike the generic crossbowman as of now; very hammer efficient and with a stronger focus on defense.
 			With the no bonus requirement, it's a nice alternative for the english empire if they don't have bonuses, or simply to better fit their more defensive profile so added as of now defensive unitais, and removed very offensive ones and as chatgpt 5 recommends as well -->
 			<UnitAIs>
@@ -11025,7 +11019,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<PrereqReligion>NONE</PrereqReligion>
 			<PrereqCorporation>NONE</PrereqCorporation>
 			<PrereqBuilding>NONE</PrereqBuilding>
-			<!-- custom: Move Crossbows from Civil Service to Engineering, weakening the overloaded Bureaucracy path and giving Engineering a more distinct military role. (GPT-5.6-Sol) -->
+			<!-- custom: See UNIT_CROSSBOWMAN's PrereqTech. (Claude code Opus 5.5) -->
 			<ObsoleteTech>TECH_FIREARMS</ObsoleteTech>
 			<PrereqTech>TECH_ENGINEERING</PrereqTech>
 			<TechTypes/>
@@ -15649,7 +15643,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<iEspionagePoints>0</iEspionagePoints>
 			<TerrainImpassables/>
 			<!-- custom: see code comment at UNIT_CHARIOT -->
-			<!-- custom: Wheeled and heavy siege units cannot cross Marsh, as with Jungle and Forest, except on a route. See KI#1076. (Claude code Opus 5.5) -->
+			<!-- custom: See UNIT_CHARIOT's FeatureImpassables and KI#1076. (Claude code Opus 5.5) -->
 			<FeatureImpassables>
 				<FeatureImpassable>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -19064,7 +19058,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<bSuicide>0</bSuicide>
 			<bHiddenNationality>0</bHiddenNationality>
 			<bAlwaysHostile>0</bAlwaysHostile>
-			<!-- custom: no reason to not allow cavalries to upgrade to tanks as well, some of the riding skills should translate, plus would help AIs, perhaps to a lesser extent human players, who have invested in them, was empty -->
+			<!-- custom: was empty; see UNIT_DRAGOON's UnitClassUpgrades. (Claude code Opus 5.5) -->
 			<UnitClassUpgrades>
 				<UnitClassUpgrade>
 					<UnitClassUpgradeType>UNITCLASS_TANK</UnitClassUpgradeType>
@@ -19289,7 +19283,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<bSuicide>0</bSuicide>
 			<bHiddenNationality>0</bHiddenNationality>
 			<bAlwaysHostile>0</bAlwaysHostile>
-			<!-- custom: no reason to not allow cavalries to upgrade to tanks as well, some of the riding skills should translate, plus would help AIs, perhaps to a lesser extent human players, who have invested in them, was empty -->
+			<!-- custom: was empty; see UNIT_DRAGOON's UnitClassUpgrades. (Claude code Opus 5.5) -->
 			<UnitClassUpgrades>
 				<UnitClassUpgrade>
 					<UnitClassUpgradeType>UNITCLASS_TANK</UnitClassUpgradeType>
@@ -19720,7 +19714,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: remove pillage, very inefficient and tedious, focus on city attack (note: disabled in DLL but just in case removed here as well) -->
+			<!-- custom: See UNIT_TANK's UnitAIs. (Claude code Opus 5.5) -->
 			<UnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK</UnitAIType>
@@ -19883,7 +19877,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<bQuickCombat>0</bQuickCombat>
 			<bRivalTerritory>0</bRivalTerritory>
 			<bMilitaryHappiness>1</bMilitaryHappiness>
-			<!-- custom: not sure if fully robotic units should cost unit maintenance, but to fit the theme, and to make the unit somewhat op or at least relevant vs other units, making it free support -->
+			<!-- custom: See UNIT_ROBOTIC_INFANTRY's bMilitarySupport. (Claude code Opus 5.5) -->
 			<bMilitarySupport>0</bMilitarySupport>
 			<bMilitaryProduction>1</bMilitaryProduction>
 			<bPillage>1</bPillage>
@@ -19916,7 +19910,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<UnitClassDefenders/>
 			<UnitCombatDefenders/>
 			<FlankingStrikes/>
-			<!-- custom: remove pillage, very inefficient and tedious, focus on city attack (note: disabled in DLL but just in case removed here as well) -->
+			<!-- custom: See UNIT_TANK's UnitAIs. (Claude code Opus 5.5) -->
 			<UnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_ATTACK</UnitAIType>
@@ -20175,7 +20169,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<iEspionagePoints>0</iEspionagePoints>
 			<TerrainImpassables/>
 			<!-- custom: see code comment at UNIT_CHARIOT -->
-			<!-- custom: Wheeled and heavy siege units cannot cross Marsh, as with Jungle and Forest, except on a route. See KI#1076. (Claude code Opus 5.5) -->
+			<!-- custom: See UNIT_CHARIOT's FeatureImpassables and KI#1076. (Claude code Opus 5.5) -->
 			<FeatureImpassables>
 				<FeatureImpassable>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -20419,7 +20413,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<iEspionagePoints>0</iEspionagePoints>
 			<TerrainImpassables/>
 			<!-- custom: see code comment at UNIT_CHARIOT -->
-			<!-- custom: Wheeled and heavy siege units cannot cross Marsh, as with Jungle and Forest, except on a route. See KI#1076. (Claude code Opus 5.5) -->
+			<!-- custom: See UNIT_CHARIOT's FeatureImpassables and KI#1076. (Claude code Opus 5.5) -->
 			<FeatureImpassables>
 				<FeatureImpassable>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -20800,7 +20794,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
 			</UnitAIs>
-			<!-- custom: tentative change to avoid siege units suicides/getting baited during enemy invasion, see other code comments for details -->
+			<!-- custom: See UNIT_CANNON's NotUnitAIs. (Claude code Opus 5.5) -->
 			<NotUnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_COLLATERAL</UnitAIType>
@@ -20855,8 +20849,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<iGreatWorkCulture>0</iGreatWorkCulture>
 			<iEspionagePoints>0</iEspionagePoints>
 			<TerrainImpassables/>
-			<!-- custom: Wheeled, non-motorized guns cannot cross Jungle, Forest or Marsh, like the Chariot, Catapult and Trebuchet; was passable.
-			Self-propelled and levitation artillery stay free. (Claude code Opus 5.5) -->
+			<!-- custom: was passable; see UNIT_CANNON's FeatureImpassables. (Claude code Opus 5.5) -->
 			<FeatureImpassables>
 				<FeatureImpassable>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -21030,7 +21023,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
 			</UnitAIs>
-			<!-- custom: tentative change to avoid siege units suicides/getting baited during enemy invasion, see other code comments for details -->
+			<!-- custom: See UNIT_CANNON's NotUnitAIs. (Claude code Opus 5.5) -->
 			<NotUnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_COLLATERAL</UnitAIType>
@@ -21091,8 +21084,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<iGreatWorkCulture>0</iGreatWorkCulture>
 			<iEspionagePoints>0</iEspionagePoints>
 			<TerrainImpassables/>
-			<!-- custom: Wheeled, non-motorized guns cannot cross Jungle, Forest or Marsh, like the Chariot, Catapult and Trebuchet; was passable.
-			Self-propelled and levitation artillery stay free. (Claude code Opus 5.5) -->
+			<!-- custom: was passable; see UNIT_CANNON's FeatureImpassables. (Claude code Opus 5.5) -->
 			<FeatureImpassables>
 				<FeatureImpassable>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -21262,7 +21254,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
 			</UnitAIs>
-			<!-- custom: tentative change to avoid siege units suicides/getting baited during enemy invasion, see other code comments for details -->
+			<!-- custom: See UNIT_CANNON's NotUnitAIs. (Claude code Opus 5.5) -->
 			<NotUnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_COLLATERAL</UnitAIType>
@@ -21310,8 +21302,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<iGreatWorkCulture>0</iGreatWorkCulture>
 			<iEspionagePoints>0</iEspionagePoints>
 			<TerrainImpassables/>
-			<!-- custom: Wheeled, non-motorized guns cannot cross Jungle, Forest or Marsh, like the Chariot, Catapult and Trebuchet; was passable.
-			Self-propelled and levitation artillery stay free. (Claude code Opus 5.5) -->
+			<!-- custom: was passable; see UNIT_CANNON's FeatureImpassables. (Claude code Opus 5.5) -->
 			<FeatureImpassables>
 				<FeatureImpassable>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -21466,7 +21457,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
 			</UnitAIs>
-			<!-- custom: tentative change to avoid siege units suicides/getting baited during enemy invasion, see other code comments for details -->
+			<!-- custom: See UNIT_CANNON's NotUnitAIs. (Claude code Opus 5.5) -->
 			<NotUnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_COLLATERAL</UnitAIType>
@@ -21617,7 +21608,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 			<bQuickCombat>0</bQuickCombat>
 			<bRivalTerritory>0</bRivalTerritory>
 			<bMilitaryHappiness>1</bMilitaryHappiness>
-			<!-- custom: not sure if fully robotic units should cost unit maintenance, but to fit the theme, and to make the unit somewhat op or at least relevant vs other units, making it free support -->
+			<!-- custom: See UNIT_ROBOTIC_INFANTRY's bMilitarySupport. (Claude code Opus 5.5) -->
 			<bMilitarySupport>0</bMilitarySupport>
 			<bMilitaryProduction>1</bMilitaryProduction>
 			<bPillage>1</bPillage>
@@ -21657,7 +21648,7 @@ Units take no GameFont glyph by position, so this order is for a predictable lay
 					<bUnitAI>1</bUnitAI>
 				</UnitAI>
 			</UnitAIs>
-			<!-- custom: tentative change to avoid siege units suicides/getting baited during enemy invasion, see other code comments for details -->
+			<!-- custom: See UNIT_CANNON's NotUnitAIs. (Claude code Opus 5.5) -->
 			<NotUnitAIs>
 				<UnitAI>
 					<UnitAIType>UNITAI_COLLATERAL</UnitAIType>

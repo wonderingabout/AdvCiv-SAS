@@ -54,7 +54,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>NONE</ImprovementType>
 			<RouteType>ROUTE_RAILROAD</RouteType>
 			<EntityEvent>ENTITY_EVENT_RAILROAD</EntityEvent>
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_MARSH</FeatureType>
@@ -85,7 +85,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<EntityEvent>ENTITY_EVENT_IRRIGATE</EntityEvent>
 			<!-- custom: Apply jungle removal consistently to every compatible build.
 			Move it from Masonry to Metal Casting so Masonry does not combine Slavery, forest removal and jungle removal, while keeping the existing 20 production reward. (GPT-5.6-Sol) -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<!-- custom: Unlike Pasture and Plantation, the Farm drains Marsh even on Rice: one Farm build serves both bonus and plain land, and keeping the Marsh would let every plain Marsh be farmed undrained.
 			Telling the two apart would need the plot's bonus in every check of whether a build removes a feature, 47 places across the AI, help text and SGR.
 			Draining also suits Rice: paddies are managed wetland with dikes and channels, not wild marsh. See KI#1078. (Claude code Opus 5.5) -->
@@ -180,7 +180,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_MINE</EntityEvent>
 			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -232,8 +232,8 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_WORKSHOP</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_MINE</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -307,8 +307,8 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_WINDMILL</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -361,8 +361,8 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_WATERMILL</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -414,7 +414,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_PLANTATION</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
 			<!-- custom: No FEATURE_MARSH entry: like a Camp in a Forest, a Plantation on a Marsh Sugar keeps the Marsh, giving the bonus's yields early while the Marsh stays unhealthy.
 			The bonus reaches the trade network only once a road, which drains the Marsh, connects it, so draining stays worthwhile; this also lets the build skip The Wheel. See KI#1078. (Claude code Opus 5.5) -->
 			<FeatureStructs>
@@ -461,8 +461,8 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_QUARRY</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -544,7 +544,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_PASTURE</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
 			<!-- custom: No FEATURE_MARSH entry: like a Camp in a Forest, a Pasture on a Marsh Pig or Cow keeps the Marsh, giving the bonus's yields early while the Marsh stays unhealthy.
 			The bonus reaches the trade network only once a road, which drains the Marsh, connects it, so draining stays worthwhile; this also lets the build skip The Wheel. See KI#1078. (Claude code Opus 5.5) -->
 			<FeatureStructs>
@@ -591,7 +591,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
 			<!-- kekm.9 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_FALLOUT</FeatureType>
@@ -627,8 +627,8 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_WELL</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -700,8 +700,8 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<ImprovementType>IMPROVEMENT_COTTAGE</ImprovementType>
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
-			<!-- custom: also note: this needs to be applied to all builds (cottage, farm, etc) that also remove jungle, was iProduction 0 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: was iProduction 0; see BUILD_MINE's FeatureStructs. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_JUNGLE</FeatureType>
@@ -754,7 +754,7 @@ Generated with the help of ChatGPT-5.2 Thinking. -->
 			<RouteType>NONE</RouteType>
 			<EntityEvent>ENTITY_EVENT_BUILD</EntityEvent>
 			<!-- kekm.9 -->
-			<!-- custom: Building this on Marsh drains it first, as Jungle and Forest are cleared, so Marsh never coexists with an improvement or route. (Claude code Opus 5.5) -->
+			<!-- custom: Drains Marsh first; see BUILD_ROAD's FeatureStructs. (Claude code Opus 5.5) -->
 			<FeatureStructs>
 				<FeatureStruct>
 					<FeatureType>FEATURE_FALLOUT</FeatureType>

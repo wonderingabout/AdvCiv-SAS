@@ -192,6 +192,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/xml/xml_element_only_content.py`](#buildxmlxml_element_only_contentpy)
     - [`build/xml/xml_parent_duplicate_keys.py`](#buildxmlxml_parent_duplicate_keyspy)
     - [`build/xml/xml_redundant_defaults.py`](#buildxmlxml_redundant_defaultspy)
+    - [`build/xml/xml_repeated_comments.py`](#buildxmlxml_repeated_commentspy)
     - [`build/xml/xml_sas_text_english.py`](#buildxmlxml_sas_text_englishpy)
     - [`build/xml/xml_sas_text_inherited.py`](#buildxmlxml_sas_text_inheritedpy)
     - [`build/xml/xml_suspicious_angle_tags.py`](#buildxmlxml_suspicious_angle_tagspy)
@@ -2328,6 +2329,16 @@ This was added after the flavor audit found both patterns in inherited/stale XML
 The check is deliberately conservative rather than a generic "zero is bad" rule. Many scalar zero fields are mandatory or meaningful defaults, and some padded list formats may depend on loader/schema behavior.
 
 Add another pattern only after confirming that the shorter representation is accepted and semantically identical.
+
+#### `build/xml/xml_repeated_comments.py`
+
+Fails when a change adds a copy of a custom XML comment of eight words or more that the same file already holds, rather than a pointer to it. `checks-xml.yml` runs it as **Repeated XML comments**.
+
+- Added on 2026-12-06: CIV4HandicapInfo.xml gained the same three-sentence `iUnitUpgradePercent` comment on all 11 handicaps, and a count found 126 more such copies in XML data, which were turned into pointers first, as [AGENTS.md](/AGENTS.md#ci-workflows) asks; see [KI#1111](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111).
+  - For example, `Building this on Marsh drains it first, as Jungle and Forest are cleared, ...` stays on BUILD_ROAD, and the 11 other Builds say `Drains Marsh first; see BUILD_ROAD's FeatureStructs.`
+- A comment with "see" is a pointer and may repeat, as may a comment of fewer than eight words, such as the Monasteries' `was 0 / 0 / 2 / empty`.
+- Only comments a change adds are judged, as the file held more copies of them than before: the repeats left in the repository are short notes, existing pointers and pairs such as a unit and its unique unit.
+  - C++ and Python are not read: their repeats are mostly markers at each place a change touched, such as the 257 `make these static const for performance optimization ...` notes, which show where caches were added since base AdvCiv.
 
 #### `build/xml/xml_sas_text_english.py`
 

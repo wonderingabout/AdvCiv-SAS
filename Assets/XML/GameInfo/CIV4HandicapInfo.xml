@@ -193,13 +193,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -70 -->
 			<iAnimalBonus>-20</iAnimalBonus>
 			<iBarbarianBonus>-20</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>-20</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>-20</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>-1</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>-20</iAIAnimalBonus>
@@ -340,13 +340,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -60 -->
 			<iAnimalBonus>-10</iAnimalBonus>
 			<iBarbarianBonus>-10</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>-10</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>-10</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>-1</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>-10</iAIAnimalBonus>
@@ -478,13 +478,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -50 -->
 			<iAnimalBonus>0</iAnimalBonus>
 			<iBarbarianBonus>0</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>0</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -618,13 +618,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -40 -->
 			<iAnimalBonus>0</iAnimalBonus>
 			<iBarbarianBonus>0</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>0</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -766,7 +766,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -912,7 +912,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -1055,7 +1055,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -1206,7 +1206,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -1268,7 +1268,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 				<GoodyType>GOODY_MAP</GoodyType>
 				<GoodyType>GOODY_WARRIOR</GoodyType>
 				<GoodyType>GOODY_SCOUT</GoodyType>
-				<!-- custom: increase GOODY_EXPERIENCE by 1 more at higher difficulties so it matches the other handicap having more of them the harder they are, and no reason not to -->
+				<!-- custom: See HANDICAP_EMPEROR's Goodies (GOODY_EXPERIENCE). (Claude code Opus 5.5) -->
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_HEALING</GoodyType>
@@ -1428,7 +1428,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 				<GoodyType>GOODY_MAP</GoodyType>
 				<GoodyType>GOODY_WARRIOR</GoodyType>
 				<GoodyType>GOODY_SCOUT</GoodyType>
-				<!-- custom: increase GOODY_EXPERIENCE by 1 more at higher difficulties so it matches the other handicap having more of them the harder they are, and no reason not to -->
+				<!-- custom: See HANDICAP_EMPEROR's Goodies (GOODY_EXPERIENCE). (Claude code Opus 5.5) -->
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_HEALING</GoodyType>

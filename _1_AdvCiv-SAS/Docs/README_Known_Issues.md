@@ -1346,7 +1346,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1108.2 - (Fixed inherited BtS) The Foreign Advisors rebuilt BtS's tech prerequisite graph, TechTree, on every opening and tab click, pairing each of the 92 techs, as in BtS, base AdvCiv and, as of now, SAS, with every tech, 92 x 92 = 8,464 pairs, a count growing with the square of a mod's techs, though it was unread even in BtS's own Foreign Advisor](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1108.2)\
 [KI#1109 - (Fixed inherited AdvCiv regression) Setting a string define from Python stored a bool instead: after `setDefineSTRING`, the next `getDefineSTRING` of that define raised "unidentifiable C++ exception", as AdvCiv's FVariableSystem refactor had no `char const*` setter, so the value fell to `setValue(bool)`](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1109)\
 [KI#1110 - (Centralized inherited and SAS advisor tab lists, guarded by CI) The advisors' footer tabs lived in seven hard-coded shapes, so code needing every tab opened each screen and agents guessed tab numbers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)\
-[KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)
+[KI#1110.2 - (Centralized SAS lists) The Sevopedia's item kinds were listed twice, for its links and for SASPilot, whose copy lacked unit categories, concepts, votes and event triggers, so `uiopen name=pedia item=UNITCOMBAT_RECON` failed although the Sevopedia has that page](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)\
+[KI#1111 - (Addressed inherited and SAS habit, guarded by CI) XML data copied a full explanation onto each entry it applied to, such as "Building this on Marsh drains it first, ..." on 12 Builds, rather than pointing to one copy: 126 copies in 36 groups are now pointers](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111)
 
 <a id="ki-1"></a>
 
@@ -40476,3 +40477,23 @@ Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5 and 
 Raised by wonderingabout; implemented with the help of Claude Code Opus 5.5, 2026-11-28.
 
 - Update (2026-11-28, later the same day): `_PEDIA_KINDS`, with `types`, `pedia` and `info`, moved to `SASPilotCatalog.py`, the first part of `SASPilotCore.py` moved out by topic; `pedia_item_kinds.py` reads it there.
+
+<a id="ki-1111"></a>
+
+## KI#1111 - (Addressed inherited and SAS habit, guarded by CI) XML data copied a full explanation onto each entry it applied to, such as "Building this on Marsh drains it first, ..." on 12 Builds, rather than pointing to one copy: 126 copies in 36 groups are now pointers
+
+Many XML entries carried the same full comment, word for word, wherever a change applied to several of them: each copy had to be read in full to find it said nothing new, and an edit to one would leave the others stale.
+
+- Found on 2026-12-06 while reviewing [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2), whose `iUnitUpgradePercent` comment had been copied onto all 11 handicaps; the user asked to keep it once and point to it from the others, and for a CI check.
+- A count of custom comments of eight words or more repeated within one file found 960 copies in 106 files, most of them markers that should repeat, such as the 257 `make these static const for performance optimization ...` notes at each cached read in C++, which show where caches were added since base AdvCiv.
+  - In XML, the user judged the copied explanations lazy and the concise ones, such as the Sevopedia's `remove "Strategy:[...]" and "Background:" hardcoded lines/texts, see ...`, fine.
+
+Fix: in 36 groups of three or more copies of an explanation, the first entry keeps the full text, and the 126 others point to it, keeping their own "was" value and KI reference:
+
+- `Building this on Marsh drains it first, as Jungle and Forest are cleared, ...` stays on BUILD_ROAD, and 11 other Builds say `Drains Marsh first; see BUILD_ROAD's FeatureStructs.`
+- `add missing iSeaBarbarianExtraMoves field so it is explicit ...` stays on HANDICAP_ROOKIE, and 8 other handicaps say `added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves.`
+- `food ressources still spawn a bit too much, ..., was 0 / 16` stays on BONUS_BANANA, and 6 other food bonuses say `was 0 / 16; see BONUS_BANANA's iPlayer.`
+- A pointer inside a list names the item too, such as `See UNIT_ARCHER's NotUnitAIs (UNITAI_EXPLORE).`, as UNIT_ARCHER has two explained items in that list.
+- Short notes such as the Monasteries' `was 0 / 0 / 2 / empty`, existing pointers such as `see code comment at the pagan_shrine, was NONE`, pairs such as a unit and its unique unit, and GlobalDefines_advciv_sas.xml stay as they were.
+
+[`xml_repeated_comments.py`](/.github/workflows/README.md#buildxmlxml_repeated_commentspy) now fails when a change adds a copy of a custom XML comment of eight words or more that the file already holds and that has no "see"; it judges only added comments, as the repeats left in the repository read fine.
