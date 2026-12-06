@@ -1478,6 +1478,20 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_MEMBERS_INACTIVE</Tag>
 		<English>Inactive: no member votes here now.</English>
 	</TEXT>
+	<!-- custom: The Victories tab's Conquest counts out of the rivals left, where BUG's TXT_KEY_BUG_VICTORY_VASSALED and TXT_KEY_BUG_VICTORY_UNKNOWN gave the count alone. See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_VASSALED</Tag>
+		<English>%d1 / %d2 vassaled</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_UNKNOWN</Tag>
+		<English>%d1 / %d2 unknown</English>
+	</TEXT>
+	<!-- custom: The Settings tab's other players not met whose civilization and leader were both random, out of every other player it lists, teammates and the eliminated included, so "Players" rather than AdvCiv's "Rivals" (Codex's review); AdvCiv's TXT_KEY_UNKNOWN_RIVALS gave the count alone. See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_UNKNOWN_PLAYERS</Tag>
+		<English>%d1 / %d2 Unknown Players</English>
+	</TEXT>
 	<!-- custom: Column headers of the Victory screen's Resolutions and Members tables, and their outcome text. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_VICTORY_SCREEN_COL_RESOLUTION</Tag>
@@ -1772,6 +1786,29 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 	<TEXT>
 		<Tag>TXT_KEY_PEDIA_REQUIRED_FOR</Tag>
 		<English>Required For</English>
+	</TEXT>
+	<!-- custom: numTxt labels under a project's Requires and Required For buttons: "1/T", one per team, each team building its own, and "1/All", one for all, any team's counting, explained in the Sevopedia numTxt Legend.
+	They must fit under one button: "1 per team" did not; "1 / team" read like the Victories tab's have / target counts, "Any" like an amount and "1/W" like one per win (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_NEEDED_PER_TEAM</Tag>
+		<English>%d1/T</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_NEEDED_ANYONE</Tag>
+		<English>1/All</English>
+	</TEXT>
+	<!-- custom: The project help's needed-project line outside a city, as in the Sevopedia's Effects: vanilla Civ4's "Requires Apollo Program (1)" in warning red said neither whose Apollo nor what the 1 counted, and stayed red whatever the viewer's team had, as no city is checked there.
+	It now says per team, uncolored; the city hover keeps vanilla Civ4's TXT_KEY_PROJECT_REQUIRES with the team's count against the needed one (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PROJECT_REQUIRES_NO_CITY</Tag>
+		<English>Requires [LINK=literal]%s1[\LINK] (%d2 per team)</English>
+	</TEXT>
+	<!-- custom: A project's anyone-built prerequisite, such as the Manhattan Project for SDI: vanilla Civ4's "Requires Someone to Create Manhattan Project" left open whether someone meant a teammate or anyone in the world, met or not; getProjectCreatedCount counts every team's, so it is one for all, the "1/All" numTxt.
+	"Met or not" is left to the Sevopedia numTxt Legend: on this one line it would suggest the other requirements count only met teams.
+	Uncolored like the per-team line: in the Sevopedia vanilla Civ4's warning red showed whatever had been built, and a city's hover lists this line only while nobody has built the project (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_PROJECT_REQUIRES_ANYONE</Tag>
+		<English>Requires [LINK=literal]%s1_Name[\LINK], built once by anyone in the world</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_PEDIA_OF_THIS_UNIT_MODIFIERS_AGAINST_OTHERS</Tag>

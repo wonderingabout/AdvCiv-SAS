@@ -515,6 +515,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#325 - (Fixed inherited BtS bug, broadened by AdvCiv-SAS) Past city-name identity depended on the current language](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-325)\
 [KI#326 - (Fixed minor inherited K-Mod diagnostic issue; no gameplay effect) OOS attitude checksum used invalid high-player shifts](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-326)\
 [KI#327 - (Rejected finding; hidden inherited BUG/K-Mod poll) Exact diplomatic-vote prediction was not a desirable repair](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327)\
+[KI#327.2 - (Fixed inherited K-Mod choice) BUG's colored Victories rows stayed hidden behind an option whose checkbox K-Mod had commented out, so players saw a bare 0 beside each spaceship part](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2)\
 [KI#328 - (Fixed minor inherited Planet/C2C bug) getGridSize returned a float to Civ4's integer callback](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-328)\
 [KI#329 - (Defensively hardened inherited BTG robustness hazards; no supported trigger reproduced) Grid retry and Cross/Grid forced-Silver fallback](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-329)\
 [KI#330 - (Fixed AdvCiv-SAS bug) Master/vassal tech-contact power-bias exemption depended on an unrelated toggle](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-330)\
@@ -24571,6 +24572,96 @@ The added DLL/Python API and all attempted UI changes were removed instead of pe
 The retained hidden poll remains imperfect inherited BUG/K-Mod code, but it is not counted as a current AdvCiv-SAS defect.
 
 Reopened from discarded archaeology hints and investigated with the help of ChatGPT-5.6-Sol; implemented, reviewed, rejected and documented with the help of GPT-5.6-Sol and runtime-tested with the help of wonderingabout, thanks.
+
+<a id="ki-327.2"></a>
+
+## KI#327.2 - (Fixed inherited K-Mod choice) BUG's colored Victories rows stayed hidden behind an option whose checkbox K-Mod had commented out, so players saw a bare 0 beside each spaceship part
+
+The Victories tab's Space Race rows showed `Build 1-5 SS Casing` with a bare `0` for us and the best rival's count, with no sign of how close either was to launching.
+
+BUG's Victory screen (Ruff_Hi) has a richer view behind its `Advisors__BugVictoriesTab` option (`AdvisorOpt.isVictories()` in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py)):
+
+- an Apollo Program row saying who built it;
+- the part counts colored green once complete, yellow once at the launch minimum and orange for a rival seen to know the part's tech;
+- and, on the Conquest row, how many rivals are our vassals or unmet.
+
+The option was off by default, and its checkbox was commented out in [BugAdvisorOptionsTab.py](/Assets/Python/BUG/Tabs/BugAdvisorOptionsTab.py), so players could reach it only by editing `BUG Advisors.ini`; the user's own settings held `Victories = False`.
+
+Archaeology (2026-11-29):
+
+- The checkbox, beside the `Members` one of KI#327, is already commented out in K-Mod's first snapshot in our history (`KMod_4_593c549b51` in the `commit_diffs` corpus), so K-Mod's reason is not recorded there.
+- Among the installed mods, every plain BUG-based one shows it, such as BASE, Taurus, LoR, Rise of Mankind and Caveman2Cosmos, while K-Mod and its derivatives (AdvCiv, Civ4 Reimagined) comment it out. So the hiding comes from K-Mod, not from BUG.
+- Unlike the Members poll of KI#327, the Victories rows were thought to reveal nothing hidden: the best rival is chosen among met teams, and the orange color uses `TechUtil.getVisibleKnownTechs`, what the viewer can see of the rival's techs. Codex later found that it never asks `canSeeTech`, so the tab could reveal a tech the Foreign Advisor hides; see the end of this entry.
+
+The user saw the colored rows in a SASPilot test of the option (2026-11-29) and asked for them.
+
+The steps below follow the user's iterations of that day; several were intermediate and later replaced, as the later paragraphs say: our orange first meant "tech known", our blank cells first named the missing tech, and an Apollo Program row first counted "0 / 1" before it was removed. The shipped result is the requirement icons, `canCreate` orange and no Apollo row.
+
+They are now the tab's only rows, without the option, and each count reads "have / full target", such as `0 / 5`, with the leader icons the other rows have. Once a known team has built the Apollo Program, our counts show even before we build our own, where BUG left them blank.
+
+Our counts turn orange too once we know the part's tech, as BUG colored only the rival's: orange then means the tech is known but the count is below the launch minimum in both columns, not that the part is buildable, as the Apollo Program may still be missing (Codex's review).
+
+- Then the user took exactly that orange for "buildable": at turn 310 our parts read orange, so the Apollo row's orange `0 / 1` looked wrong, as if Charlemagne needed no Apollo of his own.
+- The game settled it: `canCreate` was true for the Apollo Program and false for the Cockpit and Casing, whose techs he knew, as each team needs its own Apollo.
+- So our orange now follows `CvPlayer::canCreate`, buildable now, and uncolored means not buildable yet; at turn 310 only the Apollo row is orange. The rival's orange stays a tech we see it know, which for the best team, always holding the gateway, means buildable as far as we can tell.
+
+The user then asked what a player needs next, which the plain `0 / 1` of a part waiting on our own Apollo did not say.
+
+- Asked whether one Apollo anywhere was enough, the user and the agent first disagreed; the rule is per team, so teammates share one, and each other team builds its own.
+- So, where we cannot build an item yet, our cell now shows the icons of everything it still needs, from the game's rules for it (`getProjectsNeeded`, `getAnyoneProjectPrereq`, its tech): the Apollo Program for each part at turn 310, plus Space Exploration for the Docking Bay and Fusion for the Engine, and Rocketry for the Apollo row at turn 100.
+- The cell links the item's Sevopedia page, which lists them all, as a cell carries one link. These icons replaced the tech's name alone, giving room for whatever prerequisites a modmod's rules set. The user asked whether red should mark that, then preferred the same orange.
+
+Where BUG left our count blank because we lack the part's tech, the cell names that tech, with its icon, hover and Sevopedia link, such as `Fusion` for the Engine at turn 310, so the tab tells which tech to research (the user's suggestion).
+
+The user then wondered whether our Apollo cell's "Not yet built" was right, as one Apollo Program might be enough.
+
+- `CvPlayer::canCreate` has two such rules: a part's `AnyonePrereqProject` must be built by anyone in the game (`getProjectCreatedCount`), and its `PrereqProjects` by our own team (`getProjectsNeeded` against the team's count).
+- The first draft read only the world-wide rule, made our cell "Parts unlocked" and dropped the met-team gate; in game the Apollo row then vanished, which showed that no SAS spaceship part sets `AnyonePrereqProject` (only SDI does, with the Manhattan Project). They list the Apollo Program under `PrereqProjects`, so each team needs its own, and "Not yet built" was right; the draft was undone.
+- The same check found that the row's link, added in the Sevopedia-hover work, read `getAnyoneProjectPrereq` and so pointed at no project. The row now names and links the project from the part's `PrereqProjects`, from the XML rather than BUG's fixed `TXT_KEY_PROJECT_APOLLO_PROGRAM` text, so a modmod gating the parts behind another project shows that one.
+
+The user also asked that the rows follow the team rules: spaceship parts, like the score, population, land and buildings there, are counted per team, while the rows named the team's first player. They now name the team as `CvTeam::getName` does, its members joined such as `A/B`, which is the player's own name in a one-player team, so ordinary games read as before. Not tried in a team game.
+
+The user then asked for the same treatment where it fit:
+
+- The Apollo row got its icon and counts like the part rows: ours `0 / 1` in orange once we know its tech, else that tech (`Rocketry` at turn 150 of a Huge Pangaea save, where the row showed alone), and the best rival's `1 / 1` in green. "Not yet built" beside "Built by Suleiman" had read as a contradiction to the user, although it was right.
+- Conquest's rivals read `13 / 15`: those left of the civilization teams ever alive but ours (`isEverAlive`), by current team membership, so a revived team counts once, and a colony or a Permanent Alliance changes the count (Codex's review).
+- Comparing a turn-100 save, the user saw "3 unknown" beside it, so our vassals and the rivals we have not met read out of the rivals left too, `1 / 13 vassaled` and `3 / 15 unknown`, through two SAS texts, as BUG's `TXT_KEY_BUG_VICTORY_VASSALED` and `TXT_KEY_BUG_VICTORY_UNKNOWN` take one number.
+  - Codex then found that vanilla Civ4, kept by BtS, started the rivals-left count at -1 for our own team, so seen from an eliminated player, as the debug dropdown allows, one surviving met rival read `0` rivals left and `-1 / 0 unknown`; both counts now start at 0 and skip our team.
+- The user then spotted the Settings tab's "3 Unknown Rivals" (AdvCiv's advc.190c), which now reads `3 / 15 Unknown Players`, out of every other player listed there, met or not; "Players", as teammates and the eliminated count too (Codex's review); one text serves a single unknown rival too, where AdvCiv had `TXT_KEY_ONE_UNKNOWN_RIVAL`.
+
+As rules can change in a modmod or a later SAS, the rows follow the XML throughout: the parts, their targets, their techs and the project they need. The world-wide `AnyonePrereqProject` is set only for SDI in SAS's XML, as in base AdvCiv and BtS; the spaceship parts use the per-team `PrereqProjects`.
+
+- Codex then found that BUG's `isApolloBuiltbyTeam` tested only the first spaceship part's needs, and that one Apollo row and its early stop assumed every part needs the same project. With parts gated differently, as a modmod could set them, the row could name the wrong project or hide rows.
+- So the collector now finds the one project every part needs (`gateway`, with its count) and tests teams against it; when the parts need none or different ones, there is no Apollo row and every part shows. BUG's two Apollo methods and their cache were removed.
+
+With those icons on every part, the user found the Apollo row more noise than help: it was incomplete, showing one requirement without saying whether each team needs its own, while the icons show each part's actual requirements from the rules, more completely.
+
+- The row is gone, with BUG's wait for a known team to build the Apollo Program before the parts showed; at turn 100 each part now shows the Apollo Program and its own tech.
+- `SAS_VICT_UI_SHOW_SPACE_REQUIREMENTS` 0 in `SASSessionTunables.py` leaves those cells blank, as BUG's were, for players who find the icons distracting (the user); the row stays gone then too, as restoring it for that case alone would add little.
+- A Legend link on the tab (`CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND`) explains the counts, colors and icons, and that, as of now and as in BtS and base AdvCiv, each team needs its own Apollo Program, pointing to the parts' Sevopedia pages for a modmod's rules.
+- Those pages were the next gap the user saw: Requires showed only the tech, and the Effects text said "Requires Apollo Program (1)" in red, whose 1 was the count each team needs and whose red, vanilla Civ4's warning color, showed in the Sevopedia whatever the viewer had.
+- So project pages now have Requires and Required For panels side by side, as building pages do, with numTxt labels under needed projects: "1/T" for the parts' Apollo Program, "1/All" for SDI's Manhattan Project, explained by the Sevopedia numTxt Legend now linked from project pages.
+  - Required For also lists the buildings a project allows everyone, such as the Bomb Shelter, and labels only what differs from one per team, as Apollo's seven labels overlapped one another.
+  - The numTxt labels went through "1 per team", too wide under one button, "1 / team", which read like the tab's have / target counts, and "Any" and "1/W", which read like an amount and like one per win.
+- The user asked for one shared rule and a reusable panel: `getProjectRequirements` in `SASUtils.py` now gives the project rules both the tab's icons and the page's panels read, and `place_icon_panel` in `_sevopedia_helpers.py` draws an icon panel with numTxt labels, sized by `get_icon_panel_height` so a second row's labels stay inside it, which Codex found they did not. The project page uses it first; about 35 such panels on 14 Sevopedia pages still draw their own.
+- SAS's own `TXT_KEY_PROJECT_REQUIRES_NO_CITY` makes the Effects line "Requires Apollo Program (1 per team)", uncolored.
+  - Vanilla Civ4's `TXT_KEY_PROJECT_REQUIRES_ANYONE`, "Requires Someone to Create Manhattan Project", left open whether someone meant a teammate or anyone, met or not; `getProjectCreatedCount` counts every team's, so SAS's version reads "built once by anyone in the world", uncolored too, as a city's hover lists it only while nobody has built the project.
+  - "Met or not" is only in the Legend: the user found that on this one line it suggested the other requirements count only met teams.
+
+Codex's last review found two more points:
+
+- BUG's rival orange could leak a tech: `TechUtil.getVisibleKnownTechs` keeps the rival's techs we know or could research, but never asks `canSeeTech` (advc.120d), which the Foreign Advisor's Techs tab and SASPilot's `victory` already check.
+  - The collector now reads the rival's techs only where `canSeeTech` allows, or in Debug Mode outside SASPilot's fog, else the rival's counts stay uncolored below the minimum.
+- When the Sevopedia project panels reach their height cap, their numTxt labels are dropped rather than drawn over Effects.
+
+The Members checkbox stays hidden, as KI#327 decided.
+
+Investigated, implemented and documented with the help of Claude code Opus 5.5, reviewed with the help of GPT-6.2-Sol and suggested by wonderingabout, thanks.
+
+Update (2026-11-29): the user found the `:` after each name ugly, as in `Charlemagne:` beside its leader icon.
+
+- Vanilla Civ4, BtS and base AdvCiv already drew the value in the next column, as Codex checked in the BtS and base AdvCiv copies and Civ4CE's vanilla copy confirmed, so the colon was punctuation inherited from vanilla Civ4, which beside the leader icons SAS added read only as noise.
+- Names of leaders, teams, religions and cities now drop it, while labels such as `Rivals left:` and `U.N. Secretary General:` keep theirs.
 
 <a id="ki-328"></a>
 

@@ -339,3 +339,21 @@ def placeAdvisorLegendLink(top, szConceptType, iX, iY, eJustify=None):
 	screen = top.getScreen()
 	szLabel = SASTextScale.sasFontTagLabel + "Legend" + SASTextScale.SAS_FONT_TAG_CLOSE
 	screen.setText(top.getNextWidgetName(), "Background", szLabel, eJustify, iX, iY, top.Z_CONTROLS, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT_NEW, iConcept)
+
+
+# <!-- custom: What the game asks before a team can create a project (CvPlayer::canCreate), read from the XML once for every screen that shows it, so they cannot disagree: the Victories tab's icons of what our team still lacks and the Sevopedia project page's Requires panel both read it (the user asked for one shared rule, 2026-11-29).
+# Each entry is (kind, ID, count): ("tech", tech, 0) for its tech, ("teamProject", project, n) for each project the team must have built n of itself, such as the Apollo Program for every spaceship part, and ("anyoneProject", project, 1) for a project anyone in the world must have built, such as the Manhattan Project for SDI.
+# Not listed: its victory being enabled, the instance limits and a modmod's Python veto, which a screen cannot show as an icon. See KI#327.2. (Claude code Opus 5.5) -->
+def getProjectRequirements(iProject):
+	info = gc.getProjectInfo(iProject)
+	requirements = []
+	iTech = info.getTechPrereq()
+	if iTech != TechTypes.NO_TECH:
+		requirements.append(("tech", iTech, 0))
+	for iNeeded in range(gc.getNumProjectInfos()):
+		if info.getProjectsNeeded(iNeeded) > 0:
+			requirements.append(("teamProject", iNeeded, info.getProjectsNeeded(iNeeded)))
+	iAnyone = info.getAnyoneProjectPrereq()
+	if iAnyone != ProjectTypes.NO_PROJECT:
+		requirements.append(("anyoneProject", iAnyone, 1))
+	return requirements

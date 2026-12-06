@@ -48,6 +48,12 @@
 			<Description>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VOTES_LEGEND</Description>
 			<Civilopedia>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VOTES_LEGEND_PEDIA</Civilopedia>
 		</NewConceptInfo>
+		<!-- custom: Explain the Victory screen's Victories tab: its columns, the counts and their colors, the requirement icons and the space rule they rest on. See KI#327.2. (Claude code Opus 5.5) -->
+		<NewConceptInfo>
+			<Type>CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND</Type>
+			<Description>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND</Description>
+			<Civilopedia>TXT_KEY_CONCEPT_SAS_VICTORY_SCREEN_VICTORIES_LEGEND_PEDIA</Civilopedia>
+		</NewConceptInfo>
 		<NewConceptInfo>
 			<Type>CONCEPT_SAS_WORLD_ADVISOR_TERRITORY_LEGEND</Type>
 			<Description>TXT_KEY_CONCEPT_SAS_WORLD_ADVISOR_TERRITORY_LEGEND</Description>

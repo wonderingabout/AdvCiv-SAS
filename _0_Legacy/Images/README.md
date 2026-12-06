@@ -258,10 +258,11 @@ Theocracy, then Serfdom with its K-Mod and AdvCiv notes.
 
 ### Projects
 
-The Internet, then the Apollo Program.
+The Internet, then the Apollo Program, then the SS Thrusters with base AdvCiv's red "Requires Apollo Program (1)", which SAS reworded (KI#327.2).
 
 <img src="/_0_Legacy/Images/sevopedia/0.750_sevopedia_projects%20(1).JPG" alt="0.750_sevopedia_projects (1).JPG" width="250">
 <img src="/_0_Legacy/Images/sevopedia/0.750_sevopedia_projects%20(2).JPG" alt="0.750_sevopedia_projects (2).JPG" width="250">
+<img src="/_0_Legacy/Images/sevopedia/0.750_sevopedia_projects%20(3).JPG" alt="0.750_sevopedia_projects (3).JPG" width="250">
 
 ### Specialists and corporations
 
