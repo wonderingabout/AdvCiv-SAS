@@ -111,8 +111,8 @@ def main() -> int:
 	parser.parse_args()
 	(kinds, problems) = parse_kinds((ROOT / ENUMS).read_text(encoding="utf-8"))
 	problems += check_jumps(kinds, (ROOT / SCREENS_INTERFACE).read_text(encoding="utf-8"))
-	# <!-- custom: SASPilot's consumer lives on its own branch; a consumer file that is absent, as on main, has nothing to check. (Claude code Opus 5.5) -->
-	problems += check_consumers({str(path): (name, (ROOT / path).read_text(encoding="utf-8")) for (path, name) in CONSUMERS if (ROOT / path).exists()})
+	# <!-- custom: SASPilot's consumer lives on its own branch, so only it is skipped where absent, as on main; the game's own consumer is always read, so a renamed or deleted SevoPediaMain.py still fails (Codex's review, 2026-11-30). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	problems += check_consumers({str(path): (name, (ROOT / path).read_text(encoding="utf-8")) for (path, name) in CONSUMERS if (ROOT / path).exists() or not str(path).startswith("SASPilot")})
 	if problems:
 		print("FAIL Sevopedia item kinds:")
 		for problem in problems:

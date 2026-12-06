@@ -1303,7 +1303,7 @@ class CvVictoryScreen:
 	def formatPercent(self, f):
 		return "%.1f%%" % f
 
-	# <!-- custom: Its second parameter was iVote and is now iVoteType, a MEMBERS_VOTE_* code, as the same name also meant the chosen candidate elsewhere in this file. (Claude code Opus 5.5) -->
+	# <!-- custom: Its second parameter was iVote and is now iVoteType, a MEMBERS_VOTE_* code, as the same name also meant the chosen candidate elsewhere in this file; it follows advc.703's block above. (Claude code Opus 5.5) -->
 	def getVoteReq(self, i, iVoteType):
 		iMaxVotes = 0
 		iMinVotes = 999999
@@ -1628,7 +1628,7 @@ class CvVictoryScreen:
 					result["knownNotMet"].append(i)
 		return result
 
-	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28).
+	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28); advc.190c's rival lists are kept below as the tab's rules.
 	# iPlayer is whose view the tab shows (the active player, or the debug dropdown's); its team decides who is met and which rival cities are seen.
 	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen.
 	# It defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -1641,7 +1641,7 @@ class CvVictoryScreen:
 
 
 		# Conquest
-		# <!-- custom: Both rival counts start at 0 and skip our team below, where vanilla Civ4, kept by BtS, started nRivals at -1 for our team: seen from an eliminated player, as the debug dropdown allows, one surviving met rival then read 0 rivals left and -1 / 0 unknown (Codex's review). See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: (advc.190c's rival counts) Both rival counts start at 0 and skip our team below, where vanilla Civ4, kept by BtS, started nRivals at -1 for our team: seen from an eliminated player, as the debug dropdown allows, one surviving met rival then read 0 rivals left and -1 / 0 unknown (Codex's review). See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		nRivals = 0
 # BUG Additions Start
 		nknown = 0
