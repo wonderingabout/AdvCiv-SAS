@@ -64,6 +64,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/xml/retired_xml_asset_names.py
 
+      - name: Handicap fields for the AI alone
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/xml/handicap_field_pairs.py
+
       - name: Launch-guard sentinels
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/xml/launch_guard.py

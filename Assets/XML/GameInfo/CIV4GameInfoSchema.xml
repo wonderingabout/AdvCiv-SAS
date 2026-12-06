@@ -2,6 +2,10 @@
 <!-- Sid Meier's Civilization 4 -->
 <!-- Copyright Firaxis Games 2005 -->
 <!-- -->
+<!--
+AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+(c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+-->
 <!-- Game Info Schema -->
 <Schema xmlns="urn:schemas-microsoft-com:xml-data" xmlns:dt="urn:schemas-microsoft-com:datatypes">
 	<ElementType name="WorldSize" content="textOnly"/>
@@ -327,6 +331,9 @@
 	<ElementType name="iStartingLocPercent" content="textOnly" dt:type="int"/>
 	<ElementType name="iFreeUnits" content="textOnly" dt:type="int"/>
 	<ElementType name="iUnitCostPercent" content="textOnly" dt:type="int"/>
+	<!-- custom: The unit upgrade price's percent, for human and AI players, each from its own handicap, as iUnitCostPercent; BtS had only iAIUnitUpgradePercent, so the human's price had no setting and SAS had added a define for the price of human and AI players, which this replaces.
+	Optional, 100 when left out, BtS's price, so a modmod's own handicaps still load. See KI#962.2. (Claude code Opus 5.5) -->
+	<ElementType name="iUnitUpgradePercent" content="textOnly" dt:type="int"/>
 	<!-- advc.251: start -->
 	<!-- Modifier for worker build time; rounds down to a multiple of
 		 50 time units. -->
@@ -445,6 +452,7 @@
 		<element type="iGold"/>
 		<element type="iFreeUnits"/>
 		<element type="iUnitCostPercent"/>
+		<element type="iUnitUpgradePercent" minOccurs="0"/>
 		<!-- advc.251 (start) -->
 		<element type="iBuildTimePercent"/>
 		<element type="iBaseGrowthThresholdPercent"/>

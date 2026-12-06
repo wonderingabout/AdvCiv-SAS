@@ -46,7 +46,7 @@ New mechanics as well, including but not only:
 - new Game Speeds (`Nitro`, `Turbo`, `Slow`, `Very Slow`)
 - new World Sizes (`Arena`, `SAS24`, `SAS32`, `SAS40`, `SAS48`)
 - new Handicaps (`Rookie` and `Deity+`) for finer/gradual grain and broader challenge
-- new optional XML fields (e.g., `ObsoleteTech` for units, `EraArtDefineTags` and `EraArtDefineTag` for leaderhead era art, `FeatureRemovalDiscoveries` for a chance to find a bonus when a feature is cleared)
+- new optional XML fields (e.g., `ObsoleteTech` (units), `EraArtDefineTags` and `EraArtDefineTag` (leaderhead nif/dds per era art), `FeatureRemovalDiscoveries` (chance to find a bonus when a feature is cleared), `iUnitUpgradePercent` (upgrade price by handicap: unlike the handicaps' other `iX` and `iAIX` pairs, BtS had only the AI's `iAIUnitUpgradePercent`, so the human's price had no setting))
 - new Mapscripts (e.g., `BTG_Cross`, `BTG_Lagoon`, `Equal_Islands_V2_beta`, etc.), including AdvCiv-SAS original ones (e.g., `SAS_Large_Facing_Islands`, `SAS_Longworld`, `SAS_Parallel_Lines`, `SAS_Spiky_Avenues`).
 
 Content overall addition is minimal, as of now mostly in the future era (like the new camel bonus, the new Marsh feature that holds fertile Grassland hostage for development, the new Peat bonus that gives some Marshes production, and occasionally more when a Marsh is drained, or the new playable civ Kingdom of Benin (Ewuare), Irish Empire (Grace O'Malley, Michael Collins)); else it is mostly done via this heavy reworking of the game rather with the aforementioned goals (accuracy, good/strong civ/leader/building/unit/etc blend, balance, AI strength, etc).
@@ -275,6 +275,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 [New optional XML fields (e.g. ObsoleteTech for units, Button for eras, EraArtDefineTags and EraArtDefineTag for leaderhead era art)](/README.md#new-optional-xml-fields-eg-obsoletetech-for-units-button-for-eras-eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)\
 &emsp;[ObsoleteTech for units](/README.md#obsoletetech-for-units)\
 &emsp;[FeatureRemovalDiscoveries for bonuses](/README.md#featureremovaldiscoveries-for-bonuses)\
+&emsp;[iUnitUpgradePercent for handicaps](/README.md#iunitupgradepercent-for-handicaps)\
 &emsp;[Button for eras](/README.md#button-for-eras)\
 &emsp;[EraArtDefineTags and EraArtDefineTag for leaderhead era art](/README.md#eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)\
 [New AdvCiv-SAS World Sizes (SAS24, SAS32, SAS40, SAS48; Arena)](/README.md#new-advciv-sas-world-sizes-sas24-sas32-sas40-sas48-arena)\
@@ -359,7 +360,7 @@ Beyond the quick install guide above, AdvCiv-SAS comes with more than documentat
 - [XML asset naming and taxonomy](/_1_AdvCiv-SAS/Docs/Source_Analysis/xml_asset_naming_and_taxonomy.md): how SAS renamed inherited assets and why, such as the Monument/Obelisk cleanup (the generic Monument's `BUILDING_OBELISK` became `BUILDING_MONUMENT`, while Egypt keeps `BUILDING_EGYPTIAN_OBELISK` and related issues), and which inherited IDs it later restored for compatibility while keeping its own names in game: bonuses, two leaders, Scandinavia's `CIVILIZATION_VIKING` and Daoism's `RELIGION_TAOISM` (see [below](/README.md#xml-asset-naming-and-taxonomy))
 - [UI screenshots](/_1_AdvCiv-SAS/Images/) of the advisors, Sevopedia and other screens
 - [examples](/_1_AdvCiv-SAS/Docs/examples/) of generated output, such as SASGameRecord logs, runtime status and build reports
-- analysis and comparisons, such as the [handicap comparison](/_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md) against base AdvCiv 1.12, [SASGameRecord RNG comparisons](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt) and the LLM-assisted [source analysis](/_1_AdvCiv-SAS/Docs/Source_Analysis/README.md)
+- analysis and comparisons, such as the [handicap comparison](/_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md) against base AdvCiv, [SASGameRecord RNG comparisons](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt) and the LLM-assisted [source analysis](/_1_AdvCiv-SAS/Docs/Source_Analysis/README.md)
 - [Known Issues](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md) and the [Logging inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md)
 - [Sevopedia debug dumps](/_1_AdvCiv-SAS/Docs/Sevopedia/README.md): Python API dumps per Sevopedia class, showing which getters the Civ4 Python objects expose
 - [Modding Resources](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md): for example local Python 2.4 setup, the DLL Compilation Guide, the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md) for viewing art and editing the game font, the Release Checklist and the [tools for AI/LLM helpers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md#tools-for-aillm-helpers), installed or worth suggesting
@@ -1249,6 +1250,21 @@ A new optional `<FeatureRemovalDiscoveries>` list on a BonusInfo gives a percent
 For example, Peat (see [Marsh feature](/README.md#marsh-feature)) lists Marsh at 5%, so reclaiming an ordinary Marsh occasionally reveals Peat. BtS could already reveal a bonus, such as a Mine finding Gold, but only by a roll repeated every turn on an improvement, which cannot find a deposit that lies under a feature and is only valid there. Without the list, a bonus is never found this way.
 
 Worker and Settler AI weigh the chance like the land's other yields. See [KI#1078](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1078).
+
+### iUnitUpgradePercent for handicaps
+
+A new optional `<iUnitUpgradePercent>` in each HandicapInfo sets the unit upgrade price for human and AI players, each from its own handicap, as `<iUnitCostPercent>` does for unit upkeep. Left out, it is 100, BtS's price.
+
+For example, Horse Archer (50 hammers) to Horse Knight (95 hammers), at Normal speed on Noble:
+
+- BtS (no `iUnitUpgradePercent`, so 100 percent): 20 + (95 - 50) x 3 = 155 gold for the human; vs `iAIUnitUpgradePercent` = 50 percent so only 50 x 155 / 100 = 77.5, so 77 gold for the AI.
+- SAS (`iUnitUpgradePercent` = 75 percent, for human and AI players): 75 x 155 / 100 = 116.25, so 116 gold for the human, which seems fairer as not as high; vs `iAIUnitUpgradePercent` = 100 percent so 100 x 116 / 100 = 116 gold for the AI, which seems fairer as no longer cheaper than the human's.
+
+BtS had only `<iAIUnitUpgradePercent>`, which the AI pays on top, so the human's price had no setting, unlike the other handicap costs. SAS lowered upgrade prices for human and AI players, as the human's full price felt too expensive in play, with a define until this field replaced it; prices did not change.
+
+A CI check, [`handicap_field_pairs.py`](/.github/workflows/README.md#buildxmlhandicap_field_pairspy), now fails on an AI-only handicap field that has no counterpart for human and AI players and no listed reason.
+
+Change in [CIV4GameInfoSchema.xml](/Assets/XML/GameInfo/CIV4GameInfoSchema.xml), [CIV4HandicapInfo.xml](/Assets/XML/GameInfo/CIV4HandicapInfo.xml) and [CvUnit.cpp](/CvGameCoreDLL/CvUnit.cpp)'s `upgradePrice`. See [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2).
 
 ### Button for eras
 

@@ -488,6 +488,8 @@ public:
 	int getStartingGold() const;
 	int getFreeUnits() const;
 	int getUnitCostPercent() const;
+	// <!-- custom: The upgrade price's handicap field, read for human and AI players, each from its own handicap, as getUnitCostPercent is; BtS had only getAIUnitUpgradePercent, applied to the AI on top. See KI#962.2. (Claude code Opus 5.5) -->
+	int getUnitUpgradePercent() const { return m_iUnitUpgradePercent; }
 	// <advc.251>
 	int getBuildTimePercent() const { return m_iBuildTimePercent; }
 	int getBaseGrowthThresholdPercent() const { return m_iBaseGrowthThresholdPercent; }
@@ -585,6 +587,7 @@ protected:
 	int m_iStartingGold;
 	int m_iFreeUnits;
 	int m_iUnitCostPercent;
+	int m_iUnitUpgradePercent; // <!-- custom: See KI#962.2. (Claude code Opus 5.5) -->
 	// <advc.251>
 	int m_iBuildTimePercent;
 	int m_iBaseGrowthThresholdPercent;

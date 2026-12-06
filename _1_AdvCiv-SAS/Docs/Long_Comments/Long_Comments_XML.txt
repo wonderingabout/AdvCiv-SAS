@@ -3030,14 +3030,6 @@ code added with the help of chatgpt 5.1 and with claude sonnet 4.5's review as w
 	-->
 
 ===== \Assets/XML/GlobalDefines_advciv_sas.xml =====
------ Comment #212 -----
-
-<!-- custom: use this to tune unit upgrade costs, as i have found them to be too expensive. This applies to both human and AI players. Note: as of now in advciv-sas iAIUnitUpgradePercent has been increased from 50 to 100 (so AIs and humans have the same upgrade cost, no longer half cheaper to AIs). -->
-	<!-- custom: e.g. with a value of 75, if the upgrade cost was 120 gold, now it would be 120 * 75 / 100 = 90 gold -->
-	<!-- custom: note 2: set to 100 to disable (since 100 percent = 1 = same value) -->
-	<!-- 75% of current cost for both human & AI -->
-
-===== \Assets/XML/GlobalDefines_advciv_sas.xml =====
 ----- Comment #213 -----
 
 <!-- custom: some players don't like units terrain or feature attack/defense modifiers (e.g. Roman Legionaries stronger (+25%) on plains; chariots weaker (-50%) on jungle, etc.). Use this to enable/disable. Added with the help of chatgpt 5.2 thanks -->

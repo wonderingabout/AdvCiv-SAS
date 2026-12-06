@@ -7535,11 +7535,12 @@ int CvUnit::upgradePrice(UnitTypes eUnit) const
 		iPrice /= 100;*/
 	}
 
-	// <!-- custom: tune unit upgrade costs, as i have found them to be too expensive.
-	// This applies to both human and AI players.
-	// Note: as of now in advciv-sas iAIUnitUpgradePercent has been increased from 50 to 100 (so AIs and humans have the same upgrade cost, no longer half cheaper to AIs). -->
-	static const int iSAS_UPGRADE_PRICE_PCT = std::max(0, GC.getDefineINT("SAS_UPGRADE_PRICE_PCT"));
-	iPrice = (iPrice * iSAS_UPGRADE_PRICE_PCT) / 100;
+	// <!-- custom: Switched the define SAS had added on top of the price of human and AI players to the handicap field iUnitUpgradePercent, read from the owner's handicap as iUnitCostPercent is: BtS had only iAIUnitUpgradePercent, so the human's price had no setting.
+	// The define had been added to lower upgrade costs, as the human's full price felt too expensive in play, together with a change to iAIUnitUpgradePercent, whose 50 in BtS unfairly gave the AI half the price even on Noble; see its comment in CIV4HandicapInfo.xml.
+	// Applied after the AI factor, where the define was, as integer rounding depends on the order: at a raw price of 50, an AI factor of 80 and 75 here give 30 this way and 29 the other (Codex's review).
+	// Both were 75 when switched, so prices did not change. See KI#962.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	iPrice *= GC.getInfo(GET_PLAYER(getOwner()).getHandicapType()).getUnitUpgradePercent();
+	iPrice /= 100;
 
 	iPrice -= (iPrice * getUpgradeDiscount()) / 100;
 

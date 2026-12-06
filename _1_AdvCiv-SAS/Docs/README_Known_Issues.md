@@ -1173,7 +1173,8 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#959 - (Provisional Pending inherited AdvCiv forwarding defect) Combat-result odds ignore the request to reveal Barbarian free wins](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-959)\
 [KI#960 - (Provisional Pending inherited ACO/K-Mod probability defect) Bilateral chance first strikes are misweighted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-960)\
 [KI#961 - (Provisional Pending inherited AdvCiv forecast-order defect) Fictional peace state leaks across TeamTypes iteration](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-961)\
-[KI#962 - (Provisional Pending SAS forecast regression) The global upgrade discount is omitted from ArmamentForecast's inverse](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962)\
+[KI#962 - (Fixed SAS forecast regression) The global upgrade discount was omitted from ArmamentForecast's inverse](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962)\
+[KI#962.2 - (Fixed inherited vanilla Civ4 gap) The human's unit upgrade price had no handicap field, only the AI's iAIUnitUpgradePercent, so SAS lowered every price with a define; now iUnitUpgradePercent](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2)\
 [KI#963 - (Provisional Pending inherited AdvCiv forecast-state defect) Post-conquest forecasts retain pre-loss city topology](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-963)\
 [KI#964 - (Provisional Pending inherited AdvCiv comparison-scope defect) One evaluated war changes unrelated wars' armament](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-964)\
 [KI#965 - (Provisional Pending inherited AdvCiv Barbarian-context regression) Shelf spawns test water instead of their parent continent](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-965)\
@@ -37022,7 +37023,7 @@ Found during ChatGPT-5.6-Sol's C031-WIP472 `ArmamentForecast.cpp` audit and reco
 
 <a id="ki-962"></a>
 
-## KI#962 - (Provisional Pending SAS forecast regression) The global upgrade discount is omitted from ArmamentForecast's inverse
+## KI#962 - (Fixed SAS forecast regression) The global upgrade discount was omitted from ArmamentForecast's inverse
 
 Album F640 finds SAS's global 75% unit-upgrade price multiplier reaching the real price producer but not `ArmamentForecast`'s inverse affordability calculation.
 
@@ -37031,6 +37032,38 @@ Fully affordable ordinary upgrades are consequently under-credited by about 25%.
 Pending applying the same global multiplier when reconstructing the forecasted upgrade value.
 
 Found during ChatGPT-5.6-Sol's C031-WIP473 `ArmamentForecast.cpp` audit and reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+Update (2026-12-06): fixed. `ArmamentForecast::productionFromUpgrades` now divides the upgrade gold by the owner's `iUnitUpgradePercent` too, read for human and AI players, the handicap field that replaced the define in [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2), before the AI's `iAIUnitUpgradePercent`, so an upgrade bought at 75% of the price counts its full hammers again.
+
+- Any positive value is divided by, as a modmod may set a low one such as 5% (Codex's review); at 0 upgrades are free, gold says nothing about the hammers they buy, and the estimate is left as it is.
+- Found again while adding that field, when this finding turned up in a search for the define; fixed with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
+
+<a id="ki-962.2"></a>
+
+## KI#962.2 - (Fixed inherited vanilla Civ4 gap) The human's unit upgrade price had no handicap field, only the AI's iAIUnitUpgradePercent, so SAS lowered every price with a define; now iUnitUpgradePercent
+
+BtS's handicaps price unit upgrades for the AI alone: `CvUnit::upgradePrice` applied `iAIUnitUpgradePercent` to AI units, while the other costs the handicaps scale, such as unit upkeep (`iUnitCostPercent` beside `iAIUnitCostPercent`) or training (`iTrainPercent` beside `iAITrainPercent`), also have a field read for human and AI players alike. So the human's upgrade price had no setting.
+
+- SAS practical 5157 raised `iAIUnitUpgradePercent` from 50 to 100, so the AI no longer upgraded at half price, and lowered the price of human and AI players to 75% with the define `SAS_UPGRADE_PRICE_PCT`, as the human's full price felt too expensive in play.
+- On 2026-12-06, while reviewing the promotion heal's define, the user asked why the upgrade price had needed a define at all: the handicaps had no field for it.
+- Vanilla Civ4 already had `iAIUnitUpgradePercent` alone, as its copy in Civ4CE shows; Warlords and BtS kept it so, and Better BTS AI, K-Mod and AdvCiv added no field for human and AI players.
+
+Fix: a new optional handicap field, `iUnitUpgradePercent`, read in `upgradePrice` from the owner's own handicap, as `iUnitCostPercent` is, replaces the define. It is 75 on every handicap, the define's value, and 100 when left out, BtS's price, so a modmod's own handicaps still load.
+
+- The upgrade price now works like the handicaps' other `iX` and `iAIX` pairs, such as `iTrainPercent` and `iAITrainPercent`: both are percents of the price, where 100 changes nothing; `iUnitUpgradePercent` applies to human and AI players, each from its own handicap, and `iAIUnitUpgradePercent` to the AI alone on top, from the game's handicap.
+  - `iAIUnitUpgradePercent` therefore keeps its meaning.
+  - For example, Horse Archer (50 hammers) to Horse Knight (95 hammers), at Normal speed on Noble:
+    - BtS (no `iUnitUpgradePercent`, so 100 percent): 20 + (95 - 50) x 3 = 155 gold for the human; vs `iAIUnitUpgradePercent` = 50 percent so only 50 x 155 / 100 = 77.5, so 77 gold for the AI.
+    - SAS (`iUnitUpgradePercent` = 75 percent, for human and AI players): 75 x 155 / 100 = 116.25, so 116 gold for the human, which seems fairer as not as high; vs `iAIUnitUpgradePercent` = 100 percent so 100 x 116 / 100 = 116 gold for the AI, which seems fairer as no longer cheaper than the human's.
+    - In this example, 20 is the base price `BASE_UNIT_UPGRADE_COST` and 3 the gold per hammer of difference `UNIT_UPGRADE_COST_PER_PRODUCTION`, both inherited BtS defines in [GlobalDefines.xml](/Assets/XML/GlobalDefines.xml), read for human and AI players by `upgradePrice` and the AI's upgrade forecast.
+      - The hammer difference follows game speed, as it comes from `getProductionNeeded`, while the base price does not.
+- The field applies after the AI's `iAIUnitUpgradePercent`, where the define did, as integer rounding depends on the order: at a raw price of 50, an AI factor of 80 and a field of 75 give 30 that way and 29 the other (Codex's review).
+- Prices did not change: on the same turn-260 save, the Military Advisor showed the same 10 upgradeable units at 71, 76 and 105 gold (minimum, average, maximum) and 766 in total, with the shipped DLL and the define, and with the new DLL and the field.
+- [`handicap_field_pairs.py`](/.github/workflows/README.md#buildxmlhandicap_field_pairspy) now fails when a handicap field the AI alone reads has no counterpart for human and AI players and no listed reason, such as `iAIWarWearinessPercent`, a difficulty lever.
+- The [retired define names](/_1_AdvCiv-SAS/Docs/Deprecated/global_define_names.md) note the define's retirement; a read of it in code would fail `sas_define_usage.py`, as it is no longer declared.
+- [KI#962](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962), the AI's upgrade forecast that never followed the define, is fixed with it.
+
+Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol), thanks.
 
 <a id="ki-963"></a>
 

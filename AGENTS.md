@@ -784,6 +784,15 @@ Clear, accurate explanations help users and developers understand the code and i
 - Across coding, comments, documentation and replies to the user, make your reasoning and explanations accurate and clear: distinguish an oversight from a deliberate choice, and avoid wording that suggests an intention the work does not support.
   - Example bad: "and code could benefit from a simpler design, but that possible refactor does not make the current distinction disposable; dropping it from the name loses meaning." In the scrap-rename discussion, this could imply that dropping `ABSOLUTELY` was a considered simplification; it was an oversight from insufficient review.
   - Example better: "But until we do (and if we ever do), preserve their existing meaning when editing, unless it is incorrect or can be expressed better. Do not just choose what seems convenient and effective to fast solve it; first assess if this fits." This advises checking the change without inventing a deliberate motive for the earlier mistake.
+- Write clearly: avoid needlessly complicated/embellished/poetic wordings, because they usually add confusion and do not help or clarify the point, thus are usually unneeded and bad for our needs. For example (KI#962.2):
+  - Unclear: "for example, 75 makes a 120-gold upgrade cost 90."
+  - Clearer: for example, Horse Archer (50 hammers) to Horse Knight (95 hammers), at Normal speed on Noble:
+    - BtS (no `iUnitUpgradePercent`, so 100 percent): 20 + (95 - 50) x 3 = 155 gold for the human; vs `iAIUnitUpgradePercent` = 50 percent so only 50 x 155 / 100 = 77.5, so 77 gold for the AI.
+    - SAS (`iUnitUpgradePercent` = 75 percent, for human and AI players): 75 x 155 / 100 = 116.25, so 116 gold for the human, which seems fairer as not as high; vs `iAIUnitUpgradePercent` = 100 percent so 100 x 116 / 100 = 116 gold for the AI, which seems fairer as no longer cheaper than the human's.
+  - Why: "A makes B" is unclear: does it create stuff? Does it change stuff? Vague and unneeded confusion. "120-gold": needless embellishment: is it a subtraction? 2 separate concepts? Then "B cost C" has no clear verb: B costs C? But how can 2 different things cost the same, at a glance?
+    - What 75 represents: is it 75 gold? 75 units? and what is 90, what makes 90. 90 degrees (angle)? Also how 75 leads to 120 or 90 is lost looking at prose: 75 + 120? 120 - 90? 75 * 90? Thus requiring tedious figuring it out.
+  - All these intermediate steps, and possibly others, could have been avoided by laying it out raw and detailed. In exchange, we did not gain much by using needless poetry: saving words is not necessary or too valuable in itself, nor is having a technical text be smooth or pretty, and most importantly the point did not become clearer.
+  - This also did not explain to which players this applied (humans only? AIs?), how the computation works, and grossly the game impact of this change.
 
 #### Unsupported and deprecated features
 

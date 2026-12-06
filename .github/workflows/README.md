@@ -166,6 +166,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/xml/global_define_name_style.py`](#buildxmlglobal_define_name_stylepy)
     - [`build/xml/global_defines_nonempty.py`](#buildxmlglobal_defines_nonemptypy)
     - [`build/xml/global_defines_redeclared.py`](#buildxmlglobal_defines_redeclaredpy)
+    - [`build/xml/handicap_field_pairs.py`](#buildxmlhandicap_field_pairspy)
     - [`build/xml/launch_guard.py`](#buildxmllaunch_guardpy)
     - [`build/xml/marsh_bonuses.py`](#buildxmlmarsh_bonusespy)
     - [`LLM_Helpers/balance/military_tree_continuity.py`](#llm_helpersbalancemilitary_tree_continuitypy)
@@ -2093,6 +2094,12 @@ Holds true the list in the carried BtS `GlobalDefines.xml`'s header of the names
 - Why: the first removal matched names inside comments too, such as `GlobalDefinesAlt.xml`'s commented-out `BASE_REVOLT_OCCUPATION_TURNS`, and removed six that nothing redeclares, which would have dropped the base revolt duration from 2 turns to 0 and the power health penalties.
   - Codex's review (GPT-6.2-Sol) found it; a load test could not, as a missing define still loads.
 - Five tests: a real redeclaration passes; a name only in a comment, a name still in the copy, a file the DLL never loads and a count that does not match fail, the last two found by Codex's second look.
+
+#### `build/xml/handicap_field_pairs.py`
+
+Fails when a HandicapInfo field the AI alone reads, such as `iAIUnitSupplyPercent`, has no counterpart read for human and AI players alike, such as `iUnitCostPercent` for `iAIUnitCostPercent`, and is not listed in the script with the reason it needs none.
+
+BtS gave the AI an upgrade price field, `iAIUnitUpgradePercent`, but none for human and AI players alike, so the human's upgrade price had no setting and SAS had to lower it with a define until `iUnitUpgradePercent` was added (KI#962.2). The check makes a new AI-only field a listed decision rather than an oversight. It also fails on a listed field that gained a counterpart or left the schema.
 
 #### `build/xml/launch_guard.py`
 
