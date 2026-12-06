@@ -18429,6 +18429,13 @@ void CvCityAI::AI_juggleCitizens(/* advc.131d: */ bool bEmphasize)
 			}
 			// add the new job to the new jobs list
 			new_jobs.push_back(unworked_it->second);
+			// <!-- custom: Added in SGR224: a starving city's swaps changed only its totals in the city rows, so which citizen moved where to fix the food was not shown; the food balance is this cycle's, before the swap, and read again after it.
+			// A swap that leaves the food as it was, such as a Merchant for an Engineer, tunes other yields, so it writes no row: in a turn-377 Huge test they were 103 of 196 rows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (gGameRecordLogLevel >= 2 && iFoodPerTurn < 0)
+			{
+				int const iSASFoodAfter = getYieldRate(YIELD_FOOD) - foodConsumption();
+				if (iSASFoodAfter != iFoodPerTurn) logSASGameRecordAIStarvingCitizenSwap(*this, worked_it->second.first, worked_it->second.second, unworked_it->second.first, unworked_it->second.second, iFoodPerTurn, iSASFoodAfter);
+			}
 		}
 
 		if (iCycles > getPopulation() + iTotalFreeSpecialists)

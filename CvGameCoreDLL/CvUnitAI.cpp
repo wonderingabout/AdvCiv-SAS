@@ -2860,6 +2860,23 @@ static void SAS_logAssaultTransportFailure(CvUnitAI& kUnit, MovementFlags eFlags
 // This should let BBAI logs identify whether the stack is waiting for joiners, waiting for upgrades, has no target, sees an over-strong target, or is otherwise falling through to skip before we change behavior.
 // The same remote captured-city test is used below to stop upgrade waits from freezing a ready stack that has a valid target.
 // Logs showed Boston-style false negatives when a nearby owned city was also a captured/front city, so the behavior test is based on distance from core rather than any nearby owned city. See KI#155. (GPT-5.5 + ChatGPT-5.5) -->
+// <!-- custom: Added in SGR224: SGR showed a stack's posture but not why an attack stack stopped short of its target city, which only BBAI's ATTACK_CITY_* rows told. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void SAS_noteAttackCityHold(SASGameRecordAttackStack const& kStack, CvCity const* pTargetCity, SASGameRecordAttackCityHold eHold, int iCompareNow, int iComparePostBombard, int iAttackRatio, int iBombardTurns, int iTargetTooStrong, int iStepDist)
+{
+	if (pTargetCity != NULL)
+		logSASGameRecordAIAttackCityHold(kStack, *pTargetCity, eHold, iCompareNow, iComparePostBombard, iAttackRatio, iBombardTurns, iTargetTooStrong, (iStepDist == MAX_INT ? -1 : iStepDist));
+}
+
+// <!-- custom: Added in SGR224 for AI_bombardCity's true: written only when it bombarded, naming the city it bombarded, with the target's ratios only when that was the target (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+static void SAS_noteAttackCityBombarded(SASGameRecordAttackStack const& kStack, CvCity const* pTargetCity, CvCity const* pBombardedCity, int iCompareNow, int iComparePostBombard, int iAttackRatio, int iBombardTurns, bool bTargetTooStrong, int iStepDist)
+{
+	if (pBombardedCity == NULL)
+		return;
+	if (pBombardedCity == pTargetCity)
+		SAS_noteAttackCityHold(kStack, pBombardedCity, SGR_ATTACK_HOLD_BOMBARD, iCompareNow, iComparePostBombard, iAttackRatio, iBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDist);
+	else SAS_noteAttackCityHold(kStack, pBombardedCity, SGR_ATTACK_HOLD_BOMBARD, -1, -1, -1, -1, -1, 1);
+}
+
 static void SAS_logAttackCityParking(CvUnitAI& kUnit, CvCity const* pTargetCity, char const* szReason, bool bReadyToAttack, bool bTargetTooStrong, bool bLandWar, bool bEnemyTerritory, int iJoiners, int iPathTurns, bool bTurtle, bool bHuntBarbs, bool bHuntOnlyBarbs, int iBarbarianGarrison, int iWarStackNeeded, int iMinStackSize)
 {
 	CvSelectionGroup const* pGroup = kUnit.getGroup();
@@ -5562,7 +5579,8 @@ static bool SAS_findWorkerIrrigationChainStep(CvUnitAI const& kUnit, CvPlot& kTa
 // <!-- custom: pOnlyPlot restricts evaluation to one BFC destination, and bIgnorePath lets an embarked Worker value that destination before it has a land path; bIgnorePath is valid only with pOnlyPlot.
 // The Settler transport separately checks its sea path before ferrying the Worker. (GPT-5.6-Sol) -->
 // <!-- custom: pbIrrigationChainStep optionally reports whether the selected candidate came from the irrigation-chain planner; the caller uses this diagnostic provenance to distinguish chain-driven improvement replacements and reversals from ordinary city-build decisions; it does not affect selection. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-bool CvUnitAI::AI_bestCityBuild(CvCityAI const& kCity, CvPlot** ppBestPlot, BuildTypes* peBestBuild, CvPlot* pIgnorePlot, CvUnit* pUnit, int* piBestValue, BuildTypes* peFollowupBuild, CvPlot const* pOnlyPlot, bool bIgnorePath, bool* pbIrrigationChainStep) const
+// <!-- custom: Added pSASChoice in SGR224; see the declaration. (Claude code Opus 5.5) -->
+bool CvUnitAI::AI_bestCityBuild(CvCityAI const& kCity, CvPlot** ppBestPlot, BuildTypes* peBestBuild, CvPlot* pIgnorePlot, CvUnit* pUnit, int* piBestValue, BuildTypes* peFollowupBuild, CvPlot const* pOnlyPlot, bool bIgnorePath, bool* pbIrrigationChainStep, SASGameRecordWorkerChoice* pSASChoice) const
 {
 	PROFILE_FUNC();
 	FAssert(!bIgnorePath || pOnlyPlot != NULL);
@@ -5575,6 +5593,7 @@ bool CvUnitAI::AI_bestCityBuild(CvCityAI const& kCity, CvPlot** ppBestPlot, Buil
 	if (piBestValue) *piBestValue = 0;
 	if (peFollowupBuild) *peFollowupBuild = NO_BUILD;
 	if (pbIrrigationChainStep) *pbIrrigationChainStep = false;
+	if (pSASChoice != NULL) *pSASChoice = SASGameRecordWorkerChoice();
 	// ... PHASE 1 builds candidates ...
 
 	const bool bSAS_WORKER_P0_CHOP_ON = GC.getDefineBOOL(CvGlobals::SAS_WORKER_P0_CHOP_ON);
@@ -6438,6 +6457,22 @@ bool CvUnitAI::AI_bestCityBuild(CvCityAI const& kCity, CvPlot** ppBestPlot, Buil
 				iBestValue = candidatePlots[i].iValue;
 				bBestIrrigationChainStep = candidatePlots[i].bIrrigationChainStep;
 				bFound     = true;
+				// <!-- custom: Added in SGR224: the candidates are sorted by value, so the highest-scored other is the first one not accepted; it was not checked for a path or a reservation, as the loop stops at the winner (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if (pSASChoice != NULL)
+				{
+					pSASChoice->bValid = true;
+					pSASChoice->iValue = candidatePlots[i].iValue;
+					pSASChoice->iCompared = (int)candidatePlots.size();
+					if (candidatePlots.size() > 1)
+					{
+						CandidatePlot const& kOther = candidatePlots[i == 0 ? 1 : 0];
+						pSASChoice->bHasOther = true;
+						pSASChoice->iOtherValue = kOther.iValue;
+						pSASChoice->eOtherBuild = kOther.eBuild;
+						pSASChoice->iOtherX = kOther.pPlot->getX();
+						pSASChoice->iOtherY = kOther.pPlot->getY();
+					}
+				}
 				if (gWorkerLogLevel >= 2 && iCityPopulation >= 6)
 				{
 					int const iDiagnosticPathTurns = (bIgnorePath ? 0 : pathFinder.getPathTurns());
@@ -10584,6 +10619,22 @@ void CvUnitAI::AI_attackCityMove()
 	int iSpaceCapitalPostBombardCompare = -1;
 	int iSpaceCapitalAttackRatioSkipBombard = -1;
 	int iSpaceCapitalBombardTurns = -1;
+	// <!-- custom: Added in SGR224: the stack taken before it acts, and copies of the target block's ratios, for the hold rows written after it. (Claude code Opus 5.5) -->
+	bool const bLogSASAttackHold = (gGameRecordLogLevel >= 2);
+	SASGameRecordAttackStack kSASAttackStack;
+	if (bLogSASAttackHold)
+	{
+		kSASAttackStack.eOwner = getOwner();
+		kSASAttackStack.iHeadId = getID();
+		kSASAttackStack.iGroupId = getGroup()->getID();
+		kSASAttackStack.iUnits = getGroup()->getNumUnits();
+		kSASAttackStack.iX = getX();
+		kSASAttackStack.iY = getY();
+	}
+	int iSASCompareNow = -1;
+	int iSASComparePostBombard = -1;
+	int iSASBombardTurns = -1;
+	CvCity const* pSASBombardedCity = NULL;
 
 	int iStepDistToTarget = MAX_INT;
 	// K-Mod note.: I've rearranged some parts of the code below, sometimes without comment.
@@ -10649,6 +10700,12 @@ void CvUnitAI::AI_attackCityMove()
 		} // K-Mod end
 
 		bTargetTooStrong = (iComparePostBombard < iAttackRatio);
+		if (bLogSASAttackHold)
+		{
+			iSASCompareNow = iCompareNow;
+			iSASComparePostBombard = iComparePostBombard;
+			iSASBombardTurns = iBombardTurns;
+		}
 		if (bSpaceCapitalEmergency)
 		{
 			iSpaceCapitalImmediateCompare = iCompareNow;
@@ -10689,7 +10746,10 @@ void CvUnitAI::AI_attackCityMove()
 							unfortunately, if we are "bReadyToAttack", we'll probably end up
 							coming straight back here... */
 						if (!bReadyToAttack && AI_retreatToCity())
+						{
+							if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_RETREAT, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 							return;
+						}
 					}
 					if (AI_getGroup()->AI_getMissionAIType() == MISSIONAI_PILLAGE &&
 						AI_plotDefense() > 0) // advc.012
@@ -10697,13 +10757,17 @@ void CvUnitAI::AI_attackCityMove()
 					{
 						if (isEnemy(getPlot()) && canPillage(getPlot()))
 						{
+							if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_PILLAGE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 							getGroup()->pushMission(MISSION_PILLAGE, -1, -1, NO_MOVEMENT_FLAGS,
 									false, false, MISSIONAI_PILLAGE, plot());
 							return;
 						}
 					}
 					if (AI_choke(2, true, eMoveFlags))
+					{
+						if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_CHOKE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 						return;
+					}
 				}
 				else
 				{
@@ -10713,6 +10777,7 @@ void CvUnitAI::AI_attackCityMove()
 					}
 					if (getGroup()->canBombard(getPlot())) // advc.001j: check group
 					{
+						if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_BOMBARD, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 						getGroup()->pushMission(MISSION_BOMBARD, -1, -1, NO_MOVEMENT_FLAGS,
 								false, false, MISSIONAI_ASSAULT, pTargetCity->plot());
 						return;
@@ -10748,12 +10813,18 @@ void CvUnitAI::AI_attackCityMove()
 							return;
 					}
 					// Note: bombard may skip if stack is powerful enough
-					if (AI_bombardCity())
+					if (AI_bombardCity(bLogSASAttackHold ? &pSASBombardedCity : NULL))
+					{
+						if (bLogSASAttackHold) SAS_noteAttackCityBombarded(kSASAttackStack, pTargetCity, pSASBombardedCity, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 						return;
+					}
 				}
 				// we're satisfied with our position already. But we still want to consider bombarding.
-				else if (!bSpaceCapitalMustAttackNow && iComparePostBombard >= iAttackRatio && AI_bombardCity())
+				else if (!bSpaceCapitalMustAttackNow && iComparePostBombard >= iAttackRatio && AI_bombardCity(bLogSASAttackHold ? &pSASBombardedCity : NULL))
+				{
+					if (bLogSASAttackHold) SAS_noteAttackCityBombarded(kSASAttackStack, pTargetCity, pSASBombardedCity, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 					return;
+				}
 
 				if (iComparePostBombard >= iAttackRatio)
 				{
@@ -10801,6 +10872,8 @@ void CvUnitAI::AI_attackCityMove()
 				GC.getGame().getGameTurn(), getOwner(), getGroup()->getID(), getGroup()->getNumUnits(), iSourceX, iSourceY,
 				pTargetCity->getOwner(), getSASDiagnosticQuoted(pTargetCity->getName().GetCString()).GetCString(), pTargetCity->getX(), pTargetCity->getY(),
 				iSpaceCapitalCountdown, iSpaceCapitalPathTurns);
+			// <!-- custom: Added in SGR224 (Codex's review): this rush waits within a turn of the launched capital without deciding whether for recovery or joiners, so it has its own hold. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_SPACE_CAPITAL_WAIT, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 			getGroup()->pushMission(MISSION_SKIP, -1, -1, NO_MOVEMENT_FLAGS, false, false, MISSIONAI_ASSAULT, pTargetCity->plot());
 			return;
 		}
@@ -10894,6 +10967,7 @@ void CvUnitAI::AI_attackCityMove()
 	if (AI_heal(30, 1))
 	{
 		if (bLogLargeAttackCityStack) SAS_logLargeAttackCityStackAction(*this, "return_heal_30", pTargetCity);
+		if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_HEAL, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 		return;
 	}
 
@@ -10933,18 +11007,30 @@ void CvUnitAI::AI_attackCityMove()
 			/*	the above path check is just for efficiency.
 				Otherwise we'd be checking every surrounding tile. */
 			if (AI_pillageAroundCity(pTargetCity, 11, eMoveFlags, 2)) // was 3 turns
+			{
+				if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_PILLAGE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 				return;
+			}
 
 			if (AI_pillageAroundCity(pTargetCity, 0, eMoveFlags, 4)) // was 5 turns
+			{
+				if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_PILLAGE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 				return;
+			}
 		}
 		// choke the city.
 		if (iStepDistToTarget <= 2 && AI_choke(1, false, eMoveFlags))
+		{
+			if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_CHOKE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 			return;
+		}
 		/*	if we're already standing right next to the city, then goToTargetCity can fail
 			- and we might end up doing something stupid instead. So try again to choke. */
 		if (iStepDistToTarget <= 1 && AI_choke(3, false, eMoveFlags))
+		{
+			if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_CHOKE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 			return;
+		}
 	}
 
 	/*	one more thing. Sometimes a single step can cause the AI to change its target city;
@@ -11015,6 +11101,7 @@ void CvUnitAI::AI_attackCityMove()
 
 			if (bHasTargetOrWarPlan && iJoiners * range(iPathTurns-1, 2, 5) > getGroup()->getNumUnits())
 			{	// (the mission is just for debug feedback)
+				if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_WAIT_JOINERS, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 				if (bLogAttackCityParking) SAS_logAttackCityParking(*this, pTargetCity, "wait_joiners_ready", bReadyToAttack, bTargetTooStrong, bLandWar, bEnemyTerritory, iJoiners, iPathTurns, bTurtle, bHuntBarbs, bHuntOnlyBarbs, iBarbarianGarrison, iWarStackNeeded, iMinStackSize);
 				getGroup()->pushMission(MISSION_SKIP, -1, -1, NO_MOVEMENT_FLAGS,
 						false, false, MISSIONAI_GROUP);
@@ -11055,6 +11142,7 @@ void CvUnitAI::AI_attackCityMove()
 				int iJoiners = kOwner.AI_unitTargetMissionAIs(*this, &eMissionAIType, 1, getGroup(), 2);
 				if (iJoiners * 5 > getGroup()->getNumUnits())
 				{	// K-Mod (for debug feedback)
+					if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_WAIT_JOINERS, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 					if (bLogAttackCityParking) SAS_logAttackCityParking(*this, pTargetCity, "wait_joiners_not_ready", bReadyToAttack, bTargetTooStrong, bLandWar, bEnemyTerritory, iJoiners, -1, bTurtle, bHuntBarbs, bHuntOnlyBarbs, iBarbarianGarrison, iWarStackNeeded, iMinStackSize);
 					getGroup()->pushMission(MISSION_SKIP, -1, -1, NO_MOVEMENT_FLAGS,
 							false, false, MISSIONAI_GROUP);
@@ -11072,6 +11160,7 @@ void CvUnitAI::AI_attackCityMove()
 	if (AI_heal(50, 3))
 	{
 		if (bLogLargeAttackCityStack) SAS_logLargeAttackCityStackAction(*this, "return_heal_50", pTargetCity);
+		if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_HEAL, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 		return;
 	}
 
@@ -11080,6 +11169,7 @@ void CvUnitAI::AI_attackCityMove()
 		if (AI_heal())
 		{
 			if (bLogLargeAttackCityStack) SAS_logLargeAttackCityStackAction(*this, "return_heal_any", pTargetCity);
+			if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_HEAL, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 			return;
 		}
 		if (getGroup()->getNumUnits() == 1 && getTeam() != getPlot().getTeam())
@@ -11216,6 +11306,7 @@ void CvUnitAI::AI_attackCityMove()
 						}
 						if (bSkipUpgradeWaitForReadyAttack)
 							break;
+						if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_WAIT_UPGRADE, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 						getGroup()->pushMission(MISSION_SKIP);
 						return;
 					}
@@ -11417,6 +11508,7 @@ void CvUnitAI::AI_attackCityMove()
 			int iNearbyJoiners = kOwner.AI_unitTargetMissionAIs(*this, &eMissionAIType, 1, getGroup(), 2);
 			if (4*iNearbyJoiners > getGroup()->getNumUnits())
 			{
+				if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_WAIT_JOINERS, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 				if (bLogAttackCityParking) SAS_logAttackCityParking(*this, pTargetCity, "wait_nearby_joiners", bReadyToAttack, bTargetTooStrong, bLandWar, bEnemyTerritory, iNearbyJoiners, -1, bTurtle, bHuntBarbs, bHuntOnlyBarbs, iBarbarianGarrison, iWarStackNeeded, iMinStackSize);
 				getGroup()->pushMission(MISSION_SKIP);
 				return;
@@ -11487,6 +11579,7 @@ void CvUnitAI::AI_attackCityMove()
 	// K-Mod end
 	if (AI_safety())
 		return;
+	if (bLogSASAttackHold) SAS_noteAttackCityHold(kSASAttackStack, pTargetCity, SGR_ATTACK_HOLD_FINAL_SKIP, iSASCompareNow, iSASComparePostBombard, iAttackRatio, iSASBombardTurns, (bTargetTooStrong ? 1 : 0), iStepDistToTarget);
 	if (bLogAttackCityParking) SAS_logAttackCityParking(*this, pTargetCity, "final_skip", bReadyToAttack, bTargetTooStrong, bLandWar, bEnemyTerritory, -1, -1, bTurtle, bHuntBarbs, bHuntOnlyBarbs, iBarbarianGarrison, iWarStackNeeded, iMinStackSize);
 	getGroup()->pushMission(MISSION_SKIP);
 }
@@ -23137,8 +23230,11 @@ bool CvUnitAI::AI_pillageAroundCity(CvCity* pTargetCity, int iBonusValueThreshol
 
 /*	This function has been completely rewritten (and greatly simplified) for K-Mod
 	(previously revised by BBAI) */
-bool CvUnitAI::AI_bombardCity()
+// <!-- custom: Added ppSASBombardedCity in SGR224; see the declaration. (Claude code Opus 5.5) -->
+bool CvUnitAI::AI_bombardCity(CvCity const** ppSASBombardedCity)
 {
+	if (ppSASBombardedCity != NULL)
+		*ppSASBombardedCity = NULL;
 	// check if we need to declare war before bombarding!
 	FOR_EACH_ADJ_PLOT(getPlot())
 	{
@@ -23190,6 +23286,8 @@ bool CvUnitAI::AI_bombardCity()
 	// (Not sure if other types of groups would manage to reunite)
 	if (AI_getUnitAIType() == UNITAI_ATTACK_CITY)
 		pBombardUnit->joinGroup(NULL);
+	if (ppSASBombardedCity != NULL)
+		*ppSASBombardedCity = pBombardCity;
 	pBombardUnit-> // </advc.004c>
 			getGroup()->pushMission(MISSION_BOMBARD,
 			/* <K-Mod> */ -1, -1, NO_MOVEMENT_FLAGS, false, false,
@@ -26985,7 +27083,9 @@ bool CvUnitAI::AI_improveCity(CvCityAI const& kCity)
 	// So i reverted to latest known stable which was before the roading on bonuses changes, in how i did so.
 	// I kept the safeties we added as part of past changes though as they are nice to have.
 	// This is why below code mentions things like crash at turn 77 or such, i didn't reedit all code comments but they refer to old code we don't use anymore that was causing such crashes, and i thought the safeties are nice to keep for those that seem otherwise harmless, in how i did so -->
-	if (!AI_bestCityBuild(kCity, &pBestPlot, &eBestBuild, NULL, this, NULL, &eFollowupBuild))
+	// <!-- custom: Passes kSASChoice since SGR224, for the task row's score fields. (Claude code Opus 5.5) -->
+	SASGameRecordWorkerChoice kSASChoice;
+	if (!AI_bestCityBuild(kCity, &pBestPlot, &eBestBuild, NULL, this, NULL, &eFollowupBuild, NULL, false, NULL, (gGameRecordLogLevel >= 2 ? &kSASChoice : NULL)))
 		return false; // advc
 	// <!-- custom: Reject invalid AI_bestCityBuild outputs before dereferencing the plot or queuing a build, including in assertion-free builds or after an ignored assertion.
 	// Retained from the T77 Worker crash investigation in earlier SAS versions, when testing used Release builds without assertions.
@@ -27011,6 +27111,7 @@ bool CvUnitAI::AI_improveCity(CvCityAI const& kCity)
 		eSASWorkerTaskOwner = getOwner();
 		iSASWorkerTaskGroup = getGroup()->getID();
 		beginSASGameRecordAIWorkerTask(*this, "IMPROVE_CITY", "CITY_BUILD", *pBestPlot, &kCity, eBestBuild, eFollowupBuild);
+		if (kSASChoice.bValid) noteSASGameRecordAIWorkerTaskChoice(eSASWorkerTaskOwner, iSASWorkerTaskGroup, "CITY_BUILD_VALUE", kSASChoice);
 	}
 	getGroup()->pushMission(eMission,
 			pBestPlot->getX(), pBestPlot->getY(),
@@ -27183,6 +27284,10 @@ bool CvUnitAI::AI_improveLocalPlot(int iRange, CvCity const* pIgnoreCity, int iM
 		eSASWorkerTaskOwner = getOwner();
 		iSASWorkerTaskGroup = getGroup()->getID();
 		beginSASGameRecordAIWorkerTask(*this, "IMPROVE_LOCAL_PLOT", (bChop ? "FEATURE_REMOVAL" : "LOCAL_CITY_BUILD"), *pBestPlot, pBestPlot->getWorkingCity(), eBestBuild, NO_BUILD);
+		// <!-- custom: Added in SGR224, the chosen value only, as the loop skips a plot before its path once it cannot beat the best; a chop scores on its own scale. (Claude code Opus 5.5) -->
+		SASGameRecordWorkerChoice kSASChoice;
+		kSASChoice.iValue = iBestValue;
+		noteSASGameRecordAIWorkerTaskChoice(eSASWorkerTaskOwner, iSASWorkerTaskGroup, (bChop ? "LOCAL_CHOP_VALUE" : "LOCAL_PLOT_VALUE"), kSASChoice);
 	}
 	getGroup()->pushMission(eMission,
 			pBestPlot->getX(), pBestPlot->getY(),
@@ -27293,6 +27398,10 @@ bool CvUnitAI::AI_nextCityToImprove(CvCity const* pCity) // advc: const param
 	bool bBestIrrigationChainStep = false;
 
 	bool const bLogWorkerCityTargetLevel = (gWorkerLogLevel >= 3);
+	// <!-- custom: Added in SGR224 for the task row: the runner-up city's job and score and how many cities were scored, so a close choice between cities shows. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool const bLogSASWorkerChoice = (gGameRecordLogLevel >= 2);
+	SASGameRecordWorkerChoice kSASChoice;
+	kSASChoice.iCompared = 0;
 
     FOR_EACH_CITYAI(pLoopCity, kOwner)
     {
@@ -27389,6 +27498,29 @@ bool CvUnitAI::AI_nextCityToImprove(CvCity const* pCity) // advc: const param
 				kDiagnosticYieldContext.iAdjustedFoodDifference, kDiagnosticYieldContext.iStructuralFoodPressure, kDiagnosticYieldContext.iStrongProductionPlots,
 				kDiagnosticYieldContext.iStrongProductionPlotTarget, kDiagnosticYieldAnalysis.iStructuralProductionPressure);
 		}
+		if (bLogSASWorkerChoice)
+		{
+			kSASChoice.iCompared++;
+			if (score > bestScore)
+			{
+				if (pBestPlot != NULL)
+				{
+					kSASChoice.bHasOther = true;
+					kSASChoice.iOtherValue = bestScore;
+					kSASChoice.eOtherBuild = eBestBuild;
+					kSASChoice.iOtherX = pBestPlot->getX();
+					kSASChoice.iOtherY = pBestPlot->getY();
+				}
+			}
+			else if (!kSASChoice.bHasOther || score > kSASChoice.iOtherValue)
+			{
+				kSASChoice.bHasOther = true;
+				kSASChoice.iOtherValue = score;
+				kSASChoice.eOtherBuild = eBuild;
+				kSASChoice.iOtherX = pPlot->getX();
+				kSASChoice.iOtherY = pPlot->getY();
+			}
+		}
         if (score > bestScore)
         {
             bestScore = score;
@@ -27443,6 +27575,8 @@ bool CvUnitAI::AI_nextCityToImprove(CvCity const* pCity) // advc: const param
 		eSASWorkerTaskOwner = getOwner();
 		iSASWorkerTaskGroup = getGroup()->getID();
 		beginSASGameRecordAIWorkerTask(*this, "NEXT_CITY_TO_IMPROVE", (bBestIrrigationChainStep ? "IRRIGATION_CHAIN" : "CITY_BUILD"), *pBestPlot, pBestPlot->getWorkingCity(), eBestBuild, eBestFollowupBuild, pCity);
+		kSASChoice.iValue = bestScore;
+		noteSASGameRecordAIWorkerTaskChoice(eSASWorkerTaskOwner, iSASWorkerTaskGroup, "NEXT_CITY_SCORE", kSASChoice);
 	}
 	// <!-- custom: Move directly to the selected city improvement instead of inheriting a Road merely because the Worker starts outside the target plot group, stands on an unroaded plot, or passes a distance-based random roll.
 	// Two 2026-09-22 autoplay runs logged 1,850 and 1,608 such route-before-improvement missions; Berlin also showed a Worker spend Mine turns roading toward the plot and then leave.
@@ -28153,6 +28287,10 @@ bool CvUnitAI::AI_improveBonus(int iMissingWorkersInArea) // advc.121
 			iWorkerTaskGroupId = getGroup()->getID();
 			beginSASGameRecordAIWorkerTask(*this, "IMPROVE_BONUS", "BONUS_IMPROVEMENT", *pBestPlot,
 				pBestPlot->getWorkingCity(), eBestBuild, NO_BUILD);
+			// <!-- custom: Added in SGR224, the chosen value only, as in AI_improveLocalPlot. (Claude code Opus 5.5) -->
+			SASGameRecordWorkerChoice kSASChoice;
+			kSASChoice.iValue = iBestValue;
+			noteSASGameRecordAIWorkerTaskChoice(eWorkerTaskOwner, iWorkerTaskGroupId, "BONUS_VALUE", kSASChoice);
 		}
 		getGroup()->pushMission(eBestMission,
 				pBestPlot->getX(), pBestPlot->getY(), eFlags, false,

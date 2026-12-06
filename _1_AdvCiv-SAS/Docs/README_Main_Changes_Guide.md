@@ -966,6 +966,10 @@ See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_L
   - CI keeps it so: [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) fails on a packed format in the recorder's source.
 - (Requires AdvCiv-SAS 6935+) **Who finished what, and what the AI asked for:** level-2 SGR writes a row for each finished worker build, with the unit and group that a `GAME_RECORD_AI_WORKER_TASK` row names, so a task can be followed to its outcome; a row for each unit the AI queues, with the unit and role it asked for and the ones it queued after substitution; and a row for each change of a team's project count with its cause, such as production, an espionage mission, a team merge or a victory reset.
 - (Requires AdvCiv-SAS 6935+) **Which advisor tab a player looked at:** with level-2 action tracing, each of the eight advisors in the tab registry writes a `TAB_SHOWN` row when it shows a tab, on opening and on a tab change, and every screen action row names its tab, such as `tab=GLANCE`, where it had only the advisor and a page number.
+- (Requires AdvCiv-SAS 6936+) **How the AI decided, in brief:** level-2 SGR records three decisions it showed only by their outcome; BBAI's logs keep the full reasoning, and the [SASGameRecord revision history](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md) has the fields.
+  - Each AI Worker task gives its score beside the best other job's, so a close call reads apart from a clear one.
+  - A row when an AI attack stack holds short of its target city, saying whether it bombards, waits for joiners or an upgrade, heals, chokes or retreats, with its strength against the city.
+  - A row for each citizen a starving city moves to change its food, with the food before and after.
   - The Foreign Trade (F4) and Foreign Diplomacy (F3) advisors number their pages from 0 each, as the tab registry does.
 - (Requires AdvCiv-SAS 6935+) **What a team knows, builds and trades:**
   - `GAME_RECORD_KNOWN_AREA` counts the improvements and routes of revealed plots as the team last saw them, rather than as they are now out of sight.
