@@ -92,6 +92,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
   - [Art viewing helpers](#art-viewing-helpers)
     - [`gamefont_tga.py`](#gamefont_tgapy)
     - [`make_era_backgrounds.py`](#make_era_backgroundspy)
+    - [`image_formats.py`](#image_formatspy)
     - [`art_preview.py`](#art_previewpy)
     - [`fpk_tool.py`](#fpk_toolpy)
     - [`civ4_assets.py`](#civ4_assetspy)
@@ -266,6 +267,15 @@ Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes 
 ```powershell
 python LLM_Helpers/art_viewing/make_era_backgrounds.py --refresh
 python LLM_Helpers/art_viewing/make_era_backgrounds.py --add modern my_picture.dds
+```
+
+#### `image_formats.py`
+
+- Saves one screenshot as JPG at several qualities, PNG and PNG with 256 colors, and puts a region of each side by side, its contrast raised so a change of one or two shades shows, under each format's size and its mean error; needs Pillow.
+- Written on 2026-12-08 for [KI#7.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.4): JPG had turned the diplomacy screen's dark plain backgrounds into patches the game does not show. Use it to choose how to save a screenshot whose colors matter; `--width` scales it first, as for a docs crop.
+
+```bash
+python LLM_Helpers/art_viewing/image_formats.py screenshot.png --box 345 150 480 800 --out formats.png
 ```
 
 #### `art_preview.py`

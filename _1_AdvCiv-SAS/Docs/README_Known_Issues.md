@@ -36,6 +36,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#7 - Screenshots on multi screen display (if playing civ4 with "windowed" and not fullscreen as well) don't work if not taken in primary screen](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7)\
 [KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.2)\
 [KI#7.3 - (Improved) BtS offers a window that can leave part of the screen unused, or a fullscreen mode that makes switching to other programs awkward; a borderless window now fills the monitor at any resolution, switched while playing](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3)\
+[KI#7.4 - (Observed) JPG screenshots, Civ4's own and the README's crops alike, showed lighter patches on the diplomacy screen's dark plain backgrounds that the game does not show: JPG turns their faint grain, one or two shades high, into 8 x 8 blocks of one shade each, at any quality](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.4)\
 [KI#8 - Do not edit python files while running the game, even modifying unused/unreached code may cause weird errors](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-8)\
 [KI#9 - Art (and maybe other assets too or not) XML assets silently causing a game crash during init/game load/startup instead of telling us which asset was missing (no error)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-9)\
 [KI#10 - some text characters in XML TXT_KEY tags are not displayed correctly ingame (as `?` or causing other arti(e?)facts maybe too indeed for example), while some like `&` cause an XML error and asset failing to load entirely](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-10)\
@@ -1705,6 +1706,11 @@ Update (2026-11-28): fitting the window has a cost, so no option is free. Switch
 
 Update (2026-12-03): the game can now do this by itself, at any resolution, with `SAS_BORDERLESS_WINDOW_ON`; see [KI#7.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.3).
 
+Update (2026-12-08): Civ4's own screenshots have a second, different flaw, in what they hold rather than whether they save; see [KI#7.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.4).
+
+- Above, the window itself lost detail: maximized, its scaling cut pixel rows from the game's text, on screen and so in any screenshot.
+- In KI#7.4 the game shows the diplomacy screen's plain backgrounds correctly and Print Screen saves, but the JPG file Civ4 writes turns their faint grain into lighter patches that are not in the game.
+
 <a id="ki-7.2"></a>
 
 ## KI#7.2 - (Observed) Native screenshots showed only one of two local Civ4 clients
@@ -1740,6 +1746,21 @@ The reason First's view was missing while both clients ran is unconfirmed, as is
 - The taskbar stays hidden while the game is the active window, and shows again while another program is.
 - SASPilot's main-menu clicks, on the SASPilot branch, are measured on a 1920 x 1080 window, so switch the setting off before it drives the menus.
 - Made with the help of Claude Code Opus 5.5.
+
+<a id="ki-7.4"></a>
+
+## KI#7.4 - (Observed) JPG screenshots, Civ4's own and the README's crops alike, showed lighter patches on the diplomacy screen's dark plain backgrounds that the game does not show: JPG turns their faint grain, one or two shades high, into 8 x 8 blocks of one shade each, at any quality
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/152OykIW8KI6Z8XZ-7vX166DEcNSJj4hA?usp=sharing).
+
+On 2026-12-08 the user noticed lighter patches on the plain colors behind the README's diplomacy screen crops, such as `1.970_diplomacy_screen_ancient_color.jpg`, which the screen in game does not have.
+
+- Civ4's own Print Screen showed them too, as `CivilizationIV.ini` saves screenshots with `screenshot format = JPG`.
+- A PNG of the same screen from Windows' Snipping Tool looked like the game, and a JPG from it was better than Civ4's but still patchy.
+- The plain colors are not quite flat: they carry a faint grain, a shade or two above and below their color. JPG stores each 8 x 8 block by its overall shade and drops differences that small, so the grain becomes blocks, each a shade lighter or darker than the next, which on a dark color read as patches.
+- Measured on the user's PNG with [`image_formats.py`](/LLM_Helpers/README.md#image_formatspy), on a strip of plain background, contrast raised 12 times: every JPG turned the grain into blocks, at quality 85 as the crops used, at 95, and with no color subsampling (4:4:4); PNG kept it exactly, and PNG reduced to 256 colors kept it with a slight shift in hue.
+  - Sizes for the whole 1922 x 1118 screenshot: JPG 351 KB at quality 85 and 848 KB at 95 with 4:4:4, PNG 2,296 KB, PNG with 256 colors 802 KB. At the crops' 1200 pixels wide: 156 KB, 372 KB, 1,069 KB and 367 KB.
+- So a screenshot whose point is a color, such as a background, a palette or art, keeps it only as a PNG; JPG suits screenshots whose point is the layout or the text. The README's 15 diplomacy screen crops, the 14 era backgrounds and the trade tables, are still JPGs. (Found by the user; measured with the help of Claude Code Opus 5.5)
 
 <a id="ki-8"></a>
 
