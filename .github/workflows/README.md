@@ -26,6 +26,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/assets/advisor_defaults.py`](#buildassetsadvisor_defaultspy)
     - [`build/assets/art_button_paths.py`](#buildassetsart_button_pathspy)
     - [`build/assets/art_define_structure.py`](#buildassetsart_define_structurepy)
+    - [`build/assets/diplo_era_backgrounds.py`](#buildassetsdiplo_era_backgroundspy)
     - [`build/assets/fonts.py`](#buildassetsfontspy)
     - [`build/assets/leader_audio.py`](#buildassetsleader_audiopy)
     - [`build/assets/map_previews.py`](#buildassetsmap_previewspy)
@@ -372,6 +373,12 @@ Base-game art paths referenced from XML are also outside this local-asset check.
 Checks all mod-local `CIV4ArtDefines_*.xml` files for the `Civ4ArtDefines` root, exactly one recognized ArtInfos collection, the required ArtInfo wrapper around each entry, one nonempty Type per entry, and no stray collection/root text.
 
 Missing the Tipi's BuildingArtInfo wrapper caused a startup crash even though its loose child tags were valid XML; this check covers that gap alongside `xml_element_only_content.py`.
+
+#### `build/assets/diplo_era_backgrounds.py`
+
+Checks the diplomacy screen's era backgrounds: each is a 32-bit `.tga`, the only kind the theme showed, the theme file and the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.977_diplomacy_backgrounds_palette.PNG) match the pictures, and each era's default exists.
+
+- [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) writes the theme file and the palette again on each run; `--refresh` does only that. The palette keeps a fingerprint of the pictures it shows, so CI needs no image library. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 #### `build/assets/fonts.py`
 
@@ -888,6 +895,7 @@ Fails when a file that ships to players describes the EXE's internals: a decrypt
 - Added on 2026-11-12, when the user's review found these details had spread into shipping files: a Known Issues paragraph on the globe patch's code cave, and notes in the Game Runs guide, the UI map generator and `SelfMod.cpp` comments. [`exe_patches_export_ignore.py`](#buildexe_patchesexe_patches_export_ignorepy) checked only that the guide stays export-ignored, not what other files say.
 - Files under export-ignored folders such as `.github/` count as not shipping; inherited `_0_Legacy/` copies are skipped, since AdvCiv's manual quotes its own, already public, patch addresses.
 - In `CvGameCoreDLL/`, lines of another mod's comment quoted as is (`// >`, under a line saying it is a quote) are allowed, such as Realism Invictus's notes naming Ghidra's `FUN_` functions: that text is already public in that mod's DLL source, and rewording it would blur whose finding it is.
+- A number that only looks like an address passes with `ci_not_exe_internals:` and its reason on its line or the line above: on 2026-12-08 the check failed on `gamefont_tga.py`'s DDS red mask `0x00FF0000`, and the first fix rewrote the masks as shifts to dodge the pattern, which hid what they are.
 
 #### `build/exe_patches/exe_patches_export_ignore.py`
 
@@ -2509,6 +2517,7 @@ A source marker is a token in a comment that tells one check why the line or fun
 | `ci_define_uncached:` | a define read by name outside a static runs once or rarely, so it needs no cache; in Python, a define other code sets during play, so `SASCurrentDefines` would miss the change | every other read in the DLL and in runtime Python, and a read inside a loop unless the marker sits in that loop. See [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy) and [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy). |
 | `ci_import_call:` | a module-level call whose define reads cannot run at import, for the reason given, such as `CvEventInterface.py`'s `initAfterReload()`, whose reads run only once `BugInit.init()` succeeds, not while the game is still initializing | every other module-level call, and reads made at module level or in a class body. See [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy). |
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |
+| `ci_not_exe_internals:` | a number in the EXE's address range on that line or the next is not an EXE address, for the reason given, such as a DDS pixel mask in `gamefont_tga.py` | every other EXE marker on the line, and every other address-like number in files that ship. See [`build/exe_patches/exe_internals_placement.py`](#buildexe_patchesexe_internals_placementpy). |
 | `ci_checkout_only:` | a shipped tool needs the repository checkout by design, for the reason given, such as one running a CI check's code or reading Git history | nothing more: every other shipped tool naming a path into `.github/`, which downloads leave out, fails. See [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy). |
 | `resource-cache-direct:` | a runtime Python lookup reads a resource directly instead of through its shared cache, for the concrete reason given | that a reason follows the token, and every other lookup. See [`build/source/python_resource_api.py`](#buildsourcepython_resource_apipy). |
 | `sas-ci-string-compare-exemption:` | a comparison with a string literal is right as it is, as the text comes from outside: in runtime Python a BUG option type, in the DLL an XML node type, a define name or a Git key | every other such comparison. See [`build/source/string_label_compares.py`](#buildsourcestring_label_comparespy). |

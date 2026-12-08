@@ -18,6 +18,8 @@ REQUIRED = (
 	"AGENTS.md",
 	"LLM_Helpers/exe_analysis/",
 	"_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md",
+	# <!-- custom: The folder, not a screenshot in it: *.PNG already leaves every screenshot out, so a screenshot's path would pass even without the exe_p lines. (Claude code Opus 5.5) -->
+	"_1_AdvCiv-SAS/Images/exe_p/",
 )
 
 

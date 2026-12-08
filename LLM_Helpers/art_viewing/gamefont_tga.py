@@ -122,6 +122,30 @@ def cmd_move(args):
 	print("wrote %s with %d glyph cell(s) moved" % (args.out, len(pending)))
 
 
+# <!-- custom: Writes a glyph as an uncompressed 32-bit DDS, for places that take a button's image but draw no font symbols, such as the diplomacy screen's header, where the traits' symbols came out blank (2026-12-03).
+# Uncompressed keeps the glyph's soft edges, which DXT1's on/off transparency loses, and has no size limits. (Claude code Opus 5.5) -->
+def cmd_dds(args):
+	tga = Tga(args.tga)
+	x0, y0, x1, y1 = args.box
+	# <!-- custom: The empty edges are dropped and the glyph centred in a square, so it fills a button and keeps its proportions. (Claude code Opus 5.5) -->
+	seen = [(x, y) for y in range(y0, y1) for x in range(x0, x1) if tga.rgba(x, y)[3] > 40]
+	left, top = min(x for (x, _) in seen), min(y for (_, y) in seen)
+	right, bottom = max(x for (x, _) in seen) + 1, max(y for (_, y) in seen) + 1
+	width = height = max(right - left, bottom - top)
+	canvas = bytearray(width * height * 4)
+	for (row, line) in enumerate(tga.cell((left, right, top, bottom))):
+		start = ((row + (height - (bottom - top)) // 2) * width + (width - (right - left)) // 2) * 4
+		canvas[start:start + len(line)] = line
+	pixels = bytes(canvas)
+	header = struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, height, width, width * 4, 0, 0)
+	# <!-- custom: ci_not_exe_internals: the red, green, blue and alpha masks of BGRA pixels in a DDS pixel format, written in hex as the DDS format documents them, not EXE addresses. (Claude code Opus 5.5) -->
+	header += struct.pack("<8I", 32, 0x41, 0, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000)
+	header += struct.pack("<5I", 0x1000, 0, 0, 0, 0)
+	with open(args.out, "wb") as f:
+		f.write(header + pixels)
+	print("wrote %s (%dx%d)" % (args.out, width, height))
+
+
 def main():
 	parser = argparse.ArgumentParser(description="View and rearrange Civ4 GameFont .tga glyphs without an image library.")
 	sub = parser.add_subparsers(dest="command", required=True)
@@ -144,6 +168,11 @@ def main():
 	p.add_argument("--set", action="append", required=True, metavar="DST=SRC", help="slot DST takes slot SRC, or OTHER.tga:SRC from another font; repeat as needed")
 	p.add_argument("--out", required=True)
 	p.set_defaults(func=cmd_move)
+	p = sub.add_parser("dds", help="write one glyph as a DDS button image")
+	p.add_argument("tga")
+	p.add_argument("out")
+	p.add_argument("--box", type=int, nargs=4, required=True, metavar=("X0", "Y0", "X1", "Y1"), help="the glyph's pixels, top-down, without the magenta grid")
+	p.set_defaults(func=cmd_dds)
 	args = parser.parse_args()
 	args.func(args)
 

@@ -41,6 +41,10 @@ A shot that shows a variant of another, rather than a screen of its own, carries
 - `_blue`: a non-default setting, here the blue background, shown not as our preferred look but to show that it can be changed, since many players do not know it; the suffix also reminds whoever retakes the shot to set it first.
   - `_blue_commerce_sliders` (2026-12-01) names which background: the commerce sliders' and scoreboard's, set by the Background Style button, as on the World Advisor's four shots; `_blue` alone did not say where to set it.
 - `_world_wonders`, `_national_wonders`, `_projects` (2026-12-01): the Info screen Wonders tab's three modes, one shot each of `1.518_info_screen (5)`, since the projects' turns, copies and cities need their own.
+- `_color`, `_picture` (2026-12-07): the diplomacy screen with its era's default background color or picture.
+  - The diplomacy screen takes one number per era rather than one in all, by the era's number in the game, from Ancient's 0 to Future's 6: `1.970_diplomacy_screen_ancient_color.jpg` to `1.976_diplomacy_screen_future_picture.jpg`, and the palette of every background is the next, `1.977_diplomacy_backgrounds_palette.PNG`.
+  - `1.978_diplomacy_screen_tradeables.jpg` shows the whole screen with its trade tables filled; its era does not matter, so its name has none, while its game is Medieval, as by then most items can be traded.
+  - So a number says the era at once, and each era's color and picture sort side by side.
 
 The two-client LAN walkthrough screenshots (`1.297_m_*`) have their own folder, [`multiple_instances/`](/_1_AdvCiv-SAS/Images/multiple_instances/), named after [README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) that shows them, rather than `diagnostics/`: they show the game's own menus, lobby and chat, not output from a diagnostic recorder.
 

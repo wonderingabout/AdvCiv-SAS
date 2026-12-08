@@ -9,6 +9,11 @@
 from CvPythonExtensions import *
 import CvUtil
 import CvDiplomacy
+# <!-- custom: BUG's era color option, the attitude's color, the UI font sizes and BUG's text coloring, for getTradeScreenHeaderText. (Claude code Opus 5.5) -->
+import BugCore
+import BugUtil
+import SASTextScale
+import SASVisualUtils as SASVisuals
 
 gc = CyGlobalContext()
 
@@ -17,6 +22,9 @@ def beginDiplomacy (argsList):
 	This is what gets called when you first begin diplomacy
 	The first parameter argsList[0] is the 'comment type', or how they feel about you
 	"""
+	# <!-- custom: Reading this hover refreshes an outdated stored attitude, as right after a load, before the EXE builds the header, which only reads the stored one.
+	# See getTradeScreenHeaderText. (Claude code Opus 5.5) -->
+	CyGameTextMgr().getAttitudeString(CyDiplomacy().getWhoTradingWith(), gc.getGame().getActivePlayer())
 	eComment = argsList[0]
 	commentArgsSize = argsList[1]
 	if (commentArgsSize):
@@ -47,6 +55,30 @@ def dealCanceled ():
 def refresh (argsList):
 	diploClass = CvDiplomacy.CvDiplomacy()
 	diploClass.determineResponses(argsList[0])
+
+# <!-- custom: New: the diplomacy screen's header text, which the DLL's EXE patch shows in place of BtS's plain "Roosevelt - United States of America (Cautious)", with the attitude's smiley, color and exact value, in the UI font sizes (the user's ideas, 2026-12-03).
+# It only reads the stored attitude: an earlier draft added up the hover's modifiers, which refreshed an outdated one, and that made the EXE build the header a second time inside the first, so the text doubled. See KI#1082.3. (Claude code Opus 5.5) -->
+def getTradeScreenHeaderText(argsList):
+	# <!-- custom: The EXE's header shows two texts: the leader's and civilization's names, and after the attitude's smiley, bAttitudePart's. (Claude code Opus 5.5) -->
+	ePlayer, eOtherPlayer, iAttitude, bShowValue, bAttitudePart = argsList
+	player = gc.getPlayer(ePlayer)
+	if bAttitudePart:
+		eAttitude = player.AI_getAttitude(eOtherPlayer)
+		szText = gc.getAttitudeInfo(eAttitude).getDescription()
+		if bShowValue:
+			szText += u" (%+d)" % iAttitude
+		szText = BugUtil.colorText(szText, SASVisuals.Attitude.getColor(eAttitude))
+	else:
+		szText = (u"%s - %s" % (player.getName(), player.getCivilizationShortDescription(0))).replace(u"&", u"&amp;").replace(u"<", u"&lt;").replace(u">", u"&gt;")
+		# <!-- custom: Then the leader's era, like ours at the top left of the main interface, with BUG's option for its color (the user's idea, 2026-12-03). (Claude code Opus 5.5) -->
+		szEra = gc.getEraInfo(player.getCurrentEra()).getDescription()
+		ClockOpt = BugCore.game.NJAGC
+		if ClockOpt.isUseEraColor():
+			iEraColor = ClockOpt.getEraColor(gc.getEraInfo(player.getCurrentEra()).getType())
+			if iEraColor >= 0:
+				szEra = BugUtil.colorText(szEra, iEraColor)
+		szText += u" - " + szEra
+	return SASTextScale.sasFontTagLabel.bold + szText + SASTextScale.SAS_FONT_TAG_CLOSE
 
 def toggleDebugLogging():
 	CvDiplomacy.DebugLogging = not CvDiplomacy.DebugLogging

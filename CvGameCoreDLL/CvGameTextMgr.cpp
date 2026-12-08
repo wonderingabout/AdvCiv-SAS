@@ -18,6 +18,7 @@
 #include "CvBugOptions.h"
 #include "CvPopupInfo.h"
 #include "CvDLLSymbolIFaceBase.h"
+#include "SelfMod.h" // <!-- custom: isDiploScreenSizePatched, for the diplomacy header's buttons. (Claude code Opus 5.5) -->
 
 
 static char* szErrorMsg; // for displaying assertion and error messages
@@ -20755,24 +20756,94 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer, EspionageMis
 	}
 }
 
+// <!-- custom: The buttons left of the diplomacy screen's header text: the leader's, the civilization's, whose hover lists its unique unit and building, and the traits' (the user's ideas, 2026-12-03).
+// BtS had the state religion's there, or nothing without one.
+// The EXE takes a single button; SelfMod.cpp makes it ask again while isNextTradeScreenTitleIcon says so.
+// A human's screen, the multiplayer one, has no such patch and shows the leader's only. See KI#1082.3. (Claude code Opus 5.5) -->
+namespace
+{
+	int s_iTradeScreenTitleIcon = 0;
+	int s_iTradeScreenTitleIcons = 1;
+	// <!-- custom: 0 for the leader's buttons and name, 1 for the attitude's smiley and name. (Claude code Opus 5.5) -->
+	int s_iTradeScreenHeaderPart = 0;
+}
+
+// <!-- custom: Disabled test log, kept as it found why Mansa Musa's header text doubled (2026-12-03): called at the start of the three functions below, its lines showed the EXE building his header a second time inside the first.
+// To use it again, uncomment it and the calls, such as sasDiploHeaderLog("title", ePlayer), then meet leaders with LLM_Helpers/game_runs/capture_diplomacy.py, on the SASPilot branch.
+// It writes sas_diplo_header.txt in Windows' temporary folder; this shorter form was not compiled. See KI#1082.3. (Claude code Opus 5.5) -->
+//static void sasDiploHeaderLog(char const* szFunction, PlayerTypes ePlayer)
+//{
+//	char szPath[MAX_PATH];
+//	GetTempPathA(MAX_PATH, szPath);
+//	FILE* pFile = fopen((std::string(szPath) + "sas_diplo_header.txt").c_str(), "a");
+//	if (pFile != NULL)
+//	{
+//		fprintf(pFile, "%u %s %d%c", GetTickCount(), szFunction, ePlayer, 10);
+//		fclose(pFile);
+//	}
+//}
+
+bool CvGameTextMgr::isTradeScreenTitleIcons(PlayerTypes ePlayer) const
+{
+	return (smc::BtS_EXE.isDiploScreenSizePatched() && !GET_PLAYER(ePlayer).isHuman());
+}
+
 void CvGameTextMgr::getTradeScreenTitleIcon(CvString& szButton, CvWidgetDataStruct& widgetData, PlayerTypes ePlayer)
 {
-	szButton.clear();
-
-	ReligionTypes eReligion = GET_PLAYER(ePlayer).getStateReligion();
-	if (eReligion != NO_RELIGION)
+	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
+	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
+	//sasDiploHeaderLog("title", ePlayer);
+	std::vector< std::pair<CvString, CvWidgetDataStruct> > aIcons;
+	if (s_iTradeScreenHeaderPart == 1)
 	{
-		szButton = GC.getInfo(eReligion).getButton();
-		widgetData.m_eWidgetType = WIDGET_HELP_RELIGION;
-		widgetData.m_iData1 = eReligion;
-		widgetData.m_iData2 = -1;
-		widgetData.m_bOption = false;
+		PlayerTypes const eActivePlayer = GC.getGame().getActivePlayer();
+		aIcons.push_back(std::make_pair(CvString(ARTFILEMGR.getInterfaceArtInfo(CvString::format("SAS_EMOJI_%s", GC.getInfo(GET_PLAYER(ePlayer).AI_getAttitude(eActivePlayer)).getType()).c_str())->getPath()), CvWidgetDataStruct(ePlayer, eActivePlayer, false, WIDGET_LEADERHEAD)));
 	}
+	else aIcons.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getLeaderType()).getButton()), CvWidgetDataStruct(kPlayer.getLeaderType(), kPlayer.getCivilizationType(), false, WIDGET_PEDIA_JUMP_TO_LEADER)));
+	if (s_iTradeScreenHeaderPart == 0 && isTradeScreenTitleIcons(ePlayer))
+	{
+		aIcons.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getCivilizationType()).getButton()), CvWidgetDataStruct(kPlayer.getCivilizationType(), -1, false, WIDGET_PEDIA_JUMP_TO_CIV)));
+		FOR_EACH_ENUM(Trait)
+		{
+			if (kPlayer.hasTrait(eLoopTrait))
+				aIcons.push_back(std::make_pair(CvString(ARTFILEMGR.getInterfaceArtInfo(CvString::format("SAS_EMOJI_%s", GC.getInfo(eLoopTrait).getType()).c_str())->getPath()), CvWidgetDataStruct(eLoopTrait, -1, false, WIDGET_PEDIA_JUMP_TO_TRAIT)));
+		}
+	}
+	s_iTradeScreenTitleIcons = aIcons.size();
+	if (s_iTradeScreenTitleIcon >= s_iTradeScreenTitleIcons)
+		s_iTradeScreenTitleIcon = 0;
+	szButton = aIcons[s_iTradeScreenTitleIcon].first;
+	widgetData = aIcons[s_iTradeScreenTitleIcon].second;
+}
+
+bool CvGameTextMgr::isNextTradeScreenTitleIcon()
+{
+	s_iTradeScreenTitleIcon++;
+	if (s_iTradeScreenTitleIcon < s_iTradeScreenTitleIcons)
+		return true;
+	s_iTradeScreenTitleIcon = 0;
+	return false;
+}
+
+bool CvGameTextMgr::isNextTradeScreenHeaderPart()
+{
+	s_iTradeScreenHeaderPart = ((s_iTradeScreenHeaderPart == 0 && !m_szTradeScreenHeaderText.empty()) ? 1 : 0);
+	return (s_iTradeScreenHeaderPart == 1);
 }
 
 void CvGameTextMgr::getTradeScreenIcons(std::vector< std::pair<CvString, CvWidgetDataStruct> >& aIconInfos, PlayerTypes ePlayer)
 {
+	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
+	//sasDiploHeaderLog("icons", ePlayer);
 	aIconInfos.clear();
+	// <!-- custom: The state religion's button before the civics, and the civilization's where it has no place at the left.
+	// See getTradeScreenTitleIcon. (Claude code Opus 5.5) -->
+	CvPlayer const& kPlayer = GET_PLAYER(ePlayer);
+	if (!isTradeScreenTitleIcons(ePlayer))
+		aIconInfos.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getCivilizationType()).getButton()), CvWidgetDataStruct(kPlayer.getCivilizationType(), -1, false, WIDGET_PEDIA_JUMP_TO_CIV)));
+	ReligionTypes const eReligion = kPlayer.getStateReligion();
+	if (eReligion != NO_RELIGION)
+		aIconInfos.push_back(std::make_pair(CvString(GC.getInfo(eReligion).getButton()), CvWidgetDataStruct(eReligion, -1, false, WIDGET_HELP_RELIGION)));
 	FOR_EACH_ENUM(CivicOption)
 	{
 		CivicTypes eCivic = GET_PLAYER(ePlayer).getCivics(eLoopCivicOption);
@@ -20785,12 +20856,23 @@ void CvGameTextMgr::getTradeScreenIcons(std::vector< std::pair<CvString, CvWidge
 void CvGameTextMgr::getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlayer, PlayerTypes eOtherPlayer, bool bAttitude)
 {
 	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
+	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
+	//sasDiploHeaderLog("header", ePlayer);
 	szHeader.Format(L"%s - %s", CvWString(kPlayer.getName()).GetCString(),
 			CvWString(kPlayer.getCivilizationDescription()).GetCString());
 	if (bAttitude)
 	{
 		szHeader += CvWString::format(L" (%s)", GC.getInfo(
 				kPlayer.AI_getAttitude(eOtherPlayer)).getDescription());
+	}
+	// <!-- custom: The formatted text that SelfMod.cpp's patch shows instead, as the EXE draws the one above as plain text: <img> tags were written out, and font symbols came out blank.
+	// The value is hidden where the attitude's hover hides its parts (SHOW_HIDDEN_ATTITUDE, Random Personalities). See KI#1082.3. (Claude code Opus 5.5) -->
+	m_szTradeScreenHeaderText.clear();
+	if (bAttitude && isTradeScreenTitleIcons(ePlayer))
+	{
+		static bool const bSHOW_HIDDEN_ATTITUDE = GC.getDefineBOOL("SHOW_HIDDEN_ATTITUDE");
+		bool const bShowValue = (GC.getGame().isDebugMode() || (bSHOW_HIDDEN_ATTITUDE && !GC.getGame().isOption(GAMEOPTION_RANDOM_PERSONALITIES)));
+		m_szTradeScreenHeaderText = GC.getPythonCaller()->tradeScreenHeaderText(ePlayer, eOtherPlayer, kPlayer.AI_getAttitudeVal(eOtherPlayer, false), bShowValue, s_iTradeScreenHeaderPart == 1);
 	}
 }
 // BULL - Finance Advisor - start

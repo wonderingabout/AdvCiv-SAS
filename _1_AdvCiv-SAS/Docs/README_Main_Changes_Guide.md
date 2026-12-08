@@ -3456,6 +3456,14 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - (Requires AdvCiv-SAS 6830+) The **Legendary cities** row opens the Sevopedia **Speeds** chart with this game's speed highlighted and the Legendary row highlighted at the top, through a new native widget; so do the culture levels in the customizable Domestic Advisor.
   - Change in [CvVictoryScreen.py](/Assets/Python/Screens/CvVictoryScreen.py).
   - See also [KI#115](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-115).
+- (Requires AdvCiv-SAS 6946+) **Larger diplomacy screen**, sized to the window instead of BtS's fixed 1024 x 768: it fills the space beside the scoreboard, so the trade lists and offers show more rows without scrolling, and follows a resolution change from the next time it opens.
+  - Its panels are nearly solid, so the map does not show through the lists; their **background** follows the **leader's era** in single player: a **plain color** by default, the easiest to read, such as teal for Classical, or optionally a **picture**, from cave paintings to circuits.
+    - `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` choose each era's color among 32; `SAS_EXE_P_DYNAM_DIPLO_BG` at 2 shows pictures instead, chosen by `SAS_EXE_P_DYNAM_DIPLO_PIC_*` among about a dozen per era, or brings BtS's transparent panels back with 0.
+      - The pictures in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras) can be replaced with your own. See [README.md: Era backgrounds of the diplomacy screen](/README.md#era-backgrounds-of-the-diplomacy-screen).
+  - Its header also shows the leader's, civilization's and traits' buttons, the leader's era, and the attitude's smiley and exact value, such as "Cautious (-2)"; hover a button to read more about it.
+  - The column of the portrait and the conversation is wider, and the trade lists narrower.
+  - Tunable while playing, size, place and proportions, with the `SAS_EXE_P_DYNAM_DIPLO_*` defines. After **Realism Invictus**'s EXE patch; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+  - Change in [SelfMod.cpp](/CvGameCoreDLL/SelfMod.cpp).
 - Beautified the **Diplomacy Screen**'s **trading rows** with **icons** (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact; and **leader icons** (make peace / declare war / embargo)). Change in `CvPlayer::getItemTradeString`. See [README.md: Diplomacy Screen](/README.md#diplomacy-screen).
 - **Main Interface (Common)**: Moved **minimap to the right-edge** for quicker read.
   - Add **details** to most **progress bars**; e.g. in the Tech bar `Fusion: 2245 / 5774 (35)`.

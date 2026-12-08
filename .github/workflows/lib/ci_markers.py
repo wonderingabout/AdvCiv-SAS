@@ -20,3 +20,5 @@ IMPORT_CALL = "ci_import_call:"
 PURE_MODULE = "ci_pure_module:"
 # <!-- custom: A shipped tool that needs the repository checkout by design, such as one loading a CI check or reading Git history, for the reason given; shipped_checkout_imports.py fails any other shipped tool reaching into .github/, which downloads leave out (2026-12-02). (Claude code Opus 5.5) -->
 CHECKOUT_ONLY = "ci_checkout_only:"
+# <!-- custom: A number in the EXE's address range that is not an EXE address, such as a DDS pixel mask, for the reason given; exe_internals_placement.py read gamefont_tga.py's red mask 0x00FF0000 as one (2026-12-08). (Claude code Opus 5.5) -->
+NOT_EXE_INTERNALS = "ci_not_exe_internals:"

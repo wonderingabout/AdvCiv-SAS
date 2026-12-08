@@ -14,12 +14,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+# <!-- custom: ci_markers for the NOT_EXE_INTERNALS spelling, kept once for every check and the workflows README. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
+import ci_markers
+
 ROOT = Path(__file__).resolve().parents[4]
 # <!-- custom: Words that only describe reading the EXE: its decrypted copy, the Ghidra tool, Ghidra's FUN_ names and the cave idiom of a hook. (Claude code Opus 5.5) -->
 MARKERS = re.compile(r"decrypted (?:copy|exe)|\bghidra\b|\bFUN_00[0-9a-f]{6}\b|code cave", re.I)
 # <!-- custom: Code addresses in the EXE's range; the DLL source that applies the patches needs them, as AdvCiv's and RI's do. (Claude code Opus 5.5) -->
 ADDRESS = re.compile(r"\b0x00[4-9a-fA-F][0-9a-fA-F]{5}\b")
 ADDRESS_ALLOWED = ("CvGameCoreDLL/",)
+# <!-- custom: The address pattern matches any 8-digit number in the EXE's range, so a value that only looks like an address, such as gamefont_tga.py's DDS red mask 0x00FF0000, failed too (2026-12-08).
+# A marker on the line or the line above, followed by the reason, lets it pass; rewriting the number to dodge the pattern would hide what it is. (Claude code Opus 5.5) -->
+NOT_EXE_INTERNALS = re.compile(re.escape(ci_markers.NOT_EXE_INTERNALS) + r"[ \t]*\S")
 # <!-- custom: Another mod's comment quoted as is in the DLL source, each line starting with "//" then ">", such as RI's own patch notes with Ghidra's FUN_ names: that text is already public in that mod's DLL source, and rewording it to pass would blur whose finding it is.
 # See source_change_provenance.py's quoted_source_block. (Claude code Opus 5.5) -->
 QUOTE_LINE = re.compile(r"^[ \t]*//[ \t]?>")
@@ -48,9 +55,10 @@ def check(repo: Path) -> list[str]:
 		data = path.read_bytes()
 		if b"\0" in data[:8192]:
 			continue
-		for number, line in enumerate(data.decode("utf-8", errors="replace").splitlines(), 1):
+		lines = data.decode("utf-8", errors="replace").splitlines()
+		for number, line in enumerate(lines, 1):
 			found = None if rel.startswith(ADDRESS_ALLOWED) and QUOTE_LINE.match(line) else MARKERS.search(line)
-			if not found and not rel.startswith(ADDRESS_ALLOWED):
+			if not found and not rel.startswith(ADDRESS_ALLOWED) and not NOT_EXE_INTERNALS.search(line) and not (number > 1 and NOT_EXE_INTERNALS.search(lines[number - 2])):
 				found = ADDRESS.search(line)
 			if found:
 				failures.append("%s:%d: '%s' describes the EXE's internals in a file that ships; move the detail to README_EXE_Patches.md and link to it" % (rel, number, found.group(0)))

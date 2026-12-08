@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
+# Build check: the diplomacy screen's era backgrounds are readable by the theme, listed in it, and shown on their palette.
+
+# <!-- custom: Asked for by the user on 2026-12-03, so the palette players choose from cannot show old pictures.
+# A 24-bit picture is caught too, as the theme showed nothing for it. See KI#1082.3. (Claude code Opus 5.5) -->
+# <!-- custom: re reads the defines, struct the PNG's blocks, sys returns the result and finds the module shared with make_era_backgrounds.py, Path builds paths. (Claude code Opus 5.5) -->
+import re
+import struct
+import sys
+from pathlib import Path
+
+# <!-- custom: era_backgrounds, shared with make_era_backgrounds.py, lists the pictures and colors and writes the theme file; it needs no noqa: E402, which allows an import after a sys.path insert. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "LLM_Helpers" / "lib"))
+import era_backgrounds
+
+REFRESH = "run python LLM_Helpers/art_viewing/make_era_backgrounds.py --refresh"
+
+
+def palette_fingerprint(path):
+	data = path.read_bytes()
+	place = 8
+	while place + 8 <= len(data):
+		(length, kind) = struct.unpack(">I4s", data[place:place + 8])
+		if kind == b"tEXt":
+			(key, value) = data[place + 8:place + 8 + length].split(b"\0", 1)
+			if key.decode("latin-1") == era_backgrounds.PALETTE_KEY:
+				return value.decode("latin-1")
+		place += length + 12
+	return None
+
+
+def main():
+	failures = []
+	defines = (era_backgrounds.ROOT / "Assets" / "XML" / "GlobalDefines_advciv_sas.xml").read_text(encoding="utf-8")
+	for era in era_backgrounds.ERA_NAMES:
+		files = dict(era_backgrounds.pictures(era))
+		# <!-- custom: The number names the picture's styles, so two alike would hide one of them (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if len(files) != len(era_backgrounds.pictures(era)):
+			failures.append("%s has two pictures with the same number" % era)
+		for file in files.values():
+			header = file.read_bytes()[:18]
+			if len(header) < 18 or header[2] != 2 or header[16] != 32:
+				failures.append("%s/%s is not an uncompressed 32-bit .tga, so the theme would show nothing; add it with make_era_backgrounds.py --add" % (era, file.name))
+		name = "SAS_EXE_P_DYNAM_DIPLO_PIC_" + era.upper()
+		value = re.search(r"<DefineName>%s</DefineName>\s*<iDefineIntVal>(\d+)<" % name, defines)
+		if value is None or int(value.group(1)) not in files:
+			failures.append("%s does not name a picture in %s" % (name, era))
+		# <!-- custom: Likewise each era's plain color, among the shared ones. (Claude code Opus 5.5) -->
+		name = "SAS_EXE_P_DYNAM_DIPLO_COLOR_" + era.upper()
+		value = re.search(r"<DefineName>%s</DefineName>\s*<iDefineIntVal>(\d+)<" % name, defines)
+		if value is None or int(value.group(1)) not in dict(era_backgrounds.colors()):
+			failures.append("%s does not name a color in %s" % (name, era_backgrounds.COLORS.name))
+	# <!-- custom: The shared colors too, as the theme reads them the same way; only the eras' pictures were checked (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	for (_, file) in era_backgrounds.colors():
+		header = file.read_bytes()[:18]
+		if len(header) < 18 or header[2] != 2 or header[16] != 32:
+			failures.append("%s/%s is not an uncompressed 32-bit .tga, so the theme would show nothing" % (era_backgrounds.COLORS.name, file.name))
+	# <!-- custom: Compared as text, so a checkout with LF or CRLF line ends passes alike; the bytes failed checkout_byte_compares.py. (Claude code Opus 5.5) -->
+	if era_backgrounds.THEME.read_text(encoding="ascii") != era_backgrounds.theme_text().decode("ascii").replace("\r\n", "\n"):
+		failures.append("%s does not list the pictures as they are; %s" % (era_backgrounds.THEME.name, REFRESH))
+	if not era_backgrounds.PALETTE.is_file() or palette_fingerprint(era_backgrounds.PALETTE) != era_backgrounds.fingerprint():
+		failures.append("%s does not show the pictures as they are; %s" % (era_backgrounds.PALETTE.name, REFRESH))
+	if failures:
+		print("FAIL diplomacy era backgrounds")
+		for failure in failures:
+			print("  - " + failure)
+		return 1
+	print("PASS diplomacy era backgrounds")
+	return 0
+
+
+if __name__ == "__main__":
+	sys.exit(main())

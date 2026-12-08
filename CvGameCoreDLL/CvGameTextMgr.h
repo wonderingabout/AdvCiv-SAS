@@ -257,6 +257,12 @@ public:
 
 	DllExport void getTradeScreenTitleIcon(CvString& szButton, CvWidgetDataStruct& widgetData, PlayerTypes ePlayer);
 	DllExport void getTradeScreenIcons(std::vector< std::pair<CvString, CvWidgetDataStruct> >& aIconInfos, PlayerTypes ePlayer);
+	// <!-- custom: New: whether the diplomacy screen's header has several buttons at its left, and whether the EXE should ask getTradeScreenTitleIcon for another one; SelfMod.cpp's patch calls the latter. See KI#1082.3. (Claude code Opus 5.5) -->
+	bool isTradeScreenTitleIcons(PlayerTypes ePlayer) const;
+	bool isNextTradeScreenTitleIcon();
+	bool isNextTradeScreenHeaderPart();
+	// <!-- custom: New: the header's formatted text, which getTradeScreenHeader prepares and SelfMod.cpp's patch shows. (Claude code Opus 5.5) -->
+	CvWString const& getTradeScreenHeaderText() const { return m_szTradeScreenHeaderText; }
 	DllExport void getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlayer, PlayerTypes eOtherPlayer, bool bAttitude);
 	// BULL - Finance Advisor - start
 	void buildDomesticTradeString(CvWStringBuffer& szDetails, PlayerTypes ePlayer);
@@ -309,6 +315,7 @@ public:
 	int getHelpFontSize() const; // </advc.002b>
 
 private:
+	CvWString m_szTradeScreenHeaderText; // <!-- custom: see getTradeScreenHeaderText (Claude code Opus 5.5) -->
 	void eventTechHelp(CvWStringBuffer& szBuffer, EventTypes eEvent, TechTypes eTech, PlayerTypes ePlayer, PlayerTypes eOtherPlayer);
 	void eventGoldHelp(CvWStringBuffer& szBuffer, EventTypes eEvent, PlayerTypes ePlayer, PlayerTypes eOtherPlayer);
 	// BULL - Leaderhead Relations - start  // advc: private
