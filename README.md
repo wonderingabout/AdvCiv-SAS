@@ -724,6 +724,7 @@ The tab was renamed from Info to **Details**, to echo **Glance** beside it: one 
 
 What the Details tab shows now, column by column, is in the Main Changes Guide's [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) section, under the Foreign Advisor.
 
+<!-- custom: ci_image_repeat: 1.511_domestic_advisor (1).JPG, shown again to open this gallery of every advisor, while its section shows all its tabs (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(1).JPG" alt="1.511_domestic_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(1).JPG" alt="1.512_policy_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(2).JPG" alt="1.512_policy_advisor (2).JPG" width="250"></img>
@@ -1556,6 +1557,7 @@ Note: we also removed some non-essential maps from the Simple Game menu; they re
 
 Some of them are selectable in the Simple Game menu, while others only via Custom Game.
 
+<!-- custom: ci_image_repeat: 1.310_main_menu_simple_game (1).JPG, shown again beside the new maps' previews, as the Simple Game menu lists some of them (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(1).JPG" alt="1.310_main_menu_simple_game (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/mapscript_previews/1.3200_new_maps_btg_cross%20(1).JPG" alt="1.3200_new_maps_btg_cross (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/mapscript_previews/1.3200_new_maps_btg_cross%20(2).JPG" alt="1.3200_new_maps_btg_cross (2).JPG" width="250"></img>
@@ -2539,11 +2541,18 @@ This is done automatically without a needing to tediously manually update/increm
 
 Extracted archives use `dirty=-1` because post-download edits cannot be verified without a Git worktree; see [Main Changes Guide: Mod Name/Version](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#mod-nameversion) for details.
 
-The current runtime source and, where relevant, a loaded save's persisted source-revision history are also visible in-game, notably in the Victory Screen Settings tab, Sevopedia **Mods Info -> Mod Version / Source**, the BUG options **System** tab, and Replay.
+The current runtime source and, where relevant, a loaded save's persisted source-revision history are also visible in-game, notably in:
 
+- the Victory Screen Settings tab;
+- Sevopedia **Mods Info -> Mod Version / Source**;
+- the BUG options **System** tab;
+- Replay.
+
+<!-- custom: ci_image_repeat: 1.519_victory_screen (2).JPG, shown again among the screens showing the version (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(2).JPG" alt="1.519_victory_screen (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.807_sevopedia_mods_info_version.JPG" alt="1.807_sevopedia_mods_info_version.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.430_bug_menu_version.JPG" alt="1.430_bug_menu_version.JPG" width="250"></img>
+<!-- custom: ci_image_repeat: 1.982_replay_screen.JPG, shown again among the screens showing the version (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.982_replay_screen.JPG" alt="1.982_replay_screen.JPG" width="250"></img>
 
 Using git you can choose any version with git reset --hard or checkout or whatever. On github, you can also download a zip of any commit/version; but i understand it may not be too easy or may be tedious to do so.

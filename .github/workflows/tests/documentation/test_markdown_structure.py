@@ -49,6 +49,11 @@ class MarkdownTests(unittest.TestCase):
         self.assertIn('<a id="ki-457"></a>', markdown.render_menu(valid, True))
         self.assertTrue(markdown.menu_errors(valid.replace('[KI#457 - title](#ki-457)\n', ''), True))
 
+    # <!-- custom: Comments are blanked to spaces now, so a long one between an anchor and its heading must not cut the anchor off (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    def test_anchor_before_long_comment_keeps_its_heading(self):
+        text = '<a id="kept"></a>\n<!-- ' + 'x' * 510 + ' -->\n## Title\n'
+        self.assertEqual(markdown.headings(text)[0][4], 'kept')
+
     def test_explicit_html_anchor_policy(self):
         self.assertEqual(markdown.explicit_anchor_errors('<a id="ki-457"></a>\n## KI#457 - title\n', True), [])
         self.assertEqual(markdown.explicit_anchor_errors("<a name='ki-457.2'></a>\n## KI#457.2 - title\n", True), [])

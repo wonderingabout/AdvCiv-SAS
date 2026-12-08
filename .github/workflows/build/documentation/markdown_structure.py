@@ -62,7 +62,9 @@ def headings(text):
             slug = f"{base}-{number}"
             seen[base] = number
         seen[slug] = 0
-        preceding = clean[max(0, match.start() - 500):match.start()]
+        # <!-- custom: Whitespace before the heading is skipped first: HTML comments are now blanked to spaces rather than deleted, so a long comment between an anchor and its heading pushed the anchor out of the 500 characters looked at (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        before = clean[:match.start()].rstrip()
+        preceding = before[max(0, len(before) - 500):]
         custom = re.search(r'<a (?:id|name)="([^"\n]+)"></a>\s*$', preceding)
         result.append((match.start(), match.end(), len(match.group(1)), title, custom.group(1) if custom else slug, slug))
     return result

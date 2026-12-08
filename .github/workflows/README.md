@@ -767,11 +767,13 @@ The check also applies the repo-root path rule to HTML image examples in `.markd
 
 Documents listed in `IMAGE_FREE_DOCS`, as of 2026-11-30 the Main Changes Guide, take no images at all: the guide is a text overview, and its screenshots live in the root README and the topic guides it links to, so an image there would duplicate one kept elsewhere.
 
+Each image is shown once per document, whether embedded or linked to (2026-12-07): the root README showed the Replay screen in two sections, and the diplomacy palette both embedded and under a "full size" link, which GitHub already gives by a click on the embed. Like [`drive_links.py`](#builddocumentationdrive_linkspy) for Drive folders, an unmarked repeat fails; a repeat shown on purpose, such as a screenshot in its own section and again in a gallery of every advisor, carries `<!-- custom: ci_image_repeat: <file name>, <reason> (model credit) -->` beside it. The same image may still appear in different documents.
+
 #### `build/documentation/markdown_links.py`
 
 Local file links must begin with `/`; same-page anchors and external URLs remain valid. This prevents a document move from changing its link targets, though moving the target still requires updating links. The existing link-validation pass checks this rule without a separate scan.
 
-Verifies every repository-local file or directory referenced by a Markdown link resolves to an existing repository path, and verifies `#heading` fragments for Markdown targets against GitHub-style heading anchors and explicit HTML anchors.
+Verifies every repository-local file or directory referenced by a Markdown link resolves to an existing repository path, spelled in its stored case, as Windows finds `/Assets/res/Fonts/` while GitHub's Linux runner finds only `/Assets/Res/Fonts/` ([KI#38.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.9)), and verifies `#heading` fragments for Markdown targets against GitHub-style heading anchors and explicit HTML anchors.
 
 It checks normal and explicit reference-style Markdown links plus HTML `<a href="...">` tags, while ignoring external URLs and fenced-code, inline-code, or comment examples. Image references are handled separately by `markdown_images.py`.
 
@@ -2519,6 +2521,7 @@ A source marker is a token in a comment that tells one check why the line or fun
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |
 | `ci_not_exe_internals:` | a number in the EXE's address range on that line or the next is not an EXE address, for the reason given, such as a DDS pixel mask in `gamefont_tga.py` | every other EXE marker on the line, and every other address-like number in files that ship. See [`build/exe_patches/exe_internals_placement.py`](#buildexe_patchesexe_internals_placementpy). |
 | `ci_checkout_only:` | a shipped tool needs the repository checkout by design, for the reason given, such as one running a CI check's code or reading Git history | nothing more: every other shipped tool naming a path into `.github/`, which downloads leave out, fails. See [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy). |
+| `ci_image_repeat:` | an image is shown again in the same Markdown document on purpose, such as in its own section and again in a gallery, with the file name and the reason | every other repeat in the document, and that a reason follows the name. See [`build/documentation/markdown_images.py`](#builddocumentationmarkdown_imagespy). |
 | `resource-cache-direct:` | a runtime Python lookup reads a resource directly instead of through its shared cache, for the concrete reason given | that a reason follows the token, and every other lookup. See [`build/source/python_resource_api.py`](#buildsourcepython_resource_apipy). |
 | `sas-ci-string-compare-exemption:` | a comparison with a string literal is right as it is, as the text comes from outside: in runtime Python a BUG option type, in the DLL an XML node type, a define name or a Git key | every other such comparison. See [`build/source/string_label_compares.py`](#buildsourcestring_label_comparespy). |
 

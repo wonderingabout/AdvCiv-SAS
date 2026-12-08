@@ -89,6 +89,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#38.6 - (Observed transient CI failure; cause undetermined) GitHub fixture cleanup failed, then an identical-tree retry passed](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.6)\
 [KI#38.7 - (Fixed in SAS's build provenance step of the Makefile, guarded by CI) A DLL build started from Git Bash ran Git's Unix find for the Makefile's FIND and stalled while it scanned the C drive](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.7)\
 [KI#38.8 - (Worked around VC2003 limit, guarded by CI) One more Python binding in CyCityInterface1.cpp failed the Debug-opt build with C1067, "debug information module size exceeded": the binding files sit at the compiler's limit, which kekm.34 had already split CyCityInterface2.cpp off for](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)\
+[KI#38.9 - (Fixed SAS CI gap, guarded by CI) The Markdown link check passed AGENTS.md's /Assets/res/Fonts/ on Windows, while GitHub's Linux runner failed it, as Git stores the folder as Assets/Res/Fonts: Windows ignores letter case, and the folder is res on disk](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.9)\
 [KI#39 - (Seemingly fixed or enhanced) Make AI workers move sooner to City B or City C or such, and vice versa, if current city is already improved enough and don't need to be over improved, while other cities are not improved enough and would much rather need it](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-39)\
 [KI#40 - (Seemingly fixed / addressed) Tremendous/Major Plot allocation improvement 2: If we are high in happiness, favour food tiles much more, and hammer tiles much less if happiness is really high (favour growth dynamically and plot allocation of these the more we can afford it), even if production is slightly reduced short term as a result, it auto corrects at high happiness, with seemingly much stronger AI and developped cities as a result (excluded if food is production (e.g. worker, settler, etc))](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-40)\
 [KI#41 - (Seemingly fixed) Beyond Tremendously Improved AI worker mobility, flexibility, and reliability, now favouring minimal big city improvement (come back to it later but don't delay improving smaller ones), quick moving to smaller ones, and spending longer to improve smaller ones as they grow fast, as well as being braver in our own cultural borders or moving to other cities needing improvements rather than being parked in current city and such other changes to increase AI efficiency reliably, and other changes if any thanks to chatgpt 5 and me too](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-41)\
@@ -4113,6 +4114,24 @@ The Debug-opt build then stopped with `C:\Program Files (x86)\Civ4SDK\Microsoft 
 - CI cannot measure debug information without compiling, so [`python_binding_file_size.py`](/.github/workflows/README.md#buildsourcepython_binding_file_sizepy) caps each numbered binding file at its count of `.def` lines when the limit was found, a proxy rather than proof: a new binding there fails CI, with a pointer to the class's next file.
 
 Found and worked around with the help of Claude Code Opus 5.5, 2026-11-29.
+
+<a id="ki-38.9"></a>
+
+## KI#38.9 - (Fixed SAS CI gap, guarded by CI) The Markdown link check passed AGENTS.md's /Assets/res/Fonts/ on Windows, while GitHub's Linux runner failed it, as Git stores the folder as Assets/Res/Fonts: Windows ignores letter case, and the folder is res on disk
+
+On 2026-12-08 GitHub's CI failed [`markdown_links.py`](/.github/workflows/README.md#builddocumentationmarkdown_linkspy) on AGENTS.md's Game Font link: `AGENTS.md:964: missing local link target: /Assets/res/Fonts/ -> Assets/res/Fonts`. The same check had passed locally.
+
+- Git stores the folder as `Assets/Res/Fonts`, as base AdvCiv 1.14's does, while BtS's own `Assets/res` is lowercase in both the GOG and the Steam game.
+  - In this repository's working folder it is `res` too. Git on Windows ignores letter case (`core.ignorecase`), so it neither renames the folder nor reports the difference; when the folder became lowercase was not traced. It was the only tracked path whose case differed on disk.
+  - Civ4 does not mind either spelling, as Windows finds both.
+- Windows found the link whatever its case, so the check passed locally. GitHub's runner checks out Git's `Res` on Linux, where case matters.
+  - The link dates from 2026-04-12, but no check read it: a comment quoted in backticks before it made the link checks skip the links after it. Fixing that skip, in the commit that added the image-repeat check, made GitHub's check read the link and fail.
+- Fix: a link to a tracked path must now spell it as Git stores it, read from `git ls-files`, so the local run fails like GitHub's; an untracked file, such as a new one not yet added, is still found on disk.
+  - The disk could not settle it, as it holds `res`. The check also stopped resolving paths with `resolve()`, which on Windows rewrote a link's spelling in the disk's case, so a correct `Res` link failed instead.
+  - AGENTS.md's link now reads `/Assets/Res/Fonts/`, as the other documents' links already did.
+  - The image check uses the same test. Codex's review found two slips in a first draft: a tracked file deleted from the working tree passed, and a light-source ZIP on a computer without Git failed with `FileNotFoundError`; the target must now also exist, and the ZIP's manifest stands in for Git.
+
+Found by GitHub's CI and fixed with the help of Claude Code Opus 5.5 and GPT-6.2-Sol, 2026-12-08.
 
 <a id="ki-39"></a>
 
@@ -40758,7 +40777,7 @@ See also (2026-11-22), the other issues Debug Mode reaches or causes, each with 
 - Origin: vanilla Civ4's own file, unchanged by Warlords, BtS, Better BTS AI, K-Mod and base AdvCiv, as [KI#1105](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1105)'s archaeology found; base AdvCiv shows the same fixed screen in the user's legacy shot [`0.986_debug_info_screen.JPG`](/_0_Legacy/Images/ui_other/0.986_debug_info_screen.JPG).
 - Fixed (2026-11-23, at the user's request after KI#1105):
   - The screen takes the advisors' shared layout, the area left of the scoreboard and below the tech bar, and leaves the scoreboard their space; its exit is the advisors' close text.
-  - On a Huge map the full-screen table holds all of Team Relations' civilizations on one page: [`1.986_debug_info_screen (1).JPG`](/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1).JPG).
+  - On a Huge map the full-screen table holds all of Team Relations' civilizations on one page: [`1.986_debug_info_screen (1).JPG`](/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1).JPG). <!-- custom: ci_image_repeat: 1.986_debug_info_screen (1).JPG, linked again from this issue, as KI#134.7 shows the same screen for its SAS48 fix (Claude code Opus 5.5) -->
   - Map Details' bonuses still do not fit, even on Huge, so when the columns cannot all fit at 70 px, the first stays and the others page with arrows and "Page 1 / 3" in the bottom bar, as the Foreign Advisor's Glance tab pages its players: three pages on the Huge game, [`1.986_debug_info_screen (2).JPG`](/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(2).JPG), and likewise three in a SAS48 game, [`1.986_debug_info_screen (2)_sas48.JPG`](/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(2)_sas48.JPG).
   - Codex's review (GPT-6.2-Sol) had the columns leave the vertical scrollbar's 14 px, after a full SAS48 page left 12 px beside it, and found that a page change resets the vertical scroll, as the Python API cannot read or set it.
 
