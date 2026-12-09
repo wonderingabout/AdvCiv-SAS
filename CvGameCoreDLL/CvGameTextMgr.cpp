@@ -16736,6 +16736,49 @@ void CvGameTextMgr::appendToAttitudeBreakdown(CvWStringBuffer& szBreakdown, int 
 }
 
 
+// <!-- custom: New: the line explaining an AI's attitude word towards eTargetPlayer when a vassal relation sets it, such as "PC is Augustus's capitulated vassal, so the attitude word follows its standing towards Augustus", or an empty text.
+// AdvCiv's advc.130v takes the word from a master's standing in these cases, while the hover, the Glance tab and the diplomacy screen's header show the AI's own value, so Hammurabi showed "Friendly (+0)" towards Augustus's capitulated vassal, where +0 is Cautious (the user's screenshots, 2026-12-09).
+// A first draft appended the relation to the word in the hover, the header and the Relations tab, such as "Friendly, as PC is Augustus's vassal (+0)"; on the Relations tab every leader repeated it and the labels overlapped, so it is one bullet in the hover instead (the user's remark).
+// The cases follow CvPlayerAI::AI_getAttitudeVal's bForced branch, in its order.
+// A master the active team has not met stays unnamed. See KI#140.3. (Claude code Opus 5.5) -->
+CvWString CvGameTextMgr::getAttitudeVassalNote(PlayerTypes ePlayer, PlayerTypes eTargetPlayer)
+{
+	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
+	CvTeam const& kTeam = GET_TEAM(kPlayer.getTeam());
+	CvTeam const& kTargetTeam = GET_TEAM(TEAMID(eTargetPlayer));
+	// <!-- custom: A barbarian target too, as AI_getAttitudeVal returns before its forced branch for either side (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (kPlayer.isHuman() || kPlayer.isBarbarian() || GET_PLAYER(eTargetPlayer).isBarbarian() || kPlayer.getTeam() == kTargetTeam.getID())
+		return L"";
+	if (kTeam.isVassal(kTargetTeam.getID()))
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_MASTER");
+	if (kTeam.isCapitulated())
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_CAPITULATED", getAttitudeMasterName(kTeam.getMasterTeam()).GetCString(), getAttitudeMasterName(kTeam.getMasterTeam()).GetCString());
+	if (kTargetTeam.isCapitulated())
+	{
+		// <!-- custom: AdvCiv's same-master case also covers the AI's own capitulated vassal, as getMasterTeam returns a free team's own ID; both are always Pleased, and the AI's own vassal gets its own wording. (Claude code Opus 5.5) -->
+		TeamTypes const eMaster = kTargetTeam.getMasterTeam();
+		if (eMaster == kTeam.getID())
+			return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_OWN_VASSAL");
+		if (eMaster == kTeam.getMasterTeam())
+			return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_SAME_MASTER", getAttitudeMasterName(eMaster).GetCString());
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_TARGET_VASSAL", GET_PLAYER(eTargetPlayer).getName(), getAttitudeMasterName(eMaster).GetCString(), getAttitudeMasterName(eMaster).GetCString());
+	}
+	return L"";
+}
+
+// <!-- custom: The master's leader for getAttitudeVassalNote, or a plain word when the active team has not met that team, so the note does not reveal it. See KI#140.3. (Claude code Opus 5.5) -->
+CvWString CvGameTextMgr::getAttitudeMasterName(TeamTypes eMaster)
+{
+	CvGame const& kGame = GC.getGame();
+	TeamTypes const eActiveTeam = kGame.getActiveTeam();
+	// <!-- custom: No active team, as Python may ask for a hover without one, also leaves the master unnamed, rather than reading GET_TEAM(NO_TEAM) (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (eActiveTeam == NO_TEAM)
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_UNMET_MASTER");
+	if (!kGame.isDebugMode() && eMaster != eActiveTeam && !GET_TEAM(eActiveTeam).isHasMet(eMaster))
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_UNMET_MASTER");
+	return GET_PLAYER(GET_TEAM(eMaster).getLeaderID()).getName();
+}
+
 void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer, PlayerTypes eTargetPlayer, /* advc.sha: */ bool bConstCache)
 {
 	CvPlayerAI& kPlayer = GET_PLAYER(ePlayer);
@@ -16939,6 +16982,14 @@ void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePl
 			szAttitude, iTotal, szTargetName));
 
 	szBuffer.append(szBreakdown);
+	// <!-- custom: A bullet saying where the word comes from when a vassal relation sets it, after the modifiers whose sum the number shows, as the active deals' bullets do; see getAttitudeVassalNote. See KI#140.3. (Claude code Opus 5.5) -->
+	CvWString const szVassalNote = getAttitudeVassalNote(ePlayer, eTargetPlayer);
+	if (!szVassalNote.empty())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(CvWString::format(L"%c", gDLL->getSymbolID(BULLET_CHAR)));
+		szBuffer.append(szVassalNote);
+	}
 	// </advc.004q>
 	/*if (NO_PLAYER != eTargetPlayer) {
 		int iWarWeariness = GET_PLAYER(eTargetPlayer).getModifiedWarWearinessPercentAnger(GET_TEAM(GET_PLAYER(eTargetPlayer).getTeam()).getWarWeariness(eTeam) * std::max(0, 100 + kTeam.getEnemyWarWearinessModifier()));

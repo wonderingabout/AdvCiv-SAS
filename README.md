@@ -760,6 +760,8 @@ We added with the help of gemini 3 pro and claude sonnet 4.5 and my help too tha
 
 See [KI#84](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-84).
 
+Note: towards a capitulated vassal, an AI's attitude follows its master's standing, so a leader's hover can read "Friendly (+/- 0) towards PC" where +0 alone would be Cautious; its attitude hover, shown for example over a leader in the scoreboard, an attitude on the Relations tab, a Glance cell or the smiley in the diplomacy screen's header, then says so in a bullet, such as "PC is Augustus's capitulated vassal, so the attitude word follows its standing towards Augustus". See [KI#140.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140.3).
+
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5131_foreign_advisor_glance_willing_vassal.jpg" alt="1.5131_foreign_advisor_glance_willing_vassal.jpg" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5132_willing_vassal_trade.jpg" alt="1.5132_willing_vassal_trade.jpg" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5133_foreign_advisor_glance_vassal_show.jpg" alt="1.5133_foreign_advisor_glance_vassal_show.jpg" width="250"></img>

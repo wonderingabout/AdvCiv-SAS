@@ -237,6 +237,9 @@ public:
 
 	void getWarplanString(CvWStringBuffer& szString, WarPlanTypes eWarPlan);
 	void getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer, PlayerTypes eTargetPlayer, bool bConstCache = false); // advc.sha
+	// <!-- custom: New: the hover's line on the vassal relation that sets the attitude word, and the name it gives a master. See KI#140.3. (Claude code Opus 5.5) -->
+	CvWString getAttitudeVassalNote(PlayerTypes ePlayer, PlayerTypes eTargetPlayer);
+	CvWString getAttitudeMasterName(TeamTypes eMaster);
 	// <advc>
 	void appendToAttitudeBreakdown(CvWStringBuffer& szBreakdown, int iPass, int iAttitudeChange, int& iTotal, char const* szTextKey, char const* szTextKeyAlt = NULL); // </advc>
 	void getVassalInfoString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer); // K-Mod

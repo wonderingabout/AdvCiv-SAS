@@ -5317,4 +5317,30 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC</Tag>
 		<English>Would you like to install the latest updates?</English>
 	</TEXT>
+	<!-- custom: A bullet in an AI's attitude hover saying where the word comes from when a vassal relation sets it, as AdvCiv's advc.130v takes it from a master's standing there while the number shown stays the AI's own; see CvGameTextMgr::getAttitudeVassalNote.
+	A name used twice is passed twice, as a second %s2 in one text stayed unreplaced in a test. See KI#140.3. (Claude code Opus 5.5) -->
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_MASTER</Tag>
+		<English>Always Friendly towards its master</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_CAPITULATED</Tag>
+		<English>As %s1's capitulated vassal, it shares %s2's attitude, at most Cautious</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_TARGET_VASSAL</Tag>
+		<English>%s1 is %s2's capitulated vassal, so the attitude word follows its standing towards %s3</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_OWN_VASSAL</Tag>
+		<English>Always Pleased towards its capitulated vassal</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_SAME_MASTER</Tag>
+		<English>Always Pleased towards a capitulated vassal of %s1</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_UNMET_MASTER</Tag>
+		<English>an unmet civilization</English>
+	</TEXT>
 </Civ4GameText>

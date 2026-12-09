@@ -259,6 +259,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#139 - (Fixed) Base AdvCiv issue: Foreign Advisor BUG menu made Glance attitude dropdown look attached to Enhanced Info Tab](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-139)\
 [KI#140 - (Fixed) Base AdvCiv issue: Foreign Advisor Glance tab showed incorrect and inconsistent +0 attitude display in self cells](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140)\
 [KI#140.2 - (Fixed inherited BUG weakness) The Foreign Diplomacy Advisor's Glance tab counted every "+N: " in the attitude hover, so a leader named "Bob +3: the Great" would have shown +7 instead of +4, as BUG's own TODO noted](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140.2)\
+[KI#140.3 - (Fixed inherited AdvCiv display weakness) Hammurabi showed "Friendly (+0)" towards the player, while +0 is Cautious: towards a capitulated vassal, AdvCiv takes an AI's attitude from its master, but every number shown is the AI's own value towards the vassal](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140.3)\
 [KI#141 - (Fixed) Sevopedia media player 3D audio previews became very quiet after entering a game](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-141)\
 [KI#142 - (Fixed) Base AdvCiv issue: Military Advisor Map tab debug mode did not draw the full minimap section](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-142)\
 [KI#143 - (Fixed) BUG configobj comment writer used undefined `_a_to_u` instead of correct `self._a_to_u`; old BUG syntax had prevented Ruff from seeing the bug](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-143)\
@@ -13581,6 +13582,8 @@ File changed:
 
 - [Assets/Python/Screens/CvForeignAdvisor.py, now CvForeignDiplomacyAdvisor.py](/Assets/Python/Screens/CvForeignDiplomacyAdvisor.py)
 
+Update (2026-12-09): the Glance number, the hover and the diplomacy screen's header can also disagree with the attitude word towards a capitulated vassal, such as "Friendly (+0)"; see [KI#140.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140.3).
+
 <a id="ki-140.2"></a>
 
 ## KI#140.2 - (Fixed inherited BUG weakness) The Foreign Diplomacy Advisor's Glance tab counted every "+N: " in the attitude hover, so a leader named "Bob +3: the Great" would have shown +7 instead of +4, as BUG's own TODO noted
@@ -13603,6 +13606,43 @@ Archaeology:
 - BUG wrote `AttitudeUtil.py` (Copyright (c) 2008 The BUG Mod), TODO included; it entered our history with K-Mod's import of BUG (K-Mod practical 4, `593c549b51`).
 - AdvCiv kept it: pre-SAS practical 3240 (`8ed021588e`) and 3392 (`feac1d9084`) only changed the `return 0` above it (advc.001), and base AdvCiv 1.14 still has it, as SAS did until this fix.
 - It is the same Glance number as [KI#140](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140), which hid it in self cells; the mechanism differs.
+
+<a id="ki-140.3"></a>
+
+## KI#140.3 - (Fixed inherited AdvCiv display weakness) Hammurabi showed "Friendly (+0)" towards the player, while +0 is Cautious: towards a capitulated vassal, AdvCiv takes an AI's attitude from its master, but every number shown is the AI's own value towards the vassal
+
+Screenshots/files for this issue: [google drive folder link](https://drive.google.com/drive/folders/1Gy6yFTXwr-0s4MBJh1-vJVEtM5TIwUKs?usp=sharing).
+
+Observed (2026-12-09, the user's screenshots, a turn-201 game):
+
+- The player's team "PC" was Augustus's capitulated vassal; the Foreign Advisor's Relations tab marks Augustus as "Master".
+- Hammurabi showed "Friendly (+0)" in the diplomacy screen's header, the Relations tab and the Glance tab, and his attitude hover read "Friendly (+/- 0) towards PC", listing +1 for years of peace and -1 for a heathen religion.
+- Friendly starts at +9 in AdvCiv (`RELATIONS_THRESH_FRIENDLY`), so +0 alone would be Cautious; Kublai Khan's "Pleased (+0)" and Ramesses II's "Pleased (+3)" were the same case.
+
+Cause:
+
+- AdvCiv's advc.130v gives a capitulated vassal its master's standing: `CvPlayerAI::AI_getAttitudeVal` with `bForced`, which `AI_getAttitude` uses for the word, returns the AI's attitude towards the vassal's master, as in `return GET_TEAM(getTeam()).AI_getAttitudeVal(kPlayer.getMasterTeam(), true, false);`, so Hammurabi was Friendly towards PC because he was Friendly towards Augustus.
+- The numbers come from the AI's own value towards the vassal: the hover's sum of its modifiers (advc.004q), the Glance tab's count of the same lines (BUG's `getAttitudeCount`), and the diplomacy screen's header, which passes `AI_getAttitudeVal(eOtherPlayer, false)` ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)).
+- The word and the number thus answer two questions, and nothing on screen says the word comes from the master.
+- The rule was in AdvCiv's first Git commit (pre-SAS practical 1253, `f6ff6a182f`), with the hover; BtS's `AI_getAttitude` had no such case.
+
+Possible fixes considered:
+
+- Name the master beside the word, such as "Friendly, as Augustus's vassal (+0)", in the hover, the header and the advisor's tabs.
+- Or show the value the word comes from, at the cost of hiding the AI's own relations with the vassal, which still drive its memory of the vassal's deeds.
+
+Found with the help of Claude Code Opus 5.5, 2026-12-09.
+
+Fix (2026-12-09, the same day, at the user's request):
+
+- The attitude hover ends its list of modifiers with a bullet saying where the word comes from, in the style of the deals' bullets below it, as written by `CvGameTextMgr::getAttitudeVassalNote` in [CvGameTextMgr.cpp](/CvGameCoreDLL/CvGameTextMgr.cpp):
+  - Hammurabi: "PC is Augustus's capitulated vassal, so the attitude word follows its standing towards Augustus".
+  - Ragnar, Isabella I's capitulated vassal: "As Isabella I's capitulated vassal, it shares Isabella I's attitude, at most Cautious".
+  - Augustus, PC's master: "Always Pleased towards its capitulated vassal"; a vassal towards its master gets "Always Friendly towards its master", and a voluntary vassal towards a fellow capitulated vassal of the same master "Always Pleased towards a capitulated vassal of" that master; a capitulated AI takes the earlier, capped case instead (Codex's review).
+  - A master the viewer has not met stays unnamed, as "an unmet civilization".
+- A first draft named the relation beside the word, such as "Friendly, as PC is Augustus's vassal (+0)", in the hover, the diplomacy screen's header and the Relations tab; on the Relations tab all 15 leaders repeated it and the labels overlapped, so the user asked for one bullet in the hover instead.
+  - The header and the tabs are unchanged; the attitude hover shows the bullet, over a leader in the scoreboard, an attitude on the Relations tab, a Glance cell or the smiley in the diplomacy screen's header.
+- Tested in the user's turn-201 game, where all four cases above showed.
 
 <a id="ki-141"></a>
 
