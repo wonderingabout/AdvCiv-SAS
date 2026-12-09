@@ -206,7 +206,7 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	<!-- custom: The diplomacy screen, sized to the window instead of BtS's fixed 1024 x 768, so the trade lists show more without scrolling.
 	The middle column is as wide as the portrait's frame, and the trade lists share the rest.
 	After Realism Invictus's patch, which scales the whole screen by one factor per axis.
-	All of these can be changed during play in SASLiveDefineOverrides.txt; the next diplomacy screen shows it. See KI#1082.3. (Claude code Opus 5.5) -->
+	The switch and the era looks can be changed during play in SASLiveDefineOverrides.txt, for the next diplomacy screen; the sizes, place and proportions are set before Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>

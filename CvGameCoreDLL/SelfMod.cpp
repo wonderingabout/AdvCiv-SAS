@@ -878,7 +878,7 @@ void sasWriteDiploStyles(char const* szPrefix)
 
 // <!-- custom: The EXE names the styles as it builds the screen, so just before, the era of the leader it opens for picks them (the user's idea, 2026-12-03).
 // The call replaced here makes the trade lists' panels, the first of the screen; ESI + F8h holds the leader's player.
-// Multiplayer's screen keeps the last one used. See KI#1082.3. (Claude code Opus 5.5) -->
+// Multiplayer's screen keeps the last one used, or BtS's solid blue once the patch is written again, as at a resolution change or a live override, since it has no such call (Codex's review, 2026-12-09). See KI#1082.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 uint const uiDIPLO_PANELS_SITE = 0x00552026;
 uint const uiDIPLO_PANELS_FUNCTION = 0x0057F3F0;
 uint g_uiDiploPanelsFunction = 0;
@@ -886,22 +886,21 @@ uint g_uiDiploPanelsFunction = 0;
 // <!-- custom: SAS_EXE_P_DYNAM_DIPLO_BG's values, named as bare 0 to 2 said nothing where they were compared (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
 enum DiploBackground { DIPLO_BG_SEE_THROUGH, DIPLO_BG_COLOR, DIPLO_BG_PICTURE };
 
-void __cdecl sasSetDiploEraStyle(int iPlayer)
+// <!-- custom: The background settings, kept here by sasReadDiploEraLooks when the patch is written, as the main menu's sizes are kept in globals by patchSetupScreenSize.
+// They were read by name at each opening of a diplomacy screen, 15 lookups whose answer changes only with a live override, after which patchDiploScreenSize writes the patch again (the user's question, 2026-12-09).
+// So a gc.setDefineINT alone, as capture_diplomacy.py on the SASPilot branch uses to show each color, no longer shows until the patch is written again. (Claude code Opus 5.5) -->
+DiploBackground g_eDiploBackground = DIPLO_BG_SEE_THROUGH;
+std::vector<int> g_aiDiploEraPictures;
+std::vector<int> g_aiDiploEraColors;
+
+// <!-- custom: 0 is BtS's see-through panels, 1 a plain color per era and 2 a picture per era; was 0 to 5, with 1 to 4 one color for every era and 5 the pictures, replaced by a color chosen per era, so a player has the whole choice in each era (the user, 2026-12-03).
+// The plain colors are shared by all eras, P and the color's number, such as P01, so a color per era needs no copy of it in each era's folder (the user's idea, 2026-12-03).
+// ci_define_uncached: live: refills the variables sasSetDiploEraStyle reads at each opening, so it reads by name rather than keeping the first values in a static; it runs when the patch is written, at a resolution change or a live override, which is rare. (Claude code Opus 5.5) -->
+void sasReadDiploEraLooks()
 {
-	if (!g_bDiploEraStyles || iPlayer < 0 || iPlayer >= MAX_PLAYERS)
-		return;
-	// <!-- custom: 0 is BtS's see-through panels, 1 a plain color per era and 2 a picture per era; was 0 to 5, with 1 to 4 one color for every era and 5 the pictures, replaced by a color chosen per era, so a player has the whole choice in each era (the user, 2026-12-03).
-	// ci_define_uncached: read here, as each screen opens, rather than when the patch is written, so gc.setDefineINT switches it too, as capture_diplomacy.py, on the SASPilot branch, does to show each color. (Claude code Opus 5.5) -->
-	DiploBackground const eBackground = static_cast<DiploBackground>(range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_BG"), (int)DIPLO_BG_SEE_THROUGH, (int)DIPLO_BG_PICTURE));
-	if (eBackground == DIPLO_BG_SEE_THROUGH)
-	{
-		sasWriteDiploStyles("SA0");
-		return;
-	}
-	// <!-- custom: The style's letter is the era and its two digits the picture's number, such as C01 for the first Medieval one, as make_era_backgrounds.py names them in the theme.
-	// All are in the theme, so another number shows at the next screen, without the restart that replacing a picture took (the user's question, 2026-12-03).
-	// A modmod's eras past the last one use its pictures.
-	// ci_define_uncached: read when a diplomacy screen opens, which is rare, and these can change during play. (Claude code Opus 5.5) -->
+	g_eDiploBackground = static_cast<DiploBackground>(range(GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_BG"), (int)DIPLO_BG_SEE_THROUGH, (int)DIPLO_BG_PICTURE));
+	// <!-- custom: One define per BtS era, read by name on its own line so a grep for it finds the read; the number of eras comes from these lists rather than a typed 7, and the assert keeps both lists the same length.
+	// It matches the theme's 7 sets of era pictures, A to G, so a modmod's eras past the last one use its look, as sasSetDiploEraStyle clamps the era; CvTechChooser.py's ERA_BACKDROP_*_DEFINES list the same defines. (Claude code Opus 5.5) -->
 	int const aiPictures[] = {
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT"),
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL"),
@@ -911,7 +910,6 @@ void __cdecl sasSetDiploEraStyle(int iPlayer)
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN"),
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE")
 	};
-	// <!-- custom: The plain colors are shared by all eras, P and the color's number, such as P01, so a color per era needs no copy of it in each era's folder (the user's idea, 2026-12-03). (Claude code Opus 5.5) -->
 	int const aiColors[] = {
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT"),
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL"),
@@ -921,9 +919,26 @@ void __cdecl sasSetDiploEraStyle(int iPlayer)
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN"),
 		GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE")
 	};
-	int const iEra = range(static_cast<int>(GET_PLAYER((PlayerTypes)iPlayer).getCurrentEra()), 0, ARRAYSIZE(aiPictures) - 1);
-	bool const bColor = (eBackground == DIPLO_BG_COLOR);
-	int const iNumber = range(bColor ? aiColors[iEra] : aiPictures[iEra], 1, 99);
+	BOOST_STATIC_ASSERT(ARRAYSIZE(aiPictures) == ARRAYSIZE(aiColors));
+	g_aiDiploEraPictures.assign(aiPictures, aiPictures + ARRAYSIZE(aiPictures));
+	g_aiDiploEraColors.assign(aiColors, aiColors + ARRAYSIZE(aiColors));
+}
+
+void __cdecl sasSetDiploEraStyle(int iPlayer)
+{
+	if (!g_bDiploEraStyles || iPlayer < 0 || iPlayer >= MAX_PLAYERS)
+		return;
+	if (g_eDiploBackground == DIPLO_BG_SEE_THROUGH)
+	{
+		sasWriteDiploStyles("SA0");
+		return;
+	}
+	// <!-- custom: The style's letter is the era and its two digits the picture's number, such as C01 for the first Medieval one, as make_era_backgrounds.py names them in the theme.
+	// All are in the theme, so another number shows at the next screen, without the restart that replacing a picture took (the user's question, 2026-12-03).
+	// A modmod's eras past the last one use its pictures. (Claude code Opus 5.5) -->
+	int const iEra = range(static_cast<int>(GET_PLAYER((PlayerTypes)iPlayer).getCurrentEra()), 0, (int)g_aiDiploEraPictures.size() - 1);
+	bool const bColor = (g_eDiploBackground == DIPLO_BG_COLOR);
+	int const iNumber = range(bColor ? g_aiDiploEraColors[iEra] : g_aiDiploEraPictures[iEra], 1, 99);
 	char szStyle[4] = { bColor ? 'P' : static_cast<char>('A' + iEra), static_cast<char>('0' + iNumber / 10), static_cast<char>('0' + iNumber % 10), 0 };
 	sasWriteDiploStyles(szStyle);
 }
@@ -1078,6 +1093,8 @@ protected:
 		// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare. (Claude code Opus 5.5) -->
 		char szStyle[4] = "Dip";
 		// <!-- custom: The background, SAS_EXE_P_DYNAM_DIPLO_BG, is set as each screen opens, by sasSetDiploEraStyle; until then the solid blue stays. (Claude code Opus 5.5) -->
+		if (!m_bStock)
+			sasReadDiploEraLooks();
 		g_bDiploEraStyles = !m_bStock;
 		if (!m_bStock)
 			strcpy(szStyle, "SAS");
@@ -1214,7 +1231,8 @@ private:
 	void writeLayout() const
 	{
 		writeHeader(false);
-		// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare; a static const, as usual elsewhere, would keep the first values, so an override would not show (the user's question, 2026-12-04). (Claude code Opus 5.5) -->
+		// <!-- custom: ci_define_uncached: runs only when the patch is written, at a resolution change or a live override of the switch or the era looks, which is rare, and writes its result into the EXE's code, which is the cache.
+		// The sizes were live while the screen was made, which kept them out of a static const (the user's question, 2026-12-04); settled, they left the live list on 2026-12-09, as no player needs them during play. (Claude code Opus 5.5) -->
 		// <!-- custom: The whole screen: never smaller than BtS's 1024 x 768, so its texts and lists fit, but never larger than the window, which wins. (Claude code Opus 5.5) -->
 		int const iMaxWidth = std::min(m_iScreenWidth, std::max(iDIPLO_STOCK_WIDTH, m_iScreenWidth * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_WIDTH_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_WIDTH_ADD")));
 		int const iHeight = std::min(m_iScreenHeight, std::max(iDIPLO_STOCK_HEIGHT, m_iScreenHeight * GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEIGHT_PCT") / 100 + GC.getDefineINT("SAS_EXE_P_DYNAM_DIPLO_HEIGHT_ADD")));
@@ -1355,7 +1373,7 @@ void Civ4BeyondSwordPatches::patchSetupScreenSize()
 
 // <!-- custom: The game keeps its resolution, and Windows stretches the picture over the monitor; the mouse follows, as the EXE scales it by the window's size (tested at 1920 x 1080 on a 3840 x 2160 monitor, 2026-12-03).
 // The user asked for a fullscreen look that stays windowed, so the Start key and other programs work as usual, unlike in BtS's own fullscreen.
-// ci_define_uncached: read when the resolution or a live override changes, which is rare. See KI#7.3. (Claude code Opus 5.5) -->
+// ci_define_uncached: live: runs only at a resolution change or a live override, which is rare, and the window keeps its style until the next one. See KI#7.3. (Claude code Opus 5.5) -->
 void sasUpdateBorderlessWindow()
 {
 	std::pair<HWND,int> best(static_cast<HWND>(NULL), 0);
@@ -1428,7 +1446,14 @@ void sasUpdateBorderlessWindow()
 	}
 }
 
-// <!-- custom: Called when the game's resolution is first known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes; before any of these the stock numbers stay. (Claude code Opus 5.5) -->
+// <!-- custom: Its own function, so its read carries the live: reason the switch needs, apart from the startup-only switches read beside it, and CI fails it if the switch leaves the live list (Codex's review, 2026-12-09).
+// ci_define_uncached: live: read when the resolution or a live override changes, which is rare. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+bool sasIsDiploScreenSizeOn()
+{
+	return GC.getDefineBOOL("SAS_EXE_P_DYNAM_DIPLO_ON");
+}
+
+// <!-- custom: Called when the game's resolution is first known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes, switch or era looks; before any of these the stock numbers stay. (Claude code Opus 5.5) -->
 void Civ4BeyondSwordPatches::patchDiploScreenSize()
 {
 	int const iScreenWidth = GC.getGame().getScreenWidth();
@@ -1436,7 +1461,7 @@ void Civ4BeyondSwordPatches::patchDiploScreenSize()
 	if (iScreenWidth <= 0 || iScreenHeight <= 0)
 		return;
 	// <!-- custom: ci_define_uncached: read when the resolution or a live override changes, which is rare. (Claude code Opus 5.5) -->
-	bool const bOn = (GC.getDefineBOOL("SAS_EXE_P_ON") && GC.getDefineBOOL("SAS_EXE_P_DYNAM_DIPLO_ON"));
+	bool const bOn = (GC.getDefineBOOL("SAS_EXE_P_ON") && sasIsDiploScreenSizeOn());
 	if (!bOn && !m_bDiploScreenSizePatched)
 		return;
 	DiploScreenSizeMod patch(GC.getDefineBOOL("SAS_EXE_P_GOG_ON"), GC.getDefineBOOL("SAS_EXE_P_STEAM_ON"), iScreenWidth, iScreenHeight, !bOn);

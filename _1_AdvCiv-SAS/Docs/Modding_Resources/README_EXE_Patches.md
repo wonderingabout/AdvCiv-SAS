@@ -193,7 +193,7 @@ All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together 
   - Some offsets are single bytes that end at 127, which limits RI's factor and does not matter here.
   - The portrait's place in its panel is such a byte, so a jump over its three pushes lets the DLL give any number, as the wider middle column needs.
 - The sites were found by RI's byte patterns in both EXEs. Steam's are GOG's plus one constant per function, and each is compared with BtS's numbers before anything is written.
-- It runs when the resolution becomes known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes.
+- It runs when the resolution becomes known or changes, and after a live define override of the switch or the era looks, so the next diplomacy screen opens with them; the sizes are read then too, but set before Civ4 starts.
 - The panels' look comes from theme styles that the EXE asks for by name each time the screen opens, such as `SF_CtrlTheme_Civ4_Control_Panel_Dip_Top_Style`. The names are writable data, so writing `SAS` over `Dip` gives the panels styles of our own from [Civ4Theme_Custom.thm](/Resource/Civ4Theme_Custom.thm), and writing `Dip` back restores BtS's, while playing.
   - Any panel whose style the EXE names can be restyled this way, as long as the new name has the same length. The theme file itself is read at startup only.
   - The background per era works this way too: the EXE's call that makes the trade lists' panels, the screen's first, goes through the DLL, which reads the leader's player at `ESI+F8h` and writes their era's style names before the panels are made.

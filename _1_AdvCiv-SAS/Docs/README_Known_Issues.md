@@ -40005,6 +40005,11 @@ Update (2026-12-03): the era colors and pictures made for this screen also show 
 
 Update (2026-12-04): the offers' height became a number of items, 5 as in BtS (`SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS`), instead of a share of the screen's height: 17% gave 5 rows at 1080 pixels, but the "Clear Table" button covered the last ones. The user's screenshots showed 4 items, then, at turn 201 of another game on 2026-12-08, only 3 in full, a fourth cut behind the button.
 
+Update (2026-12-09): the sizes, place, shares, gaps, header and icon size, which could be changed during play as said above, left the live define overrides once settled, as no player needs them during play; changing them now means editing the XML and restarting.
+
+- The switch, `SAS_EXE_P_DYNAM_DIPLO_ON`, and the era looks stay live, as a player may try backgrounds until one suits; the DLL now keeps the looks in variables refilled when the patch is written, instead of reading their 15 defines by name at each opening.
+- After a resolution change or a live override, multiplayer's screen shows BtS's solid blue rather than the last look, as only the single-player path picks one (Codex's review); this was already so before.
+
 <a id="ki-1082.4"></a>
 
 ## KI#1082.4 - (Improved, after Caveman2Cosmos's tech tree) The Technology Advisor gave no sign of where an era starts; it now draws each era's color or picture behind its columns

@@ -29,6 +29,28 @@ class CppDefineReadsCachedTests(unittest.TestCase):
 		text = "void f()\n{\n\tstatic const int ai[] = {\n\t\tstd::max(0, GC.getDefineINT(\"SAS_A\")),\n\t\tGC.getDefineINT(\"SAS_B\")\n\t};\n}\n"
 		self.assertEqual(checker.uncached_reads(text), [])
 
+	def test_live_reason_needs_a_live_define(self):
+		# <!-- custom: The diplomacy screen's case: a live: reason holds while the live list names the define, and fails once it is taken off. (Claude code Opus 5.5) -->
+		text = "// ci_define_uncached: live: read when an override changes.\nvoid f()\n{\n\tg(GC.getDefineINT(\"SAS_A\"));\n}\n"
+		hits = []
+		self.assertEqual(checker.uncached_reads(text, frozenset(["SAS_A"]), hits), [])
+		self.assertEqual(hits, [])
+		self.assertEqual(checker.uncached_reads(text, frozenset(), hits), [])
+		self.assertEqual(hits, [(4, "SAS_A")])
+
+	def test_marker_in_a_closed_block_does_not_override_the_outer_reason(self):
+		# <!-- custom: Codex's reproduction: a setup reason inside an if took over from the function's live: reason for the read after the if. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		text = "// ci_define_uncached: live: read when an override changes.\nvoid f()\n{\n\tif (b)\n\t{\n\t\t// ci_define_uncached: read once at startup.\n\t\tg(GC.getDefineINT(\"SAS_B\"));\n\t}\n\tg(GC.getDefineINT(\"SAS_A\"));\n}\n"
+		hits = []
+		self.assertEqual(checker.uncached_reads(text, frozenset(), hits), [])
+		self.assertEqual(hits, [(9, "SAS_A")])
+
+	def test_other_reasons_are_not_checked_against_the_live_list(self):
+		text = "// ci_define_uncached: read once at startup.\nvoid f()\n{\n\tg(GC.getDefineINT(\"SAS_A\"));\n}\n"
+		hits = []
+		self.assertEqual(checker.uncached_reads(text, frozenset(), hits), [])
+		self.assertEqual(hits, [])
+
 	def test_marker_in_the_function_passes(self):
 		text = "// <!-- custom: ci_define_uncached: runs once at load. (m) -->\nvoid f()\n{\n\tg(GC.getDefineINT(\"SAS_A\"));\n}\n"
 		self.assertEqual(checker.uncached_reads(text), [])
