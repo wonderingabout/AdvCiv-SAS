@@ -60,6 +60,8 @@ m_pDLL(NULL),
 m_Profiler(NULL),
 m_VarSystem(NULL),
 m_aiGlobalDefinesCache(NULL), // advc, advc.003c
+// <!-- custom: The AI diplomacy lines' rows fill on first use. See KI#128.12. (Claude code Opus 5.5) -->
+m_bSASAIDiploCommentsFilled(false),
 m_bHoFScreenUp(false), // advc.106i
 m_fCAMERA_MIN_YAW(0), m_fCAMERA_MAX_YAW(0), m_fCAMERA_FAR_CLIP_Z_HEIGHT(0),
 m_fCAMERA_MAX_TRAVEL_DISTANCE(0), m_fCAMERA_START_DISTANCE(0),
@@ -1073,6 +1075,29 @@ int CvGlobals::getTypesEnum(const char* szType, bool bHideAssert, bool bFromPyth
 	return -1;
 }
 
+// <!-- custom: Fills m_aeSASAIDiploComments on the first use after the lines load, and returns NO_DIPLOCOMMENT without filling before then; function statics, the first draft, would have kept stale rows after an XML reload (Codex's review). See KI#128.12. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+DiploCommentTypes CvGlobals::getAIDiploCommentType(SASAIDiploCommentTypes eLine) const
+{
+	if (!m_bSASAIDiploCommentsFilled)
+	{
+		if (getNumDiplomacyInfos() <= 0)
+		{
+			FErrorMsg("AI diplomacy line asked for before CIV4DiplomacyInfos loaded");
+			return NO_DIPLOCOMMENT;
+		}
+		static char const* const aszTypes[NUM_SAS_AI_DIPLO_COMMENTS] =
+		{
+#define SAS_AI_DIPLO_COMMENT_NAME(NAME) #NAME,
+			SAS_AI_DIPLO_COMMENT_ROWS(SAS_AI_DIPLO_COMMENT_NAME)
+#undef SAS_AI_DIPLO_COMMENT_NAME
+		};
+		for (int i = 0; i < NUM_SAS_AI_DIPLO_COMMENTS; i++)
+			m_aeSASAIDiploComments[i] = (DiploCommentTypes)getInfoTypeForString(aszTypes[i]);
+		m_bSASAIDiploCommentsFilled = true;
+	}
+	return m_aeSASAIDiploComments[eLine];
+}
+
 void CvGlobals::setTypesEnum(const char* szType, int iEnum)
 {
 	FAssertMsg(szType, "null type string");
@@ -1228,6 +1253,8 @@ void CvGlobals::deleteInfoArrays()
 	// <advc.enum>
 	#define DELETE_INFO_ARRAY(Name, Dummy) deleteInfoArray(m_pa##Name##Info);
 	DO_FOR_EACH_INFO_TYPE(DELETE_INFO_ARRAY); // </advc.enum>
+	// <!-- custom: The diplomacy lines' rows go with their table (Codex's review). See KI#128.12. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	m_bSASAIDiploCommentsFilled = false;
 
 	SAFE_DELETE_ARRAY(getEntityEventTypes());
 	SAFE_DELETE_ARRAY(getAnimationOperatorTypes());

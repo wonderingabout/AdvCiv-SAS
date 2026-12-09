@@ -239,6 +239,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#128.9 - (Improved SAS and inherited, guarded by CI) Python read defines by name with no caching rule, unlike the DLL: a read through gc cost 279 ns, and five ran once per leader or per tech inside a loop; they now go through a cache, SASCurrentDefines' reads went from 167 ns to about 80 ns, while a kept self.x, at 18 ns, stays the faster choice for a hot path, and CI requires a cache or a stated reason for each read, as in C++](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.9)\
 [KI#128.10 - (Improved SAS and inherited, guarded by CI) Python looked the same fixed text up again at each pass of a loop, 93 times in 20 files, such as the Victory screen's "Unknown" team name once per vote source: a fixed-key getText cost about 0.8 microseconds in game against 0.02 for a kept local, and each is now read once before its loop](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.10)\
 [KI#128.11 - (AdvCiv-SAS design, guarded by CI) The 152 SAS settings only Python reads, such as SAS_MAIN_UI_UNITS_WAITING_ON, SAS_SEVO_TECHS_GROUP_BY_ERA or SAS_MAPGEN_STANDARD_MARSH_PCT, moved from GlobalDefines_advciv_sas.xml, whose about 770 defines made a setting slow to find, to one plain Python file, SASSessionTunables.py](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.11)\
+[KI#128.12 - (Improved inherited BtS and AdvCiv) The DLL looked each AI diplomacy line up by its text at every use, 31 lines in 6 files, and a misspelt name compiled and then showed no line: BtS wrote GC.getInfoTypeForString("AI_DIPLOCOMMENT_OFFER_DEAL"), and AdvCiv's GC.getAIDiploCommentType("OFFER_DEAL") shortened the call but also built the full name again at each one](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12)\
 [KI#129 - (Fixed) Military Advisor Map tab minimap disappeared after switching tabs](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-129)\
 [KI#130 - (Fixed) Base AdvCiv bug of unit rows showing build player name instead of improvement text (Military Advisor Map tab)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-130)\
 [KI#131 - (Fixed) Base AdvCiv bug of live unit build action text not being space-separated from its turn timer](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-131)\
@@ -13045,6 +13046,28 @@ The user's idea; implemented with the help of Claude Code Opus 5.5 and Codex (GP
 
 - Update (2026-11-27): [`toggle_dev_diagnostics.py`](/LLM_Helpers/README.md#toggle_dev_diagnosticspy) now switches a setting in whichever file holds it, the XML or `SASSessionTunables.py`, so the seven informing screens' switches, `SAS_UI_DAWN_OF_MAN_ON`, `SAS_UI_TECH_SPLASH_ON`, `SAS_UI_ERA_MOVIE_ON`, `SAS_UI_WONDER_MOVIE_ON`, `SAS_UI_RELIGION_MOVIE_ON`, `SAS_UI_PROJECT_MOVIE_ON` and `SAS_UI_TOP_CIVS_ON`, moved there too, with [`move_defines_to_tunables.py`](/LLM_Helpers/README.md#move_defines_to_tunablespy); four settings only Python reads stay in the XML, the three font sizes and `SAS_LIVE_DEFINE_OVERRIDES_ON`, which the live overrides need there.
   - `CvScreensInterface.py` looks five of them up by a name it is given, which the helper reports rather than rewrites, so it reads them with `getattr(SASSessionTunables, szDefine)`.
+
+<a id="ki-128.12"></a>
+
+## KI#128.12 - (Improved inherited BtS and AdvCiv) The DLL looked each AI diplomacy line up by its text at every use, 31 lines in 6 files, and a misspelt name compiled and then showed no line: BtS wrote GC.getInfoTypeForString("AI_DIPLOCOMMENT_OFFER_DEAL"), and AdvCiv's GC.getAIDiploCommentType("OFFER_DEAL") shortened the call but also built the full name again at each one
+
+Found on 2026-12-04, while the diplomacy screen's offer rows were reviewed ([KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3)): the user asked why the DLL named its lines as text.
+
+- BtS named a line by its full XML type at each use, such as `(DiploCommentTypes)GC.getInfoTypeForString("AI_DIPLOCOMMENT_OFFER_DEAL")`, 29 times in `CvPlayerAI.cpp` alone (Civ4CE's copy); each call searched the XML's map of type names.
+- AdvCiv's helper (pre-SAS practical 2043, `e56a410158`, 2020-03-14, "add getColorType function") kept the search and added a string build at each call: `getAIDiploCommentType(const char* szType)` ran `getInfoTypeForString((szPrefix + szType).c_str())` with `szPrefix = "AI_DIPLOCOMMENT_"`.
+  - Its advc.062 vassal-cancel lines built theirs as `"AI_DIPLOCOMMENT_NO_VASSAL"` plus a suffix such as `"_POWER_US"`, and `RiseFall::findThanks` compared every line's type with `TEXT("AI_DIPLOCOMMENT_THANKS")`.
+- Both kept two costs: a lookup whose answer never changes during a session, and a name the compiler cannot check, so a misspelt one compiled and showed no line; a name the XML lacks was logged to `xml.log` as `XML_UNKNOWN_TYPE`, but only when the line came up.
+- SAS never cached them: its static-const pass of 2025 (practical 4939, `00866a0741`, on 2025-08-14, then 5000 and 5001, `f52b846443` and `2d354f3ba6`, on 2025-09-20, "cached as static const some gc lookups for performance optimization ... as advised by chatgpt") wrapped AdvCiv's color lookups but left the diplomacy lines' as they were.
+
+Fix:
+
+- `SASAIDiploCommentTypes` in [CvEnums.h](/CvGameCoreDLL/CvEnums.h) lists the 31 lines the DLL uses, spelled as in `CIV4DiplomacyInfos.xml`, from one X-macro list that gives both the enum and the names, so a misspelt line no longer compiles.
+- `CvGlobals::getAIDiploCommentType` in [CvGlobals.cpp](/CvGameCoreDLL/CvGlobals.cpp) keeps each line's XML row, filled on the first use after the lines load and emptied with them in `deleteInfoArrays`; each use reads an array.
+  - Asked before the lines exist, it returns `NO_DIPLOCOMMENT` without filling. The first draft kept the rows in function statics, which an XML reload in the same process would have left stale (Codex's review).
+- `getColorType`, added by the same AdvCiv commit, still looks up its colors this way, 129 calls of the form `getColorType("RED")`.
+- Tested in game, with the greeting, the current deals and the Ctrl+click trade table, and with autoplays of 30 and 20 turns, whose SASGameRecord shows the AI's contacts, deal cancellations, peace and vassalage decisions, with no unknown type in `xml.log`.
+
+Found and fixed with the help of Claude Code Opus 5.5 and GPT-6.2-Sol, 2026-12-04 to 2026-12-09.
 
 <a id="ki-129"></a>
 

@@ -1309,7 +1309,7 @@ void CvTeam::declareWar(TeamTypes eTarget, bool bNewDiplo, WarPlanTypes eWarPlan
 				if (GET_PLAYER(getLeaderID()).canContact(kTargetMember.getID()))
 				{
 					CvDiploParameters* pDiplo = new CvDiploParameters(getLeaderID());
-					pDiplo->setDiploComment(GC.getAIDiploCommentType("DECLARE_WAR"));
+					pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_DECLARE_WAR));
 					pDiplo->setAIContact(true);
 					gDLL->beginDiplomacy(pDiplo, kTargetMember.getID());
 				}
@@ -3188,7 +3188,7 @@ CvPlot* CvTeam::makeHasMet(TeamTypes eOther, bool bNewDiplo, FirstContactData* p
 			if (GET_PLAYER(getLeaderID()).canContact(kMember.getID()))
 			{
 				CvDiploParameters* pDiplo = new CvDiploParameters(getLeaderID());
-				pDiplo->setDiploComment(GC.getAIDiploCommentType("FIRST_CONTACT"));
+				pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_FIRST_CONTACT));
 				pDiplo->setAIContact(true);
 				gDLL->beginDiplomacy(pDiplo, kMember.getID());
 			}

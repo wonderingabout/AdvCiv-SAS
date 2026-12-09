@@ -3030,8 +3030,7 @@ void CvGame::handleDiplomacySetAIComment(DiploCommentTypes eComment) const
 {
 	PlayerTypes eOtherPlayer = (PlayerTypes) gDLL->getDiplomacyPlayer();
 	FAssert(eOtherPlayer != NO_PLAYER);
-	if (GC.getAIDiploCommentType("ACCEPT_ASK") == eComment ||
-		GC.getAIDiploCommentType("ACCEPT_DEMAND") == eComment)
+	if (GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ACCEPT_ASK) == eComment || GC.getAIDiploCommentType(AI_DIPLOCOMMENT_ACCEPT_DEMAND) == eComment)
 	{
 		if (!GET_TEAM(getActiveTeam()).isAVassal() && !GET_TEAM(eOtherPlayer).isAVassal())
 		{
@@ -3044,7 +3043,7 @@ void CvGame::handleDiplomacySetAIComment(DiploCommentTypes eComment) const
 		}
 	}
 	// advc.072:
-	m_bShowingCurrentDeals = (eComment == GC.getAIDiploCommentType("CURRENT_DEALS"));
+	m_bShowingCurrentDeals = (eComment == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CURRENT_DEALS));
 }
 
 // advc.092c:

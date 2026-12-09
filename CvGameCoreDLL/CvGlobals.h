@@ -173,11 +173,9 @@ public:
 		static CvString szPrefix = "COLOR_";
 		return (ColorTypes)getInfoTypeForString((szPrefix + szType).c_str());
 	}
-	DiploCommentTypes getAIDiploCommentType(const char* szType) const
-	{
-		static CvString szPrefix = "AI_DIPLOCOMMENT_";
-		return (DiploCommentTypes)getInfoTypeForString((szPrefix + szType).c_str());
-	} // </advc>
+	// </advc>
+	// <!-- custom: Was getAIDiploCommentType(const char*), which looked the line up by text at each call: it takes the enum now, each line looked up once. See KI#128.12. (Claude code Opus 5.5) -->
+	DiploCommentTypes getAIDiploCommentType(SASAIDiploCommentTypes eLine) const;
 	void setInfoTypeFromString(const char* szType, int idx);
 	DllExport void infoTypeFromStringReset();
 	DllExport void infosReset();
@@ -934,6 +932,9 @@ protected:
 	FVariableSystem* m_VarSystem;
 	// <advc.opt>
 	int* m_aiGlobalDefinesCache;
+	// <!-- custom: The XML row of each SASAIDiploCommentTypes line, emptied in deleteInfoArrays with the lines. See KI#128.12. (Claude code Opus 5.5) -->
+	mutable DiploCommentTypes m_aeSASAIDiploComments[NUM_SAS_AI_DIPLO_COMMENTS];
+	mutable bool m_bSASAIDiploCommentsFilled;
 	int m_iEventMessageTime; // Cached separately b/c the EXE can access it before XML loading
 	ImprovementTypes m_eRUINS_IMPROVEMENT;
 	SpecialistTypes m_eDEFAULT_SPECIALIST;

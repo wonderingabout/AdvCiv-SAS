@@ -3806,7 +3806,7 @@ void CvPlayer::contact(PlayerTypes ePlayer)
 		CvDiploParameters* pDiplo = new CvDiploParameters(ePlayer);
 		FAssert(pDiplo != NULL);
 		if (GC.ctrlKey())
-			pDiplo->setDiploComment(GC.getAIDiploCommentType("TRADING"));
+			pDiplo->setDiploComment(GC.getAIDiploCommentType(AI_DIPLOCOMMENT_TRADING));
 		gDLL->UI().setDiploQueue(pDiplo, kGame.getActivePlayer());
 	}
 }
@@ -11907,9 +11907,8 @@ void CvPlayer::postProcessMessages()
 	bool bRelevantDiplo = false;
 	if (!m_listDiplomacy.empty() && iRelevantNewMessages > 0)
 	{
-		TCHAR const* aszRelevantNonOffers[] = { "CANCEL_DEAL", "RELIGION_PRESSURE",
-			"CIVIC_PRESSURE", "JOIN_WAR", "STOP_TRADING",
-		};
+		// <!-- custom: Was an array of names, looked up as text for each message; See KI#128.12. (Claude code Opus 5.5) -->
+		static SASAIDiploCommentTypes const aeRelevantNonOffers[] = { AI_DIPLOCOMMENT_CANCEL_DEAL, AI_DIPLOCOMMENT_RELIGION_PRESSURE, AI_DIPLOCOMMENT_CIVIC_PRESSURE, AI_DIPLOCOMMENT_JOIN_WAR, AI_DIPLOCOMMENT_STOP_TRADING };
 		for (CvDiploQueue::const_iterator it = m_listDiplomacy.begin(); it !=
 			m_listDiplomacy.end(); ++it)
 		{
@@ -11925,9 +11924,9 @@ void CvPlayer::postProcessMessages()
 				bRelevantDiplo = true;
 				break;
 			}
-			for (int i = 0; i < ARRAYSIZE(aszRelevantNonOffers); i++)
+			for (int i = 0; i < ARRAYSIZE(aeRelevantNonOffers); i++)
 			{
-				if (dp->getDiploComment() == GC.getAIDiploCommentType(aszRelevantNonOffers[i]))
+				if (dp->getDiploComment() == GC.getAIDiploCommentType(aeRelevantNonOffers[i]))
 				{
 					bRelevantDiplo = true;
 					break;
@@ -12114,8 +12113,7 @@ void CvPlayer::validateDiplomacy()
 			CvDiploParameters* pDiplo = *it;
 			CLLNode<TradeData> const* pNode = pDiplo->getOurOfferList().head(); // Can be NULL!
 			// Worst enemy may have changed
-			if (pDiplo->getDiploComment() == GC.getAIDiploCommentType("STOP_TRADING") &&
-				pDiplo->getData() != GET_TEAM(pDiplo->getWhoTalkingTo()).AI_getWorstEnemy())
+			if (pDiplo->getDiploComment() == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_STOP_TRADING) && pDiplo->getData() != GET_TEAM(pDiplo->getWhoTalkingTo()).AI_getWorstEnemy())
 			{
 				CvPlayerAI& who = GET_PLAYER(pDiplo->getWhoTalkingTo());
 				/*  Recipient isn't getting contacted after all. Ideally,
@@ -12152,7 +12150,7 @@ void CvPlayer::validateDiplomacy()
 	for (CvDiploQueue::iterator it = m_listDiplomacy.begin(); it != m_listDiplomacy.end(); ++it)
 	{
 		CvDiploParameters* pDiplo = *it;
-		if (pDiplo->getDiploComment() != GC.getAIDiploCommentType("OFFER_PEACE"))
+		if (pDiplo->getDiploComment() != GC.getAIDiploCommentType(AI_DIPLOCOMMENT_OFFER_PEACE))
 			continue;
 		/*  Make sure that this isn't a peace offer that the EXE will discard for
 			valid reasons. I.e. check everything that the EXE checks.
@@ -15294,7 +15292,7 @@ void CvPlayer::read(FDataStreamBase* pStream)
 				pDiplo->read(*pStream);
 				m_listDiplomacy.push_back(pDiplo);
 				// <advc.074> (see comment in CvPlayerAI::AI_doDeals)
-				if (pDiplo->getDiploComment() == GC.getAIDiploCommentType("CANCEL_DEAL"))
+				if (pDiplo->getDiploComment() == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_CANCEL_DEAL))
 				{
 					FOR_EACH_TRADE_ITEM(pDiplo->getOurOfferList())
 					{

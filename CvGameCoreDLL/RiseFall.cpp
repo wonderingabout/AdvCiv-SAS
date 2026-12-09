@@ -1531,13 +1531,11 @@ wchar const* RiseFall::fillWS(int n, bool addPlus) {
 
 CvDiplomacyResponse* RiseFall::findThanks() {
 
-	CvDiplomacyInfo* thanks = NULL;
-	for(int i = 0; i < GC.getNumDiplomacyInfos(); i++) {
-		if(_tcscmp(GC.getDiplomacyInfo(i).getType(), TEXT("AI_DIPLOCOMMENT_THANKS")) == 0)
-			thanks = &GC.getDiplomacyInfo(i);
-	}
-	if(thanks == NULL)
+	// <!-- custom: Was a loop over every diplomacy line comparing its type with TEXT("AI_DIPLOCOMMENT_THANKS"). See KI#128.12. (Claude code Opus 5.5) -->
+	DiploCommentTypes const eThanks = GC.getAIDiploCommentType(AI_DIPLOCOMMENT_THANKS);
+	if(eThanks == NO_DIPLOCOMMENT)
 		return NULL;
+	CvDiplomacyInfo* thanks = &GC.getDiplomacyInfo(eThanks);
 	for(int i = 0; i < thanks->getNumResponses(); i++) {
 		return &thanks->getResponse_(i);
 	}
