@@ -4175,6 +4175,12 @@ The Debug-opt build then stopped with `C:\Program Files (x86)\Civ4SDK\Microsoft 
 
 Found and worked around with the help of Claude Code Opus 5.5, 2026-11-29.
 
+Update (2026-12-03): on the SASPilot branch, a binding beyond 369 in `CyGameInterface.cpp` failed the build the same way, a file the check had not listed, so the user asked whether it could find such files itself.
+
+- It now takes a binding file of up to three classes as full from 350 `.def` calls, below that lowest failure, and fails when one gains a binding past its count.
+- The `CyInfoInterface` files, which bind many classes, are left out, as `CyInfoInterface3.cpp` built with 562 there.
+- So `CyPlayerInterface1.cpp`, at 385 on main, is guarded too, before any build fails there.
+
 <a id="ki-38.9"></a>
 
 ## KI#38.9 - (Fixed SAS CI gap, guarded by CI) The Markdown link check passed AGENTS.md's /Assets/res/Fonts/ on Windows, while GitHub's Linux runner failed it, as Git stores the folder as Assets/Res/Fonts: Windows ignores letter case, and the folder is res on disk

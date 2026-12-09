@@ -1662,10 +1662,13 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
 
 #### `build/source/python_binding_file_size.py`
 
-Fails when a Python binding file of the DLL that was found at VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
+Fails when a Python binding file of the DLL near VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
 
-- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp` builds with 562. Only files found at the limit are capped, at their count then, with the next numbered file for new bindings, such as `CyCityInterface2.cpp`.
-- When another file hits C1067, add it to the script's `CAPS` with its count. Added on 2026-11-29.
+- A file binding up to three classes counts as full from 350 `.def` calls, a review threshold below the 370 of the lowest failure rather than the compiler's own limit; it fails when it gains a binding past the fewest it held before, at the base commit or at `HEAD`, and new bindings go to the class's next numbered file, such as `CyCityInterface2.cpp`, which the failure names.
+  - A renamed file is compared under its old name, and a new file counts from 0 (Codex's review).
+  - The class count is a heuristic too: a fourth small class added to a full file would exempt it.
+- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp`, which binds many classes, built with 562 on the SASPilot branch and is left out.
+- Added on 2026-11-29 with two files listed by hand, each after its build had failed; since 2026-12-03 the check finds full files itself.
 
 #### `build/source/python_binding_targets.py`
 

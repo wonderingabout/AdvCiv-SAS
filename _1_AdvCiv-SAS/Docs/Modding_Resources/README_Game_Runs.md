@@ -235,7 +235,7 @@ python LLM_Helpers/desktop/desktop_windows.py list
 python LLM_Helpers/desktop/desktop_windows.py screenshot --pid 15692 --out shot.png
 python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 python LLM_Helpers/desktop/desktop_windows.py hover --pid 15692 963 809
-python LLM_Helpers/desktop/desktop_windows.py close --pid 15692
+python LLM_Helpers/desktop/desktop_windows.py close --pid 15692 --reason "the test is done"
 ```
 
 Other apps' windows, such as Codex's or Claude's, work the same way; see [README_Desktop_Windows.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md).
@@ -593,7 +593,7 @@ Recorded by Claude Code Opus 5.5 on 2026-11-26, after a test game closed with `d
 
 While a Civ4 client runs, Windows keeps the mod's `Assets/CvGameCoreDLL.dll` in use, so nothing can replace it. A Git step that rewrites the working files, such as a rebase, a reset or a checkout, then fails partway when it reaches the DLL, as the local test DLL usually differs from the committed one ([DLL inclusion in commits](/AGENTS.md#dll-inclusion-in-commits)).
 
-- Close every AdvCiv-SAS client first, your own test game included: `desktop_windows.py close --mod AdvCiv-SAS --wait 30`. Leaving a test game open for the user to look at is fine until the next Git step.
+- Close every AdvCiv-SAS client first, your own test game included: `desktop_windows.py close --mod AdvCiv-SAS --wait 30 --reason "an Assets .py edit"`. Leaving a test game open for the user to look at is fine until the next Git step.
 - Example (2026-11-26): rewording a commit with `git rebase -i --autostash` while a test game was still open, Claude Code Opus 5.5 got `unable to unlink old 'Assets/CvGameCoreDLL.dll': Invalid argument` and `fatal: could not reset --hard`.
   - The autostash had already taken the user's unstaged development values, the Debug-opt DLL and an edit, and the failed reset left them out of the working files, held only in the autostash commit named by `.git/rebase-merge/autostash`.
   - `git rebase --abort` could not run, as the rebase had not really started. Closing the game, then `git checkout HEAD -- Assets/CvGameCoreDLL.dll` and `git stash apply <autostash SHA>`, brought everything back; removing the stale `.git/rebase-merge` folder let the rebase run again.
