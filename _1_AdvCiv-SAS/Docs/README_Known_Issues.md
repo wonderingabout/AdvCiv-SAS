@@ -13069,6 +13069,19 @@ Fix:
 
 Found and fixed with the help of Claude Code Opus 5.5 and GPT-6.2-Sol, 2026-12-04 to 2026-12-09.
 
+Update (2026-12-09, the same day): the colors, the same pattern in two forms.
+
+- AdvCiv's `getColorType("RED")`, from the same commit, built `"COLOR_"` + the name and searched the type map at each call, 129 calls.
+  - SAS's static-const pass of 2025 had already wrapped 117 of them in function statics, in practical 4939 (`00866a0741`, 2025-08-14, 16 of them), then 5000 and 5001 (`f52b846443` and `2d354f3ba6`, 2025-09-20, the rest): 117 caches of their own, each looked up once, which an XML reload would have left stale.
+  - Their comment, "make these static const for performance optimization as advised by chatgpt 5 too", came with the docs clean-up of January 2026, practical 5304 to 5316.
+- BtS's `TEXT_COLOR("COLOR_HIGHLIGHT_TEXT")` macro, which colors hover and help texts, searched it four times at each use, once per channel, 179 uses, such as each unit name in a plot's hover; AdvCiv's `applyColorToString` and three variables passed the names along as `char const*`.
+- `SASColorTypes` in [CvEnums.h](/CvGameCoreDLL/CvEnums.h) lists the 23 colors the DLL names, and `GC.getColorType` and `TEXT_COLOR` take it, read through one cached row per color, as for the diplomacy lines; the statics became plain locals.
+  - Disabled code still calling `getInfoTypeForString("COLOR_RED")` was left as it was, as that call still works; disabled calls of the old `getColorType("RED")` moved to the enum, with a note.
+- [`cpp_xml_type_enums.py`](/.github/workflows/README.md#buildsourcecpp_xml_type_enumspy) keeps it so, at the user's request: each enum name must be a type in its XML file, and active C++ may not look up a color or diplomacy line by text nor wrap their getters in a static. Its first scan found the 179 `TEXT_COLOR` uses, converted in the same change.
+- The DLL also wraps 77 text lookups of gameplay types in statics, mostly promotions (43) and specialists (14), such as `getInfoTypeForString("PROMOTION_...")`; each is looked up once, so no per-use cost remains, while a misspelt name still compiles.
+  - They were left as they are on purpose: as the user explained, these lookups hold hardcoded SAS logic, although some of it is tunable, such as `CvUnitAI::AI_promotionValue` valuing 42 promotions by name, which `SAS_PROMOTION_VAL_ON` turns on or off, with values such as `SAS_PROMOTION_VAL_FORBIDDEN`; that logic should ideally give way to a more dynamic design, so converting them to enums was not part of this change.
+- Tested in game, with the hover's unit names and culture shares in their colors, the event log's red capture messages, and a 30-turn autoplay with no unknown type in `xml.log`.
+
 <a id="ki-129"></a>
 
 ## KI#129 - (Fixed) Military Advisor Map tab minimap disappeared after switching tabs

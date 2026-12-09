@@ -107,11 +107,12 @@ OVERLOAD_BITWISE_OPERATORS(MovementFlags)
 // BUG - start
 #define DOUBLE_SEPARATOR									L"\n======================="
 // BUG - end
-#define TEXT_COLOR(szColor) \
-		(int)(GC.getInfo((ColorTypes)GC.getInfoTypeForString(szColor)).getColor().r * 255), \
-		(int)(GC.getInfo((ColorTypes)GC.getInfoTypeForString(szColor)).getColor().g * 255), \
-		(int)(GC.getInfo((ColorTypes)GC.getInfoTypeForString(szColor)).getColor().b * 255), \
-		(int)(GC.getInfo((ColorTypes)GC.getInfoTypeForString(szColor)).getColor().a * 255)
+// <!-- custom: Was TEXT_COLOR(szColor), the color's XML type as text, looked up 4 times at each use, once per channel; it takes a SASColorTypes now, read through GC.getColorType's cached row. See KI#128.12. (Claude code Opus 5.5) -->
+#define TEXT_COLOR(eColor) \
+		(int)(GC.getInfo(GC.getColorType(eColor)).getColor().r * 255), \
+		(int)(GC.getInfo(GC.getColorType(eColor)).getColor().g * 255), \
+		(int)(GC.getInfo(GC.getColorType(eColor)).getColor().b * 255), \
+		(int)(GC.getInfo(GC.getColorType(eColor)).getColor().a * 255)
 // advc:  (uses of this macro aren't tagged with "advc")
 #define PLAYER_TEXT_COLOR(kPlayer) \
 		kPlayer.getPlayerTextColorR(), kPlayer.getPlayerTextColorG(), \

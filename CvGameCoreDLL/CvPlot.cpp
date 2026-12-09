@@ -1403,10 +1403,10 @@ void CvPlot::nukeExplosion(int iRange, CvUnit* pNukeUnit, bool bBomb)
 		// Drop final separator
 		szMsg.append(szEffects.substr(0, szEffects.length() - 1));
 		ColorTypes eMsgColor = GC.getColorType(
-				bTeamCityAffected || (bTeamUnitAffected && !bEnemyCityAffected) ? "RED" :
+				bTeamCityAffected || (bTeamUnitAffected && !bEnemyCityAffected) ? COLOR_RED :
 				/*	A bit distasteful to use green color here?
 					But it looks strange to show a positive combat outcome in white ... */
-				(bEnemyCityAffected || bEnemyUnitAffected ? "GREEN" : "WHITE"));
+				(bEnemyCityAffected || bEnemyUnitAffected ? COLOR_GREEN : COLOR_WHITE));
 		gDLL->UI().addMessage(itPlayer->getID(),
 				bTeamCityAffected || bTeamUnitAffected ||
 				bEnemyCityAffected || bEnemyUnitAffected,
@@ -4301,10 +4301,9 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 	if (bLogSASPlotOwnerChange) prepareSASGameRecordPlotOwnerChange();
 	if (pOldCity != NULL)  // advc: Removed some assertions and NULL/NO_... checks in this block
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		// <!-- custom: code/performance optimization: hoist -->
-		static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-		static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+		ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 		/*  advc.101: Include pre-revolt owner in messages (sometimes not easy
 			to tell once the city has flipped, and in replays). */
@@ -4348,7 +4347,8 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 		GC.getGame().addReplayMessage(*this, REPLAY_MESSAGE_MAJOR_EVENT,
 				getOwner(), szBuffer);
 				// advc.106: Use ALT_HIGHLIGHT for research-related stuff now
-				//,GC.getColorType("ALT_HIGHLIGHT_TEXT")
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+				//,GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT)
 		FAssert(pOldCity->getOwner() != eNewValue);
 		GET_PLAYER(eNewValue).acquireCity(pOldCity, false, false, bUpdatePlotGroup); // will delete the pointer
 		pOldCity = NULL;
@@ -7756,8 +7756,8 @@ void CvPlot::processArea(CvArea& kArea, int iChange)
 ColorTypes CvPlot::plotMinimapColor()
 {
 	// <advc.opt> (Probably quite unnecessary)
-	static ColorTypes const eColorClear = GC.getColorType("CLEAR");
-	static ColorTypes const eColorWhite = GC.getColorType("WHITE");
+	ColorTypes const eColorClear = GC.getColorType(COLOR_CLEAR);
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
 	// </advc.opt>
 	if (getActivePlayer() == NO_PLAYER)
 		return eColorClear;

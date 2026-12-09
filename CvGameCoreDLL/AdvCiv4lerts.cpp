@@ -156,8 +156,8 @@ void WarTradeAlert::showMessage(TeamTypes eHireling, bool bNowTooManyWars) const
 
 void WarTradeAlert::showMessage(CvWString szMsg, TeamTypes eHireling) const
 {
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWarTradeAlert = (ColorTypes)GC.getColorType("WAR_TRADE_ALERT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarTradeAlert = GC.getColorType(COLOR_WAR_TRADE_ALERT);
 	AdvCiv4lert::showMessage(szMsg, NULL,
 			// <advc.127b>
 			GET_TEAM(eHireling).getCapitalX(TEAMID(m_eOwner)),
@@ -196,7 +196,8 @@ void RevoltAlert::check()
 						NULL, // Icon works - but is too distracting
 						pCity->getX(), pCity->getY());
 						// (red text also too distracting)
-						//GC.getColorType("WARNING_TEXT")
+						// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+						//GC.getColorType(COLOR_WARNING_TEXT)
 			}
 		}
 		#if 0 // Disabled: Message when revolt chance becomes 0
@@ -512,8 +513,8 @@ void CityTradeAlert::msgWilling(std::vector<CvCity const*> const& kCities, Playe
 		szMsg.append(L" ");
 		szMsg.append(kCities[i]->getName());
 	}
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorCityBlue = (ColorTypes)GC.getColorType("CITY_BLUE");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorCityBlue = GC.getColorType(COLOR_CITY_BLUE);
 	showMessage(szMsg, NULL,
 			kCities.size() == 1 ? kCities[0]->getX() : - 1,
 			kCities.size() == 1 ? kCities[0]->getY() : - 1,
@@ -537,8 +538,8 @@ void CityTradeAlert::msgLiberate(std::vector<CvCity const*> const& kCities, Play
 	CvWString szName(GET_PLAYER(ePlayer).getName());
 	szMsg.append(gDLL->getText("TXT_KEY_CAN_LIBERATE", szName.c_str()));
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorCityBlue = (ColorTypes)GC.getColorType("CITY_BLUE");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorCityBlue = GC.getColorType(COLOR_CITY_BLUE);
 	showMessage(szMsg, NULL,
 			kCities.size() == 1 ? kCities[0]->getX() : - 1,
 			kCities.size() == 1 ? kCities[0]->getY() : - 1,

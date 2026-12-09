@@ -1296,7 +1296,7 @@ void Civ4BeyondSwordPatches::showErrorMsgToPlayer(CvWString szMsg)
 	{
 		gDLL->getInterfaceIFace()->addMessage(GC.getGame().getActivePlayer(), true,
 				GC.getEVENT_MESSAGE_TIME(), szMsg, NULL, MESSAGE_TYPE_INFO, NULL,
-				(ColorTypes)GC.getInfoTypeForString("COLOR_RED"));
+				GC.getColorType(COLOR_RED));
 	}
 #endif
 }

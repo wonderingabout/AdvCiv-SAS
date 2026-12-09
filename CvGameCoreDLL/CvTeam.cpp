@@ -248,9 +248,8 @@ void CvTeam::addTeam(TeamTypes eTeam)
 
 	int const iOriginalTeamSize = getNumMembers(); // K-Mod
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	for (int i = 0; i < MAX_PLAYERS; i++)
 	{
@@ -1515,9 +1514,8 @@ void CvTeam::announceWar(TeamTypes eTarget, bool bPrimaryDoW, PlayerTypes eSpons
 		cpSponsorName = szSponsorName.GetCString();
 	} // </advc.100>
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 
 	// advc.106o:
 	bool const bMultiple = (TeamIter<MAJOR_CIV,VASSAL_OF>::count(getID()) > 0);
@@ -1618,9 +1616,8 @@ void CvTeam::announcePeace(TeamTypes eTarget, TeamTypes eBroker, CLinkList<Trade
 	// advc.106o:
 	bool const bMultiple = (TeamIter<MAJOR_CIV,VASSAL_OF>::count(getID()) > 0);
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{
@@ -1674,7 +1671,7 @@ void CvTeam::announcePeace(TeamTypes eTarget, TeamTypes eBroker, CLinkList<Trade
 		{
 			// <!-- custom: Debug builds enforce the new player-identity contract before any local city ID is resolved. See KI#412. (ChatGPT-5.6-Sol + GPT-5.6-Sol); (note: assertion untested since this was only run on a Release DLL) -->
 			FAssert(eReparationsFrom != NO_PLAYER);
-			szBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szBuffer.c_str());
+			szBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szBuffer.c_str());
 			eColor = NO_COLOR; // Don't color the whole message
 			szBuffer.append(L" ");
 			szBuffer.append(gDLL->getText("TXT_KEY_MISC_IN_EXCHANGE_FOR"));
@@ -3465,9 +3462,8 @@ void CvTeam::setDefensivePact(TeamTypes eIndex, bool bNewValue)
 	if (isActive() || GET_TEAM(eIndex).isActive())
 		gDLL->UI().setDirty(Score_DIRTY_BIT, true);
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	CvTeam const& kOther = GET_TEAM(eIndex); // advc
 	if (bNewValue && !kOther.isDefensivePact(getID()))
@@ -3689,9 +3685,8 @@ void CvTeam::setVassal(TeamTypes eMaster, bool bNewValue, bool bCapitulated)
 		immediately, there could be trouble. I don't think that can happen though. */
 	GC.getGame().updatePlotGroups();
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	if (isVassal(eMaster))
 	{
@@ -4251,9 +4246,8 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 			kAIMember.AI_makeProductionDirty();
 	}
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	if (bAnnounceCompletion && GC.getGame().isFinalInitialized() && !gDLL->GetWorldBuilderMode())
 	{
@@ -4568,9 +4562,8 @@ void CvTeam::resetVictoryProgress()
 	if (GC.getGame().getGameState() != GAMESTATE_ON)
 		return;
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	FOR_EACH_NON_DEFAULT_KEY(m_aiVictoryCountdown, Victory) // </advc.opt>
 	{
@@ -4699,7 +4692,7 @@ CvWString const CvTeam::tradeItemString(TradeableItems eItem, int iData, PlayerT
 		if (eTech == NO_TECH)
 			return L"";
 		return CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eTech).getDescription());
 	}
 	case TRADE_PEACE:
@@ -4737,9 +4730,8 @@ void CvTeam::announceTechToPlayers(TechTypes eIndex, /* advc.156: */ PlayerTypes
 				but let's try. */
 			GC.getGame().isHotSeat()) && !bPartial);
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorTechText = (ColorTypes)GC.getColorType("TECH_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorTechText = GC.getColorType(COLOR_TECH_TEXT);
 
 	for (MemberIter it(getID()); it.hasNext(); ++it)
 	{
@@ -4955,7 +4947,8 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 
 		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
 		// <!-- custom: code/performance optimization: hoist -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+		// <!-- custom: The color is no longer static, as GC.getColorType keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		static const int iSHOW_FIRST_TO_DISCOVER_IN_REPLAY = GC.getDefineINT("SHOW_FIRST_TO_DISCOVER_IN_REPLAY");
 
 		if (bFirst && bFirstToDiscover)
@@ -5156,8 +5149,8 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 		if (bFirst && bFirstToDiscover && // (Note: CvGame::initFreeState uses bFirst=false)
 			iSHOW_FIRST_TO_DISCOVER_IN_REPLAY > 0)
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorAltHighlightText = (ColorTypes)GC.getColorType("ALT_HIGHLIGHT_TEXT");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorAltHighlightText = GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT);
 
 			CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_SOMEONE_FIRST_TO_TECH",
 					GET_PLAYER(ePlayer).getReplayName(), kTech.getTextKeyWide());
@@ -5910,9 +5903,8 @@ void CvTeam::testCircumnavigated()
 	{
 		changeExtraMoves(DOMAIN_SEA, iCIRCUMNAVIGATE_FREE_MOVES);
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		// <!-- custom: code/performance optimization: hoist -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{

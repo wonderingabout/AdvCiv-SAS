@@ -1637,12 +1637,11 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 	else if (pOldCity->getOriginalOwner() == getID())
 		GET_PLAYER(pOldCity->getOriginalOwner()).changeCitiesLost(-1);
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-	static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+	ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 	if (bConquest) // City-captured announcements, replay msg
 	{
@@ -2483,8 +2482,8 @@ void CvPlayer::disbandUnit(bool bAnnounce)
 	FAssert(!pBestUnit->isGoldenAge());
 	if (bAnnounce) // advc.001: Param was unused (since Vanilla Civ 4)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 		wchar szBuffer[1024];
 		swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_UNIT_DISBANDED_NO_MONEY",
@@ -2660,8 +2659,8 @@ void CvPlayer::setHumanDisabled(bool bNewVal)
 		}
 		else szReplayText = gDLL->getText("TXT_KEY_AUTO_PLAY_ENDED");
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
 				getID(), szReplayText, eColorHighlightText);
 	}
@@ -2991,8 +2990,8 @@ void CvPlayer::doTurn()
 	if (isHuman() && //getStartOfTurnMessageLimit() >= 0 && // The message should be helpful even if the log doesn't auto-open
 		kGame.getElapsedGameTurns() > 0 && !m_listGameMessages.empty())
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorLightGrey = (ColorTypes)GC.getColorType("LIGHT_GREY");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorLightGrey = GC.getColorType(COLOR_LIGHT_GREY);
 		gDLL->UI().addMessage(getID(), false, 0, gDLL->getText("TXT_KEY_END_TURN_MSG"), 0,
 				MESSAGE_TYPE_EOT, 0, eColorLightGrey);
 	}
@@ -4756,11 +4755,10 @@ void CvPlayer::raze(CvCity& kCity) // advc: param was CvCity*
 
 	AI().AI_processRazeMemory(kCity); // advc.003n: Moved into subroutine
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-	static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+	ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 	wchar szBuffer[1024];
 	swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_DESTROYED_CITY",
@@ -8097,9 +8095,8 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 
 		updateYield();
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		// <!-- custom: code/performance optimization: hoist -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 		if (isGoldenAge())
 		{
@@ -8202,8 +8199,8 @@ void CvPlayer::changeAnarchyTurns(int iChange) // advc: Refactored
 
 	if (isAnarchy())
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 		gDLL->UI().addMessage(getID(), true, -1,
 				gDLL->getText("TXT_KEY_MISC_REVOLUTION_HAS_BEGUN").GetCString(), "AS2D_REVOLTSTART",
 				MESSAGE_TYPE_MINOR_EVENT, // advc.106b: was MAJOR
@@ -9452,9 +9449,8 @@ void CvPlayer::setAlive(bool bNewValue)
 		{
 			if (!isBarbarian())
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				// <!-- custom: code/performance optimization: hoist -->
-				static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 
 				CvWString szBuffer
 					//= gDLL->getText("TXT_KEY_MISC_CIV_DESTROYED", getCivilizationAdjectiveKey());
@@ -9974,8 +9970,8 @@ void CvPlayer::setStrike(bool bNewValue)
 		{
 			if (isActive())
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 				gDLL->UI().addMessage(getID(), false, -1,
 						gDLL->getText("TXT_KEY_MISC_UNITS_ON_STRIKE").GetCString(),
 						"AS2D_STRIKE", MESSAGE_TYPE_MINOR_EVENT, NULL,
@@ -10092,8 +10088,8 @@ void CvPlayer::setCurrentEra(EraTypes eNewValue)
 
 	if (bShowEnteredEraInReplay)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorAltHighlightText = (ColorTypes)GC.getColorType("ALT_HIGHLIGHT_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorAltHighlightText = GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT);
 
 		CvWString szBuffer = gDLL->getText("TXT_KEY_SOMEONE_ENTERED_ERA",
 				getNameKey(), GC.getInfo(eNewValue).getTextKeyWide());
@@ -12311,8 +12307,8 @@ void CvPlayer::addEspionageReminderMsg(TeamTypes eTarget, CvPlot const* pAt) con
 	}
 	std::sort(aieTargets.rbegin(), aieTargets.rend());
 	bool bFirst = true;
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
 
 	for (size_t i = 0; i < aieTargets.size(); i++)
 	{
@@ -13495,8 +13491,8 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 		// advc.103: The city screen having opened is confirmation enough
 		if (!kMission.isInvestigateCity())
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorGreen = (ColorTypes)GC.getColorType("GREEN");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
 
 			gDLL->UI().addMessage(getID(), true, -1,
 					gDLL->getText("TXT_KEY_ESPIONAGE_MISSION_PERFORMED"),
@@ -13531,8 +13527,8 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 			ColorTypes eColor = NO_COLOR;
 			if (bAggressiveMission)
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 				eColor = eColorRed;
 			}
 			// </advc.120>
@@ -14788,9 +14784,8 @@ void CvPlayer::doWarnings()
 		gDLL->getEntityIFace()->updateEnemyGlow(pLoopUnit->getEntity());
 	}
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 	//update enemy units close to your territory
 	int iMaxCount = range(((getNumCities() + 4) / 7), 2, 5);
@@ -15846,8 +15841,8 @@ void CvPlayer::createGreatPeople(UnitTypes eGreatPersonUnit, bool bIncrementThre
 					((getGreatGeneralsCreated() / 10) + 1));
 		}
 	}
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorUnitText = (ColorTypes)GC.getColorType("UNIT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorUnitText = GC.getColorType(COLOR_UNIT_TEXT);
 	// <advc.106>
 	CvPlayer const& kGPOwner = GET_PLAYER(kAt.getOwner());
 	// Use shorter message for replays
@@ -16033,9 +16028,8 @@ void CvPlayer::setTriggerFired(EventTriggeredData const& kTriggeredData, bool bO
 		CvPlot* pPlot = GC.getMap().plot(kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY);
 		if (!kTriggeredData.m_szGlobalText.empty())
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			// <!-- custom: code/performance optimization: hoist -->
-			static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
 
 			// advc: Moved out of the loop
 			bool bMetOtherPlayer = (kTriggeredData.m_eOtherPlayer == NO_PLAYER ||
@@ -16856,9 +16850,8 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 			}
 			if (iBeakers > 0)
 			{	
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				// <!-- custom: code/performance optimization: hoist -->
-				static const ColorTypes eColorTechText = (ColorTypes)GC.getColorType("TECH_TEXT");
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorTechText = GC.getColorType(COLOR_TECH_TEXT);
 
 				// advc: Was effectively itMember(getID()); previously fixed by kmodx.
 				for (MemberIter itMember(getTeam()); itMember.hasNext(); ++itMember)
@@ -17073,9 +17066,8 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 					SyncRandNum(kEvent.getMaxPillage() - kEvent.getMinPillage() + 1);
 			int iDone = 0;
 
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			// <!-- custom: code/performance optimization: hoist -->
-			static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 			for (int i = 0; i < iPillage; i++)
 			{
@@ -17842,8 +17834,8 @@ void CvPlayer::expireEvent(EventTypes eEvent, EventTriggeredData const& kTrigger
 		}
 		if (bFail)
 		{
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 			gDLL->UI().addMessage(getID(), false, -1,
 					gDLL->getText(GC.getInfo(eEvent).getQuestFailTextKey()),
 					"AS2D_CIVIC_ADOPT", MESSAGE_TYPE_MINOR_EVENT, NULL, eColorRed);
@@ -18430,8 +18422,8 @@ bool CvPlayer::splitEmpire(CvArea& kArea) // advc: was iAreaId
 				GC.getInfo(eBestLeader).getTextKeyWide());
 		// advc.127b: Announcement loop moved down
 
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
 				getID(), szMessage, eColorHighlightText);
 
@@ -18704,9 +18696,8 @@ void CvPlayer::launch(VictoryTypes eVictory)
 	int iPlotX = -1;
 	int iPlotY = -1; // </advc.106>
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{

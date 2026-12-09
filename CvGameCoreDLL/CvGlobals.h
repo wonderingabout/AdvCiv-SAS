@@ -168,11 +168,8 @@ public:
 	{ return getInfoTypeForString(szType, bHideAssert, false); }
 	int getInfoTypeForString(const char* szType, bool bHideAssert, bool bFromPython) const;
 	// </advc.006>  // <advc>
-	ColorTypes getColorType(const char* szType) const
-	{
-		static CvString szPrefix = "COLOR_";
-		return (ColorTypes)getInfoTypeForString((szPrefix + szType).c_str());
-	}
+	// <!-- custom: Was getColorType(const char*), which looked the color up by text at each call: it takes the enum now, each color looked up once. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes getColorType(SASColorTypes eColor) const;
 	// </advc>
 	// <!-- custom: Was getAIDiploCommentType(const char*), which looked the line up by text at each call: it takes the enum now, each line looked up once. See KI#128.12. (Claude code Opus 5.5) -->
 	DiploCommentTypes getAIDiploCommentType(SASAIDiploCommentTypes eLine) const;
@@ -935,6 +932,9 @@ protected:
 	// <!-- custom: The XML row of each SASAIDiploCommentTypes line, emptied in deleteInfoArrays with the lines. See KI#128.12. (Claude code Opus 5.5) -->
 	mutable DiploCommentTypes m_aeSASAIDiploComments[NUM_SAS_AI_DIPLO_COMMENTS];
 	mutable bool m_bSASAIDiploCommentsFilled;
+	// <!-- custom: The same for each SASColorTypes color. See KI#128.12. (Claude code Opus 5.5) -->
+	mutable ColorTypes m_aeSASColors[NUM_SAS_COLORS];
+	mutable bool m_bSASColorsFilled;
 	int m_iEventMessageTime; // Cached separately b/c the EXE can access it before XML loading
 	ImprovementTypes m_eRUINS_IMPROVEMENT;
 	SpecialistTypes m_eDEFAULT_SPECIALIST;

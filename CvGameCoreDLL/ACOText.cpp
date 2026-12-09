@@ -78,7 +78,7 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 				kAttackerOwner.getFreeWinsVsBarbs())
 			{
 				szTempBuffer.Format(SETCOLR L"%d\n" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 						kAttackerOwner.getFreeWinsVsBarbs()
 						- kAttackerOwner.getWinsVsBarbs());
 				szString.append(gDLL->getText("TXT_ACO_BarbFreeWinsLeft"));
@@ -95,7 +95,7 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 					kDefenderOwner.getFreeWinsVsBarbs())
 				{
 					szTempBuffer.Format(SETCOLR L"%d\n" ENDCOLR,
-							TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+							TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 							kDefenderOwner.getFreeWinsVsBarbs()
 							- kDefenderOwner.getWinsVsBarbs());
 					szString.append(gDLL->getText("TXT_ACO_BarbFreeWinsLeft"));
@@ -497,13 +497,13 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 	if (kAttacker.combatLimit() >= kDefender.maxHitPoints())
 	{
 		szTempBuffer.Format(L": " SETCOLR L"%.2f%% " L"%d" ENDCOLR,
-				TEXT_COLOR("COLOR_POSITIVE_TEXT"),
+				TEXT_COLOR(COLOR_POSITIVE_TEXT),
 				100.0f * AttackerKillOdds, iExperience);
 		szString.append(gDLL->getText("TXT_ACO_Victory"));
 		szString.append(szTempBuffer.GetCString());
 		if (iAttackerExperienceModifier > 0)
 		{
-			szTempBuffer.Format(SETCOLR L"+%d" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+			szTempBuffer.Format(SETCOLR L"+%d" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 					iBonusAttackerXP);
 			szString.append(szTempBuffer.GetCString());
 		}
@@ -522,16 +522,17 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 	else
 	{
 		szTempBuffer.Format(L": " SETCOLR L"%.2f%% " L"%d" ENDCOLR,
-				TEXT_COLOR("COLOR_POSITIVE_TEXT"),
+				TEXT_COLOR(COLOR_POSITIVE_TEXT),
 				100.0f * PullOutOdds,
 				GC.getDefineINT(CvGlobals::EXPERIENCE_FROM_WITHDRAWL));
-		//iExperience,TEXT_COLOR("COLOR_POSITIVE_TEXT"), E_HP_Att_Victory/AttackerKillOdds);
+		// <!-- custom: Disabled code moved to the color enum, as TEXT_COLOR no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+		//iExperience,TEXT_COLOR(COLOR_POSITIVE_TEXT), E_HP_Att_Victory/AttackerKillOdds);
 		szString.append(gDLL->getText("TXT_ACO_Withdraw"));
 		szString.append(szTempBuffer.GetCString());
 		if (iAttackerExperienceModifier > 0)
 		{
 			szTempBuffer.Format(SETCOLR L"+%d" ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), iBonusWithdrawXP);
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), iBonusWithdrawXP);
 			szString.append(szTempBuffer.GetCString());
 		}
 
@@ -565,15 +566,15 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 		//szString.append(gDLL->getText("TXT_ACO_Retreat"));
 		szString.append(gDLL->getText("TXT_ACO_Retreat")); // advc.048b
 		szTempBuffer.Format(L": " SETCOLR L"%.2f%% " ENDCOLR SETCOLR L"%d" ENDCOLR,
-				TEXT_COLOR("COLOR_UNIT_TEXT"),
+				TEXT_COLOR(COLOR_UNIT_TEXT),
 				100.0f * RetreatOdds,
-				TEXT_COLOR("COLOR_POSITIVE_TEXT"),
+				TEXT_COLOR(COLOR_POSITIVE_TEXT),
 				GC.getDefineINT(CvGlobals::EXPERIENCE_FROM_WITHDRAWL));
 		szString.append(szTempBuffer.GetCString());
 		if (iAttackerExperienceModifier > 0)
 		{
 			szTempBuffer.Format(SETCOLR L"+%d" ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), iBonusWithdrawXP);
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), iBonusWithdrawXP);
 			szString.append(szTempBuffer.GetCString());
 		}
 		szString.append(gDLL->getText("TXT_KEY_COLOR_POSITIVE"));
@@ -581,7 +582,7 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 		szString.append(gDLL->getText("TXT_KEY_COLOR_REVERT"));
 		szString.append("  (");
 		szTempBuffer.Format(SETCOLR L"%d" ENDCOLR ,
-				TEXT_COLOR("COLOR_UNIT_TEXT"),E_HP_Att_Retreat);
+				TEXT_COLOR(COLOR_UNIT_TEXT),E_HP_Att_Retreat);
 		szString.append(szTempBuffer.GetCString());
 		szString.append(gDLL->getText("TXT_ACO_HP_NEUTRAL"));
 		szString.append(")");
@@ -590,13 +591,13 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 
 	szString.append(NEWLINE);
 	szTempBuffer.Format(L": " SETCOLR L"%.2f%% " L"%d" ENDCOLR,
-			TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+			TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 			100.0f*DefenderKillOdds, iDefExperienceKill);
 	szString.append(gDLL->getText("TXT_ACO_Defeat"));
 	szString.append(szTempBuffer.GetCString());
 	if (iDefenderExperienceModifier > 0)
 	{
-		szTempBuffer.Format(SETCOLR L"+%d" ENDCOLR,TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+		szTempBuffer.Format(SETCOLR L"+%d" ENDCOLR,TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				iBonusDefenderXP);
 		szString.append(szTempBuffer.GetCString());
 	}
@@ -656,9 +657,9 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 						szString.append(gDLL->getText("TXT_ACO_XP"));
 						szTempBuffer.Format(L"), (R=" SETCOLR L"%.2f" ENDCOLR
 								L":" SETCOLR L"%d" ENDCOLR, // advc.048
-								TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+								TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 								CombatRatio,
-								TEXT_COLOR("COLOR_POSITIVE_TEXT"), // advc.048
+								TEXT_COLOR(COLOR_POSITIVE_TEXT), // advc.048
 								iExperience);
 						szString.append(szTempBuffer.GetCString());
 						szString.append(gDLL->getText("TXT_ACO_XP"));
@@ -675,9 +676,9 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 						szString.append(gDLL->getText("TXT_ACO_XP"));
 						szTempBuffer.Format(L"), (R=" SETCOLR L"%.2f" ENDCOLR
 								L":" SETCOLR L"%d" ENDCOLR, // advc.048
-								TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+								TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 								CombatRatio,
-								TEXT_COLOR("COLOR_POSITIVE_TEXT"), // advc.048
+								TEXT_COLOR(COLOR_POSITIVE_TEXT), // advc.048
 								iMaxXPAtt // advc.312
 								-(i+1));
 						szString.append(szTempBuffer.GetCString());
@@ -703,10 +704,10 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 								L":" SETCOLR L"%d" ENDCOLR,
 								/*  Was COLOR_POSITIVE_TEXT; reserve that
 								for the XP. */
-								TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+								TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 								// </advc.048>
 								CombatRatio,
-								TEXT_COLOR("COLOR_POSITIVE_TEXT"), // advc.048
+								TEXT_COLOR(COLOR_POSITIVE_TEXT), // advc.048
 								iMaxXPAtt); // advc.312
 						szString.append(szTempBuffer.GetCString());
 
@@ -1057,7 +1058,7 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 				szString.append(L" ");
 
 				szTempBuffer.Format(SETCOLR L"%d" ENDCOLR,
-					TEXT_COLOR("COLOR_NEGATIVE_TEXT"),def_HP);
+					TEXT_COLOR(COLOR_NEGATIVE_TEXT),def_HP);
 				szString.append(szTempBuffer.GetCString());
 				szString.append(gDLL->getText("TXT_KEY_COLOR_NEGATIVE"));
 				szString.append(gDLL->getText("TXT_ACO_HP"));
@@ -1175,8 +1176,8 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 	if (iView & BUGOption::getValue("ACO__ShowBasicInfo", 2))
 	{	// advc.048: Opening parenthesis added
 		szTempBuffer.Format(L"(" SETCOLR L"%d" ENDCOLR L", " SETCOLR L"%d " ENDCOLR,
-				TEXT_COLOR("COLOR_POSITIVE_TEXT"), att.damagePerRound(),
-				TEXT_COLOR("COLOR_NEGATIVE_TEXT"), def.damagePerRound());
+				TEXT_COLOR(COLOR_POSITIVE_TEXT), att.damagePerRound(),
+				TEXT_COLOR(COLOR_NEGATIVE_TEXT), def.damagePerRound());
 		szString.append(NEWLINE);
 		szString.append(szTempBuffer.GetCString());
 		szString.append(gDLL->getText("TXT_ACO_HP"));
@@ -1184,13 +1185,13 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 		szString.append(gDLL->getText("TXT_ACO_MULTIPLY"));
 		// advc.048: Opening parenthesis added
 		szTempBuffer.Format(L" (" SETCOLR L"%d" ENDCOLR L", " SETCOLR L"%d " ENDCOLR,
-				TEXT_COLOR("COLOR_POSITIVE_TEXT"), att.hitsToWin(),
-				TEXT_COLOR("COLOR_NEGATIVE_TEXT"), def.hitsToWin());
+				TEXT_COLOR(COLOR_POSITIVE_TEXT), att.hitsToWin(),
+				TEXT_COLOR(COLOR_NEGATIVE_TEXT), def.hitsToWin());
 		szString.append(szTempBuffer.GetCString());
 		szString.append(gDLL->getText("TXT_ACO_HitsAt"));
 		// advc.048: Closing parenthesis added
 		szTempBuffer.Format(L")" SETCOLR L" %.1f%%" ENDCOLR,
-				TEXT_COLOR("COLOR_POSITIVE_TEXT"),
+				TEXT_COLOR(COLOR_POSITIVE_TEXT),
 				att.odds() * 100.0f / GC.getCOMBAT_DIE_SIDES());
 		szString.append(szTempBuffer.GetCString());
 	}
@@ -1201,7 +1202,7 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 		if (iView & BUGOption::getValue("ACO__ShowBasicInfo", 2))
 		{	// advc.048: Semicolon instead of period
 			szTempBuffer.Format(L"; R=" SETCOLR L"%.2f" ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),CombatRatio);
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),CombatRatio);
 			szString.append(szTempBuffer.GetCString());
 		}
 	}
@@ -1222,7 +1223,7 @@ void CvGameTextMgr::setACOPlotHelp(CvWStringBuffer &szString, CvPlot const& kPlo
 			else // Separator
 			{
 				szTempBuffer.Format(SETCOLR L", " ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"));
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT));
 				szString.append(szTempBuffer.GetCString());
 			}
 			szString.append(szAltHelp);
@@ -1317,14 +1318,14 @@ void CvGameTextMgr::setACOModifiersPlotHelp(CvWStringBuffer &szString, CvPlot co
 			kDefender.baseCombatStr() * 100)
 		{	// modifier is positive
 			szTempBuffer.Format(SETCOLR L"%d%%" ENDCOLR,
-				TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+				TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 				kDefender.maxCombatStr(&kPlot, &kAttacker) /
 				kDefender.baseCombatStr() - 100);
 		}
 		else   // modifier is negative
 		{
 			szTempBuffer.Format(SETCOLR L"%d%%" ENDCOLR,
-					TEXT_COLOR("COLOR_POSITIVE_TEXT"),
+					TEXT_COLOR(COLOR_POSITIVE_TEXT),
 					100 - (kDefender.baseCombatStr() * 10000) /
 					kDefender.maxCombatStr(&kPlot, &kAttacker));
 		}

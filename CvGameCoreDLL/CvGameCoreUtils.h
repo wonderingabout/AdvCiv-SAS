@@ -78,7 +78,8 @@ template<typename T> void removeDuplicates(std::vector<T>& v)
 }
 
 // advc.004w:
-void applyColorToString(CvWString& s, char const* szColor, bool bLink = false);
+// <!-- custom: szColor was char const*; see KI#128.12. (Claude code Opus 5.5) -->
+void applyColorToString(CvWString& s, SASColorTypes eColor, bool bLink = false);
 
 // <!-- custom: Format one supplied time_t as second-precision UTC for stable diagnostic identities/filenames. See KI#629. (GPT-5.6-Sol) -->
 CvString createSASUtcTimestamp(const time_t kTime);

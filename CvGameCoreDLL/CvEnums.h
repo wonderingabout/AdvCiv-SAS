@@ -2020,6 +2020,42 @@ enum SASAIDiploCommentTypes
 	NUM_SAS_AI_DIPLO_COMMENTS
 };
 
+// <!-- custom: The colors the DLL names, spelled as in CIV4ColorVals.xml, for getColorType in CvGlobals; they were text such as "RED", looked up at each use.
+// Kept apart from ColorTypes, which counts the XML's rows. See KI#128.12.
+// Not the XML's row numbers, so its rows can be reordered (KI#269); a new color used by the DLL goes here too. (Claude code Opus 5.5) -->
+#define SAS_COLOR_ROWS(DO) \
+	DO(COLOR_ALT_HIGHLIGHT_TEXT) \
+	DO(COLOR_BLACK) \
+	DO(COLOR_BUILDING_TEXT) \
+	DO(COLOR_CITY_BLUE) \
+	DO(COLOR_CITY_BLUE_TEXT) \
+	DO(COLOR_CLEAR) \
+	DO(COLOR_DARK_GREY) \
+	DO(COLOR_EMPTY) \
+	DO(COLOR_GREEN) \
+	DO(COLOR_HIGHLIGHT_TEXT) \
+	DO(COLOR_LIGHT_GREY) \
+	DO(COLOR_NEGATIVE_RATE) \
+	DO(COLOR_NEGATIVE_TEXT) \
+	DO(COLOR_POSITIVE_TEXT) \
+	DO(COLOR_PROJECT_TEXT) \
+	DO(COLOR_RED) \
+	DO(COLOR_TECH_TEXT) \
+	DO(COLOR_UNIT_TEXT) \
+	DO(COLOR_WAR_TRADE_ALERT) \
+	DO(COLOR_WARNING_TEXT) \
+	DO(COLOR_WATER_TEXT) \
+	DO(COLOR_WHITE) \
+	DO(COLOR_YELLOW)
+
+enum SASColorTypes
+{
+#define SAS_COLOR_ENUM(NAME) NAME,
+	SAS_COLOR_ROWS(SAS_COLOR_ENUM)
+#undef SAS_COLOR_ENUM
+	NUM_SAS_COLORS
+};
+
 enum SymbolTypes
 {
 	NO_SYMBOL = -1

@@ -72,6 +72,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/cpp_standard_conformance.py
 
+      - name: The DLL names its colors and AI diplomacy lines by enum, each defined in the XML
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/cpp_xml_type_enums.py
+
       - name: DLL source reads each SAS define once, or says why not
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/cpp_define_reads_cached.py

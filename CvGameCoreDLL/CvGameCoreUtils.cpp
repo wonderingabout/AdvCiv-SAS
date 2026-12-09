@@ -1758,11 +1758,12 @@ void contestedPlots(std::vector<CvPlot*>& r, TeamTypes t1, TeamTypes t2)
 	}
 } 
 // advc.004w: I'm not positive that there isn't already a function like this somewhere
-void applyColorToString(CvWString& s, char const* szColor, bool bLink)
+// <!-- custom: szColor was char const*, the color's XML type as text; it takes the enum now, as TEXT_COLOR does. See KI#128.12. (Claude code Opus 5.5) -->
+void applyColorToString(CvWString& s, SASColorTypes eColor, bool bLink)
 {
 	if(bLink)
 		s.Format(L"<link=literal>%s</link>", s.GetCString());
-	s.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(szColor), s.GetCString());
+	s.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(eColor), s.GetCString());
 }
 
 // advc.002i: Formula by T. Riemersma (CompuPhase.com) via Wikipedia ("Color difference")

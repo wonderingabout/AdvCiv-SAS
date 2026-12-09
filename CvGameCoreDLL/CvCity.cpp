@@ -962,7 +962,7 @@ void CvCity::doRevolt()
 		{
 			eMsg = MESSAGE_TYPE_MINOR_EVENT;
 			szSound = "AS2D_CITY_REVOLT";
-			eColor = GC.getColorType(kObs.getID() == getOwner() ? "RED" : "GREEN");
+			eColor = GC.getColorType(kObs.getID() == getOwner() ? COLOR_RED : COLOR_GREEN);
 		}
 		gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer, getPlot(),
 				szSound, eMsg, ARTFILEMGR.getInterfaceArtPath("INTERFACE_RESISTANCE"), eColor);
@@ -6824,8 +6824,8 @@ void CvCity::setCultureLevel(CultureLevelTypes eNewValue, bool bUpdatePlotGroups
 	if (GC.getGame().isFinalInitialized() && getCultureLevel() > eOldValue &&
 		getCultureLevel() > 1)
 	{
-		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-		static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 		CvWString szBuffer(gDLL->getText("TXT_KEY_MISC_BORDERS_EXPANDED", getNameKey()));
 		gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(),
@@ -9349,9 +9349,8 @@ void CvCity::setNumRealBuildingTimed(BuildingTypes eBuilding, int iNewValue, boo
 			}
 			if (kBuilding.isWorldWonder())
 			{
-				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-				// <!-- custom: code/performance optimization: hoist -->
-				static const ColorTypes eColorBuildingText = (ColorTypes)GC.getColorType("BUILDING_TEXT");
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorBuildingText = GC.getColorType(COLOR_BUILDING_TEXT);
 				szBuffer = gDLL->getText(  // <advc.008e>
 						kBuilding.nameNeedsArticle() ?
 						"TXT_KEY_MISC_COMPLETES_WONDER_THE" :
@@ -9555,9 +9554,8 @@ void CvCity::setHasReligion(ReligionTypes eReligion, bool bNewValue, bool bAnnou
 	{
 		if (bAnnounce)
 		{	// <advc.106e> Announce removed religion to other civs as well
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			// <!-- custom: code/performance optimization: hoist -->
-			static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 			for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 			{
@@ -10896,11 +10894,12 @@ bool CvCity::doCheckProduction()
 				continue;
 			if (kOwner.isProductionMaxedUnitClass(kCiv.unitClass(eUnit)))
 			{	// advc.123f: Commented out (fail gold from national units)
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*int iProductionGold = ((getUnitProduction(eUnit) * GC.getDefineINT("MAXED_UNIT_GOLD_PERCENT")) / 100);
 				if (iProductionGold > 0) {
 					kOwner.changeGold(iProductionGold);
 					CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_LOST_WONDER_PROD_CONVERTED", getNameKey(), GC.getInfo(eUnit).getTextKeyWide(), iProductionGold);
-					gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(), "AS2D_WONDERGOLD", MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(), GC.getColorType("RED"));
+					gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(), "AS2D_WONDERGOLD", MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(), GC.getColorType(COLOR_RED));
 				}*/
 				// <!-- custom: iStoredProduction was already required for the loop's gameplay skip test; reuse it here instead of calling getUnitProduction a second time solely to populate the optional recorder row. (ChatGPT-5.6-Sol) -->
 				bool const bLogProductionInvalidated = (gGameRecordLogLevel >= 2);
@@ -10924,11 +10923,12 @@ bool CvCity::doCheckProduction()
 				continue;
 			if (kOwner.isProductionMaxedBuildingClass(kCiv.buildingClass(eBuilding)))
 			{	// advc.123f: Commented out. Fail gold now handled in popOrder.
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*iProductionGold = ((getBuildingProduction(eBuilding) * GC.getDefineINT("MAXED_BUILDING_GOLD_PERCENT")) / 100);
 				if(iProductionGold > 0) {
 					kOwner.changeGold(iProductionGold);
 					CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_LOST_WONDER_PROD_CONVERTED", getNameKey(), GC.getInfo(eBuilding).getTextKeyWide(), iProductionGold);
-					gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(), "AS2D_WONDERGOLD", MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(), GC.getColorType("RED"));
+					gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(), "AS2D_WONDERGOLD", MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(), GC.getColorType(COLOR_RED));
 				}*/
 				bool const bLogProductionInvalidated = (gGameRecordLogLevel >= 2);
 				bool const bActiveTarget = (bLogProductionInvalidated && getProductionBuilding() == eBuilding);
@@ -10948,11 +10948,12 @@ bool CvCity::doCheckProduction()
 				continue;
 			if (kOwner.isProductionMaxedProject(eLoopProject))
 			{	// advc.123f: Commented out. Fail gold now handled in popOrder.
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*iProductionGold = ((getProjectProduction(eLoopProject) * GC.getDefineINT("MAXED_BUILDING_GOLD_PERCENT")) / 100);
 				if(iProductionGold > 0) {
 					kOwner.changeGold(iProductionGold);
 					CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_LOST_WONDER_PROD_CONVERTED", getNameKey(), GC.getInfo(eLoopProject).getTextKeyWide(), iProductionGold);
-					gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(), "AS2D_WONDERGOLD", MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(), GC.getColorType("RED"));
+					gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(), "AS2D_WONDERGOLD", MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(), GC.getColorType(COLOR_RED));
 				}*/
 				bool const bLogProductionInvalidated = (gGameRecordLogLevel >= 2);
 				bool const bActiveTarget = (bLogProductionInvalidated && getProductionProject() == eLoopProject);
@@ -11449,7 +11450,7 @@ void CvCity::doMeltdown()
 					// advc.106: Was MINOR (and only the owner was notified)
 					bAffected ? MESSAGE_TYPE_MAJOR_EVENT : MESSAGE_TYPE_MINOR_EVENT,
 					ARTFILEMGR.getInterfaceArtPath("INTERFACE_UNHEALTHY_PERSON"),
-					GC.getColorType(bAffected ? "RED" : "BUILDING_TEXT"));
+					GC.getColorType(bAffected ? COLOR_RED : COLOR_BUILDING_TEXT));
 		}
 	}
 	// <advc.106> Replay msg - or maybe not. Doesn't really affect the cause of the game.
@@ -12537,8 +12538,8 @@ void CvCity::applyEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredD
 			int iNumPillage = kEvent.getMinPillage() +
 					SyncRandNum(kEvent.getMaxPillage() - kEvent.getMinPillage() + 1);
 
-			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-			static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 			int iNumPillaged = 0;
 			for (int i = 0; i < iNumPillage; i++)
@@ -12910,8 +12911,8 @@ void CvCity::liberate(bool bConquest, /* advc.ctr: */ bool bPeaceDeal)
 				kLiberationTeam.getTotalLand(false));
 	}
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_CITY_LIBERATED", getNameKey(),
 			GET_PLAYER(eOldOwner).getNameKey(),
@@ -13406,8 +13407,8 @@ void CvCity::failProduction(int iOrderData, int iInvestedProduction, bool bProje
 		return;
 	int iProductionGold = (iInvestedProduction * iGoldPercent) / 100;
 	if (gGameRecordLogLevel >= 2 && iInvestedProduction > 0) logSASGameRecordProductionFailed(this, iOrderData, bProject, iInvestedProduction, iProductionGold);
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorRed = (ColorTypes)GC.getColorType("RED");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 	GET_PLAYER(getOwner()).changeGold(iProductionGold);
 	CvWString szMsg = gDLL->getText("TXT_KEY_MISC_LOST_WONDER_PROD_CONVERTED",
 			getNameKey(), bProject ?

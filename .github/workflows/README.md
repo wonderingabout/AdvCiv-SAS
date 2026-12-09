@@ -126,6 +126,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/checkout_byte_compares.py`](#buildsourcecheckout_byte_comparespy)
     - [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy)
     - [`build/source/cpp_standard_conformance.py`](#buildsourcecpp_standard_conformancepy)
+    - [`build/source/cpp_xml_type_enums.py`](#buildsourcecpp_xml_type_enumspy)
     - [`build/source/custom_comment_closing.py`](#buildsourcecustom_comment_closingpy)
     - [`build/source/custom_comment_indentation.py`](#buildsourcecustom_comment_indentationpy)
     - [`build/source/define_mentions.py`](#buildsourcedefine_mentionspy)
@@ -1559,6 +1560,14 @@ Fails when the DLL source brings back one of the non-standard C++ forms that Adv
 - An `#include` path with a backslash, such as `".\cvreplaymessage.h"`.
 - Varargs read through the address after a named parameter, `(char*)(&format+1)`, instead of `va_start`.
 - It scans every tracked C/C++ file under `CvGameCoreDLL/`, skipping comments and string literals. It does not cover the other cases that commit fixed, such as narrow `"+"` passed to a wide `%s` format or a `void*` parameter that should be `void const*`.
+
+#### `build/source/cpp_xml_type_enums.py`
+
+Fails when the DLL names a color or an AI diplomacy line by its XML type as text, or when its enum lists name a type the XML lacks ([KI#128.12](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12)).
+
+- `SASColorTypes` and `SASAIDiploCommentTypes` in `CvEnums.h` list the colors and lines the DLL uses; each name must be a `<Type>` in `CIV4ColorVals.xml` or `CIV4DiplomacyInfos.xml`, as a misspelt one would only be logged to `xml.log` when it came up.
+- Active C++ may not hold a `"COLOR_..."` or `"AI_DIPLOCOMMENT_..."` literal, which would bypass the enums, nor wrap `GC.getColorType` or `GC.getAIDiploCommentType` in a `static`, a second cache that an XML reload would leave stale. Comments are left out, as disabled code may still call `getInfoTypeForString("COLOR_RED")`, which works.
+- Added on 2026-12-09, at the user's request once the colors were converted: the first scan found 179 more uses of BtS's `TEXT_COLOR("COLOR_...")`, each looking its color up by text four times, which the same change converted.
 
 #### `build/source/custom_comment_closing.py`
 

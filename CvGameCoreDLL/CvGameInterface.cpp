@@ -89,6 +89,7 @@ void CvGame::updateColoredPlots()
 				}
 			}
 			// <!-- custom: even in debugging (if i understood it correctly), these are confusing and needlessly taking computing power too, we use CvUnitAI::AI_bestCityBuild now anyway instead to choose our best plots to build on and all for AI workers, so try to gradually remove old code influence, while increasing performance if we can do so as well or functionality -->
+			// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 			// // Plot improvement replacement circles for debugging
 			// FOR_EACH_ENUM(PlotNum)
 			// {
@@ -106,7 +107,7 @@ void CvGame::updateColoredPlots()
 			// 				eImprovement != GC.getInfo(eBestBuild).getImprovement())
 			// 			{
 			// 				kEngine.addColoredPlot(kPlot.getX(), kPlot.getY(),
-			// 						GC.getInfo(GC.getColorType("RED")).getColor(),
+			// 						GC.getInfo(GC.getColorType(COLOR_RED)).getColor(),
 			// 						PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_BASE);
 			// 			}
 			// 		}
@@ -115,12 +116,11 @@ void CvGame::updateColoredPlots()
 		}
 	} // BETTER_BTS_AI_MOD: END
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorWarningText = (ColorTypes)GC.getColorType("WARNING_TEXT");
-	static const ColorTypes eColorHighlightText = (ColorTypes)GC.getColorType("HIGHLIGHT_TEXT");
-	static const ColorTypes eColorWhite = (ColorTypes)GC.getColorType("WHITE");
-	static const ColorTypes eColorYellow = (ColorTypes)GC.getColorType("YELLOW");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
+	ColorTypes const eColorYellow = GC.getColorType(COLOR_YELLOW);
 
 	// City circles when in Advanced Start
 	if (kUI.isInAdvancedStart())
@@ -275,6 +275,7 @@ void CvGame::updateColoredPlots()
 	{
 		// <!-- custom: also disable worker plot to improve recommendations, we save computation this way, reduce the interference of old very inefficient and perhaps needlessly computationally expensive, on top of tiles shown not necessarily being the best as well.
 		// We only want to see city sites and such and not have too many needless circles that are confusing as well on top of using needless computing power; located code spot to remove thanks to claude ai after i found first one above in this function -->
+		// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 		// CvUnitAI const& kRecommendUnit = pHeadSelectedUnit->AI(); // advc.003u
 		// if (kRecommendUnit.AI_getUnitAIType() == UNITAI_WORKER ||
 		// 	kRecommendUnit.AI_getUnitAIType() == UNITAI_WORKER_SEA)
@@ -290,7 +291,7 @@ void CvGame::updateColoredPlots()
 		// 			{
 		// 				FAssert(pBestPlot != NULL);
 		// 				kEngine.addColoredPlot(pBestPlot->getX(), pBestPlot->getY(),
-		// 						GC.getInfo(GC.getColorType("HIGHLIGHT_TEXT")).getColor(),
+		// 						GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 		// 						PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 		// 				CvPlot* pNextBestPlot = NULL;
 		// 				if (kRecommendUnit.AI_bestCityBuild(*pCity, &pNextBestPlot, NULL, pBestPlot) &&
@@ -298,7 +299,7 @@ void CvGame::updateColoredPlots()
 		// 				{
 		// 					FAssert(pNextBestPlot != NULL);
 		// 					kEngine.addColoredPlot(pNextBestPlot->getX(), pNextBestPlot->getY(),
-		// 							GC.getInfo(GC.getColorType("HIGHLIGHT_TEXT")).getColor(),
+		// 							GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
 		// 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 		// 				}
 		// 			}
@@ -401,9 +402,8 @@ void CvGame::updateBlockadedPlots()
 	kEngine.clearAreaBorderPlots(AREA_BORDER_LAYER_BLOCKADED);
 	CvMap const& kMap = GC.getMap();
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorBlack = (ColorTypes)GC.getColorType("BLACK");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorBlack = GC.getColorType(COLOR_BLACK);
 
 	for (int i = 0; i < kMap.numPlots(); ++i)
 	{
@@ -2360,11 +2360,11 @@ ColorTypes CvGame::getPlotHighlightColor(CvPlot* pPlot) const
 {
 	if (pPlot == NULL)
 		return NO_COLOR;
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eDefaultColor = GC.getColorType("GREEN");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eDefaultColor = GC.getColorType(COLOR_GREEN);
 	if (gDLL->GetWorldBuilderMode())
 		return eDefaultColor;
-	static const ColorTypes eNegativeColor = GC.getColorType("DARK_GREY");
+	ColorTypes const eNegativeColor = GC.getColorType(COLOR_DARK_GREY);
 
 	switch (gDLL->UI().getInterfaceMode())
 	{
@@ -2408,8 +2408,8 @@ bool CvGame::updateNukeAreaOfEffect(CvPlot const* pCenter) const
 		return false;
 	}
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	static const ColorTypes eColorYellow = (ColorTypes)GC.getColorType("YELLOW");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorYellow = GC.getColorType(COLOR_YELLOW);
 	NiColorA const& kColor = GC.getInfo(eColorYellow).getColor();
 
 	for (SquareIter itPlot(*pCenter, pNuke->nukeRange()); itPlot.hasNext(); ++itPlot)
@@ -2426,9 +2426,8 @@ void CvGame::updateSeaPatrolColors(CvUnit const& kSelectedUnit)
 	gDLL->getEngineIFace()->clearAreaBorderPlots(AREA_BORDER_LAYER_PATROLLED);
 	if (!kSelectedUnit.isSeaPatrolling())
 		return;
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	// <!-- custom: code/performance optimization: hoist -->
-	static const ColorTypes eColorCityBlue = (ColorTypes)GC.getInfoTypeForString("COLOR_CITY_BLUE");
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorCityBlue = GC.getColorType(COLOR_CITY_BLUE);
 	for (SquareIter itPlot(kSelectedUnit, GC.getMAX_SEA_PATROL_RANGE(), false);
 		itPlot.hasNext(); ++itPlot)
 	{
