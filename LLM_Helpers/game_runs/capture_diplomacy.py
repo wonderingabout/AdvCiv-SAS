@@ -71,7 +71,7 @@ def main():
 		import era_backgrounds
 		args.out = era_backgrounds.CAPTURES
 		visits = [(player, era, picture) for player in args.players for (era, name) in enumerate(era_backgrounds.ERA_NAMES) for picture in era_backgrounds.pictures(name) if not era_backgrounds.is_captured(name, picture[1]) and args.only != "colors"]
-		# <!-- custom: And each plain color, shown in Ancient with SAS_EXE_P_DYNAM_DIPLO_BG at 1, which the DLL reads as each screen opens (the user asked for the colors in the docs too, 2026-12-03). (Claude code Opus 5.5) -->
+		# <!-- custom: And each plain color, shown in Ancient with SAS_EXE_P_DYNAM_DIPLO_BG at 1 (the user asked for the colors in the docs too, 2026-12-03). (Claude code Opus 5.5) -->
 		visits += [(player, 0, ("color",) + color) for player in args.players for color in era_backgrounds.colors() if not era_backgrounds.is_captured(None, color[1]) and args.only != "pictures"]
 	args.out.mkdir(parents=True, exist_ok=True)
 	own_eras = {}
@@ -84,6 +84,8 @@ def main():
 			client("py", "gc.getPlayer(%d).setCurrentEra(%s); result = 1" % (player, era), "--pid", pid)
 		for (setting, number) in own_backgrounds.items():
 			client("py", "gc.setDefineINT('%s', %s); result = 1" % (setting, number), "--pid", pid)
+		if own_backgrounds:
+			client("py", "gc.onSASLiveDefineOverridesApplied(); result = 1", "--pid", pid)
 	if args.backgrounds:
 		# <!-- custom: A screenshot whose background was removed or renamed is not deleted here; CI names it. (Claude code Opus 5.5) -->
 		era_backgrounds.DOC.write_bytes(era_backgrounds.doc_text())
@@ -122,6 +124,8 @@ def capture_all(parser, args, pid, visits, own_eras, own_backgrounds, strips):
 				if setting not in own_backgrounds:
 					own_backgrounds[setting] = checked("py", "result = gc.getDefineINT('%s')" % setting, "--pid", pid).stdout.strip()
 				checked("py", "gc.setDefineINT('%s', %d); result = 1" % (setting, number), "--pid", pid)
+			# <!-- custom: The DLL keeps these settings from when it writes the diplomacy patch, no longer reading them as each screen opens (main, 2026-12-09), so the patch is written again, as after a live define override. (Claude code Opus 5.5) -->
+			checked("py", "gc.onSASLiveDefineOverridesApplied(); result = 1", "--pid", pid)
 		checked("contact", "with=%d" % player, "--pid", pid)
 		time.sleep(2)
 		screen = open_screen(pid)
