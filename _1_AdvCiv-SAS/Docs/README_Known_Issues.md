@@ -13467,7 +13467,13 @@ Found with [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) (2026
 
 <img src="/_0_Legacy/Images/advisors/0.400_foreign_advisor_relations_huge_48civs.JPG" alt="0.400_foreign_advisor_relations_huge_48civs.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48.JPG" alt="1.513_foreign_advisor (1)_sas48.JPG" width="250">
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48_all.JPG" alt="1.513_foreign_advisor (1)_sas48_all.JPG" width="250">
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48_selected_rival.JPG" alt="1.513_foreign_advisor (1)_sas48_selected_rival.JPG" width="250">
+
+Update (2026-12-10): one selected leader now moves to the oval's center, its seat left empty until it is unselected (the user's idea).
+
+- From its seat, its lines crossed the web and ran past other portraits: in this SAS48 game, Ashoka's seat is at the lower left, so his lines to Huayna Capac or Mao Zedong crossed most of the page. From the center, they overlap one another and pass other portraits much less, so each can be followed to its leader, as the screenshot above now shows.
+- With several selected, as with Shift + click, they stay in their seats, as only one can take the center.
+- Checked in game on a SAS48 save at 1920 x 1080: Ashoka moved to the center and back to his seat on a second click.
 
 <a id="ki-134.7"></a>
 

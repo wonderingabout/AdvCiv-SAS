@@ -3338,6 +3338,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - The bullet is part of the attitude hover, shown for example over a leader in the scoreboard, an attitude on the Relations tab, a Glance cell or the smiley in the diplomacy screen's header.
 - (Requires AdvCiv-SAS 6963+) **Foreign Advisor (Relations Tab)**: the **web of relations** is now **readable**, with the leaders around an **oval**, thick colored lines and a dark background, a rework inspired by **Civ3's Foreign Advisor**. See [KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6).
   - **Click a leader** to see all of its relations, and again to return.
+    - (Requires AdvCiv-SAS 6987+) The selected leader **moves to the center**, so its lines cross the web and overlap one another much less, and each is easier to follow; with several selected, as with Shift + click, they stay in their seats.
     - The **attitudes** under the portraits then show each leader's attitude **towards the selected leader**, ours by default, so who likes whom can be followed without opening the Glance tab; their hover lists what makes each one, as above.
   - Click a **type in the legend**, such as Open Borders, to show or hide it. At first it shows wars, defensive pacts, teams and vassals.
   - **Why**: one type can hide the others. With 48 civilizations nearly everyone has **open borders** with everyone, which buries the few wars and vassals, so it starts hidden.

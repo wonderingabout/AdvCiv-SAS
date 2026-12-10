@@ -399,6 +399,12 @@ def main():
 	majority, odd = toggle_dev_diagnostics.read_mixed_values()
 	if odd:
 		print("warning: development defines are mostly %s, but not %s; run LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on or off to make them consistent" % (majority, ", ".join(odd)), flush=True)
+	# <!-- custom: The run's end is read from SASRuntimeHistory_*.jsonl, which only SAS_RUNTIME_STATUS_ON writes: with it at 0 a run played its turns and then waited out the whole timeout, about 5 minutes, before reporting no outcome.
+	# Refuse before launching instead.
+	# Read from the mod copy being launched, under --civ4-dir's Mods, not this checkout: with separate copies, this checkout's value could refuse a valid run or let a timed-out one start (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	launched_defines = args.civ4_dir / "Mods" / MOD_FOLDER / toggle_dev_diagnostics.DEFINES_RELATIVE
+	if toggle_dev_diagnostics.get_value({toggle_dev_diagnostics.DEFINES_RELATIVE: launched_defines.read_bytes().decode("utf-8")}, "SAS_RUNTIME_STATUS_ON") <= 0:
+		sys.exit("SAS_RUNTIME_STATUS_ON is 0 in %s, so the run's end could not be seen; run LLM_Helpers/diagnostics/toggle_dev_diagnostics.py on first" % launched_defines)
 
 	launched = utc_now()
 	run_id = "%s_%d" % (stamp(launched), os.getpid())

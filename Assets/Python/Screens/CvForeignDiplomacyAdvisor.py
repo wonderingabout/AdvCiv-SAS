@@ -501,6 +501,10 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			iSize = iSize * 3 / 2
 		aPoints = SASGraphPlan.planOval(len(aiLeaders), self.W_SCREEN, iOvalHeight, iSize)
 		iSize = SASGraphPlan.getOvalSize(len(aiLeaders), iSize)
+		# <!-- custom: One selected leader moves to the oval's center, its seat left empty until it is unselected: from its seat, its lines crossed the web and ran past other portraits, while from the center they overlap one another much less, so each can be followed (the user's idea, 2026-12-10).
+		# With several selected, as with Shift + click, they stay in their seats, as only one can take the center. (Claude code Opus 5.5) -->
+		if len(self.listSelectedLeaders) == 1:
+			aPoints[aiLeaders.index(self.listSelectedLeaders[0])] = SASGraphPlan.getOvalCenter(self.W_SCREEN, iOvalHeight)
 
 		# <!-- custom: The lines, under the portraits. (Claude code Opus 5.5) -->
 		self.iRelationsLines = 0
