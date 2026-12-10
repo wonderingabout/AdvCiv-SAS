@@ -44,6 +44,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/diagnostics/sas_game_record_log.py`](#builddiagnosticssas_game_record_logpy)
     - [`build/diagnostics/sas_revision_history.py`](#builddiagnosticssas_revision_historypy)
     - [`build/diagnostics/sgr_packed_fields.py`](#builddiagnosticssgr_packed_fieldspy)
+    - [`build/diagnostics/sgr_saved_data.py`](#builddiagnosticssgr_saved_datapy)
   - [Documentation](#documentation)
     - [`build/documentation/agents_low_value_repeated_links.py`](#builddocumentationagents_low_value_repeated_linkspy)
     - [`build/documentation/art_samples.py`](#builddocumentationart_samplespy)
@@ -586,6 +587,16 @@ Keeps SASGameRecord's [structured collection contract](/_1_AdvCiv-SAS/Docs/revis
 - Since SASGameRecord revision 222 no data field is packed: the 35 formats the first scan found became item rows, first beside the packed fields and then, once a dual-format check matched them in three logs, in their place.
 
 Why a check, not only the written rule: on 2026-12-01, with the contract in the history doc since revision 170, Claude Code Opus 5.5 still weighed dropping packed rows by how many kilobytes they cost, until the user recalled that the point was parseable data. The first scan then found 45 of 289 formats packing facts without typed rows.
+
+#### `build/diagnostics/sgr_saved_data.py`
+
+Asks, at each commit that adds data to the save, whether SASGameRecord logs it: a new `pStream->Write` or `WriteString` line in `CvGameCoreDLL`, or a member serializer such as `m_aiNoTradeTechTurns.write(pStream)`, fails unless the same commit adds a SASGameRecord revision (a revision number newly added to its history, not a heading moved) or carries `[ci_data_no_sgr: <reason>]` in its message.
+
+- Why: on 2026-12-10 the World Advisor's Changes rows gained the unit or city an edit changed, stored in the save, while SGR's `GAME_RECORD_WORLD_BUILDER_EDIT` row still logged only its ID; the user asked whether SGR needed it too, by chance, and it did (revision 232).
+- Diff-only: data already in the save is not judged, as listing every saved field as logged or not, most of them inherited from BtS, would be an audit of its own.
+  - Run over the 400 commits before it, it flagged two: `475e886fb86e` (2026-12-01), which saved each project completion, and `addcb2da387e` (2026-12-10), which saved each tech's resale lock as a turn count, both without an SGR revision.
+- Data a Python script keeps in the game's script data, such as a new BUG `BugData` key, goes through an existing write, so the check does not see it.
+- For staged changes with the marker, run `ci_report.py local --message <draft>`, as the placeholder message has none (Codex's review).
 
 ### Documentation
 
@@ -2587,6 +2598,7 @@ A marker is one bracketed token in a commit message, title or body, usually on a
 | `[ci_update_dll]` | the commit ships the DLL on purpose | a changed DLL and its `Release` build report together; a DLL change without the marker fails, which catches a local test build committed by mistake. See [`build/repository/dll_commit_message.py`](#buildrepositorydll_commit_messagepy). |
 | `[ci_edit_dev_log]` | the commit edits earlier dev log entries on purpose, such as a typo fix | the logs' authors and commits. See [`build/repository/dev_logs.py`](#buildrepositorydev_logspy). |
 | `[ci_convert_line_endings]` | the commit switches files' line endings on purpose | everything else in the commit. See [`build/hygiene/line_ending_churn.py`](#buildhygieneline_ending_churnpy). |
+| `[ci_data_no_sgr:` | the commit adds data to the save that SASGameRecord needs not log, the reason following and a `]` closing it, such as `[ci_data_no_sgr: a UI-only flag]` | a commit adding a `pStream->Write` line to the DLL without a SASGameRecord revision fails without it. See [`build/diagnostics/sgr_saved_data.py`](#builddiagnosticssgr_saved_datapy). |
 | `[ci_squash_pr]` | the PR is intended to be squash-merged | the SASGameRecord, Runtime and DLL/runtime revision checks judge the whole PR as the one commit it becomes, so it still needs exactly one correct bump. See [`lib/revision_history.py`](/.github/workflows/lib/revision_history.py). |
 
 - `[ci_squash_pr]` is read from the PR's newest commit message, which states the intent as it stands; a PR without it is checked commit by commit, which is right for a rebase or plain merge.
