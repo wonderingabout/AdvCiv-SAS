@@ -94,6 +94,19 @@ def _unitActions(unit):
 	if [member for member in members if gc.getUnitInfo(member.getUnitType()).isGoldenAge()]:
 		owner = gc.getPlayer(unit.getOwner())
 		yields["MISSION_GOLDEN_AGE"] = {"offered": "MISSION_GOLDEN_AGE" in missions, "turns": owner.getGoldenAgeLength(), "greatPeopleRequired": owner.unitsRequiredForGoldenAge(), "greatPeopleReady": owner.unitsGoldenAgeReady()}
+	# <!-- custom: An Executive's spread costs gold, which its mission's hover shows and the listed MISSION_SPREAD_CORPORATION:<type> did not (Codex's gap audit, 2026-12-10); from the group's first unit able to spread that corporation, as the mission uses it.
+	# Given in a city for each corporation a member spreads, listed or not, with offered: the hover shows the price when the spread is refused, such as for want of gold, which a player then needs to know (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	city = plot.getPlotCity()
+	for i in range(gc.getNumCorporationInfos()):
+		szMission = "MISSION_SPREAD_CORPORATION:" + gc.getCorporationInfo(i).getType()
+		if not city.isNone():
+			# <!-- custom: Python has no canSpreadCorporation, so the doer is the first member whose unit type spreads it, the first test of CvUnit::canSpreadCorporation; the mission listed already passed the rest. (Claude code Opus 5.5) -->
+			doers = [member for member in members if gc.getUnitInfo(member.getUnitType()).getCorporationSpreads(i) > 0]
+			doer = None
+			if doers:
+				doer = doers[0]
+			if doer is not None:
+				yields[szMission] = {"goldCost": doer.spreadCorporationCost(i, city), "offered": szMission in missions}
 	if yields:
 		result["missionYields"] = yields
 	return result

@@ -43,11 +43,19 @@ def _hurryOptions(city):
 	bHurryable = city.getOrderQueueLength() > 0 and not city.isProductionProcess()
 	options = []
 	for i in range(gc.getNumHurryInfos()):
-		row = {"hurry": gc.getHurryInfo(i).getType(), "civicAllows": bool(player.canHurry(i)), "can": bool(city.canHurry(i, False)), "goldCost": None, "populationCost": None, "production": None}
+		row = {"hurry": gc.getHurryInfo(i).getType(), "civicAllows": bool(player.canHurry(i)), "can": bool(city.canHurry(i, False)), "goldCost": None, "populationCost": None, "production": None, "overflowProduction": None, "overflowGold": None}
 		if bHurryable:
 			row["goldCost"] = city.hurryGold(i)
 			row["populationCost"] = city.hurryPopulation(i)
 			row["production"] = city.hurryProduction(i)
+			# <!-- custom: What the rush carries into the next build, as BUG's Whip Assist shows it beside the production bar: hammers, and the gold that hammers beyond the overflow cap become (advc.064); Codex's gap audit found the replies lacked it (2026-12-10).
+			# Read with the screen's own call and its "count current production" option, so the figures are the bar's. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bCountCurrent = CvMainInterface.CityScreenOpt.isWhipAssistOverflowCountCurrentProduction()
+			# <!-- custom: The game answers -1 for a hurry the city cannot use, such as one its civics do not allow, so that reads as no figure. (Claude code Opus 5.5) -->
+			for (szKey, bProduction) in (("overflowProduction", True), ("overflowGold", False)):
+				iOverflow = city.getHurryOverflow(i, bProduction, bCountCurrent)
+				if iOverflow >= 0:
+					row[szKey] = iOverflow
 		options.append(row)
 	return options
 

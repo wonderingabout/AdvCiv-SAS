@@ -332,6 +332,15 @@ bool CyUnit::canFound(CyPlot* pPlot, bool bTestVisible)
 	return m_pUnit ? m_pUnit->canFound(pPlot->getPlot(), bTestVisible) : false;
 }
 
+// <!-- custom: The gold a corporation's spread to pCity costs, as the mission's hover shows it (CvDLLWidgetData); -1 without a unit or a city. (Claude code Opus 5.5) -->
+int CyUnit::spreadCorporationCost(int iCorporation, CyCity* pCity)
+{
+	// <!-- custom: The corporation's bounds checked here, as -1 reached the corporation lookup (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (m_pUnit == NULL || pCity == NULL || pCity->getCity() == NULL || iCorporation < 0 || iCorporation >= GC.getNumCorporationInfos())
+		return -1;
+	return m_pUnit->spreadCorporationCost((CorporationTypes)iCorporation, pCity->getCity());
+}
+
 bool CyUnit::canSpread(CyPlot* pPlot, int /*ReligionTypes*/ eReligion, bool bTestVisible)
 {
 	return m_pUnit ? m_pUnit->canSpread(pPlot->getPlot(), (ReligionTypes) eReligion, bTestVisible) : false;
