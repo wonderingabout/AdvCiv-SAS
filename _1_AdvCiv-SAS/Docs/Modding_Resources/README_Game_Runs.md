@@ -41,7 +41,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 - Close Civ4 and collect the run's logs and saves.
 - Run two or more clients at once, each with its own logs.
 - Do all of this in the background: the game never needs the foreground, and runs went on under other applications such as Chrome, VS Code or File Explorer, so the user can keep working meanwhile. Only a click moves the real mouse pointer, and runs need none.
-- Run several legs one after another with no watching: `run_autoplay.py` returns once the report is written, after closing Civ4 unless `--keep-open` is passed or the close fails (the report's `civ4` field says which), so one shell command can chain a DLL build and each leg, and the next starts only after the one before has ended.
+- Run several legs one after another with no watching: `run_autoplay.py` returns once the report is written, after closing Civ4 when `--close` is passed, unless the close fails (the report's `civ4` field says which), so one shell command can chain a DLL build and each leg, and the next starts only after the one before has ended.
   - Chain the legs with `;` rather than `&&`: a leg that ends in victory before its requested turns reports `ENDED_EARLY` and exits 1, which would stop an `&&` chain even when victory was the point (Codex (GPT-6.2-Sol)'s review).
   - Example (2026-11-29): the SGR revision 219 comparison chained a Debug-opt build of the old code, Asoka's T200 to T301 leg and the T301 to victory leg in one background command; Claude Code's background shell told the agent when the whole command exited, and an agent without such a notice can wait on the command itself or poll for the newest `Logs/SASAutoplay_*.json`.
   - For that kind of before-and-after comparison, [`run_before_after.py`](/LLM_Helpers/README.md#run_before_afterpy) does the swapping, building, legs and comparison in one command.
@@ -128,7 +128,7 @@ python LLM_Helpers/game_runs/run_autoplay.py "C:/path/to/save.CivBeyondSwordSave
 
 - `--turns` counts the loaded turn, so 100 turns from T0 play T0 to T99, as with the Ctrl+Shift+X popup.
 - `--debug-mode` turns on Debug Mode before autoplay starts. It seems to change the AI's game ([KI#1080](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1080)), so leave it off when comparing runs.
-- `--keep-open` leaves Civ4 running afterward, for example to look around or take more screenshots.
+- Civ4 stays open after the run, to look around or take more screenshots; `--close` closes it, which chained legs need (the user, 2026-12-10).
 - `--verbose` prints the turn as the run advances.
 
 The save is only read. The runner copies the user's `CivilizationIV.ini` so graphics and sound settings match, and deletes that copy when Civ4 closes.
@@ -449,7 +449,7 @@ Note: SASPilot answers at the main menu too, giving its state and the XML as JSO
   - 27 options and 6 victories as checkboxes, and every dropdown's items.
   - [`set_dropdown.py`](/LLM_Helpers/README.md#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy) chooses an item by name. A dropdown opens scrolled to its current item and closes unchanged when its header is clicked again.
 - Map-script previews (2026-11-12, findings toward a script, not built yet): Simple Game previews are 336x256 DXT1 `.dds` in `Assets/Art/AdvCiv_SAS/Maps/<Script>/FLAT_<Script>.dds`, wired through a World Picker entry with `GlobeFLAT.nif` and that file as `WaterLevelDecalPath`; Pillow 13 can write DXT1.
-  - The source is the minimap of a revealed map: `run_autoplay.py --new-game --map <Script> --debug-mode --keep-open --turns 1` leaves one open, with the minimap in the window's bottom-right corner at 1920x1080.
+  - The source is the minimap of a revealed map: `run_autoplay.py --new-game --map <Script> --debug-mode --turns 1` leaves one open, with the minimap in the window's bottom-right corner at 1920x1080.
   - No option or Python call hides the minimap's white camera frame: `setShowInterface(INTERFACE_MINIMAP_ONLY)` hides the rest of the interface, `CONTROL_BARE_MAP` hides units and symbols.
     - Planned instead: capture the minimap three times with the camera in different places (click the minimap) and keep each pixel's median, which drops the frame even over snow; merge as PNG, compress only the final `.dds`.
   - Ctrl+W opens WorldBuilder from a game. Its tool icons sit in two rows of six at the top right, about y 63 and 98, x 1718 to 1893, 35 px apart, beside the Units, Buildings and Technologies panel at the top left.

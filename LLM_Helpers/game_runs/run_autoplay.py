@@ -148,7 +148,7 @@ RUN_INI_NAME = re.compile(r"^SAS(Autoplay|Start|Load|Preview|Capture)_\d{8}T\d{6
 RUN_INI_MIN_AGE_SECONDS = 600
 
 
-# <!-- custom: A run that leaves its client open, such as start_game.py or run_autoplay.py --keep-open, cannot remove its INI, since the game is still using it, so 53 SASAutoplay_*.ini and .bak files had piled up in the game folder.
+# <!-- custom: A run that leaves its client open, such as start_game.py or run_autoplay.py without --close, cannot remove its INI, since the game is still using it, so 53 SASAutoplay_*.ini and .bak files had piled up in the game folder.
 # The next run removes them instead, but only while no Civ4 runs, as an open client may still be using its INI, and never keep, such as a --base-ini that happens to match; other INIs there, such as the user's, are never touched. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def remove_run_inis(civ4_dir=desktop_windows.DEFAULT_CIV4_DIR, keep=()):
 	if desktop_windows.civ4_processes():
@@ -441,7 +441,8 @@ def main():
 	# <!-- custom: Debug Mode seems to change the AI's game: from one save, runs with and without it diverged by T84 while same-mode pairs matched.
 	# Offered for watching, not for comparisons. See KI#1080. (Claude Code Opus 5.5) -->
 	parser.add_argument("--debug-mode", action="store_true", help="turn on Debug Mode (whole map visible) before autoplay starts; it seems to change the game, so leave it off for comparisons (KI#1080)")
-	parser.add_argument("--keep-open", action="store_true", help="leave Civ4 running after the outcome instead of closing it")
+	# <!-- custom: Was --keep-open, closing by default: on 2026-12-10 a 207-turn comparison run closed its game at once while the user was still looking at it, so the game now stays open for a look, and --close is for chained legs, which need each client gone before the next. (Claude code Opus 5.5) -->
+	parser.add_argument("--close", action="store_true", help="close Civ4 after the outcome, as chained legs need; by default it stays open to look at")
 	parser.add_argument("--multiple", action="store_true", help="allow other Civ4 clients to be running and pass Civ4's 'multiple' argument")
 	parser.add_argument("--relaunch", action="store_true", help="close an open AdvCiv-SAS client and launch a fresh one, rather than loading the save in it")
 	parser.add_argument("--no-saspilot", action="store_true", help="launch without SASPilot, as for before/after comparisons; such a client cannot be reused by a later run")
@@ -600,7 +601,7 @@ def main():
 		# <!-- custom: A reused client is left open, as the next run can use it again; its INI was never read, so it goes. (Claude code Opus 5.5) -->
 		if reused:
 			closed = "REUSED_LEFT_OPEN"
-		if reused or pid is None or not args.keep_open:
+		if reused or pid is None or args.close:
 			try:
 				if pid is not None and not reused:
 					# <!-- custom: Any state but gone goes to close_civ4, as a client already exiting may hang there (KI#1102); process_alive counts it as ended, so it skipped the cleanup, as Codex's review (GPT-6.2-Sol) found. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
