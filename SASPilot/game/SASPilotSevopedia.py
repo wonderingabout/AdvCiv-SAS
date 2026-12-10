@@ -433,6 +433,7 @@ def cmd_pediasearch(args):
 			index = main.pediaIndex
 			if not getattr(index, "index", None):
 				index.buildIndex()
+			# <!-- custom: The kind is the label buildIndex stored in the Index's row, which INDEX_KINDS checks and draws from, passed on here as text and never compared, which is why the table stays in SevoPediaIndex.py rather than a shared module (the user's question, settled with Codex, 2026-12-10). See KI#1086.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			matches = [{"name": _clean(szName), "kind": szKind, "item": item[1]} for (szName, szKind, item) in index.SAS_collectIndexMatches(szFilter)]
 		else:
 			main.list = []

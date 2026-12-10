@@ -22,6 +22,41 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
+# <!-- custom: Each index kind once, with the info getter of its button, its jump widget, whether it passes iData2, and a concept's page: the kinds had been spelled twice, where buildIndex adds them and in placeIndex's elif chain, and SAS's move onto SASVisuals renamed both spellings of five of them, such as "SASVisuals.Bonus" (KI#1086.2).
+# placeIndex now looks each kind up here and fails on one it does not know, so a label changed on one side only shows at once rather than leaving its entries out. (Claude code Opus 5.5) -->
+# <!-- custom: The table stays here, beside the Index, rather than in CvScreenEnums.py or SASMagicNumbers.py, which hold what several screens share: it describes how the Index draws its rows, and SASPilot's 'pediasearch' only passes the labels on as text, without comparing them.
+# Asked by the user on 2026-12-10, settled with Codex; if code elsewhere starts comparing the kinds, move it to a shared home then. See KI#1086.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+INDEX_KINDS = {
+	"Tech": ("getTechInfo", "WIDGET_PEDIA_JUMP_TO_TECH", True, None),
+	"Unit": ("getUnitInfo", "WIDGET_PEDIA_JUMP_TO_UNIT", True, None),
+	"UnitCombat": ("getUnitCombatInfo", "WIDGET_PEDIA_JUMP_TO_UNIT_COMBAT", True, None),
+	"Promo": ("getPromotionInfo", "WIDGET_PEDIA_JUMP_TO_PROMOTION", True, None),
+	"Building": ("getBuildingInfo", "WIDGET_PEDIA_JUMP_TO_BUILDING", True, None),
+	"Wonder": ("getBuildingInfo", "WIDGET_PEDIA_JUMP_TO_BUILDING", True, None),
+	"Project": ("getProjectInfo", "WIDGET_PEDIA_JUMP_TO_PROJECT", True, None),
+	"Specialist": (None, "WIDGET_PEDIA_JUMP_TO_SPECIALIST", True, None),
+	"Terrain": ("getTerrainInfo", "WIDGET_PEDIA_JUMP_TO_TERRAIN", True, None),
+	"Feature": ("getFeatureInfo", "WIDGET_PEDIA_JUMP_TO_FEATURE", True, None),
+	"Bonus": ("getBonusInfo", "WIDGET_PEDIA_JUMP_TO_BONUS", True, None),
+	"Improv": ("getImprovementInfo", "WIDGET_PEDIA_JUMP_TO_IMPROVEMENT", True, None),
+	"Route": ("getRouteInfo", "WIDGET_PEDIA_JUMP_TO_ROUTE", True, None),
+	# <!-- custom: Build rows use the normal table cell (icon + text); overlay widgets did not scroll with the table. Credit: Claude Opus 4.5 + GPT-5.2-Codex.
+	# Builds and Traits now use native widgets, which handle the cell's hover and click like Improvements, replacing the row-to-Build and row-to-Trait maps. See KI#113. (GPT-5.2-Codex (summarized) + Claude code Opus 5.5) -->
+	"Build": ("getBuildInfo", "WIDGET_PEDIA_JUMP_TO_BUILD", False, None),
+	"Civ": ("getCivilizationInfo", "WIDGET_PEDIA_JUMP_TO_CIV", True, None),
+	"Leader": ("getLeaderHeadInfo", "WIDGET_PEDIA_JUMP_TO_LEADER", True, None),
+	"Trait": ("getTraitInfo", "WIDGET_PEDIA_JUMP_TO_TRAIT", False, None),
+	"Civic": ("getCivicInfo", "WIDGET_PEDIA_JUMP_TO_CIVIC", True, None),
+	"Religion": ("getReligionInfo", "WIDGET_PEDIA_JUMP_TO_RELIGION", True, None),
+	# <!-- custom: base AdvCiv bugfix GPT-5.2-Codex found thanks, was gc.getReligionInfo(iData1).getButton(). See KI#90. -->
+	"Corporation": ("getCorporationInfo", "WIDGET_PEDIA_JUMP_TO_CORPORATION", True, None),
+	# <!-- custom: Concepts open a description page, given by data1, with the entry as data2, and their text carries the concept glyph. (Claude code Opus 5.5) -->
+	"Concept": ("getConceptInfo", "WIDGET_PEDIA_DESCRIPTION", True, "CIVILOPEDIA_PAGE_CONCEPT"),
+	# <!-- custom: The new concepts' own table, as inherited the button came from the old one's at the same number, which a modmod with more new concepts than old would overrun (Codex's review). See KI#1086.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	"NewConcept": ("getNewConceptInfo", "WIDGET_PEDIA_DESCRIPTION", True, "CIVILOPEDIA_PAGE_CONCEPT_NEW"),
+}
+
+
 class SevoPediaIndex:
 
 	def __init__(self, main):
@@ -112,14 +147,14 @@ class SevoPediaIndex:
 		for item in projectList:
 			list.append([item[0],"Project",item])
 		for item in specialistList:
-			list.append([item[0],"SASVisuals.Specialist",item])
+			list.append([item[0],"Specialist",item])
 
 		for item in terrainList:
 			list.append([item[0],"Terrain",item])
 		for item in featureList:
 			list.append([item[0],"Feature",item])
 		for item in bonusList:
-			list.append([item[0],"SASVisuals.Bonus",item])
+			list.append([item[0],"Bonus",item])
 		for item in improvementList:
 			list.append([item[0],"Improv",item])
 
@@ -132,10 +167,10 @@ class SevoPediaIndex:
 			list.append([item[0],"Leader",item])
 		# <!-- custom: traitList entries have a 2-char leading icon prefix unrelated to TXT_KEY/"The"; keep this strip. (Claude code Opus 4.7 + GPT-5.5) -->
 		for item in traitList:
-			list.append([item[0][2:],"SASVisuals.Trait",item])
+			list.append([item[0][2:],"Trait",item])
 
 		for item in religionList:
-			list.append([item[0],"SASVisuals.Religion",item])
+			list.append([item[0],"Religion",item])
 		for item in civicList:
 			list.append([item[0],"Civic",item])
 
@@ -147,6 +182,10 @@ class SevoPediaIndex:
 		for item in buildList:
 			list.append([item[0],"Build",item])
 
+		# <!-- custom: Each row's kind checked against INDEX_KINDS as the Index is built, so a misspelt label fails here even for entries a search would leave undrawn (Codex's suggestion). See KI#1086.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for row in list:
+			if not INDEX_KINDS.has_key(row[1]):
+				raise KeyError("index kind %s is not in INDEX_KINDS" % row[1])
 		list.sort()
 		self.index = list
 
@@ -237,59 +276,19 @@ class SevoPediaIndex:
 			iData1 = item[1]
 			iData2 = 1
 			# <!-- custom: setTableText calls now go through _SAS_indexPlaceCell so cell args are also recorded for arrow-key cursor re-render. (Claude code Opus 4.7) -->
-			if (type == "Tech"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getTechInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TECH, iData1, iData2)
-			elif (type == "Unit"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getUnitInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT, iData1, iData2)
-			elif (type == "UnitCombat"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getUnitCombatInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_UNIT_COMBAT, iData1, iData2)
-			elif (type == "Promo"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getPromotionInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROMOTION, iData1, iData2)
-
-			elif (type == "Building"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getBuildingInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iData1, iData2)
-			elif (type == "Wonder"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getBuildingInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iData1, iData2)
-			elif (type == "Project"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getProjectInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_PROJECT, iData1, iData2)
-			elif (type == "SASVisuals.Specialist"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, SASVisuals.Specialist.getButton(iData1), WidgetTypes.WIDGET_PEDIA_JUMP_TO_SPECIALIST, iData1, iData2)
-
-			elif (type == "Terrain"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getTerrainInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TERRAIN, iData1, iData2)
-			elif (type == "Feature"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getFeatureInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_FEATURE, iData1, iData2)
-			elif (type == "SASVisuals.Bonus"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getBonusInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BONUS, iData1, iData2)
-			elif (type == "Improv"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getImprovementInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_IMPROVEMENT, iData1, iData2)
-			elif (type == "Route"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getRouteInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_ROUTE, iData1, iData2)
-			# <!-- custom: Build rows use the normal table cell (icon + text); overlay widgets did not scroll with the table. Credit: Claude Opus 4.5 + GPT-5.2-Codex.
-			# Builds and Traits now use native widgets, which handle the cell's hover and click like Improvements, replacing the row-to-Build and row-to-Trait maps. See KI#113. (GPT-5.2-Codex (summarized) + Claude code Opus 5.5) -->
-			elif (type == "Build"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getBuildInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILD, iData1, -1)
-
-			elif (type == "Civ"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getCivilizationInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIV, iData1, iData2)
-			elif (type == "Leader"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getLeaderHeadInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_LEADER, iData1, iData2)
-			elif (type == "SASVisuals.Trait"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getTraitInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, iData1, -1)
-
-			elif (type == "Civic"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getCivicInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, iData1, iData2)
-			elif (type == "SASVisuals.Religion"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getReligionInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, iData1, iData2)
-			# <!-- custom: base AdvCiv bugfix GPT-5.2-Codex found thanks, was gc.getReligionInfo(iData1).getButton(). See KI#90. -->
-			elif (type == "SASVisuals.Corporation"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, gc.getCorporationInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_CORPORATION, iData1, iData2)
-
-			elif (type == "Concept"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, SASTextScale.sasFontTagLabel + (u"%s %s" % (CONCEPT_CHAR, item[0])) + SASTextScale.SAS_FONT_TAG_CLOSE, gc.getConceptInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT, iData1)
-			elif (type == "NewConcept"):
-				self._SAS_indexPlaceCell(screen, iRow, iColumn, SASTextScale.sasFontTagLabel + (u"%s %s" % (CONCEPT_CHAR, item[0])) + SASTextScale.SAS_FONT_TAG_CLOSE, gc.getConceptInfo(iData1).getButton(), WidgetTypes.WIDGET_PEDIA_DESCRIPTION, CivilopediaPageTypes.CIVILOPEDIA_PAGE_CONCEPT_NEW, iData1)
-
+			# <!-- custom: An unknown kind raises KeyError here, as a misspelt label should. (Claude code Opus 5.5) -->
+			(szGetter, szWidget, bData2, szConceptPage) = INDEX_KINDS[type]
+			# <!-- custom: Specialists' buttons come from SASVisuals' cache, the other kinds' from their info. (Claude code Opus 5.5) -->
+			if szGetter is None:
+				sButton = SASVisuals.Specialist.getButton(iData1)
+			else:
+				sButton = getattr(gc, szGetter)(iData1).getButton()
+			if szConceptPage is not None:
+				self._SAS_indexPlaceCell(screen, iRow, iColumn, SASTextScale.sasFontTagLabel + (u"%s %s" % (CONCEPT_CHAR, item[0])) + SASTextScale.SAS_FONT_TAG_CLOSE, sButton, getattr(WidgetTypes, szWidget), getattr(CivilopediaPageTypes, szConceptPage), iData1)
+			elif bData2:
+				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, sButton, getattr(WidgetTypes, szWidget), iData1, iData2)
+			else:
+				self._SAS_indexPlaceCell(screen, iRow, iColumn, sText, sButton, getattr(WidgetTypes, szWidget), iData1, -1)
 		self.iLastRow = iRow
 
 	# <!-- custom: helper used during placeIndex so every cell's args are remembered for arrow-key re-render.
