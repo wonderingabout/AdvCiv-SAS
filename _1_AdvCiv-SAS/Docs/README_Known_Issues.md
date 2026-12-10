@@ -13107,6 +13107,14 @@ Update (2026-12-09, the same day): the colors, the same pattern in two forms.
   - They were left as they are on purpose: as the user explained, these lookups hold hardcoded SAS logic, although some of it is tunable, such as `CvUnitAI::AI_promotionValue` valuing 42 promotions by name, which `SAS_PROMOTION_VAL_ON` turns on or off, with values such as `SAS_PROMOTION_VAL_FORBIDDEN`; that logic should ideally give way to a more dynamic design, so converting them to enums was not part of this change.
 - Tested in game, with the hover's unit names and culture shares in their colors, the event log's red capture messages, and a 30-turn autoplay with no unknown type in `xml.log`.
 
+Update (2026-12-10), on the SASPilot branch: SASPilot's `contact line=`, which opens the diplomacy screen with any AI line an agent names, such as `line=JOIN_WAR`, had looked the line up through a by-text `getAIDiploCommentType` overload, which the lookup by enum above removed when the branch took it in.
+
+- The enum could not replace it: `SASAIDiploCommentTypes` holds only the AI lines the DLL itself names, 31 of the 64 `AI_DIPLOCOMMENT_` rows of `CIV4DiplomacyInfos.xml` on 2026-12-10, while `contact line=` must reach any of them.
+- So SASPilot's Python now looks the name up and passes the line's row number to `CyGame.openSASPilotAILine`, which checks only its range; the DLL holds no text lookup of a line.
+  - Codex (GPT-6.2-Sol) found that a first version, looking the name up in the DLL by any XML type, let `COLOR_WHITE` through as a diplomacy row, so the Python lookup accepts only a row whose type is that exact `AI_DIPLOCOMMENT_` name.
+  - Its follow-up review found that a direct `CyGame` call could still pass a `USER_DIPLOCOMMENT_` row, one of our own replies, so the DLL also accepts only a row whose type starts with `AI_DIPLOCOMMENT_`.
+  - That prefix test is the only text left, and no inherited lookup by text was brought back: [`cpp_xml_type_enums.py`](/.github/workflows/README.md#buildsourcecpp_xml_type_enumspy) now allows the bare prefix, which cannot be a misspelt line name, while still failing any full type named as text.
+
 <a id="ki-129"></a>
 
 ## KI#129 - (Fixed) Military Advisor Map tab minimap disappeared after switching tabs

@@ -4220,7 +4220,7 @@ bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::strin
 // Setting the line from Python, with no screen open, only raised errors in BUG's diplomacy events.
 // The lines about another leader or a civic name it in their text, as AI_contactJoinWar and AI_contactCivics pass it; iData is that team, while the civic is the AI's favorite, which accepting adopts (Codex's review).
 // Both war lines need a third team: accepting JOIN_WAR hands it to declareWar, which assumes a valid one (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-bool openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, std::string szWeGive, std::string szTheyGive)
+bool openSASPilotAILine(int iPlayer, int iOther, int iLine, int iData, std::string szWeGive, std::string szTheyGive)
 {
 	if (GC.getGame().isNetworkMultiPlayer() || iPlayer < 0 || iPlayer != GC.getGame().getActivePlayer() || iOther < 0 || iOther >= MAX_CIV_PLAYERS || iPlayer == iOther)
 		return false;
@@ -4232,9 +4232,14 @@ bool openSASPilotAILine(int iPlayer, int iOther, std::string szLine, int iData, 
 	CLinkList<TradeData> kTheyGive;
 	if ((!szWeGive.empty() || !szTheyGive.empty()) && !readSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive, kWeGive, kTheyGive))
 		return false;
-	DiploCommentTypes const eLine = GC.getAIDiploCommentType(szLine.c_str());
-	if (eLine == NO_DIPLOCOMMENT)
+	// <!-- custom: iLine is the line's row in CIV4DiplomacyInfos, which SASPilot looks up from the name an agent gives, such as JOIN_WAR, and checks is that AI_DIPLOCOMMENT_ row; here only its range is checked.
+	// Not SASAIDiploCommentTypes: that enum holds only the AI lines the DLL itself names (KI#128.12), 31 of the 64 on 2026-12-10, while 'contact line=' opens any of them.
+	// Was the line's name, looked up here through a by-text getAIDiploCommentType overload that main's lookup by enum removed; the first rewrite looked it up by any XML type, which let a color's name through as a diplomacy row (Codex's review). See KI#128.12. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: And only an AI line: a direct CyGame call could pass a USER_DIPLOCOMMENT_ row, a reply of ours, which would open the screen as if the AI had said it (Codex's review).
+	// sas-ci-string-compare-exemption: the row's XML type, tested for the AI lines' shared prefix, as no enum names all of them. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (iLine < 0 || iLine >= GC.getNumDiplomacyInfos() || strncmp(GC.getDiplomacyInfo((DiploCommentTypes)iLine).getType(), "AI_DIPLOCOMMENT_", 16) != 0)
 		return false;
+	DiploCommentTypes const eLine = (DiploCommentTypes)iLine;
 	CvDiploParameters* pDiplo = new CvDiploParameters((PlayerTypes)iOther);
 	if (eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_JOIN_WAR) || eLine == GC.getAIDiploCommentType(AI_DIPLOCOMMENT_STOP_TRADING))
 	{

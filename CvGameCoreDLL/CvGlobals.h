@@ -173,12 +173,6 @@ public:
 	// </advc>
 	// <!-- custom: Was getAIDiploCommentType(const char*), which looked the line up by text at each call: it takes the enum now, each line looked up once. See KI#128.12. (Claude code Opus 5.5) -->
 	DiploCommentTypes getAIDiploCommentType(SASAIDiploCommentTypes eLine) const;
-	// <!-- custom: By name for a line given during play, as SASPilot's 'contact line=' does. (Claude code Opus 5.5) -->
-	DiploCommentTypes getAIDiploCommentType(const char* szType) const
-	{
-		static CvString szPrefix = "AI_DIPLOCOMMENT_";
-		return (DiploCommentTypes)getInfoTypeForString((szPrefix + szType).c_str());
-	}
 	void setInfoTypeFromString(const char* szType, int idx);
 	DllExport void infoTypeFromStringReset();
 	DllExport void infosReset();

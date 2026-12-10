@@ -116,6 +116,21 @@ python SASPilotClient.py close reason="dll: a new build to test"
 - `start` first lists the recommended settings for agent runs with their values, `ok` or `WARN`, warning of any not set, such as the Dawn of Man screen or a tech splash, which make the window wait on a Continue button, SASGameRecord off, or in `CivilizationIV.ini` logging, crash dumps, windowed mode or shown Python errors off, or fewer than 100 autosaves kept; `SASPilotClient.py check` prints the same list alone.
   - The autosaves since the first try-to-win playtest (2026-12-05), when Civ4 had kept only its newest 5 and the user could not reload the turns before 65 to review them; see the [Quick Install and Setup Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#game-options).
   - The values are the development ones from [`toggle_dev_diagnostics.py`](/LLM_Helpers/diagnostics/toggle_dev_diagnostics.py), read from the working tree, which may differ from the committed values players get (the user's suggestion, 2026-11-14).
+  - Example (2026-12-10): a game started with the development values off, as after a branch switch, which leaves them in the branch it came from, so the console's game banner warned of 16:
+
+    ```text
+    08:05:06.299 === game new: new game (map Pangaea, turn 0) ===
+        settings: 22 recommended, 16 not set: SAS_RUNTIME_SCREENSHOT_WATCH_ON=0 (recommended 1), SAS_RUNTIME_SOURCE_WATCH_ON=0
+            (recommended 1), SAS_RUNTIME_STATUS_ON=0 (recommended 1), SAS_SGR_CHAT_ALL_TEXT_ON=0 (recommended 1),
+            SAS_SGR_CHAT_DIRECT_TEXT_ON=0 (recommended 1), SAS_SGR_CHAT_TEAM_TEXT_ON=0 (recommended 1), SAS_SGR_LOG=0
+            (recommended 3), SAS_SGR_LOG_ON=0 (recommended 1), SAS_SGR_MAP_ANNOTATION_TEXT_ON=0 (recommended 1),
+            SAS_UI_DAWN_OF_MAN_ON=1 (recommended 0), SAS_UI_ERA_MOVIE_ON=1 (recommended 0), SAS_UI_PROJECT_MOVIE_ON=1
+            (recommended 0), SAS_UI_RELIGION_MOVIE_ON=1 (recommended 0), SAS_UI_TECH_SPLASH_ON=1 (recommended 0),
+            SAS_UI_TOP_CIVS_ON=1 (recommended 0), SAS_UI_WONDER_MOVIE_ON=1 (recommended 0)
+    ```
+
+    - The warning mattered at once: the Dawn of Man screen stayed open, and `contact line=` answered `contacted` while `diplo` read the diplomacy screen as closed, until `closescreens` closed the Dawn of Man screen and the queued screen opened.
+    - `toggle_dev_diagnostics.py on` sets them back, with Civ4 closed.
 - Arguments are `key=value`; a value is read as JSON when it parses (`x=12`, `append=true`, `args=[3]`) and as a string otherwise (`item=UNIT_WARRIOR`).
 - `--compact` prints one line of JSON; `--pid` picks a client when several are piloted; `--timeout` changes the 60 s wait for a reply.
 - `--timing` prints a request's `roundTripMs` and `gameMs` on stderr, and `bench <command> [key=value...] --count N` sends the same request N times and summarizes both; see [What was measured](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md).

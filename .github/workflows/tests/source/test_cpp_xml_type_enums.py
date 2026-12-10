@@ -51,6 +51,9 @@ class CppXmlTypeEnumsTests(unittest.TestCase):
 		self.assertEqual(len(errors), 1)
 		self.assertIn("CvUnit.cpp:1", errors[0])
 
+	def test_the_bare_prefix_passes(self):
+		self.assertEqual(checker.source_errors("CvGameInterface.cpp", 'strncmp(szType, "AI_DIPLOCOMMENT_", 16);\n'), [])
+
 	def test_a_text_macro_argument_fails(self):
 		self.assertEqual(len(checker.source_errors("CvCity.cpp", 'f(TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"));\n')), 1)
 

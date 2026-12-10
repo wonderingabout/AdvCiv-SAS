@@ -326,7 +326,14 @@ def cmd_contact(args):
 	szWeGive = ",".join([_tradeArg(item, player) for item in give])
 	szTheyGive = ",".join([_tradeArg(item, gc.getPlayer(iOther)) for item in take])
 	if szLine:
-		if not saspilot._saspilotGame("openSASPilotAILine").openSASPilotAILine(player.getID(), iOther, szLine, int(args.get("data", -1)), szWeGive, szTheyGive):
+		# <!-- custom: The line by its CIV4DiplomacyInfos row, looked up here: "JOIN_WAR" or "AI_DIPLOCOMMENT_JOIN_WAR" alike, any AI line, and only a row of that exact type, as getInfoTypeForString takes any XML table's type (Codex's review found "COLOR_WHITE" passing as a diplomacy row).
+		# The DLL checks only the row's range. See KI#128.12. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not szLine.startswith("AI_DIPLOCOMMENT_"):
+			szLine = "AI_DIPLOCOMMENT_" + szLine
+		iLine = saspilot._findOptionalInfoType(szLine)
+		if iLine < 0 or iLine >= gc.getNumDiplomacyInfos() or gc.getDiplomacyInfo(iLine).getType() != szLine:
+			raise ValueError("no AI diplomacy line %s; the AI lines are the AI_DIPLOCOMMENT_ rows of CIV4DiplomacyInfos.xml" % szLine)
+		if not saspilot._saspilotGame("openSASPilotAILine").openSASPilotAILine(player.getID(), iOther, iLine, int(args.get("data", -1)), szWeGive, szTheyGive):
 			raise ValueError("player %d cannot open with %s: check the line's name, its data (a third team for JOIN_WAR and STOP_TRADING) and its items" % (iOther, szLine))
 	elif not saspilot._saspilotGame("tableSASPilotDeal").tableSASPilotDeal(player.getID(), iOther, szWeGive, szTheyGive):
 		raise ValueError("not a deal player %d can put on the table with player %d: %s" % (player.getID(), iOther, _dealRefusal(player, gc.getPlayer(iOther), give, take) or "check the items against 'trade'"))

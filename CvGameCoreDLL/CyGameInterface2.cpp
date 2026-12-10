@@ -30,7 +30,7 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		// <!-- custom: Python reads only the first item of each side of the trade table; SASPilot's 'diplo' and 'table' need them all. (Claude code Opus 5.5) -->
 		.def("getSASPilotTable", &CyGame::getSASPilotTable, "string (int iOther) - the items on the diplomacy screen's table with this player, 'kind:data,...' for our side, then '|' and theirs")
 		// <!-- custom: Python cannot open the diplomacy screen as an AI does, so tests could not reach its rare lines; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
-		.def("openSASPilotAILine", &CyGame::openSASPilotAILine, "bool (int iPlayer, int iOther, string szLine, int iData, string szWeGive, string szTheyGive) - open the diplomacy screen with an AI's own line, such as DEMAND_TRIBUTE, about the team iData")
+		.def("openSASPilotAILine", &CyGame::openSASPilotAILine, "bool (int iPlayer, int iOther, int iLine, int iData, string szWeGive, string szTheyGive) - open the diplomacy screen with an AI's own line, by its CIV4DiplomacyInfos row, such as AI_DIPLOCOMMENT_DEMAND_TRIBUTE's, about the team iData")
 		// <!-- custom: Python needs it for SASPilot's WorldBuilder edits; see CyGame.h. (Claude code Opus 5.5) -->
 		.def("setSASPilotWorldBuilderEdits", &CyGame::setSASPilotWorldBuilderEdits, "bool (bool bRecorded) - have the Changes tab record edits as if the WorldBuilder showed; returns the value it replaces")
 		// <!-- custom: Python needs it for SASPilot's walks over the player's landmass; see CyGame.cpp. (Claude code Opus 5.5) -->
