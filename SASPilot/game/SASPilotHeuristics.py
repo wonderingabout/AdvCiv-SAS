@@ -55,6 +55,10 @@ DIRECTIONS_RADIUS = 12
 # <!-- custom: Far targets 'scout' gives: the nearest known land bordering the unknown. (Claude code Opus 5.5) -->
 SCOUT_FRONTIER_TARGETS = 6
 
+# <!-- custom: Path searches 'scout' makes for a ship's water frontiers, nearest first, before it stops: Codex's review found that a ship surrounded by frontiers it cannot reach would search a path for each.
+# A reply cost cap, a first guess. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+SCOUT_SHIP_PATH_TRIES = 30
+
 # <!-- custom: Plots from a scouting step within which a seen enemy or animal is listed beside that step. (Claude code Opus 5.5) -->
 SCOUT_ENEMY_NEAR = 2
 
@@ -166,3 +170,18 @@ DIPLO_OFFER_MAX_ITEMS = 64
 
 # <!-- custom: Seconds 'contact' waits for the diplomacy screen to open, timed with time.clock(), as Direct3D's single-precision FPU makes time.time() move in 128-second steps inside Civ4. See KI#1093. (Claude code Opus 5.5) -->
 CONTACT_PENDING_SECONDS = 10
+
+
+# <!-- custom: Reminders (Claude code Opus 5.5) -->
+
+# <!-- custom: Turns between two 'review' reminders, the user's idea in the Facing Islands playtest (2026-12-10), where the agent read the advisors' collectors on its own only at turn 150: every 5 turns the review states techs, cities and long-shown reminders, so no agent has to remember to look.
+# A first guess, never measured; 1 makes it every turn. (Claude code Opus 5.5) -->
+REVIEW_EVERY_T = 5
+
+# <!-- custom: Turns in a row a reminder entry must have been shown before the review lists it as long-shown: in the same playtest cultureBorders named the Whale left outside Yaroslavl' turn after turn for 40 turns.
+# A first guess, never measured. (Claude code Opus 5.5) -->
+REVIEW_LONG_SHOWN_T = 5
+
+# <!-- custom: Buildings 'processWithBuilds' names for a city on Wealth, Research or Culture, quickest first.
+# A reply cap. (Claude code Opus 5.5) -->
+PROCESS_OPEN_BUILDINGS = 3

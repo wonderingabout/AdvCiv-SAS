@@ -45,6 +45,7 @@ The SASPilot documents, split by what an agent looks for (2026-12-05, on Codex's
 &emsp;[Why Python, and where the DLL comes in](#why-python-and-where-the-dll-comes-in)\
 &emsp;[Screens' own figures](#screens-own-figures)\
 [Working with it](#working-with-it)\
+&emsp;[Why the game points things out](#why-the-game-points-things-out)\
 &emsp;[SASPilotConsole](#saspilotconsole)\
 &emsp;[Watching a person play](#watching-a-person-play)\
 &emsp;[Running Python in the game](#running-python-in-the-game)\
@@ -549,6 +550,17 @@ Pitfalls found while splitting collectors ([KI#1114](/_1_AdvCiv-SAS/Docs/README_
 ## Working with it
 
 Workflows beside the commands: watching and logging what an agent does, trying code and settings in the running game, and driving it from scripts.
+
+### Why the game points things out
+
+An agent cannot keep a whole game in mind: its context holds a few dozen turns in detail, earlier turns survive only as summaries, and nothing carries over to the next game but what the repository keeps.
+
+So SASPilot aims for a competent player, one familiar with the game, rather than an unbeatable one: the AI already plays Civ4, and an agent playing through SASPilot is a way to test SAS and SASPilot from a player's seat.
+
+- What makes it competent is the game reminding it, not the agent remembering: the [reminders](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#reminders) come with every turn's digest, and every 5 turns `review` restates the techs to buy, each city's margins and the reminders left standing, read from the advisors' own collectors.
+- Example (2026-12-10, the [Facing Islands playtest](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261210T130533.151Z_LARGE_FACING_ISLANDS_CATHERINE.md)): the agent read the Foreign Advisor's techs on its own only at turn 150, and the reminder about the Whale left outside Yaroslavl' stood for 40 turns, as its own turn script filtered reminders out.
+  - The user's idea was to make looking automatic instead of relying on the agent to remember: hence `review`, `shownSinceTurn` and the urgent mark.
+- So when a playtest shows a mistake the agent made from not looking, prefer a reminder or a review line over a note telling agents to look harder: a note is one more thing to remember, while a reminder is read each turn whatever the agent remembers.
 
 ### SASPilotConsole
 

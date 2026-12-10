@@ -11,6 +11,8 @@ from CvPythonExtensions import *
 import CvScreenEnums
 import CvScreensInterface
 from SASUtils import getInfoTypeOrFail
+# <!-- custom: SASCurrentDefines reads NUM_CORPORATION_PREREQ_BONUSES for spareBonuses's corporation inputs. (Claude code Opus 5.5) -->
+import SASCurrentDefines
 
 gc = CyGlobalContext()
 
@@ -280,6 +282,17 @@ def _remindGold(player, args):
 # <!-- custom: The techs market that three reminders read, asked once per pass: it took about 15 ms each time with 43 leaders met.
 # cmd_reminders empties it before each pass, as a turn or a trade changes it. (Claude code Opus 5.5) -->
 _techMarketOfPass = {}
+# <!-- custom: The entries of the last reminders pass with the turn since which each has been shown, per player, which the review reads. (Claude code Opus 5.5) -->
+_longShown = {}
+# <!-- custom: One Domestic Advisor read per reminders pass, with the request's player and fog, shared by spareBonuses and review: Codex's review found each read it again and spareBonuses dropped the fog argument. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_domesticOfPass = {}
+
+
+def _domesticCities(player, args):
+	key = (player.getID(), args.get("fog"))
+	if not _domesticOfPass.has_key(key):
+		_domesticOfPass[key] = saspilot._command("domestic")({"player": player.getID(), "fog": args.get("fog")})["cities"]
+	return _domesticOfPass[key]
 
 
 def _techMarket(player, args):
@@ -1241,13 +1254,17 @@ def _remindCultureBorders(player, args):
 				else:
 					szName += " (queued %d)" % (i + 1)
 				queued.append(szName)
+		# <!-- custom: A bonus left outside is marked urgent and named first, the user's idea at turn 155 of the Facing Islands playtest (2026-12-10): Yaroslavl's Whale stayed out of reach for 40 turns while this entry read like the ones about plain strong plots. (Claude code Opus 5.5) -->
+		bonuses = [szPlot for szPlot in outside if " " in szPlot]
 		szText = "%s: %s, leaving outside them: %s; culture buildings it can build: %s" % (city.getName(), szWhen, ", ".join(outside), ", ".join(buildable) or "none yet")
+		if bonuses:
+			szText = "URGENT, resources out of reach: %s. %s" % (", ".join(bonuses), szText)
 		if queued:
 			szText += "; in its queue: %s" % ", ".join(queued)
 		szText += "; forests it can chop into one: %s" % (", ".join(chops) or "none")
 		if chopping:
 			szText += "; chops under way: %s" % ", ".join(chopping)
-		result.append({"text": szText, "city": city.getID(), "x": city.getX(), "y": city.getY(), "outside": len(outside), "cultureRate": iRate, "queued": queued, "chopping": chopping})
+		result.append({"text": szText, "city": city.getID(), "x": city.getX(), "y": city.getY(), "outside": len(outside), "urgent": bool(bonuses), "cultureRate": iRate, "queued": queued, "chopping": chopping})
 	return result
 
 
@@ -1431,6 +1448,89 @@ def _remindMarksTaken(player, args):
 	return result
 
 
+def _remindSpareBonuses(player, args):
+	# <!-- custom: At turn 158 of the Facing Islands playtest (2026-12-10) every city had 5 to 12 happy faces to spare and five met leaders would import our Sugar, yet nothing pointed it out and the agent sold none (the user's catch).
+	# Read from 'bonustrade' (the Foreign Advisor's Bonuses tab): a resource with a second copy, which gives nothing more, or a single happiness or health copy, with our cities' lowest margin of that kind so the agent weighs the loss; the leaders' gold is their overall cap, not a price. (Claude code Opus 5.5) -->
+	# <!-- custom: Codex's review found two gaps in the first version: a Market-type building adds to a luxury's happiness in its city, so the base value understated the loss, and a corporation's output can depend on its input copies.
+	# So each city's own effect of the resource is taken, base plus its buildings' bonus changes, and a resource a corporation of ours consumes is named as such. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	result = []
+	domestic = _domesticCities(player, args)
+	if not domestic:
+		return result
+	byId = dict([(row["id"], row) for row in domestic])
+	ourCities = [city for city in saspilot._cities(player) if byId.has_key(city.getID())]
+	iNumPrereqs = SASCurrentDefines.getInt("NUM_CORPORATION_PREREQ_BONUSES")
+	for entry in saspilot._command("bonustrade")({"player": player.getID(), "fog": args.get("fog")})["ours"]:
+		if not entry["importers"]:
+			continue
+		iBonus = getInfoTypeOrFail(entry["bonus"])
+		info = gc.getBonusInfo(iBonus)
+		buyers = ", ".join(["%s (overall cap %s gold a turn)" % (importer["name"], importer.get("leaderMaxGoldPerTurn")) for importer in entry["importers"]])
+		corporations = []
+		for iCorporation in range(gc.getNumCorporationInfos()):
+			if iBonus in [gc.getCorporationInfo(iCorporation).getPrereqBonus(k) for k in range(iNumPrereqs)] and len([1 for city in ourCities if city.isHasCorporation(iCorporation)]) > 0:
+				corporations.append(gc.getCorporationInfo(iCorporation).getType())
+		szCorporations = ""
+		if corporations:
+			szCorporations = "; our corporation(s) %s consume it, their output following the copies" % ", ".join(corporations)
+		if entry["spare"]:
+			result.append({"text": "%s: we have %d, a copy beyond the first gives no more happiness or health%s; would import it: %s" % (entry["bonus"], entry["have"], szCorporations, buyers), "bonus": entry["bonus"], "have": entry["have"], "importers": len(entry["importers"])})
+			continue
+		for (szKind, iBase, szMargin, szGetter) in (("happy face(s)", info.getHappiness(), "happyMargin", "getBonusHappinessChanges"), ("health", info.getHealth(), "healthMargin", "getBonusHealthChanges")):
+			if iBase <= 0:
+				continue
+			iLowestAfter = None
+			for city in ourCities:
+				iEffect = iBase
+				for iBuilding in range(gc.getNumBuildingInfos()):
+					iChange = getattr(gc.getBuildingInfo(iBuilding), szGetter)(iBonus)
+					if iChange != 0 and city.getNumActiveBuilding(iBuilding) > 0:
+						iEffect += iChange * city.getNumActiveBuilding(iBuilding)
+				iAfter = byId[city.getID()][szMargin] - iEffect
+				if iLowestAfter is None or iAfter < iLowestAfter:
+					iLowestAfter = iAfter
+			if iLowestAfter is not None and iLowestAfter >= 0:
+				result.append({"text": "%s: our only copy; without it our cities' lowest %s margin would be %d, counting each city's buildings that add to it (the culture slider's share falls if the slider drops)%s; would import it: %s" % (entry["bonus"], szKind, iLowestAfter, szCorporations, buyers), "bonus": entry["bonus"], "have": entry["have"], "importers": len(entry["importers"]), "lowestAfter": iLowestAfter})
+			break
+	return result
+
+
+def _remindProcessWithBuilds(player, args):
+	# <!-- custom: In the same playtest three cities sat on Wealth for turns while a University, a Grocer and a Theatre were open to them, as the agent's refill list fell back on it; this names the quickest buildings open to such a city. (Claude code Opus 5.5) -->
+	result = []
+	for city in saspilot._cities(player):
+		if not city.isProductionProcess():
+			continue
+		openBuildings = []
+		for iBuilding in range(gc.getNumBuildingInfos()):
+			if city.canConstruct(iBuilding, False, False, False):
+				openBuildings.append((city.getBuildingProductionTurnsLeft(iBuilding, 0), gc.getBuildingInfo(iBuilding).getType()))
+		if not openBuildings:
+			continue
+		openBuildings.sort()
+		szOpen = ", ".join(["%s (%d turns)" % (szType, iTurns) for (iTurns, szType) in openBuildings[:saspilot._heuristics().PROCESS_OPEN_BUILDINGS]])
+		result.append({"text": "%s builds %s while %d building(s) are open to it, quickest: %s" % (city.getName(), gc.getProcessInfo(city.getProductionProcess()).getType(), len(openBuildings), szOpen), "city": city.getID(), "x": city.getX(), "y": city.getY(), "open": len(openBuildings)})
+	return result
+
+
+def _remindReview(player, args):
+	# <!-- custom: The user's idea at turn 150 of the Facing Islands playtest (2026-12-10): the agent had not read the Foreign Advisor's techs all game, only waited for reminders, and found then that the rivals' lead was in techs it could not buy and that four of its five cities had never reached their full borders.
+	# So every REVIEW_EVERY_T turns this states, from the collectors, what to look at whether or not another check fired: techs to buy and who holds them, techs nobody met has, each city's margins and build, and the reminder entries shown many turns in a row. (Claude code Opus 5.5) -->
+	iTurn = gc.getGame().getGameTurn()
+	if iTurn % saspilot._heuristics().REVIEW_EVERY_T != 0:
+		return []
+	market = _techMarket(player, args)
+	buy = []
+	for wanted in market["wanted"]:
+		sellers = [holder["name"] for holder in wanted["holders"] if holder["canTrade"] and holder.get("denial") is None and holder.get("willTalk")]
+		if sellers:
+			buy.append("%s (%s)" % (wanted["tech"], ", ".join(sellers)))
+	cities = ["%s pop %d happy %+d health %+d builds %s" % (city["name"], city["population"], city["happyMargin"], city["healthMargin"], city.get("producing")) for city in _domesticCities(player, args)]
+	longShown = ["%s (since turn %d)" % (szText, iSince) for (szText, iSince) in _longShown.get(player.getID(), []) if iTurn - iSince >= saspilot._heuristics().REVIEW_LONG_SHOWN_T]
+	szText = "turn %d review: techs a met leader would trade us: %s; techs with no known holder among met civs: %s; cities: %s; reminders shown %d+ turns in a row: %s" % (iTurn, ", ".join(buy) or "none", ", ".join([row["tech"] for row in market["nobodyHas"]]) or "none", "; ".join(cities), saspilot._heuristics().REVIEW_LONG_SHOWN_T, ", ".join(longShown) or "none")
+	return [{"text": szText, "buy": len(buy), "nobodyHas": len(market["nobodyHas"]), "longShown": len(longShown)}]
+
+
 _REMINDER_CHECKS = (
 	("enemiesNear", _remindEnemiesNear),
 	("huts", _remindHuts),
@@ -1464,6 +1564,8 @@ _REMINDER_CHECKS = (
 	("staleMarks", _remindStaleMarks),
 	("marksTaken", _remindMarksTaken),
 	("rivalMoods", _remindRivalMoods),
+	("spareBonuses", _remindSpareBonuses),
+	("processWithBuilds", _remindProcessWithBuilds),
 )
 
 
@@ -1481,7 +1583,11 @@ _HELP["reminders"] = (
 	"A city whose borders grow within BORDERS_SOON_TURNS, with the unowned bonuses of its radius coming inside and our Workers within BORDERS_SOON_WORKER_RANGE plots and what each does, so one is there the turn they come in (bordersSoon).",
 	"A change since the last call in the 12 best city sites' priority, food, unknown plots or strong plots shared, or a site new or gone, as fog, resources, borders, wars and cities founded or destroyed all move them (sitesChanged, which the first call only records).",
 	"A build a 1-citizen whip could finish in a city with no happy or health margin left (stalled, so growing wastes food) or whose citizen regrows within 6 turns, unless whip anger runs with at most one happy face to spare (whip).",
-	"Each entry has its check, a text and the thing it is about.",
+	"A resource with a second copy, or a single happiness or health copy with our cities' lowest margin of that kind, that met leaders would import, from 'bonustrade' (spareBonuses).",
+	"A city on Wealth, Research or Culture while buildings are open to it, with the quickest (processWithBuilds).",
+	"Every REVIEW_EVERY_T turns, a review from the collectors: techs a met leader would trade us and who holds them, techs no met civ has, each city's happy and health margins and build, and the entries shown REVIEW_LONG_SHOWN_T or more turns in a row (review).",
+	"Each entry has its check, a text, the thing it is about and shownSinceTurn, the turn since which it has been shown without a break.",
+	"cultureBorders marks an entry urgent when a resource is left outside.",
 	"Only what the player's own screens show.",
 	"A food bonus two or more of our cities reach, worked by none or by a city with more food than another that reaches it, comes with the 'work' click that moves it (sharedBonuses).",
 	"A met rival whose attitude, the techs and resources it would trade, or the resources we could offer it (last copies marked) changed since the last call (rivalMoods, which the first call states for each).",
@@ -1508,6 +1614,7 @@ def cmd_reminders(args):
 	result = []
 	iMuted = 0
 	_techMarketOfPass.clear()
+	_domesticOfPass.clear()
 	for (szCheck, check) in _REMINDER_CHECKS:
 		if muted.has_key(szCheck):
 			continue
@@ -1516,6 +1623,35 @@ def cmd_reminders(args):
 			if entry.has_key("x") and entry.has_key("y") and muted.has_key("%s@%d,%d" % (szCheck, entry["x"], entry["y"])):
 				iMuted += 1
 				continue
+			result.append(entry)
+	# <!-- custom: Each entry carries the turn since which it has been shown without a break, so the review can list what has been left standing (the Whale outside Yaroslavl' for 40 turns in the Facing Islands playtest); an entry not shown in a call starts over.
+	# Codex's review of the first version: keyed by check and subject alone, a city's new problem took the date of an older, different one, and the dates survived loads and other players' views; so the key adds the entry's own field names, which differ between kinds of issue, the dates are kept per player and cleared when the game turn goes back, as after loading an earlier save, and the review runs after this update. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	iTurn = gc.getGame().getGameTurn()
+	allShown = saspilot._state.setdefault("reminderShownSince", {})
+	if iTurn < saspilot._state.get("reminderShownTurn", -1):
+		allShown.clear()
+	saspilot._state["reminderShownTurn"] = iTurn
+	shownSince = allShown.setdefault(player.getID(), {})
+	seen = {}
+	longShown = []
+	for entry in result:
+		szKey = "%s|%s" % (entry["check"], ",".join([szField for szField in sorted(entry.keys()) if szField not in ("text", "check")]))
+		for szField in ("city", "bonus", "player", "unit", "tech"):
+			if entry.has_key(szField):
+				szKey += ":%s" % entry[szField]
+				break
+		else:
+			if entry.has_key("x") and entry.has_key("y"):
+				szKey += "@%d,%d" % (entry["x"], entry["y"])
+		seen[szKey] = shownSince.get(szKey, iTurn)
+		entry["shownSinceTurn"] = seen[szKey]
+		longShown.append(("%s: %s" % (entry["check"], entry["text"][:80]), seen[szKey]))
+	shownSince.clear()
+	shownSince.update(seen)
+	_longShown[player.getID()] = longShown
+	if not muted.has_key("review"):
+		for entry in _remindReview(player, args):
+			entry["check"] = "review"
 			result.append(entry)
 	return {"reminders": result, "muted": muted.keys(), "mutedEntriesLeftOut": iMuted}
 

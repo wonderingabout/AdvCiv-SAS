@@ -217,6 +217,8 @@ def _nearestOwnCityDistance(iPlayer, iX, iY):
 _HELP["scout"] = (
 	"Where a scout could step next: each plot next to the unit it can enter now, whether it is a peak (which a Scout can enter in SAS and animals cannot), with how many unknown plots it would reveal (by the game's own line of sight: forests and hills in the way hide what lies behind), its defense bonus, and the animals and barbarians we see within two plots of it, in a fixed order (north-west first, row by row).",
 	"Also the unit's damage, and frontiers: the nearest known land of our landmass bordering the unknown, by distance from the unit, with how many unknown plots touch each and its direction, as far targets when the steps around reveal little, and frontierSectors: per direction from the unit, how many frontier plots lie there and the nearest, most first, to show where most of the unknown is.",
+	"For a ship, frontiers are water instead: revealed plots of its own water area that it may enter (a Work Boat no ocean) bordering the unknown, the nearest it has a path to.",
+	"For a ship, frontierSectors counts every such plot, reachable or not.",
 	"Facts only: 'advise about=scout' ranks the steps.",
 	"args: unit, player.",
 )
@@ -327,7 +329,29 @@ def cmd_scout(args):
 	# <!-- custom: At turn 60 of the 2026-11-19 validation run every step next to the Scout revealed 0 to 2 plots, so it drifted back toward home, while land to the north and the interior north of Persia were still unknown; the user asked whether the landmass was done.
 	# So the nearest known land of our landmass bordering the unknown is given too, by distance from the unit, as far targets. (Claude code Opus 5.5) -->
 	frontiers = []
-	for (fx, fy) in saspilot._revealedLandmass(gc.getPlayer(unit.getOwner())).keys():
+	# <!-- custom: For a ship, frontiers are water: at turn 57 of the Facing Islands playtest (2026-12-10) a Work Boat was given land frontier plots, then 'no path'.
+	# So a ship takes revealed water plots of its own water area that its unit type may enter (a Work Boat no ocean), bordering the unknown, and keeps, nearest first, those the game's pathfinder reaches. (Claude code Opus 5.5) -->
+	bShip = (unit.getDomainType() == DomainTypes.DOMAIN_SEA)
+	if bShip:
+		candidates = []
+		# <!-- custom: A ship in port stands on a land plot, whose area is the land's: Codex's review found it got no targets, so in port the water areas next to the city count. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		areas = {}
+		if unit.plot().isWater():
+			areas[unit.plot().getArea()] = True
+		else:
+			for iDirection in range(DirectionTypes.NUM_DIRECTION_TYPES):
+				adjacent = plotDirection(unit.getX(), unit.getY(), DirectionTypes(iDirection))
+				if adjacent is not None and not adjacent.isNone() and adjacent.isWater():
+					areas[adjacent.getArea()] = True
+		unitInfo = gc.getUnitInfo(unit.getUnitType())
+		for i in range(kMap.numPlots()):
+			plot = kMap.plotByIndex(i)
+			if not plot.isWater() or not areas.has_key(plot.getArea()) or not plot.isRevealed(iTeam, False) or unitInfo.getTerrainImpassable(plot.getTerrainType()):
+				continue
+			candidates.append((plot.getX(), plot.getY()))
+	else:
+		candidates = saspilot._revealedLandmass(gc.getPlayer(unit.getOwner())).keys()
+	for (fx, fy) in candidates:
 		iUnknownNear = 0
 		for dx in (-1, 0, 1):
 			for dy in (-1, 0, 1):
@@ -337,7 +361,18 @@ def cmd_scout(args):
 		if iUnknownNear > 0:
 			frontiers.append((plotDistance(unit.getX(), unit.getY(), fx, fy), -iUnknownNear, fx, fy))
 	frontiers.sort()
-	targets = [{"x": fx, "y": fy, "distance": iDistance, "unknownNear": -iNegUnknown, "direction": _sectorName(fx - unit.getX(), fy - unit.getY())} for (iDistance, iNegUnknown, fx, fy) in frontiers[:saspilot._heuristics().SCOUT_FRONTIER_TARGETS]]
+	if bShip:
+		reachable = []
+		for frontier in frontiers[:saspilot._heuristics().SCOUT_SHIP_PATH_TRIES]:
+			if len(reachable) >= saspilot._heuristics().SCOUT_FRONTIER_TARGETS:
+				break
+			path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), frontier[2], frontier[3], 0))
+			if path.get("found"):
+				reachable.append(frontier)
+		targetFrontiers = reachable
+	else:
+		targetFrontiers = frontiers[:saspilot._heuristics().SCOUT_FRONTIER_TARGETS]
+	targets = [{"x": fx, "y": fy, "distance": iDistance, "unknownNear": -iNegUnknown, "direction": _sectorName(fx - unit.getX(), fy - unit.getY())} for (iDistance, iNegUnknown, fx, fy) in targetFrontiers]
 	# <!-- custom: Nearest-first showed only 1-plot pockets near the Scout at turn 64, while the large unknown areas north and east lay farther; per direction, how many frontier plots lie there and the nearest one shows where most of the unknown is. (Claude code Opus 5.5) -->
 	sectors = {}
 	for (iDistance, iNegUnknown, fx, fy) in frontiers:

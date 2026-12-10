@@ -639,6 +639,14 @@ def cmd_propose(args):
 	# <!-- custom: A refusal is not the AI's last word: in the first try-to-win playtest (2026-12-05) Mao refused our Seafaring for his Construction twice through 'propose', while 'price' showed that very deal as his own counter-offer, and accepting it on the screen made the trade; so a refusal points to the counter-offer. (Claude code Opus 5.5) -->
 	if not result.get("accepted"):
 		result["tryCounterOffer"] = "the AI may still offer this or close to it itself: 'SASPilotClient.py price with=%d take=[...] accept=1' accepts its counter-offer" % other.getID()
+		# <!-- custom: On 2026-12-10 Pericles refused Drama for Mathematics through 'propose' and at once opened a screen offering exactly that deal, which the reply did not mention; an open offer screen is now returned with the reply that accepts it. (Claude code Opus 5.5) -->
+		try:
+			screen = cmd_diplo({})
+		except ValueError:
+			screen = None
+		# <!-- custom: A counter-offer came as AI_DIPLOCOMMENT_OFFER_DEAL from Pericles and as AI_DIPLOCOMMENT_TRADING with our Sugar on the table from Kublai (tested the same day), so any open screen with items on the table counts, if it is with the player we proposed to: Codex's review found an offer from another leader would otherwise be reported as this one's. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if screen and screen.get("open") and screen.get("who") == other.getID() and (screen.get("theyOffer") or screen.get("weOffer")):
+			result["counterOfferOpen"] = {"aiComment": screen.get("aiComment"), "theyOffer": screen.get("theyOffer"), "weOffer": screen.get("weOffer"), "replies": "'SASPilotClient.py diplo' lists the replies that accept or decline it on screen %s" % screen.get("screen")}
 	return result
 
 

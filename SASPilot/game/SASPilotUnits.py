@@ -525,6 +525,8 @@ _HELP["buildsteps"] = (
 def cmd_buildsteps(args):
 	# <!-- custom: At turn 66 of the islands replay (2026-11-15) roads to the Sheep and the Cattle took eight 'mission' calls from a shell loop (move, build, move, build); any Worker plan over several plots asks the same. (Claude code Opus 5.5) -->
 	unit = saspilot._unit(args)
+	# <!-- custom: BUILD_TYPE@x,y;... packs several values in one argument, which SASGameRecord avoids for its fields (AGENTS.md: repeated key=value rows, since each log consumer would need its own parser of a packed field).
+	# Here it is input, read by this one parser, which fails loudly on a step without exactly one '@', and it keeps a worker plan over several plots one readable argument, so it stays. (Claude code Opus 5.5) -->
 	steps = []
 	for szStep in str(args["steps"]).split(";"):
 		szStep = szStep.strip()
@@ -537,6 +539,31 @@ def cmd_buildsteps(args):
 		steps.append((szBuild.strip(), int(szX), int(szY)))
 	if not steps:
 		raise ValueError("no steps; give steps=BUILD_TYPE@x,y;BUILD_TYPE@x,y")
+	# <!-- custom: Each step is checked with the game's own CyPlayer.canBuild before anything is queued: the 2026-12-10 playtests queued a road where Carthage's road already ran (refused later as 'cannot start MISSION_BUILD (0, -1)'), a road on a coast plot (the Worker built at its own plot instead) and whaling boats on a Whale outside our borders (the boat sailed there and stood idle). (Claude code Opus 5.5) -->
+	player = gc.getPlayer(unit.getOwner())
+	for (szBuild, x, y) in steps:
+		plot = CyMap().plot(x, y)
+		if plot is None or plot.isNone():
+			raise ValueError("no plot at %d,%d" % (x, y))
+		eBuild = saspilot._typedIndex(szBuild, "BUILD_", gc.getNumBuildInfos(), gc.getBuildInfo)
+		# <!-- custom: canBuild alone accepted BUILD_ROAD on an unowned coast plot (44,11) in the first test, so the unit's own build list and the plot's kind for it are checked too.
+		# Codex's review then found three gaps in the first version: any XML type was taken as a build, ownership was compared exactly, which refused a teammate's plot and Forts the game allows outside borders, and live ownership, routes and features were read through fog.
+		# So the build must be a BUILD_ type, ownership is left to canBuild, the route check reads what our team has seen, and canBuild, which reads the live plot, runs only on a plot we see now. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		why = []
+		eTeam = unit.getTeam()
+		# <!-- custom: A plot our team has never seen is refused before anything about it is read: Codex's review found the land-or-water check named an unseen plot's terrain. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if not plot.isRevealed(eTeam, False):
+			raise ValueError("%d,%d has never been seen by our team; nothing was queued" % (x, y))
+		if not gc.getUnitInfo(unit.getUnitType()).getBuilds(eBuild):
+			why.append("a %s cannot build it" % gc.getUnitInfo(unit.getUnitType()).getType())
+		if plot.isWater() != (unit.getDomainType() == DomainTypes.DOMAIN_SEA):
+			why.append("the plot is %s, which a %s cannot work" % (plot.isWater() and "water" or "land", gc.getUnitInfo(unit.getUnitType()).getType()))
+		iRoute = gc.getBuildInfo(eBuild).getRoute()
+		iSeenRoute = plot.getRevealedRouteType(eTeam, False)
+		if iRoute >= 0 and iSeenRoute >= iRoute:
+			why.append("it already has %s" % gc.getRouteInfo(iSeenRoute).getType())
+		if why or (plot.isVisible(eTeam, False) and not player.canBuild(plot, eBuild, False, False)):
+			raise ValueError("%s cannot be built at %d,%d: %s; nothing was queued" % (szBuild, x, y, "; ".join(why) or "the game refuses it there now (the borders, a tech, the terrain, the feature or the improvement already on it)"))
 	bAppend = bool(args.get("append"))
 	for (szBuild, x, y) in steps:
 		base = {"unit": unit.getID(), "player": unit.getOwner()}
@@ -986,6 +1013,8 @@ def cmd_workers(args):
 _HELP["move"] = (
 	"Move a unit to a plot (MISSION_MOVE_TO).",
 	"Only to a plot one step away unless whole=1, which orders the whole path, continuing over later turns: moves over several plots go a plot at a time with 'step', to react to what each reveals.",
+	"With whole=1 the moves left this turn are made at once, and the rest of the path runs when the turn ends, as for any human's go-to orders in Civ4.",
+	"So at the next turn's start the unit still stands where it stopped, with its order queued: leave it, as a new order replaces the path.",
 	"args: unit, x, y, whole, player.",
 )
 
