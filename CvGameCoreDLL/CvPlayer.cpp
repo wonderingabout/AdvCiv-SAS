@@ -21342,9 +21342,10 @@ void CvPlayer::closeSASPilotPopups(ButtonPopupTypes ePopupType, int iData1)
 // The handler gets a copy of the info, as answering can add or drop held popups, and no CvPopup, as none was launched; OnOkClicked passes that pointer only to Runtime status, which ignores NULL.
 // Returns false when there is no such held popup. (Claude code Fable 5.2) -->
 // <!-- custom: Answers by ID and prunes first, so a popup settled since it was listed is refused rather than answered. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+// <!-- custom: Was refused in a network game too, while OnOkClicked, the handler a click calls, sends each answer as a net message (sendDoTask, sendUpdateCivics, sendChangeWar and the others), except a Python popup's, refused below, so an answer from here is that click; allowed there since 2026-12-10 (the user's gap list), when a LAN test answered held production and tech popups and the two clients' games still matched. (Claude code Opus 5.5) -->
 bool CvPlayer::answerSASPilotPopup(int iHeldId, int iButton, CvWString const& szEditBox)
 {
-	if (!isActive() || !isHuman() || GC.getGame().isNetworkMultiPlayer())
+	if (!isActive() || !isHuman())
 		return false;
 	takeSASPilotQueuedPopups();
 	pruneSASPilotHeldPopups();
@@ -21353,6 +21354,9 @@ bool CvPlayer::answerSASPilotPopup(int iHeldId, int iButton, CvWString const& sz
 		return false;
 	CvPopupInfo kInfo;
 	kInfo = getSASPilotHeldPopup(iHeldIndex);
+	// <!-- custom: A Python popup's answer runs its Python callback here, which may change the game on this client only, so a network game refuses it, as Codex's review found, before the popup is taken. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (GC.getGame().isNetworkMultiPlayer() && kInfo.getButtonPopupType() == BUTTONPOPUP_PYTHON)
+		return false;
 	// <!-- custom: Refused before the popup is taken, so a wrong button leaves the choice held. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
 	if (!isSASPilotPopupButtonOffered(kInfo, iButton))
 		return false;

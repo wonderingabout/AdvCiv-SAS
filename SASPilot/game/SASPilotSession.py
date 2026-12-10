@@ -111,6 +111,7 @@ _HELP["setup"] = (
 	"slots= takes several slots at once, a JSON list of objects each with player and the keys player= takes, such as [{'player':1,'civ':'CIVILIZATION_CHINA'}] written with double quotes as JSON, all checked before any write.",
 	"In a network game's Staging Room, player= with ready=1 or 0 sets the slot's Ready, and slot writes are sent to the other clients.",
 	"World, option, victory and map option writes are the host's, taken only before anyone joins, as the host's setup goes to each client when it joins, while later writes would stay on the host.",
+	"So are writes to other slots, such as player=2 status=computer for an AI, while each client's Ready stays its own.",
 	"args: part, mapscript, option, victory, on, worldsize, climate, sealevel, era, speed, mapoption, value, player, civ, leader, team, handicap, status, leadername, civdesc, civshort, civadj, ready, fill, teams, slots.",
 )
 
@@ -219,14 +220,8 @@ def _setupWrites(args, game):
 	# So it must also be the host, as the EXE's network manager says (CyGame.isSASPilotNetworkHost), with its own slot taken. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	# <!-- custom: mapscript= joined these host-only writes, as a guest's or a late host's map script stays on that client like its world settings (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if game.isNetworkMultiPlayer() and (iOption >= 0 or iVictory >= 0 or [iValue for iValue in world if iValue >= 0] or iMapOption >= 0 or szMapScript is not None):
-		iTaken = list(_SLOT_STATUS).index("taken")
-		if not game.isSASPilotNetworkHost():
-			raise ValueError("in a network game's Staging Room only the host writes the world, options and victories, as its setup goes to each client when it joins; this client is not the host")
-		if game.getSASPilotSlotStatus(game.getActivePlayer()) != iTaken:
-			raise ValueError("this client's own slot, %d, is not taken yet, so whose setup this is is unclear; the world, options and victories wait for it" % game.getActivePlayer())
-		joined = [iPlayer for iPlayer in range(gc.getMAX_CIV_PLAYERS()) if iPlayer != game.getActivePlayer() and game.getSASPilotSlotStatus(iPlayer) == iTaken]
-		if joined:
-			raise ValueError("in a network game's Staging Room the host writes the world, options and victories only before anyone joins, as the host's setup goes to each client when it joins and later writes would stay here; another client holds slot %s, so they are set with the host's own controls now" % ", ".join([str(iPlayer) for iPlayer in joined]))
+		_requireHostBeforeJoin(game, "the world, options and victories")
+
 	# <!-- custom: In a network game each client writes only its own slot, the active player's: a guest could otherwise change the host's slot or tick its Ready, and fill= or teams= would send other clients' slots, whose authority and sync were not tested (Codex's review). The host's computer slots stay with the Staging Room's own controls. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	if game.isNetworkMultiPlayer() and (args.get("fill") is not None or args.get("teams") is not None):
 		raise ValueError("in a network game's Staging Room each client writes only its own slot, so fill= and teams= are refused; player= takes this client's slot, %d" % game.getActivePlayer())
@@ -334,13 +329,28 @@ def _setupWrites(args, game):
 	return written
 
 
+def _requireHostBeforeJoin(game, szWhat):
+	# <!-- custom: Split out of _setupWrites on 2026-12-10, when the host's computer slots took the same rule as its world settings. (Claude code Opus 5.5) -->
+	iTaken = list(_SLOT_STATUS).index("taken")
+	if not game.isSASPilotNetworkHost():
+		raise ValueError("in a network game's Staging Room only the host writes %s, as its setup goes to each client when it joins; this client is not the host" % szWhat)
+	if game.getSASPilotSlotStatus(game.getActivePlayer()) != iTaken:
+		raise ValueError("this client's own slot, %d, is not taken yet, so whose setup this is is unclear; %s wait for it" % (game.getActivePlayer(), szWhat))
+	joined = [iPlayer for iPlayer in range(gc.getMAX_CIV_PLAYERS()) if iPlayer != game.getActivePlayer() and game.getSASPilotSlotStatus(iPlayer) == iTaken]
+	if joined:
+		raise ValueError("in a network game's Staging Room the host writes %s only before anyone joins, as the host's setup goes to each client when it joins and later writes would stay here; another client holds slot %s, so they are set with the host's own controls now" % (szWhat, ", ".join([str(iPlayer) for iPlayer in joined])))
+
+
 def _setupSlotPlan(game, slotArgs, fillPlan, bLeadAnyCiv):
 	# <!-- custom: One slot's writes from player=, civ=, leader=, team=, handicap=, status= and the names, parsed and checked without writing; split out of _setupWrites on 2026-12-02 so player= and each slots= entry share the checks. (Claude code Opus 5.5) -->
 	iPlayer = int(slotArgs["player"])
 	if iPlayer < 0 or iPlayer >= gc.getMAX_CIV_PLAYERS():
 		raise ValueError("player takes 0 to %d" % (gc.getMAX_CIV_PLAYERS() - 1))
+	# <!-- custom: The host may also write the other slots before anyone joins, such as a computer player's, as its setup, world settings included, goes to each client when it joins, while each client's own slot stays its own; Ready stays each client's (the user's gap list, 2026-12-10, so a LAN game could hold an AI for SASPilot's diplomacy). (Claude code Opus 5.5) -->
 	if game.isNetworkMultiPlayer() and iPlayer != game.getActivePlayer():
-		raise ValueError("in a network game's Staging Room each client writes only its own slot, %d here, not %d" % (game.getActivePlayer(), iPlayer))
+		if slotArgs.get("ready") is not None:
+			raise ValueError("in a network game's Staging Room each client ticks only its own Ready, %d here, not %d" % (game.getActivePlayer(), iPlayer))
+		_requireHostBeforeJoin(game, "another slot")
 	iTeam = -2
 	if slotArgs.get("team") is not None:
 		iTeam = int(slotArgs["team"])

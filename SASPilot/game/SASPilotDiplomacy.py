@@ -287,6 +287,14 @@ _HELP["contact"] = (
 
 # <!-- custom: Why 'contact' with items and 'table' refuse at war, and what works instead. (Claude code Opus 5.5) -->
 _AT_WAR_TABLE = "at war, the screen cannot be opened on a filled table from here: 'propose' offers a deal, such as give=TRADE_PEACE_TREATY,TRADE_GOLD:500 take=TRADE_PEACE_TREATY, and 'reply comment=OFFER_PEACE' asks their price for peace"
+# <!-- custom: In a network game 'propose' is refused, so the refusal there names the way that works (Codex's review, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+_AT_WAR_TABLE_NETWORK = "at war, the screen cannot be opened on a filled table from here: contact the leader plainly, then 'reply comment=OFFER_PEACE' asks their price for peace"
+
+
+def _atWarTable():
+	if saspilot._network():
+		return _AT_WAR_TABLE_NETWORK
+	return _AT_WAR_TABLE
 
 
 def cmd_contact(args):
@@ -312,6 +320,9 @@ def cmd_contact(args):
 	take = saspilot._listOf(args.get("take"))
 	# <!-- custom: Tests of rare AI lines only, so a game played fairly never gets an offer the AI did not make. (Claude code Opus 5.5) -->
 	szLine = str(args.get("line", ""))
+	# <!-- custom: line= opens the screen with a line the AI did not say, a test that only single player allows, as its DLL helper refuses network games; a plain contact and give= or take= open this client's screen as the window does, and its replies propose and answer as the EXE syncs them (the user's gap list, 2026-12-10). (Claude code Opus 5.5) -->
+	if szLine and saspilot._network():
+		raise ValueError("line= is a single-player test; in a network game contact the leader plainly or with give= and take=")
 	if szLine and saspilot._state.get("role") not in (None, "all"):
 		raise ValueError("line= is for tests, not for a played role")
 	if not give and not take and not szLine:
@@ -322,7 +333,7 @@ def cmd_contact(args):
 	# <!-- custom: At war the queued table never opened: 'contact take=TRADE_PEACE_TREATY' with Bismarck answered table true and showed nothing, at turn 388 of the ASOKA save (rare diplomacy playtest, 2026-12-05).
 	# 'table' did the same, and its left-over screen then made the next reply fail in CvDiplomacy.determineResponses (startTrade: "unidentifiable C++ exception"); a contact without it did not. (Claude code Opus 5.5) -->
 	if not szLine and gc.getTeam(player.getTeam()).isAtWar(gc.getPlayer(iOther).getTeam()):
-		raise ValueError(_AT_WAR_TABLE)
+		raise ValueError(_atWarTable())
 	szWeGive = ",".join([_tradeArg(item, player) for item in give])
 	szTheyGive = ",".join([_tradeArg(item, gc.getPlayer(iOther)) for item in take])
 	if szLine:
@@ -424,7 +435,7 @@ def cmd_table(args):
 	other = gc.getPlayer(state["who"])
 	# <!-- custom: As for 'contact' with items. (Claude code Opus 5.5) -->
 	if gc.getTeam(player.getTeam()).isAtWar(other.getTeam()):
-		raise ValueError(_AT_WAR_TABLE)
+		raise ValueError(_atWarTable())
 	diplo = CyDiplomacy()
 	golds = (int(TradeableItems.TRADE_GOLD), int(TradeableItems.TRADE_GOLD_PER_TURN))
 	sides = []

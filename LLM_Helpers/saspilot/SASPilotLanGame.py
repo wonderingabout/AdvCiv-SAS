@@ -112,6 +112,18 @@ def main():
 			missed.append("option %s %s" % (name, "on" if value else "off"))
 		if key == "victory" and (name not in host_settings.get("victoriesDisabled", [])) != value:
 			missed.append("victory %s %s" % (name, "on" if value else "off"))
+	# <!-- custom: A computer slot the host wrote before the join, as player=2,status=computer, must be an AI in both games, as it reaches the guest only with the host's setup (2026-12-10). (Claude code Opus 5.5) -->
+	computers = []
+	for setting in args.setting:
+		fields = dict(part.split("=", 1) for part in setting.split(","))
+		if fields.get("status") == "computer" and "player" in fields:
+			computers.append(int(fields["player"]))
+	if computers:
+		for pid in (host, guest):
+			players = dict((player["id"], player) for player in run(["--pid", str(pid), "players"]))
+			for iPlayer in computers:
+				if iPlayer not in players or players[iPlayer]["human"]:
+					missed.append("player %d as a computer player in Civ4 %d" % (iPlayer, pid))
 	if missed:
 		raise SystemExit("the launched games did not take these settings: %s" % "; ".join(missed))
 	state["settings"] = dict((key, host_settings.get(key)) for key in keys)

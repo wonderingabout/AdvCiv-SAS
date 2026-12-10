@@ -410,9 +410,12 @@ Since 2026-12-02 two clients on this computer can host and join a LAN game and s
     - `menugo` cannot tell that dialog from a game still starting, so it waits out its whole timeout, 600 s by default; give the first Launch a short one, such as `--timeout 40`, as the test did (Codex's review).
   - The host showed [KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)'s Save Error for the initial autosave, as a client had on Steam: two clients on one computer wrote it at once. Since the fix the same day, only the oldest client on the computer writes it.
 - In a network game each client writes only its own slot, the active player's: a guest's write to the host's slot, and `fill=` and `teams=`, which would send other clients' slots, are refused, in Python and in the DLL (Codex's review).
-  - The host's computer slots stay with the Staging Room's own controls.
+  - The host's computer slots stay with the Staging Room's own controls once someone has joined; before that, the host writes them as its other settings (below).
 - Tested: the launched game had China for the host and Rome led by Guest Agent for the guest on both clients, at the same size and speed, and `endturn` on both reached turn 1 on both, as SASPilot's `endturn` sends the EXE's turn-complete message.
 - [`SASPilotLanGame.py`](/LLM_Helpers/README.md#saspilot) does all of the above in one command: two clients, the older one hosting, each slot set and Ready, Launch with the logging warning answered, then both process IDs and active players as JSON.
+- The host can also give the game computer players before anyone joins, as its setup goes to each client when it joins: `setup player=2 status=computer`, or `SASPilotLanGame.py --setting player=2,status=computer`, which then checks that both games have player 2 as an AI (2026-12-10, for the diplomacy tests above).
+  - Without them a LAN game had only its two humans and the Barbarians, so there was no AI to talk to.
+- A save loaded through LAN's Load Game with only one human slot runs as a single-player game (`network` said `networkGame: false`), so it cannot stand in for a network game; its file name must be typed with its extension, as `lan_load_dialog.filename text=NAME.CivBeyondSwordSave`, or the dialog says the file does not exist (2026-12-10).
 
 #### Actions in a network game
 
@@ -428,12 +431,18 @@ Since 2026-12-02, in a network game an action is either sent that way, or change
   - `produce` replaces the queue with two messages, `TASK_CLEAR_ORDERS` then a push; `research` needs one, as the receiver clears the queue itself for a tech already queued (Codex's review, after a first version that sent a clear as well).
   - `sliders` sends the change from the current value, as the window's +/- buttons do.
 - Local, changing what this client shows or keeps, such as `uiopen`, `fog`, `popups` and `save`, and `setup`, which has its own path in the Staging Room.
-- Refused: every other action, `py` included even under the all role, as any Python can change the game; also actions with no sender yet, such as `step`, `buildsteps`, popup answers and diplomacy.
+- Refused: every other action, `py` included even under the all role, as any Python can change the game; also `buildsteps`, whose checks of a build queued behind a move read the queue before the sent move applies, so in a LAN test (2026-12-10) it sent its first move and refused the build.
   - `screen` too, which calls any callable of `CvScreensInterface`: under the all role it reaches `WorldBuilderRevealAllCB`, which changes plot visibility on one client (Codex's review); `uiopen` opens screens instead.
 - Only this client's own player: a net message is sent for the active player, and the receivers look its unit or city ID up under that player, so an action for another player, a teammate included, is refused.
 - Inside `batch` and `profile` only local actions pass: two dependent actions in one request, such as two slider changes, would each be computed from the state before either was applied.
 - Tested on 2026-12-02 in a China against Rome game started by `SASPilotLanGame.py`: founding, fortifying, research, production, sliders, emphasize, work, specialist, dequeue and a unit's deletion showed alike on both clients, and `compare_sasgamerecord_rng.py` found the RNG and core state identical at every checkpoint up to turn 2; an order from the guest for the host's Beijing was refused.
   - Queuing Bronze Working put Metal Casting first on both clients, which looked like a slip but is SAS's tech tree, where Metal Casting leads to Bronze Working.
+- Since 2026-12-10 diplomacy, popup answers and `step` work in a network game too, as they take the window's own paths, which the EXE already syncs (Codex's gap audit ranked them first among SASPilot's gaps):
+  - `contact`, plain or with `give=` and `take=`, opens this client's diplomacy screen as a click on the leader or a Ctrl+click does, and `reply` calls the screen's own handler, whose answers go out as the EXE's diplomacy events; `table` changes only the open screen's table.
+    - The table helper had refused network games along with `propose`, which makes a deal directly and so stays refused; `contact line=`, a single-player test of lines the AI did not say, stays refused too.
+  - `answer` calls `OnOkClicked`, the handler a click calls, whose branches send their choice as net messages, such as `sendUpdateCivics` or `sendChangeWar`; a Python popup stays refused there, as its answer runs its Python callback, which may change one client's game only (Codex's review).
+  - `step` sends its move and replies with what was sent, as clearing the group's orders first, which it does in single player, would change this client only; the sent move replaces them when it applies.
+  - Tested in a LAN game with a computer player, set up as under [A LAN game](#a-lan-game): Hannibal's first contact was answered with peace, a peace treaty was tabled, his counter-offer asked for and accepted, which showed on both clients, held production and tech popups were answered, and a Warrior stepped one plot; `compare_sasgamerecord_rng.py` found the two games identical throughout.
 
 ### Changing commands while Civ4 runs
 

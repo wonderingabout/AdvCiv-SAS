@@ -1738,6 +1738,9 @@ def cmd_answer(args):
 	# The DLL now lists the buttons the game would offer, with names, and checks the button again itself, so this only turns a name into its number and explains a refusal. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
 	if not popup["buttons"]:
 		raise ValueError("'answer' does not take %s yet" % popup["type"])
+	# <!-- custom: As the DLL refuses it: a Python popup's callback may change the game on this client only (Codex's review, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if saspilot._network() and popup["type"] == "BUTTONPOPUP_PYTHON":
+		raise ValueError("in a network game a Python popup is answered in the window, as its callback may change this client's game only")
 	button = args.get("button", 0)
 	iButton = None
 	for item in popup["buttons"]:

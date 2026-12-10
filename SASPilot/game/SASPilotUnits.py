@@ -1014,11 +1014,16 @@ def cmd_step(args):
 	path = saspilot.fromJson(saspilot._saspilotGame("getSASPilotPathJson").getSASPilotPathJson(unit.getOwner(), unit.getID(), target.getX(), target.getY(), 0))
 	if not path or not path.get("found") or not path.get("steps"):
 		raise ValueError("unit %d has no path to %d,%d" % (unit.getID(), target.getX(), target.getY()))
+	first = path["steps"][0]
+	# <!-- custom: In a network game the move goes as the window's net message, which replaces the group's orders when it applies, as a new click does, while clearing them here would change this client only; so the reply says what was sent, as what the step reveals comes after it (the user's gap list, 2026-12-10). (Claude code Opus 5.5) -->
+	if saspilot._network():
+		result = cmd_move({"unit": unit.getID(), "player": unit.getOwner(), "x": first["x"], "y": first["y"]})
+		result["stepsLeft"] = len(path["steps"]) - 1
+		return result
 	# <!-- custom: Cleared only once the path is found: cleared before, a step refused for having no path had already erased a Worker's queued builds (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	group = unit.getGroup()
 	if group.getLengthMissionQueue() > 0:
 		group.clearMissionQueue()
-	first = path["steps"][0]
 	kMap = gc.getMap()
 	before = 0
 	for i in range(kMap.numPlots()):

@@ -4142,7 +4142,7 @@ namespace
 // Each item must pass canTradeItem for its giver; "null" on bad players or items. (Claude code Opus 5.5) -->
 namespace
 {
-	// <!-- custom: The checks proposeSASPilotDeal and tableSASPilotDeal share: both players alive, the other an AI the player can contact, not a network game, both lists well formed, not both empty, and each item on its giver's table (isSASPilotTableItem).
+	// <!-- custom: The checks proposeSASPilotDeal and tableSASPilotDeal share: both players alive, the other an AI the player can contact, both lists well formed, not both empty, and each item on its giver's table (isSASPilotTableItem).
 	// Split out of proposeSASPilotDeal on 2026-11-13 when tableSASPilotDeal needed the same rules, so the two cannot drift apart. (Claude code Opus 5.5) -->
 	bool readSASPilotDeal(int iPlayer, int iOther, std::string const& szWeGive, std::string const& szTheyGive, CLinkList<TradeData>& kWeGive, CLinkList<TradeData>& kTheyGive)
 	{
@@ -4151,9 +4151,6 @@ namespace
 		CvPlayer const& kPlayer = GET_PLAYER((PlayerTypes)iPlayer);
 		CvPlayer const& kOther = GET_PLAYER((PlayerTypes)iOther);
 		if (!kPlayer.isAlive() || !kOther.isAlive() || kOther.isHuman() || !kPlayer.canContact(kOther.getID()))
-			return false;
-		// <!-- custom: The deal is made directly, as SASPilot's other orders are; in a network game that would bypass the net messages that keep the clients in sync (Codex's review), so refuse there. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
-		if (GC.getGame().isNetworkMultiPlayer())
 			return false;
 		if (!readSASPilotTradeList(szWeGive.c_str(), kPlayer, kWeGive) || !readSASPilotTradeList(szTheyGive.c_str(), kOther, kTheyGive))
 			return false;
@@ -4181,6 +4178,9 @@ namespace
 
 std::string proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive)
 {
+	// <!-- custom: The deal is made directly, as SASPilot's other orders are; in a network game that would bypass the net messages that keep the clients in sync (Codex's review), so refuse there; was in readSASPilotDeal, which refused tableSASPilotDeal too, though that only opens this client's diplomacy screen on its table, as a Ctrl+click on the leader does, and the screen's own replies then propose the deal as the EXE syncs them (the user's gap list, 2026-12-10). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	if (GC.getGame().isNetworkMultiPlayer())
+		return "null";
 	CLinkList<TradeData> kWeGive;
 	CLinkList<TradeData> kTheyGive;
 	if (!readSASPilotDeal(iPlayer, iOther, szWeGive, szTheyGive, kWeGive, kTheyGive))
