@@ -143,6 +143,9 @@ ACTION_ARGS = {
 _state = None
 
 # <!-- custom: The commands served at the main menu, where no game exists for the others to read; 'py' for probing what the menu allows, 'menu' to say why no save loads from it, and the catalog's reads, which need only the XML. (Claude code Opus 5.5) -->
+# <!-- custom: What the main menu offers without a game, added to its refusals: on 2026-12-10 an agent read "needs a game" and "unknown command 'uiopen'" as limits, so it started a game, and once closed and relaunched Civ4, just to open the Sevopedia or set up a new game, both of which the menu does in the same client (the user's remarks).
+# So the hint names what to use instead, and why a restart is not needed. (Claude code Opus 5.5) -->
+_MENU_HINT = "no game or restart is needed for the menu's own screens: 'menugo to=SCREEN' opens them in this client, such as to=sevopedia or to=custom_game, 'setup' and 'menugo custom_game.launch' start a new game with any options, 'pediapage' and 'pediasearch' read the Sevopedia without opening it, and in a game 'menu' comes back here"
 _MENU_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "menu", "types", "pedia", "pediapage", "pediasearch", "uniques", "info", "setup", "halloffame", "replayspeed", "options", "option", "resolution", "detach", "swap")
 # <!-- custom: Those served while a game loads: the menu's, without 'menu', which would leave a game not yet set up. (Claude code Opus 5.5) -->
 _LOADING_COMMANDS = ("ping", "help", "role", "fog", "pyerrors", "py", "types", "pedia", "info")
@@ -649,6 +652,9 @@ def _checkedHandler(name, args):
 	# Used by 'batch' and 'profile' too, which first called handlers directly and so skipped the check (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
 	handler = globals().get("cmd_" + str(name))
 	if handler is None:
+		# <!-- custom: SASPilotUI.py loads only in a game, so at the main menu 'uiopen' read as an unknown command, and an agent took it for a limit and started a game to open the Sevopedia, which 'menugo to=sevopedia' opens at the menu (the user's remark, 2026-12-10). (Claude code Opus 5.5) -->
+		if _state.get("atMenu") and (str(name).startswith("ui") or str(name) in _UI_PLAIN_COMMANDS):
+			raise ValueError("'%s' is SASPilotUI's, which loads only in a game; %s" % (name, _MENU_HINT))
 		# <!-- custom: A command file that fails to load takes its commands along, so the reply names it: 'setup' read as unknown once a help text in SASPilotSession.py had no args line (2026-12-04). (Claude code Opus 5.5) -->
 		aszFailed = [szSibling for szSibling in _COMMAND_SIBLINGS if _state.get(szSibling + "LoadError")]
 		if aszFailed:
@@ -787,7 +793,7 @@ def _serve(text):
 		name = request["cmd"]
 		args = request.get("args") or {}
 		if _state.get("atMenu") and name not in _MENU_COMMANDS:
-			raise ValueError("'%s' needs a game; at the main menu SASPilot serves %s" % (name, ", ".join(_MENU_COMMANDS)))
+			raise ValueError("'%s' needs a game; at the main menu SASPilot serves %s; %s" % (name, ", ".join(_MENU_COMMANDS), _MENU_HINT))
 		# <!-- custom: Likewise while a game loads, where game commands such as 'units' or 'move' had run on a game not yet set up; the menu's commands, 'ping' among them for the load waits, still answer (Codex's review, 2026-12-01). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not _state.get("atMenu") and not _state.get("gameReady") and name not in _LOADING_COMMANDS:
 			raise ValueError("'%s' needs a game, and one is loading; until it is ready SASPilot serves %s" % (name, ", ".join(_LOADING_COMMANDS)))

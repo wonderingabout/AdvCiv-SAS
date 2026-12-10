@@ -2829,6 +2829,8 @@ def close(pid, reason):
 	error = desktop_windows.close_reason_error(reason)
 	if error:
 		raise SASPilotError(error)
+	# <!-- custom: The note on an accepted close too, as desktop_windows.py's close now prints it: shown only on a refusal, it never reached an agent with a valid reason (the user's remark, 2026-12-10). (Claude code Opus 5.5) -->
+	sys.stderr.write("note: %s\n" % desktop_windows.CLOSE_NOTE)
 	_log_request(pid, "close", {"reason": reason}, {"ok": True, "result": None}, None)
 	outcome = run_autoplay.close_civ4(pid)
 	remove_dead_mailboxes()

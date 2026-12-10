@@ -1202,7 +1202,7 @@ def client_mod(cmd):
 
 # <!-- custom: What an agent reads when it closes Civ4 without a valid reason, here and in SASPilotClient.py's close (the user's notes, 2026-12-03). (Claude code Opus 5.5) -->
 CLOSE_NOTE = (
-	"Restarting Civ4 is usually unnecessary and wasteful: another save, the resolution, Debug Mode, the diplomacy screen's look and SASPilot's own files and code all change in the running game, and a game started without SASPilot takes 'SASPilotClient.py attach'. "
+	"Restarting Civ4 is usually unnecessary and wasteful: another save, the resolution, Debug Mode, the diplomacy screen's look and SASPilot's own files and code all change in the running game, a new or custom game starts from the main menu, which SASPilot's 'menu' reaches in the same client before 'menugo', and a game started without SASPilot takes 'SASPilotClient.py attach'. "
 	"If a setting often makes you restart, such as a font size, consider adding it to the live define overrides."
 )
 
@@ -1212,7 +1212,7 @@ CLOSE_REASONS = {
 	"edit": "an XML, theme or Assets .py edit, which breaks a running game; name the file. To try a Python change first, SASPilot's 'swap' puts it into the running game",
 	"dll": "a DLL to install",
 	"git": "a Git step that rewrites files the game uses",
-	"launch": "something only a launch takes, such as an EXE patch, an INI value or a scenario",
+	"launch": "something only a launch takes, such as an EXE patch, an INI value or a scenario; not a new game with other options, as SASPilot's 'menu' leaves a game for the main menu in the same client",
 	"stuck": "a client that hangs, crashed or no longer answers",
 	"end": "a run that started its own client and is over",
 	"user": "the user asked for it",
@@ -2015,6 +2015,9 @@ def main():
 				sys.exit(error)
 		if args.reason:
 			print("closing: %s" % args.reason)
+		# <!-- custom: The note shows on an accepted close of a Civ4 client too: shown only on a refusal, it never reached an agent giving a valid reason, and on 2026-12-10 Claude closed and relaunched Civ4 for a new Advanced Start game that SASPilot's 'menu' reaches in the same client (the user's remark). (Claude code Opus 5.5) -->
+		if args.mod is not None or (identity is not None and (identity[0] or "").lower() == "civ4beyondsword.exe"):
+			print("note: %s" % CLOSE_NOTE)
 		close_clients(args.pid, args.mod, args.wait, args.force)
 	elif args.command == "button":
 		if (args.pid is None) == (args.title is None):

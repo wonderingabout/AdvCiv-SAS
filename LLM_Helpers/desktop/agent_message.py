@@ -17,6 +17,8 @@ import tempfile
 from pathlib import Path
 # <!-- custom: json reads Codex's session log for --wait-reply; time paces its polling. (Claude Code Opus 5.5) -->
 import json
+# <!-- custom: The process ID names each run's own screenshot file. (Claude code Opus 5.5) -->
+import os
 import time
 
 # <!-- custom: desktop_windows, beside this script, finds, screenshots and pastes into the window. (Claude Code Opus 5.5) -->
@@ -211,6 +213,11 @@ def decide_box(readings):
 	return "UNKNOWN", "no area (%s) shows the placeholder at its left edge inside its composer frame" % ", ".join(reading[0] for reading in readings)
 
 
+# <!-- custom: Where the chat is scrolled when the box cannot be identified: this far above the highest text area, well inside the chat, and enough notches to reach its end from a reply or two up. (Claude Code Opus 5.5) -->
+CHAT_SCROLL_ABOVE_BOX = 400
+CHAT_SCROLL_NOTCHES = 30
+
+
 def read_box(app, pid, name, text_area):
 	# <!-- custom: Returns (layout name, layout, text area, dark pixels, verdict) for the message box, verdict EMPTY or NOT_EMPTY, or exits when the box cannot be identified; None when no layout matches the window.
 	# On 2026-11-26 the user changed the apps' zoom, and each stored area went stale its own way: Claude's caught the + button and the caret, so an empty box read as 6 dark pixels and Codex's reply was held; Codex's lay below a text line that had moved up, so a short draft would have read as empty and been pasted over.
@@ -227,12 +234,21 @@ def read_box(app, pid, name, text_area):
 		candidates = [(key, layout, tuple(layout["text"])) for key, layout in matching_layouts(app, pid)]
 	if not candidates:
 		return None
-	path = Path(tempfile.gettempdir()) / "agent_message_check.png"
-	desktop_windows.screenshot(pid, path)
-	image = Image.open(path).convert("RGB")
-	# <!-- custom: A hand-given --text-area without a layout counts as its own identity, being measured by whoever passes it; a layout needs its measured frame. (Claude Code Opus 5.5) -->
-	readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found_or_grown(image, layout["frame"], area)),) for key, layout, area in candidates]
-	verdict, detail = decide_box(readings)
+	# <!-- custom: One file per run, as two runs at once could read each other's capture through a shared name (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	path = Path(tempfile.gettempdir()) / ("agent_message_check_%d.png" % os.getpid())
+	# <!-- custom: A chat scrolled up hides the composer's border behind its text, and three refusals on 2026-12-10 each waited on the user to scroll Codex down by hand (the user's remark: "this is the third time").
+	# So an unidentified box gets one retry after scrolling the chat to its end with posted wheel messages above the composer, which leave the user's pointer where it is. (Claude Code Opus 5.5) -->
+	for attempt in range(2):
+		desktop_windows.screenshot(pid, path)
+		image = Image.open(path).convert("RGB")
+		# <!-- custom: A hand-given --text-area without a layout counts as its own identity, being measured by whoever passes it; a layout needs its measured frame. (Claude Code Opus 5.5) -->
+		readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found_or_grown(image, layout["frame"], area)),) for key, layout, area in candidates]
+		verdict, detail = decide_box(readings)
+		if verdict != "UNKNOWN" or attempt > 0:
+			break
+		chat_y = min(area[1] for _key, _layout, area in candidates) - CHAT_SCROLL_ABOVE_BOX
+		desktop_windows.post_wheel(pid, image.width // 2, max(0, chat_y), -CHAT_SCROLL_NOTCHES)
+		time.sleep(1)
 	if verdict == "UNKNOWN":
 		# <!-- custom: Codex scrolled up in its chat shows a round scroll-down arrow above the composer, and the chat's text running behind the composer's top border hides the frame, so the box read as unknown; clicking the arrow fixed it (2026-11-30). (Claude Code Opus 5.5) -->
 		sys.exit("cannot identify the %s message box: %s; it may hold a very short draft, the chat may be scrolled up (in Codex its text then runs behind the composer's frame: click the scroll-down arrow above the box), or the zoom, the window size or an app update has moved it; screenshot it, and if it moved, measure its layout in app_layouts.json" % (app, detail))
