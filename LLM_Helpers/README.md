@@ -1239,6 +1239,7 @@ python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 - `--start` opens the target app when it has no window, then sends; with no message it only opens it. Added on 2026-11-15, when the user closed Codex and asked that agents be able to reopen it rather than ask.
   - Store apps have no stable `.exe` path, as `WindowsApps` holds a folder per version, so it opens them through `explorer.exe` and `shell:AppsFolder` with each app's AppUserModelID, kept as `launch` in `app_layouts.json` (from PowerShell `Get-StartApps`; Codex lists as ChatGPT, package `OpenAI.Codex`).
   - It waits for the window, then `--start-settle` seconds (default 8) before the message box takes text; `--positions NAME` then restores a saved desktop layout.
+- `--positions-send NAME` moves the target window to its frame in that saved layout for the send, then puts it back: on 2026-12-10 the user had moved Codex's window to the screen's bottom for a recording, so no measured layout matched its size and two sends failed.
 - `--thread` opens a Codex thread before sending, by its sidebar title (or a unique part of it), its session ID, or `latest`. A freshly started Codex shows a new chat, so without it a message would open a new conversation.
   - It opens `codex://threads/<id>`, a link the Codex app registers, found in its bundle; titles come from `~/.codex/session_index.jsonl`, where the last row for an ID is its current name.
   - By title rather than newest: the user pointed out that the wanted thread need not be the last one written to, as a side question in another chat moves that one up. An ambiguous title lists its matches and sends nothing.
@@ -2526,7 +2527,7 @@ These helpers let an agent run Civ4 itself: load a save or start a new game, aut
 - Outcomes: `COMPLETED`, `REQUEST_FAILED`, `ENDED_EARLY`, `NOT_STARTED`, `STALLED`, `FAILURE_DIALOG`, `EXITED`, `TIMED_OUT`. The exit code is 0 only for `COMPLETED`.
 - Options:
   - `--debug-mode` turns on Debug Mode, which seems to change the game ([KI#1080](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1080)).
-  - `--keep-open` leaves Civ4 running; `--multiple` allows other clients and passes Civ4's `multiple` argument.
+  - Civ4 stays open after the run, to look at; `--close` closes it, as chained legs need; `--multiple` allows other clients and passes Civ4's `multiple` argument.
   - `--map`, `--world-size`, `--speed`, `--handicap`, `--era`, `--climate`, `--sea-level`, `--fixed-seeds` and `--leaders` set up a new game.
   - `--option GAMEOPTION_...` turns on game options for it, and `--advanced-start-points N` gives every civ player N Advanced Start points at game start, which QuickStart otherwise leaves at 0.
     - The AI civs spend theirs on their first turn. The active player's Advanced Start panel stays open during autoplay while the turns go on; clicking Begin! spends that player's points too.

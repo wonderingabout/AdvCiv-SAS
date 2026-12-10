@@ -442,6 +442,7 @@ def main():
 	parser.add_argument("--start-timeout", type=int, default=60, help="seconds to wait for the started app's window")
 	parser.add_argument("--start-settle", type=int, default=8, help="seconds to wait after the window appears, before its message box takes text")
 	parser.add_argument("--positions", help="after --start, restore this saved desktop layout (desktop_windows.py positions list)")
+	parser.add_argument("--positions-send", metavar="NAME", help="move the target window to its frame in this saved desktop layout for the send, then put it back where it was; for a window the user moved or resized, such as for a recording")
 	parser.add_argument("--thread", help="Codex only: open this thread before sending, by its sidebar title (or a unique part of it), its session ID, or latest for the thread last written to; a freshly started Codex otherwise shows a new chat")
 	parser.add_argument("--arrival-timeout", type=int, default=120, help="stop waiting if the message has not appeared in the target app's log after this many seconds, as when the send did not land; not applied with --queue")
 	parser.add_argument("--wait-for", metavar="HEADER", help='send nothing; wait for the reply to a queued message already sent, given by its header, e.g. "[Claude Code Opus 5.5 · 2026-11-18 13:54:43.765 UTC]"')
@@ -504,6 +505,37 @@ def main():
 	# Waiting until the user has been idle for a moment closes most of that gap; the delimiters catch what still slips in. (Claude Code Opus 5.5) -->
 	if not desktop_windows.wait_for_idle_user(args.idle_seconds, args.idle_timeout):
 		sys.exit("the user kept typing or moving the mouse for %d seconds; not sending" % args.idle_timeout)
+	# <!-- custom: On 2026-12-10 the user had moved Codex's window to the screen's bottom for a recording, so no measured layout matched and two sends failed; restoring its saved frame by hand let the third through.
+	# --positions-send does that for the send and puts the window back afterward, so a layout is needed only for the saved frame, not for every size the user picks. (Claude Code Opus 5.5) -->
+	moved_from = None
+	before = None
+	if args.positions_send:
+		moved_from = park_window(args.to, pid, args.positions_send)
+	try:
+		before = send(args, app, pid, message)
+	finally:
+		if moved_from:
+			desktop_windows.place_window(desktop_windows.find_window(pid), *moved_from)
+			print("%s window put back at %s" % (args.to, moved_from))
+	if args.wait_reply:
+		wait_and_print(args, message, before)
+
+
+def park_window(app, pid, positions):
+	# <!-- custom: Returns the window's frame before the move, or None when it already sat at the saved frame. (Claude Code Opus 5.5) -->
+	entry = desktop_windows.load_positions().get(positions, {}).get("windows", {}).get(app)
+	if entry is None:
+		sys.exit("no %s window in the saved layout %r (desktop_windows.py positions list)" % (app, positions))
+	hwnd = desktop_windows.find_window(pid)
+	frame = desktop_windows.hwnd_frame(hwnd)
+	if frame == entry["frame"]:
+		return None
+	desktop_windows.place_window(hwnd, *entry["frame"])
+	time.sleep(1)
+	return frame
+
+
+def send(args, app, pid, message):
 	# <!-- custom: The box is read after the idle wait, from the same screenshot that picks the layout, so the reading is as fresh as it can be before the paste. (Claude Code Opus 5.5) -->
 	reading = read_box(args.to, pid, args.layout, args.text_area)
 	if reading is None or (reading[1] is None and not args.box):
@@ -527,22 +559,25 @@ def main():
 	# "in your chat" skipped this hint until 2026-11-29, when a correction sent to Codex that way with no --wait-reply left the sender unaware of its answer until the user looked; only "user", which ends the exchange, needs no wait. (Claude Code Opus 5.5) -->
 	if not args.wait_reply and args.reply != "user":
 		print('Nothing waits for the reply: run again with --wait-for "%s" in the background to be woken when it ends.' % message[:message.index(" UTC]") + 5])
-	if args.wait_reply:
-		name = {"codex": "Codex", "claude": "Claude Code"}[args.to]
-		print("waiting for %s to end the turn holding this message..." % name, flush=True)
-		# <!-- custom: A queued message is logged only when the app starts on it, which can be long after the send, so it gets no arrival check. (Claude Code Opus 5.5) -->
-		result = wait_reply(args.to, before, message[:message.index(" UTC]") + 5], args.wait_timeout, None if args.queue else args.arrival_timeout)
-		if result == "NOT_ARRIVED":
-			sys.exit("the message did not reach %s: it was not in its log after %d seconds, so check its window and where the paste went" % (name, args.arrival_timeout))
-		if result is None:
-			sys.exit("no reply from %s within %d seconds" % (name, args.wait_timeout))
-		# <!-- custom: Codex's review found that a turn ending without a final answer exited successfully with an empty reply; say so and fail instead. (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
-		if result[1] is None:
-			sys.exit("%s ended the turn holding this message without a final answer" % name)
-		print("=== %s REPLY ===" % name.upper())
-		print(result[1])
-		if result[2]:
-			print("Note: another message reached %s before this answer, so the answer may cover it too." % name)
+	return before
+
+
+def wait_and_print(args, message, before):
+	name = {"codex": "Codex", "claude": "Claude Code"}[args.to]
+	print("waiting for %s to end the turn holding this message..." % name, flush=True)
+	# <!-- custom: A queued message is logged only when the app starts on it, which can be long after the send, so it gets no arrival check. (Claude Code Opus 5.5) -->
+	result = wait_reply(args.to, before, message[:message.index(" UTC]") + 5], args.wait_timeout, None if args.queue else args.arrival_timeout)
+	if result == "NOT_ARRIVED":
+		sys.exit("the message did not reach %s: it was not in its log after %d seconds, so check its window and where the paste went" % (name, args.arrival_timeout))
+	if result is None:
+		sys.exit("no reply from %s within %d seconds" % (name, args.wait_timeout))
+	# <!-- custom: Codex's review found that a turn ending without a final answer exited successfully with an empty reply; say so and fail instead. (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
+	if result[1] is None:
+		sys.exit("%s ended the turn holding this message without a final answer" % name)
+	print("=== %s REPLY ===" % name.upper())
+	print(result[1])
+	if result[2]:
+		print("Note: another message reached %s before this answer, so the answer may cover it too." % name)
 
 
 if __name__ == "__main__":
