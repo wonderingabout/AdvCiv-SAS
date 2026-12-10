@@ -259,9 +259,11 @@ _HELP["wbcity"] = (
 	"build=, religion= and corporation= take types, comma-separated, and unbuild=, unreligion= and uncorporation= remove them.",
 	"holy= and headquarters= make the city a religion's holy city or a corporation's headquarters, and unholy= and unheadquarters= undo it.",
 	"culture= is the owner's total there.",
+	"improve= takes an IMPROVEMENT_ type and puts it on every plot of the city's radius that the owner holds, has none and can have it, by the game's own rule (CyPlot.canHaveImprovement).",
+	"The reply's improved lists those plots.",
 	"With city= alone, shows it and its script.",
 	"The reply gives the city in brief unless detail=full.",
-	"args: add, city, player, x, y, name, population, culture, food, build, unbuild, religion, unreligion, holy, unholy, corporation, uncorporation, headquarters, unheadquarters, script, remove, detail.",
+	"args: add, city, player, x, y, name, population, culture, food, build, unbuild, religion, unreligion, holy, unholy, corporation, uncorporation, headquarters, unheadquarters, improve, script, remove, detail.",
 )
 
 
@@ -288,6 +290,11 @@ def cmd_wbcity(args):
 	corporations = [(i, True) for i in _types(args.get("corporation"), "CORPORATION_", gc.getNumCorporationInfos(), gc.getCorporationInfo)]
 	corporations.extend([(i, False) for i in _types(args.get("uncorporation"), "CORPORATION_", gc.getNumCorporationInfos(), gc.getCorporationInfo)])
 	headquarters = _types(args.get("headquarters"), "CORPORATION_", gc.getNumCorporationInfos(), gc.getCorporationInfo)
+	# <!-- custom: improve=, the user's idea while boosting the losing Large Pangaea game in the WorldBuilder (2026-12-10): a 'py' loop had listed the unimproved plots around each city and a 'wbplot' call improved each, so the console showed a block of code where one command does. (Claude code Opus 5.5) -->
+	improve = _types(args.get("improve"), "IMPROVEMENT_", gc.getNumImprovementInfos(), gc.getImprovementInfo)
+	if len(improve) > 1:
+		raise ValueError("improve= takes one IMPROVEMENT_ type")
+	improved = []
 	unholy = _types(args.get("unholy"), "RELIGION_", gc.getNumReligionInfos(), gc.getReligionInfo)
 	unheadquarters = _types(args.get("unheadquarters"), "CORPORATION_", gc.getNumCorporationInfos(), gc.getCorporationInfo)
 	if numbers.get("population", 1) < 1:
@@ -339,11 +346,23 @@ def cmd_wbcity(args):
 			gc.getGame().setHeadquarters(iCorporation, target, False)
 		if args.get("script") is not None:
 			target.setScriptData(str(args["script"]))
+		for iImprovement in improve:
+			for i in range(gc.getNUM_CITY_PLOTS()):
+				# <!-- custom: Not 'plot': edit() reads the outer 'plot' of add=1, which an assignment here would make local and unbound (UnboundLocalError in the first test). (Claude code Opus 5.5) -->
+				radiusPlot = target.getCityIndexPlot(i)
+				if radiusPlot is None or radiusPlot.isNone() or radiusPlot.isCity() or radiusPlot.getOwner() != target.getOwner() or radiusPlot.getImprovementType() >= 0 or not radiusPlot.canHaveImprovement(iImprovement, target.getTeam(), False):
+					continue
+				radiusPlot.setImprovementType(iImprovement)
+				improved.append("%d,%d" % (radiusPlot.getX(), radiusPlot.getY()))
 	_recorded(edit)
 	if args.get("remove"):
 		return {"removed": args["city"]}
 	# <!-- custom: The city in brief unless asked: renaming one answered with 8,000 characters, each building's effects among them (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
-	return {"script": cities[0].getScriptData(), "city": saspilot._command("city")({"city": cities[0].getID(), "player": player.getID(), "fog": 0, "detail": args.get("detail", "brief")})}
+	result = {"script": cities[0].getScriptData(), "city": saspilot._command("city")({"city": cities[0].getID(), "player": player.getID(), "fog": 0, "detail": args.get("detail", "brief")})}
+	# <!-- custom: In the usual reply, so detail= still applies: a reply of its own had fixed it at brief (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if improve:
+		result["improved"] = improved
+	return result
 
 
 _HELP["wbplayer"] = (

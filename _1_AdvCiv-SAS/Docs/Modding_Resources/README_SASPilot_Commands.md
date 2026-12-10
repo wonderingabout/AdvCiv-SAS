@@ -249,7 +249,7 @@ Units are renamed with `rename`, under [Cities](#cities).
 | Command | What it does |
 | --- | --- |
 | `wbplot` | change a plot, or every plot within `radius=`, as the WorldBuilder does: terrain, feature, resource, improvement, route, river, owner, what players know of it, landmark; with `x=` and `y=` alone, what its hover says there, as `hover`; see [WorldBuilder edits](#worldbuilder-edits) |
-| `wbunit`, `wbcity` | add, change or remove units and cities, as the WorldBuilder does |
+| `wbunit`, `wbcity` | add, change or remove units and cities, as the WorldBuilder does; `wbcity improve=IMPROVEMENT_X` puts that improvement on every plot of the city's radius that the owner holds, has none and can have it by the game's rule (2026-12-10) |
 | `wbplayer` | a player's gold and techs, its wars, vassalage and extra attitude, and a random event to start |
 | `wbgame` | the whole game: start year, knowledge of the map, every plot's kind, another map (`regenerate=1`), saving it as a scenario, and the WorldBuilder's window and modes |
 | `py` | run Python inside the game |
