@@ -18,6 +18,7 @@ Here are a short info about the authors (as for LLMs, all may not be listed as s
 &emsp;[5.1](#51)\
 &emsp;[5.2](#52)\
 &emsp;&emsp;[RedX new art button](#redx-new-art-button)\
+&emsp;[5.6-Sol](#56-sol)\
 [GPT-Codex (VS Code extension)](#gpt-codex-vs-code-extension)\
 &emsp;[Create a new Sevopedia category (e.g. Handicap Chart)](#create-a-new-sevopedia-category-eg-handicap-chart)\
 &emsp;[Long_Comments extracting](#long_comments-extracting)\
@@ -25,12 +26,15 @@ Here are a short info about the authors (as for LLMs, all may not be listed as s
 &emsp;&emsp;[add Irish Empire end to end (with Youtube video)](#add-irish-empire-end-to-end-with-youtube-video)\
 &emsp;&emsp;[add and use LLM_Helpers for speeds calibration and autotuning](#add-and-use-llm_helpers-for-speeds-calibration-and-autotuning)\
 &emsp;[5.4](#54)\
+&emsp;[6.1-Sol](#61-sol)\
+&emsp;[6.2-Sol](#62-sol)\
 [Claude AI](#claude-ai)\
 &emsp;[Claude (web chat)](#claude-web-chat)\
 &emsp;[Claude code (VS Code extension)](#claude-code-vs-code-extension)\
 &emsp;&emsp;[CuCuGS implementation](#cucugs-implementation)\
 &emsp;&emsp;[Speeds calibration (with autotuner and compare scripts)](#speeds-calibration-with-autotuner-and-compare-scripts)\
 &emsp;&emsp;[Other tasks: e.g. performance optimizations](#other-tasks-eg-performance-optimizations)\
+&emsp;&emsp;[SASPilot (with YouTube video)](#saspilot-with-youtube-video)\
 [Gemini AI](#gemini-ai)\
 &emsp;[2.5 Flash](#25-flash)\
 &emsp;[2.5 Pro](#25-pro)\
@@ -111,6 +115,10 @@ Very impressive, useful and now implemented in our new Sevopedia tech (see [exam
 <img src="/_1_AdvCiv-SAS/Images/LLM/chatgpt_5_2_red_x_new_art (5).PNG" alt="chatgpt_5_2_red_x_new_art (5).PNG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/LLM/chatgpt_5_2_red_x_new_art (6).PNG" alt="chatgpt_5_2_red_x_new_art (6).PNG" width="250"></img>
 
+### 5.6-Sol
+
+ChatGPT-5.6-Sol reviewed SASPilot's early client and bridge, among other AdvCiv-SAS contributions and investigations, thanks.
+
 ## GPT-Codex (VS Code extension)
 
 Note: see also [AGENTS.md](/AGENTS.md).
@@ -159,6 +167,14 @@ GPT-5.4 is bad at coding, at least it's very tedious and exhausting to use. It m
 
 Switching back to GPT-5.3-Codex brought great satisfaction until openai seemingly decided to reroute to GPT-5.4 forcefully, bringing back all mistakes again. Plus, they have heavily axed usage following their Pro plan release on Plus despite claiming the opposite. Definitely not a good experience.
 
+### 6.1-Sol
+
+As Codex, GPT-6.1-Sol reviewed SASPilot and wrote fixes for it, among other AdvCiv-SAS contributions and investigations, thanks.
+
+### 6.2-Sol
+
+As Codex, GPT-6.2-Sol reviewed SASPilot and wrote fixes for it, and analyzes its game records in the [SASPilot YouTube video](https://www.youtube.com/watch?v=4R4OErkzBjs), among other AdvCiv-SAS contributions and investigations, thanks.
+
 ## Claude AI
 
 ### Claude (web chat)
@@ -194,6 +210,13 @@ Just like [GPT-Codex (VS Code extension)](#gpt-codex-vs-code-extension), i found
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/claude_code_perf_opt (1).PNG" alt="claude_code_perf_opt (1).PNG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/LLM/claude_code_perf_opt (2).PNG" alt="claude_code_perf_opt (2).PNG" width="250"></img>
+
+#### SASPilot (with YouTube video)
+
+Claude code helped with SASPilot, among other AdvCiv-SAS contributions and investigations, thanks:
+
+- Claude code Fable 5.2 designed its first version, drawing its file mailbox between the agent and the game from [noreff's CivAI](https://github.com/noreff/civai).
+- Claude code Opus 5.5 wrote most of it since, and plays two games through it in the [SASPilot YouTube video](https://www.youtube.com/watch?v=4R4OErkzBjs).
 
 ## Gemini AI
 

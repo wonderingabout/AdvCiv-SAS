@@ -123,6 +123,7 @@ too too, thanks,
 ### Other Tools and Projects
 
 - civ4-advisor (that i as of now found to be [seemingly on here chris-h-sg's github](https://github.com/chris-h-sg/civ4-advisor)), notably as of now for some SASGameRecord ideas in revision 81, thanks.
+- [CivAI](https://github.com/noreff/civai), by noreff, notably for SASPilot: its file mailbox between the agent and the game draws on CivAI's design, thanks. The goals differ: CivAI makes LLMs fair opponents behind the fog of war, while SASPilot gives one agent full information and control of the active player, for AI research and debugging.
 
 ### Art drawn for AdvCiv-SAS
 

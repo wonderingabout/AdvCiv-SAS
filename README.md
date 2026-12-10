@@ -6,6 +6,22 @@ AdvCiv-SAS is available at the [ModDB website](https://www.moddb.com/mods/advciv
 
 The core changes brought by this mod are as of now an AI overhaul to make it much more efficient with its workers and settlers and most gameplay areas with a focus on opportunism and avoiding self-sabotaging/suicidal AI play.
 
+SASPilot is a milestone for AdvCiv-SAS. It gives local agents such as Claude Code and Codex a command-line API into a running game of Civilization IV: Beyond the Sword. Its file mailbox draws on the design of [noreff's CivAI](https://github.com/noreff/civai#how-it-works). Development is underway in the [SASPilot pull request (PR#47)](https://github.com/wonderingabout/AdvCiv-SAS/pull/47).
+
+The API gives agents a kind of eyes and hands in Civ4. For example, they can read units, cities, routes, trades, advisor data and reminders as structured JSON, then search the data, compare it across turns or runs, and compute over it. They can also move and group units, queue production and research, negotiate, and end the turn by command.
+
+The same interface helps develop the mod. An agent can, for instance, set up a test case through WorldBuilder edits, run Python inside the game, change settings during play, open screens and press buttons by name, and replay the same commands from a save after a fix.
+
+Programmatic access to games has supported large-scale reinforcement learning, for example in Dota 2 with [OpenAI Five](https://openai.com/index/openai-five/) and in StarCraft II with [AlphaStar](https://deepmind.google/blog/alphastar-mastering-the-real-time-strategy-game-starcraft-ii/). SASPilot brings that kind of access to Civ4 and opens the door to controlled comparisons of how agents play.
+
+The video below records a full development session on 2026-12-10:
+
+- Claude Code Opus 5.5 plays two games through SASPilot, in its play role with the fog of war on: France on a Large Pangaea to turn 207, then Russia on Large Facing Islands to turn 160.
+- Codex (GPT-6.2-Sol) analyzes their game records against Civ4's AI playing from the same opening saves, and reviews the fixes made along the way.
+- A feature tour then shows the advisors and Sevopedia search by command, WorldBuilder edits, Advanced Start, a two-client LAN game, attaching to a running game, and font size and resolution changes during play.
+
+<a href="https://www.youtube.com/watch?v=4R4OErkzBjs"><img src="/_1_AdvCiv-SAS/Images/LLM/youtube_demo_saspilot_claude_code_codex.png" alt="youtube_demo_saspilot_claude_code_codex.png" width="640"></a>
+
 Heavy reworks were made, while otherwise mostly staying in the base AdvCiv frame, but with a focus on game balance, generally more historical accuracy (but not too much else gameplay is impractical (e.g. religions appearing too late or too few or not varied enough to be gameplay relevant or effective at all)) and strategic value (e.g. if all religions beeline from same tech path it would not be too balanced or strategically diverse or valuable).
 
 As for in particular UI in Sevopedia, which now adjusts dynamically depending on current resolution without needing a restart anymore, notably but not only:
