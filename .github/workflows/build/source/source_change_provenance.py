@@ -130,6 +130,8 @@ def maintained_source_path(path: str) -> bool:
             lower.startswith("assets/python/")
             or lower.startswith("privatemaps/")
             or lower.startswith("llm_helpers/")
+            # <!-- custom: SASPilot moved from LLM_Helpers to the root on 2026-11-20; Codex's review found it had left this check's scope. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+            or lower.startswith("saspilot/")
             or lower.startswith("tests/")
             or lower.startswith(".github/workflows/")
         )
@@ -358,16 +360,21 @@ def credit_spelling_errors(path: str, block: CommentBlock) -> list[str]:
 
 # <!-- custom: A Claude model's name alone, such as "Opus 5.5" or "code Opus 5.5", leaves out which family and app wrote the comment, so the credit reads "Claude code Opus 5.5" in full.
 # On 2026-11-26 Claude Code Opus 5.5 wrote "(Claude code Opus 4.6 + Opus 5.5)" while restoring an earlier credit, which the user caught in review; the credit parser skipped "Opus 5.5" as no known family, so no rule saw it. (Claude code Opus 5.5) -->
-INCOMPLETE_CREDIT_RE = re.compile(r"^(?:code\s+)?(?:Opus|Sonnet|Haiku|Fable)\b", re.IGNORECASE)
+# <!-- custom: Merging main into the SASPilot branch on 2026-11-27 met that branch's own rule for the same slip, from 2026-11-20, whose tests main's rule failed: it missed a part with its own note, such as "+ Opus 5.5 (review)", and flagged a closing aside such as "(Opus 5.5 reproduced this)".
+# So a part's notes are dropped first and the whole remaining label must be a bare model name, as that rule did. (Claude code Opus 5.5) -->
+# <!-- custom: Codex's review of that merge found the first combined version too loose: it needed a version, so "+ Opus" and "+ code Sonnet" passed, which main's prefix check rejected, and it split on + before dropping notes, so "+ Opus 5.5 (review + test)" passed too.
+# The notes are now dropped from the whole list before it is split, and the version is optional. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+INCOMPLETE_CREDIT_RE = re.compile(r"(?:code\s+)?(?:Opus|Sonnet|Haiku|Fable|Mythos)(?:[ \t-]+\d+(?:\.\d+)*)?", re.IGNORECASE)
 
 
 def incomplete_credit_errors(path: str, block: CommentBlock) -> list[str]:
     errors = []
-    for credit in re.finditer(r"\(([^()]*)\)\s*-->", block.raw):
-        for part in re.split(r"\s*[+,;/]\s*|\s+(?:and|&)\s+", credit.group(1)):
-            if INCOMPLETE_CREDIT_RE.match(part.strip()):
+    for credit in re.finditer(r"\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*-->", block.raw):
+        for part in re.split(r"\s*[+,;/]\s*|\s+(?:and|&)\s+", re.sub(r"\s*\([^()]*\)", "", credit.group(1))):
+            label = part.strip()
+            if INCOMPLETE_CREDIT_RE.fullmatch(label):
                 line = block.start + block.raw.count("\n", 0, credit.start())
-                errors.append("%s:%d: model credit '%s' leaves out the model family; name it in full, such as Claude code Opus 5.5" % (path, line, part.strip()))
+                errors.append("%s:%d: model credit '%s' leaves out the model family; name it in full, such as Claude code Opus 5.5" % (path, line, label))
     return errors
 
 
@@ -1135,8 +1142,7 @@ def has_base_game_copy_header(text: str, sources: dict[str, str]) -> bool:
 # <!-- custom: Gains moved_directives, the import and include lines removed and added across all changed files, which check() gathers, so a directive moved between files with its code is not taken for a new or dropped dependency (2026-11-28). (Claude code Opus 5.5) -->
 # <!-- custom: Gains moved_comments and header_comments, which check() gathers: an inherited comment removed from one changed file and added to another moved with its code, and a changed file's header comment may be copied into another file's header, so neither is taken for new prose.
 # Splitting CvForeignAdvisor.py into the Foreign Trade and Diplomacy advisors (KI#1110) failed 174 unchanged inherited comments as rewritten, the Firaxis and K-Mod header lines each new file keeps among them (2026-11-30).
-# A first version accepted any wording a changed file held at the base.
-# Codex's review found that let one comment be replaced by another file's unrelated text, so a moved comment must now have left another file, once per removal, and a copy is allowed only between headers. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# A first version accepted any wording a changed file held at the base; Codex's review found that let one comment be replaced by another file's unrelated text, so a moved comment must now have left another file, once per removal, and a copy is allowed only between headers. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def check_change(path: str, old_text: str | None, new_text: str | None, warnings: list[str] | None = None, restored_comment=None, base_copy: bool = False, moved_directives: tuple[set, set] = (set(), set()), moved_comments: Counter | None = None, header_comments: frozenset = frozenset()) -> list[str]:
     suffix = Path(path).suffix.lower()
     if suffix not in SOURCE_SUFFIXES or new_text is None:

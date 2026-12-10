@@ -1084,7 +1084,7 @@ class CvInfoScreen:
 				dReplayIndexOfPlayer[iLoopPlayer] = len(aiReplayIndexPlayers)
 				aiReplayIndexPlayers.append(iLoopPlayer)
 
-		# <!-- custom: SAS_INFO_UI_TIMELINE_TOP_CIVS_ON 0 hides the Greatest Civilizations rankings (CvTopCivs.py): each title row and the rank rows written just before it in the same turn by the same player.
+		# <!-- custom: SAS_INFO_UI_TIMELINE_TOP_CIVS_ON 0 hides the Greatest Civilizations rankings (CvTopCivs.py): each title row and the rank rows written just before it in the same turn by the same player, as SASPilot's 'topcivs' groups them.
 		# The title is matched in the current language, so rows saved in another language stay listed; a known limit kept for simplicity, as SAS adds English text only (Codex's review, 2026-11-19). (Claude code Opus 5.5) -->
 		dHiddenMessages = {}
 		if not self.IS_SAS_INFO_UI_TIMELINE_TOP_CIVS_ON:
@@ -2693,8 +2693,7 @@ class CvInfoScreen:
 			aiGroup.append((iValue, iPlayer))
 
 	# <!-- custom: helper function to format rank with medal icons for ranks 1-3, added with claude opus 4.5's help thanks. -->
-	# <!-- custom: aiGroup added, so the rank reads as x / y, out of the players ranked (the met rivals and us while ranks count only known players), as the Military Advisor gives its power rank.
-	# A bare rank left the total unknown (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
+	# <!-- custom: aiGroup added: with it the rank reads as x / y, out of the players ranked (the met rivals and us while ranks count only known players), as the Military Advisor gives its power rank, where a bare rank left the total unknown (the user's x / y idea, 2026-11-29). (Claude code Opus 5.5) -->
 	def getRankStr(self, iRank, aiGroup = None):
 		if iRank == 1:
 			szRank = self.szRank1ImgTag
@@ -4032,8 +4031,7 @@ class CvInfoScreen:
 		(self.aaWondersBeingBuilt_BUG, self.aaWondersBuilt_BUG) = self.collectWonderRows(self.szWonderDisplayMode)
 		self.iNumWonders = len(self.aaWondersBuilt_BUG)
 
-	# <!-- custom: BUG's Wonders list for one mode (szWDM_WorldWonder, szWDM_NatnlWonder or szWDM_Project), moved out of calculateWondersList_BUG.
-	# SASPilot's 'world' reads the list's own visibility rules through it: its copy of them had left out the wonders under construction.
+	# <!-- custom: BUG's Wonders list for one mode (szWDM_WorldWonder, szWDM_NatnlWonder or szWDM_Project), split from calculateWondersList_BUG so SASPilot's 'world' reads the list's own visibility rules rather than a copy of them, which had left out the wonders under construction.
 	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player, turn], built ones newest first, a project's with its copy number and a lost city's name after them. See KI#1114. (Claude code Opus 5.5) -->
 	def collectWonderRows(self, szMode):
 
@@ -4044,8 +4042,7 @@ class CvInfoScreen:
 		# advc.001d: Check bRevealALl
 		# <!-- custom: The perspective test reads bRevealDebug, which setPerspective sets. (Claude code Opus 5.5) -->
 		bDebug = (CyGame().isDebugMode() or self.bRevealAll) and self.bRevealDebug
-		# <!-- custom: The buildings this mode lists, found once rather than tested for every city.
-		# With every building tested in every city, SASPilot's 'world' (all three modes) took 69 ms at turn 310 of a Huge game against 10.5 ms for the copy it replaced. See KI#1114 and KI#128.10. (Claude code Opus 5.5) -->
+		# <!-- custom: The buildings this mode lists, found once rather than tested for every city: with every building tested in every city, SASPilot's 'world' (all three modes) took 69 ms at turn 310 of a Huge game against 10.5 ms for the copy it replaced. See KI#1114 and KI#128.10. (Claude code Opus 5.5) -->
 		aiModeBuildings = []
 		if szMode != self.szWDM_Project:
 			for iBuildingLoop in range(gc.getNumBuildingInfos()):
@@ -4107,8 +4104,7 @@ class CvInfoScreen:
 					# Loop through buildings
 					else:
 						# <!-- custom: Only the mode's buildings whose class the owner holds, and the one in production: World Wonders took 8.5 of 'world''s 20 ms at turn 310 of a Huge game when every city tested every mode building.
-						# The owner's getBuildingClassCount counts free copies too, which the city's getNumWorldWonders leaves out, so a free wonder is still listed.
-						# Before KI#1116's fix, it missed a free copy beside a real one, where a city may hold two. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						# The owner's getBuildingClassCount counts free copies too, which the city's getNumWorldWonders leaves out, so a free wonder is still listed; it missed a free copy beside a real one where a city may hold two, until KI#1116's fix. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 						iCityProduction = pCity.GetCy().getProductionBuilding()
 						aiCityBuildings = aiPlayerBuildings
 						if iCityProduction in aiModeBuildings and iCityProduction not in aiPlayerBuildings:
@@ -4902,8 +4898,7 @@ class CvInfoScreen:
 			# Only resolve a perspective for a real dropdown. (GPT-6.2-Sol) -->
 			if self.DEBUG_DROPDOWN_ID and inputClass.getFunctionName() == self.DEBUG_DROPDOWN_ID:
 				self.reset() # advc.001d
-				# <!-- custom: Through setPerspective, which also sets bRevealAll and bRevealDebug for the chosen team.
-				# Setting the player and team here left bRevealDebug from the previous perspective, which the Wonders and Top 5 Cities lists read (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				# <!-- custom: Through setPerspective, which also sets bRevealAll and bRevealDebug for the chosen team: setting the player and team here left bRevealDebug from the previous perspective, which the Wonders and Top 5 Cities lists read (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				self.setPerspective(getAdvisorDebugDropdownSelectedPlayer(screen, self.DEBUG_DROPDOWN_ID))
 
 				self.determineKnownPlayers()

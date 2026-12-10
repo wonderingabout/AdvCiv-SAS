@@ -188,7 +188,7 @@ class CvSpaceShipScreen:
 
 		#check if already landed spaceship
 		activeTeam = gc.getGame().getActiveTeam()
-		# <!-- custom: Switched to the figures of collectSpaceshipData, where they were read here as each label was drawn. (Claude code Opus 5.5) -->
+		# <!-- custom: The figures below come from collectSpaceshipData, which SASPilot's 'spaceship' returns too; they were read here as each label was drawn. (Claude code Opus 5.5) -->
 		data = collectSpaceshipData(activeTeam)
 		victoryCountdown = data["victoryCountdown"]
 		if not data["landed"]:

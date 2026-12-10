@@ -220,6 +220,8 @@ public:
 	int getGold();
 	// <!-- custom: CvPlayer::getBuildCost for Python, which SASPilot's 'builds' had copied for a refused build's gold (nothing once begun, else the XML cost with inflation; the collector audit, 2026-11-29); -1 without a player or plot. (Claude code Opus 5.5) -->
 	int getBuildCost(CyPlot* pPlot, int /*BuildTypes*/ eBuild);
+	// <!-- custom: CvPlayer::canPossiblyTradeItem for Python, the per-kind half of canTradeItem (advc.opt): SASPilot's 'trade' said a kind was allowed when either side had its tech, which Codex's review (2026-12-06) found wrong under No Tech Trading, for open borders with a team at war and for vassalage, which needs the master's tech; false without a player. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool canPossiblyTradeItem(int iWhoTo, int iItemType);
 	void setGold(int iNewValue);
 	void changeGold(int iChange);
 	int getGoldPerTurn();

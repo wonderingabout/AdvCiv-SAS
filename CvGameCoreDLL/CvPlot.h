@@ -450,7 +450,8 @@ public:
 	int calculateImprovementYieldChange(ImprovementTypes eImprovement, YieldTypes eYield, PlayerTypes ePlayer) const; // Exposed to Python
 	// <!-- custom: Candidate-city potential must apply the evaluating player and an explicitly visibility-filtered bonus instead of inheriting a plot's current rival owner. (GPT-5.6-Sol) -->
 	int calculatePotentialImprovementYieldChange(ImprovementTypes eImprovement, YieldTypes eYield, PlayerTypes ePlayer, BonusTypes eVisibleBonus) const;
-	int calculateYield(YieldTypes eIndex, bool bDisplay = false) const;								// Exposed to Python
+	// <!-- custom: bDebug, as for getRevealedOwner: false keeps Debug Mode from giving the true yield, for what SASPilot shows under fog. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	int calculateYield(YieldTypes eIndex, bool bDisplay = false, bool bDebug = true) const;								// Exposed to Python
 	bool hasYield() const { return m_aiYield.isAnyNonDefault(); } // advc.enum							// Exposed to Python
 	void updateYield();
 	int calculateCityPlotYieldChange(YieldTypes eYield, int iYield, int iCityPopulation) const;

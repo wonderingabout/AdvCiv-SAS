@@ -6,6 +6,26 @@ AdvCiv-SAS is available at the [ModDB website](https://www.moddb.com/mods/advciv
 
 The core changes brought by this mod are as of now an AI overhaul to make it much more efficient with its workers and settlers and most gameplay areas with a focus on opportunism and avoiding self-sabotaging/suicidal AI play.
 
+An important milestone is the addition of SASPilot, a new Civ4 CLI API that allows local agents (e.g. Claude Code, Codex) to control Civ 4 and analyze its game state perfectly, without having to rely on tedious and unclear UI. The video demos also feature autonomous peer-agentic ping-pong coding. Conceptual inspiration from [noreff's CivAI](https://github.com/noreff/civai). TODO writeup.
+
+It also helps debugging: its `py` command runs Python live inside the running game, for example to time a scoreboard redraw or check which screen is open.
+
+It can test limits live too, with no XML edit or restart: raising a city's commerce past 400,000 in one call showed its research turning negative, an inherited 32-bit limit far above what SAS games reach ([KI#915.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-915.2), [example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live)).
+
+It can set up a test case too, such as a wounded stack beside a rival's city, as every WorldBuilder edit is a command ([`SASPilotWorldBuilder.py`](/SASPilot/game/SASPilotWorldBuilder.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#worldbuilder-edits)).
+
+It reads every Sevopedia page and chart as data, without opening one ([`SASPilotSevopedia.py`](/SASPilot/game/SASPilotSevopedia.py), [guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#sevopedia-pages)).
+
+It can try a layout live as well, much like a Python patch applied to the running game: one call drew a throwaway table on the Domestic Advisor's Overview 4 tab without changing any file, which showed where Civ4 draws a table's scrollbar, so a column's width could be settled before editing the screen ([example](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live)).
+
+It also tests what play rarely reaches: its commands ask the game about every unit and mission, in combinations a player's clicks never send. On 2026-11-20 its `unit` command found an inherited vanilla bug, an airlift check that read past the map for a unit in a city ([KI#1091.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)).
+
+Its in-game side is [`SASPilot.py`](/Assets/Python/SASPilot.py), which answers the agents' requests; the commands it runs and the agents' client live in [`SASPilot/`](/SASPilot/README.md).
+
+<a href="https://www.youtube.com/watch?v=c8Ob1knQ09s"><img src="/_1_AdvCiv-SAS/Images/LLM/youtube_video_peer_agent_saspilot_codex_claude_code.png" alt="youtube_video_peer_agent_saspilot_codex_claude_code.png" width="640"></a>
+
+Parts [1](https://www.youtube.com/watch?v=hr-L3UdaKVk) and [3](https://www.youtube.com/watch?v=A1Yi7047ZI8) are currently also available on YouTube.
+
 Heavy reworks were made, while otherwise mostly staying in the base AdvCiv frame, but with a focus on game balance, generally more historical accuracy (but not too much else gameplay is impractical (e.g. religions appearing too late or too few or not varied enough to be gameplay relevant or effective at all)) and strategic value (e.g. if all religions beeline from same tech path it would not be too balanced or strategically diverse or valuable).
 
 As for in particular UI in Sevopedia, which now adjusts dynamically depending on current resolution without needing a restart anymore, notably but not only:
@@ -99,7 +119,10 @@ Python-written rows in logs such as PythonDbg.log, PythonErr.log and PythonErr2.
 
 Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested (as with many SAS changes, most of them are optional).
 
-- `SASRuntimeStatus.json` gives the latest observed game/session and autoplay state, together with the identity of the DLL reporting it.
+Runtime diagnostics are default-off, with separate switches for source and screenshot observation. The [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md) describes each of these logs:
+
+- `SASRuntimeStatus.json` gives the latest observed game/session and autoplay state, together with the identity of the DLL reporting it; `SASRuntimeStatus_*.json` keeps each Civ4 client's own when several are open.
+- `SASPilot_*.jsonl` keeps every request an agent sent through SASPilot, with its reason and result, `SASPilotConsole_*.log` what the console watching it printed, and `SASPilotReplay_*.json` the accepted replies a regression replay compares with.
   - `SASRuntimeSourceChanges_*.jsonl` records live saves/edits to Python/XML, map scripts, themes and mod settings; `SASRuntimeSourceWatch_*.json` reports watcher health and host versions. A disk change does not prove an engine reload; the source watcher runs only when enabled alongside runtime diagnostics.
 - `SASRuntimeHistory_*.jsonl` keeps a timed history of game creation, save loading and autoplay activity, including why autoplay stopped, across games and loads while Civ4 stays open.
 - `SASRuntimeExit_*.json` helps catch failures missed by in-game hooks, such as crashes after live Python/XML edits or DLL/EXE failures. A hidden Windows watcher records recognized runtime-error or crash-dump dialogs while Civ4 is still alive, then its eventual exit time/code.
@@ -369,7 +392,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 
 If you are a new player or want to play this mod and would like a few instructions on how to install it and play it, i have provided a few instructions in the [README_Quick_Install_Setup_Guide.md](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md)
 
-Note: settings live in three places, depending on who reads them and whether they may change during play; see [Tunability](/README.md#tunability).
+Note: settings live in three places, depending on who reads them and whether they may change during play; see [Tunability](/README.md#tunability), which also points to SASPilot's own guesses, kept apart in `SASPilotHeuristics.py`.
 
 - If you had changed a setting in `GlobalDefines_advciv_sas.xml` that has since moved to `SASSessionTunables.py`, set your value again there.
 - [`SASDefineGuard.py`](/Assets/Python/SASDefineGuard.py) reports missing or incorrect launch sentinels.
@@ -431,7 +454,7 @@ A setting lives in one of three places, chosen by who reads it and when it may c
   - Like the XML, the file is read once, so an edit needs a restart; a read is also the fastest of the three, about 0.02 microseconds against about 0.28 through the XML's `gc.getDefineINT`.
   - It holds plain values only, which CI keeps, so any screen or map script can import it.
 - **For a new setting:** the DLL or the EXE reads it, so the XML; Python alone reads it, so `SASSessionTunables.py`; it should change during play, so the XML plus an entry in the overrides' allowed list.
-- **Rules found hardcoded in the code** have been made settings, such as the damage a unit heals on promotion: 50% since vanilla Civ4, now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29).
+- **Rules found hardcoded in the code** have been made settings, such as the damage a unit heals on promotion: 50% since vanilla Civ4, now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29). Likewise the turns before a tech bought by trade can be sold on: one since vanilla Civ4, now `SAS_TECH_RESALE_DELAY_T_UNSCALED_GS` (2026-12-10, [KI#811.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811.2)).
 
 Note for modders: AdvCiv-SAS carries its own copy of many base-game Civ4 files it uses, changed or not, so they can be found, edited and checked by CI in the mod itself rather than in the Civ4 install ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)). Some hold tunable data, others plain code:
 
@@ -657,9 +680,11 @@ We added in AdvCiv-SAS a new Timeline Tab in the Info Screen:
 - added optional caching (default as of now enabled, recommended) so it is more efficient and less computationally costly. Performance cost of this new tab measured to be none (2.33 seconds for 110 late game turns vs 2.35 seconds: within margin of error)
 - Done with the help of GPT-5.2-Codex, Claude code Sonnet 4.5, and Claude code Opus 4.5, thanks a lot!
 
-Note: a hybrid DLL compute + Python caching version was tried but load times of the Timeline Tab were not much faster at a glance if at all so preferred the Python version for simplicity.
+Note: a hybrid DLL compute + Python caching version was tried in the [history-tab-dll-implementation branch](https://github.com/wonderingabout/AdvCiv-SAS/tree/history-tab-dll-implementation) but load times of the Timeline Tab were not much faster at a glance if at all so preferred the Python version for simplicity.
 
 A full DLL caching + compute was tried but load times were noticeably slower than the full Python version, so dropped as well.
+
+Both were visual impressions, not measured. The [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#the-same-question-for-the-timeline-tab-january-2026) compares them with the measured Python-or-DLL test of the agent pilot and the later finding that the tab's time went into the EXE building its table.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(3).JPG" alt="1.518_info_screen (3).JPG" width="250"></img>
 
@@ -804,7 +829,7 @@ A borderless window fills its monitor without a frame, at any resolution, like f
 
 - How to switch to it, with Civ4's Full Screen option off:
   - Players: set `SAS_BORDERLESS_WINDOW_ON` to 1 in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing; it stays borderless across resolution changes, and 0 gives back the frame and the window's place.
-  - Agents and tools: [`desktop_windows.py borderless --pid <pid>`](/LLM_Helpers/README.md#desktop_windowspy) for any running Civ4, `--off` to undo; on the SASPilot branch, SASPilot's `resolution` command and `SASPilotClient.py start --resolution` go borderless by themselves when the size equals the monitor's.
+  - Agents and tools: [`desktop_windows.py borderless --pid <pid>`](/LLM_Helpers/README.md#desktop_windowspy) for any running Civ4, `--off` to undo; SASPilot's `resolution` command and `SASPilotClient.py start --resolution` go borderless by themselves when the size equals the monitor's (see the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md)).
 
 Compared with the other two ways to show a windowed game, at its own size with its frame or maximized with its frame, borderless is never worse than maximized, and fully sharp when the game's resolution is the monitor's or an exact fraction of it.
 
@@ -900,6 +925,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 - The **GameFont Display screen**, listing every game font glyph (`Ctrl + Shift + F1`, [GameFontDisplay.py](/Assets/Python/Contrib/GameFontDisplay.py)):
   - It shows the game font's glyphs again, after an empty table in base AdvCiv too ([KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107)).
   - It fills the screen, with one glyph column per font size 1 to 4, each naming the SAS font types that use it, instead of a vague "Small" and "Big".
+- The **WorldBuilder** (`Ctrl + W`) names what stands on the plot under the mouse, such as every unit of a stack, which no version showed ([KI#1118](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)).
 - The Sevopedia's **Cheats** shortcuts page lists the Debug Mode keys it lacked: `Shift + F1` to `F4`, `Ctrl + Shift + F1` and `Shift + [` and `]`, as of now, as base AdvCiv's `advc.007b` block in [BugEventManager.py](/Assets/Python/BUG/BugEventManager.py) binds them.
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1).JPG" alt="1.986_debug_info_screen (1).JPG" width="250"></img>
@@ -910,6 +936,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(3).JPG" alt="1.987_game_font_display (3).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(4).JPG" alt="1.987_game_font_display (4).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.987_game_font_display%20(5).JPG" alt="1.987_game_font_display (5).JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.992_worldbuilder_plot_info.JPG" alt="1.992_worldbuilder_plot_info.JPG" width="250"></img>
 
 ### UI (High player counts)
 

@@ -12288,14 +12288,15 @@ bool CvPlayerAI::AI_counterPropose(PlayerTypes ePlayer, CLinkList<TradeData>& kT
 		// K-Mod function - set m_bOffering on each item offered
 		kPlayer.markTradeOffers(theirInventory, kTheyGive);
 		// hide what should be excluded
-		kPlayer.updateTradeList(getID(), theirInventory, kTheyGive, kWeGive);
+		// <!-- custom: hideTradeItems, here and below, was updateTradeList, which now also keeps the table on display for SASPilot. (Claude code Opus 5.5) -->
+		kPlayer.hideTradeItems(getID(), theirInventory, kTheyGive, kWeGive);
 		rLeniency.flipFraction(); // advc.705
 	}
 	if(bWeMayGiveMore)
 	{
 		buildTradeTable(ePlayer, ourInventory);
 		markTradeOffers(ourInventory, kWeGive);
-		updateTradeList(ePlayer, ourInventory, kWeGive, kTheyGive);
+		hideTradeItems(ePlayer, ourInventory, kWeGive, kTheyGive);
 	}
 	if(AI_counterPropose(ePlayer, kTheyGive, kWeGive,
 		theirInventory, ourInventory,

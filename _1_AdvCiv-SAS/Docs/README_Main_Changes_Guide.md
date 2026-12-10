@@ -52,6 +52,7 @@ Note: The main changes guide serves as an index that covers concisely most AdvCi
 &emsp;&emsp;[Runtime status and history](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#runtime-status-and-history)\
 &emsp;&emsp;[SAS assertion diagnostics](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#sas-assertion-diagnostics)\
 &emsp;&emsp;[Python and engine diagnostic logs](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#python-and-engine-diagnostic-logs)\
+&emsp;&emsp;[SASPilot command and console logs](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#saspilot-command-and-console-logs)\
 &emsp;&emsp;[Logging (Common)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#logging-common)\
 &emsp;&emsp;[BBAI log](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#bbai-log)\
 &emsp;&emsp;[SASGameRecord log](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#sasgamerecord-log)\
@@ -243,6 +244,7 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - Several Civ4 instances can run at once with the `multiple` argument, each with its own autoplay and its own process-named logs; see [README_Multiple_Instances.md](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md).
     - The EXE's crash dump is the one file they all share; see [KI#1089](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1089).
   - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) takes screenshots of the game window, even under other windows, and clicks in it.
+- (Requires AdvCiv-SAS 7034+) **A run can be watched:** `run_autoplay.py` opens the client's [SASPilotConsole](/SASPilot/README.md) beside the game, showing each run's start and outcome; a run from a save loads it in the open client, so the game and its console stay up from one run to the next. `--no-console` leaves it closed.
 - (Requires AdvCiv-SAS 6747+) **Each run's report sits in Civ4's `Logs` folder** as `SASAutoplay_<launch UTC>_<runner PID>.json`, beside the SGR log and Runtime history it points to, so all of a run's text evidence is in one place. See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#autoplay-run-summary).
   - Optional screenshots, much heavier, stay out of `Logs`, in one `Downloads/AdvCiv-SAS_LLM/autoplay_screenshots/` folder named by capture time and Civ4 PID; `--no-screenshot` skips them.
   - [`archive_old_files.py`](/LLM_Helpers/README.md#archive_old_filespy) moves older logs, screenshots or reports into a dated subfolder; see the [Computer upkeep guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Computer_Upkeep.md).
@@ -816,6 +818,16 @@ Some features are not supported in AdvCiv-SAS; e.g., non-English languages, pre-
   - These changes cover DLL-controlled rows; EXE-owned writers retain their formats.
 
 See [README_Logging_Inventory.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#before-and-after-shared-python-log-timestamps) for matched Before/After samples, file roles and historical/mod origins, enabling conditions, writer ownership and runtime start/end evidence.
+
+#### SASPilot command and console logs
+
+- (Requires AdvCiv-SAS 6892+) **What agents did through SASPilot is logged, as SASGameRecord logs the game:** each piloted Civ4 client gets its own files in `Logs`, named by its start time and process ID.
+  - `SASPilot_<start>_<pid>.jsonl`, the command log: one row per request an agent sent, with its arguments, the agent's note on why, the operator, the turn, and the result or error.
+    - Since 2026-11-28 it also holds the Python errors a reply reported and the client's own failures.
+    - [`SASPilotClient.py`](/SASPilot/SASPilotClient.py) writes it; [`SASPilot.py`](/Assets/Python/SASPilot.py) answers in the game.
+  - `SASPilotConsole_<start>_<pid>.log`: what [`SASPilotConsole.py`](/SASPilot/SASPilotConsole.py), the window that shows that log to a person watching, printed, with its own notices and warnings. Its crashes go to `SASPilotConsole_errors.log`.
+  - `SASPilotReplay_<sequence>.json`: the accepted replies a regression replay compares with.
+  - See the [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#saspilot-command-log) for the fields and why each file exists.
 
 #### Logging (Common)
 
@@ -3480,7 +3492,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
     - Before, it was gone once closed; it is now kept in the save, replays and Hall of Fame too, visible only to the team that saw it.
     - `SAS_INFO_UI_TIMELINE_TOP_CIVS_ON` (default on) hides these rows from the Timeline for players who find them noise; the save and replay keep them, so turning it back on shows past rankings again.
       - At SASGameRecord level 1 each ranking also adds rows with the values behind every rank, for all players (`GAME_RECORD_TOP_CIVS` and `GAME_RECORD_TOP_CIVS_RANK`; see the [SASGameRecord revision history](/_1_AdvCiv-SAS/Docs/revisions/SASGameRecord.md)).
-    - The ranking is recorded either way, so the screen itself can be turned off with `SAS_UI_TOP_CIVS_ON` (default on), as the Dawn of Man screen can be; during AI Auto Play `SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON` skips it too.
+    - The ranking is recorded either way, so the screen itself can be turned off with `SAS_UI_TOP_CIVS_ON` (default on), as for the other information-only screens; during AI Auto Play `SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON` skips it too.
     - Change in [CvTopCivs.py](/Assets/Python/Screens/CvTopCivs.py) and [CyGame.cpp](/CvGameCoreDLL/CyGame.cpp), with a binding in [CyGameInterface.cpp](/CvGameCoreDLL/CyGameInterface.cpp).
 - Added in the **Info Screen** a new **Score Tab** showing a **sortable (default ordered by highest score) table** with all relevant scoreboard fields, plus **new fields** like Player color, Player ID (to distinguish identical Name/Civ/Leader/Player Color), Traits (T1 and T2) as **icon chars**, total Power (of a player, distinct from power ratios), total Power per City, Land%, V/M, Tech (total techs).
   - Added a clickable **"Legend"** text that **redirects to Sevopedia Concepts' "Score Tab Columns" page**.
@@ -3629,6 +3641,7 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - Add a tunable **city bonus panel render mode** (`SAS_MAIN_UI_CITY_BONUS_ICON_MODE` in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py)): **mode 0** keeps the old AdvCiv-SAS text glyphs (Civ4's `screen.setLabelAt`: smaller; also used as overflow fallback), **mode 1** uses base AdvCiv-style framed image buttons (Civ4's `setImageButton`) but now with **larger icons** when there is room, and **mode 2** uses frameless DDS rendering (Civ4's `addDDS`) with the same larger-size logic for a cleaner look.
   - Active non-obsolete **Bonus** icons can open Sevopedia too (mode 0 text glyphs did not redirect to Sevopedia in testing; mode 1: left/right click; mode 2: right click only in our Python-only attempts so far).
   - Split the **Draft group** into hurry controls on the right (and a **new draft button**) and config options on the right.
+  - (Requires AdvCiv-SAS 6897+) With the building list filtered, BUG's Raw Yields breakdown still counts every building's yields, which it had left out for the hidden ones, such as the Palace's +8 commerce with the list filtered to world wonders ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)). Change in [CvMainInterface.py](/Assets/Python/Screens/CvMainInterface.py).
   - Add building list filtering buttons ("Show All Buildings", "Show Regular Buildings Only", "Show National Wonders Only", "Show World Wonders Only") and restored **Production Chooser Bar** row-jump buttons with clearer hover text ("Scroll to Units/Buildings/Wonders").
     - (Requires AdvCiv-SAS 6913+) Note: SAS fills the Raw Yields breakdown, BUG's city screen view of a yield by source (worked tiles, trade, buildings, specialists, corporations), from every building apart from the list's drawing, so these filter buttons hide buildings from the list only ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)).
       - Base AdvCiv counts each building's yields while drawing the list, which gives the right result there, as its list draws every building; in SAS the filter skips the hidden buildings while drawing, so counting there would miss them.
@@ -3649,6 +3662,9 @@ Make some of the data-dense advisors use using a **higher contrast background th
   - (Requires AdvCiv-SAS 6830+) The **minimap and globe buttons' hovers end with (ON) or (OFF)**, such as `Toggle Grid <Ctrl+T> (ON)`; before, the player had to look at the map to tell.
   - Optionally show **Plot coordinates on hover** (e.g., `63,46`) in hover help text.
   - This helps discuss screenshots, review, or compare directly with BBAI logs and DLL diagnostics.
+  - (Requires AdvCiv-SAS 6750+) Optionally show **our units' state as text** in their hover help, in the plot hover and the plot list alike (`SAS_PLOT_HELP_UNIT_STATE_ON`, on by default): automation, then the activity or the mission underway, then a ready promotion, for example `Work Boat, 0/2, Exploring (automated)`, `Ancient Maceman, 3, 1/1, Fortified 5 turns, Promotion ready` or `Swift Worker, 0/3, Moving to 98,24` (a destination city is named after its coordinates, as in `Moving to 94,25 (Utrecht)`).
+    - Without it the state showed only as small marks in the plot list or through the selected unit's buttons, so finding which units were fortified, asleep or on their way meant selecting each one.
+    - Rivals' units show none of it, as the game shows their states nowhere.
 - **Main Interface ((Map View) Scoreboard)**: do **not draw beyond** bottom of commerce sliders (previously it would overflow beyond top of the screen), add **+** (up, fast up) and **-** (down, fast down) **scroll buttons** (e.g., 1 by 1, 5 by 5) to choose **first and last leader shown** when the **number of leaders is high** (e.g., if there are 48 leaders to display and the scoreboard can only show ~30 leaders max).
   - Note: the Info screen's score tab allows to see all leaders so this is a fine trade-off to avoid vertical overflow.
   - With 48 civilizations, base AdvCiv's scoreboard runs up over the turn counter; see [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2), and [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) for the other screens adjusted for many players.
@@ -4186,6 +4202,10 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 - `BBAI_DEFENSIVE_PACT_BEHAVIOR` **disabled (0)** to restore default BTS behavior (pacts break on DoW).
 - **Voluntary** vassals are **permanent** (thematically a full culture absorption/merger).
 - **Permanent Alliance** moved off the main military path (was on both **Communism** and **Fascism**) to reduce military beeline dominance and respect "one tech per major unlock" consistency.
+- (Requires AdvCiv-SAS 7212+) The **turns before a tech gained by trade can be traded on** (tech brokering) are now the SAS define `SAS_TECH_RESALE_DELAY_T_UNSCALED_GS` (1, as before) in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), so a rule change or modmod can set it without a DLL compile.
+  - Before: Russia buys Paper on turn 100 and can sell it to Greece from turn 101. At 0 it can sell it the same turn, as in Civ3; at 2, from turn 102, which slows how fast techs spread through trades and rewards the civ that researched them first.
+  - It was a one-turn lock since vanilla Civ4: [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp)'s `doTurn` cleared every tech's no-trade flag each turn; each tech now counts down its own turns. The No Tech Brokering game option still forbids reselling altogether.
+  - Asked for by the user during the [Facing Islands playtest](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261210T130533.151Z_LARGE_FACING_ISLANDS_CATHERINE.md), where tech trading carried the game; tested in game at 1 (locked on the turn of the deal, free the next) and at 2 (free two turns later). See [KI#811.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811.2).
 
 ## Buildings
 

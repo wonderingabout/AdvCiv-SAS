@@ -526,6 +526,19 @@ finally {
     }
     Write-BuildLine ('Ended UTC: {0}; result: {1}; exit code: {2}; duration milliseconds: {3}' -f $report.endedUtc, $report.status, $exitCode, $report.durationMilliseconds)
     Write-BuildLine ('Distinct coded diagnostic lines: warnings={0}; errors={1}' -f $warnings.Count, $errors.Count)
+    # <!-- custom: C1067 names a system header such as memory, not the file at fault, which is the source compiled just before it: twice a Python binding file, CyCityInterface1.cpp on 2026-11-29 and CyGameInterface.cpp on 2026-12-02.
+    # The limit cannot be known before compiling, as the types bound weigh more than the count of bindings, so the build names the file and where its bindings go instead. See KI#38.8. (Claude code Opus 5.5) -->
+    if (@($errors | Where-Object { $_ -match 'C1067' }).Count -gt 0) {
+        $c1067Source = $null
+        if (Test-Path -LiteralPath $logPath) {
+            foreach ($logLine in [IO.File]::ReadAllLines($logPath)) {
+                if ($logLine -match 'C1067') { break }
+                if ($logLine -match '^\s*(\S+\.cpp)\s*$') { $c1067Source = $Matches[1] }
+            }
+        }
+        $report['c1067Source'] = $c1067Source
+        Write-BuildLine ('C1067 (debug information module size exceeded) while compiling {0}: a file at VC2003''s limit, such as a Python binding file, cannot grow; put new bindings in the class''s next numbered interface file (README_DLL_Compilation.md, "Binding files at the debug-information limit"; KI#38.8).' -f $(if ($c1067Source) { $c1067Source } else { 'an unknown file' }))
+    }
     Write-BuildLine ('Build output log: ' + $logPath)
     Write-BuildLine ('Build details (JSON): ' + $reportPath)
     if ($null -ne $writer) { $writer.Dispose() }

@@ -8,6 +8,8 @@ UPDATE_DLL = "[ci_update_dll]"
 EDIT_DEV_LOG = "[ci_edit_dev_log]"
 CONVERT_LINE_ENDINGS = "[ci_convert_line_endings]"
 SQUASH_PR = "[ci_squash_pr]"
+# <!-- custom: Opens a reason closed by "]", such as [ci_data_no_sgr: a UI-only flag], for a commit adding data to the save that SASGameRecord needs not log; see build/diagnostics/sgr_saved_data.py. (Claude code Opus 5.5) -->
+DATA_NO_SGR = "[ci_data_no_sgr:"
 
 # <!-- custom: The markers a source comment carries to state why a line is a handled exception to a check; kept here too since 2026-11-25, so one file lists every token CI reads and ci_markers_listed.py can require each in the workflows README.
 # They grew apart, each check choosing its own: resource-cache-direct: (2026-10-20), sas-ci-string-compare-exemption: (2026-11-16) and ci_define_uncached:, which the user asked to be specific, as generic words such as "Not cached:" can appear in any prose and exempt a line unnoticed. (Claude code Opus 5.5) -->
@@ -26,3 +28,5 @@ NOT_EXE_INTERNALS = "ci_not_exe_internals:"
 IMAGE_REPEAT = "ci_image_repeat:"
 # <!-- custom: A bare number in new code is right as it is, for the reason given; bare_numbers.py asks for an enum or a setting otherwise. (Claude code Opus 5.5) -->
 BARE_NUMBER = "ci_bare_number:"
+# <!-- custom: A Sevopedia EXPAND or CLOSE button drawn without place_expand_button or place_close_button on purpose, for the reason given; sevopedia_expanded_panel_buttons.py fails any other (2026-12-10). (Claude code Opus 5.5) -->
+EXPANDED_PANEL_BUTTON_DIRECT = "ci_expanded_panel_button_direct:"

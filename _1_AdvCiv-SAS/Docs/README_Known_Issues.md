@@ -178,6 +178,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#88 - (Tremendously Improved) AI always upgrading way too much units and not teching at all, sometimes for dozen turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-88)\
 [KI#89 - (Improved) In an attack stack, attack with lower value (effective strength, XP, health) units first](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-89)\
 [KI#90 - (Fixed) Base AdvCiv bug of Sevopedia Index using the Religion's button instead of the corporations'](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-90)\
+[KI#90.2 - (Fixed an inherited omission in BUG's Sevopedia Index, present in K-Mod and AdvCiv) The Sevopedia Index never listed the corporations, so neither the Index nor its search showed Mining Inc, and KI#90's corporation-button fix could not show either](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-90.2)\
 [KI#91 - (Adjusted) iBaseGrowthThresholdPercent scales with handicap but it's not clear what it does and how it should be said](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-91)\
 [KI#92 - (Fixed) Base AdvCiv bug of iExtraFreeOutsideUnits being set to 100 at lower than Marathon game speeds (spotted thanks to the new Sevopedia Game Speed Chart)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-92)\
 [KI#92.2 - (Fixed AdvCiv-SAS game-speed scaling) Nitro Golden Age scaling violates AdvCiv's inherited game-speed sanity range](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-92.2)\
@@ -1038,6 +1039,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#809 - (Fixed inherited BtS event target-validation defect) A vanished required unit was treated as legal](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-809)\
 [KI#810 - (Fixed inherited BtS event transaction-ordering defect) A rejected stale choice could consume a global trigger](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-810)\
 [KI#811 - (Provisional Pending AdvCiv technology-brokering integration regression) Significant non-trade discoveries bypass restrictions](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811)\
+[KI#811.2 - (Made tunable: inherited vanilla Civ4 rule) A tech gained by trade could always be traded on after exactly one turn; now SAS_TECH_RESALE_DELAY_T_UNSCALED_GS sets the turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811.2)\
 [KI#812 - (Rejected duplicate of KI#811) Post-acquisition significant-discovery checks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-812)\
 [KI#813 - (Provisional Pending AdvCiv HotSeat message-ownership defect) A major event can be deleted twice](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-813)\
 [KI#814 - (Provisional Pending inherited BtS corporation-cache invalidation defect) Headquarters ownership changes leave branch output stale](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-814)\
@@ -1331,6 +1333,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#1085 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left two feat popups without text, so the first Swordsman's congratulation showed TXT_KEY_FEAT_UNITCOMBAT_MELEE_SHOCK](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085)\
 [KI#1085.2 - (Fixed inherited vanilla, untested in SAS) The Pitboss server's patch dialog would ask its question as TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC, a key vanilla's PbWizard.py uses but base-game text lacks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1085.2)\
 [KI#1086 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's move of the Sevopedia colors into SASVisuals missed one reader, so Down in the Index after a search raised a Python exception](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1086)\
+[KI#1086.2 - (Fixed AdvCiv-SAS bug) SAS's move into SASVisuals also renamed five Sevopedia Index kind labels, such as "Bonus" into "SASVisuals.Bonus", and the Index now keeps each kind once in a table](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1086.2)\
 [KI#1087 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left BUG's Unit Naming without options for the two new types, so with Unit Naming on every Spearman or Swordsman raised a Python exception](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1087)\
 [KI#1088 - (Open; only the SASPilot work could trigger it, and it avoids it) Loading a save while a diplomacy screen was open sometimes crashed Civ4 while it tore down the game](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1088)\
 [KI#1089 - (Worked around in the agent tools) Every Civ4 writes its crash dump to the same file, so the next crash overwrites the previous dump, and its name alone does not show which of several instances crashed](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1089)\
@@ -11100,6 +11103,17 @@ Exists even in [Base AdvCiv 1.12's Sevopedia Index](https://github.com/f1rpo/Adv
 
 And now fixed in AdvCiv-SAS! Thanks GPT-5.2-Codex :)
 
+<a id="ki-90.2"></a>
+
+## KI#90.2 - (Fixed an inherited omission in BUG's Sevopedia Index, present in K-Mod and AdvCiv) The Sevopedia Index never listed the corporations, so neither the Index nor its search showed Mining Inc, and KI#90's corporation-button fix could not show either
+
+- Found on 2026-12-10 by Codex's review (GPT-6.2-Sol) of SASPilot's new `pediasearch` command: a search for "mining" found Mining Inc in the Corporations list but not in the Index.
+  - [`SevoPediaIndex.buildIndex`](/Assets/Python/Contrib/Sevopedia/SevoPediaIndex.py) fetched `corporationList` and `placeIndex` had a branch drawing corporations, fixed by KI#90, but nothing added them to the Index, so that branch never ran.
+  - Where it came from (2026-12-10, the `commit_diffs` corpus searched with `rg -u`): the file first appears in K-Mod's snapshot 4 (`KMod_4_593c549b51.diff`), which brought in BUG's Sevopedia, with the corporations fetched and never added, the religions' loop right above; AdvCiv kept it, base AdvCiv 1.14's copy having the same omission.
+  - Better BTS AI's 597 revisions in the same corpus hold no Python and no mention of the Sevopedia, its history covering its DLL only, so it is not a layer this file passed through.
+  - BUG's own repository is not among our local trees, so whether BUG's original already had it was not checked; the first title said "inherited AdvCiv" from AdvCiv's copy alone, which named only the last layer that kept it (the user's remark).
+- Fixed by adding the corporations beside the religions. Confirmed in game on 2026-12-10: the Index lists Civilized Jewelers Inc, Mining Inc and the others with their own buttons, searching "inc" shows them, and `PythonErr.log` stayed empty.
+
 <a id="ki-91"></a>
 
 ## KI#91 - (Adjusted) iBaseGrowthThresholdPercent scales with handicap but it's not clear what it does and how it should be said
@@ -13106,6 +13120,14 @@ Update (2026-12-09, the same day): the colors, the same pattern in two forms.
 - The DLL also wraps 77 text lookups of gameplay types in statics, mostly promotions (43) and specialists (14), such as `getInfoTypeForString("PROMOTION_...")`; each is looked up once, so no per-use cost remains, while a misspelt name still compiles.
   - They were left as they are on purpose: as the user explained, these lookups hold hardcoded SAS logic, although some of it is tunable, such as `CvUnitAI::AI_promotionValue` valuing 42 promotions by name, which `SAS_PROMOTION_VAL_ON` turns on or off, with values such as `SAS_PROMOTION_VAL_FORBIDDEN`; that logic should ideally give way to a more dynamic design, so converting them to enums was not part of this change.
 - Tested in game, with the hover's unit names and culture shares in their colors, the event log's red capture messages, and a 30-turn autoplay with no unknown type in `xml.log`.
+
+Update (2026-12-10), on the SASPilot branch: SASPilot's `contact line=`, which opens the diplomacy screen with any AI line an agent names, such as `line=JOIN_WAR`, had looked the line up through a by-text `getAIDiploCommentType` overload, which the lookup by enum above removed when the branch took it in.
+
+- The enum could not replace it: `SASAIDiploCommentTypes` holds only the AI lines the DLL itself names, 31 of the 64 `AI_DIPLOCOMMENT_` rows of `CIV4DiplomacyInfos.xml` on 2026-12-10, while `contact line=` must reach any of them.
+- So SASPilot's Python now looks the name up and passes the line's row number to `CyGame.openSASPilotAILine`, which checks only its range; the DLL holds no text lookup of a line.
+  - Codex (GPT-6.2-Sol) found that a first version, looking the name up in the DLL by any XML type, let `COLOR_WHITE` through as a diplomacy row, so the Python lookup accepts only a row whose type is that exact `AI_DIPLOCOMMENT_` name.
+  - Its follow-up review found that a direct `CyGame` call could still pass a `USER_DIPLOCOMMENT_` row, one of our own replies, so the DLL also accepts only a row whose type starts with `AI_DIPLOCOMMENT_`.
+  - That prefix test is the only text left, and no inherited lookup by text was brought back: [`cpp_xml_type_enums.py`](/.github/workflows/README.md#buildsourcecpp_xml_type_enumspy) now allows the bare prefix, which cannot be a misspelt line name, while still failing any full type named as text.
 
 <a id="ki-129"></a>
 
@@ -35916,6 +35938,24 @@ This deeper evidence confirms KI#811 rather than constituting another defect.
 
 Found as F488/provisional KI#811 during ChatGPT-5.6-Sol's C031-WIP217 `CvPlayer.cpp` deep re-audit; C031-WIP222 independently deepened its ancestry as F489 before duplicate reconciliation, and its disposition was reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
 
+<a id="ki-811.2"></a>
+
+## KI#811.2 - (Made tunable: inherited vanilla Civ4 rule) A tech gained by trade could always be traded on after exactly one turn; now SAS_TECH_RESALE_DELAY_T_UNSCALED_GS sets the turns
+
+- Before: Russia buys Paper on turn 100 and can sell it to Greece from turn 101, in every game; changing that took a DLL compile, as `CvTeam::doTurn` cleared every tech's no-trade flag (`m_abNoTradeTech`) at the start of each team turn, since vanilla Civ4.
+- Now [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp) keeps a countdown per tech (`m_aiNoTradeTechTurns`): `setNoTradeTech(true)`, which a trade calls, sets it to `SAS_TECH_RESALE_DELAY_T_UNSCALED_GS` from [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), and `doTurn` counts it down.
+  - 1, the default, keeps the vanilla rule; 0 allows reselling the same turn, as in Civ3; 2 or more slows how fast techs spread through trades and rewards the civ that researched them first. The No Tech Brokering game option still forbids reselling altogether.
+  - Saves from before this change do not load, as the saved flags became counts.
+  - The countdown runs at the start of the receiving team's turn, so with 1 a tech bought earlier in the same game turn, before that team's turn, is free once its turn starts; the same lock covers the other received techs AdvCiv locks, such as stolen ones (KI#811).
+- Codex's review of the first version found two flaws, fixed before commit: a delay of 0 stored no lock at all, so No Tech Brokering stopped forbidding resale, and the counts were kept as `char`, which a delay of 128 would overflow. Under No Tech Brokering the lock is now 1, which `doTurn` never counts down, and the counts are `int`.
+- The user asked for it during the [Facing Islands playtest](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261210T130533.151Z_LARGE_FACING_ISLANDS_CATHERINE.md) (2026-12-10), where tech trading carried the game and rivals resold our techs the turn after buying them.
+- Tested in game through SASPilot `py`, setting the lock as a trade does:
+  - at 1 locked on turn 0 and free on turn 1; at 2 locked on turns 0 and 1 and free on turn 2;
+  - after Codex's review, at 0 no lock, and at 0 with No Tech Brokering switched on through `CyGame.setOption` locked on turns 0, 1 and 2.
+  - The commands and outputs, a shell slip included, are in [saspilot_py_dll_test_example.txt](/_1_AdvCiv-SAS/Docs/examples/debugging/saspilot_py_dll_test_example.txt).
+- It is a sibling of KI#811, which is about which received techs get the lock at all, while this entry is about how long the lock lasts.
+- Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol).
+
 <a id="ki-812"></a>
 
 ## KI#812 - (Rejected duplicate of KI#811) Post-acquisition significant-discovery checks
@@ -40552,6 +40592,20 @@ Found on 2026-11-26 by Claude Code Opus 5.5 while carrying the base-game entry p
 
 Found by Claude code Opus 5.5 on 2026-11-13, through SASPilot's desktop demo.
 
+<a id="ki-1086.2"></a>
+
+## KI#1086.2 - (Fixed AdvCiv-SAS bug) SAS's move into SASVisuals also renamed five Sevopedia Index kind labels, such as "Bonus" into "SASVisuals.Bonus", and the Index now keeps each kind once in a table
+
+- Found on 2026-12-10 through SASPilot's new `pediasearch`, which returns each Index match's kind: the Elephants bonus came back as `"SASVisuals.Bonus"`.
+  - SAS commit 6649, which moved the old visual helpers such as `BonusUtil` onto `SASVisuals`, also renamed the plain string labels `"Specialist"`, `"Bonus"`, `"Trait"`, `"Religion"` and `"Corporation"` in [`SevoPediaIndex.py`](/Assets/Python/Contrib/Sevopedia/SevoPediaIndex.py) and `"Religion"` in [`CvCustomizableDomesticAdvisor.py`](/Assets/Python/Screens/CvCustomizableDomesticAdvisor.py).
+  - Each label was renamed on both sides, where the Index adds a kind and where it draws it, so nothing broke in game; the labels were simply wrong, which `pediasearch` showed.
+- Fixed by restoring base AdvCiv's labels, and in the Index by moving what each kind draws, its button's info getter, jump widget and data, into the `INDEX_KINDS` table: `placeIndex`'s chain of 22 `type == "..."` comparisons became one lookup that raises on an unknown kind.
+  - The labels are still written twice, where `buildIndex` adds a kind and in the table, but a label changed on one side only now fails at once instead of leaving its entries out: `buildIndex` checks each row's kind against the table, at Codex's suggestion, which also catches entries a search would leave undrawn.
+  - The table stays in `SevoPediaIndex.py`, as Codex advised when the user asked whether it belonged in `CvScreenEnums.py`: it describes how the Index draws its rows, while `pediasearch` only passes the labels on as text.
+  - Codex's review (GPT-6.2-Sol) also found the New Concepts' buttons read from the old Concepts' table at the same number, inherited from base AdvCiv, which a modmod with more new concepts than old would overrun; the table now names `getNewConceptInfo`.
+- Confirmed in game on 2026-12-10: the Index draws every kind with its button, its letters jump to their sections, and `PythonErr.log` stayed empty.
+- The CI check against comparisons with string labels, [`string_label_compares.py`](/.github/workflows/README.md#buildsourcestring_label_comparespy), looks only at lowercase labels, so these capitalized ones passed it; a version covering them found 201 comparisons in runtime Python, most of them XML types or option values that are rightly strings, which is left for a review of its own.
+
 <a id="ki-1087"></a>
 
 ## KI#1087 - (Fixed AdvCiv-SAS bug, guarded by CI) SAS's split of BtS's melee unit combat left BUG's Unit Naming without options for the two new types, so with Unit Naming on every Spearman or Swordsman raised a Python exception
@@ -41320,6 +41374,7 @@ Prompted by the user's question whether the inherited data XML should come in to
 
 - Update (2026-11-27): a scan of every `ENUM_START` block in `CvEnums.h` against the repository's XML types found 17 more hand-written enums whose XML SAS had carried earlier, such as `MissionTypes`, `UnitAITypes`, `GameOptionTypes` and `DenialTypes`; [`dll_enum_xml_order.py`](/.github/workflows/README.md#buildxmldll_enum_xml_orderpy) now checks all 25, and all match; it accepts only a leading `NONE = -1` and explicit values equal to their row's position, which shift nothing; [KI#269](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-269) records the check, with the world-size precedent.
   - Reading the rows as the loader does showed vanilla's own `CIV4GraphicOptionInfos.xml` wrapping `GRAPHICOPTION_CITY_DETAIL` in `<PlayerOptionInfo>`, which the game still loads in its place.
+- Update (2026-12-10): the throne room's unused Egyptian hall was drawn from its files for a demo of the art tools, at the user's request; see [The throne room](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#the-throne-room) in the Art Tools Guide.
 
 <a id="ki-1105"></a>
 

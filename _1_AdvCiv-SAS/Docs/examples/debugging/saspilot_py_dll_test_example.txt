@@ -1,0 +1,64 @@
+SASPilot `py` testing a DLL change in game: the tech resale delay (KI#811.2) and buildsteps' checks, 2026-12-10.
+Commands and outputs as run by Claude Code Opus 5.5 from Git Bash in SASPilot/, errors included; only the console's "SASPilot" status lines were filtered out (grep -v), as in the original runs.
+The test games were started with --role all, where `py` runs any Python inside the game: it set the same lock a tech trade sets (setNoTradeTech) and read it back each turn, so no real trade between two civs had to be arranged.
+
+=== 1. Delay 1, the shipped value (first build) ===
+
+$ P="python SASPilotClient.py --compact"; C='t=gc.getTeam(gc.getPlayer(0).getTeam()); e=gc.getInfoTypeForString("TECH_AGRICULTURE")'; $P py "$C; t.setNoTradeTech(e, True); result=[gc.getGame().getGameTurn(), t.isNoTradeTech(e), gc.getDefineINT('SAS_TECH_RESALE_DELAY_T_UNSCALED_GS')]"; for i in 1 2; do $P endturn; $P py "$C; result=[gc.getGame().getGameTurn(), t.isNoTradeTech(e)]"; done
+[0, true, 1]
+Civ4 24672 since the last reply: turn 0->1
+[1, false]
+Civ4 24672 since the last reply: turn 1->2
+[2, false]
+
+=== 2. Delay 2 (XML set to 2 with Civ4 closed, a new game) ===
+
+[0, true, 2]
+Civ4 29824 since the last reply: turn 0->1
+[1, true]
+Civ4 29824 since the last reply: turn 1->2
+[2, false]
+Civ4 29824 since the last reply: turn 2->3
+[3, false]
+
+=== 3. After Codex's review: delay 0, then No Tech Brokering switched on with CyGame.setOption (second build) ===
+
+$ C='g=gc.getGame(); t=gc.getTeam(gc.getPlayer(0).getTeam()); e=gc.getInfoTypeForString("TECH_AGRICULTURE"); o=gc.getInfoTypeForString("GAMEOPTION_NO_TECH_BROKERING")'; $P py "$C; t.setNoTradeTech(e, True); a=t.isNoTradeTech(e); g.setOption(o, True); t.setNoTradeTech(e, True); result=[gc.getDefineINT('SAS_TECH_RESALE_DELAY_T_UNSCALED_GS'), 'delay0', a, 'noBrokering', t.isNoTradeTech(e)]"; for i in 1 2; do $P endturn; $P py "$C; result=[g.getGameTurn(), t.isNoTradeTech(e)]"; done
+[0, "delay0", false, "noBrokering", true]
+[1, true]
+[2, true]
+
+=== 4. buildsteps, in the same game: units created with py, then the cases ===
+
+$ python SASPilotClient.py --compact py "p=gc.getPlayer(0); w=p.initUnit(gc.getInfoTypeForString('UNIT_WORKER'),26,15,UnitAITypes.NO_UNITAI,DirectionTypes.DIRECTION_SOUTH); b=p.initUnit(gc.getInfoTypeForString('UNIT_WORKBOAT'),27,14,UnitAITypes.NO_UNITAI,DirectionTypes.DIRECTION_SOUTH); result=[w.getID(), b.getID()]" | grep -v "^SASPilot" > ids.txt; cat ids.txt; W=$(python -c "import json;print(json.load(open('ids.txt'))[0])"); B=...
+Civ4 38816 since the last reply: units 3->5
+[32771, 40964]
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json;print(json.load(open('ids.txt'))[0])
+...
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+ by BUILD_ROAD@27,14: ValueError: invalid literal for int(): BUILD_ROAD@27,14
+Traceback (most recent call last):
+  File "...\SASPilot\game\SASPilotCore.py", line 806, in _serve
+    reply["result"] = handler(args)
+  File "...\SASPilot\game\SASPilotUnits.py", line 527, in cmd_buildsteps
+    unit = saspilot._unit(args)
+  File "...\SASPilot\game\SASPilotCore.py", line 1001, in _unit
+    unit = player.getUnit(int(args["unit"]))
+ValueError: invalid literal for int(): BUILD_ROAD@27,14
+(the same error for the three other cases)
+
+My shell slip: `cat ids.txt` printed the IDs, but the JSON parse that followed found the file empty, so $W and $B stayed empty and `set -- $t` shifted each step into the unit= argument.
+SASPilot's _unit then failed loudly on the step text rather than acting on a wrong unit. Rerun with the IDs written in:
+
+$ for t in "32771 BUILD_ROAD@27,14" "40964 BUILD_ROAD@27,14" "32771 TECH_MINING@23,14" "32771 BUILD_ROAD@23,14"; do set -- $t; echo "$2 by $1: $($P buildsteps unit=$1 steps=$2 | tail -1)"; done
+BUILD_ROAD@27,14 by 32771: ValueError: BUILD_ROAD cannot be built at 27,14: the plot is water, which a UNIT_WORKER cannot work; nothing was queued
+BUILD_ROAD@27,14 by 40964: ValueError: BUILD_ROAD cannot be built at 27,14: a UNIT_WORKBOAT cannot build it; nothing was queued
+TECH_MINING@23,14 by 32771: ValueError: TECH_MINING is not a BUILD_ type
+BUILD_ROAD@23,14 by 32771: {"missions": [{"data1": 23, "data2": 14, "mission": "MISSION_MOVE_TO"}, {"data1": "BUILD_ROAD", "data2": -1, "mission": "MISSION_BUILD"}], "unit": 32771}
+
+=== 5. Delay 1 again on the second build (XML restored to 1, a new game) ===
+
+[0, true, 1]
+[1, false]

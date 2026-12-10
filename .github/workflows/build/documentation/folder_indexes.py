@@ -88,6 +88,29 @@ def check_helpers(root):
     return errors
 
 
+def check_saspilot(root):
+    # <!-- custom: SASPilot left LLM_Helpers for the root on 2026-11-20, taking its README section along as SASPilot/README.md; the same promise holds there, that every script and sequence is named in it. (Claude code Opus 5.5) -->
+    base = root / "SASPilot"
+    text = (base / "README.md").read_text(encoding="utf-8")
+    errors = []
+    for path in sorted(base.rglob("*")):
+        if path.suffix in HELPER_SUFFIXES and "__pycache__" not in path.parts and path.name not in text:
+            errors.append("%s: not described in SASPilot/README.md" % path.relative_to(root).as_posix())
+    # <!-- custom: The helpers that drive SASPilot from LLM_Helpers/saspilot/ must be named in the SASPilot Guide's "Helper scripts" section too, where an agent driving SASPilot looks: on 2026-12-10 one wrote its own advisor flip-through while SASPilotUISweep.py already did it, as 7 of the 19 were named only in the LLM_Helpers README; the user asked to enforce it, as the same miss would cost the same again. (Claude code Opus 5.5) -->
+    guide = (root / "_1_AdvCiv-SAS" / "Docs" / "Modding_Resources" / "README_SASPilot.md").read_text(encoding="utf-8")
+    start = guide.find("\n### Helper scripts\n")
+    if start < 0:
+        errors.append("_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md: no '### Helper scripts' section listing LLM_Helpers/saspilot/")
+        return errors
+    # <!-- custom: Until the next heading of level 3 or higher, and by the helper's link, not its name: the name alone also matched the "Why this list" paragraph, so SASPilotUISweep.py's own line could go missing unnoticed (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    ends = [i for i in (guide.find("\n### ", start + 1), guide.find("\n## ", start + 1)) if i > 0]
+    section = guide[start:min(ends) if ends else len(guide)]
+    for path in sorted((root / HELPERS / "saspilot").glob("*.py")):
+        if not path.name.startswith("_") and "(/%s/saspilot/%s)" % (HELPERS, path.name) not in section:
+            errors.append("%s: not named in the SASPilot Guide's Helper scripts section, with what it is for" % path.relative_to(root).as_posix())
+    return errors
+
+
 def check_guide_documented(root, name, start, end, found, section):
     errors = []
     guide, disclaimer = GUIDE_DOCUMENTED_FOLDERS[name]
@@ -176,6 +199,8 @@ def check_guides(root):
     end = next((index for index, level, _ in found if index > start and level <= 2), len(lines))
     listed = re.findall(r"^- \[[^\]]+\]\(/" + re.escape(GUIDES) + r"/([^)#]+\.md)\)", "\n".join(lines[start:end]), re.MULTILINE)
     guides = sorted(path.name for path in folder.glob("*.md") if path.name != "README.md")
+    # <!-- custom: A subfolder of records, such as SASPilot_Playtests/ with one file per game since 2026-12-05, is listed by its README.md index, so the index counts as one of the folder's guides. (Claude code Opus 5.5) -->
+    guides = sorted(guides + [path.parent.name + "/README.md" for path in folder.glob("*/README.md")])
     errors = unordered(listed, "%s/README.md guides" % GUIDES)
     for name in sorted(set(guides) - set(listed)):
         errors.append("%s/%s is not listed under `## %s` in %s/README.md" % (GUIDES, name, GUIDES_HEADING, GUIDES))
@@ -188,7 +213,7 @@ def main():
     parser = argparse.ArgumentParser(description="Check that folder indexes (the LLM_Helpers, workflow and Modding Resources READMEs) list what their folders hold, in alphabetical order.")
     parser.add_argument("--repo-root", type=Path, default=ROOT)
     args = parser.parse_args()
-    errors = check_helpers(args.repo_root) + check_workflows(args.repo_root) + check_guides(args.repo_root)
+    errors = check_helpers(args.repo_root) + check_saspilot(args.repo_root) + check_workflows(args.repo_root) + check_guides(args.repo_root)
     print("FAIL folder indexes" if errors else "PASS folder indexes")
     for error in errors:
         print("  - " + error)

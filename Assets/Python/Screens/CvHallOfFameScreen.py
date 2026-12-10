@@ -166,63 +166,75 @@ class CvHallOfFameScreen:
 		# <!-- custom: Match other advisors' quiet Legend link; historical XML interpretation needs an explanation even when an older replay loads successfully. See KI#166.2 and KI#166.3. (GPT-6.1-Sol) -->
 		placeAdvisorLegendLink(self, "CONCEPT_SAS_HALL_OF_FAME_LEGEND", self.W_SCREEN - 30, self.Y_TITLE)
 
+		self.drawDropDowns(screen)
+		self.drawContents()
+
+	def drawDropDowns(self, screen):
+		# <!-- custom: Moved out of interfaceScreen, with each entry's selected flag following the current filter rather than fixed on All, and each box deleted before it is added again, so SASPilot's 'halloffame' can set the filters and draw the boxes showing them, through the screen's own code (2026-12-03).
+		# interfaceScreen still resets the filters first, so opening the screen shows All as before. (Claude code Opus 5.5) -->
 		xDropDown, yDropDown = self.getDropdownPos(0)
 		iNumDropDowns = 0
 
 		# Leader dropdown initialization
+		screen.deleteWidget(self.LEADER_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.LEADER_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.LEADER_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_LEADERS", ()), -1, -1, True)
+		screen.addPullDownString(self.LEADER_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_LEADERS", ()), -1, -1, self.iLeaderFilter == -1)
 		for iCiv in range(gc.getNumCivilizationInfos()):
 			civ = gc.getCivilizationInfo(iCiv)
 			if civ.isPlayable():
 				for iLeader in range(gc.getNumLeaderHeadInfos()):
 					if civ.isLeaders(iLeader):
-						screen.addPullDownString(self.LEADER_DROPDOWN_ID, gc.getLeaderHeadInfo(iLeader).getDescription(), iCiv, iLeader, False)
+						screen.addPullDownString(self.LEADER_DROPDOWN_ID, gc.getLeaderHeadInfo(iLeader).getDescription(), iCiv, iLeader, self.iLeaderFilter == iLeader)
 		iNumDropDowns += 1
 
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# Victory dropdown initialization
+		screen.deleteWidget(self.VICTORY_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.VICTORY_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.VICTORY_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_VICTORIES", ()), -1, -1, True)
+		screen.addPullDownString(self.VICTORY_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_VICTORIES", ()), -1, -1, self.iVictoryFilter == -1)
 		for i in range(gc.getNumVictoryInfos()):
-			screen.addPullDownString(self.VICTORY_DROPDOWN_ID, gc.getVictoryInfo(i).getDescription(), i, i, False)
+			screen.addPullDownString(self.VICTORY_DROPDOWN_ID, gc.getVictoryInfo(i).getDescription(), i, i, self.iVictoryFilter == i)
 		iNumDropDowns += 1
 
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# Difficulty level dropdown initialization
+		screen.deleteWidget(self.DIFFICULTY_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.DIFFICULTY_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.DIFFICULTY_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_DIFFICULTIES", ()), -1, -1, True)
+		screen.addPullDownString(self.DIFFICULTY_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_DIFFICULTIES", ()), -1, -1, self.iHandicapFilter == -1)
 		for iHandicap in range(gc.getNumHandicapInfos()):
-			screen.addPullDownString(self.DIFFICULTY_DROPDOWN_ID, gc.getHandicapInfo(iHandicap).getDescription(), iHandicap, iHandicap, False)
+			screen.addPullDownString(self.DIFFICULTY_DROPDOWN_ID, gc.getHandicapInfo(iHandicap).getDescription(), iHandicap, iHandicap, self.iHandicapFilter == iHandicap)
 		iNumDropDowns += 1
 
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# World Size dropdown initialization
+		screen.deleteWidget(self.MAPSIZE_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.MAPSIZE_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.MAPSIZE_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_WORLD_SIZES", ()), -1, -1, True)
+		screen.addPullDownString(self.MAPSIZE_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_WORLD_SIZES", ()), -1, -1, self.iWorldFilter == -1)
 		for i in range(gc.getNumWorldInfos()):
-			screen.addPullDownString(self.MAPSIZE_DROPDOWN_ID, gc.getWorldInfo(i).getDescription(), i, i, False)
+			screen.addPullDownString(self.MAPSIZE_DROPDOWN_ID, gc.getWorldInfo(i).getDescription(), i, i, self.iWorldFilter == i)
 		iNumDropDowns += 1
 
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# Era dropdown initialization
+		screen.deleteWidget(self.ERA_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.ERA_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.ERA_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_ERAS", ()), -1, -1, True)
+		screen.addPullDownString(self.ERA_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_ERAS", ()), -1, -1, self.iEraFilter == -1)
 		for i in range(gc.getNumEraInfos()):
-			screen.addPullDownString(self.ERA_DROPDOWN_ID, gc.getEraInfo(i).getDescription(), i, i, False)
+			screen.addPullDownString(self.ERA_DROPDOWN_ID, gc.getEraInfo(i).getDescription(), i, i, self.iEraFilter == i)
 		iNumDropDowns += 1
 
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# Game Speed dropdown initialization
+		screen.deleteWidget(self.SPEED_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.SPEED_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.SPEED_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_GAME_SPEEDS", ()), -1, -1, True)
+		screen.addPullDownString(self.SPEED_DROPDOWN_ID, localText.getText("TXT_KEY_ALL_GAME_SPEEDS", ()), -1, -1, self.iSpeedFilter == -1)
 		for i in range(gc.getNumGameSpeedInfos()):
-			screen.addPullDownString(self.SPEED_DROPDOWN_ID, gc.getGameSpeedInfo(i).getDescription(), i, i, False)
+			screen.addPullDownString(self.SPEED_DROPDOWN_ID, gc.getGameSpeedInfo(i).getDescription(), i, i, self.iSpeedFilter == i)
 		iNumDropDowns += 1
 
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
@@ -247,6 +259,7 @@ class CvHallOfFameScreen:
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# Multiplayer dropdown initialization
+		screen.deleteWidget(self.MULTIPLAYER_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.MULTIPLAYER_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
 		if self.iMultiplayerFilter == 1:
 			screen.addPullDownString(self.MULTIPLAYER_DROPDOWN_ID, localText.getText("TXT_KEY_MAIN_MENU_MULTIPLAYER", ()), 1, 1, True)
@@ -259,13 +272,27 @@ class CvHallOfFameScreen:
 		xDropDown, yDropDown = self.getDropdownPos(iNumDropDowns)
 
 		# Score dropdown initialization
+		screen.deleteWidget(self.SORT_DROPDOWN_ID)
 		screen.addDropDownBoxGFC(self.SORT_DROPDOWN_ID, xDropDown, yDropDown, self.DROPDOWN_WIDTH, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
-		screen.addPullDownString(self.SORT_DROPDOWN_ID, localText.getText("TXT_KEY_HALL_OF_FAME_SORT_BY_NORMALIZED_SCORE", ()), SORT_BY_NORMALIZED_SCORE, SORT_BY_NORMALIZED_SCORE, True)
-		screen.addPullDownString(self.SORT_DROPDOWN_ID, localText.getText("TXT_KEY_HALL_OF_FAME_SORT_BY_DATE", ()), SORT_BY_FINISH_DATE, SORT_BY_FINISH_DATE, False)
-		screen.addPullDownString(self.SORT_DROPDOWN_ID, localText.getText("TXT_KEY_HALL_OF_FAME_SORT_BY_GAME_SCORE", ()), SORT_BY_GAME_SCORE, SORT_BY_GAME_SCORE, False)
+		screen.addPullDownString(self.SORT_DROPDOWN_ID, localText.getText("TXT_KEY_HALL_OF_FAME_SORT_BY_NORMALIZED_SCORE", ()), SORT_BY_NORMALIZED_SCORE, SORT_BY_NORMALIZED_SCORE, self.iSortBy == SORT_BY_NORMALIZED_SCORE)
+		screen.addPullDownString(self.SORT_DROPDOWN_ID, localText.getText("TXT_KEY_HALL_OF_FAME_SORT_BY_DATE", ()), SORT_BY_FINISH_DATE, SORT_BY_FINISH_DATE, self.iSortBy == SORT_BY_FINISH_DATE)
+		screen.addPullDownString(self.SORT_DROPDOWN_ID, localText.getText("TXT_KEY_HALL_OF_FAME_SORT_BY_GAME_SCORE", ()), SORT_BY_GAME_SCORE, SORT_BY_GAME_SCORE, self.iSortBy == SORT_BY_GAME_SCORE)
 		iNumDropDowns += 1
 
-		self.drawContents()
+	def collectReplayRow(self, replayInfo):
+		# <!-- custom: One finished game's facts as the table draws them, which drawContents formats and SASPilot's 'halloffame' returns, so the two cannot drift (the user's rule for screens' own figures, 2026-11-28).
+		# Ids, not display text, apart from the win type, which only the replay's victory message names. (Claude code Opus 5.5) -->
+		win, szWinType = self.isReplayWinner(replayInfo)
+		iLeader = replayInfo.getLeader(replayInfo.getActivePlayer())
+		return {"leader": iLeader, "civ": self.getReplayCivType(replayInfo), "leaderName": replayInfo.getLeaderName(), "civShortDescription": replayInfo.getShortCivDescription(), "normalizedScore": replayInfo.getNormalizedScore(), "finalScore": replayInfo.getFinalScore(), "finalTurn": replayInfo.getFinalTurn(), "finalDate": CyGameTextMgr().getDateStr(replayInfo.getFinalTurn(), false, replayInfo.getCalendar(), replayInfo.getStartYear(), replayInfo.getGameSpeed()), "victory": replayInfo.getVictoryType(), "won": win, "winType": szWinType, "handicap": replayInfo.getDifficulty(), "worldSize": replayInfo.getWorldSize(), "era": replayInfo.getEra(), "gameSpeed": replayInfo.getGameSpeed(), "multiplayer": replayInfo.isMultiplayer()}
+
+	def sortValue(self, row):
+		# <!-- custom: The key drawContents sorts rows by for the Sort box's choice, moved here from its loop so SASPilot's 'halloffame' orders its rows the same (2026-12-03). (Claude code Opus 5.5) -->
+		if self.iSortBy == SORT_BY_FINISH_DATE:
+			return row["finalTurn"]
+		if self.iSortBy == SORT_BY_GAME_SCORE:
+			return -row["finalScore"]
+		return -row["normalizedScore"]
 
 	def isDisplayed(self, replayInfo):
 		return ((self.iLeaderFilter == -1 or self.iLeaderFilter == replayInfo.getLeader(replayInfo.getActivePlayer())) and (self.iHandicapFilter == -1 or self.iHandicapFilter == replayInfo.getDifficulty()) and (self.iWorldFilter == -1 or self.iWorldFilter == replayInfo.getWorldSize()) and (self.iClimateFilter == -1 or self.iClimateFilter == replayInfo.getClimate()) and (self.iSeaLevelFilter == -1 or self.iSeaLevelFilter == replayInfo.getSeaLevel()) and (self.iEraFilter == -1 or self.iEraFilter == replayInfo.getEra()) and (self.iSpeedFilter == -1 or self.iSpeedFilter == replayInfo.getGameSpeed()) and (self.iVictoryFilter == -1 or self.iVictoryFilter == replayInfo.getVictoryType()) and ((self.iMultiplayerFilter == 1) == replayInfo.isMultiplayer()))
@@ -393,6 +420,7 @@ class CvHallOfFameScreen:
 		for i in range(self.hallOfFame.getNumGames()):
 			replayInfo = self.hallOfFame.getReplayInfo(i)
 			if self.isDisplayed(replayInfo):
+				row = self.collectReplayRow(replayInfo)
 				szUnknown = szTextUnknown # advc.106i
 				szVictory = u""
 				if replayInfo.getVictoryType() <= 0:
@@ -407,48 +435,44 @@ class CvHallOfFameScreen:
 					True: szTextHofWinlossWin,
 					False: szTextHofWinlossLoss
 				}
-				win, szType = self.isReplayWinner(replayInfo)
-				szVictory = results[win] + szType
+				# <!-- custom: The win and its type come from collectReplayRow, which scans the replay once. (Claude code Opus 5.5) -->
+				szVictory = results[row["won"]] + row["winType"]
 # BUG - Win/Loss Info - end
 
-				if self.iSortBy == SORT_BY_NORMALIZED_SCORE:
-					iValue = -replayInfo.getNormalizedScore()
-				elif self.iSortBy == SORT_BY_FINISH_DATE:
-					iValue = replayInfo.getFinalTurn()
-				elif self.iSortBy == SORT_BY_GAME_SCORE:
-					iValue = -replayInfo.getFinalScore()
+				# <!-- custom: The row's figures below are read from collectReplayRow rather than replayInfo, so the table and SASPilot's 'halloffame' share them. (Claude code Opus 5.5) -->
+				iValue = self.sortValue(row)
 				# <advc.106i>  (also legacy support for advc.250a)
-				iHandicap = replayInfo.getDifficulty()
+				iHandicap = row["handicap"]
 				if iHandicap >= 0 and iHandicap < gc.getNumHandicapInfos():
 					szHandicap = gc.getHandicapInfo(iHandicap).getDescription()
 				else:
 					szHandicap = szUnknown
-				iWorldSize = replayInfo.getWorldSize()
+				iWorldSize = row["worldSize"]
 				if iWorldSize >= 0 and iWorldSize < gc.getNumWorldInfos():
 					szWorldSize = gc.getWorldInfo(iWorldSize).getDescription()
 				else:
 					szWorldSize = szUnknown
-				iStartEra = replayInfo.getEra()
+				iStartEra = row["era"]
 				if iStartEra >= 0 and iStartEra < gc.getNumEraInfos():
 					szStartEra = gc.getEraInfo(iStartEra).getDescription()
 				else:
 					szStartEra = szUnknown
-				iSpeed = replayInfo.getGameSpeed()
+				iSpeed = row["gameSpeed"]
 				if iSpeed >= 0 and iSpeed < gc.getNumGameSpeedInfos():
 					szSpeed = gc.getGameSpeedInfo(iSpeed).getDescription()
 				else:
 					szSpeed = szUnknown
 				# </advc.106i>
-				szFinalDate = CyGameTextMgr().getDateStr(replayInfo.getFinalTurn(), false, replayInfo.getCalendar(), replayInfo.getStartYear(), replayInfo.getGameSpeed())
-				iReplayLeader = replayInfo.getLeader(replayInfo.getActivePlayer())
-				iReplayCiv = self.getReplayCivType(replayInfo)
+				szFinalDate = row["finalDate"]
+				iReplayLeader = row["leader"]
+				iReplayCiv = row["civ"]
 				szReplayColor = self.getReplayColorMarker(replayInfo)
 				szTrait1, szTrait2 = self.getLeaderTraitIcons(iReplayLeader)
 				self.infoList[iItem] = (iValue,
-						localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (replayInfo.getLeaderName(), replayInfo.getShortCivDescription())),
-						replayInfo.getNormalizedScore(),
+						localText.getText("TXT_KEY_LEADER_CIV_DESCRIPTION", (row["leaderName"], row["civShortDescription"])),
+						row["normalizedScore"],
 						szFinalDate,
-						replayInfo.getFinalScore(),
+						row["finalScore"],
 						szVictory,
 						# <advc.106i>
 						szHandicap,

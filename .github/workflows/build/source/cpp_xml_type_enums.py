@@ -62,7 +62,8 @@ def source_errors(name, text):
 	errors = []
 	code = blank_comments(text)
 	for (_macro, _xml, prefix, getter) in TABLES:
-		literal = re.compile(r'"%s[A-Z0-9_]*"' % prefix)
+		# <!-- custom: The prefix alone is not a type, so it cannot be misspelt into a wrong one: openSASPilotAILine tests a row's type against "AI_DIPLOCOMMENT_" to accept only the AI's lines, of which the enum names part (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		literal = re.compile(r'"%s[A-Z0-9_]+"' % prefix)
 		# <!-- custom: [^;{}] spans line breaks, so a static whose initializer continues on the next line is found too; the first draft read one line at a time and missed it (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		static_getter = re.compile(r"\bstatic\b[^;{}]*\bGC\.%s\s*\(" % getter)
 		for match in literal.finditer(code):

@@ -904,8 +904,7 @@ class SevoPediaLeader:
 		self.renderAICategories(screen, self.aiMiddleCategories, xPanelMiddle, self.Y_AI_PERSONALITY, leader_info_cached)
 		self.renderAICategories(screen, self.aiLeftCategories, xPanelLeft, self.Y_AI_PERSONALITY, leader_info_cached)
 		# <!-- custom: Above the right column's top edge, as the portrait's EXPAND sits on its pane. (Claude code Opus 5.5) -->
-		iExpandButtonW = 107
-		screen.setButtonGFC(self.top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", xPanelRight + self.W_AI_PERSONALITY - (iExpandButtonW + 8), self.Y_AI_PERSONALITY + LEADERHEAD_EXPAND_BUTTON_Y_OFFSET, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
+		place_expand_button(screen, self.top, xPanelRight, self.Y_AI_PERSONALITY, self.W_AI_PERSONALITY, LEADERHEAD_EXPAND_BUTTON_Y_OFFSET, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND)
 
 	def handleInput (self, inputClass):
 		if inputClass.getButtonType() == WidgetTypes.WIDGET_PYTHON:

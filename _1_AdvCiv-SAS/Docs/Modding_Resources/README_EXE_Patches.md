@@ -20,6 +20,7 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;[`try_exe_patch.py`](#try_exe_patchpy)\
 [Patches in AdvCiv-SAS](#patches-in-advciv-sas)\
 &emsp;[Diplomacy screen size (KI#1082.3)](#diplomacy-screen-size-ki10823)\
+&emsp;[Found while driving the game with SASPilot](#found-while-driving-the-game-with-saspilot)\
 &emsp;[Scenario setup steps opened with /FXSLOAD (KI#1082.2)](#scenario-setup-steps-opened-with-fxsload-ki10822)\
 &emsp;[Simple Game option page (KI#106)](#simple-game-option-page-ki106)\
 &emsp;&emsp;[Before the patch](#before-the-patch)\
@@ -29,6 +30,7 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;&emsp;[Tests](#tests)\
 &emsp;&emsp;[Lessons](#lessons)\
 [Quick load from Python during an Advanced Start (KI#1084.2)](#quick-load-from-python-during-an-advanced-start-ki10842)\
+[Main-menu screens in memory](#main-menu-screens-in-memory)\
 [Realism Invictus patch map](#realism-invictus-patch-map)\
 &emsp;[UI scaling patches](#ui-scaling-patches)\
 &emsp;[Graphics and animation fixes](#graphics-and-animation-fixes)\
@@ -138,6 +140,7 @@ Has headless Ghidra describe EXE addresses: for each, the containing function, t
 
   - `--strings TEXT...` lists where the EXE holds each text, ASCII or UTF-16, and every instruction referring to it with its function (`ghidra_scripts/FindStringRefs.java`): the way from a name the EXE uses, such as a Python callback, to its code. It searches bytes, not only Ghidra's defined strings.
   - `--refs ADDRESS...` lists every instruction referring to each address, read, write or call, with its function (`ghidra_scripts/ListRefs.java`): every writer of a global, or every caller of a function.
+  - `--symbols NAME...` lists each symbol whose qualified name contains a name, the DLL's exports the EXE imports included, and every instruction referring to it (`ghidra_scripts/ListSymbolRefs.java`).
   - `--exe vanilla` and `--exe warlords` read the GOG copies of `Civilization4.exe` and `Civ4Warlords.exe`, imported the same way (238 seconds for vanilla), to tell whether a BtS EXE bug came from an earlier game.
   - Each run takes about 6 seconds once Ghidra starts.
   - Each report gets its own timestamped file in `exe_analysis/reports/`, such as `refs_gog_20261202T113239Z_4120.txt` (UTC time, then the process ID), unless `--out` names one; they are a few KB of text, and a later run can be compared with an earlier one. Ghidra writes into a temporary file first, so a failed run leaves no report rather than a stale or emptied one (Codex's reviews).
@@ -201,6 +204,13 @@ All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together 
 - The header's buttons: the EXE asks the DLL's `getTradeScreenTitleIcon` for one title button and adds it. A jump after that block sends it back to ask again, once per further button. Another jump, after the text, sends it back once more for the attitude's smiley and its own text.
 - The header's text: the EXE makes a label of plain text, the same control as `CyGInterfaceScreen.setLabel` uses. That function then gives the label a formatted text object made from a string with tags, so the patch makes the same calls on the header's label, which brings `<font>`, `<color>`, `<img>` and font symbols. `<br>` had no effect, as the label draws one row.
   - This may serve for other plain texts of the EXE.
+
+### Found while driving the game with SASPilot
+
+Findings about the EXE behind [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md)'s menu commands.
+
+- `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`.
+- A Direct IP guest's room is a class of its own, `0x00AED674`, apart from the other staging rooms.
 
 ### Scenario setup steps opened with /FXSLOAD (KI#1082.2)
 
@@ -313,6 +323,42 @@ Not patched: the DLL works around this crash in `CvGame::doControl` by not calli
 - `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`; Ghidra found it for SASPilot's loads, not to trace this crash.
 - Which object is null at `0x41BE2B`, and why, was not looked into. A real fix would trace it and patch the EXE, as `SelfMod.cpp` patches the diplomacy screen.
 
+## Main-menu screens in memory
+
+SASPilot reads which main-menu screen shows from the EXE's memory, patching nothing; the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown) says what the commands do with it. This section keeps the addresses and how they were found.
+
+- The setup screen shown is an object whose pointer one global holds, found while tracing the KI#106 builder, which stores its new screen there:
+
+| | GOG (V1) | Steam (V2) |
+| --- | --- | --- |
+| Screen global | `0x00BE3290` | `0x00B85A98` |
+| Simple Game option page | `0x00C87650` | `0x00C2A648` |
+
+- Each screen class has its own vtable, the object's first 4 bytes. Walking the menu with `menugo` and reading the vtable after each step named 18 screens on GOG and 17 classes on Steam, the setup screens and the Simple Game's steps among them; [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json) holds both builds' tables, and [`desktop_windows.py`](/LLM_Helpers/desktop/desktop_windows.py)'s `read_process_memory` reads them.
+  - A walk on a new build or a new screen redoes the table: [`walk_menu_screens.py`](/LLM_Helpers/README.md#walk_menu_screenspy) goes to each screen named and back, printing its vtable.
+  - Shared vtables: Options and About This Build open over Advanced, whose object stays; Hot Seat and Play by Email are one class, and so are their offline Staging Rooms. On GOG the walk had first recorded Direct IP Connection as Hot Seat and Hot Seat as Play by Email, as the UI map, made on Steam, lacked that fifth Multiplayer entry (corrected on 2026-12-02, found by `SASPilotMenuAudit.py`). Python screens such as the Sevopedia keep the main menu's object (see the update below). A shared vtable alone does not tell which of its screens shows, so SASPilot reports such a read as `readShared`.
+  - Not in the table: Credits, the BUG menu, the Replay screen and the three scenario steps, as the walk did not record them; `menugo` infers those from the UI map's links, as before.
+    - Update (2026-12-02): a second walk on GOG added Credits (`0x00AEC0E4`) and the scenario Civilization step (`0x00AEBBB4`); Steam's were not walked.
+    - The Hall of Fame, the Replay screen and the Sevopedia keep the main menu's object, so SASPilot's `ping` names the Python screens open at the menu and the table's `pythonScreens` lists which EXE screen each opens over; they left the main menu's vtable list.
+    - The BUG menu and Options are tab-control popups, which the game's `isActive` does not see, and the UI map's point for the BUG menu opened nothing from Options, so the BUG menu stays inferred.
+    - The scenario Details and Snapshot steps depend on the scenario: on Battle, the list's first, the Civilization step's OK started the game.
+    - Update (2026-12-02, later): a walk that read the screen after each click by hand found the scenario steps on GOG. Play a Scenario and Custom Scenario are separate classes at every step, and so are a file that fixes its civilizations and Battle, which fixes none; values below are for a fixed file, then Battle.
+      - Play a Scenario: its list `0x00AEB534`, BTS Content's class; Civilization `0x00AEBAA4` / `0x00AEB7F4`; Your Details `0x00AEB964` / `0x00AEB7A4`; Game Snapshot `0x00AEB9B4` / `0x00AEB754`.
+      - Custom Scenario: its list `0x00AEB5FC`; Civilization `0x00AEBB2C` / `0x00AEBBB4`; then the scenario's Custom Game `0x00AEBDD4`, while Battle's OK starts the game.
+      - The earlier walk had gone by Custom Scenario, as `menugo` takes controls in sorted order, so its `scenario_list` and Battle's Civilization were that route's. Steam's `scenario_list` was taken the same way, and sits at the same 0xC8 above its BTS Content as GOG's Custom Scenario list, so the table now names it `custom_scenario_list`; by the same inference Steam's BTS Content value also names `scenario_list`, as on GOG. Neither was walked on Steam, as the mod now lives on the GOG copy (Codex's review).
+    - Update (2026-12-02, later): the multiplayer menus' further screens on GOG, walked while closing the gaps `SASPilotMenuAudit.py` listed. Direct IP's host room `0x00AEDC0C`, its guest's `0x00AED674`.
+      - New Scenario lists: Hot Seat and Play by E-Mail `0x00AEDDB4`, LAN `0x00AEF22C`, Direct IP `0x00AEC9A4`. Their rooms for a scenario fixing no civilization: `0x00AEDEAC`, `0x00AEF28C`, `0x00AECA84`. Civilization steps for one fixing them: `0x00AEC1E4`, `0x00AEF1AC`, `0x00AEC714`, then on Hot Seat the room `0x00AEE0BC`.
+      - Load Game dialogs: LAN `0x00AEFA0C`, Direct IP `0x00AEDD14`, Hot Seat and Play by E-Mail `0x00AEDE14`; LAN's saved-game room `0x00AEF394`.
+  - An option screen's OK builds a new object of the same class for the next option, so a step is told by the object changing, not the vtable.
+- Pressing OK or Go Back without a click was looked at, not tried:
+  - Each setup screen's vtable slot 14 (`+0x38`) is its Go Back handler.
+  - OK is either a later slot of the screen's own class, such as the climate and size step's `0x0051F3E0` at `+0x50` on GOG, or dispatched by the generic event handler on a control id, which compares `AX` with `[0x00C915EC]` and calls `0x005169D0` at `0x005B87FF` on GOG.
+  - Calling a handler from the DLL would skip the work the EXE's dispatcher does around it, such as sounds and focus, with effects that were not traced, so `menugo` keeps posting clicks, which move neither the pointer nor the focus.
+  - Update (2026-12-02, later): Esc and Enter posted to the window reach those handlers through the EXE's own input, as Go Back and OK on 54 controls, so `menugo` presses them on the 35 whose screens have no text box or chat, where the keyboard may be elsewhere, needing no point measured at one window size; see the SASPilot Guide's [What the menu covers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#what-the-menu-covers).
+- Posted keys were tried instead: Down, Tab then Down, and Tab twice then Down left Game Snapshot's handicap and speed unchanged, so the keyboard gave no way to the radio groups. Choices are written through the DLL's setup data instead (`setup`), which the started game uses.
+
+Found with the help of Claude code Opus 5.5.
+
 ## Realism Invictus patch map
 
 Checked on 2026-11-12 against RI r5655 and our Steam EXE.
@@ -378,7 +424,7 @@ These replace functions of the graphics interface (Direct3D 9) while the game ru
 
 ### Can we trust RI's GOG addresses
 
-We have only the Steam EXE, so we cannot check GOG (V1) addresses ourselves. Three things make porting them reasonable anyway:
+When these patches were ported (2026-11-12) we had only the Steam EXE, so we could not check GOG (V1) addresses ourselves; since 2026-12-01 the user's GOG copy (its path is in AGENTS.md) makes that possible, though its addresses have not been checked. Three things made porting them reasonable anyway:
 
 - RI's comments mark many sites "Ghidra-verified in both", and V1 is RI's main variant: most comments name the V1 address first.
 - Every RI patch compares the bytes at its site with what it expects before writing, and skips the patch if they differ. A wrong address therefore costs a missing feature, not a crash.

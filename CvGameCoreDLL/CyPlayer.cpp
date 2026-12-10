@@ -969,6 +969,14 @@ int CyPlayer::getBuildCost(CyPlot* pPlot, int /*BuildTypes*/ eBuild)
 	return m_pPlayer->getBuildCost(*pPlot->getPlot(), (BuildTypes)eBuild);
 }
 
+// <!-- custom: For SASPilot's 'trade'; see the declaration. (Claude code Opus 5.5) -->
+bool CyPlayer::canPossiblyTradeItem(int iWhoTo, int iItemType)
+{
+	if (m_pPlayer == NULL || iWhoTo < 0 || iWhoTo >= MAX_PLAYERS || iItemType < 0 || iItemType >= NUM_TRADEABLE_ITEMS)
+		return false;
+	return m_pPlayer->canPossiblyTradeItem((PlayerTypes)iWhoTo, (TradeableItems)iItemType);
+}
+
 void CyPlayer::setGold(int iNewValue)
 {
 	if (m_pPlayer)

@@ -177,7 +177,7 @@ void CvTeam::reset(TeamTypes eID, bool bConstructorCall)
 	m_abForcePeace.reset();
 	m_abCanLaunch.reset();
 	m_abHasTech.reset();
-	m_abNoTradeTech.reset();
+	m_aiNoTradeTechTurns.reset(); // <!-- custom: was m_abNoTradeTech (Claude code Opus 5.5) -->
 	m_abRevealedBonuses.reset();
 	m_aaiProjectArtTypes.clear();
 	if (!bConstructorCall && getID() != NO_TEAM)
@@ -1097,8 +1097,12 @@ void CvTeam::doTurn()
 
 	if (!GC.getGame().isOption(GAMEOPTION_NO_TECH_BROKERING))
 	{
+		// <!-- custom: Was setNoTradeTech(eLoopTech, false) for every tech, ending each lock after one turn; each lock now counts down its own turns, set from SAS_TECH_RESALE_DELAY_T_UNSCALED_GS. See KI#811.2. (Claude code Opus 5.5) -->
 		FOR_EACH_ENUM(Tech)
-			setNoTradeTech(eLoopTech, false);
+		{
+			if (m_aiNoTradeTechTurns.get(eLoopTech) > 0)
+				m_aiNoTradeTechTurns.add(eLoopTech, -1);
+		}
 	}
 
 	doWarWeariness();
@@ -5206,13 +5210,18 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 
 bool CvTeam::isNoTradeTech(TechTypes eIndex) const
 {
-	return m_abNoTradeTech.get(eIndex);
+	return (m_aiNoTradeTechTurns.get(eIndex) > 0); // <!-- custom: turns left, was a flag (Claude code Opus 5.5) -->
 }
 
 
 void CvTeam::setNoTradeTech(TechTypes eIndex, bool bNewValue)
 {
-	m_abNoTradeTech.set(eIndex, bNewValue);
+	// <!-- custom: Setting the lock gives the tech SAS_TECH_RESALE_DELAY_T_UNSCALED_GS turns before it can be traded on, counted down in doTurn: 1, the default, keeps the inherited one-turn lock, 0 lets a tech bought be resold the same turn, and more slows brokering.
+	// Clearing it, as Tech Brokering being off on the team's next turn did, sets 0. See KI#811.2. (Claude code Opus 5.5) -->
+	static const int iSAS_TECH_RESALE_DELAY_T_UNSCALED_GS = GC.getDefineINT("SAS_TECH_RESALE_DELAY_T_UNSCALED_GS");
+	// <!-- custom: Under No Tech Brokering doTurn never counts down, so any lock of 1 or more stays for good; the first version stored the delay there too, and Codex's review found that a delay of 0 then stored no lock at all, letting the option be bypassed. See KI#811.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	const int iTurns = (!bNewValue ? 0 : (GC.getGame().isOption(GAMEOPTION_NO_TECH_BROKERING) ? 1 : iSAS_TECH_RESALE_DELAY_T_UNSCALED_GS));
+	m_aiNoTradeTechTurns.set(eIndex, iTurns);
 }
 
 
@@ -6336,7 +6345,8 @@ void CvTeam::read(FDataStreamBase* pStream)
 	pStream->Read(&m_iTechCount);
 	// </advc.101>
 
-	m_abNoTradeTech.read(pStream);
+	// <!-- custom: Was m_abNoTradeTech, a flag per tech; saves from before this change do not load. See KI#811.2. (Claude code Opus 5.5) -->
+	m_aiNoTradeTechTurns.read(pStream);
 
 	m_aaiImprovementYieldChange.read(pStream);
 
@@ -6443,7 +6453,7 @@ void CvTeam::write(FDataStreamBase* pStream)
 	REPRO_TEST_BEGIN_WRITE(CvString::format("Team(%d) pt2", getID()));
 	m_abHasTech.write(pStream);
 	pStream->Write(m_iTechCount); // advc.101
-	m_abNoTradeTech.write(pStream);
+	m_aiNoTradeTechTurns.write(pStream); // <!-- custom: was m_abNoTradeTech (Claude code Opus 5.5) -->
 	m_aaiImprovementYieldChange.write(pStream);
 	m_abRevealedBonuses.write(pStream);
 	REPRO_TEST_END_WRITE();

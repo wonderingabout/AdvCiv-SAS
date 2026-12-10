@@ -751,6 +751,10 @@ public:
 
 	DllExport PlayerTypes getOwner() const { return m_eOwner; } // advc.inl: was "getOwnerINLINE"								// Exposed to Python
 	DllExport PlayerTypes getVisualOwner(TeamTypes eForTeam = NO_TEAM) const;								// Exposed to Python
+	// <!-- custom: The owner eForTeam sees, as getVisualOwner, except that Debug Mode does not reveal a hidden nationality: SASPilot's fog shows a team what its map shows whatever the window's Debug Mode (Codex's review, 2026-11-28). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	PlayerTypes getSASFogVisualOwner(TeamTypes eForTeam) const;
+	// <!-- custom: getVisualOwner's body, with whether Debug Mode reveals a hidden nationality as a parameter; the two functions above call it. (Claude code Opus 5.5) -->
+	PlayerTypes getSASVisualOwner(TeamTypes eForTeam, bool bDebugReveals) const;
 	// advc.inl: Split this function up so that part of it can be inlined
 	PlayerTypes getCombatOwner(TeamTypes eForTeam, CvPlot const& kPlot) const { return (isAlwaysHostile() ? getCombatOwner_bulk(eForTeam, kPlot) : getOwner()); } // Exposed to Python
 	// advc (for convenience)

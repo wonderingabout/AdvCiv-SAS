@@ -331,7 +331,7 @@ The debugger does not always tell when the game has gone: when Codex's main-thre
 
 The flag is set inside the game process before any debugger attaches. For the game's EXE itself, its builds and what is known of this flag's origin, see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#steam-and-gog-exes).
 
-Another build of the game, such as a GOG or CD/DVD copy, may behave differently. This was not tested: only the Steam game was on hand on 2026-11-18.
+Another build of the game, such as a GOG or CD/DVD copy, may behave differently. This was not tested: only the Steam game was on hand on 2026-11-18. Since 2026-12-01 the user's GOG copy (its path is in AGENTS.md) is on hand for it.
 
 If one is tried, run the [hidden-thread check](#checking-for-hidden-threads) on it first, then `python LLM_Helpers/dll_builds/debug_dll.py breaktest --pid <its process ID> --function CvGameCoreDLL!CvGame::update` on a throwaway game: on the Steam EXE it reports the game exiting with `0x4000001F`, and a STOPPED there would mean breakpoints work on that EXE.
 

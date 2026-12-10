@@ -19,6 +19,10 @@ PALETTE = ROOT / "_1_AdvCiv-SAS" / "Images" / "ui_other" / "1.977_diplomacy_back
 # <!-- custom: The palette, the picture showing every color and picture, was called the sheet until 2026-12-03 (the user named it).
 # The name under which its PNG keeps the fingerprint of the pictures it shows. (Claude code Opus 5.5) -->
 PALETTE_KEY = "sas-era-backgrounds"
+# <!-- custom: The page showing each background in game, and its screenshots, made by capture_diplomacy.py --backgrounds: the palette's small pictures were hard to judge (the user, 2026-12-03). (Claude code Opus 5.5) -->
+DOC = ROOT / "_1_AdvCiv-SAS" / "Docs" / "README_Diplomacy_Backgrounds.md"
+# <!-- custom: The screenshots, the pictures' and the colors' each in a folder of their own, so their names can be short, such as pictures/1.970_ancient_01_cave_paintings.jpg; they were all in diplo_era_backgrounds, as 1.970_diplomacy_background_ancient_01_cave_paintings.jpg (the user found them too long, 2026-12-03). (Claude code Opus 5.5) -->
+CAPTURES = ROOT / "_1_AdvCiv-SAS" / "Images" / "diplo_backgrounds"
 # <!-- custom: The plain colors, shared by all eras rather than copied into each era's folder, for SAS_EXE_P_DYNAM_DIPLO_BG 1, a color per era (the user's idea, 2026-12-03).
 # Their styles are P and the number, such as P01. (Claude code Opus 5.5) -->
 COLORS = ROOT / "Assets" / "Art" / "AdvCiv_SAS" / "Diplomacy" / "Colors"
@@ -50,6 +54,9 @@ def pictures(era):
 	# <!-- custom: Each picture's number and file; the number is what the era's SAS_EXE_P_DYNAM_DIPLO_PIC_* setting chooses. (Claude code Opus 5.5) -->
 	return sorted((int(file.name[:2]), file) for file in folder(era).glob("[0-9][0-9]_*.tga"))
 
+
+# <!-- custom: Pictures the user liked besides an era's default, marked on the page: the aurora for Future, while the default stays space, plainer and fine (2026-12-03). (Claude code Opus 5.5) -->
+ALSO_LIKED = (("future", 8),)
 
 THEME_HEADER = """// AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 // (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
@@ -141,3 +148,60 @@ def theme_text():
 		text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
 		text += STYLE % (name, "TechEra", PICTURE_LAYER % (picture, 0, 0, 0, 0))
 	return (text + "}\n").replace("\n", "\r\n").encode("ascii")
+def capture_path(era, file):
+	return CAPTURES / "pictures" / ("1.97%d_%s_%s.jpg" % (ERA_NAMES.index(era), era, file.stem))
+
+
+def color_capture_path(file):
+	# <!-- custom: After Future's 1.976, so the colors sort after the eras. (Claude code Opus 5.5) -->
+	return CAPTURES / "colors" / ("1.977_%s.jpg" % file.stem)
+
+
+def capture_mark(file):
+	# <!-- custom: Kept as the screenshot's comment, to see whether the background changed since it was taken. (Claude code Opus 5.5) -->
+	return b"sas-era-background " + hashlib.sha256(file.read_bytes()).hexdigest().encode("ascii")
+
+
+def is_captured(era, file):
+	# <!-- custom: era None is a color. (Claude code Opus 5.5) -->
+	capture = color_capture_path(file) if era is None else capture_path(era, file)
+	return capture.is_file() and capture_mark(file) in capture.read_bytes()
+
+
+def doc_text():
+	# <!-- custom: Each background is a subsection, listed in the menu, as the page is long; each says when it is its era's default, the pictures as the colors, so the choices the user preferred show (the user, 2026-12-03). (Claude code Opus 5.5) -->
+	color_eras = setting_defaults("COLOR")
+	picture_eras = setting_defaults("PIC")
+	sections = [("Colors", [("Color %d: %s%s" % (number, file.stem[3:].replace("_", " "), " (default for %s)" % " and ".join(era.capitalize() for era in color_eras[number]) if number in color_eras else ""), color_capture_path(file)) for (number, file) in colors()])]
+	for era in ERA_NAMES:
+		sections.append((era.capitalize(), [("%s %d: %s%s" % (era.capitalize(), number, file.stem[3:].replace("_", " "), " (default)" if era in picture_eras.get(number, []) else (" (also liked)" if (era, number) in ALSO_LIKED else "")), capture_path(era, file)) for (number, file) in pictures(era)]))
+	lines = ["# Diplomacy screen backgrounds", "", "## Menu", "", "- [How to choose](#how-to-choose)"]
+	for (title, entries) in sections:
+		lines += ["- [%s](#%s)" % (title, anchor(title))] + ["  - [%s](#%s)" % (entry, anchor(entry)) for (entry, _) in entries]
+	lines += ["", "## How to choose", "", "The diplomacy screen's background follows the leader's era. `SAS_EXE_P_DYNAM_DIPLO_BG` chooses what: 0 keeps BtS's see-through panels, 1, the default, gives each era a plain color, chosen by its `SAS_EXE_P_DYNAM_DIPLO_COLOR_*` setting among the colors below, and 2 a picture, chosen by its `SAS_EXE_P_DYNAM_DIPLO_PIC_*` setting among the pictures of its era. The text reads more easily on a plain color, so it was preferred.", "", "Each era's default color and picture are marked below, and a few pictures also liked.", "", "Change a number in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing, and open the diplomacy screen again about 10 seconds later; in multiplayer the screen keeps the background last set in single player, until a resolution change or a live override brings back BtS's own blue. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).", "", "Every color and picture is also on one palette, with sample rows in the trade tables' colors:", "", '<img src="/%s" alt="%s" width="1000">' % (PALETTE.relative_to(ROOT).as_posix(), PALETTE.name), "", "Written by [`capture_diplomacy.py --backgrounds`](/LLM_Helpers/README.md#capture_diplomacypy)."]
+	for (title, entries) in sections:
+		if title == "Colors":
+			lines += ["", "## Colors", "", "Shared by all eras, with `SAS_EXE_P_DYNAM_DIPLO_BG` at 1. Settings: `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE`."]
+		else:
+			lines += ["", "## " + title, "", "With `SAS_EXE_P_DYNAM_DIPLO_BG` at 2. Setting: `SAS_EXE_P_DYNAM_DIPLO_PIC_%s`." % title.upper()]
+		for (entry, capture) in entries:
+			lines += ["", "### " + entry, "", '<img src="/%s" alt="%s" width="1000">' % (capture.relative_to(ROOT).as_posix(), capture.name)]
+	return ("\n".join(lines) + "\n").encode("utf-8")
+
+
+def anchor(title):
+	# <!-- custom: The anchor GitHub gives a heading: lower case, spaces to hyphens, other punctuation dropped. (Claude code Opus 5.5) -->
+	return "".join(c for c in title.lower().replace(" ", "-") if c.isalnum() or c in "-_")
+
+
+def setting_defaults(kind):
+	# <!-- custom: Which eras use each color or picture by default, by the number GlobalDefines_advciv_sas.xml gives their SAS_EXE_P_DYNAM_DIPLO_COLOR_* or _PIC_* setting. (Claude code Opus 5.5) -->
+	defines = (ROOT / "Assets" / "XML" / "GlobalDefines_advciv_sas.xml").read_text(encoding="utf-8")
+	defaults = {}
+	for era in ERA_NAMES:
+		value = re.search(r"<DefineName>SAS_EXE_P_DYNAM_DIPLO_%s_%s</DefineName>\s*<iDefineIntVal>(\d+)<" % (kind, era.upper()), defines)
+		if value is not None:
+			defaults.setdefault(int(value.group(1)), []).append(era)
+	return defaults
+
+

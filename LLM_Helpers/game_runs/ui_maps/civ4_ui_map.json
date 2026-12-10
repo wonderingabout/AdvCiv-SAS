@@ -235,8 +235,8 @@
         "bts_content": {"xy": [965, 665], "to": "bts_content", "note": "drawn grey but works"},
         "play_scenario": {"xy": [965, 710], "to": "scenario_list"},
         "custom_game": {"xy": [965, 755], "to": "custom_game"},
-        "custom_scenario": {"xy": [965, 800], "to": "scenario_list", "note": "the same list of WorldBuilder saves"},
-        "go_back": {"xy": [100, 1094], "to": "main_menu"}
+        "custom_scenario": {"xy": [965, 800], "to": "custom_scenario_list", "note": "the same list of WorldBuilder saves, but another screen class, whose steps after it differ: see custom_scenario_civilization"},
+        "go_back": {"xy": [100, 1094], "to": "main_menu", "key": "esc"}
       }
     },
     "load_dialog": {
@@ -245,32 +245,60 @@
         "folder": {"xy": [1000, 136], "note": "current folder, such as My Games\\beyond the sword\\Saves\\single"},
         "folder_tree": {"xy": [430, 560], "note": "folder tree, x 150-710, y 180-956"},
         "file_list": {"xy": [1250, 560], "note": "saves, newest first, x 724-1770, y 180-956; columns name, size, modified"},
-        "filename": {"xy": [980, 978], "note": "file name field"},
+        "filename": {"xy": [980, 978], "note": "file name field; a full path loads a save from any folder (2026-12-03), and a clicked file row puts its name there; it keeps its text, so clear it before typing", "field": true},
         "ok": {"xy": [1732, 978], "note": "not clicked: loads the selected save"},
         "cancel": {"xy": [1732, 1018], "to": "single_player"},
-        "autosaves": {"xy": [298, 652], "note": "the auto folder in the tree once Saves/single is expanded: this run had autosaves every 4 turns plus the initial one; typing a path into the filename box did not work here, so open the folder"}
+        "autosaves": {"xy": [298, 652], "note": "the auto folder in the tree once Saves/single is expanded: this run had autosaves every 4 turns plus the initial one; typing a path into the filename box did not work here, so open the folder. Update 2026-12-03: a full path typed into the filename box loads from any folder, auto or outside My Games, which menuload does; the tree lists all of My Games and opened scrolled differently twice in a row, so its points are not stable"}
       }
     },
     "scenario_list": {
-      "reach": "single_player.play_scenario or single_player.custom_scenario",
+      "reach": "single_player.play_scenario",
+      "note": "the same screen class as BTS Content's list, so the EXE's screen alone does not tell them apart",
       "controls": {
-        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082"},
+        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
         "preview": {"xy": [1290, 430], "note": "globe, name and map size, x 822-1758 since the 2026-11-12 enlarged setup screen (was x 886-1377)"},
-        "ok": {"xy": [1857, 1094], "to": "scenario_civilization", "note": "starts the scenario's setup steps; or launch Civ4 with /FXSLOAD=\"<file>.CivBeyondSwordWBSave\", as SASSaveTransplanter.py does"},
-        "go_back": {"xy": [100, 1094], "to": "single_player"}
+        "ok": {"xy": [1857, 1094], "to": "scenario_civilization", "note": "starts the scenario's setup steps; or launch Civ4 with /FXSLOAD=\"<file>.CivBeyondSwordWBSave\", as SASSaveTransplanter.py does", "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "single_player", "key": "esc"}
+      }
+    },
+    "custom_scenario_list": {
+      "reach": "single_player.custom_scenario",
+      "controls": {
+        "list": {"xy": [460, 600], "note": "WorldBuilder saves, x 152-790, y 140-1065 since the 2026-11-12 enlarged setup screen (was x 543-871, y 300-857, as base AdvCiv 1.14 still is, titled SELECT A MAP); see KI#1082", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
+        "preview": {"xy": [1290, 430], "note": "globe, name and map size, x 822-1758 since the 2026-11-12 enlarged setup screen (was x 886-1377)"},
+        "ok": {"xy": [1857, 1094], "to": "custom_scenario_civilization", "note": "starts the scenario's setup steps", "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "single_player", "key": "esc"}
       }
     },
     "scenario_civilization": {
       "reach": "scenario_list.ok, or a /FXSLOAD launch on a WorldBuilder file",
-      "shows": "titled CIVILIZATION in SAS, SELECT A CIVILIZATION in base AdvCiv; the file's playable civilizations as radio rows, the leader portrait with traits and unique units and buildings, and a LEADERS column; the file's own choice is preselected",
+      "shows": "titled CIVILIZATION in SAS, SELECT A CIVILIZATION in base AdvCiv; the file's playable civilizations as radio rows, or every civilization and Random for a file that fixes none, such as Battle; the leader portrait with traits and unique units and buildings, and a LEADERS column; the file's own choice is preselected",
       "tests": [
         ["box size in a 1920 x 1080 client", "SAS fills the 1632 x 994 setup box, base AdvCiv keeps BtS's 840 x 560"]
       ],
       "controls": {
-        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)"},
+        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)", "rows": {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}},
         "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
-        "ok": {"xy": [1855, 1095], "to": "scenario_details"},
-        "go_back": {"xy": [100, 1095], "to": "scenario_list"}
+        "ok": {"xy": [1855, 1095], "to": "scenario_details", "note": "Your Details, for a file with fixed civilizations and for Battle alike (2026-12-02)", "key": "enter"},
+        "go_back": {"xy": [100, 1095], "to": "scenario_list", "key": "esc"}
+      }
+    },
+    "custom_scenario_civilization": {
+      "reach": "custom_scenario_list.ok",
+      "shows": "titled CIVILIZATION in SAS, SELECT A CIVILIZATION in base AdvCiv; the file's playable civilizations as radio rows, or every civilization and Random for a file that fixes none, such as Battle; the leader portrait with traits and unique units and buildings, and a LEADERS column; the file's own choice is preselected",
+      "controls": {
+        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)", "rows": {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}},
+        "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
+        "ok": {"xy": [1855, 1095], "to": "custom_scenario_game", "note": "the scenario's Custom Game for a file with fixed civilizations; Battle, which fixes none, started the game instead (2026-12-02), so routes leave it out and 'menugo' of it waits for the first turn when a game starts", "starts": "maybe"},
+        "go_back": {"xy": [100, 1095], "to": "single_player", "note": "skips the scenario list, as SASPilot's read of the EXE's screen showed on GOG (2026-12-02); the map had said the list", "key": "esc"}
+      }
+    },
+    "custom_scenario_game": {
+      "reach": "custom_scenario_civilization.ok",
+      "shows": "CUSTOM GAME with the file's players, teams, leaders and settings, and the Options and Victories to change before LAUNCH!; another screen class than Single Player's Custom Game",
+      "controls": {
+        "launch": {"xy": [1830, 1096], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the scenario with these settings; not clicked while mapping", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "single_player"}
       }
     },
     "scenario_details": {
@@ -280,12 +308,12 @@
         ["GO BACK", "returned to the scenario list, not to Civilization, in both mods (2026-11-16)"]
       ],
       "controls": {
-        "leader_name": {"xy": [1033, 653], "note": "text field; base AdvCiv (1033, 646). Civ4 gives it the keyboard, so typing meant for another window lands here (see README_SASSaveTransplanter.md)"},
-        "civ_description": {"xy": [1033, 692], "note": "base AdvCiv (1033, 685)"},
-        "short_description": {"xy": [1033, 731], "note": "base AdvCiv (1033, 724)"},
-        "civ_adjective": {"xy": [1033, 770], "note": "base AdvCiv (1033, 763)"},
+        "leader_name": {"xy": [1033, 653], "note": "text field; base AdvCiv (1033, 646). Civ4 gives it the keyboard, so typing meant for another window lands here (see README_SASSaveTransplanter.md)", "field": true},
+        "civ_description": {"xy": [1033, 692], "note": "base AdvCiv (1033, 685)", "field": true},
+        "short_description": {"xy": [1033, 731], "note": "base AdvCiv (1033, 724)", "field": true},
+        "civ_adjective": {"xy": [1033, 770], "note": "base AdvCiv (1033, 763)", "field": true},
         "ok": {"xy": [1855, 1095], "to": "scenario_snapshot"},
-        "go_back": {"xy": [100, 1095], "to": "scenario_list", "note": "skips the Civilization step, in SAS and base AdvCiv alike"}
+        "go_back": {"xy": [100, 1095], "to": "scenario_list", "note": "skips the Civilization step, in SAS and base AdvCiv alike; on GOG the EXE's screen read showed the list again, by Play a Scenario (2026-12-02)"}
       }
     },
     "scenario_snapshot": {
@@ -294,8 +322,8 @@
       "controls": {
         "handicap_rows": {"xy": [179, 178], "note": "SAS: 11 rows 24 px apart, Rookie to Deity+; base AdvCiv: 9 rows from Settler at (598, 406), 31 px apart, under DIFFICULTY"},
         "speed_rows": {"xy": [179, 876], "note": "SAS: 8 rows 24 px apart, Nitro to Very Slow; base AdvCiv: Marathon, Epic, Normal, Quick at x 598 from y 723, 31 px apart"},
-        "ok": {"xy": [1855, 1095], "note": "not clicked: starts the game; the SASSaveTransplanter clicks it"},
-        "go_back": {"xy": [100, 1095], "to": "scenario_details"}
+        "ok": {"xy": [1855, 1095], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the scenario; the SASSaveTransplanter clicks it too", "starts": "game"},
+        "go_back": {"xy": [100, 1095], "to": "scenario_details", "key": "esc"}
       }
     },
     "bts_content": {
@@ -303,7 +331,7 @@
       "controls": {
         "list": {"xy": [460, 600], "note": "scenarios of other installed mods, each with map size, description and its Mod Folder; x 152-790 since the 2026-11-12 enlarged setup screen. Its title shows raw markup, <COLOR=165,165,165,255>BTS CONTENT</COLOR>, once the header is visible"},
         "ok": {"xy": [1857, 1094], "note": "not clicked: loads the other mod's scenario"},
-        "go_back": {"xy": [100, 1094], "to": "single_player"}
+        "go_back": {"xy": [100, 1094], "to": "single_player", "key": "esc"}
       }
     },
     "custom_game": {
@@ -313,10 +341,10 @@
       "controls": {
         "player_rows": {"xy": [280, 144], "note": "one row per player, 47 px apart from y 145, scrollbar at x 1866; columns: type or name x 280, team x 592, leader x 1033, civilization x 1474, difficulty x 1722 (the AI rows show it greyed)"},
         "settings": {"xy": [430, 560], "note": "dropdowns at x 430: map y 560, size 594, climate 630, sea level 664, era 700, speed 736"},
-        "options": {"xy": [756, 594], "note": "27 checkboxes counted at x 757, 35 px apart from y 595, in a panel that scrolls by about 478 px, but only 26 names were read into items, so one is missing; Advanced Start Base Points field at (1332, 560)", "items": ["Advanced Start", "Start Points as Handicap", "No City Flipping From Culture", "No City Flipping after Conquest", "No Barbarians", "Raging Barbarians", "Aggressive AI (Legacy)", "Unrestricted Leaders", "Random Personalities", "Choose Religions", "No Technology Trading", "No Technology Brokering", "Permanent Alliances", "Always War", "Always Peace", "One-City Challenge", "New Random Seed on Reload", "Lock Modified Assets", "Rise and Fall", "True Starts", "No Tribal Villages", "No Random Events", "No Vassal States", "No City Razing", "No Animals", "No Slavery"]},
+        "options": {"xy": [777, 594], "note": "27 checkboxes, their boxes at x 777, 35 px apart from y 595, in a panel that scrolls by about 478 px, but only 26 names were read into items, so one is missing; Advanced Start Base Points field at (1332, 560)", "items": ["Advanced Start", "Start Points as Handicap", "No City Flipping From Culture", "No City Flipping after Conquest", "No Barbarians", "Raging Barbarians", "Aggressive AI (Legacy)", "Unrestricted Leaders", "Random Personalities", "Choose Religions", "No Technology Trading", "No Technology Brokering", "Permanent Alliances", "Always War", "Always Peace", "One-City Challenge", "New Random Seed on Reload", "Lock Modified Assets", "Rise and Fall", "True Starts", "No Tribal Villages", "No Random Events", "No Vassal States", "No City Razing", "No Animals", "No Slavery"]},
         "victories": {"xy": [1398, 560], "note": "checkboxes at x 1400, 35 px apart from y 560: Time, Conquest, Domination, Cultural, Space Race, Diplomatic"},
-        "go_back": {"xy": [104, 1096], "to": "single_player"},
-        "launch": {"xy": [1830, 1096], "note": "not clicked: starts the game"}
+        "go_back": {"xy": [104, 1096], "to": "single_player", "key": "esc"},
+        "launch": {"xy": [1830, 1096], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the setup 'setup' reads", "starts": "game"}
       },
       "map_script_options": {
         "about": "A map script adds its own dropdowns below Speed, 35 px apart from y 770, and can grey out Climate or Sea Level when it ignores them. Defaults seen on 2026-11-11, the user's other settings unchanged:",
@@ -389,8 +417,8 @@
         "map_terra": {"xy": [200, 988]},
         "map_water": {"xy": [200, 1012]},
         "map_wheel": {"xy": [200, 1036]},
-        "ok": {"xy": [1857, 1094], "to": "simple_game_2_climate_size"},
-        "go_back": {"xy": [100, 1094], "to": "single_player"}
+        "ok": {"xy": [1857, 1094], "to": "simple_game_2_climate_size", "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "single_player", "key": "esc"}
       }
     },
     "simple_game_2_climate_size": {
@@ -419,8 +447,8 @@
         "size_sas32": {"xy": [1446, 1042], "note": "slider stop; clicking the track was not tested"},
         "size_sas40": {"xy": [1582, 1042], "note": "slider stop; clicking the track was not tested"},
         "size_sas48": {"xy": [1719, 1042], "note": "slider stop; clicking the track was not tested"},
-        "ok": {"xy": [1857, 1094], "to": "simple_game_3_map_option"},
-        "go_back": {"xy": [100, 1094], "to": "simple_game_1_map"}
+        "ok": {"xy": [1857, 1094], "to": "simple_game_3_map_option", "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "simple_game_1_map", "key": "esc"}
       }
     },
     "simple_game_3_map_option": {
@@ -496,8 +524,8 @@
         "tectonics_aridity__no_ice": {"xy": [200, 244], "note": "second option step, SELECT AN ARIDITY LEVEL: No ice"},
         "perfectmongoose__perlin_noise": {"xy": [200, 148], "note": "SELECT A LAND SHAPE: Perlin Noise"},
         "perfectmongoose__plate_tectonics": {"xy": [200, 172], "note": "SELECT A LAND SHAPE: Plate Tectonics"},
-        "ok": {"xy": [1857, 1094], "to": "simple_game_4_civilization"},
-        "go_back": {"xy": [100, 1094], "to": "simple_game_2_climate_size"}
+        "ok": {"xy": [1857, 1094], "to": "simple_game_4_civilization", "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "simple_game_2_climate_size", "key": "esc"}
       }
     },
     "simple_game_4_civilization": {
@@ -544,18 +572,18 @@
         "leader_1": {"xy": [1688, 218], "note": "leader portraits of the selected civilization, top to bottom; English shows three"},
         "leader_2": {"xy": [1688, 300], "note": "leader portraits of the selected civilization, top to bottom; English shows three"},
         "leader_3": {"xy": [1688, 382], "note": "leader portraits of the selected civilization, top to bottom; English shows three"},
-        "ok": {"xy": [1857, 1094], "to": "simple_game_5_names"},
-        "go_back": {"xy": [100, 1094], "to": "simple_game_3_map_option"}
+        "ok": {"xy": [1857, 1094], "to": "simple_game_5_names", "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "simple_game_3_map_option", "key": "esc"}
       }
     },
     "simple_game_5_names": {
       "reach": "single_player.simple_game, then OK 4 time(s)",
       "shows": "YOUR DETAILS: the leader's portrait, then Leader Name, Civ Description, Short Description and Civ Adjective fields; this box grows only in height and stays about 900 px wide, x 512-1415",
       "controls": {
-        "leader_name": {"xy": [1033, 653]},
-        "civ_description": {"xy": [1033, 692]},
-        "short_description": {"xy": [1033, 731]},
-        "civ_adjective": {"xy": [1033, 770]},
+        "leader_name": {"xy": [1033, 653], "field": true},
+        "civ_description": {"xy": [1033, 692], "field": true},
+        "short_description": {"xy": [1033, 731], "field": true},
+        "civ_adjective": {"xy": [1033, 770], "field": true},
         "ok": {"xy": [1857, 1094], "to": "simple_game_6_handicap_speed"},
         "go_back": {"xy": [100, 1094], "to": "simple_game_4_civilization"}
       }
@@ -583,50 +611,106 @@
         "speed_marathon": {"xy": [180, 996], "note": "Marathon (1000 / 200%)"},
         "speed_slow": {"xy": [180, 1020], "note": "Slow (1500 / 300%)"},
         "speed_very_slow": {"xy": [180, 1044], "note": "Very Slow (2000 / 400%)"},
-        "ok": {"xy": [1857, 1094], "note": "not clicked: starts the game"},
-        "go_back": {"xy": [100, 1094], "to": "simple_game_5_names"}
+        "ok": {"xy": [1857, 1094], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: the six steps' choices", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "simple_game_5_names", "key": "esc"}
       }
     },
     "multiplayer": {
       "reach": "main_menu.multiplayer",
+      "about": "GOG layout, five entries; Steam's has four, without Direct IP Connection, so Hot Seat and Play by E-Mail sit one entry higher there (y 665 and 710), and menugo refuses the three GOG-only points.",
       "controls": {
         "lan_games": {"xy": [965, 575], "to": "lan_lobby"},
         "gamespy_lobby": {"xy": [965, 620], "note": "not clicked: the old online service; drawn grey"},
-        "hot_seat": {"xy": [965, 665], "to": "hot_seat"},
-        "play_by_email": {"xy": [965, 710], "to": "play_by_email"},
-        "go_back": {"xy": [100, 1094], "to": "main_menu"}
+        "direct_ip": {"xy": [965, 665], "to": "direct_ip", "note": "DIRECT IP CONNECTION, GOG only", "builds": ["gog"]},
+        "hot_seat": {"xy": [965, 710], "to": "hot_seat", "builds": ["gog"]},
+        "play_by_email": {"xy": [965, 755], "to": "play_by_email", "builds": ["gog"]},
+        "go_back": {"xy": [100, 1094], "to": "main_menu", "key": "esc"}
+      }
+    },
+    "direct_ip": {
+      "reach": "multiplayer.direct_ip",
+      "shows": "a LAN-lobby-like page: the player name, a game name with New Game, New Scenario and Load Game below it to host, and a network address and password with Connect to join a host by address",
+      "controls": {
+        "name": {"xy": [1027, 251], "note": "player name field", "field": true},
+        "game_name": {"xy": [673, 378], "note": "name of a game to host", "field": true},
+        "new_game": {"xy": [882, 418], "to": "direct_ip_staging_room", "note": "hosts a game, into its network Staging Room (2026-12-02)"},
+        "new_scenario": {"xy": [882, 457], "to": "direct_ip_scenario_list", "note": "the scenario list (2026-12-02)"},
+        "load_game": {"xy": [882, 506], "to": "direct_ip_load_dialog", "note": "the Load Game dialog on Saves/multi (2026-12-02)"},
+        "network_address": {"xy": [1250, 378], "note": "the host's address to join", "field": true},
+        "password": {"xy": [1250, 447], "note": "the host's game password", "field": true},
+        "connect": {"xy": [1480, 487], "note": "joins the host at network_address, into its Staging Room: after 'menutype direct_ip.network_address text=127.0.0.1', a second client on this computer joined the first's game (2026-12-02). Not linked, as a wrong address joins nothing, like lan_lobby.join_game"},
+        "go_back": {"xy": [100, 1094], "to": "multiplayer"}
+      }
+    },
+    "direct_ip_staging_room": {
+      "reach": "direct_ip.new_game",
+      "shows": "the network Staging Room, as the LAN one",
+      "controls": {
+        "ready": {"xy": [1746, 144], "note": "the host's Ready box, as in staging_room"},
+        "logging_warning_ok": {"xy": [962, 622], "note": "OK of the host's Warning that a player has logging enabled, as in staging_room; a posted Enter left it up (2026-12-02)"},
+        "not_ready_ok": {"xy": [962, 610], "note": "OK of 'Cannot launch game until all players are ready', as in staging_room"},
+        "launch": {"xy": [1824, 1094], "note": "the host's LAUNCH, once every player is Ready; started a two-player Direct IP game, the guest joined at 127.0.0.1 (2026-12-02)", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "direct_ip"}
       }
     },
     "lan_lobby": {
       "reach": "multiplayer.lan_games",
       "controls": {
-        "name": {"xy": [371, 100], "note": "player name field"},
-        "game_name": {"xy": [157, 197], "note": "name of a game to create"},
-        "new_game": {"xy": [157, 234], "note": "not clicked: hosts a game on the local network"},
-        "new_scenario": {"xy": [157, 274], "note": "not clicked"},
-        "load_game": {"xy": [157, 320], "note": "not clicked"},
-        "refresh_list": {"xy": [157, 360], "note": "not clicked"},
+        "name": {"xy": [371, 100], "note": "player name field", "field": true},
+        "game_name": {"xy": [157, 197], "note": "name of a game to create", "field": true},
+        "new_game": {"xy": [157, 234], "to": "staging_room", "note": "hosts a game on the local network; a posted click opened the Staging Room on GOG (2026-12-02)"},
+        "new_scenario": {"xy": [157, 274], "to": "lan_scenario_list", "note": "the scenario list (2026-12-02)"},
+        "load_game": {"xy": [157, 320], "to": "lan_load_dialog", "note": "the Load Game dialog on Saves/multi (2026-12-02)"},
+        "refresh_list": {"xy": [157, 360], "note": "refreshes the list, which showed a game hosted from another client on the same computer"},
         "games": {"xy": [1070, 580], "note": "LAN games, x 286-1857, y 157-1000; columns name, players, map, new, PB, host ping"},
+        "first_game": {"xy": [400, 174], "note": "the list's first game; a posted click selects it for join_game"},
         "go_back": {"xy": [103, 1094], "to": "multiplayer"},
-        "join_game": {"xy": [1820, 1094], "note": "not clicked: joins the selected game"}
+        "join_game": {"xy": [1820, 1094], "note": "joins the selected game, into its Staging Room; after first_game, a posted click joined the host's (2026-12-02). Not linked to staging_room, so menugo to=staging_room hosts through new_game: with both linked, its shortest route took join_game, which joined nothing"}
+      }
+    },
+    "staging_room": {
+      "reach": "lan_lobby.new_game to host, or lan_lobby.first_game then join_game to join",
+      "shows": "STAGING ROOM: a row per player slot at the top (name or Open, team, civilization, leader, difficulty, Ready, kick), chat below left, and Settings, Options, Victories and Multiplayer tabs below right; the host sets the map and the guests their own row",
+      "controls": {
+        "ready": {"xy": [1746, 144], "note": "the Ready box of the first row, the host's; a later row's is about 47 px lower each, so the second row's at y 192. A posted click ticked a guest's own box but not the host's, which took a real click (2026-12-02)"},
+        "logging_warning_ok": {"xy": [962, 622], "note": "OK of the host's Warning that a player has logging enabled, shown at Launch while a client runs with the development logging on"},
+        "not_ready_ok": {"xy": [962, 610], "note": "OK of 'Cannot launch game until all players are ready'"},
+        "launch": {"xy": [1824, 1094], "note": "the host's LAUNCH, once every player is Ready; started a two-player LAN game on both clients", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "lan_lobby"}
       }
     },
     "hot_seat": {
       "reach": "multiplayer.hot_seat",
       "controls": {
-        "new_game": {"xy": [965, 575], "note": "not explored further"},
-        "new_scenario": {"xy": [965, 620], "note": "not explored further"},
-        "load_game": {"xy": [965, 665], "note": "drawn grey; not explored further"},
-        "go_back": {"xy": [100, 1094], "to": "multiplayer"}
+        "new_game": {"xy": [965, 575], "to": "hot_seat_staging_room", "note": "into the offline Staging Room (2026-12-02)"},
+        "new_scenario": {"xy": [965, 620], "to": "hot_seat_scenario_list", "note": "the scenario list (2026-12-02)"},
+        "load_game": {"xy": [965, 665], "to": "hot_seat_load_dialog", "note": "drawn grey while the folder holds no save; the Load Game dialog on Saves/hotseat (Saves/pbem for Play by E-Mail, not tried) (2026-12-02)"},
+        "go_back": {"xy": [100, 1094], "to": "multiplayer", "key": "esc"}
+      }
+    },
+    "hot_seat_staging_room": {
+      "reach": "hot_seat.new_game",
+      "shows": "the offline Staging Room: each player's row, a game name and an admin password, and the settings tabs, with no Ready boxes",
+      "controls": {
+        "launch": {"xy": [1822, 1094], "note": "LAUNCH; started a Hot Seat game (2026-12-02)", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "hot_seat"}
       }
     },
     "play_by_email": {
       "reach": "multiplayer.play_by_email",
       "controls": {
-        "new_game": {"xy": [965, 575], "note": "not explored further"},
-        "new_scenario": {"xy": [965, 620], "note": "not explored further"},
-        "load_game": {"xy": [965, 665], "note": "drawn grey; not explored further"},
-        "go_back": {"xy": [100, 1094], "to": "multiplayer"}
+        "new_game": {"xy": [965, 575], "to": "pbem_staging_room", "note": "into the offline Staging Room (2026-12-02)"},
+        "new_scenario": {"xy": [965, 620], "to": "pbem_scenario_list", "note": "the scenario list (2026-12-02)"},
+        "load_game": {"xy": [965, 665], "to": "pbem_load_dialog", "note": "drawn grey while the folder holds no save; the Load Game dialog on Saves/hotseat (Saves/pbem for Play by E-Mail, not tried) (2026-12-02)"},
+        "go_back": {"xy": [100, 1094], "to": "multiplayer", "key": "esc"}
+      }
+    },
+    "pbem_staging_room": {
+      "reach": "play_by_email.new_game",
+      "shows": "the offline Staging Room: each player's row, a game name and an admin password, and the settings tabs, with no Ready boxes",
+      "controls": {
+        "launch": {"xy": [1822, 1094], "note": "LAUNCH; started a Hot Seat game (2026-12-02)", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "play_by_email"}
       }
     },
     "hall_of_fame": {
@@ -642,7 +726,7 @@
         "filters_row_2": {"xy": [557, 171], "note": "dropdowns at y 171: victories x 557, world sizes 829, game speeds 1100, normalized score 1366"},
         "table": {"xy": [960, 640], "note": "finished games, y 214-1071: leader, normalized score, finish date, score, victory, handicap, size, start era, speed"},
         "legend": {"xy": [1863, 60], "note": "not clicked"},
-        "exit": {"xy": [1863, 1091], "to": "main_menu"},
+        "exit": {"xy": [1863, 1091], "to": "main_menu", "key": "esc"},
         "view_replay": {"xy": [20, 243], "to": "replay_screen", "note": "the V button of each row, only from the main menu; rows 22 px apart from y 243"}
       }
     },
@@ -654,7 +738,7 @@
         "options": {"xy": [965, 665], "to": "options"},
         "check_for_updates": {"xy": [965, 710], "note": "not clicked: goes online; drawn grey"},
         "credits": {"xy": [965, 755], "to": "credits", "note": "labelled CREDITS (BTS)"},
-        "go_back": {"xy": [100, 1094], "to": "main_menu"}
+        "go_back": {"xy": [100, 1094], "to": "main_menu", "key": "esc"}
       }
     },
     "about_this_build": {
@@ -668,12 +752,12 @@
       "reach": "advanced.options, or ingame_menu: Options (the same window over a game)",
       "note": "Nothing was changed except Numbers on City Bar, switched on and back off; these are the user's profile settings, saved for every game.",
       "controls": {
-        "tab_controls": {"xy": [618, 328], "note": "Turn Sequence (Wait at End of Turn: on, which is why Enter is needed once all units moved; Minimize Pop-Ups), Unit Controls, Rival Moves, Automation, Recommendations; Language; the BUG Menu button"},
+        "tab_controls": {"xy": [618, 328], "note": "Turn Sequence (Wait at End of Turn: on, which is why Enter is needed once all units moved; Minimize Pop-Ups), Unit Controls, Rival Moves, Automation, Recommendations; Language; and, in a game only, the BUG Menu button"},
         "tab_graphics": {"xy": [702, 328], "note": "full-screen mode, resolution, quality, globe and movie settings; Disable Animations, Unit Graphics and Visual Aids checkboxes in the right column"},
         "tab_audio": {"xy": [776, 328], "note": "master volume with No Sound; music, sound effects, speech, ambience and interface sliders, each with Mute; speakers, custom music folder, voice chat"},
         "tab_other": {"xy": [840, 328], "note": "Clock (on, 24 hour, alarm) and Option Profiles (choose, create, delete); no Restore Defaults here"},
         "numbers_on_city_bar": {"xy": [1113, 756], "note": "Graphics tab, last Visual Aids box: turns to grow and production turns on every city bar, taking effect at once; AdvCiv's rename of Detailed City Info"},
-        "bug_menu": {"xy": [1070, 772], "to": "bug_menu", "note": "Controls tab"},
+        "bug_menu": {"xy": [1070, 772], "note": "Controls tab, in a game only: BUG reads its options once a game is set up, and at the main menu the Controls tab has no BUG Menu button (screenshot, 2026-12-02), so this is not linked to bug_menu, as menugo plans at the main menu; in a game SASPilot's 'uioptions open=1' opens BUG's options"},
         "restore_defaults": {"xy": [925, 828], "note": "not clicked: resets the user's options on that tab"},
         "exit": {"xy": [1036, 830], "to": "advanced"}
       }
@@ -692,7 +776,7 @@
       "controls": {
         "list": {"xy": [460, 600], "note": "installed mods, the current one selected, preview on the right; x 152-790 since the 2026-11-12 enlarged setup screen"},
         "ok": {"xy": [1857, 1094], "note": "not clicked: switches mod and restarts the game"},
-        "go_back": {"xy": [100, 1094], "to": "advanced"}
+        "go_back": {"xy": [100, 1094], "to": "advanced", "key": "esc"}
       }
     },
     "credits": {
@@ -706,7 +790,7 @@
       "reach": "main_menu.sevopedia",
       "shows": "see the pedia_* points in civ4_points.json and civ4_sevopedia_map.json",
       "controls": {
-        "exit": {"xy": [1866, 1094], "to": "main_menu"}
+        "exit": {"xy": [1866, 1094], "to": "main_menu", "key": "esc"}
       }
     },
     "game_main": {
@@ -1008,7 +1092,7 @@
         "play": {"xy": [52, 1094], "note": "PLAY, which becomes STOP while playing; plays to the end, about 10 s for 369 turns at default speed"},
         "next": {"xy": [202, 1094], "note": "NEXT advanced one replay turn in the early-game check"},
         "speed": {"xy": [930, 1083], "note": "speed slider from about x 822 to 1020, default near the left; after a drag to the left end the replay took about 8 s and after one to the right about 10 s, too close to tell which way is faster; the user thinks the far right is the fastest; re-test with a longer game"},
-        "exit": {"xy": [1872, 1092], "note": "back to the previous screen"}
+        "exit": {"xy": [1872, 1092], "to": "hall_of_fame", "note": "back to the previous screen: the Hall of Fame from the main menu, which menugo follows (2026-12-02); at the end of a game, the next end-of-game screen"}
       }
     },
     "worldbuilder": {
@@ -1202,6 +1286,165 @@
         "trade_refuse": {"xy": [962, 860], "note": "on the trade table: Sorry, we cannot accept such a deal."},
         "their_clear_table": {"xy": [583, 926], "note": "CLEAR TABLE under their offer"},
         "our_clear_table": {"xy": [1338, 926], "note": "CLEAR TABLE under our offer"}
+      }
+    },
+    "hot_seat_scenario_list": {
+      "reach": "hot_seat.new_scenario",
+      "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
+      "controls": {
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
+        "ok": {"xy": [1855, 1095], "to": "hot_seat_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["hot_seat_scenario_civilization"], "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "hot_seat", "key": "esc"}
+      }
+    },
+    "hot_seat_scenario_staging_room": {
+      "reach": "hot_seat_scenario_list.ok",
+      "shows": "the Staging Room of the scenario: its players' rows, the scenario as the map, and its settings",
+      "controls": {
+        "go_back": {"xy": [100, 1094], "to": "hot_seat", "note": "skips the list, to the menu"},
+        "launch": {"xy": [1822, 1094], "note": "LAUNCH; not tried with a scenario", "starts": "game"},
+        "game_name": {"xy": [396, 93], "note": "Game Name field, top left", "field": true},
+        "admin_password": {"xy": [1646, 93], "note": "Admin Password field, top right", "field": true}
+      }
+    },
+    "hot_seat_scenario_civilization": {
+      "reach": "hot_seat_scenario_list.ok, for a scenario that fixes its civilizations",
+      "shows": "CIVILIZATION: the scenario's civilizations as radio rows, the selected one's leader on the right",
+      "controls": {
+        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)", "rows": {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}},
+        "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
+        "ok": {"xy": [1855, 1095], "to": "hot_seat_scenario_staging_room", "note": "the scenario's Staging Room, with the chosen civilization's slot the human's (LAN, 2026-12-02)"},
+        "go_back": {"xy": [100, 1094], "to": "hot_seat_scenario_list", "note": "back to the list"}
+      }
+    },
+    "hot_seat_load_dialog": {
+      "reach": "hot_seat.load_game",
+      "shows": "CHOOSE A GAME TO LOAD, as the single player's dialog",
+      "controls": {
+        "filename": {"xy": [980, 978], "note": "file name field", "field": true},
+        "ok": {"xy": [1732, 978], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: loaded a Hot Seat save straight into its game, with no Staging Room (2026-12-02)", "starts": "game"},
+        "cancel": {"xy": [1732, 1018], "to": "hot_seat", "note": "not tried; as the other Load Game dialogs"}
+      }
+    },
+    "pbem_scenario_list": {
+      "reach": "play_by_email.new_scenario",
+      "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
+      "controls": {
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
+        "ok": {"xy": [1855, 1095], "to": "pbem_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["pbem_scenario_civilization"], "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "play_by_email", "key": "esc"}
+      }
+    },
+    "pbem_scenario_staging_room": {
+      "reach": "pbem_scenario_list.ok",
+      "shows": "the Staging Room of the scenario: its players' rows, the scenario as the map, and its settings",
+      "controls": {
+        "go_back": {"xy": [100, 1094], "to": "play_by_email", "note": "skips the list, to the menu"},
+        "launch": {"xy": [1822, 1094], "note": "LAUNCH; not tried with a scenario", "starts": "game"},
+        "game_name": {"xy": [396, 93], "note": "Game Name field, top left", "field": true},
+        "admin_password": {"xy": [1646, 93], "note": "Admin Password field, top right", "field": true}
+      }
+    },
+    "pbem_scenario_civilization": {
+      "reach": "pbem_scenario_list.ok, for a scenario that fixes its civilizations",
+      "shows": "CIVILIZATION: the scenario's civilizations as radio rows, the selected one's leader on the right",
+      "controls": {
+        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)", "rows": {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}},
+        "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
+        "ok": {"xy": [1855, 1095], "to": "pbem_scenario_staging_room", "note": "the scenario's Staging Room, with the chosen civilization's slot the human's (LAN, 2026-12-02)"},
+        "go_back": {"xy": [100, 1094], "to": "pbem_scenario_list", "note": "back to the list"}
+      }
+    },
+    "pbem_load_dialog": {
+      "reach": "play_by_email.load_game",
+      "shows": "CHOOSE A GAME TO LOAD, as the single player's dialog",
+      "controls": {
+        "filename": {"xy": [980, 978], "note": "file name field", "field": true},
+        "ok": {"xy": [1732, 978], "note": "starts a new game; 'SASPilotClient.py menugo' clicks it and waits for the first turn: loaded a Hot Seat save straight into its game, with no Staging Room (2026-12-02)", "starts": "game"},
+        "cancel": {"xy": [1732, 1018], "to": "play_by_email", "note": "not tried; as the other Load Game dialogs"}
+      }
+    },
+    "lan_scenario_list": {
+      "reach": "lan_lobby.new_scenario",
+      "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
+      "controls": {
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
+        "ok": {"xy": [1855, 1095], "to": "lan_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["lan_scenario_civilization"], "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "lan_lobby", "key": "esc"}
+      }
+    },
+    "lan_scenario_staging_room": {
+      "reach": "lan_scenario_list.ok",
+      "shows": "the Staging Room of the scenario: its players' rows, the scenario as the map, and its settings",
+      "controls": {
+        "go_back": {"xy": [100, 1094], "to": "lan_scenario_list", "note": "back to the list from a scenario fixing no civilization; on LAN, from one fixing them, back to the lobby, which menugo follows by its screen read (2026-12-02)"},
+        "ready": {"xy": [1746, 144], "note": "the host's Ready box, as in staging_room"},
+        "launch": {"xy": [1824, 1094], "note": "the host's LAUNCH, once every player is Ready; not tried here", "starts": "game"}
+      }
+    },
+    "lan_scenario_civilization": {
+      "reach": "lan_scenario_list.ok, for a scenario that fixes its civilizations",
+      "shows": "CIVILIZATION: the scenario's civilizations as radio rows, the selected one's leader on the right",
+      "controls": {
+        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)", "rows": {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}},
+        "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
+        "ok": {"xy": [1855, 1095], "to": "lan_scenario_staging_room", "note": "the scenario's Staging Room, with the chosen civilization's slot the human's (LAN, 2026-12-02)"},
+        "go_back": {"xy": [100, 1094], "to": "lan_lobby", "note": "back to the lobby, past the list"}
+      }
+    },
+    "lan_load_dialog": {
+      "reach": "lan_lobby.load_game",
+      "shows": "CHOOSE A GAME TO LOAD, as the single player's dialog, on Saves/multi",
+      "controls": {
+        "filename": {"xy": [980, 978], "note": "file name field", "field": true},
+        "ok": {"xy": [1732, 978], "note": "the saved game's Staging Room, once a save is named with 'menutype lan_load_dialog.filename' (2026-12-02); with none named it does nothing, so the audit's walk stopped there, and the room is alsoTo, which no route takes", "alsoTo": ["lan_load_staging_room"]},
+        "cancel": {"xy": [1732, 1018], "to": "lan_lobby", "note": "Esc did nothing, as the file name box has the keyboard"}
+      }
+    },
+    "lan_load_staging_room": {
+      "reach": "lan_load_dialog.ok",
+      "shows": "the Staging Room of a saved game: its players' rows with their leaders, civilizations and difficulties fixed, and its settings",
+      "controls": {
+        "ready": {"xy": [1746, 144], "note": "the host's Ready box; setup player=0 ready=1 ticked it"},
+        "launch": {"xy": [1824, 1094], "note": "the host's LAUNCH, once every player is Ready; went on with the saved game (2026-12-02)", "starts": "game"},
+        "go_back": {"xy": [100, 1094], "to": "lan_lobby", "note": "back to the lobby, past the dialog (2026-12-02)"}
+      }
+    },
+    "direct_ip_scenario_list": {
+      "reach": "direct_ip.new_scenario",
+      "shows": "MAP: the scenario list on the left, the selected one's globe, file name and map size on the right",
+      "controls": {
+        "list": {"xy": [470, 149], "note": "scenarios by name, Civ4's own first, then the mod's and Saves/WorldBuilder's, in 24 px rows from y 149 (x 160-780); the first is selected", "rows": {"first": [300, 149], "step": 24, "count": 37, "reads": "mapScript", "scrollUp": [781, 140], "scrollDown": [781, 1056]}},
+        "ok": {"xy": [1855, 1095], "to": "direct_ip_scenario_staging_room", "note": "the scenario's Staging Room, or its Civilization step first for a scenario that fixes its civilizations", "alsoTo": ["direct_ip_scenario_civilization"], "key": "enter"},
+        "go_back": {"xy": [100, 1094], "to": "direct_ip", "key": "esc"}
+      }
+    },
+    "direct_ip_scenario_staging_room": {
+      "reach": "direct_ip_scenario_list.ok",
+      "shows": "the Staging Room of the scenario: its players' rows, the scenario as the map, and its settings",
+      "controls": {
+        "go_back": {"xy": [100, 1094], "to": "direct_ip_scenario_list", "note": "back to the list from a scenario fixing no civilization; on LAN, from one fixing them, back to the lobby, which menugo follows by its screen read (2026-12-02)"},
+        "ready": {"xy": [1746, 144], "note": "the host's Ready box, as in staging_room"},
+        "launch": {"xy": [1824, 1094], "note": "the host's LAUNCH, once every player is Ready; not tried here", "starts": "game"}
+      }
+    },
+    "direct_ip_scenario_civilization": {
+      "reach": "direct_ip_scenario_list.ok, for a scenario that fixes its civilizations",
+      "shows": "CIVILIZATION: the scenario's civilizations as radio rows, the selected one's leader on the right",
+      "controls": {
+        "civ_rows": {"xy": [173, 148], "note": "radio rows, SAS 24 px apart from y 148 (x 162 the radio); base AdvCiv's smaller box puts them about 31 px apart from about (592, 380), as SAS tightened the radio buttons (KI#1082)", "rows": {"first": [173, 148], "step": 24, "count": 37, "reads": "slotOrder"}},
+        "leader_button": {"xy": [1688, 218], "note": "the first leader of the selected civilization; base AdvCiv about (1297, 432)"},
+        "ok": {"xy": [1855, 1095], "note": "not pressed"},
+        "go_back": {"xy": [100, 1094], "to": "direct_ip", "note": "back to the lobby, past the list"}
+      }
+    },
+    "direct_ip_load_dialog": {
+      "reach": "direct_ip.load_game",
+      "shows": "CHOOSE A GAME TO LOAD, as the single player's dialog, on Saves/multi",
+      "controls": {
+        "filename": {"xy": [980, 978], "note": "file name field", "field": true},
+        "ok": {"xy": [1732, 978], "note": "loads the save, as LAN's into a Staging Room; not tried"},
+        "cancel": {"xy": [1732, 1018], "to": "direct_ip", "note": "Esc did nothing, as the file name box has the keyboard"}
       }
     }
   }

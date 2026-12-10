@@ -17,13 +17,14 @@ import tempfile
 from pathlib import Path
 # <!-- custom: json reads Codex's session log for --wait-reply; time paces its polling. (Claude Code Opus 5.5) -->
 import json
+# <!-- custom: The process ID names each run's own screenshot file. (Claude code Opus 5.5) -->
+import os
 import time
 
 # <!-- custom: desktop_windows, beside this script, finds, screenshots and pastes into the window. (Claude Code Opus 5.5) -->
 import desktop_windows
 
-# <!-- custom: "in your chat" was "none needed" until 2026-11-29: Codex took the words literally and ended its turn with no text, even after a correction to its own review.
-# They also read as if no answer would be read, while --wait-reply reads it; "in your chat" says where the answer goes. (Claude Code Opus 5.5) -->
+# <!-- custom: "in your chat" was "none needed" until 2026-11-29: Codex took the words literally and ended its turn with no text, even after a correction to its own review, and they read as if no answer would be read, while --wait-reply reads it; "in your chat" says where the answer goes. (Claude Code Opus 5.5) -->
 REPLIES = ("in your chat", "Claude app", "Codex app", "user")
 
 # <!-- custom: "box" is where to click to type; "text" is the box's text area (left, top, right, bottom), left of the buttons, which must hold no dark text before pasting.
@@ -41,8 +42,14 @@ LAYOUT_NAMES = sorted({name for app in APPS.values() for name in app["layouts"]}
 def matching_layouts(app, pid):
 	# <!-- custom: Was pick_layout, which returned the first layout whose width is within 100 px of the window's; now every such layout, as one width can have several, such as before and after a zoom change, and read_box picks among them from a screenshot. (Claude Code Opus 5.5) -->
 	desktop_windows.make_dpi_aware()
-	left, _top, right, _bottom = desktop_windows.window_rect(desktop_windows.find_window(pid))
-	return [(key, layout) for key, layout in APPS[app]["layouts"].items() if abs((right - left) - layout["width"]) <= 100]
+	left, top, right, bottom = desktop_windows.window_rect(desktop_windows.find_window(pid))
+	# <!-- custom: A layout's height, where it gives one, rules out a layout of the same width measured at another height: with 4k-half and 4k-half-plus-taskbar both read, chat text above the taller window's composer could fall in the shorter layout's area and read as a draft (Codex's review, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	matches = [(key, layout) for key, layout in APPS[app]["layouts"].items() if abs((right - left) - layout["width"]) <= 100]
+	# <!-- custom: Only the nearest height among those that give one, as fixed bands of 30 pixels overlapped at their midpoint, where a 2130-pixel Codex window matched both (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	heights = [abs((bottom - top) - layout["height"]) for (key, layout) in matches if "height" in layout]
+	if heights:
+		matches = [(key, layout) for (key, layout) in matches if "height" not in layout or abs((bottom - top) - layout["height"]) == min(heights)]
+	return matches
 
 
 def find_pid(process, required=True):
@@ -145,6 +152,48 @@ def frame_found(image, frame):
 	return True
 
 
+# <!-- custom: How far above its measured row the border may have moved when the box grew, as a share of the window's height so it follows the window's size: a seventh, 300 pixels at 2100, about six lines of text at 150% zoom, 45 pixels each. (Claude Code Opus 5.5) -->
+MAX_GROWN_SHARE = 7
+
+
+def frame_found_or_grown(image, frame, area):
+	# <!-- custom: Codex can offer a suggested reply in the empty box, greyed like the placeholder with a "Press Tab to accept" chip; on 2026-12-10 one ran to three lines, so the box grew upward, its border left the measured row 1842 for 1796, and the box read as unknown though it held no draft.
+	# Esc does not dismiss the suggestion, while typing or pasting replaces it, so the box counts as empty: the border is looked for higher up, and accepted only if nothing between it and the text area is dark, as a typed draft that grows the box is near black. (Claude Code Opus 5.5) -->
+	if frame_found(image, frame):
+		return True
+	left, right, y, value = frame
+	for row in range(y - 1, max(0, y - image.height // MAX_GROWN_SHARE), -1):
+		if frame_found(image, (left, right, row, value)):
+			grown = (max(left, area[0]), row + 4, min(right, area[2]), area[1])
+			return side_edges_rise(image, (left, right, row, value), area) and (grown[1] >= grown[3] or area_reading(image, grown)[0] <= 5)
+	return False
+
+
+# <!-- custom: How far outside the measured border's ends the composer's side edges are looked for, and how much lighter or darker than the border they may read; on 2026-12-10 at 150% zoom they stood 43 pixels left and 42 right of it, at 237 to 239 like the border, while the window around the box read 251 to 253, so the tolerance stays under 12. (Claude Code Opus 5.5) -->
+EDGE_SEARCH_PIXELS = 100
+EDGE_TOLERANCE = 6
+
+
+def side_edges_rise(image, border, area):
+	# <!-- custom: Evidence that a border found higher up is the composer's own top, which a grey divider above a toolbar is not (Codex's review reproduced one passing as an empty box, GPT-6.2-Sol): the box's left and right edges, found beside its text line, must rise without a gap from there up to where its rounded corners begin.
+	# Each edge is the first border-grey column met coming in from outside, as scanning out from the text met the suggestion's grey letters first.
+	# The corners' radius is about the edge's distance from the measured border's end, 43 pixels on 2026-12-10, so the climb stops that far below the border; sampled every 4 rows, one column either side allowed. (Claude Code Opus 5.5 + GPT-6.2-Sol) -->
+	left, right, row, value = border
+	middle = (area[1] + area[3]) // 2
+	def is_edge(x, y):
+		return 0 <= x < image.width and abs(sum(image.getpixel((x, y))) / 3.0 - value) <= EDGE_TOLERANCE
+	edge_left = next((x for x in range(max(0, left - EDGE_SEARCH_PIXELS), left) if is_edge(x, middle)), None)
+	edge_right = next((x for x in range(min(image.width - 1, right + EDGE_SEARCH_PIXELS), right, -1) if is_edge(x, middle)), None)
+	if edge_left is None or edge_right is None:
+		return False
+	corner = max(left - edge_left, edge_right - right)
+	for y in range(middle, row + corner, -4):
+		for column in (edge_left, edge_right):
+			if not (is_edge(column - 1, y) or is_edge(column, y) or is_edge(column + 1, y)):
+				return False
+	return True
+
+
 def decide_box(readings):
 	# <!-- custom: Takes (name, area, dark, gray, gray_left, frame) per candidate area, frame being whether its composer border was found, and returns ("EMPTY" or "NOT_EMPTY", index) or ("UNKNOWN", reason); kept free of screenshots so CI can test it with fixtures.
 	# A draft anywhere fails closed: any area with more than 5 dark pixels means not empty.
@@ -164,6 +213,11 @@ def decide_box(readings):
 	return "UNKNOWN", "no area (%s) shows the placeholder at its left edge inside its composer frame" % ", ".join(reading[0] for reading in readings)
 
 
+# <!-- custom: Where the chat is scrolled when the box cannot be identified: this far above the highest text area, well inside the chat, and enough notches to reach its end from a reply or two up. (Claude Code Opus 5.5) -->
+CHAT_SCROLL_ABOVE_BOX = 400
+CHAT_SCROLL_NOTCHES = 30
+
+
 def read_box(app, pid, name, text_area):
 	# <!-- custom: Returns (layout name, layout, text area, dark pixels, verdict) for the message box, verdict EMPTY or NOT_EMPTY, or exits when the box cannot be identified; None when no layout matches the window.
 	# On 2026-11-26 the user changed the apps' zoom, and each stored area went stale its own way: Claude's caught the + button and the caret, so an empty box read as 6 dark pixels and Codex's reply was held; Codex's lay below a text line that had moved up, so a short draft would have read as empty and been pasted over.
@@ -180,12 +234,21 @@ def read_box(app, pid, name, text_area):
 		candidates = [(key, layout, tuple(layout["text"])) for key, layout in matching_layouts(app, pid)]
 	if not candidates:
 		return None
-	path = Path(tempfile.gettempdir()) / "agent_message_check.png"
-	desktop_windows.screenshot(pid, path)
-	image = Image.open(path).convert("RGB")
-	# <!-- custom: A hand-given --text-area without a layout counts as its own identity, being measured by whoever passes it; a layout needs its measured frame. (Claude Code Opus 5.5) -->
-	readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found(image, layout["frame"])),) for key, layout, area in candidates]
-	verdict, detail = decide_box(readings)
+	# <!-- custom: One file per run, as two runs at once could read each other's capture through a shared name (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	path = Path(tempfile.gettempdir()) / ("agent_message_check_%d.png" % os.getpid())
+	# <!-- custom: A chat scrolled up hides the composer's border behind its text, and three refusals on 2026-12-10 each waited on the user to scroll Codex down by hand (the user's remark: "this is the third time").
+	# So an unidentified box gets one retry after scrolling the chat to its end with posted wheel messages above the composer, which leave the user's pointer where it is. (Claude Code Opus 5.5) -->
+	for attempt in range(2):
+		desktop_windows.screenshot(pid, path)
+		image = Image.open(path).convert("RGB")
+		# <!-- custom: A hand-given --text-area without a layout counts as its own identity, being measured by whoever passes it; a layout needs its measured frame. (Claude Code Opus 5.5) -->
+		readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found_or_grown(image, layout["frame"], area)),) for key, layout, area in candidates]
+		verdict, detail = decide_box(readings)
+		if verdict != "UNKNOWN" or attempt > 0:
+			break
+		chat_y = min(area[1] for _key, _layout, area in candidates) - CHAT_SCROLL_ABOVE_BOX
+		desktop_windows.post_wheel(pid, image.width // 2, max(0, chat_y), -CHAT_SCROLL_NOTCHES)
+		time.sleep(1)
 	if verdict == "UNKNOWN":
 		# <!-- custom: Codex scrolled up in its chat shows a round scroll-down arrow above the composer, and the chat's text running behind the composer's top border hides the frame, so the box read as unknown; clicking the arrow fixed it (2026-11-30). (Claude Code Opus 5.5) -->
 		sys.exit("cannot identify the %s message box: %s; it may hold a very short draft, the chat may be scrolled up (in Codex its text then runs behind the composer's frame: click the scroll-down arrow above the box), or the zoom, the window size or an app update has moved it; screenshot it, and if it moved, measure its layout in app_layouts.json" % (app, detail))
@@ -401,6 +464,7 @@ def main():
 	parser.add_argument("--start-timeout", type=int, default=60, help="seconds to wait for the started app's window")
 	parser.add_argument("--start-settle", type=int, default=8, help="seconds to wait after the window appears, before its message box takes text")
 	parser.add_argument("--positions", help="after --start, restore this saved desktop layout (desktop_windows.py positions list)")
+	parser.add_argument("--positions-send", metavar="NAME", help="move the target window to its frame in this saved desktop layout for the send, then put it back where it was; for a window the user moved or resized, such as for a recording")
 	parser.add_argument("--thread", help="Codex only: open this thread before sending, by its sidebar title (or a unique part of it), its session ID, or latest for the thread last written to; a freshly started Codex otherwise shows a new chat")
 	parser.add_argument("--arrival-timeout", type=int, default=120, help="stop waiting if the message has not appeared in the target app's log after this many seconds, as when the send did not land; not applied with --queue")
 	parser.add_argument("--wait-for", metavar="HEADER", help='send nothing; wait for the reply to a queued message already sent, given by its header, e.g. "[Claude Code Opus 5.5 · 2026-11-18 13:54:43.765 UTC]"')
@@ -463,6 +527,37 @@ def main():
 	# Waiting until the user has been idle for a moment closes most of that gap; the delimiters catch what still slips in. (Claude Code Opus 5.5) -->
 	if not desktop_windows.wait_for_idle_user(args.idle_seconds, args.idle_timeout):
 		sys.exit("the user kept typing or moving the mouse for %d seconds; not sending" % args.idle_timeout)
+	# <!-- custom: On 2026-12-10 the user had moved Codex's window to the screen's bottom for a recording, so no measured layout matched and two sends failed; restoring its saved frame by hand let the third through.
+	# --positions-send does that for the send and puts the window back afterward, so a layout is needed only for the saved frame, not for every size the user picks. (Claude Code Opus 5.5) -->
+	moved_from = None
+	before = None
+	if args.positions_send:
+		moved_from = park_window(args.to, pid, args.positions_send)
+	try:
+		before = send(args, app, pid, message)
+	finally:
+		if moved_from:
+			desktop_windows.place_window(desktop_windows.find_window(pid), *moved_from)
+			print("%s window put back at %s" % (args.to, moved_from))
+	if args.wait_reply:
+		wait_and_print(args, message, before)
+
+
+def park_window(app, pid, positions):
+	# <!-- custom: Returns the window's frame before the move, or None when it already sat at the saved frame. (Claude Code Opus 5.5) -->
+	entry = desktop_windows.load_positions().get(positions, {}).get("windows", {}).get(app)
+	if entry is None:
+		sys.exit("no %s window in the saved layout %r (desktop_windows.py positions list)" % (app, positions))
+	hwnd = desktop_windows.find_window(pid)
+	frame = desktop_windows.hwnd_frame(hwnd)
+	if frame == entry["frame"]:
+		return None
+	desktop_windows.place_window(hwnd, *entry["frame"])
+	time.sleep(1)
+	return frame
+
+
+def send(args, app, pid, message):
 	# <!-- custom: The box is read after the idle wait, from the same screenshot that picks the layout, so the reading is as fresh as it can be before the paste. (Claude Code Opus 5.5) -->
 	reading = read_box(args.to, pid, args.layout, args.text_area)
 	if reading is None or (reading[1] is None and not args.box):
@@ -486,22 +581,25 @@ def main():
 	# "in your chat" skipped this hint until 2026-11-29, when a correction sent to Codex that way with no --wait-reply left the sender unaware of its answer until the user looked; only "user", which ends the exchange, needs no wait. (Claude Code Opus 5.5) -->
 	if not args.wait_reply and args.reply != "user":
 		print('Nothing waits for the reply: run again with --wait-for "%s" in the background to be woken when it ends.' % message[:message.index(" UTC]") + 5])
-	if args.wait_reply:
-		name = {"codex": "Codex", "claude": "Claude Code"}[args.to]
-		print("waiting for %s to end the turn holding this message..." % name, flush=True)
-		# <!-- custom: A queued message is logged only when the app starts on it, which can be long after the send, so it gets no arrival check. (Claude Code Opus 5.5) -->
-		result = wait_reply(args.to, before, message[:message.index(" UTC]") + 5], args.wait_timeout, None if args.queue else args.arrival_timeout)
-		if result == "NOT_ARRIVED":
-			sys.exit("the message did not reach %s: it was not in its log after %d seconds, so check its window and where the paste went" % (name, args.arrival_timeout))
-		if result is None:
-			sys.exit("no reply from %s within %d seconds" % (name, args.wait_timeout))
-		# <!-- custom: Codex's review found that a turn ending without a final answer exited successfully with an empty reply; say so and fail instead. (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
-		if result[1] is None:
-			sys.exit("%s ended the turn holding this message without a final answer" % name)
-		print("=== %s REPLY ===" % name.upper())
-		print(result[1])
-		if result[2]:
-			print("Note: another message reached %s before this answer, so the answer may cover it too." % name)
+	return before
+
+
+def wait_and_print(args, message, before):
+	name = {"codex": "Codex", "claude": "Claude Code"}[args.to]
+	print("waiting for %s to end the turn holding this message..." % name, flush=True)
+	# <!-- custom: A queued message is logged only when the app starts on it, which can be long after the send, so it gets no arrival check. (Claude Code Opus 5.5) -->
+	result = wait_reply(args.to, before, message[:message.index(" UTC]") + 5], args.wait_timeout, None if args.queue else args.arrival_timeout)
+	if result == "NOT_ARRIVED":
+		sys.exit("the message did not reach %s: it was not in its log after %d seconds, so check its window and where the paste went" % (name, args.arrival_timeout))
+	if result is None:
+		sys.exit("no reply from %s within %d seconds" % (name, args.wait_timeout))
+	# <!-- custom: Codex's review found that a turn ending without a final answer exited successfully with an empty reply; say so and fail instead. (Claude Code Opus 5.5 + GPT-6.1-Sol) -->
+	if result[1] is None:
+		sys.exit("%s ended the turn holding this message without a final answer" % name)
+	print("=== %s REPLY ===" % name.upper())
+	print(result[1])
+	if result[2]:
+		print("Note: another message reached %s before this answer, so the answer may cover it too." % name)
 
 
 if __name__ == "__main__":

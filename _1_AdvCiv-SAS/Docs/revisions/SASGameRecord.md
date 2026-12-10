@@ -122,6 +122,28 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
+### Revision 232 - SAS practical 7218 (SASPilot branch)
+
+- **Date:** 2026-12-10
+- **Git commit:** `27cf46bcd255cc0210a7e4efb49f673c23741ff6`
+- **Functional:** Yes
+- **Change:** `GAME_RECORD_WORLD_BUILDER_EDIT` gains `subject=`, the unit's XML type or the city's name the edit changed, quoted, or `-` for edits of neither and for a city name withheld under `SAS_WORLD_CHANGES_SCRIPT_TEXT_ON`.
+  - Found in the SASPilot feature tour: an experience edit logged `objectId=24577` and `target="-"`, which did not say it went to an Archer, as the World Advisor's Changes tab did not either; both now take it from the same field, stored with the edit in the save.
+  - The field changes the save format: a save made before it with any World Advisor Changes entry, Advanced Start ones included, does not load, as save compatibility across commits is not kept (KI#46, Codex's review).
+
+### Revision 231 - SAS practical 7201 (SASPilot branch)
+
+- **Date:** 2026-12-10
+- **Git commit:** `b951730aa37d14dd948096a4858ba1d9f71c8be7`
+- **Functional:** No (comments only)
+- **Change:** No change to the record: custom comments that mention SASGameRecord, in `CvPlayer.h`, `SASPilotClient.py` and `SASPilotCore.py`, were reflowed one sentence per line for the CI comment check, with their wording unchanged, and comments in SASGameRecord-related files renamed the retired "the pilot" to SASPilot.
+  - First made as revision 202 in commit `f005c06cce13db7a64971009789ca770b6acd3c5` (2026-11-15) on the SASPilot branch, then 204 when main was merged into it on 2026-11-17 (`b57f87e3382783e7d19020606d64edd11fdb0851`), as main had used 202 and 203 meanwhile.
+  - That 204 also held the branch's revision check judging a merge against its higher parent; main took that rule as its own 204 on 2026-11-18, so merging main again that day made this entry 205, keeping the branch, squashed when it lands, one revision above main.
+  - Merging main on 2026-11-19, which had used 205 to 208 meanwhile, made it 209.
+  - Merging main on 2026-11-20, which used 209 for the Greatest Civilizations rows first made here, made it 210; those rows are now main's revision 209, below.
+  - Merging main on 2026-11-27, which used 210 to 216 meanwhile, made it 217.
+  - Merging main again on 2026-11-27, which used 217 for moving `SAS_SGR_BUG_STRING_VALS_ON` to `SASSessionTunables.py`, made it 218.
+
 ### Revision 230 - SAS practical 6978
 
 - **Date:** 2026-12-05

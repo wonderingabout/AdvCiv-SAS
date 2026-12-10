@@ -4,6 +4,8 @@ Primary audience: coding agents (Claude Code, Codex, etc.) invoking these script
 
 This folder contains external development tools, mostly Python 3 scripts, for tasks outside Civ4's embedded Python runtime.
 
+SASPilot, which reads and drives a running game, has its own root folder, [`SASPilot/`](/SASPilot/README.md), since 2026-11-20.
+
 Platform-specific test programs live separately under [`tests/`](/tests/README.md); workflow-helper regression tests live under [`.github/workflows/tests/`](/.github/workflows/tests/README.md).
 
 These scripts are meant for LLM-assisted workflows, balancing workflows, code review, refactoring support, report generation, and other tooling.
@@ -38,16 +40,17 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `diagnostics/` | SASGameRecord and BBAI log analysis: [`compare_sasgamerecord_rng.py`](#compare_sasgamerecord_rngpy), [`summarize_first_city_scouting.py`](#summarize_first_city_scoutingpy) and others, and [`toggle_dev_diagnostics.py`](#toggle_dev_diagnosticspy) with its [`define_values.py`](#define_valuespy) |
 | `dll_builds/` | building, checking and debugging the DLL from an agent's shell: [`build_dll.py`](#build_dllpy) and [`debug_dll.py`](#debug_dllpy), and seeing where a running game spends its time: [`profile_civ4.py`](#profile_civ4py) |
 | `exe_analysis/` | see the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#helpers-in-llm_helpersexe_analysis) |
-| `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy) and others |
+| `formatting/` | layout rewrites that keep behavior, in any language: [`reflow_custom_comments.py`](#reflow_custom_commentspy), [`collapse_cpp_signatures.py`](#collapse_cpp_signaturespy), [`collapse_multiline_calls.py`](#collapse_multiline_callspy), the [single-line passes](#cvmaininterface-cleanup-reference-scripts), [`fix_line_endings.py`](#fix_line_endingspy), [`rename_identifiers.py`](#rename_identifierspy), [`split_python_module.py`](#split_python_modulepy), [`split_saspilot_help.py`](#split_saspilot_helppy) and others |
 | `game_runs/` | running the game itself without a person at the keyboard, in the five groups below |
-| `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open |
-| `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons |
+| `game_runs/`: starting and playing | [`run_autoplay.py`](#run_autoplaypy) launches Civ4 into a save, autoplays and exits; [`run_before_after.py`](#run_before_afterpy) autoplays the same saves with a base commit's DLL and the working one and compares them; [`start_game.py`](#start_gamepy) starts a turn-0 game with a chosen map, size and game options and leaves it open; reading and driving a running game as JSON is the job of [`SASPilot/`](/SASPilot/README.md) at the root |
+| `game_runs/`: screen map | the screen map `civ4_ui_map.json`, with [`set_dropdown.py`](#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy), which chooses a dropdown item by name, and `capture_dropdowns.py`, which captures their lists; [`map_sevopedia.py`](#map_sevopediapy) maps each Sevopedia page's panels and EXPAND buttons; [`pedia_page_shots.py`](#pedia_page_shotspy) captures Sevopedia pages and compares two captures, to check that a refactor changed nothing; [`walk_menu_screens.py`](#walk_menu_screenspy) records the main-menu screens' vtables that SASPilot reads |
 | `game_runs/`: checking clicks | [`check_points.py`](#check_pointspy) clicks named Civ4 points and reports what changed; [`run_steps.py`](#run_stepspy) runs clicks, keys and hovers in order with a capture of each on one sheet |
-| `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures |
+| `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`capture_diplomacy.py`](#capture_diplomacypy) captures several leaders' trade screens in order; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
 | `housekeeping/` | keeping the development computer tidy: [`archive_old_files.py`](#archive_old_filespy) moves a folder's older entries into a dated subfolder; [`redact_image.py`](#redact_imagepy) covers personal details in a screenshot; [`python_versions.py`](#python_versionspy) reports when the helpers can move to a newer Python |
 | `lib/` | code several helpers and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are; [`era_backgrounds.py`](#era_backgroundspy) knows the diplomacy screen's era backgrounds |
 | `packaging/` | building context corpora, for a light-source ZIP or locally: [`make_light_source_zip.py`](#make_light_source_zippy), [`refresh_commit_diffs.py`](#refresh_commit_diffspy) and `light_source_python24_linux.py` |
+| `saspilot/` | tools agents built on [SASPilot](/SASPilot/README.md): the regression replays [`SASPilotReplay.py`](#saspilot) and their `sequences/`, sweeps and audits of commands and screens, scouting, site and plot helpers, `SASPilotTurns.py`, `SASPilotWatch.py` and `SASPilotSwapCompare.py` |
 
 - Run a helper from the repository root by its path, for example `python LLM_Helpers/audits/ci_report.py`.
 - A helper imports from its own folder, which Python puts on the import path when it runs a script.
@@ -170,6 +173,8 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`formatting/`](#formatting)
   - [UI-map JSON formatting](#ui-map-json-formatting)
     - [`json_format.py`](#json_formatpy)
+  - [Console colors](#console-colors)
+    - [`console_colors.py`](#console_colorspy)
   - [Source blank-line cleanup](#source-blank-line-cleanup)
   - [SAS header after a sweep](#sas-header-after-a-sweep)
     - [`add_sas_header.py`](#add_sas_headerpy)
@@ -190,6 +195,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`fix_line_endings.py`](#fix_line_endingspy)
     - [`rename_identifiers.py`](#rename_identifierspy)
     - [`split_python_module.py`](#split_python_modulepy)
+    - [`split_saspilot_help.py`](#split_saspilot_helppy)
   - [C++ source cleanup helpers](#c-source-cleanup-helpers)
     - [`reflow_cpp_logging_calls.py`](#reflow_cpp_logging_callspy)
     - [`collapse_cpp_log_guards.py`](#collapse_cpp_log_guardspy)
@@ -215,12 +221,16 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
     - [`hover_tooltips.py`, `export_pedia_concepts.py` and `export_bug_options.py`](#hover_tooltipspy-export_pedia_conceptspy-and-export_bug_optionspy)
     - [`check_points.py`](#check_pointspy)
     - [`run_steps.py`](#run_stepspy)
+    - [`doc_screenshots.py`](#doc_screenshotspy)
+    - [`capture_diplomacy.py`](#capture_diplomacypy)
     - [`capture_screens.py`](#capture_screenspy)
     - [`map_preview_dds.py`](#map_preview_ddspy)
     - [`merged_screenshots.py`](#merged_screenshotspy)
     - [`simple_game_scripts.py`](#simple_game_scriptspy)
     - [`start_game.py`](#start_gamepy)
     - [`map_sevopedia.py`](#map_sevopediapy)
+    - [`pedia_page_shots.py`](#pedia_page_shotspy)
+    - [`walk_menu_screens.py`](#walk_menu_screenspy)
 - [`housekeeping/`](#housekeeping)
   - [Folder upkeep](#folder-upkeep)
     - [`archive_old_files.py`](#archive_old_filespy)
@@ -233,6 +243,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
   - [Shared code](#shared-code)
     - [`civ4_paths.py`](#civ4_pathspy)
     - [`era_backgrounds.py`](#era_backgroundspy)
+    - [`prerequisites.py`](#prerequisitespy)
 - [`packaging/`](#packaging)
   - [Source packaging and generated-history helpers](#source-packaging-and-generated-history-helpers)
     - [`make_light_source_zip.py`](#make_light_source_zippy)
@@ -243,6 +254,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
         - [Full-refresh example](#full-refresh-example)
       - [Notes (light_source ZIP)](#notes-light_source-zip)
     - [`refresh_commit_diffs.py`](#refresh_commit_diffspy)
+- [`saspilot/`](#saspilot)
 - [General notes for future LLM helpers](#general-notes-for-future-llm-helpers)
 
 ## `art_viewing/`
@@ -1122,7 +1134,7 @@ Stages a file with chosen regions taken from HEAD or dropped, leaving the workin
 - Added on 2026-11-19, when the SASPilot strategy commit had to leave out the Greatest Civilizations work in the same files, kept for its own commit; a scratch script did it first, and the user asked that such scripts join the repository.
 
 ```powershell
-python LLM_Helpers\commits\stage_partial.py Assets\Python\SASUtils.py --head "def getInfoTypeOrFail(tag):" "\n\n" --dry-run
+python LLM_Helpers\commits\stage_partial.py SASPilot\game\SASPilotCore.py --head "def cmd_topcivs(args):" "\n\n\n" --dry-run
 ```
 
 ## `context/`
@@ -1153,6 +1165,7 @@ python LLM_Helpers\commits\stage_partial.py Assets\Python\SASUtils.py --head "de
     - Run it before saving Python or XML under `Assets`, which breaks a running game: on 2026-11-20 an agent edited advisor Python while the user's own client ran.
     - `--force` ends a client with `terminate_process()`, `TerminateProcess` on a handle of it, as `taskkill /F` left a client hung at exit ([KI#1102](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1102)) in place on 2026-11-26; `process_state()` reads running, exiting, gone or unknown from a handle, as the exit code alone made such a client look exited, and `terminate_process()` checks the process's image and creation time and a pending exit on the same handle before ending it, as a pid can be reused (Codex's review).
     - `stuck_civ4_processes()` lists such clients, and `civ4_processes()` leaves them out; see [A client that will not go away](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#a-client-that-will-not-go-away).
+  - `click --button right` right-clicks, as many Civ4 icons open their Sevopedia page on a right click; added on 2026-11-20, when it opened a leader's page from the Military Advisor's leader buttons, and showed that a list box row's right click reaches neither the DLL nor the screen.
   - `click` on an elevated window, such as the user's Task Manager, fails: Windows keeps a normal program's input out of it, and the tool says the target runs elevated (2026-11-26).
   - `hover` moves the pointer without clicking or taking focus, to reveal a tooltip. On 2026-11-10 it read the Codex app's usage reset times.
   - `move` places a window on a monitor: `full`, `maximize` (a real Windows maximize, added on 2026-11-24, as `full` only resizes the window), `left` or `right` half, `topleft` or `bottomleft` at its own size, or `beside --beside <pid>`; `positions save|restore|list <name>` keeps named layouts of the Claude app, the Codex app and Civ4 in `layouts/window_positions.json`, found by program name. Both added on 2026-11-14; see [Desktop Windows Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md).
@@ -1168,6 +1181,11 @@ python LLM_Helpers\commits\stage_partial.py Assets\Python\SASUtils.py --head "de
   - Named `civ4_window.py` until 2026-11-10, before it was committed: it began as a Civ4 helper and was renamed once it drove other apps too.
 - `screenshot --crop LEFT TOP RIGHT BOTTOM --scale 0.5` keeps one part of the window and shrinks it: a full 3840-pixel window costs many tokens per read, a crop of the part that matters a fraction.
   - `screenshot --page` keeps only the web page of the user's Chrome window, asking Chrome where the page starts below its bars; see [The user's Chrome](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#the-users-chrome).
+- `monitor --monitor N --out shot.png` saves monitor N's work area, the screen without its taskbar, so a shared picture leaves out the taskbar's open apps and notifications (the user's ask, 2026-12-02).
+  - With `--pid` or `--title`, each repeatable, it draws only those windows, each by PrintWindow at its place and in its front-to-back order, on a plain background, so nothing else on the monitor shows, such as a browser maximized over them.
+    - `--saspilot` adds each `--pid` Civ4 client's SASPilotConsole.
+    - The screen grab of the SASPilot `gathered` layout first caught the user's browser in front of it, which this one leaves out.
+  - Example, the two clients of a `gathered` layout: `monitor --monitor 1 --pid 21068 --pid 35136 --saspilot --out gathered.png --scale 0.5`.
 - `clipboard --out shot.png` saves an image the user copied, such as a full-screen capture of a moment an agent cannot catch itself; it accepts `--crop` and `--scale` too and refuses when the clipboard holds no image.
 - A screenshot captures only the game window, at its current place and size. The default `--method window` (Windows' `PrintWindow`) works while the window is covered; `--method screen` brings it to the front and copies its screen area. Neither can capture a minimized window. It needs Pillow.
 - Coordinates are physical pixels from the window's top-left corner, as in its screenshots; the tool makes itself DPI-aware, since display scaling otherwise cropped them.
@@ -1186,6 +1204,7 @@ python LLM_Helpers\commits\stage_partial.py Assets\Python\SASUtils.py --head "de
   - Points are window-relative, so where the window sits does not matter, but its size does: each layout is keyed by the window's outer size, and a window of another size is refused rather than clicked in the wrong spot.
   - When a resolution, text scale or UI change moves a point, read it off a screenshot and update the file, or add a layout for the new window size.
 - `monitors` lists each monitor's work area, the screen minus the taskbar, numbered from the left. `move --pid PID --monitor N full|maximize|left|right` places a window on that whole area or one half of it, or maximizes it there, without raising it or taking focus.
+  - `taskbar` reads the taskbar's auto-hide, and `taskbar hide` or `taskbar show` sets it, for every monitor at once, as Windows has one setting for all; added for SASPilot's watch layout (2026-12-05), where the taskbar cut a borderless game's bottom 60 px and left the windows beside it 60 px short.
   - Added on 2026-11-11 to put the Claude and Codex apps side by side on one monitor; see [Side by side on one monitor](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md#side-by-side-on-one-monitor).
 
 ```bash
@@ -1204,6 +1223,8 @@ python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 - Before pasting it checks that the target's message box holds no text, and refuses if it does: someone may be typing there. It then pastes and presses Enter (or Ctrl+Enter with `--queue`) in one focus grab and gives focus back, using `desktop_windows.py`.
   - Written on 2026-11-10 after two hand-made sends picked up the user's keystrokes, which landed in Codex while it was briefly in front.
 - The click point and text area come from named layouts in [`app_layouts.json`](/LLM_Helpers/desktop/layouts/app_layouts.json), beside the script: `4k-max` for a maximized window and `4k-half` for half of a 4K screen with the app's chat list and side panel collapsed. The helper picks the layout matching the window's width, or takes `--layout`.
+  - `4k-half-plus-taskbar` is the same half plus the taskbar's height, 2160 pixels, with the taskbar hidden, as the user arranged the apps for a video on 2026-12-10; the Claude app's was measured with its right sidebar open, which narrows the composer. Layouts of one width are each read, and the one whose `frame` is found in place is used.
+    - Found when a send to Codex failed: its window had been resized to 1280 x 1440, and moving it back to the 2100-pixel layout undid the user's arrangement; measuring the arrangement the user wanted fixed it instead, and `desktop_windows.py positions restore video-4k-plus-taskbar` puts both apps back in it.
   - Each layout records its window width, when it was measured and under which conditions, including the app version.
   - Each layout sits on one line, unlike program-written JSON such as the Runtime files, so the layouts line up like table rows and a re-measure edits one line.
   - Keeping them as data means re-measuring edits no code. Each run reads the file at its start, so a fixed layout applies from the next send on, while code another agent is running, such as a background `--wait-reply`, is left alone.
@@ -1220,6 +1241,7 @@ python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 - `--start` opens the target app when it has no window, then sends; with no message it only opens it. Added on 2026-11-15, when the user closed Codex and asked that agents be able to reopen it rather than ask.
   - Store apps have no stable `.exe` path, as `WindowsApps` holds a folder per version, so it opens them through `explorer.exe` and `shell:AppsFolder` with each app's AppUserModelID, kept as `launch` in `app_layouts.json` (from PowerShell `Get-StartApps`; Codex lists as ChatGPT, package `OpenAI.Codex`).
   - It waits for the window, then `--start-settle` seconds (default 8) before the message box takes text; `--positions NAME` then restores a saved desktop layout.
+- `--positions-send NAME` moves the target window to its frame in that saved layout for the send, then puts it back: on 2026-12-10 the user had moved Codex's window to the screen's bottom for a recording, so no measured layout matched its size and two sends failed.
 - `--thread` opens a Codex thread before sending, by its sidebar title (or a unique part of it), its session ID, or `latest`. A freshly started Codex shows a new chat, so without it a message would open a new conversation.
   - It opens `codex://threads/<id>`, a link the Codex app registers, found in its bundle; titles come from `~/.codex/session_index.jsonl`, where the last row for an ID is its current name.
   - By title rather than newest: the user pointed out that the wanted thread need not be the last one written to, as a side question in another chat moves that one up. An ambiguous title lists its matches and sends nothing.
@@ -1349,7 +1371,7 @@ python LLM_Helpers/desktop/sound_check.py --seconds 6 --front 21184 --wave-png w
 <img src="/_1_AdvCiv-SAS/Images/LLM/desktop_windows/llm_screen_record_civ4_load_failed_frames.PNG" alt="llm_screen_record_civ4_load_failed_frames.PNG" width="250"> <img src="/_1_AdvCiv-SAS/Images/LLM/desktop_windows/llm_screen_record_civ4_load_failed_popups.PNG" alt="llm_screen_record_civ4_load_failed_popups.PNG" width="250">
 
 ```bash
-python LLM_Helpers/desktop/screen_record.py --out captures --seconds 16 -- python LLM_Helpers/game_runs/run_autoplay.py my_save --turns 1
+python LLM_Helpers/desktop/screen_record.py --out captures --seconds 16 -- python SASPilot/SASPilotClient.py --save my_save --no-wait start
 python LLM_Helpers/desktop/contact_sheet.py --out captures/sheet.png --columns 3 --scale 0.25 captures/frame_*.png
 ```
 
@@ -1624,6 +1646,15 @@ Which tracked JSON files it covers, reviewed on 2026-11-18:
   - `civ4_points.json` and `app_layouts.json` are edited by hand when a point is re-measured, one point per line, and only `app_layouts.json`'s `usage` section goes through this formatter.
     - The line-width mode at 250 would reproduce `civ4_points.json` except one block, so it could be checked too. The user let the agent decide, and Claude Code Opus 5.5 left it out: the command line has no width option, and a new flag plus a reflow would buy a check on one small file that agents edit one line at a time; `app_layouts.json` would lose its spread-out usage points and crops entirely.
   - `art_samples_fingerprint.json` belongs to `art_samples.py`, the DLL's `.build.json` to the PowerShell build wrapper, and the VS Code and Claude Code settings files to those apps.
+
+### Console colors
+
+#### `console_colors.py`
+
+[`console_colors.py`](/LLM_Helpers/formatting/console_colors.py) holds the colors our helpers use when printing for a person, by role: errors red, banners yellow, results sky blue, notes bold orchid, code light green, everything else in the console's own color. `enable()` switches a Windows console to virtual-terminal processing and leaves output to a pipe or file plain; `paint(text, role)` colors a string; `to_html(text)` turns colored text into a page in the same colors, for documentation.
+
+- It began in `SASPilotConsole.py` on 2026-11-14, where the user chose the roles and colors; the user then asked for it to be shared, so other helpers that print for a person read alike. Agents read the plain logs instead, whose fields match the roles (see the [SASPilot command log](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md#saspilot-command-log)).
+- A fresh Windows 10 console showed all five roles, the 256-color sky blue and light green included; a screenshot scaled to 0.6 washed the sky blue out to white, so check colors at full size.
 
 ### Source blank-line cleanup
 
@@ -2049,6 +2080,19 @@ python LLM_Helpers\formatting\split_python_module.py move SASPilot\game\SASPilot
 python LLM_Helpers\formatting\split_python_module.py check before\SASPilotCore.py SASPilot\game\SASPilotCore.py SASPilot\game\SASPilotCities.py
 ```
 
+#### `split_saspilot_help.py`
+
+Writes a SASPilot command's help given as one string, `_HELP["name"] = "..."`, as the tuple every help is: one sentence per line, then `args: ...` as the last part, or `args: none.`.
+
+- Written on 2026-12-03, when the user found `uipress`'s help, over 2,000 characters on one line, bulky; all 147 helps now have this form, which [`test_saspilot_help_format.py`](/.github/workflows/tests/source/test_saspilot_help_format.py) checks.
+- Every word of the old string must still be there, which the script checks before writing.
+- It writes one sentence per part, by meaning and not by width, as [`reflow_custom_comments.py`](#reflow_custom_commentspy) does with comments. Clauses joined by `;` become sentences too, capitalized and ending with a full stop. Without `--apply` it prints the parts to review first, such as a field name starting a sentence, which needs quotes.
+
+```powershell
+python LLM_Helpers\formatting\split_saspilot_help.py
+python LLM_Helpers\formatting\split_saspilot_help.py --apply
+```
+
 ### C++ source cleanup helpers
 
 #### `reflow_cpp_logging_calls.py`
@@ -2455,7 +2499,7 @@ Examples:
 python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Known_Issues.md --diff
 python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Known_Issues.md --in-place
 python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Main_Changes_Guide.md --in-place
-python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\README_Main_Changes_Guide.md --child-bullets --lines 443,449 --diff
+python LLM_Helpers\formatting\reflow_markdown_prose.py _1_AdvCiv-SAS\Docs\Modding_Resources\SASPilot_Playtests\20261119T120807.385Z_STANDARD_CONTINENTS_GRACE.md --child-bullets --lines 67,73 --diff
 ```
 
 ## `game_runs/`
@@ -2467,12 +2511,25 @@ These helpers let an agent run Civ4 itself: load a save or start a new game, aut
 #### `run_autoplay.py`
 
 - Launches Civ4 into a save (`/FXSLOAD=`) or a new game (`--new-game`, through `QuickStart`), runs AI Auto Play for `--turns`, reports how the run ended, closes Civ4 and writes a run summary.
+- A run from a save loads it in the one open AdvCiv-SAS client whose SASPilot answers, through SASPilot's `menu` and `autoplay`, rather than close it and launch a new one; that client stays open after the run, and the summary says `"reusedClient": true`.
+  - Why: each run used to close or refuse an open client and launch its own, about a minute of start-up each time; the user asked on 2026-12-01 why an agent had closed its test client just to start the next run ("isn't it wasteful?"). SASPilot's `start --save` had loaded in place since 2026-11-28.
+  - A new game, `--debug-mode` or `--relaunch` still launch, closing an open AdvCiv-SAS client first; `--multiple` launches beside other clients and leaves them alone; a client of another mod, or one whose mod its command line does not name, still stops the run.
+  - The clients it launches turn SASPilot on through the per-run INI, without holding popups (`HoldPopups = 0`), so the next run can reuse them; a reused client's held popups go back to the game for the run. `--no-saspilot` writes `On = 0`, which wins over `SAS_PILOT_ON`, and never reuses, as [`run_before_after.py`](#run_before_afterpy) needs for both legs.
+  - A client with SASPilot that does not answer, such as mid-turn, stops the run rather than be closed; `--relaunch` closes it.
+  - The `[SASAutoplay]` request in that INI acts on a fresh launch only; a reused client gets the request through SASPilot's `autoplay` command.
+  - A client already autoplaying, or one that refuses the load, such as on an open diplomacy screen, stops the run and is left as it was; only one that dies while loading in place (KI#1084) is replaced by a fresh launch.
+  - The report's `gameRecord` and `newSaves` name only files that did not exist when the run began, as a reused client writes a new SGR log for each load under the same process ID.
+- The client's [SASPilotConsole](/SASPilot/README.md) opens beside it and shows the run's start (save, turns, run ID) and outcome, which the runner writes to the client's SASPilot command log; a reused client keeps its console from one run to the next.
+  - Why: the runner sent no SASPilot command of its own, so no console showed beside the game it autoplayed, and the user, watching, asked for one (2026-12-01).
+  - `--no-console` leaves it closed, as does `SAS_PILOT_CONSOLE_ON = 0` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py); a `--no-saspilot` run opens none.
+  - The game window and its console are laid out by `SASPilotClient.settle_client_windows`, which SASPilot's `start` uses too: it waits for the game's window, fits it (borderless at its monitor's size, KI#7), then opens the console beside it. The first version opened the console before a fresh client had a window, so neither was placed as usual.
+  - A new console prints only lines written after it starts, so the runner waits up to 10 s for it before writing the start row: the first version wrote it first, and the console showed the outcome alone.
 - The request reaches the game through an `[SASAutoplay]` section in a per-run `ini=` file, read by [SASAutoplayRequest.py](/Assets/Python/SASAutoplayRequest.py).
 - Needs `SAS_RUNTIME_STATUS_ON=1`: completion comes from the process's own `SASRuntimeHistory_<processStartUtc>_<pid>.jsonl`.
 - Outcomes: `COMPLETED`, `REQUEST_FAILED`, `ENDED_EARLY`, `NOT_STARTED`, `STALLED`, `FAILURE_DIALOG`, `EXITED`, `TIMED_OUT`. The exit code is 0 only for `COMPLETED`.
 - Options:
   - `--debug-mode` turns on Debug Mode, which seems to change the game ([KI#1080](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1080)).
-  - `--keep-open` leaves Civ4 running; `--multiple` allows other clients and passes Civ4's `multiple` argument.
+  - Civ4 stays open after the run, to look at; `--close` closes it, as chained legs need; `--multiple` allows other clients and passes Civ4's `multiple` argument.
   - `--map`, `--world-size`, `--speed`, `--handicap`, `--era`, `--climate`, `--sea-level`, `--fixed-seeds` and `--leaders` set up a new game.
   - `--option GAMEOPTION_...` turns on game options for it, and `--advanced-start-points N` gives every civ player N Advanced Start points at game start, which QuickStart otherwise leaves at 0.
     - The AI civs spend theirs on their first turn. The active player's Advanced Start panel stays open during autoplay while the turns go on; clicking Begin! spends that player's points too.
@@ -2570,6 +2627,33 @@ python LLM_Helpers/game_runs/run_steps.py --pid 20608 --out steps.png --crop 0 3
 
 - In GPT-6.1-Sol's live check on 2026-11-12, this sequence opened Sevopedia from the main menu, filtered Units, selected the War Chariot and captured its tooltip. Replace the example PID with the target client's PID. The runner was added by Claude Code Opus 5.5.
 
+#### `doc_screenshots.py`
+
+- Taking the docs' screenshots by hand is preferred for now: choosing the save and the moment is what shows UI faults (the user, 2026-11-21). The list keeps the preferred saves and views, and the runner is for bulk refreshes when a change touches many shots, such as the commerce sliders' background.
+- Retakes the docs' screenshots listed in [`doc_screenshots.json`](/LLM_Helpers/game_runs/doc_screenshots.json): one Civ4 client per save role, each screen opened and each tab pressed by name through SASPilot, then Civ4's own Print Screen through `SASPilotClient.py shot`, written over the image in `_1_AdvCiv-SAS/Images`. Review the result with `git diff` before staging.
+  - Each list entry names its image, save role, screen, the tabs or buttons to press, an optional point to hover in the 1920 x 1080 game area (the real pointer goes there, so the game draws the tooltip, as the Relations tab's attitude breakdown needs) and presses that undo a toggle afterwards.
+  - The save roles (`t201`, `t301`, `sas48`) name local saves with a note on how to make a new one, as saves break across commits.
+- `--list` prints the list and what it does not cover yet; `--only '*military*'` and `--save t201` narrow it; `--dry-run` says what it would take.
+- `--reuse` uses the open client instead of launching Civ4 again, and `--background` draws the window itself, without its focus or the pointer, so you can keep working meanwhile; a shot with a hover, or taken while the pointer is over the game, still waits for a pause.
+- A shot can also ask for a resolution, the commerce sliders' and scoreboard's background style (`sliders`, `scoreboard`), Python settings (`session`) and a scrolled list (`wheel`), as the Technology Advisor's do (2026-12-03). The client stays open at the end.
+- Before each shot it waits until nobody has used the keyboard or mouse for 2 seconds, brings the window forward, places the pointer, then checks that the pointer stayed and that only that screen is open, without a city screen; otherwise it takes the shot again.
+  - Written on 2026-11-21 by Claude Code Opus 5.5, after the user moving the mouse during the first run clicked a city open and two shots showed its city screen.
+  - The first check also failed every time on its own: `shot`'s Print Screen brought the window forward by clicking its title bar, which moved the pointer, so the window is now brought forward before the pointer is placed.
+- The method, and why Civ4's own JPG rather than `desktop_windows.py screenshot`, are in the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screenshots-for-the-docs).
+
+#### `capture_diplomacy.py`
+
+Meets leaders one after another, opens each one's trade screen, saves a screenshot of each, and stacks the header of each in `strips.png`.
+
+```powershell
+python LLM_Helpers/game_runs/capture_diplomacy.py 17 8 1 --save SAS_UITEST_T403_DIPLO --out "$env:TEMP/diplo"
+```
+
+- `--save` starts Civ4 first, since a fault can show only right after a load; `--pid` uses a running client. `--strip` picks another part of the screenshots for `strips.png`.
+- `--eras` captures each leader in every era, set one by one in the running game, to see the [era backgrounds](#make_era_backgroundspy) without a restart; `--backgrounds` captures each background that changed since its last screenshot, and writes the [page showing them all](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md).
+- Written on 2026-12-03 for the diplomacy screen's header, where one leader's text doubled only when met third; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+- Added with help of Claude code Opus 5.5.
+
 #### `capture_screens.py`
 
 - Launches Civ4 into a mod itself, runs `point:SCREEN.CONTROL`, `click:X,Y`, `hover:X,Y`, `key:NAME` (such as `ctrl+w`), `shot:NAME` and `wait:SECONDS` steps, saves each `shot` as a full-size PNG, then closes its own client.
@@ -2656,6 +2740,7 @@ python LLM_Helpers/game_runs/start_game.py --option GAMEOPTION_ADVANCED_START
   - `--overlays DIR` saves each page with its found boxes numbered, to check the result; `--categories` limits the run.
 - It waits until the user has been idle before each click: on its first run the user's typing landed in the Sevopedia's search box once a click had brought Civ4 forward, and emptied the entry list.
 - The map also describes the page kinds and what EXPAND does, and names the unit page's panels as an example. Rerun it after a resolution or Sevopedia code change.
+- In a game, SASPilot's `uiopen pedia` and `uipress` reach the same entries and EXPAND buttons by name, with no coordinates, since 2026-11-20; see [Screens and buttons by name](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui). The map stays for the Sevopedia opened from the main menu, where SASPilot does not run.
 - Each box or button is written on one line, such as `[377, 107, 1130, 290]`: plain indented JSON put every number on its own line, which made the file 1,492 lines long and hard to scan. On Codex's suggestion (2026-11-11) the writer keeps number lists together, and the file shrank to 476 lines with the same parsed data.
 
 ```bash
@@ -2663,6 +2748,35 @@ python LLM_Helpers/game_runs/map_sevopedia.py --pid 21184 --overlays overlays
 ```
 
 - Added with help of Claude Code Opus 5.5.
+
+#### `pedia_page_shots.py`
+
+- `capture DIR` opens Sevopedia pages in a running game through SASPilot and saves, for each, a PNG of the game area and its widgets as `uiwidgets` and `uiitems` record them; `compare BEFORE AFTER` reports, page by page, the widgets gone or added and the 40 px cells whose pixels changed.
+  - Written on 2026-12-05 to check the move of about 33 hand-written icon panels onto `place_icon_panel` (KI#327.2), page by page, which a screenshot by eye could not.
+  - Widgets are compared by their method, area, text, widget type, data and multi-list buttons, and their parent's, without their names: those come from a running counter and shift when a helper creates its widgets in another order.
+  - Pixels are reported, not failed on: two captures of the same code differed only in the Zulu Impi's animated model, 10 cells of its page, so a change outside such a graphic is the one to look at.
+- Its default items cover each page that draws icon panels; `--items` names others. The game must be in progress, as SASPilot reads screens only in a game.
+- Capture both sets with the same unit selected, or none: BtS's promotion help leaves out promotions the selected unit cannot take, so a Medic 2 page showed "Required for Medic 3" in one client and not in another.
+- Capture the "before" set before editing: the pages' Python files are under `Assets`, so Civ4 must be closed to change them, and restarted for the "after" set.
+
+```bash
+python LLM_Helpers/game_runs/pedia_page_shots.py capture C:/Users/PC/Downloads/AdvCiv-SAS_LLM/pedia_refactor/before
+python LLM_Helpers/game_runs/pedia_page_shots.py compare C:/Users/PC/Downloads/AdvCiv-SAS_LLM/pedia_refactor/before C:/Users/PC/Downloads/AdvCiv-SAS_LLM/pedia_refactor/after
+```
+
+- Added with help of Claude Code Opus 5.5.
+
+#### `walk_menu_screens.py`
+
+- Walks a running client's main menu with SASPilot's `menugo` to each screen named and back, printing the vtable of the screen object the EXE shows there, to fill [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json) for a new EXE build or a new screen; SASPilot reads that table to know which menu screen shows ([The screen shown](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown)).
+  - `--build gog` reads the screen global the table has for that build; `--screen-global 0x...` takes one for a build it does not have yet, found as the [EXE patches guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md#main-menu-screens-in-memory) describes.
+  - The first table, for the GOG and Steam EXEs on 2026-12-02, was walked with a scratchpad version of it.
+  - `--clicks X,Y ...` with `--from SCREEN` posts window clicks in order instead and prints the vtable after each, for screens `menugo` cannot reach alone, such as a scenario's steps after a list entry is picked. Added the same day, when those steps turned out to depend on the route and on the file picked; the walk starts only on the screen `--from` names, as a click counted from the wrong screen once pressed Unload Mod.
+
+```bash
+python LLM_Helpers/game_runs/walk_menu_screens.py --pid 27120 --build gog single_player custom_game simple_game_6_handicap_speed
+python LLM_Helpers/game_runs/walk_menu_screens.py --pid 27120 --build gog --from single_player --clicks 965,710 290,436 1855,1095 1855,1095
+```
 
 ## `housekeeping/`
 
@@ -2744,6 +2858,14 @@ Holds where the Civ4 install and its user folder are, for every script that need
 #### `era_backgrounds.py`
 
 Lists the diplomacy screen's era backgrounds and writes the theme file that gives them to the game, for [`make_era_backgrounds.py`](#make_era_backgroundspy) and its [CI check](/.github/workflows/README.md#buildassetsdiplo_era_backgroundspy).
+
+#### `prerequisites.py`
+
+Lists what SASPilot and the tools around it use beyond Python 3, such as `orjson`, Pillow, ffmpeg and Python 2.4, each with what needs it and how to install it. Run it to see what is missing; SASPilot's `start` names it too.
+
+- `SASPilotClient.py` itself needs only Python 3: the rest makes it faster or adds a check.
+- [`prerequisites_listed.py`](/.github/workflows/README.md#buildrepositoryprerequisites_listedpy) keeps the list complete.
+- On its first run (2026-12-04) it found `orjson` lost in a Python upgrade, which had made large replies slower with no sign of it.
 
 ## `packaging/`
 
@@ -3100,6 +3222,96 @@ From the repository root:
 ```bash
 python LLM_Helpers/packaging/refresh_commit_diffs.py
 python LLM_Helpers/packaging/refresh_commit_diffs.py --dry-run
+```
+
+## `saspilot/`
+
+Tools agents built on SASPilot, which drive or read a running game through [`SASPilotClient.py`](/SASPilot/README.md#saspilotclientpy-and-saspilotcorepy); SASPilot's machinery, the client, the console and the files Civ4 loads, stays in [`SASPilot/`](/SASPilot/README.md).
+
+- Moved from `SASPilot/` on 2026-11-28, the user's idea and Codex's grouping: they are helpers in Python 3 on the desktop, not part of the bridge. Each imports `_saspilot_path.py` first, which puts `SASPilot/` on the import path for the client, as a script's own folder no longer holds it.
+
+- `SASPilotReplay.py` replays a sequence from [`sequences/`](/LLM_Helpers/saspilot/sequences/), a list of SASPilot commands against a save, and lists each reply that differs from the last accepted run (`--accept`), so a DLL rebuild or a command edit that changes an answer shows up at once.
+  - Added the same day by Claude Code Opus 5.5, after about ten DLL rebuilds checked by hand only; see [Replaying commands](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#replaying-commands).
+  - `fogplay_t105_freetech.json` takes the Oracle's free tech at turn 105 of the 2026-11-13 fog-on playthrough; `fogplay_t115_core.json` reads most commands with fog on at turn 115, opens and leaves diplomacy, and ends a turn; `fogplay_t116_queued_build.json` queues a Work Boat's fishing boats behind its move and checks they are built; `fogplay_t148_trade_table.json` puts Navigation on Pacal's trade table and expects his 65-gold counter-offer, which an empty trade table had given away for free. Their saves are local, in `Saves/single`.
+- [`SASPilotScout.py`](/LLM_Helpers/saspilot/SASPilotScout.py) is a read-only opening experiment for locked play clients.
+  - It shortlists frontier destinations from the fogged grid and checks travel times with Civ4's pathfinder.
+  - `--around X,Y` (with `--band` and `--ccw`) loops around a city, and each choice gives the best-defended plot to stop on this turn; it refuses a wounded unit and stops near visible animals, rules added after the 2026-11-14 playthroughs lost a Warrior's health to a Lion and a Scout to a Bear.
+  - See [the scouting trial](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261114T200213.864Z_STANDARD_PANGAEA.md#scouting-trial).
+- [`SASPilotExplore.py`](/LLM_Helpers/saspilot/SASPilotExplore.py) moves several scouting units a turn at a time, each looping around its own center with `SASPilotScout.py`'s choices (`UNIT:X,Y:MIN,MAX[:ccw,nohut]`), one plot per step, huts first, then ends the turn; it stops on a hostile next to a unit and on new messages, reminders or idle units.
+  - Grown from a scratch driver over the 2026-11-14 playthroughs; see [the scouting trial](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261114T200213.864Z_STANDARD_PANGAEA.md#scouting-trial).
+  - Rules added in the Continents replay (2026-11-19), each after a slip the user caught:
+    - It keeps a unit's target across turns while it still reveals something: re-ranked from scratch, the target flipped each step and a Warrior circled one spot for six turns.
+    - It avoids stopping on the unit's last six plots unless nothing else is left, as back-and-forth reveals nothing.
+    - It remembers hostiles seen for five turns and keeps stops two plots from them, not only from those in sight.
+    - Avoiding is the default, not a rule against fighting: a hostile next to the unit stops the run with our attack odds on it, and attacking with confident odds is the agent's call when it serves the goal.
+    - Its state sits in the temp folder per client, as each run is a new process.
+- [`SASPilotWatch.py`](/LLM_Helpers/saspilot/SASPilotWatch.py) follows a game a person plays in the window, one line per change, with named saves at key moments (`--saves`); see [Watching a person play](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#watching-a-person-play).
+- [`SASPilotSites.py`](/LLM_Helpers/saspilot/SASPilotSites.py) compares candidate city sites from the fogged grid before a Settler exists: resources, fresh water, coast, hill, grassland, overlap, unknown plots and distance to rival borders, with a heuristic score whose parts come from the user's reviews of the same playthroughs. Advice, not fact: it prints the facts beside the score.
+  - Since the Continents replay (2026-11-19), where the user named the best site, 21,15, and both this tool and the AI's found value had missed it:
+    - It reads `plots` rather than `grid`, as grid gave river edges only for plots in sight, so every site out of sight read "no fresh water".
+    - It counts flood plains, oases, river plots and bare desert, and the default reach is 8 plots (was 6).
+    - The user's dot-map marks are always rated, at any distance.
+    - Each site shows the AI's found value beside its own score, and the nearest rival border with its owner and direction, the lane the user read from Persia's border.
+    - Sites within 2 plots of a better one are listed under it as alternatives, one region per entry.
+- [`SASPilotPlots.py`](/LLM_Helpers/saspilot/SASPilotPlots.py) judges plots in numbers rather than pictures, with numpy and scipy, which Civ4's Python 2.4 lacks: `layer` prints food, production, commerce, owner or coast as a grid you can read row by row, or with `--sum` each plot's total over a city radius, and `regions` lists landmasses and unowned clusters with their sizes.
+  - With `--potential food,production,commerce`, each plot counts its best improvement by those weights, from the in-game `potential` command (`--later` adds builds a tech away), so a site with two unimproved Clams no longer reads as plain coast.
+  - The square is centered on an anchor, `--x/--y`, `--unit`, `--city`, `--bonus` or `--camera`, with `--radius` for its size, so a large map such as SAS48 is read a crop at a time.
+  - It reads `plots`, which gives every revealed plot's yields under fog, where `grid` gives them only for plots in sight.
+  - Begun at the user's request in the islands replay (2026-11-15), for Workers and military as well as settling.
+- [`SASPilotTurns.py`](/LLM_Helpers/saspilot/SASPilotTurns.py) ends turns until something needs the agent (`todo`'s `blocking`), handling only routine steps: the ships named with `--explorers` scout one plot at a time toward `seareach`'s recommendation; with `--peace-on-contact` a first-contact greeting gets peace; with `--refuse-recommendations` the advisor's production popup is refused; an AI offer of techs we already have is rejected.
+  - After each turn it prints only the new reminders and messages.
+  - Written in the islands replay (2026-11-15) after the same shell loop had been rewritten many times, and once ended six turns against an open diplomacy screen.
+- [`SASPilotUISweep.py`](/LLM_Helpers/saspilot/SASPilotUISweep.py) opens every advisor and the Sevopedia through SASPilotUI, presses only their tabs, scroll arrows, Exit and Sevopedia entries, and lists Python errors, tabs that do not switch and widgets lost between visits.
+  - It stops at the first Python error; `--dry-run` presses no tab.
+  - Each advisor's drawn tabs must equal its entry in `CvScreenEnums.ADVISOR_TABS` (since 2026-11-22; a hand-counted minimum before, [KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
+- [`SASPilotTabAudit.py`](/LLM_Helpers/saspilot/SASPilotTabAudit.py) opens every advisor tab of `CvScreenEnums.ADVISOR_TABS` by its key and lists its tables (rows, columns and a sample row), list boxes (item count and a sample), and texts beside the command that gives the same facts, so a UI or command change can be audited again: a table read back empty while the screen shows content, or a tab with `NO COMMAND`.
+  - Written for the 2026-11-22 audit of advisor coverage; `--advisors` picks some, `--out` saves the full report as JSON.
+  - `--cells` keeps every table cell in the report, and `--compare <report>` lists, table by table, whether the cells are the same as in a report taken earlier with `--cells --out`.
+    - It is the check that a tab draws the same after its computing is split into a collector, which needs a Civ4 restart in between, as the tab's file is under `Assets`.
+  - `--controls` (2026-12-03) also lists each tab's controls by kind, dropdowns, checkboxes, tables with their typed cells, list boxes, multi-lists, buttons, typed widgets, texts a screen's Python may handle, text boxes and sliders, each with the SASPilot way to act on it, and fails on a kind with none or a creating method it does not know, as `SASPilotMenuAudit.py` does for the main menu; it presses nothing.
+    - The first run, on a turn-403 game, found no kind without a way, and listed the positioned forms such as `addCheckBoxGFCAt` as unknown until they were mapped. It covers the advisors' tabs; the Tech Chooser, the Sevopedia, the city screen and the main interface have their own sweeps and audits.
+  - `--press` (2026-12-03, the pass the user agreed to once `--controls` listed a way for every kind) presses the first enabled control of each kind on each tab that way, the tab reopened before each press, and says whether it changed the screen (a screen opened or closed, or the recorded widgets changed, at once or after half a second), was only dispatched (the screen's Python returned true, a DLL action was called or a dropdown redrawn, with no visible change), or had no visible effect; it fails on a press that errs, not on one with no visible effect.
+    - Codex's review (the same day) had the first version count a dispatch as taken, which proves nothing alone: `dllAction` says only that the DLL action was called.
+    - A checkbox is pressed back only when the reopened tab still shows it changed, by the ticked state `uiwidgets` gives as `checked`, else it is reported as left pressed; a dropdown re-picks its selected entry and is skipped when none is recorded; a text box is skipped, as `uitype` types wherever the screen's focus is. A button or a typed widget does what a click does, such as changing a slider or opening the Sevopedia, so run it on a test game.
+    - The first run, on the same turn-403 game, pressed 137 controls; it found three SASPilot gaps, now fixed: the recorder took `attachControlToTableCell` for a creator, so the Victory screen's table lost its record and its spaceship button outlived it; `todo` and `closescreens` missed the Spaceship screen, whose Python object has no `getScreen`; and closing a city screen that an advisor's city row opened brought the advisor back a moment later, so the audit closes until two closes in a row find nothing.
+    - The 13 presses with no visible effect were read one by one: display-only tables and lists, the label of the tab already open, the Info screen's LOG button, which writes to the log, and its graph checkbox, whose lines `addLineGFC` draws outside the recorded widgets.
+    - Added on 2026-11-28, when the Score and Demographics tabs got their collectors (14 and 24 rows the same); the check had begun as a scratchpad script. From Codex's review, both reports are walked, so a table or tab gone since counts as a change.
+  - See [Sweeping the screens](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Findings.md#sweeping-the-screens-tested-on-a-late-game).
+- [`SASPilotCollectorAudit.py`](/LLM_Helpers/saspilot/SASPilotCollectorAudit.py) lists the leads for a collector audit, without a game: the SASPilot commands whose help says they give what a screen, tab, tooltip or advisor shows but whose code reaches none of the screen's own code (a collector, a screen object, a shared BUG helper or a DLL record), as such a command likely computes the figures a second time; `--all` lists every command.
+  - Commands checked by hand and found to read nothing a screen computes sit in its `REVIEWED` list with why, so they stop showing; after Codex's triage of its 22 leads on 2026-11-29 it reports none (KI#1114).
+  - Written on 2026-11-29 after a subagent's reading of every command beside its screen found `greatpeople`, `military` and others doing so; on its first run it named the same leads where the two overlap, plus some that read the DLL's own data and pass on a closer look, so it says where to read, not what is wrong.
+- [`SASPilotCommandTimes.py`](/LLM_Helpers/saspilot/SASPilotCommandTimes.py) lists which SASPilot commands take the time, from the command logs of past clients, so a move to the DLL is weighed on real use; see [Which other commands to move](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#which-other-commands-to-move).
+  - `--profile` times every read command inside the running game instead, to find what is slow on a late Huge save, and splits the time between Python, which a move to the DLL could save, and the game's own code, which it would not.
+  - `--failures` lists the requests that failed instead. An agent tries what seems natural to it, so a command or argument that keeps failing is one to add or to hint at: on 2026-12-04 it led to `help command=`, the hints for `uiclose` and others, and the removal of a carriage return that had spoiled 56 orders.
+- [`SASPilotScreenTimes.py`](/LLM_Helpers/saspilot/SASPilotScreenTimes.py) times how long each advisor tab takes to open in a running game, and how much of it is Python, the DLL and the EXE; `--only BATTLES` also lists the functions that take one tab's time.
+- [`SASPilotMinimapCheck.py`](/LLM_Helpers/saspilot/SASPilotMinimapCheck.py) repeats the steps that once left the Military Advisor's Map tab without its minimap (KI#129) and says whether it is drawn after each; run it after a change to that advisor's tabs.
+- [`SASPilotSevopediaAudit.py`](/LLM_Helpers/saspilot/SASPilotSevopediaAudit.py) reads every Sevopedia page and chart through `pediapage` in a running game, in about 16 seconds, and names those that fail, are empty or hold a value without what it is about; rerun it after changing a page. `--leads` also lists links that are not returned and XML fields no page shows, to look into by hand.
+- [`SASPilotSwapCompare.py`](/LLM_Helpers/saspilot/SASPilotSwapCompare.py) checks that a refactor of the game files left every reply as it was: it runs a list of read commands in a running client, swaps in the old copies of the files, which the game reloads without a restart, runs them again, puts the current files back and diffs the replies, tracebacks left out.
+  - Written for the `SASPilotTechs.py` move on 2026-11-28: 18 commands, the play role's refusals under fog included, gave identical replies, while each traceback named its own file, so both versions had run. A field renamed in the old copy was reported, from just before the change.
+  - It waits until `ping`'s `sourceDigest`, the MD5 of the `SASPilotCore.py` the game runs, shows the swap: `Assets/Python/SASPilot.py` checks that file only every 20 ticks, so the first request after a swap could still meet the replaced version.
+  - From Codex's review: the first wait watched `ping`'s `loads`, which counts save loads, and timed out; files go back before any request; one client is pinned; orders are refused, as they would run twice.
+  - From his second: replies are compared as the game gave them, through the client's `request`, as two identical timeouts had read as the same reply; a client that does not answer stops the run; and no reload is waited for when the old core is identical to the current one.
+  - Used again the same day for the `SASPilotMilitary.py` and `SASPilotPolicy.py` moves: 14 and 7 replies identical.
+  - Files go into the game folder through a temporary copy renamed over the target: a plain copy empties the file first, and the game once loaded the empty core between, which a check in `Assets/Python/SASPilot.py`'s loader now refuses (a module without a callable `poll` and `aroundMainInterfaceBuild` no longer replaces the one serving). A failed restore tries every file and names where the current versions are kept (Codex's review).
+  - Reads that remember what they showed can differ between the two passes without any change: `turn` leaves out messages it showed and takes the queued notices, and `reminders` compares trade offers against a baseline it updates at each call. Rerun such a command alone, or several times, before reading a difference as a regression (the turn-flow move, 2026-11-28).
+- [`SASPilotCityScreenAudit.py`](/LLM_Helpers/saspilot/SASPilotCityScreenAudit.py) walks one city's controls through the UI as a player does: `uiselect city=` opens its screen, its build buttons (`BottomButtonList`) are compared with the `city` command's options, one is pressed by name, the queue is read back, the pressed order is taken out again with `dequeue` (unless `--keep`) and the screen is closed, on every path.
+  - A lasting check, rerun after a UI or command change like the tab audit, whose name it follows; first named `SASPilotCityRoute.py`, renamed the same day as "route" means a road or a trade route in Civ4.
+  - Written on 2026-11-28 as the first audit that acts, after the tab audit, which showed that every screen opens and reads but not that an agent can go from "this city needs a Worker" to a queued Worker by the UI alone; `--city`, `--item` and `--out` pick the city, the button and a JSON report.
+  - A plain press replaces the current order only while no production is invested in it, and otherwise puts the new one first and keeps the queue, as K-Mod's `CvGame::cityPushOrder` does: Aachen, with none, had its Worker replaced by a Settler, while Vienna, with 211, got its Aqueduct before its Stealth Bomber. The press step reports `productionBefore` beside both queues.
+- [`SASPilotSweep.py`](/LLM_Helpers/saspilot/SASPilotSweep.py) runs `unit` on every unit and `city` on every city of the running game and lists the failures, as a regression check after a DLL or command change; `--commands unit` limits it, and `--player` sweeps another player's under the all role.
+  - It prints the player, fog mode and role first: with fog on, another player's units and cities are read only as far as our team sees them (Codex's review).
+  - `unit` asks the game about every mission with no target, which a player's clicks never do, and on 2026-11-20 it raised "unidentifiable C++ exception" for units in cities on a turn-402 save: inherited checks read past the map ([KI#1091.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1091.3)).
+  - Begun as a shell loop typed by hand twice; on the same save, 69 of 108 units failed with the old DLL and none with the fixed one.
+- [`SASPilotLanGame.py`](/LLM_Helpers/saspilot/SASPilotLanGame.py) starts a LAN game between two Civ4 clients on this computer with no click by hand: two clients at the main menu (`--layout gathered` or `split`), the older one hosting, the other joining through the LAN lobby, each slot set with Ready (`--host-civ`, `--guest-leader` and so on), Launch, then both process IDs and active players as JSON.
+  - It checks that each client sees both slots as set, as the guest joins the lobby's first game, which could be another on the LAN, and prints the launch steps' output when the game did not start (Codex's review).
+  - `--setting KEY=VALUE`, repeated, writes the host's game settings before the guest joins, such as `worldsize=WORLDSIZE_SMALL` or `option=GAMEOPTION_NO_BARBARIANS,on=1`, as the host's setup reaches each client when it joins and a later write would stay on the host; it then checks that both launched games have the same settings.
+  - Written on 2026-12-02 after the same twenty commands were typed by hand three times, for the slot sync, the autosave clash ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)) and the network orders; the steps and their pitfalls are in the SASPilot Guide's [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game), and what each client may order in [Actions in a network game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#actions-in-a-network-game).
+- [`SASPilotMenuAudit.py`](/LLM_Helpers/saspilot/SASPilotMenuAudit.py) lists how SASPilot covers each control of every main-menu screen in the UI map: a `menugo` route or click, a command, out of scope or a gap, each with how or why; it fails on a control or table row that does not match, so a newly mapped control cannot go unnoticed. `--kind gap` lists the gaps, and `--pid` walks a client at the main menu to every screen with `menugo to=` and checks the EXE's screen read names it.
+  - `--keys` with `--pid` also posts Esc and Enter on each screen and checks each acts as its Go Back or OK, and that the map's `"key"` fields, which `menugo` presses instead of clicking, match what worked.
+  - Written on 2026-12-02 when the user asked whether the main menu was fully covered, which had been known only by chance; its first run found the GOG Multiplayer menu's Direct IP entry missing from the map, made on Steam. See [What the menu covers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#what-the-menu-covers).
+
+```bash
+python LLM_Helpers/saspilot/SASPilotReplay.py LLM_Helpers/saspilot/sequences/fogplay_t115_core.json
 ```
 
 ## General notes for future LLM helpers

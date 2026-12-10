@@ -352,7 +352,7 @@ class CvMilitaryAdvisor:
 		# <!-- custom: a red plain fairly uniform emoji like this one conveys very well visually the idea of lost/death and scans very fast -->
 		# <!-- custom: this left arrow variant is fairly clearly distinguishable from the other 2 result emojis; it is plain and dense so fills the cell nicely for retreat.
 		# Person Running was not chosen because it is too thin and visually non-homogenous, making it harder to scan quickly. (GPT-5.5) -->
-		# <!-- custom: Moved the RESULT_ codes to class constants, at the top of the class. (Claude code Opus 5.5) -->
+		# <!-- custom: The RESULT_ codes these emojis stand for are class constants, at the top of the class. (Claude code Opus 5.5) -->
 
 	def updateRuntimeLayout(self, screen):
 		# <!-- custom: compute runtime shell bounds/anchors through shared helpers so Military Advisor follows the same runtime layout flow as Foreign/Info/Domestic. (GPT-5.3-Codex) -->
@@ -600,7 +600,7 @@ class CvMilitaryAdvisor:
 			return u"%d.%d" % (iStrength / 100, (iStrength % 100) / 10)
 		return u"%d" % (iStrength / 100)
 
-	# <!-- custom: Moved out of getBattleEntryColumns, so SASPilot's 'battles' counts the shown entries without decoding each (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Whether the tab shows an entry at all, split from getBattleEntryColumns so SASPilot's 'battles' can count the shown entries without decoding each (Codex's review, 2026-11-29). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def isBattleEntryShown(self, entry):
 		if len(entry) < 7:
 			return False
@@ -700,7 +700,7 @@ class CvMilitaryAdvisor:
 		return None
 
 	# <!-- custom: Centralize subject-versus-observer plot privacy so every Battles consumer receives the same permitted coordinates and context. See KI#335. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
-	# <!-- custom: Added iObserverTeam and bRevealAll for SASPilot's 'battles', whose requesting team is the observer and whose fog decides Debug Mode's reveal; the defaults keep the real active team and Debug Mode. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: iObserverTeam and bRevealAll added for SASPilot's 'battles' (2026-11-29), whose observer is the requesting team and whose fog decides Debug Mode's reveal; by default the real active team and Debug Mode, as before. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def getBattleObserverPlotContext(self, entry, iX, iY, iObserverTeam=None, bRevealAll=None):
 		if bRevealAll is None:
 			bRevealAll = CyGame().isDebugMode()

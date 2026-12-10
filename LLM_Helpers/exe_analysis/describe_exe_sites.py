@@ -87,6 +87,8 @@ def main():
 	parser.add_argument("--exe", choices=sorted(EXE_PROJECTS), default="steam", help="which EXE build's Ghidra project to read")
 	parser.add_argument("--strings", action="store_true", help="treat the arguments as texts instead: list where the EXE holds each one and the code referring to it (ghidra_scripts/FindStringRefs.java)")
 	parser.add_argument("--refs", action="store_true", help="list every instruction referring to each address instead, with read or write and its function, for example every place that sets a global variable (ghidra_scripts/ListRefs.java)")
+	# <!-- custom: Added on 2026-12-02: the EXE calls the DLL's exports through its import table, whose names --strings cannot find, so the Staging Room's calls to CvInitCore's setters were found by name instead. (Claude code Opus 5.5) -->
+	parser.add_argument("--symbols", action="store_true", help="treat the arguments as names instead, such as CvInitCore::setGameSpeed: list each symbol whose qualified name contains one, imported DLL functions included, and the code referring to it (ghidra_scripts/ListSymbolRefs.java)")
 	args = parser.parse_args()
 	project_name, program_name = EXE_PROJECTS[args.exe]
 
@@ -94,6 +96,8 @@ def main():
 		return run_listing(args, project_name, program_name, "FindStringRefs.java", "strings")
 	if args.refs:
 		return run_listing(args, project_name, program_name, "ListRefs.java", "refs")
+	if args.symbols:
+		return run_listing(args, project_name, program_name, "ListSymbolRefs.java", "symbols")
 	rows = []
 	if args.file:
 		rows.extend(args.file.read_text(encoding="utf-8").splitlines())

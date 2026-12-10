@@ -5831,7 +5831,7 @@ class CvMainInterface:
 							szRightBuffer = szRightBuffer + szTempBuffer
 # BUG - Fractional Trade - end
 # BUG - Raw Yields - start
-						# <!-- custom: Moved the tracker's trade lines to fillRawYieldTracker, from the same rows. (Claude code Opus 5.5) -->
+						# <!-- custom: The tracker's trade lines are added by fillRawYieldTracker from the same rows. (Claude code Opus 5.5) -->
 # K-Mod: Trade culture
 				iTradeCultureTimes100 = tradeRow["tradeCultureTimes100"]
 				# advc.125:
@@ -5940,7 +5940,7 @@ class CvMainInterface:
 		g_iNumLeftBonus = iLeftCount
 		g_iNumCenterBonus = iCenterCount
 		g_iNumRightBonus = iRightCount
-		# <!-- custom: Moved into collectMaintenanceTimes100. (Claude code Opus 5.5) -->
+		# <!-- custom: From collectMaintenanceTimes100, which SASPilot's 'city' reads too. (Claude code Opus 5.5) -->
 		iMaintenance = collectMaintenanceTimes100(pHeadSelectedCity)
 		szBuffer = self.szTextMaintenance
 		self.setLabel("MaintenanceText", "Background", SASTextScale.sasFontTagLabel + szBuffer + SASTextScale.SAS_FONT_TAG_CLOSE, CvUtil.FONT_LEFT_JUSTIFY, FontTypes.SMALL_FONT, -0.3, WidgetTypes.WIDGET_HELP_MAINTENANCE)

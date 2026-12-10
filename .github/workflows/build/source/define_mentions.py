@@ -45,6 +45,7 @@ EXAMPLES = {
 	"SAS_EXE_PATCH_*": "rename_identifiers.py's example of a rename, the names before it",
 	"SAS_EXE_PATCH_ON": "rename_identifiers.py's example of a rename, the names before it",
 	"SAS_EXE_PATCH_SETUP_SCREEN": "rename_identifiers.py's example of a rename, the names before it",
+	"SAS_UITEST_T403_SAS24_PANGAEA": "a WorldBuilder scenario file used to test SASPilot, not a define",
 	"SAS_X_FONT": "audit_define_timing.py's placeholder for a family of font defines",
 	"SAS_A": "cpp_define_reads_cached.py's placeholder in an example of the code it walks",
 	"SAS_MAGIC_WORLDSIZE_*": "a retired family that worldsizes.py keeps from returning, named where that check is described",

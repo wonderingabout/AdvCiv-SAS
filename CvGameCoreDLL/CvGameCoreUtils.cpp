@@ -1,5 +1,7 @@
 #include "CvGameCoreDLL.h"
 #include "CvGameCoreUtils.h"
+#include "CvDLLPythonIFaceBase.h" // <!-- custom: The menu timer calls SASPilot.onMenuTick through the EXE's Python interface. (Claude code Opus 5.5) -->
+#include "CvGame.h" // <!-- custom: The menu timer skips its tick once a game is final-initialised. (Claude code Opus 5.5) -->
 #include "SASBuildProvenance.generated.h" // <!-- custom: Generated in the active target's temp directory before precompilation; embeds pre-build evidence so copying the DLL alone preserves it, with no sidecar dependency. (GPT-6.1-Sol) -->
 #include <winver.h> // <!-- custom: VS_FIXEDFILEINFO describes the binary resource version; version.dll APIs are resolved dynamically for optional diagnostics without a linker dependency. (GPT-6.1-Sol) -->
 #include <tlhelp32.h> // <!-- custom: getSASPeerCivProcessIds lists the other Civ4BeyondSword.exe processes, by executable name only. (Claude code Opus 5.5) -->
@@ -2180,6 +2182,55 @@ char const* getSASPlotType(PlotTypes ePlotType)
 	}
 }
 
+// <!-- custom: The first version used CvSelectionGroup::lastMissionPlot, the end of the whole queue.
+// Codex found two faults: with Move To A then Route To B, the hover named the head mission with B; and for MISSION_MOVE_TO_UNIT it is the live position of the target unit, so the JSON of our own unit could reveal a rival that had left our sight.
+// So the head mission only: its plot for Move To and Route To, and for Move To Unit the target unit plot only while eViewTeam sees that unit. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+CvPlot const* getSASHeadMissionPlot(CvSelectionGroup const& kGroup, TeamTypes eViewTeam)
+{
+	CLLNode<MissionData> const* pNode = kGroup.headMissionQueueNode();
+	if (pNode == NULL)
+		return NULL;
+	MissionData const& kData = pNode->m_data;
+	switch (kData.eMissionType)
+	{
+	case MISSION_MOVE_TO:
+	case MISSION_ROUTE_TO:
+		return GC.getMap().plot(kData.iData1, kData.iData2);
+	case MISSION_MOVE_TO_UNIT:
+	{
+		if (kData.iData1 < 0 || kData.iData1 >= MAX_PLAYERS)
+			return NULL;
+		CvUnit const* pTarget = GET_PLAYER((PlayerTypes)kData.iData1).getUnit(kData.iData2);
+		if (pTarget == NULL || pTarget->plot() == NULL)
+			return NULL;
+		if (eViewTeam != NO_TEAM && pTarget->getTeam() != eViewTeam && (!pTarget->getPlot().isVisible(eViewTeam) || pTarget->isInvisible(eViewTeam, false)))
+			return NULL;
+		return pTarget->plot();
+	}
+	default:
+		return NULL;
+	}
+}
+
+char const* getSASActivityType(ActivityTypes eActivity)
+{
+	switch (eActivity)
+	{
+	case NO_ACTIVITY: return "NO_ACTIVITY";
+	case ACTIVITY_AWAKE: return "ACTIVITY_AWAKE";
+	case ACTIVITY_HOLD: return "ACTIVITY_HOLD";
+	case ACTIVITY_SLEEP: return "ACTIVITY_SLEEP";
+	case ACTIVITY_HEAL: return "ACTIVITY_HEAL";
+	case ACTIVITY_SENTRY: return "ACTIVITY_SENTRY";
+	case ACTIVITY_INTERCEPT: return "ACTIVITY_INTERCEPT";
+	case ACTIVITY_MISSION: return "ACTIVITY_MISSION";
+	case ACTIVITY_PATROL: return "ACTIVITY_PATROL";
+	case ACTIVITY_PLUNDER: return "ACTIVITY_PLUNDER";
+	case ACTIVITY_BOARDED: return "ACTIVITY_BOARDED";
+	default: return "UNKNOWN_ACTIVITY";
+	}
+}
+
 char const* getSASWarPlanType(WarPlanTypes eWarPlan)
 {
 	switch (eWarPlan)
@@ -3573,4 +3624,59 @@ void getUnitAIString(CvWString& szString, UnitAITypes eUnitAI)
 
 	default: szString = CvWString::format(L"unknown(%d)", eUnitAI); break;
 	}
+}
+
+// <!-- custom: SASPilot's main-menu pump.
+// Nothing called SASPilot at the main menu, as its mailbox was served only from game updates and Python screen updates, so an agent could neither tell it was there nor act on it.
+// A thread timer on the menu's thread now calls SASPilot.onMenuTick, through CvScreensInterface.onSASPilotMenuTick, while no game is set up or loading; Python decides whether SASPilot is on and whether the main menu shows, and a 0 reply or a failed call stops the timer for the process.
+// Codex's design review: arm it from the menu scene getter without calling Python there, guard against WM_TIMER dispatched inside a modal loop while a tick runs, and ignore a queued WM_TIMER of a timer already killed; the runtime status recorder's message hooks stay observation-only. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+namespace
+{
+	UINT_PTR g_uiSASPilotMenuTimer = 0;
+	// <!-- custom: Ticks the timer waits for Python before it stops for good, from SAS_PILOT_MENU_PY_WAIT_MS and SAS_PILOT_MENU_TICK_MS when armed. (Claude code Opus 5.5) -->
+	int g_iSASPilotMenuTimerMaxWaits = 0;
+	bool g_bSASPilotMenuTimerOff = false;
+	bool g_bSASPilotMenuTickRunning = false;
+	int g_iSASPilotMenuTimerWaits = 0;
+}
+
+void releaseSASPilotMenuTimer(bool bForGood)
+{
+	if (g_uiSASPilotMenuTimer != 0)
+		KillTimer(NULL, g_uiSASPilotMenuTimer);
+	g_uiSASPilotMenuTimer = 0;
+	if (bForGood)
+		g_bSASPilotMenuTimerOff = true;
+}
+
+static void CALLBACK onSASPilotMenuTimer(HWND hWnd, UINT uiMessage, UINT_PTR uiTimer, DWORD uiTime)
+{
+	if (uiTimer != g_uiSASPilotMenuTimer || g_bSASPilotMenuTickRunning)
+		return;
+	if (!gDLL->getPythonIFace()->isInitialized())
+	{
+		g_iSASPilotMenuTimerWaits++;
+		if (g_iSASPilotMenuTimerWaits > g_iSASPilotMenuTimerMaxWaits)
+			releaseSASPilotMenuTimer(true);
+		return;
+	}
+	if (gDLL->isGameInitializing() || GC.getGame().isFinalInitialized())
+		return;
+	g_bSASPilotMenuTickRunning = true;
+	long lResult = 0;
+	bool const bCalled = gDLL->getPythonIFace()->callFunction(PYScreensModule, "onSASPilotMenuTick", NULL, &lResult);
+	g_bSASPilotMenuTickRunning = false;
+	if (!bCalled || lResult == 0)
+		releaseSASPilotMenuTimer(true);
+}
+
+void armSASPilotMenuTimer()
+{
+	if (g_uiSASPilotMenuTimer != 0 || g_bSASPilotMenuTimerOff)
+		return;
+	// <!-- custom: XML defines, so the interval and the wait are tuned without a compile (the user, 2026-12-01); the XML is loaded by the time the EXE asks for the menu scene. (Claude code Opus 5.5) -->
+	static int const iSAS_PILOT_MENU_TICK_MS = GC.getDefineINT("SAS_PILOT_MENU_TICK_MS");
+	static int const iSAS_PILOT_MENU_PY_WAIT_MS = GC.getDefineINT("SAS_PILOT_MENU_PY_WAIT_MS");
+	g_iSASPilotMenuTimerMaxWaits = iSAS_PILOT_MENU_PY_WAIT_MS / iSAS_PILOT_MENU_TICK_MS;
+	g_uiSASPilotMenuTimer = SetTimer(NULL, 0, iSAS_PILOT_MENU_TICK_MS, onSASPilotMenuTimer);
 }

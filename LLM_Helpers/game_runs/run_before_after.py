@@ -80,7 +80,8 @@ def run_leg(save, turns, label):
 	print("%s: %s for %s turns" % (label, os.path.basename(save), turns), flush=True)
 	# <!-- custom: The exit code is not checked: a leg that wins before its requested turns reports ENDED_EARLY and exits 1, which is still a run to compare (Codex (GPT-6.2-Sol)'s review of the Game Runs note).
 	# The report decides instead: it must name an existing SGR log, end COMPLETED or ENDED_EARLY, and say Civ4 closed, else the next build or leg would start beside a failed or still-open client (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-	result = subprocess.run([sys.executable, str(RUN_AUTOPLAY), save, "--turns", str(turns)], cwd=REPO, capture_output=True, text=True)
+	# <!-- custom: --no-saspilot and --relaunch keep both legs as they were before run_autoplay.py reused clients and turned SASPilot on (2026-12-01), so neither leg carries SASPilot's polling (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	result = subprocess.run([sys.executable, str(RUN_AUTOPLAY), save, "--turns", str(turns), "--no-saspilot", "--relaunch"], cwd=REPO, capture_output=True, text=True)
 	match = SUMMARY.search(result.stdout)
 	if not match:
 		print(result.stdout[-2000:] + result.stderr[-2000:])

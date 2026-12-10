@@ -56,8 +56,7 @@ def added_line_numbers(repo, commit):
     return added
 
 
-# <!-- custom: inherited_doubles added: the repeated comment lines the commit's changed files already held at its parent, so a commented-out double moved to another file with its code is not taken for a new one.
-# Splitting CvForeignAdvisor.py (KI#1110) moved BUG's three commented-out addPanel lines into CvForeignDiplomacyAdvisor.py, which failed as added (2026-11-30).
+# <!-- custom: inherited_doubles added: the repeated comment lines the commit's changed files already held at its parent, so a commented-out double moved to another file with its code is not taken for a new one: splitting CvForeignAdvisor.py (KI#1110) moved BUG's three commented-out addPanel lines into CvForeignDiplomacyAdvisor.py, which failed as added (2026-11-30).
 # Comment lines only: Codex's review found that any doubled line, code included, let a newly doubled call pass because another changed file already held that pair. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def duplicate_errors(path, lines, numbers, inherited_doubles=frozenset()):
     errors = []

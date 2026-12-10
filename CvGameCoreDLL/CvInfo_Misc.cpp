@@ -1838,6 +1838,8 @@ std::string CvMainMenuInfo::getScene() const
 	startSASAssertionLogForMainMenu();
 	#endif
 	if (isSASRuntimeStatusEnabled()) updateSASRuntimeStatusMainMenuSceneRequested();
+	// <!-- custom: Arms SASPilot's main-menu pump, which asks Python on its first tick whether SASPilot is on; no Python is called here. (Claude code Opus 5.5) -->
+	armSASPilotMenuTimer();
 	return m_szScene;
 }
 
@@ -1848,6 +1850,8 @@ std::string CvMainMenuInfo::getSceneNoShader() const
 	startSASAssertionLogForMainMenu();
 	#endif
 	if (isSASRuntimeStatusEnabled()) updateSASRuntimeStatusMainMenuSceneRequested();
+	// <!-- custom: Arms SASPilot's main-menu pump, as getScene does. (Claude code Opus 5.5) -->
+	armSASPilotMenuTimer();
 	return m_szSceneNoShader;
 }
 

@@ -529,7 +529,7 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			szLeaderHead = self.getNextWidgetName()
 			screen.addCheckBoxGFC(szLeaderHead, gc.getLeaderHeadInfo(player.getLeaderType()).getButton(), SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, iX - iSize / 2, iY - iSize / 2, iSize, iSize, WidgetTypes.WIDGET_LEADERHEAD, iPlayer, iBaseLeader, ButtonStyles.BUTTON_STYLE_LABEL)
 			screen.setState(szLeaderHead, iPlayer in self.listSelectedLeaders)
-			# <!-- custom: The name selects its leader too, as the portrait does. (Claude code Opus 5.5) -->
+			# <!-- custom: The name selects its leader too, as the portrait does, so SASPilot's 'uipress text=gandhi' works. (Claude code Opus 5.5) -->
 			screen.setText(self.getNextWidgetName(), "", labelText(player.getName()), CvUtil.FONT_CENTER_JUSTIFY, iX, iY + iSize / 2 + 2, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_LEADERHEAD, iPlayer, iBaseLeader)
 			# <!-- custom: The attitude is toward iBaseLeader, the selected leader, as K-Mod's already was: the active player until another is selected.
 			# setText sends clicks to handleInput, like the portrait. (GPT-6.2-Sol + Claude code Opus 5.5) -->

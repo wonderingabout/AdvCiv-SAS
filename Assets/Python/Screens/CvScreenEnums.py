@@ -85,6 +85,7 @@ PEDIA_HISTORY = PEDIA_HINTS+1#CivilopediaPageTypes.CIVILOPEDIA_PAGE_HISTORY + PE
 
 # <!-- custom: Moved the constants from the removed SevoScreenEnums.py into class SevoScreenEnums in CvScreenEnums.py, so general/vanilla and Sevopedia IDs share one catalog without renumbering.
 # The inherited Sevopedia definitions overlap vanilla page IDs and PEDIA_MAIN names; the class keeps those meanings distinct. (GPT-6.1-Sol) -->
+# <!-- custom: The Sevopedia Index's kinds, such as "Bonus", are not here but in SevoPediaIndex.py's INDEX_KINDS, beside their only reader, as they describe how the Index draws its rows. See KI#1086.2. (Claude code Opus 5.5) -->
 class SevoScreenEnums:
 	PEDIA_MAIN = 200
 	PEDIA_TECHS = 201

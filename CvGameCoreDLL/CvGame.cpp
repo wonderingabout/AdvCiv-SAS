@@ -32,6 +32,7 @@
 #include "CvGameCoreUtils.h" // <!-- custom: Save-checkpoint provenance reuses the shared UTC formatter so serialized checkpoint identity and diagnostics use the same stable timestamp syntax. (ChatGPT-5.6-Sol) -->
 #include "ModName.h" // <!-- custom: Persist the cached runtime version/SHA identity into each game's source-transition history. (ChatGPT-5.6-Sol) -->
 #include "CvBugOptions.h" // K-Mod
+#include "CvDLLButtonPopup.h" // <!-- custom: reset clears SASPilot's held popups, and setActivePlayer asks whether it holds them. (Claude code Opus 5.5) -->
 
 /*	<advc.007c> Use this CvGame instance instead of GC.getGame() for RNG calls.
 	(Won't matter so long as CvGame is a singleton class.) */
@@ -138,6 +139,8 @@ CvGame::~CvGame()
 	// <!-- custom: Mark only orderly CvGame destruction as a clean process exit; a crash leaves the previous RUNNING status plus PID/process-start identity for stale-state detection.
 	// Intentional exception to caller pre-gating: this no-argument function checks only Runtime's existing cached switch internally; calling the normal lazy predicate here could trigger a first XML lookup during global teardown. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	updateSASRuntimeStatusCleanExit();
+	// <!-- custom: Stops SASPilot's main-menu timer before teardown, so no queued tick calls Python into a game being destroyed. (Claude code Opus 5.5) -->
+	releaseSASPilotMenuTimer(true);
 	uninit();
 	SAFE_DELETE(m_pRiseFall); // advc.700
 	SAFE_DELETE(m_pSpah); // advc.250b
@@ -760,6 +763,7 @@ void CvGame::reset(HandicapTypes eHandicap, bool bConstructorCall)
 		if (isSASGameRecordLogEnabled()) finalizeSASGameRecordLogSession("GAME_RESET");
 		else if (isSASBBAILogEnabled()) flushSASDiagnosticLogs(true);
 	}
+	clearSASPilotHeldPopups(); // <!-- custom: SASPilot's held popups belong to the game being replaced, on a load or a new game. (Claude code Opus 5.5) -->
 	uninit();
 
 	m_bAllGameDataRead = false; // advc;
@@ -5694,8 +5698,15 @@ void CvGame::setActivePlayer(PlayerTypes eNewValue, bool bForceHotSeat)
 		// <!-- custom: Active-player defeat can transfer human control while AI Auto Play still has hundreds of turns remaining.
 		// The EXE's handoff/password call then displays an OK-only "it's your turn" prompt and pauses the run; skip only that no-decision prompt during automation. See KI#203. (GPT-5.6-Sol) -->
 		static const bool bSASAutoDismissAutoPlayInformationalPopups = (GC.getDefineINT("SAS_AIAUTOPLAY_DISMISS_INFO_POPUPS_ON") > 0);
+		// <!-- custom: Also when SASPilot changes the player (changeplayer) in a game with one human, unless the player has a password: the prompt is drawn by the EXE, which then answers no command, and a change of player left SASPilot waiting its whole 60 s (2026-12-04).
+		// Finding its OK button in a picture of the window worked too; the user asked whether the game itself could tell, and this call is what opens it.
+		// A Hot Seat or PBEM handoff between people keeps its prompt (Codex's review). See KI#203. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		bool const bSASPilotDrives = (isSASPilotPopupsHeld() && !isHotSeat() && !isPbem() && GC.getInitCore().getCivPassword(eNewValue).empty());
 		if (!bSASAutoDismissAutoPlayInformationalPopups || getAIAutoPlay() <= 0)
-			gDLL->getPassword(eNewValue);
+		{
+			if (!bSASPilotDrives)
+				gDLL->getPassword(eNewValue);
+		}
 		else if (bLogActivePlayerChange) logSASGameRecordAutoPlayPopupDismissed("PLAYER_HANDOFF_PASSWORD");
 		setHotPbemBetweenTurns(false);
 		gDLL->getInterfaceIFace()->dirtyTurnLog(eNewValue);
@@ -9856,6 +9867,7 @@ void CvGame::read(FDataStreamBase* pStream)
 		pStream->ReadString(kEntry.szOperation);
 		pStream->ReadString(kEntry.szTargetKind);
 		pStream->ReadString(kEntry.szTarget);
+		pStream->ReadString(kEntry.szSubject);
 		pStream->Read(&kEntry.bOldValueValid);
 		pStream->Read(&kEntry.iOldValue);
 		pStream->Read(&kEntry.bNewValueValid);
@@ -10139,6 +10151,7 @@ void CvGame::write(FDataStreamBase* pStream)
 		pStream->WriteString(kEntry.szOperation);
 		pStream->WriteString(kEntry.szTargetKind);
 		pStream->WriteString(kEntry.szTarget);
+		pStream->WriteString(kEntry.szSubject);
 		pStream->Write(kEntry.bOldValueValid);
 		pStream->Write(kEntry.iOldValue);
 		pStream->Write(kEntry.bNewValueValid);
@@ -10417,6 +10430,13 @@ char const* CvGame::getSASWorldChangesHistoryTarget(int iIndex) const
 	return m_aSASWorldChangesHistory[iIndex].szTarget.c_str();
 }
 
+char const* CvGame::getSASWorldChangesHistorySubject(int iIndex) const
+{
+	if (iIndex < 0 || iIndex >= (int)m_aSASWorldChangesHistory.size())
+		return "";
+	return m_aSASWorldChangesHistory[iIndex].szSubject.c_str();
+}
+
 static char const* getSASWorldChangesHistoryCategoryToken(SASWorldChangesHistoryCategory eCategory)
 {
 	switch (eCategory)
@@ -10607,6 +10627,29 @@ void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory,
 	kEntry.szOperation = "EDIT";
 	kEntry.szTargetKind = (szTargetKind == NULL ? "NONE" : szTargetKind);
 	kEntry.szTarget = (bContentWithheld || szTarget == NULL ? "-" : szTarget);
+	// <!-- custom: Looked up here rather than at each call, as every unit and city edit passes its owner and ID; the unit or city still exists when a removal is recorded, as the recorders run before it goes. (Claude code Opus 5.5) -->
+	if (iObjectId >= 0 && eTargetPlayer >= 0 && eTargetPlayer < MAX_PLAYERS)
+	{
+		if (eCategory == SAS_WORLD_CHANGES_HISTORY_UNIT)
+		{
+			CvUnit const* pSubjectUnit = GET_PLAYER(eTargetPlayer).getUnit(iObjectId);
+			if (pSubjectUnit != NULL)
+				kEntry.szSubject = GC.getInfo(pSubjectUnit->getUnitType()).getType();
+		}
+		else if (eCategory == SAS_WORLD_CHANGES_HISTORY_CITY)
+		{
+			static bool const bSAS_WORLD_CHANGES_SCRIPT_TEXT_ON = GC.getDefineBOOL("SAS_WORLD_CHANGES_SCRIPT_TEXT_ON");
+			CvCity const* pSubjectCity = GET_PLAYER(eTargetPlayer).getCity(iObjectId);
+			if (bSAS_WORLD_CHANGES_SCRIPT_TEXT_ON && pSubjectCity != NULL)
+			{
+				// <!-- custom: As UTF-8, as recordSASWorldBuilderNameEdit stores a name. (Claude code Opus 5.5) -->
+				CvWString const szWideName(pSubjectCity->getName());
+				std::vector<char> aBuffer(szWideName.length() * 3 + 1, '\0');
+				WideCharToMultiByte(CP_UTF8, 0, szWideName.c_str(), -1, &aBuffer[0], (int)aBuffer.size(), NULL, NULL);
+				kEntry.szSubject = &aBuffer[0];
+			}
+		}
+	}
 	kEntry.bOldValueValid = bOldValueValid;
 	kEntry.iOldValue = iOldValue;
 	kEntry.bNewValueValid = bNewValueValid;
@@ -10614,7 +10657,7 @@ void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory,
 	kEntry.bContentWithheld = bContentWithheld;
 	m_aSASWorldChangesHistory.push_back(kEntry);
 	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled())
-		logSASGameRecordWorldBuilderEdit(getSASWorldChangesHistoryCategoryToken(eCategory), szAction, iX, iY, eTargetPlayer, (TeamTypes)kEntry.iTargetTeam, iObjectId, szTargetKind, szTarget, iOldValue, iNewValue, bContentWithheld, bOldValueValid, bNewValueValid);
+		logSASGameRecordWorldBuilderEdit(getSASWorldChangesHistoryCategoryToken(eCategory), szAction, iX, iY, eTargetPlayer, (TeamTypes)kEntry.iTargetTeam, iObjectId, szTargetKind, szTarget, kEntry.szSubject.c_str(), iOldValue, iNewValue, bContentWithheld, bOldValueValid, bNewValueValid);
 }
 
 // <!-- custom: New games record their first entry as creation provenance; later loads append only when practical version or canonical SHA changes.

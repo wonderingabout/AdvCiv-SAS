@@ -65,6 +65,11 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/repository/shipped_checkout_imports.py
 
+      # <!-- custom: SASPilot's start warns of what is missing from this list, so each package a script imports belongs in it. (Claude code Opus 5.5) -->
+      - name: Third-party packages are listed in prerequisites.py
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/repository/prerequisites_listed.py
+
       - name: IDE source/header coverage
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/repository/project_sources.py

@@ -825,10 +825,499 @@ void CvDLLButtonPopup::OnFocus(CvPopup* pPopup, CvPopupInfo &info)
 	}
 }
 
+// <!-- custom: Closing a popup that is already on display did not work for SASPilot (2026-11-13): advc.004x's killAll and clearQueuedPopups removed only queued ones, and a cancel request checked in OnFocus was never reached, because the EXE calls OnFocus when a popup comes up, not while it sits there.
+// Only one popup shows at a time, so an unanswered one also holds back all later ones.
+// So while held, a popup is not launched at all: a copy of its info is kept for SASPilot to list and answer through OnOkClicked, and returning false makes the EXE drop it, as SAS already does for informational popups during AI Auto Play (KI#203).
+// The game re-requests some choices on every update, such as research, so an identical held popup is not added twice, and the list is capped. (Claude code Fable 5.2) -->
+static bool g_bSASPilotPopupsHeld = false;
+static std::vector<CvPopupInfo> g_aSASPilotHeldPopups;
+// <!-- custom: Each held popup has an ID that is never reused in the process, as Codex's review found that answering by list position could answer another popup once the list shifted, after a prune or a reload. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+static std::vector<int> g_aiSASPilotHeldPopupIds;
+static int g_iSASPilotNextPopupId = 1;
+
+void setSASPilotPopupsHeld(bool bHeld)
+{
+	g_bSASPilotPopupsHeld = bHeld;
+	if (bHeld)
+		return;
+	// <!-- custom: Switching holding off used to clear the held list, so a person taking over from SASPilot lost every unanswered choice (Codex's review).
+	// The ones that still apply go back through the usual popup route, so the window shows them. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	if (eActive != NO_PLAYER)
+	{
+		pruneSASPilotHeldPopups();
+		for (size_t i = 0; i < g_aSASPilotHeldPopups.size(); i++)
+		{
+			CvPopupInfo* pInfo = new CvPopupInfo();
+			*pInfo = g_aSASPilotHeldPopups[i];
+			gDLL->UI().addPopup(pInfo, eActive);
+		}
+	}
+	clearSASPilotHeldPopups();
+}
+
+bool isSASPilotPopupsHeld()
+{
+	return g_bSASPilotPopupsHeld;
+}
+
+int getNumSASPilotHeldPopups()
+{
+	return (int)g_aSASPilotHeldPopups.size();
+}
+
+CvPopupInfo const& getSASPilotHeldPopup(int iIndex)
+{
+	return g_aSASPilotHeldPopups[iIndex];
+}
+
+int getSASPilotHeldPopupId(int iIndex)
+{
+	return g_aiSASPilotHeldPopupIds[iIndex];
+}
+
+int findSASPilotHeldPopup(int iId)
+{
+	for (size_t i = 0; i < g_aiSASPilotHeldPopupIds.size(); i++)
+	{
+		if (g_aiSASPilotHeldPopupIds[i] == iId)
+			return (int)i;
+	}
+	return -1;
+}
+
+void removeSASPilotHeldPopup(int iIndex)
+{
+	g_aSASPilotHeldPopups.erase(g_aSASPilotHeldPopups.begin() + iIndex);
+	g_aiSASPilotHeldPopupIds.erase(g_aiSASPilotHeldPopupIds.begin() + iIndex);
+}
+
+// <!-- custom: The held list is not saved with the game, and on 2026-11-13 a save loaded in the same process still listed the previous game's popups; CvGame::reset clears it. (Claude code Opus 5.5) -->
+void clearSASPilotHeldPopups()
+{
+	g_aSASPilotHeldPopups.clear();
+	g_aiSASPilotHeldPopupIds.clear();
+}
+
+// <!-- custom: OnFocus drops a popup that no longer applies just before showing it, such as choose-tech once research is set; a held popup never reaches OnFocus, so on 2026-11-13 a settled choose-tech popup stayed listed for turns.
+// This applies the same rules as OnFocus to the held list, which SASPilot does before listing and answering; keep the two in step.
+// Listing must not change the game, so a production popup that OnFocus would postpone (disorder, automated production) stays held instead of being dropped and re-requested; Codex's review noted that marking the city dirty here let a read change scheduling.
+// Not mirrored: OnFocus's election and vote checks and Python focus callbacks, as SASPilot has not met those popups yet. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+void pruneSASPilotHeldPopups()
+{
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	if (eActive == NO_PLAYER)
+	{
+		// <!-- custom: Was g_aSASPilotHeldPopups.clear() alone, which left the parallel ID list longer than the popup list. (Claude code Fable 5.2) -->
+		clearSASPilotHeldPopups();
+		return;
+	}
+	CvPlayer const& kActive = GET_PLAYER(eActive);
+	bool const bOver = (GC.getGame().getGameState() == GAMESTATE_OVER);
+	for (int i = (int)g_aSASPilotHeldPopups.size() - 1; i >= 0; i--)
+	{
+		CvPopupInfo const& kInfo = g_aSASPilotHeldPopups[i];
+		bool bStale = false;
+		switch (kInfo.getButtonPopupType())
+		{
+		case BUTTONPOPUP_CHOOSETECH:
+			if (kInfo.getData1() == 0)
+				bStale = (bOver || kActive.getCurrentResearch() != NO_TECH);
+			else bStale = !kActive.isChoosingFreeTech();
+			break;
+		case BUTTONPOPUP_CHANGERELIGION:
+			bStale = (bOver || !kActive.canChangeReligion());
+			break;
+		case BUTTONPOPUP_CHOOSEPRODUCTION:
+		{
+			CvCity const* pCity = kActive.getCity(kInfo.getData1());
+			bStale = (bOver || pCity == NULL || pCity->isProduction());
+			break;
+		}
+		case BUTTONPOPUP_RAZECITY:
+		case BUTTONPOPUP_DISBANDCITY:
+			bStale = (kActive.getCity(kInfo.getData1()) == NULL);
+			break;
+		case BUTTONPOPUP_CHANGECIVIC:
+			bStale = (bOver || !kActive.canDoAnyRevolution());
+			break;
+		// <!-- custom: A vote whose triggered data is gone has been decided; the launcher refuses it in that case too. (Claude code Opus 5.5) -->
+		case BUTTONPOPUP_DIPLOVOTE:
+			bStale = (bOver || GC.getGame().getVoteTriggered(kInfo.getData1()) == NULL);
+			break;
+		// <!-- custom: A launch confirmation is moot once the ship is in flight or the game has ended. (Claude code Opus 5.5) -->
+		case BUTTONPOPUP_LAUNCH:
+			bStale = (bOver || (kInfo.getData1() != NO_VICTORY && GET_TEAM(kActive.getTeam()).getVictoryCountdown((VictoryTypes)kInfo.getData1()) > 0));
+			break;
+		// <!-- custom: No button left to offer, as when the vassal broke free or the last religion was founded; their launchers then show nothing either. (Claude code Opus 5.5) -->
+		case BUTTONPOPUP_CHOOSEELECTION:
+		case BUTTONPOPUP_FOUND_RELIGION:
+		case BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE:
+		case BUTTONPOPUP_VASSAL_GRANT_TRIBUTE:
+			bStale = getSASPilotPopupButtons(kInfo).empty();
+			break;
+		default:
+			break;
+		}
+		if (bStale)
+			removeSASPilotHeldPopup(i);
+	}
+}
+
+// <!-- custom: Which popups SASPilot holds, shared by launchButtonPopup and the queue taking in CvPlayer::takeSASPilotQueuedPopups so the two cannot differ. (Claude code Opus 5.5) -->
+bool isSASPilotPopupHoldable(ButtonPopupTypes eType)
+{
+	// <!-- custom: The Esc menu and its confirmations come from a person at the window, who must stay able to leave a piloted game. (Claude code Fable 5.2) -->
+	// <!-- custom: BUTTONPOPUP_PYTHON_SCREEN asks to open a screen, such as Dawn of Man, rather than to make a choice, so it is launched as usual (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	// <!-- custom: The Esc menu's Your Details and Game Details come from a person at the window too, yet were held: after a culture victory at turn 401, the user's clicks, such as to rename the player, did nothing, as 'popups' listed BUTTONPOPUP_DETAILS and BUTTONPOPUP_ADMIN held without buttons (2026-12-05).
+	// So they and the admin password they may ask for are launched as usual. (Claude code Opus 5.5) -->
+	return (g_bSASPilotPopupsHeld && eType != BUTTONPOPUP_MAIN_MENU && eType != BUTTONPOPUP_CONFIRM_MENU && eType != BUTTONPOPUP_PYTHON_SCREEN && eType != BUTTONPOPUP_DETAILS && eType != BUTTONPOPUP_ADMIN && eType != BUTTONPOPUP_ADMIN_PASSWORD);
+}
+
+// <!-- custom: The buttons SASPilot may answer a held popup with, as "id=NAME" joined by commas, empty for a type 'answer' does not take.
+// SASPilot first checked a button only against the type's highest number, so raze button 1 passed when canRaze was false and button 2 (liberate) when the popup would not show it (Codex's review); these are the conditions of each launch function, so keep them in step.
+// Buttons that only open a screen or the city (raze 3, civics 2, an event's examine-city) are left out, as they make no choice.
+// Adopting a civic is listed whenever the revolution is possible: advc.004o hides that button when other new civics are also available, to send the player to the advisor, which SASPilot does not use.
+// An event's buttons are the EventTypes it can choose, so their IDs are not 0, 1, 2. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+std::string getSASPilotPopupButtons(CvPopupInfo const& kInfo)
+{
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	if (eActive == NO_PLAYER)
+		return "";
+	CvPlayer& kActive = GET_PLAYER(eActive);
+	switch (kInfo.getButtonPopupType())
+	{
+	case BUTTONPOPUP_CHOOSEPRODUCTION:
+	case BUTTONPOPUP_CHOOSETECH:
+		// <!-- custom: Their real buttons are handled by widgets, not OnOkClicked, so 0 only drops the popup; 'produce' and 'research' make the choice. (Claude code Fable 5.2) -->
+		return "0=DISMISS";
+	case BUTTONPOPUP_RAZECITY:
+	{
+		CvCity* pCity = kActive.getCity(kInfo.getData1());
+		if (pCity == NULL)
+			return "";
+		std::string szButtons = "0=KEEP";
+		if (kActive.canRaze(*pCity))
+			szButtons += ",1=RAZE";
+		if (kInfo.getData2() != NO_PLAYER)
+			szButtons += ",2=LIBERATE";
+		return szButtons;
+	}
+	case BUTTONPOPUP_DISBANDCITY:
+		return (kActive.getCity(kInfo.getData1()) == NULL ? "" : "0=KEEP,1=DISBAND");
+	// <!-- custom: The advisor's tip to build something in a city (CvAdvisorUtils.py), such as Hippo's Colosseum at turn 174 of the fog-on playthrough (2026-11-13), could only be dropped by SASPilot.
+	// Its handler is cityWarningOnClickedCallback in the default screens module, which OnOkClicked reaches for BUTTONPOPUP_PYTHON; only that exact callback is listed, so no other Python popup can be answered blind.
+	// The button IDs are SASPopupChoices.CITY_RECOMMENDATION's: 0 accept, 1 refuse; 2, examine, opens the city screen and makes no choice.
+	// Accept is offered only while the city can still build the item, as a tip held a few turns can go stale (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+	case BUTTONPOPUP_PYTHON:
+	{
+		// <!-- custom: sas-ci-string-compare-exemption: the Python callback name the popup was registered with. (Claude code Opus 5.5) -->
+		if (kInfo.getOnClickedPythonCallback() != "cityWarningOnClickedCallback" || !kInfo.getPythonModule().empty())
+		{
+			// <!-- custom: Any other Python popup was refused, such as the Heroic Gesture event's peace offer, which left it held for good; its buttons are now named by their own text, such as 0=YES, so it is not answered blind (2026-12-03). (Claude code Opus 5.5) -->
+			std::string szButtons;
+			for (int i = 0; i < kInfo.getNumPythonButtons(); i++)
+			{
+				// <!-- custom: std::wstring, as VC2003 found CvWString's own [] ambiguous with a size_t index (C2666). (Claude code Opus 5.5) -->
+				std::wstring const& szText = kInfo.getPythonButtonText(i);
+				std::string szName;
+				for (size_t j = 0; j < szText.length(); j++)
+				{
+					wchar const c = szText[j];
+					if ((c >= L'a' && c <= L'z') || (c >= L'A' && c <= L'Z') || (c >= L'0' && c <= L'9'))
+						szName += (char)toupper((char)c);
+					else if (!szName.empty() && szName[szName.length() - 1] != '_')
+						szName += '_';
+				}
+				while (!szName.empty() && szName[szName.length() - 1] == '_')
+					szName.erase(szName.length() - 1);
+				// <!-- custom: Numbered when empty, as for a label without Latin letters, or already taken, so 'answer' never picks the first of two alike (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				if (szName.empty() || (szButtons + ",").find("=" + szName + ",") != std::string::npos)
+					szName += CvString::format("%sBUTTON_%d", szName.empty() ? "" : "_", i).c_str();
+				szButtons += CvString::format("%s%d=%s", i > 0 ? "," : "", i, szName.c_str()).c_str();
+			}
+			return szButtons;
+		}
+		CvCity const* pCity = kActive.getCity(kInfo.getData1());
+		if (pCity == NULL)
+			return "";
+		bool bCanBuild = false;
+		switch ((OrderTypes)kInfo.getData2())
+		{
+		case ORDER_CONSTRUCT: bCanBuild = pCity->canConstruct((BuildingTypes)kInfo.getData3()); break;
+		case ORDER_TRAIN: bCanBuild = pCity->canTrain((UnitTypes)kInfo.getData3()); break;
+		case ORDER_CREATE: bCanBuild = pCity->canCreate((ProjectTypes)kInfo.getData3()); break;
+		default: break;
+		}
+		return (bCanBuild ? "0=ACCEPT_RECOMMENDATION,1=REFUSE_RECOMMENDATION" : "1=REFUSE_RECOMMENDATION");
+	}
+	case BUTTONPOPUP_CHANGECIVIC:
+	{
+		CivicTypes const eCivic = (CivicTypes)kInfo.getData2();
+		if (eCivic != NO_CIVIC)
+		{
+			CivicMap aeNewCivics;
+			kActive.getCivics(aeNewCivics);
+			aeNewCivics.set((CivicOptionTypes)kInfo.getData1(), eCivic);
+			if (kActive.canRevolution(aeNewCivics))
+			{
+				// <!-- custom: As launchChangeCivicsPopup: advc.004o shows the adopt button only when no other new civic could be adopted too.
+				// The first version listed it whenever the revolution was possible; Codex's review asked for the launcher's exact rule, and SASPilot's 'civics' command adopts several civics at once in the other case. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+				bool bStartButton = true;
+				FOR_EACH_ENUM(Civic)
+				{
+					if (eLoopCivic != aeNewCivics.get(GC.getInfo(eLoopCivic).getCivicOptionType()) && !kActive.isCivic(eLoopCivic) && kActive.canDoCivics(eLoopCivic))
+					{
+						bStartButton = false;
+						break;
+					}
+				}
+				if (bStartButton || GC.getInfo(GC.getGame().getGameSpeedType()).getAnarchyPercent() > 1000)
+					return "0=ADOPT_CIVIC,1=DECLINE_CIVIC";
+			}
+		}
+		return "1=DECLINE_CIVIC";
+	}
+	case BUTTONPOPUP_CHANGERELIGION:
+		if (kInfo.getData1() != NO_RELIGION && kActive.canConvert((ReligionTypes)kInfo.getData1()))
+			return "0=CONVERT,1=DECLINE_CONVERSION";
+		return "1=DECLINE_CONVERSION";
+	case BUTTONPOPUP_DECLAREWARMOVE:
+		return "0=DECLARE_WAR,1=CANCEL";
+	case BUTTONPOPUP_CONFIRMCOMMAND:
+		return "0=YES,1=NO";
+	case BUTTONPOPUP_DEAL_CANCELED:
+		return "0=CANCEL_DEAL,1=KEEP_DEAL";
+	// <!-- custom: The popup asking at the game's end whether to play on, which SASPilot listed with no buttons after a culture victory at turn 401 of the ASOKA save (special units playtest, 2026-12-05).
+	// The same buttons as launchExtendedGamePopup, under its conditions: play on while a human is alive, and leave to the menu, or to the desktop once the debug menu exists. (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_EXTENDED_GAME:
+	{
+		std::string szButtons;
+		if (GC.getGame().countHumanPlayersAlive() > 0)
+			szButtons = "0=PLAY_ON,";
+		szButtons += (gDLL->UI().isDebugMenuCreated() ? "1=EXIT_TO_DESKTOP" : "1=EXIT_TO_MENU");
+		return szButtons;
+	}
+	// <!-- custom: The spaceship launch confirmation, data1 the victory, which SASPilot's 'launch' opens as the Spaceship screen's Launch button does (CvDLLWidgetData::doLaunch); OnOkClicked sends the launch for button 0.
+	// LAUNCH is offered under launchLaunchPopup's own conditions, so a popup held while the ship stopped being launchable can only be declined.
+	// Plus doLaunch's testVictory, checked again as the popup is answered: canLaunch is a flag cached when the team's project counts change, so a mod's victory callback refusing later would have left LAUNCH offered (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	case BUTTONPOPUP_LAUNCH:
+	{
+		VictoryTypes const eVictory = (VictoryTypes)kInfo.getData1();
+		CvTeam const& kTeam = GET_TEAM(kActive.getTeam());
+		if (eVictory != NO_VICTORY && kTeam.canLaunch(eVictory) && kTeam.getVictoryCountdown(eVictory) <= 0 && GC.getGame().getGameState() == GAMESTATE_ON && GC.getGame().testVictory(eVictory, kActive.getTeam()))
+			return "0=LAUNCH,1=NOT_NOW";
+		return "1=NOT_NOW";
+	}
+	// <!-- custom: A vote of the Apostolic Palace or the United Nations, data1 the triggered vote's ID; the buttons are launchDiploVotePopup's: the eligible teams by ID for an election, else YES and NO, NEVER when the resolution can be defied, and ABSTAIN under its condition; OnOkClicked sends the button as the vote.
+	// The first one, at turn 137 of the fog-on playthrough (2026-11-13), was held with no buttons, so SASPilot could not vote. (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_DIPLOVOTE:
+	{
+		VoteTriggeredData const* pVoteTriggered = GC.getGame().getVoteTriggered(kInfo.getData1());
+		if (pVoteTriggered == NULL)
+			return "";
+		VoteTypes const eVote = pVoteTriggered->kVoteOption.eVote;
+		VoteSourceTypes const eVoteSource = pVoteTriggered->eVoteSource;
+		std::string szButtons;
+		TeamTypes eMasterTeam = NO_TEAM;
+		bool bEligible = false;
+		if (GC.getGame().isTeamVote(eVote))
+		{
+			eMasterTeam = GET_TEAM(kActive.getTeam()).getMasterTeam();
+			if (eMasterTeam == kActive.getTeam() || !GC.getGame().isTeamVoteEligible(eMasterTeam, eVoteSource))
+				eMasterTeam = NO_TEAM;
+			for (TeamIter<MAJOR_CIV> itTeam; itTeam.hasNext(); ++itTeam)
+			{
+				if (!GC.getGame().isTeamVoteEligible(itTeam->getID(), eVoteSource))
+					continue;
+				if (eMasterTeam == NO_TEAM || eMasterTeam == itTeam->getID() || itTeam->isActive())
+				{
+					char szId[32];
+					_snprintf(szId, sizeof(szId), "%d=TEAM_%d", (int)itTeam->getID(), (int)itTeam->getID());
+					szId[sizeof(szId) - 1] = '\0';
+					if (!szButtons.empty())
+						szButtons += ',';
+					szButtons += szId;
+					bEligible = true;
+				}
+			}
+		}
+		else
+		{
+			szButtons = "-2=YES,-3=NO";
+			if (kActive.canDefyResolution(eVoteSource, pVoteTriggered->kVoteOption))
+				szButtons += ",-5=NEVER";
+			bEligible = true;
+		}
+		if (eMasterTeam == NO_TEAM || !bEligible)
+		{
+			if (!szButtons.empty())
+				szButtons += ',';
+			szButtons += "-4=ABSTAIN";
+		}
+		return szButtons;
+	}
+	case BUTTONPOPUP_EVENT:
+	{
+		EventTriggeredData* pTriggeredData = kActive.getEventTriggered(kInfo.getData1());
+		if (pTriggeredData == NULL || pTriggeredData->m_eTrigger == NO_EVENTTRIGGER)
+			return "";
+		CvEventTriggerInfo const& kTrigger = GC.getInfo(pTriggeredData->m_eTrigger);
+		std::string szButtons;
+		for (int i = 0; i < kTrigger.getNumEvents(); i++)
+		{
+			EventTypes const eEvent = (EventTypes)kTrigger.getEvent(i);
+			if (!kActive.canDoEvent(eEvent, *pTriggeredData))
+				continue;
+			char szId[16];
+			_snprintf(szId, sizeof(szId), "%d", (int)eEvent);
+			szId[sizeof(szId) - 1] = '\0';
+			if (!szButtons.empty())
+				szButtons += ',';
+			szButtons += szId;
+			szButtons += '=';
+			szButtons += GC.getInfo(eEvent).getType();
+		}
+		return szButtons;
+	}
+	// <!-- custom: Five choices 'answer' refused, found by reading the old chats for forgotten gaps (2026-12-04): a resolution to put to the vote, a religion to found, a colony to release, and a vassal's tribute asked or owed.
+	// Same buttons and IDs as each launcher's; the names add what the window's text says, as an area's cities do not fit in a name (SASPilotCore's _popupAbout). (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_CHOOSEELECTION:
+	{
+		VoteSelectionData const* pSelection = GC.getGame().getVoteSelection(kInfo.getData1());
+		if (pSelection == NULL || GC.getGame().getGameState() == GAMESTATE_OVER)
+			return "";
+		std::string szButtons;
+		for (size_t i = 0; i < pSelection->aVoteOptions.size(); i++)
+			szButtons += CvString::format("%d=%s_%d,", (int)i, GC.getInfo(pSelection->aVoteOptions[i].eVote).getType(), (int)i).c_str();
+		return szButtons + CvString::format("%d=NONE", (int)pSelection->aVoteOptions.size()).c_str();
+	}
+	case BUTTONPOPUP_FOUND_RELIGION:
+	{
+		std::string szButtons;
+		FOR_EACH_ENUM(Religion)
+		{
+			if (!GC.getGame().isReligionFounded(eLoopReligion))
+				szButtons += CvString::format("%s%d=%s", szButtons.empty() ? "" : ",", (int)eLoopReligion, GC.getInfo(eLoopReligion).getType()).c_str();
+		}
+		return szButtons;
+	}
+	case BUTTONPOPUP_FREE_COLONY:
+	{
+		std::string szButtons = "0=NEVER_MIND";
+		if (kActive.canSplitEmpire())
+		{
+			FOR_EACH_AREA(pLoopArea)
+			{
+				if (kActive.canSplitArea(*pLoopArea))
+					szButtons += CvString::format(",%d=SPLIT_AREA_%d", pLoopArea->getID(), pLoopArea->getID()).c_str();
+			}
+		}
+		FOR_EACH_CITY(pLoopCity, kActive)
+		{
+			PlayerTypes const eLibPlayer = pLoopCity->getLiberationPlayer();
+			if (eLibPlayer != NO_PLAYER && !GET_TEAM(kActive.getTeam()).isAtWar(TEAMID(eLibPlayer)))
+				szButtons += CvString::format(",%d=LIBERATE_CITY_%d", -pLoopCity->getID(), pLoopCity->getID()).c_str();
+		}
+		return szButtons;
+	}
+	case BUTTONPOPUP_VASSAL_DEMAND_TRIBUTE:
+	{
+		PlayerTypes const eVassal = (PlayerTypes)kInfo.getData1();
+		if (eVassal == NO_PLAYER || !GET_TEAM(eVassal).isVassal(kActive.getTeam()))
+			return "";
+		std::string szButtons;
+		if (GET_PLAYER(eVassal).canTradeNetworkWith(eActive))
+		{
+			FOR_EACH_ENUM(Bonus)
+			{
+				if (GET_PLAYER(eVassal).canTradeItem(eActive, TradeData(TRADE_RESOURCES, eLoopBonus), true))
+					szButtons += CvString::format("%d=%s,", (int)eLoopBonus, GC.getInfo(eLoopBonus).getType()).c_str();
+			}
+		}
+		return szButtons + CvString::format("%d=NEVER_MIND", GC.getNumBonusInfos()).c_str();
+	}
+	// <!-- custom: Refusing a master's demand declares war on it (OnOkClicked), which the button's name says, as the window's text does. (Claude code Opus 5.5) -->
+	case BUTTONPOPUP_VASSAL_GRANT_TRIBUTE:
+		if (kInfo.getData1() == NO_PLAYER || kInfo.getData2() == NO_BONUS || !GET_TEAM(kActive.getTeam()).isVassal(TEAMID((PlayerTypes)kInfo.getData1())))
+			return "";
+		return "0=GRANT_TRIBUTE,1=REFUSE_AND_DECLARE_WAR";
+	default:
+		return "";
+	}
+}
+
+// <!-- custom: Whether iButton is one of getSASPilotPopupButtons' IDs, checked in the DLL before the handler runs so no client can pass a button the game would not offer. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+bool isSASPilotPopupButtonOffered(CvPopupInfo const& kInfo, int iButton)
+{
+	std::string const szButtons = getSASPilotPopupButtons(kInfo);
+	size_t iStart = 0;
+	while (iStart < szButtons.length())
+	{
+		if (atoi(szButtons.c_str() + iStart) == iButton)
+			return true;
+		size_t const iComma = szButtons.find(',', iStart);
+		if (iComma == std::string::npos)
+			break;
+		iStart = iComma + 1;
+	}
+	return false;
+}
+
+// <!-- custom: launchEventPopup checks an event before showing it and cleans up when it cannot be shown: it rechecks the trigger (advc.001) and deletes the triggered data when the trigger no longer holds or no choice is available.
+// A held popup never reaches the launcher, so SASPilot's hold does the same first (Codex's review).
+// Not tried on a real event. (Claude code Fable 5.2 + GPT-6.1-Sol) -->
+static bool isSASPilotEventPopupLaunchable(CvPopupInfo const& kInfo)
+{
+	PlayerTypes const eActive = GC.getGame().getActivePlayer();
+	if (eActive == NO_PLAYER)
+		return false;
+	CvPlayer& kActive = GET_PLAYER(eActive);
+	EventTriggeredData* pTriggeredData = kActive.getEventTriggered(kInfo.getData1());
+	if (pTriggeredData == NULL || pTriggeredData->m_eTrigger == NO_EVENTTRIGGER)
+		return false;
+	if (kActive.initTriggeredData(pTriggeredData->m_eTrigger) == NULL)
+	{
+		kActive.deleteEventTriggered(pTriggeredData->getID());
+		return false;
+	}
+	CvEventTriggerInfo const& kTrigger = GC.getInfo(pTriggeredData->m_eTrigger);
+	for (int i = 0; i < kTrigger.getNumEvents(); i++)
+	{
+		if (kActive.canDoEvent((EventTypes)kTrigger.getEvent(i), *pTriggeredData))
+			return true;
+	}
+	kActive.deleteEventTriggered(pTriggeredData->getID());
+	return false;
+}
+
+void holdSASPilotPopup(CvPopupInfo const& kInfo)
+{
+	if (kInfo.getButtonPopupType() == BUTTONPOPUP_EVENT && !isSASPilotEventPopupLaunchable(kInfo))
+		return;
+	for (size_t i = 0; i < g_aSASPilotHeldPopups.size(); i++)
+	{
+		CvPopupInfo const& kHeld = g_aSASPilotHeldPopups[i];
+		if (kHeld.getButtonPopupType() == kInfo.getButtonPopupType() && kHeld.getData1() == kInfo.getData1() && kHeld.getData2() == kInfo.getData2() && kHeld.getData3() == kInfo.getData3() && kHeld.getText() == kInfo.getText())
+			return;
+	}
+	if (g_aSASPilotHeldPopups.size() >= 100)
+		removeSASPilotHeldPopup(0);
+	g_aSASPilotHeldPopups.push_back(kInfo);
+	g_aiSASPilotHeldPopupIds.push_back(g_iSASPilotNextPopupId++);
+}
+
 // returns false if popup is not launched
 bool CvDLLButtonPopup::launchButtonPopup(CvPopup* pPopup, CvPopupInfo &info)
 {
 	ButtonPopupTypes const eType = info.getButtonPopupType();
+	if (isSASPilotPopupHoldable(eType))
+	{
+		holdSASPilotPopup(info);
+		// <!-- custom: As at the end of this function, so killAll's count of relaunched popups stays right (Codex's review). (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+		GET_PLAYER(getActivePlayer()).reportButtonPopupLaunched();
+		return false;
+	}
 	// <advc.706>
 	CvGame& kGame = GC.getGame();
 	// <!-- custom: BUTTONPOPUP_TEXT has only an informational body and its OK handler performs no action.

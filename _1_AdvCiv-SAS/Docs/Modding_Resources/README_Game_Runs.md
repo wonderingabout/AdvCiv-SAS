@@ -7,6 +7,7 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 ## Menu
 
 [What an agent can do](#what-an-agent-can-do)\
+&emsp;[Ways to start and drive Civ4](#ways-to-start-and-drive-civ4)\
 &emsp;[Who can use them](#who-can-use-them)\
 [Before a run](#before-a-run)\
 &emsp;[Which DLL to test with](#which-dll-to-test-with)\
@@ -33,11 +34,14 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 - Launch Civ4 into a save made with this mod, or start a new game with a chosen map, size, speed, difficulty, era and leaders.
 - Run AI Auto Play for a requested number of turns, optionally in Debug Mode so a watching user sees the whole map.
 - Tell how the run ended: completed, ended early, never started, stalled, crashed or timed out.
+- Read and drive a running game as JSON, without the window: SASPilot, added on 2026-11-13, has its own [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md).
+  - It answers at the main menu too, so a test need not load a save with `/FXSLOAD` just to have it: `SASPilotClient.py start --menu` stops there, where it notably reads the XML and opens the Sevopedia; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu).
+    - The menu's own buttons are clicked by name through `menugo`, and its choices set through `setup`; see [Ways to start and drive Civ4](#ways-to-start-and-drive-civ4).
 - Take screenshots of the game window, even while other windows cover it, and click in it.
 - Close Civ4 and collect the run's logs and saves.
 - Run two or more clients at once, each with its own logs.
 - Do all of this in the background: the game never needs the foreground, and runs went on under other applications such as Chrome, VS Code or File Explorer, so the user can keep working meanwhile. Only a click moves the real mouse pointer, and runs need none.
-- Run several legs one after another with no watching: `run_autoplay.py` returns once the report is written, after closing Civ4 unless `--keep-open` is passed or the close fails (the report's `civ4` field says which), so one shell command can chain a DLL build and each leg, and the next starts only after the one before has ended.
+- Run several legs one after another with no watching: `run_autoplay.py` returns once the report is written, after closing Civ4 when `--close` is passed, unless the close fails (the report's `civ4` field says which), so one shell command can chain a DLL build and each leg, and the next starts only after the one before has ended.
   - Chain the legs with `;` rather than `&&`: a leg that ends in victory before its requested turns reports `ENDED_EARLY` and exits 1, which would stop an `&&` chain even when victory was the point (Codex (GPT-6.2-Sol)'s review).
   - Example (2026-11-29): the SGR revision 219 comparison chained a Debug-opt build of the old code, Asoka's T200 to T301 leg and the T301 to victory leg in one background command; Claude Code's background shell told the agent when the whole command exited, and an agent without such a notice can wait on the command itself or poll for the newest `Logs/SASAutoplay_*.json`.
   - For that kind of before-and-after comparison, [`run_before_after.py`](/LLM_Helpers/README.md#run_before_afterpy) does the swapping, building, legs and comparison in one command.
@@ -45,6 +49,34 @@ Built and tested by Claude Code Opus 5.5 on 2026-11-10, from a plan drafted with
 Everything goes through two Python 3 helpers in [`LLM_Helpers/game_runs/`](/LLM_Helpers/README.md#game_runs): [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) for whole runs and [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) for the window.
 
 Before them, every autoplay needed the user to start Civ4, load the save, press Ctrl+Shift+X and type a turn count, then exit the game afterward.
+
+### Ways to start and drive Civ4
+
+The tools grew one after another, so several do similar jobs. As of 2026-12-02, prefer data over pixels: a SASPilot command over a click by name, and a click by name over a click at a measured point. A command reads or writes the game itself, while a click depends on the window's size and layout.
+
+- **Starting a client:**
+  - `SASPilotClient.py start`, the usual start for an agent: a new game (`--map`, `--world-size` and the like, through a per-run INI), a save (`--save`) or the main menu (`--menu`), then JSON answers to every command; see the [SASPilot Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#quick-start).
+  - [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy), for unattended AI Auto Play: N turns from a save or a new game, then a report of how the run ended; see [Run autoplay from a save](#run-autoplay-from-a-save).
+  - [`start_game.py`](/LLM_Helpers/README.md#start_gamepy), a turn-0 game from a per-run INI without SASPilot, such as at another resolution (`--size`).
+  - `/FXSLOAD="<file>"`, the EXE's own argument, which the tools above put first on the command line to load a save or a WorldBuilder file at launch; an agent rarely types it itself.
+- **Without restarting**, in seconds rather than a launch's minute (the user's remark that relaunching only to load a save was wasteful, 2026-11-28):
+  - `menu` leaves a game for the main menu, and `menu path=` or `start --save` with a client already open loads a save in it; `run_autoplay.py` reuses such a client for a save too.
+  - `menuload` loads a save through the menu's own Load dialog.
+  - At the menu, `setup` and `menugo` set up and start a new game in the same client.
+  - Two clients started with `start --menu --multiple` host and join a LAN game the same way; see [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game).
+- **The main menu** (see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)):
+  - `setup` writes the choices into the DLL's setup data, no click: map options, size, players and their civilizations, leaders, difficulty, teams, names and how many slots are open.
+  - `menugo` and `menutree` move between screens by name, through clicks posted to the window, which move neither the pointer nor the focus, at the points of [`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json).
+  - `menuscreen` reads which screen shows from the EXE's memory, through [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json), and `menugo` checks each click with it; see [The screen shown](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown).
+  - [`set_dropdown.py`](/LLM_Helpers/README.md#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy) picks a dropdown item with real clicks, which move the pointer; since `setup fill=`, no setting needs it.
+- **In a game:**
+  - SASPilot's commands read the game and give orders as JSON, such as `todo`, `unit`, `move` and `endturn`.
+  - SASPilotUI's `ui*` commands open, read and press screens and buttons by name; see [Screens and buttons by name](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui).
+- **Pixels**, for what neither covers, such as screenshots for the docs, an EXE dialog or checking what a real click does:
+  - [`desktop_windows.py`](/LLM_Helpers/README.md#desktop_windowspy) screenshots and clicks the window, by coordinates or by name from [`civ4_points.json`](/LLM_Helpers/game_runs/ui_maps/civ4_points.json), the points measured on screenshots before SASPilot (2026-11-10 onward).
+  - `check_points.py` re-checks those points after a UI change, `run_steps.py` runs a list of clicks and keys with a capture after each, `capture_screens.py` captures screens, and `map_sevopedia.py` maps the Sevopedia's panels into `civ4_sevopedia_map.json`.
+  - Every point file was measured on a 1920 x 1080 window, and a click by name at another size fails rather than land elsewhere; a layout change, such as an enlarged menu box, means measuring again.
+- **Watching:** SASPilotConsole, beside the game, shows each command with who sent it and why, so the user can follow an agent's play, laid out `gathered` (two clients on one monitor) or `split` (one per monitor); see [SASPilotConsole](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#saspilotconsole).
 
 ### Who can use them
 
@@ -58,7 +90,12 @@ Everything here was tested in November 2026 on Windows 10 Pro 22H2 (build 19045.
 
 - Development moved to the GOG edition on 2026-12-02; there `start_game.py` and `run_autoplay.py`, and SASPilot on the SASPilot branch, started and ran games that day, while the window and click findings below were not redone on it. See [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
 
-- **Civ4 closed:** the runner refuses to start while another Civ4 runs, unless `--multiple` says that is intended. Check first that the user is not playing.
+- Development moved to the GOG edition on 2026-12-02; there `start_game.py`, `run_autoplay.py` and SASPilot started and ran games that day, while the window and click findings below were not redone on it. See [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
+
+- **Civ4 closed, or one client to reuse:** a run from a save loads it in the one open AdvCiv-SAS client whose SASPilot answers, as SASPilot's `start --save` does; otherwise the runner closes an open AdvCiv-SAS client, and stops for another mod's, unless `--multiple` says other clients are intended.
+  - `--relaunch` always launches a fresh client.
+  - The client's SASPilotConsole opens beside it and shows each run's start and outcome; `--no-console` leaves it closed.
+  - Check first that the user is not playing; see [`run_autoplay.py`](/LLM_Helpers/README.md#run_autoplaypy) for why.
 - **Runtime diagnostics on:** `SAS_RUNTIME_STATUS_ON=1` in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), the usual development setting. The runner reads the run's Runtime history to know how it ended.
 - **Python 3 with Pillow** for screenshots. Nothing else needs installing.
 - **A save made with this mod:** a save names its mod in its header (`Mods\AdvCiv-SAS\`), and the runner refuses one made with another mod.
@@ -91,7 +128,7 @@ python LLM_Helpers/game_runs/run_autoplay.py "C:/path/to/save.CivBeyondSwordSave
 
 - `--turns` counts the loaded turn, so 100 turns from T0 play T0 to T99, as with the Ctrl+Shift+X popup.
 - `--debug-mode` turns on Debug Mode before autoplay starts. It seems to change the AI's game ([KI#1080](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1080)), so leave it off when comparing runs.
-- `--keep-open` leaves Civ4 running afterward, for example to look around or take more screenshots.
+- Civ4 stays open after the run, to look around or take more screenshots; `--close` closes it, which chained legs need (the user, 2026-12-10).
 - `--verbose` prints the turn as the run advances.
 
 The save is only read. The runner copies the user's `CivilizationIV.ini` so graphics and sound settings match, and deletes that copy when Civ4 closes.
@@ -107,6 +144,7 @@ python LLM_Helpers/game_runs/run_autoplay.py --new-game --map Pangaea --world-si
 - `--new-game` sets the INI's `QuickStart = 1`, which starts a game straight from the INI's `[GAME]` settings, without menus.
 - `--map` (script name without `.py`), `--world-size`, `--speed`, `--handicap`, `--era`, `--climate` and `--sea-level` override the user's last settings. Other settings, such as the game options string, come from the user's INI.
   - That string, `GameOptions`, has one digit per option in `CIV4GameOptionInfos.xml` order. On 2026-11-13 the user's INI had only digit 23 set, `GAMEOPTION_NO_EVENTS`: the user tests with random events off, as they add variation between runs that says nothing about the AI. Unattended new games inherit it; keep it on for benchmarks and comparisons.
+  - `SASPilotClient.py ping` lists a running game's enabled options as `gameOptions`, to confirm what a run really used; [`start_game.py --option`](/LLM_Helpers/README.md#start_gamepy) turns others on.
 - `--fixed-seeds` sets `SyncRandSeed` and `MapRandSeed` to `1`. Two such games on Standard Pangaea matched at every RNG and state checkpoint over 60 turns, so a repeatable benchmark needs no save.
 - `--leaders` names a leader for each civilization slot in order, with `-` keeping the random one. Each leader brings the first playable civilization that lists it; a requested leader already drawn for another slot is swapped with it.
   - Tested on 2026-11-10: `LEADER_ALEXANDER,-,LEADER_MANSA_MUSA,LEADER_GANDHI` gave Alexander, a random leader, Mansa Musa and Gandhi, and SGR recorded the three as chosen rather than random.
@@ -231,6 +269,10 @@ Each client's files carry its process ID, so they cannot collide:
 
 ## Screenshots and clicks
 
+Inside a game, prefer SASPilot's `ui*` commands to these points: since 2026-11-20 they open screens and press buttons, tabs, table cells and Sevopedia entries by name, with no coordinates or screenshots, and keep working at any resolution; see [Screens and buttons by name](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui).
+
+The points and maps below stay useful outside a game, such as the main menu and the setup screens, where SASPilot's `menugo` clicks them by name (see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)), and for checking what a player sees.
+
 ```bash
 python LLM_Helpers/desktop/desktop_windows.py list
 python LLM_Helpers/desktop/desktop_windows.py screenshot --pid 15692 --out shot.png
@@ -264,6 +306,8 @@ Tested on 2026-11-10 during an autoplay:
     - The map's plot help works the same way (2026-11-22, checking KI#11.3): after a save loaded with `start_game.py --load`, hovered plots kept showing an earlier plot's help, even after a key press, until the user clicked in the game; the user's own hovers then gave the expected plot.
 - Keystrokes did not: simulated Ctrl+Shift+X and Enter never reached the game, so the tool offers none, and the autoplay request avoids the keyboard. Anyone typing at the PC also cannot disturb a run.
   - Since 2026-11-11 key events carry the scan code a real key press has, and Civ4 accepted them: in the Sevopedia, Down moved to the next entry, Left and Right acted as BACK and NEXT, and `type` filled the search box. Later testing also opened the Ctrl+Shift+X chooser and started and stopped autoplay.
+- Clicks and keys can also be posted to the game window as messages, which needs neither the focus nor the user's pointer: at the main menu a posted click opened Advanced and its Options screen, and a posted Down moved the menu's highlight, while the user kept using the mouse (`desktop_windows.py click --post`, used by `SASPilotClient.py menugo`; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu)).
+  - As nothing comes forward, a posted key might choose a dropdown item without closing the list first, as `key` did below; not tried yet.
 - Civ4's own screenshot key, which the Runtime screenshot observer records, works from the tools: `desktop_windows.py key printscreen --pid PID --hold 1` saves `Civ4ScreenShotNNNN.JPG` in My Games' `ScreenShots` (2026-11-23).
   - It is the small JPG the repository's screenshots use, about 285 KB for a mostly empty table and 600 KB for a full one at 1920 x 1080, without the window's title bar, so it suits a shot for the repository better than `screenshot`'s PNG.
   - Check with `screenshot` before each press: two shots of the Debug Info screen came out as the bare map, as an earlier Enter had closed the screen.
@@ -392,6 +436,8 @@ Tested on 2026-11-11 with the game windowed at 1920x1080, in a 1926x1120 window 
 
 ### The screens outside a game
 
+Note: SASPilot answers at the main menu too, giving its state and the XML as JSON, while the clicks below reach the menu's own buttons, which it cannot press; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu).
+
 [`civ4_ui_map.json`](/LLM_Helpers/game_runs/ui_maps/civ4_ui_map.json) maps the main menu and every branch below it, explored on 2026-11-11 at 1920x1080 windowed: each screen, how to reach it, and its controls with positions, where they lead and what they do. `desktop_windows.py click --point SCREEN.CONTROL` clicks one by name.
 
 - The main menu's items and every submenu's sit at x 965 from y 575, 45 px apart, with GO BACK at the bottom left. Single Player, Multiplayer and Advanced each open a submenu; Simple Game is a six-step quick setup whose last OK starts the game.
@@ -403,10 +449,12 @@ Tested on 2026-11-11 with the game windowed at 1920x1080, in a 1926x1120 window 
   - 27 options and 6 victories as checkboxes, and every dropdown's items.
   - [`set_dropdown.py`](/LLM_Helpers/README.md#civ4_ui_mapjson-capture_dropdownspy-and-set_dropdownpy) chooses an item by name. A dropdown opens scrolled to its current item and closes unchanged when its header is clicked again.
 - Map-script previews (2026-11-12, findings toward a script, not built yet): Simple Game previews are 336x256 DXT1 `.dds` in `Assets/Art/AdvCiv_SAS/Maps/<Script>/FLAT_<Script>.dds`, wired through a World Picker entry with `GlobeFLAT.nif` and that file as `WaterLevelDecalPath`; Pillow 13 can write DXT1.
-  - The source is the minimap of a revealed map: `run_autoplay.py --new-game --map <Script> --debug-mode --keep-open --turns 1` leaves one open, with the minimap in the window's bottom-right corner at 1920x1080.
+  - The source is the minimap of a revealed map: `run_autoplay.py --new-game --map <Script> --debug-mode --turns 1` leaves one open, with the minimap in the window's bottom-right corner at 1920x1080.
   - No option or Python call hides the minimap's white camera frame: `setShowInterface(INTERFACE_MINIMAP_ONLY)` hides the rest of the interface, `CONTROL_BARE_MAP` hides units and symbols.
     - Planned instead: capture the minimap three times with the camera in different places (click the minimap) and keep each pixel's median, which drops the frame even over snow; merge as PNG, compress only the final `.dds`.
   - Ctrl+W opens WorldBuilder from a game. Its tool icons sit in two rows of six at the top right, about y 63 and 98, x 1718 to 1893, 35 px apart, beside the Units, Buildings and Technologies panel at the top left.
+    - Through SASPilot, `control control=CONTROL_WORLD_BUILDER` first shows an "Are you sure?" panel at the top right, whose "Enter WorldBuilder" sat at (1700, 180) in the 1080p window on 2026-11-13; SASPilot lets this confirmation through, as it comes from a person's choice.
+      - The same control again leaves WorldBuilder without asking, and the fog comes back. WorldBuilder shows the whole map, rivals' cities included.
     - Their tooltips, recorded as the `worldbuilder` screen in `civ4_ui_map.json`: Enter erase mode, Change All Plots, Save, Load, Exit World Builder on the top row after Enter landmark mode, and Edit Unit, Edit City, Player, Map, Reveal Tile and Diplomacy modes below. What each mode opens is recorded there too.
     - Tooltips appeared only with Civ4 in front and a few seconds' dwell: `hover_tooltips.py --front --wait 4` showed all twelve, while hovers from `capture_screens.py`, which does not bring the window forward, showed none (2026-11-12).
     - Change All Plots opens a modal panel: until its Cancel is clicked, other icons, hovers and tooltips do nothing.
@@ -436,11 +484,13 @@ Tested on 2026-11-11 with the game windowed at 1920x1080, in a 1926x1120 window 
 - A WorldBuilder scenario opens three setup steps before its game: Civilization, Your Details and Game Snapshot, recorded as `scenario_civilization`, `scenario_details` and `scenario_snapshot` in the UI map (2026-11-16, in SAS and in base AdvCiv 1.14).
   - Launching `Civ4BeyondSword.exe /FXSLOAD="<file>.CivBeyondSwordWBSave" ini=<per-run INI>` goes straight to the first step, skipping the main menu, as SASSaveTransplanter does; a mod copy is chosen by the INI's `Mod` line.
   - OK sits at `1855,1095` on all three in a 1926x1120 window, and the last one starts the game. GO BACK on Your Details returns to the scenario list, not to Civilization, in both mods.
+  - Those are Single Player's Play a Scenario steps. Custom Scenario opens the same list, but its Civilization step leads to a Custom Game of the scenario with LAUNCH!, or for Battle straight into the game: the UI map's `custom_scenario_*` screens (2026-12-02, read from the EXE's screen in SAS on GOG; see the SASPilot Guide's [The screen shown](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#the-screen-shown)).
   - In SAS all three steps fill the enlarged setup box, Your Details at 0.56 of its width; before a 2026-11-16 fix, a `/FXSLOAD` launch left Civilization at BtS's 850x569 ([KI#1082.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.2)). Base AdvCiv shows them at BtS's size, its radio rows about 31 px apart against SAS's 24.
   - Your Details takes the keyboard: letters typed elsewhere land in its Leader Name box, so click through it only while the user is idle.
 - Civ4 remembers Custom Game settings for the user's next game. Note them before changing any, and set them back afterwards.
 - Other resolutions (2026-11-12, testing the setup-screen EXE patch of [KI#1082](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082)): set `ScreenWidth`, `ScreenHeight` and `FullScreen` in `CivilizationIV.ini` for the run and restore the file afterwards. The named points fit only 1920x1080, so read positions off a screenshot.
-  - To change the resolution during a game instead (2026-11-24, testing [KI#123.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.2) and [KI#123.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.3)): Ctrl+O opens the Options (Alt+O did nothing), then its Graphics tab, then the Screen Resolution dropdown; choosing an item asks "Do you wish to keep this resolution?", and Yes, then Exit, close it.
+  - With a SASPilot client, `SASPilotClient.py resolution size=1920x1080` changes the resolution during play with no clicks, answering the EXE's keep dialog with Enter, which also works by hand (2026-11-28); see [Game settings](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Commands.md#game-settings).
+  - To change the resolution during a game by clicks instead (2026-11-24, testing [KI#123.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.2) and [KI#123.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123.3)): Ctrl+O opens the Options (Alt+O did nothing), then its Graphics tab, then the Screen Resolution dropdown; choosing an item asks "Do you wish to keep this resolution?", and Yes, then Exit, close it.
     - The dialog is centred: in a 2566x1480 window the Graphics tab sat at `1020,508`, the dropdown at `1235,612`, Yes at `1346,754` and Exit at `1356,1010`; in a 1926x1120 window at `700,328`, `910,430`, `1026,574` and `1034,828`.
     - The dropdown's list often opened only on a second click, and a click while it was open closed it, so take a `--method screen` screenshot after each click; a window screenshot did not show the open list. The list scrolls with `scroll`, 26 px per row.
     - It is not reliable: in the last of six games that day, the list never opened, after seven clicks on its text and arrow and a reopened Options, while the tooltip showed each time; pressing Up scrolled the map instead. [`start_game.py --size`](/LLM_Helpers/README.md#start_gamepy) then starts a game at the other size.

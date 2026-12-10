@@ -1377,7 +1377,7 @@ class CvTechChooser:
 
 # BUG - GP Tech Prefs - start
 	def collectTechPrefs(self, iPlayer):
-		# <!-- custom: What the bulbing indicators show, split from updateTechPrefs so code can read the same, as SASPilot's 'bulbs' does on the SASPilot branch (the user, 2026-12-03): the TechPrefs, and per Great Person its flavor, its unit, the next tech it would give, or None, and the one after the research queue when the queue changes it, or None. See KI#85.2. (Claude code Opus 5.5) -->
+		# <!-- custom: What the bulbing indicators show, split from updateTechPrefs so SASPilot's 'bulbs' reads the same (the user, 2026-12-03): the TechPrefs, and per Great Person its flavor, its unit, the next tech it would give, or None, and the one after the research queue when the queue changes it, or None. See KI#85.2. (Claude code Opus 5.5) -->
 		pPlayer = gc.getPlayer(iPlayer)
 		pTeam = gc.getTeam(pPlayer.getTeam())
 		pPrefs = TechPrefs.TechPrefs()

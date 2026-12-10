@@ -82,6 +82,8 @@ void CyUnitPythonInterface1(python::class_<CyUnit>& x)
 
 		.def("canFound", &CyUnit::canFound, "bool (CyPlot* pPlot, bool bTestVisible)")
 		.def("canSpread", &CyUnit::canSpread, "bool (CyPlot* pPlot, int /*ReligionTypes*/ eReligion, bool bTestVisible)")
+		// <!-- custom: Python had no way to read an Executive's spread cost, which SASPilot's missions now list; see CyUnit.cpp. (Claude code Opus 5.5) -->
+		.def("spreadCorporationCost", &CyUnit::spreadCorporationCost, "int (int eCorporation, CyCity* pCity) - the gold this unit's spread of the corporation to pCity costs, as its hover shows")
 		.def("canJoin", &CyUnit::canJoin, "bool (CyPlot* pPlot, int (SpecialistTypes) eSpecialist)")
 		.def("canConstruct", &CyUnit::canConstruct, "bool (CyPlot* pPlot, int (BuildingTypes) eBuilding)")
 
@@ -160,6 +162,9 @@ void CyUnitPythonInterface1(python::class_<CyUnit>& x)
 		.def("maxHitPoints", &CyUnit::maxHitPoints, "bool ()")
 		.def("currHitPoints", &CyUnit::currHitPoints, "bool ()")
 		.def("isHurt", &CyUnit::isHurt, "bool ()")
+		// <!-- custom: SASPilot compares healing where a wounded unit stands with walking to a friendly plot or city first: at turn 22 of the Continents replay (2026-11-19) a 3-turn walk home bought no time over healing in place, and Python had no way to count it.
+		// The game's own count includes city heal, promotions, Medics and feature damage. (Claude code Opus 5.5) -->
+		.def("healTurnsAt", &CyUnit::healTurnsAt, "int (int iX, int iY) - turns to full health resting at that plot")
 		.def("isDead", &CyUnit::isDead, "bool ()")
 		.def("setBaseCombatStr", &CyUnit::setBaseCombatStr, "void (int)")
 		.def("baseCombatStr", &CyUnit::baseCombatStr, "int ()")

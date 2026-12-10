@@ -92,6 +92,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/advisor_scoreboard_space.py
 
+      - name: Runtime Python draws EXPAND and CLOSE buttons through their Sevopedia helpers
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/source/sevopedia_expanded_panel_buttons.py
+
       - name: Runtime Python never starts a button path as u""
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/source/unicode_button_paths.py

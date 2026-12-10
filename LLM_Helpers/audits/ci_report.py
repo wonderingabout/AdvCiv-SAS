@@ -30,7 +30,9 @@ REPO = next(path for path in Path(__file__).resolve().parents if path.name == "L
 DEFAULT_OUT = REPO / "LLM_Helpers" / "outputs" / "ci_report.txt"
 # <!-- custom: Not run locally: the predump workflow refreshes a file and opens a PR rather than checking, and the Python 2.4 workflow needs Docker, for which NATIVE_STEPS runs the same check. (Claude code Opus 5.5) -->
 NOT_RUN = ("runtime-aip-predump-refresh.yml", "python24-compile.yml")
-PYTHON24 = Path(r"C:\Python24\python.exe")
+# <!-- custom: prerequisites holds where Python 2.4 is. (Claude code Opus 5.5) -->
+sys.path.insert(0, str(REPO / "LLM_Helpers" / "lib"))
+from prerequisites import PYTHON24
 # <!-- custom: The checks of shipped diagnostic and hands-free defaults read staged content here, as development values usually stay enabled and unstaged. (Claude code Opus 5.5) -->
 # <!-- custom: sas_live_define_overrides joined on 2026-11-25, as a local override to try a value usually stays unstaged too. (Claude code Opus 5.5) -->
 STAGED_CHECKS = re.compile(r"(build/(?:diagnostics/(?:bbai_log|runtime_status|sas_game_record_log)|runtime/hands_free_defaults|source/sas_live_define_overrides)\.py)")
@@ -155,7 +157,7 @@ def local_report(args):
 			results = list(pool.map(lambda step: run_step(step, shared_env, bash), steps))
 	failures = [result for result in results if result[1]]
 	if staged:
-		judged = "Staged changes judged as a temporary commit %s on HEAD, compared with %s, with %s." % (head[:12], base[:12], "the message from %s" % args.message if args.message else "a placeholder message, so the title and [ci_update_dll] checks may fail: pass --message with the draft")
+		judged = "Staged changes judged as a temporary commit %s on HEAD, compared with %s, with %s." % (head[:12], base[:12], "the message from %s" % args.message if args.message else "a placeholder message, so the title, [ci_update_dll] and [ci_data_no_sgr: ...] checks may fail: pass --message with the draft")
 	else:
 		judged = "Nothing staged, so the commit checks judge HEAD %s, compared with %s; stage the candidate for them to judge it." % (head[:12], base[:12])
 	lines = ["Local CI report: %d of %d steps failed" % (len(failures), len(results)), judged, "Other checks read the working tree, unstaged development values included."]

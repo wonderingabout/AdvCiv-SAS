@@ -97,6 +97,8 @@ public:
 
 	bool canFound(CyPlot* pPlot, bool bTestVisible);
 	bool canSpread(CyPlot* pPlot, int /*ReligionTypes*/ eReligion, bool bTestVisible);
+	// <!-- custom: For SASPilot's unit missions, which listed an Executive's spread without the gold its hover shows (Codex's gap audit, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	int spreadCorporationCost(int iCorporation, CyCity* pCity);
 	bool canJoin(CyPlot* pPlot, int /*SpecialistTypes*/ eSpecialist);
 	bool canConstruct(CyPlot* pPlot, int /*BuildingTypes*/ eBuilding);
 
@@ -178,6 +180,8 @@ public:
 	int maxHitPoints();
 	int currHitPoints();
 	bool isHurt();
+	// <!-- custom: Turns to full health resting at a plot, as CvUnit::healTurns counts them; see the binding. (Claude code Opus 5.5) -->
+	int healTurnsAt(int iX, int iY);
 	bool isDead();
 	void setBaseCombatStr(int iCombat);
 	int baseCombatStr();

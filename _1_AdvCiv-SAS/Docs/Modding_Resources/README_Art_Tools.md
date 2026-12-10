@@ -17,6 +17,7 @@ These tools were built with Claude code Opus 5.5 and Codex (GPT-6.1-Sol), taking
 - [Packed .FPK archives](#packed-fpk-archives)
 - [.nif models](#nif-models)
 - [Scenes and movies](#scenes-and-movies)
+  - [The throne room](#the-throne-room)
 - [Animated bonuses](#animated-bonuses)
 - [Other mods' art](#other-mods-art)
   - [Galleries](#galleries)
@@ -336,6 +337,22 @@ python LLM_Helpers/art_viewing/movie_frames.py Assets/Art/AdvCiv_SAS/Main_Menu/m
 The menu track's two stereo channels taper at the beginning and end. FFmpeg reports a mean of −15.9 dBFS and a peak of 0.0 dBFS.
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_audio_waveform_menu_lofi.PNG" alt="llm_audio_waveform_menu_lofi.PNG" width="600">
+
+### The throne room
+
+BtS ships a throne room, an Egyptian hall; the DLL still passes its infos to the EXE (`CvGlobals::getNumThroneRoomInfos` is a `DllExport`), but it is a feature Firaxis cut before release, which nothing in any layer opens, as [KI#1104.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104.3) and the [inherited files audit](/_1_AdvCiv-SAS/Docs/Source_Analysis/inherited_files_audit.md#base-game-data-xml-by-reader) found.
+
+It is not part of the BtS game, and SAS does not intend to add it; it is here for reference, as an example of a whole room drawn through its own scene camera, since the user asked to see it during a demo of the art tools (below).
+
+Its art is under Beyond the Sword's `Assets/Art/Interface/Screens/Throne/` (`$btsAssets` above) (43 files: models, cameras, animation clips and textures such as `thrm_EGYPT_canopyThrone-MAP-512.dds`), its rules in BtS's `CIV4ThroneRoomInfos.xml` and `CIV4ThroneRoomCameraInfos.xml`, and the base game's `Assets/XML/Interface/CIV4ThroneRoomStyleInfos.xml`.
+
+```powershell
+python LLM_Helpers/art_viewing/nif_preview.py "$btsAssets/Art/Interface/Screens/Throne/throne room events_0.nif" throne_events.png --scene-camera --size 900
+python LLM_Helpers/art_viewing/nif_preview.py "$btsAssets/Art/Interface/Screens/Throne/throneRoom-geometryOnly.nif" throne_geometry.png --size 900
+```
+
+- The first draws the hall through the scene's own camera, down its central walkway toward the throne; the second draws the room's geometry from outside, roof open, with its palms.
+- Rendered on 2026-12-10 for a demo of the art tools, at the user's request; the user remembered the throne room from the inherited-files audit (2026-11-23), which had listed its XML files, though it had never been drawn.
 
 ## Animated bonuses
 

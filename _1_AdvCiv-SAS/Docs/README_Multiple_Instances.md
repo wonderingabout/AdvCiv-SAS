@@ -61,6 +61,8 @@ The two main menus look alike. Before opening multiplayer, check which alias bel
 
 ## Host and join a LAN match
 
+An agent can do these steps without clicks since 2026-12-02, through SASPilot; see [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game).
+
 For this local test, create a LAN game in one window and join it from the other so both clients can observe the same match. We put **First** on the left and **Second** on the right so their names read in order. Either client can host. We chose **First** so the setup follows that same left-to-right order.
 
 1. **Open the LAN lobby in First.** From the main menu, click **Multiplayer**, then **LAN Games**.

@@ -248,6 +248,7 @@ public:
 	char const* getSASWorldChangesHistoryOperation(int iIndex) const;
 	char const* getSASWorldChangesHistoryTargetKind(int iIndex) const;
 	char const* getSASWorldChangesHistoryTarget(int iIndex) const;
+	char const* getSASWorldChangesHistorySubject(int iIndex) const;
 	bool getSASWorldChangesHistoryOldValueValid(int iIndex) const;
 	int getSASWorldChangesHistoryOldValue(int iIndex) const;
 	bool getSASWorldChangesHistoryNewValueValid(int iIndex) const;
@@ -901,6 +902,9 @@ protected:
 		CvString szOperation;
 		CvString szTargetKind;
 		CvString szTarget;
+		// <!-- custom: The unit or city an edit changed, taken when it is recorded: a promotion or experience row named only its value, "Combat 1" or "Experience #24577", not the Archer it went to, found in the SASPilot feature tour (2026-12-10).
+		// The unit's XML type, or the city's name under SAS_WORLD_CHANGES_SCRIPT_TEXT_ON as for a renamed city; empty for edits of neither. (Claude code Opus 5.5) -->
+		CvString szSubject;
 		bool bOldValueValid;
 		int iOldValue;
 		bool bNewValueValid;
@@ -1210,5 +1214,32 @@ inline CvRandom& mapRand() { return CVGAME_INSTANCE_FOR_RNG.getMapRand(); }
 #define MapRandOneChanceIn(iNumLots) \
 	(MapRandNum(iNumLots) == 0)
 // </advc.007c>
+
+// <!-- custom: SASPilot's plots as JSON, written in C++ as it was about 25 times faster than the Python writer; see "Would the DLL be faster?"
+// in README_SASPilot.md. (Claude code Opus 5.5) -->
+// <!-- custom: iFogTeam added to both (-1: full view), and the path and message readers, so SASPilot can play with what a player sees. (Claude code Fable 5.2) -->
+std::string getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam);
+std::string getSASPilotUnitsJson(int iPlayer, int iFogTeam);
+// <!-- custom: The diplomacy table's items for 'trade' and 'techs', in C++ as the Python loop was the slowest list command measured (3.5 ms). (Claude code Opus 5.5) -->
+std::string getSASPilotTradeItemsJson(int iGiver, int iReceiver, int iKindOnly);
+// <!-- custom: A spy's espionage missions and targets with their costs, for SASPilot's 'spy'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotEspionageJson(int iPlayer, int iUnit);
+// <!-- custom: The city AI's best build per plot of a city, for SASPilot's 'workers'; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotCityBuildsJson(int iPlayer, int iCity);
+std::string getSASPilotBuildHealthJson(int iPlayer, int iX, int iY, int iBuild); // <!-- custom: A build's happiness and health change per nearby city, as its hover lists them; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotPathJson(int iPlayer, int iUnit, int iX, int iY, int iFlags);
+std::string getSASPilotMessagesJson(int iPlayer, int iSinceTurn);
+std::string getSASPilotCitySitesJson(int iPlayer, int iUnit); // <!-- custom: The city sites the window circles for a selected Settler; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotCityConditionsJson(int iPlayer, int iCity); // <!-- custom: A city's happiness and health by source, as its tooltips list them; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotFinanceJson(int iPlayer); // <!-- custom: The Finance tab's tooltips by source; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string getSASPilotTradeJson(int iPlayer, int iWithPlayer); // <!-- custom: Trade routes with one player, or why there are none; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string proposeSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: A deal proposed to an AI as the diplomacy screen does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+// <!-- custom: The diplomacy screen's table as the EXE last gave it, for SASPilot; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+void recordSASPilotTable(PlayerTypes eGiver, PlayerTypes eOther, CLinkList<TradeData> const& kGive, CLinkList<TradeData> const& kReceive);
+std::string getSASPilotTable(int iOther);
+bool openSASPilotAILine(int iPlayer, int iOther, int iLine, int iData, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen with a line of the AI's own; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+bool tableSASPilotDeal(int iPlayer, int iOther, std::string szWeGive, std::string szTheyGive); // <!-- custom: Opens the diplomacy screen on its trade table with a deal on it; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+std::string joinSASPilotGroup(int iPlayer, int iUnit, int iHeadUnit); // <!-- custom: Groups units as selecting them together does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
+bool chooseSASPilotFreeTech(int iTech, int iHeldId); // <!-- custom: Chooses a free tech as the tech chooser does; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 
 #endif

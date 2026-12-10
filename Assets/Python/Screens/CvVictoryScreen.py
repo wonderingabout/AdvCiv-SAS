@@ -50,8 +50,7 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
-# <!-- custom: The tabs' positions in CvScreenEnums.ADVISOR_TABS rather than BtS's literals 0 to 3 and advc.703's 4, the same values today.
-# The screen pairs its tabs with the registry by key, so a reordered registry would have kept drawing right while SASGameRecord's TAB_SHOWN rows, which read the key at this position, named the wrong tab (Codex's review, SGR221). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+# <!-- custom: The tabs' positions in CvScreenEnums.ADVISOR_TABS rather than BtS's literals 0 to 3 and advc.703's 4, the same values today: the screen pairs its tabs with the registry by key, so a reordered registry would have kept drawing right while SASGameRecord's TAB_SHOWN rows, which read the key at this position, named the wrong tab (Codex's review, SGR221). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 # <!-- custom: This screen's registry name, from its screen ID, read by the page constants below and the class. (Claude code Opus 5.5) -->
 VICTORY_ADVISOR_KEY = CvScreenEnums.getAdvisorKey(CvScreenEnums.VICTORY_SCREEN)
 VICTORY_CONDITION_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "VICTORIES")
@@ -60,9 +59,7 @@ UN_RESOLUTION_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "RE
 UN_MEMBERS_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "MEMBERS")
 # advc.703
 RF_SCORE_SCREEN = CvScreenEnums.getAdvisorTabIndex(VICTORY_ADVISOR_KEY, "RISE_FALL_SCORE")
-# <!-- custom: BUG's Members tab codes, named as BtS names this file's tabs, such as the inherited UN_MEMBERS_SCREEN = 3: the vote shown (VoteType), the voting body (VoteBody), and a member's predicted vote.
-# As bare numbers they were unclear at a glance and brittle, a 1 meaning the election, the Apostolic Palace or the first candidate depending on the line.
-# iVote meant the vote type in getVoteReq and getVotesForWhichCandidate but the chosen candidate where the rows are drawn, so 'iVote == 1' read either way; they are now iVoteType and iChosenCandidate.
+# <!-- custom: BUG's Members tab codes, named as BtS names this file's tabs, such as the inherited UN_MEMBERS_SCREEN = 3: the vote shown (VoteType), the voting body (VoteBody), and a member's predicted vote. As bare numbers they were unclear at a glance and brittle, a 1 meaning the election, the Apostolic Palace or the first candidate depending on the line. iVote meant the vote type in getVoteReq and getVotesForWhichCandidate but the chosen candidate where the rows are drawn, so 'iVote == 1' read either way; they are now iVoteType and iChosenCandidate.
 # Candidates stay 1 and 2, the table's two candidate columns, which index iVoteTotal as iChosenCandidate - 1 (the user, 2026-11-30).
 # MEMBERS_VOTE_ELECTION is the Secretary-General or Pope election. (Claude code Opus 5.5) -->
 MEMBERS_VOTE_ELECTION = 1
@@ -1292,7 +1289,7 @@ class CvVictoryScreen:
 	def formatPercent(self, f):
 		return "%.1f%%" % f
 
-	# <!-- custom: Its second parameter was iVote and is now iVoteType, a MEMBERS_VOTE_* code, as the same name also meant the chosen candidate elsewhere in this file; it follows advc.703's block above. (Claude code Opus 5.5) -->
+	# <!-- custom: Its second parameter was iVote and is now iVoteType, a MEMBERS_VOTE_* code, as the same name also meant the chosen candidate elsewhere in this file. (Claude code Opus 5.5) -->
 	def getVoteReq(self, i, iVoteType):
 		iMaxVotes = 0
 		iMinVotes = 999999
@@ -1579,13 +1576,11 @@ class CvVictoryScreen:
 
 		screen.updateListBox(szOptionsTable)
 
-		# <!-- custom: The Other Players panel, the players met and those whose setup pick was not random (advc.190c) with their traits, and the count of unknown ones, moved to the Foreign Advisor's Details tab, where each leader's civilization and traits sit in its row.
-		# CollectSettingsPlayers stays here, as the player count above and SASPilot's 'settings' still read it. (Claude code Opus 5.5) -->
+		# <!-- custom: The Other Players panel, the players met and those whose setup pick was not random (advc.190c) with their traits, and the count of unknown ones, moved to the Foreign Advisor's Details tab, where each leader's civilization and traits sit in its row; collectSettingsPlayers stays here, as the player count above and SASPilot's 'settings' still read it. (Claude code Opus 5.5) -->
 
 		self.drawTabs()
 
-	# <!-- custom: The Settings tab's rules for players, split from showGameSettingsScreen for SASPilot's 'settings' (2026-11-29).
-	# It tells whether the civilizations and leaders chosen at setup are known (advc.190c), whether all or none were random, and the other players split into met, not met but with a pick that was not random, and fully random ones, counted only.
+	# <!-- custom: The Settings tab's rules for players, split from showGameSettingsScreen for SASPilot's 'settings' (2026-11-29): whether the civilizations and leaders chosen at setup are known (advc.190c), whether all or none were random, and the other players split into met, not met but with a pick that was not random, and fully random ones, counted only.
 	# bRevealAll stands for the tab's Debug Mode test, which lists a fully random rival not met too; it defaults to Debug Mode, while SASPilot passes False under its fog. See KI#1114. (Claude code Opus 5.5) -->
 	def collectSettingsPlayers(self, iPlayer, bRevealAll=None):
 		if bRevealAll is None:
@@ -1617,10 +1612,9 @@ class CvVictoryScreen:
 					result["knownNotMet"].append(i)
 		return result
 
-	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28); advc.190c's rival lists are kept below as the tab's rules.
+	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28).
 	# iPlayer is whose view the tab shows (the active player, or the debug dropdown's); its team decides who is met and which rival cities are seen.
-	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen.
-	# It defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen; it defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectVictoryRows(self, iPlayer, bRevealAll=None):
 		activePlayer = PyHelpers.PyPlayer(iPlayer)
 		iActiveTeam = gc.getPlayer(iPlayer).getTeam()
@@ -1630,7 +1624,7 @@ class CvVictoryScreen:
 
 
 		# Conquest
-		# <!-- custom: (advc.190c's rival counts) Both rival counts start at 0 and skip our team below, where vanilla Civ4, kept by BtS, started nRivals at -1 for our team: seen from an eliminated player, as the debug dropdown allows, one surviving met rival then read 0 rivals left and -1 / 0 unknown (Codex's review). See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: Both rival counts start at 0 and skip our team below, where BtS started nRivals at -1 for our team: seen from an eliminated player, as the debug dropdown allows, one surviving met rival then read 0 rivals left and -1 / 0 unknown (Codex's review). See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		nRivals = 0
 # BUG Additions Start
 		nknown = 0
@@ -1949,7 +1943,7 @@ class CvVictoryScreen:
 
 		# <!-- custom: cache active player name and leader button before loop (claude opus 4.5). (GPT-5.2-Codex (summarized)) -->
 		# <!-- custom: Every row with a leader cell here counts a team, the score, the population and land, the buildings and the spaceship parts, so they name the team as CvTeam::getName does: the player's name alone, or its members joined, such as "A/B", in a team game, where the first member's name stood for the whole team (the user asked to follow the team rules, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
-		# <!-- custom: Names without vanilla Civ4's trailing ":": vanilla Civ4, BtS and base AdvCiv already drew the value in the next column, so beside the leader icons SAS added the colon read only as noise (the user, 2026-11-29; Codex checked the BtS and base AdvCiv copies, Civ4CE's vanilla copy the rest).
+		# <!-- custom: Names without BtS's trailing ":": BtS and base AdvCiv already drew the value in the next column, so beside the leader icons SAS added the colon read only as noise (the user, 2026-11-29; Codex checked both installed copies).
 		# Labels such as "Arrival:" keep theirs. See KI#327.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		szActivePlayerName = activePlayer.getTeam().getName()
 		szActivePlayerButton = self.getLeaderButton(self.iActivePlayer)
@@ -2172,7 +2166,7 @@ class CvVictoryScreen:
 
 # BUG Additions Start
 				# <!-- custom: BUG's space rows (Ruff_Hi's Victories view) are now the only ones: each part with colored counts, green once complete and yellow once at the minimum, orange for a rival seen to know the part's tech (and for us where we can build it now, below).
-				# Players could not see them before: K-Mod's first snapshot already hid the option's checkbox, so it stayed at its default, off, and the plain rows of vanilla Civ4 and BtS, a bare count beside each part, were drawn instead (the user saw the colored view in a SASPilot test, 2026-11-29). See KI#327.2.
+				# Players could not see them before: K-Mod's first snapshot already hid the option's checkbox, so it stayed at its default, off, and the plain BtS rows, a bare count beside each part, were drawn instead (the user saw the colored view in a SASPilot test, 2026-11-29). See KI#327.2.
 				# Each count reads "have / full target", such as "0 / 5" for the Casing, with the leader icons the other rows have. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				# <!-- custom: The View button shows with any spaceship part, as the plain rows had it. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				for part in vData["projects"]:
@@ -2388,8 +2382,7 @@ class CvVictoryScreen:
 # K-Mod end
 
 # BUG Additions Start
-	# <!-- custom: Its last parameter was iVote and is now iVoteType, as the same name also meant the chosen candidate where the rows are drawn.
-	# BUG's notes below name it iVote, its 1 and 2 now MEMBERS_VOTE_ELECTION and MEMBERS_VOTE_DIPLO_VICTORY, and its -1 MEMBERS_VOTE_ABSTAIN. (Claude code Opus 5.5) -->
+	# <!-- custom: Its last parameter was iVote and is now iVoteType, as the same name also meant the chosen candidate where the rows are drawn; BUG's notes below name it iVote, its 1 and 2 now MEMBERS_VOTE_ELECTION and MEMBERS_VOTE_DIPLO_VICTORY, and its -1 MEMBERS_VOTE_ABSTAIN. (Claude code Opus 5.5) -->
 	def getVotesForWhichCandidate(self, iPlayer, iCand1, iCand2, iVoteType):
 		# returns are 1 = vote for candidate 1
 		#             2 = vote for candidate 2

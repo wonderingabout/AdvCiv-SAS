@@ -7369,7 +7369,7 @@ void CvUnit::promote(PromotionTypes ePromotion, int iLeaderUnitId)
 	Also: Should set the percentage through XML. */
 int CvUnit::promotionHeal(PromotionTypes ePromotion) const
 {
-	// <!-- custom: Was 50 since vanilla Civ4's CvUnit::promote, written here by AdvCiv when it moved the heal-on-promotion into this function; SAS_PROMOTION_HEAL_PCT lets a modmod change it without a DLL compile, as the XML has no field for it (CvPromotionInfo's heal changes are per turn).
+	// <!-- custom: Was 50, written here by AdvCiv when it moved BtS's heal-on-promotion into this function; SAS_PROMOTION_HEAL_PCT lets a modmod change it without a DLL compile, as the XML has no field for it (CvPromotionInfo's heal changes are per turn).
 	// Leader promotions still heal nothing.
 	// AdvCiv's note above had asked for it ("Should set the percentage through XML").
 	// Found while SASPilot's 'unit' was moved off its own copy of the 50% (the user, 2026-11-29). (Claude code Opus 5.5) -->
@@ -10988,6 +10988,20 @@ void CvUnit::collectBlockadeGold()
 
 PlayerTypes CvUnit::getVisualOwner(TeamTypes eForTeam) const
 {
+	// <!-- custom: The body moved to getSASVisualOwner, shared with getSASFogVisualOwner, which ignores Debug Mode; this keeps advc.007's Debug Mode reveal for the window. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	return getSASVisualOwner(eForTeam, GC.getGame().isDebugMode());
+}
+
+
+PlayerTypes CvUnit::getSASFogVisualOwner(TeamTypes eForTeam) const
+{
+	return getSASVisualOwner(eForTeam, false);
+}
+
+
+// <!-- custom: getVisualOwner's inherited body, with Debug Mode's reveal as a parameter (bDebugReveals), so SASPilot's fog and the window read one rule. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+PlayerTypes CvUnit::getSASVisualOwner(TeamTypes eForTeam, bool bDebugReveals) const
+{
 	if (eForTeam == NO_TEAM)
 		eForTeam = GC.getGame().getActiveTeam();
 
@@ -10995,7 +11009,7 @@ PlayerTypes CvUnit::getVisualOwner(TeamTypes eForTeam) const
 	if (getTeam() != eForTeam && eForTeam != BARBARIAN_TEAM)
 	{
 		if (m_pUnitInfo->isHiddenNationality() &&
-			!GC.getGame().isDebugMode()) // advc.007
+			!bDebugReveals) // advc.007
 		{
 			//if (!getPlot().isCity(true, getTeam()))
 			// <advc.061> Replacing the above
