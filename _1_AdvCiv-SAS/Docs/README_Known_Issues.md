@@ -41347,6 +41347,7 @@ Prompted by the user's question whether the inherited data XML should come in to
 
 - Update (2026-11-27): a scan of every `ENUM_START` block in `CvEnums.h` against the repository's XML types found 17 more hand-written enums whose XML SAS had carried earlier, such as `MissionTypes`, `UnitAITypes`, `GameOptionTypes` and `DenialTypes`; [`dll_enum_xml_order.py`](/.github/workflows/README.md#buildxmldll_enum_xml_orderpy) now checks all 25, and all match; it accepts only a leading `NONE = -1` and explicit values equal to their row's position, which shift nothing; [KI#269](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-269) records the check, with the world-size precedent.
   - Reading the rows as the loader does showed vanilla's own `CIV4GraphicOptionInfos.xml` wrapping `GRAPHICOPTION_CITY_DETAIL` in `<PlayerOptionInfo>`, which the game still loads in its place.
+- Update (2026-12-10): the throne room's unused Egyptian hall was drawn from its files for a demo of the art tools, at the user's request; see [The throne room](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md#the-throne-room) in the Art Tools Guide.
 
 <a id="ki-1105"></a>
 
