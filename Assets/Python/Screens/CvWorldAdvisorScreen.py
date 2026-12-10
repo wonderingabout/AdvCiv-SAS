@@ -1167,6 +1167,14 @@ class CvWorldAdvisorScreen:
 			szKind = game.getSASWorldChangesHistoryTargetKind(iEntry)
 			if szKind in self.CHANGES_VALUE_GLYPHS:
 				szTarget = self.CHANGES_VALUE_GLYPHS[szKind] + u" " + szTarget
+			# <!-- custom: Target names the unit or city an edit changed, and the value set goes beside the action, as "Set Promotion: Combat 1": the value in Target read as the action's effect, and the Archer it went to showed nowhere, only "Experience #24577" (the user's remarks in the SASPilot feature tour, 2026-12-10).
+			# A unit's ID stays beside its type, so two Archers stay apart when sorted; a row whose target is the unit itself (Add Unit) or that has no subject (older rows, withheld city names) is left as it was. (Claude code Opus 5.5) -->
+			szSubjectText = self.getChangesHistorySubjectText(iEntry)
+			if szSubjectText and szKind != "UNIT":
+				szRawTarget = game.getSASWorldChangesHistoryTarget(iEntry)
+				if (szRawTarget and szRawTarget != "-") or szKind in ("NAME", "SCRIPT"):
+					szAction = szAction + u": " + szTarget
+				szTarget = szSubjectText
 		else:
 			szAction = self.TEXT_CHANGES_HIDDEN
 			szTarget = self.TEXT_CHANGES_HIDDEN
@@ -1308,7 +1316,18 @@ class CvWorldAdvisorScreen:
 		iData = iEntry
 		iData2 = -1
 		if not game.getSASWorldChangesHistoryContentWithheld(iEntry):
-			tInfo = self.getChangesHistoryInfoPresentation(game.getSASWorldChangesHistoryTargetKind(iEntry), game.getSASWorldChangesHistoryTarget(iEntry))
+			szKind = game.getSASWorldChangesHistoryTargetKind(iEntry)
+			# <!-- custom: The icon and link follow the cell's text: where Target names the unit or city an edit changed, an Archer's cell kept Combat I's icon, hover and Sevopedia link (Codex's review, 2026-12-10).
+			# A city has no entry of its own, so its cell keeps the city icon set above and this row's own help. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			szSubject = game.getSASWorldChangesHistorySubject(iEntry)
+			if szSubject and szKind != "UNIT":
+				if game.getSASWorldChangesHistoryCategoryName(iEntry) != "UNIT":
+					return szButton, eWidget, iData, iData2
+				szKind = "UNIT"
+				szTargetType = szSubject
+			else:
+				szTargetType = game.getSASWorldChangesHistoryTarget(iEntry)
+			tInfo = self.getChangesHistoryInfoPresentation(szKind, szTargetType)
 			if tInfo is not None:
 				_, szButton, eNativeWidget, iInfo = tInfo
 				if eNativeWidget != WidgetTypes.WIDGET_GENERAL:
@@ -1342,6 +1361,16 @@ class CvWorldAdvisorScreen:
 			return u""
 		# <!-- custom: Apply hover scaling to the full target text, including escaped script contents; the table text itself retains its separate label font. (GPT-6.1-Sol) -->
 		return SASTextScale.sasFontTagLabel + tRow[6] + SASTextScale.SAS_FONT_TAG_CLOSE
+
+	# <!-- custom: The unit or city an edit changed, as the DLL stored it when the edit was made, so a unit since killed or a city since renamed still reads as it was; empty when none was stored. (Claude code Opus 5.5) -->
+	def getChangesHistorySubjectText(self, iEntry):
+		game = CyGame()
+		szSubject = game.getSASWorldChangesHistorySubject(iEntry)
+		if not szSubject:
+			return u""
+		if game.getSASWorldChangesHistoryCategoryName(iEntry) == "UNIT":
+			return self.getChangesHistoryInfoDescription("UNIT", szSubject) + u" #%d" % game.getSASWorldChangesHistoryObjectId(iEntry)
+		return unicode(szSubject, "utf-8").replace(u"<", u"[").replace(u">", u"]")
 
 	def getChangesHistoryTargetText(self, iEntry):
 		game = CyGame()

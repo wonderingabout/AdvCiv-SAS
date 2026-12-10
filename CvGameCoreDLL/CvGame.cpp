@@ -9867,6 +9867,7 @@ void CvGame::read(FDataStreamBase* pStream)
 		pStream->ReadString(kEntry.szOperation);
 		pStream->ReadString(kEntry.szTargetKind);
 		pStream->ReadString(kEntry.szTarget);
+		pStream->ReadString(kEntry.szSubject);
 		pStream->Read(&kEntry.bOldValueValid);
 		pStream->Read(&kEntry.iOldValue);
 		pStream->Read(&kEntry.bNewValueValid);
@@ -10150,6 +10151,7 @@ void CvGame::write(FDataStreamBase* pStream)
 		pStream->WriteString(kEntry.szOperation);
 		pStream->WriteString(kEntry.szTargetKind);
 		pStream->WriteString(kEntry.szTarget);
+		pStream->WriteString(kEntry.szSubject);
 		pStream->Write(kEntry.bOldValueValid);
 		pStream->Write(kEntry.iOldValue);
 		pStream->Write(kEntry.bNewValueValid);
@@ -10428,6 +10430,13 @@ char const* CvGame::getSASWorldChangesHistoryTarget(int iIndex) const
 	return m_aSASWorldChangesHistory[iIndex].szTarget.c_str();
 }
 
+char const* CvGame::getSASWorldChangesHistorySubject(int iIndex) const
+{
+	if (iIndex < 0 || iIndex >= (int)m_aSASWorldChangesHistory.size())
+		return "";
+	return m_aSASWorldChangesHistory[iIndex].szSubject.c_str();
+}
+
 static char const* getSASWorldChangesHistoryCategoryToken(SASWorldChangesHistoryCategory eCategory)
 {
 	switch (eCategory)
@@ -10618,6 +10627,29 @@ void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory,
 	kEntry.szOperation = "EDIT";
 	kEntry.szTargetKind = (szTargetKind == NULL ? "NONE" : szTargetKind);
 	kEntry.szTarget = (bContentWithheld || szTarget == NULL ? "-" : szTarget);
+	// <!-- custom: Looked up here rather than at each call, as every unit and city edit passes its owner and ID; the unit or city still exists when a removal is recorded, as the recorders run before it goes. (Claude code Opus 5.5) -->
+	if (iObjectId >= 0 && eTargetPlayer >= 0 && eTargetPlayer < MAX_PLAYERS)
+	{
+		if (eCategory == SAS_WORLD_CHANGES_HISTORY_UNIT)
+		{
+			CvUnit const* pSubjectUnit = GET_PLAYER(eTargetPlayer).getUnit(iObjectId);
+			if (pSubjectUnit != NULL)
+				kEntry.szSubject = GC.getInfo(pSubjectUnit->getUnitType()).getType();
+		}
+		else if (eCategory == SAS_WORLD_CHANGES_HISTORY_CITY)
+		{
+			static bool const bSAS_WORLD_CHANGES_SCRIPT_TEXT_ON = GC.getDefineBOOL("SAS_WORLD_CHANGES_SCRIPT_TEXT_ON");
+			CvCity const* pSubjectCity = GET_PLAYER(eTargetPlayer).getCity(iObjectId);
+			if (bSAS_WORLD_CHANGES_SCRIPT_TEXT_ON && pSubjectCity != NULL)
+			{
+				// <!-- custom: As UTF-8, as recordSASWorldBuilderNameEdit stores a name. (Claude code Opus 5.5) -->
+				CvWString const szWideName(pSubjectCity->getName());
+				std::vector<char> aBuffer(szWideName.length() * 3 + 1, '\0');
+				WideCharToMultiByte(CP_UTF8, 0, szWideName.c_str(), -1, &aBuffer[0], (int)aBuffer.size(), NULL, NULL);
+				kEntry.szSubject = &aBuffer[0];
+			}
+		}
+	}
 	kEntry.bOldValueValid = bOldValueValid;
 	kEntry.iOldValue = iOldValue;
 	kEntry.bNewValueValid = bNewValueValid;
@@ -10625,7 +10657,7 @@ void CvGame::recordSASWorldBuilderEdit(SASWorldChangesHistoryCategory eCategory,
 	kEntry.bContentWithheld = bContentWithheld;
 	m_aSASWorldChangesHistory.push_back(kEntry);
 	if (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled())
-		logSASGameRecordWorldBuilderEdit(getSASWorldChangesHistoryCategoryToken(eCategory), szAction, iX, iY, eTargetPlayer, (TeamTypes)kEntry.iTargetTeam, iObjectId, szTargetKind, szTarget, iOldValue, iNewValue, bContentWithheld, bOldValueValid, bNewValueValid);
+		logSASGameRecordWorldBuilderEdit(getSASWorldChangesHistoryCategoryToken(eCategory), szAction, iX, iY, eTargetPlayer, (TeamTypes)kEntry.iTargetTeam, iObjectId, szTargetKind, szTarget, kEntry.szSubject.c_str(), iOldValue, iNewValue, bContentWithheld, bOldValueValid, bNewValueValid);
 }
 
 // <!-- custom: New games record their first entry as creation provenance; later loads append only when practical version or canonical SHA changes.

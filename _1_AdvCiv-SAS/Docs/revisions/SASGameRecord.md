@@ -122,6 +122,15 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
+### Revision 232 - SAS practical 7216 (SASPilot branch)
+
+- **Date:** 2026-12-10
+- **Git commit:** pending
+- **Functional:** Yes
+- **Change:** `GAME_RECORD_WORLD_BUILDER_EDIT` gains `subject=`, the unit's XML type or the city's name the edit changed, quoted, or `-` for edits of neither and for a city name withheld under `SAS_WORLD_CHANGES_SCRIPT_TEXT_ON`.
+  - Found in the SASPilot feature tour: an experience edit logged `objectId=24577` and `target="-"`, which did not say it went to an Archer, as the World Advisor's Changes tab did not either; both now take it from the same field, stored with the edit in the save.
+  - The field changes the save format: a save made before it with any World Advisor Changes entry, Advanced Start ones included, does not load, as save compatibility across commits is not kept (KI#46, Codex's review).
+
 ### Revision 231 - SAS practical 7201 (SASPilot branch)
 
 - **Date:** 2026-12-10

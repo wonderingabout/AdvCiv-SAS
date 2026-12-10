@@ -813,6 +813,9 @@ def cmd_changes(args):
 			# <!-- custom: A name is in what already, as text; its target is the UTF-8 bytes it was read from. (Claude code Opus 5.5) -->
 			if szType and szType != "-" and game.getSASWorldChangesHistoryTargetKind(iEntry) not in ("NAME",):
 				entry["type"] = szType
+			# <!-- custom: The changed unit's XML type, which "what" names in words since the subject column (2026-12-10). (Claude code Opus 5.5) -->
+			if game.getSASWorldChangesHistoryCategoryName(iEntry) == "UNIT" and game.getSASWorldChangesHistorySubject(iEntry):
+				entry["unitType"] = game.getSASWorldChangesHistorySubject(iEntry)
 			for (szKey, value) in zip(("before", "after", "pointsBefore", "pointsAfter", "goldBefore", "goldAfter", "cost"), values):
 				if value is not None:
 					entry[szKey] = value

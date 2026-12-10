@@ -832,6 +832,11 @@ std::string CyGame::getSASWorldChangesHistoryTarget(int iIndex) const
 	return m_kGame.getSASWorldChangesHistoryTarget(iIndex);
 }
 
+std::string CyGame::getSASWorldChangesHistorySubject(int iIndex) const
+{
+	return m_kGame.getSASWorldChangesHistorySubject(iIndex);
+}
+
 bool CyGame::getSASWorldChangesHistoryOldValueValid(int iIndex) const
 {
 	return m_kGame.getSASWorldChangesHistoryOldValueValid(iIndex);

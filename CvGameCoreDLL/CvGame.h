@@ -248,6 +248,7 @@ public:
 	char const* getSASWorldChangesHistoryOperation(int iIndex) const;
 	char const* getSASWorldChangesHistoryTargetKind(int iIndex) const;
 	char const* getSASWorldChangesHistoryTarget(int iIndex) const;
+	char const* getSASWorldChangesHistorySubject(int iIndex) const;
 	bool getSASWorldChangesHistoryOldValueValid(int iIndex) const;
 	int getSASWorldChangesHistoryOldValue(int iIndex) const;
 	bool getSASWorldChangesHistoryNewValueValid(int iIndex) const;
@@ -901,6 +902,9 @@ protected:
 		CvString szOperation;
 		CvString szTargetKind;
 		CvString szTarget;
+		// <!-- custom: The unit or city an edit changed, taken when it is recorded: a promotion or experience row named only its value, "Combat 1" or "Experience #24577", not the Archer it went to, found in the SASPilot feature tour (2026-12-10).
+		// The unit's XML type, or the city's name under SAS_WORLD_CHANGES_SCRIPT_TEXT_ON as for a renamed city; empty for edits of neither. (Claude code Opus 5.5) -->
+		CvString szSubject;
 		bool bOldValueValid;
 		int iOldValue;
 		bool bNewValueValid;

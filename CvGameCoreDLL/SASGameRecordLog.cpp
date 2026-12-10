@@ -17549,15 +17549,16 @@ void logSASGameRecordAdvancedStartResult(CvPlayer const& kPlayer, AdvancedStartA
 
 // <!-- custom: WorldBuilder is an explicit editor, so record controlled applied mutation facts instead of inferring edits from later gameplay state.
 // Names and disabled script captures are content=WITHHELD; enabled script text is quoted/escaped so newlines or key-like text cannot create false log rows. The saved event has the same target but no diagnostic wall-clock data. (GPT-6.1-Sol) (ChatGPT-5.6-Sol) -->
-void logSASGameRecordWorldBuilderEdit(char const* szCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, TeamTypes eTargetTeam, int iObjectId, char const* szTargetKind, char const* szTarget, int iOldValue, int iNewValue, bool bContentWithheld, bool bOldValueValid, bool bNewValueValid)
+// <!-- custom: szSubject added, logged as subject=: the unit's XML type or the city's name an edit changed, as the Changes tab now shows, since objectId alone did not say that an experience edit went to an Archer (SASPilot feature tour, 2026-12-10). (Claude code Opus 5.5) -->
+void logSASGameRecordWorldBuilderEdit(char const* szCategory, char const* szAction, int iX, int iY, PlayerTypes eTargetPlayer, TeamTypes eTargetTeam, int iObjectId, char const* szTargetKind, char const* szTarget, char const* szSubject, int iOldValue, int iNewValue, bool bContentWithheld, bool bOldValueValid, bool bNewValueValid)
 {
 	CvGame const& kGame = GC.getGame();
 	PlayerTypes const eActor = kGame.getActivePlayer();
 	TeamTypes const eActorTeam = (eActor >= 0 && eActor < MAX_PLAYERS ? GET_PLAYER(eActor).getTeam() : NO_TEAM);
-	logSASGameRecord("GAME_RECORD_WORLD_BUILDER_EDIT turn=%d elapsed=%d actorPlayer=%d actorTeam=%d sessionWallMilliseconds=%u category=%s action=%s x=%d y=%d targetPlayer=%d targetTeam=%d objectId=%d targetKind=%s target=%s oldValueValid=%d oldValue=%d newValueValid=%d newValue=%d content=%s",
+	logSASGameRecord("GAME_RECORD_WORLD_BUILDER_EDIT turn=%d elapsed=%d actorPlayer=%d actorTeam=%d sessionWallMilliseconds=%u category=%s action=%s x=%d y=%d targetPlayer=%d targetTeam=%d objectId=%d targetKind=%s target=%s subject=%s oldValueValid=%d oldValue=%d newValueValid=%d newValue=%d content=%s",
 		kGame.getGameTurn(), kGame.getElapsedGameTurns(), eActor, eActorTeam, getSASGameRecordSessionWallMilliseconds(),
 		getSASDiagnosticOrDash(szCategory), getSASDiagnosticOrDash(szAction), iX, iY, eTargetPlayer, eTargetTeam, iObjectId,
-		getSASDiagnosticOrDash(szTargetKind), getSASDiagnosticQuoted(bContentWithheld || szTarget == NULL ? "-" : szTarget).GetCString(), bOldValueValid ? 1 : 0, iOldValue, bNewValueValid ? 1 : 0, iNewValue, bContentWithheld ? "WITHHELD" : "RECORDED");
+		getSASDiagnosticOrDash(szTargetKind), getSASDiagnosticQuoted(bContentWithheld || szTarget == NULL ? "-" : szTarget).GetCString(), getSASDiagnosticQuoted(szSubject == NULL || szSubject[0] == '\0' ? "-" : szSubject).GetCString(), bOldValueValid ? 1 : 0, iOldValue, bNewValueValid ? 1 : 0, iNewValue, bContentWithheld ? "WITHHELD" : "RECORDED");
 }
 
 static CvString getSASGameRecordVoteEffects(VoteTypes eVote)

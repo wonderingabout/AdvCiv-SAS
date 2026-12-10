@@ -181,6 +181,7 @@ public:
 	std::string getSASWorldChangesHistoryOperation(int iIndex) const;
 	std::string getSASWorldChangesHistoryTargetKind(int iIndex) const;
 	std::string getSASWorldChangesHistoryTarget(int iIndex) const;
+	std::string getSASWorldChangesHistorySubject(int iIndex) const;
 	bool getSASWorldChangesHistoryOldValueValid(int iIndex) const;
 	int getSASWorldChangesHistoryOldValue(int iIndex) const;
 	bool getSASWorldChangesHistoryNewValueValid(int iIndex) const;

@@ -42,5 +42,7 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("regenerateSASPilotMap", &CyGame::regenerateSASPilotMap, "bool () - replace the map as the main menu's Regenerate Map does; false when it would not be offered")
 		// <!-- custom: Python needs it for SASPilot's 'builds', as CvCity::goodBadHealthHappyChange, which the build hover uses, had no binding; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
 		.def("getSASPilotBuildHealthJson", &CyGame::getSASPilotBuildHealthJson, "string (int iPlayer, int iX, int iY, int iBuild) - the happiness and health the build would change in each nearby city revealed to the player's team, as its hover lists them, as JSON")
+		// <!-- custom: For the Changes tab's Target column, which names the unit or city an edit changed; here, as CyGameInterface.cpp is near VC2003's debug-information limit (KI#38.8). (Claude code Opus 5.5) -->
+		.def("getSASWorldChangesHistorySubject", &CyGame::getSASWorldChangesHistorySubject, "string (int iIndex) - the unit's XML type or the city's name a Changes entry's edit changed, or empty")
 		;
 }
