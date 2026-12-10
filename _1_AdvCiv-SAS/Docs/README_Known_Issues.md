@@ -178,6 +178,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#88 - (Tremendously Improved) AI always upgrading way too much units and not teching at all, sometimes for dozen turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-88)\
 [KI#89 - (Improved) In an attack stack, attack with lower value (effective strength, XP, health) units first](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-89)\
 [KI#90 - (Fixed) Base AdvCiv bug of Sevopedia Index using the Religion's button instead of the corporations'](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-90)\
+[KI#90.2 - (Fixed an inherited omission in BUG's Sevopedia Index, present in K-Mod and AdvCiv) The Sevopedia Index never listed the corporations, so neither the Index nor its search showed Mining Inc, and KI#90's corporation-button fix could not show either](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-90.2)\
 [KI#91 - (Adjusted) iBaseGrowthThresholdPercent scales with handicap but it's not clear what it does and how it should be said](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-91)\
 [KI#92 - (Fixed) Base AdvCiv bug of iExtraFreeOutsideUnits being set to 100 at lower than Marathon game speeds (spotted thanks to the new Sevopedia Game Speed Chart)](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-92)\
 [KI#92.2 - (Fixed AdvCiv-SAS game-speed scaling) Nitro Golden Age scaling violates AdvCiv's inherited game-speed sanity range](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-92.2)\
@@ -11101,6 +11102,17 @@ now fixed with the help of GPT-5.2-Codex thanks a lot to:
 Exists even in [Base AdvCiv 1.12's Sevopedia Index](https://github.com/f1rpo/AdvCiv/blob/1.12/Assets/Python/Contrib/Sevopedia/SevoPediaIndex.py#L232-L235)
 
 And now fixed in AdvCiv-SAS! Thanks GPT-5.2-Codex :)
+
+<a id="ki-90.2"></a>
+
+## KI#90.2 - (Fixed an inherited omission in BUG's Sevopedia Index, present in K-Mod and AdvCiv) The Sevopedia Index never listed the corporations, so neither the Index nor its search showed Mining Inc, and KI#90's corporation-button fix could not show either
+
+- Found on 2026-12-10 by Codex's review (GPT-6.2-Sol) of SASPilot's new `pediasearch` command: a search for "mining" found Mining Inc in the Corporations list but not in the Index.
+  - [`SevoPediaIndex.buildIndex`](/Assets/Python/Contrib/Sevopedia/SevoPediaIndex.py) fetched `corporationList` and `placeIndex` had a branch drawing corporations, fixed by KI#90, but nothing added them to the Index, so that branch never ran.
+  - Where it came from (2026-12-10, the `commit_diffs` corpus searched with `rg -u`): the file first appears in K-Mod's snapshot 4 (`KMod_4_593c549b51.diff`), which brought in BUG's Sevopedia, with the corporations fetched and never added, the religions' loop right above; AdvCiv kept it, base AdvCiv 1.14's copy having the same omission.
+  - Better BTS AI's 597 revisions in the same corpus hold no Python and no mention of the Sevopedia, its history covering its DLL only, so it is not a layer this file passed through.
+  - BUG's own repository is not among our local trees, so whether BUG's original already had it was not checked; the first title said "inherited AdvCiv" from AdvCiv's copy alone, which named only the last layer that kept it (the user's remark).
+- Fixed by adding the corporations beside the religions. Confirmed in game on 2026-12-10: the Index lists Civilized Jewelers Inc, Mining Inc and the others with their own buttons, searching "inc" shows them, and `PythonErr.log` stayed empty.
 
 <a id="ki-91"></a>
 

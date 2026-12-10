@@ -171,6 +171,9 @@ class SevoPediaIndex:
 
 		for item in religionList:
 			list.append([item[0],"Religion",item])
+		# <!-- custom: The corporations were fetched above and drawn below (KI#90), but never added, as in base AdvCiv, so the Index and its search left them out; found by Codex's review of SASPilot's 'pediasearch'. See KI#90.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		for item in corporationList:
+			list.append([item[0],"Corporation",item])
 		for item in civicList:
 			list.append([item[0],"Civic",item])
 

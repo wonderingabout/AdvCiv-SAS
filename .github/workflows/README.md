@@ -57,6 +57,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/documentation/generated_docs.py`](#builddocumentationgenerated_docspy)
     - [`build/documentation/image_filename_policy.py`](#builddocumentationimage_filename_policypy)
     - [`build/documentation/known_issues_chronology.py`](#builddocumentationknown_issues_chronologypy)
+    - [`build/documentation/known_issues_provenance.py`](#builddocumentationknown_issues_provenancepy)
     - [`build/documentation/long_comments.py`](#builddocumentationlong_commentspy)
     - [`build/documentation/markdown_images.py`](#builddocumentationmarkdown_imagespy)
     - [`build/documentation/markdown_links.py`](#builddocumentationmarkdown_linkspy)
@@ -766,6 +767,14 @@ Keeps new history paragraphs at the end of an existing Known Issues entry. It co
     - Both the "moved" note, with "moved" as a whole word, and the link back must be new paragraphs: Codex's review found that "removed" matched too and that a declaration already in the document would have let any later move pass.
 - Whitespace reflow, title/status edits, paragraph corrections and deletions are allowed. This conservative check cannot tell whether rewritten prose falsifies history; semantic review remains necessary.
 - Run `python .github/workflows/build/documentation/known_issues_chronology.py --base-ref HEAD` locally. It reports all detected insertions without editing the document.
+
+#### `build/documentation/known_issues_provenance.py`
+
+Requires a KI that calls an issue inherited to show where it came from, once it is added or its heading changes: a `commit_diffs` file, a commit hash, a practical number, a Better BTS AI revision or the Civ4CE copy, the evidence AGENTS.md's [Source analysis](/AGENTS.md#source-analysis) asks for before naming a layer.
+
+- The motivating example is KI#90.2, first titled "inherited AdvCiv" from AdvCiv's copy alone, while the `commit_diffs` corpus showed the omission first in K-Mod's snapshot 4, which brought in BUG's Sevopedia (2026-12-10); the user had pointed out such labels several times.
+- Diff-only: on 2026-12-10, 465 of the 733 KIs whose heading says inherited gave no trace, written before this rule, so entries whose heading is unchanged are not checked.
+- Run `python .github/workflows/build/documentation/known_issues_provenance.py --base-ref HEAD` locally.
 
 #### `build/documentation/long_comments.py`
 
