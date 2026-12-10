@@ -562,6 +562,65 @@ def _checkMissionData(eMission, iData1, iData2, bQueued):
 		raise ValueError("%s cannot be queued behind other missions by SASPilot; give it when the queue is empty" % szMission)
 
 
+_HELP["flyout"] = (
+	"The map's right-click menu on a plot, as the game builds it for this client's player: Select All, Wake All, Fortify All or Sleep All, Move To for the selected units with its turns, each of our units there, and in our city its production, hurry and draft items.",
+	"Each item has a token naming what it acts on, and token=<token> applies the item that still has it, as a click does.",
+	"Select items change the window's selection, which Move To then moves.",
+	"In a network game Move To is refused, as 'move' declares no war.",
+	"args: x, y, token.",
+)
+
+
+# <!-- custom: The map's right-click menu had no SASPilot equivalent, while a player uses its Select All, Wake All and Fortify All on a stack (the user's list, 2026-12-10).
+# It is read and applied through the game's own CvGame::startFlyoutMenu and applyFlyoutMenu (CyGame.getSASPilotFlyout, applySASPilotFlyout), so its items and their rules are the game's, not a copy.
+# Its Move To turns are the game's own preview, which a player sees on the same right click, under fog too, so they are not withheld (Codex's review asked whether they should be). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def cmd_flyout(args):
+	plot = saspilot._plot(args)
+	game = gc.getGame()
+	items = game.getSASPilotFlyout(plot.getX(), plot.getY())
+	kinds = dict([(int(value), str(value)) for value in FlyoutTypes.values.values()])
+	listed = []
+	for i in range(len(items)):
+		(iKind, iID, szTitle) = items[i]
+		if iKind != FlyoutTypes.NO_FLYOUT:
+			listed.append({"kind": kinds.get(iKind, iKind), "id": iID, "title": saspilot._plainText(szTitle), "token": _flyoutToken(plot, kinds.get(iKind, iKind), iID), "index": i})
+		else:
+			listed.append({"kind": "NO_FLYOUT", "title": saspilot._plainText(szTitle)})
+	if args.get("token") is None:
+		for entry in listed:
+			entry.pop("index", None)
+		return {"x": plot.getX(), "y": plot.getY(), "player": game.getActivePlayer(), "items": listed}
+	matches = [entry for entry in listed if entry.get("token") == str(args["token"])]
+	if not matches:
+		raise ValueError("no item on %d,%d still has token %s, as the menu, the selection or the city's build changed; read 'flyout' again" % (plot.getX(), plot.getY(), args["token"]))
+	entry = matches[0]
+	# <!-- custom: Codex's review found that in a network game the game's Move To sends the joins of a selection spread over several groups before it asks whether to declare war; a move into closed borders then opens that popup, which a network game's SASPilot cannot answer, and the units are left regrouped but unmoved. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if entry["kind"] == "FLYOUT_MOVE_TO" and saspilot._network():
+		raise ValueError("in a network game use 'move', which declares no war, not the menu's Move To")
+	if not game.applySASPilotFlyout(plot.getX(), plot.getY(), entry["index"], items[entry["index"]][0], entry["id"]):
+		raise ValueError("the game did not apply %s on %d,%d" % (entry["title"], plot.getX(), plot.getY()))
+	entry.pop("index")
+	# <!-- custom: Its orders go out as the window's net messages, in a single-player game too, so they apply after this reply; a Move To into a rival's land can open the declare-war popup first, which 'popups' shows. (Claude code Opus 5.5) -->
+	return {"applied": entry}
+
+
+# <!-- custom: What an item acts on beyond its kind and id, which Codex's review found too weak: a menu can shift, Move To always has id 0 and moves whatever is selected, and Hurry's id is the hurry method, not the build it pays for.
+# So the token adds the selected units for Move To, the city's current order for Hurry and the draft, and our units on the plot for the All items; the units to select and the builds to queue are named by their id. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _flyoutToken(plot, szKind, iID):
+	context = ""
+	if szKind == "FLYOUT_MOVE_TO":
+		ui = CyInterface()
+		context = ",".join([str(ui.getSelectionUnit(i).getID()) for i in range(ui.getLengthSelectionList())])
+	elif szKind in ("FLYOUT_HURRY", "FLYOUT_CONSCRIPT"):
+		city = plot.getPlotCity()
+		if not city.isNone() and city.getOrderQueueLength() > 0:
+			context = str(saspilot._orderData(city.getOrderFromQueue(0)))
+	elif szKind in ("FLYOUT_SELECT_ALL", "FLYOUT_WAKE_ALL", "FLYOUR_FORTIFY_ALL", "FLYOUR_SLEEP_ALL"):
+		iPlayer = gc.getGame().getActivePlayer()
+		context = ",".join([str(plot.getUnit(i).getID()) for i in range(plot.getNumUnits()) if plot.getUnit(i).getOwner() == iPlayer])
+	return "%s:%d:%s" % (szKind, iID, context)
+
+
 _HELP["group"] = (
 	"A unit's group, the units that move and take missions as one.",
 	"with=<unit> joins 'unit' to that unit's group, as selecting them together does (both on one plot), and leave=1 takes 'unit' out of its group.",

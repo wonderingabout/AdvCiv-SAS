@@ -847,6 +847,23 @@ void CyEnumsPythonInterface()
 		.value("NUM_ORDER_TYPES", NUM_ORDER_TYPES)
 		;
 
+	// <!-- custom: For SASPilot's 'flyout', which names each item of the map's right-click menu by its kind; BtS spelt two of them FLYOUR_, kept as the DLL names them. (Claude code Opus 5.5) -->
+	python::enum_<FlyoutTypes>("FlyoutTypes")
+		.value("NO_FLYOUT", NO_FLYOUT)
+		.value("FLYOUT_HURRY", FLYOUT_HURRY)
+		.value("FLYOUT_CONSCRIPT", FLYOUT_CONSCRIPT)
+		.value("FLYOUT_TRAIN", FLYOUT_TRAIN)
+		.value("FLYOUT_CONSTRUCT", FLYOUT_CONSTRUCT)
+		.value("FLYOUT_CREATE", FLYOUT_CREATE)
+		.value("FLYOUT_MAINTAIN", FLYOUT_MAINTAIN)
+		.value("FLYOUT_MOVE_TO", FLYOUT_MOVE_TO)
+		.value("FLYOUT_SELECT_UNIT", FLYOUT_SELECT_UNIT)
+		.value("FLYOUT_SELECT_ALL", FLYOUT_SELECT_ALL)
+		.value("FLYOUT_WAKE_ALL", FLYOUT_WAKE_ALL)
+		.value("FLYOUR_FORTIFY_ALL", FLYOUR_FORTIFY_ALL)
+		.value("FLYOUR_SLEEP_ALL", FLYOUR_SLEEP_ALL)
+		;
+
 	python::enum_<TaskTypes>("TaskTypes")
 		.value("TASK_RAZE", TASK_RAZE)
 		.value("TASK_DISBAND", TASK_DISBAND)

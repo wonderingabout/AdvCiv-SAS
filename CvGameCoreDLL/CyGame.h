@@ -410,6 +410,9 @@ public:
 	bool regenerateSASPilotMap();
 	// <!-- custom: SASPilot's reminders and site searches walk the player's whole landmass each turn, which Python did plot by plot. (Claude code Opus 5.5) -->
 	boost::python::tuple getSASPilotLandmass(int iPlayer);
+	// <!-- custom: SASPilot's 'flyout' reads and applies the map's right-click menu on a plot, which only a right click could open; see CyGame.cpp. (Claude code Opus 5.5) -->
+	boost::python::tuple getSASPilotFlyout(int iX, int iY);
+	bool applySASPilotFlyout(int iX, int iY, int iItem, int iFlyout, int iID);
 	// <!-- custom: SASPilot's 'setup' reads a player slot's status and writes the setup the Custom Game screen holds, through CvInitCore's setters, which Python had no access to; every write is refused once a game is set up, so none can change a game in play. (Claude code Opus 5.5) -->
 	int getSASPilotSlotStatus(int iPlayer);
 	bool setSASPilotSetupWorld(int iWorldSize, int iClimate, int iSeaLevel, int iEra, int iGameSpeed);

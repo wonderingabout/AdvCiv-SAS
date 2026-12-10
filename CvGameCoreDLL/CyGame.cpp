@@ -2202,6 +2202,37 @@ boost::python::tuple CyGame::getSASPilotLandmass(int iPlayer)
 	return boost::python::make_tuple(boost::python::object(kPlots), iShelf, iUnrevealed);
 }
 
+// <!-- custom: The map's right-click menu on a plot, as the EXE gets it: CvGame::startFlyoutMenu builds it, so SASPilot lists the same items under the same rules, such as Select All, Wake All, Fortify All or Sleep All, Move To with its turns for the selected units, each of our units, and in our city its production, hurry and draft items.
+// Each item is (kind, id, title), its kind a FlyoutTypes; a heading such as "Change Production" has NO_FLYOUT. (Claude code Opus 5.5) -->
+boost::python::tuple CyGame::getSASPilotFlyout(int iX, int iY)
+{
+	boost::python::list kItems;
+	CvPlot const* pPlot = GC.getMap().plot(iX, iY);
+	if (pPlot != NULL)
+	{
+		std::vector<CvFlyoutMenuData> aItems;
+		m_kGame.startFlyoutMenu(pPlot, aItems);
+		for (size_t i = 0; i < aItems.size(); i++)
+			kItems.append(boost::python::make_tuple((int)aItems[i].m_eFlyout, aItems[i].m_iID, std::wstring(aItems[i].m_strTitle.GetCString())));
+	}
+	return boost::python::tuple(kItems);
+}
+
+// <!-- custom: Applies one item through CvGame::applyFlyoutMenu, as a click on it does, so its orders go out as the window's do, as net messages in a network game.
+// The menu is built again here and the item must still have the kind and id SASPilot listed, so a menu that changed between the two requests, such as a unit that moved, applies nothing. (Claude code Opus 5.5) -->
+bool CyGame::applySASPilotFlyout(int iX, int iY, int iItem, int iFlyout, int iID)
+{
+	CvPlot const* pPlot = GC.getMap().plot(iX, iY);
+	if (pPlot == NULL)
+		return false;
+	std::vector<CvFlyoutMenuData> aItems;
+	m_kGame.startFlyoutMenu(pPlot, aItems);
+	if (iItem < 0 || iItem >= (int)aItems.size() || aItems[iItem].m_eFlyout == NO_FLYOUT || (int)aItems[iItem].m_eFlyout != iFlyout || aItems[iItem].m_iID != iID)
+		return false;
+	m_kGame.applyFlyoutMenu(aItems[iItem]);
+	return true;
+}
+
 std::string CyGame::getSASPilotPlotsJson(int iX, int iY, int iRadius, int iFogTeam)
 {
 	return ::getSASPilotPlotsJson(iX, iY, iRadius, iFogTeam);

@@ -35,6 +35,9 @@ void CyGamePythonInterface2(python::class_<CyGame>& x)
 		.def("setSASPilotWorldBuilderEdits", &CyGame::setSASPilotWorldBuilderEdits, "bool (bool bRecorded) - have the Changes tab record edits as if the WorldBuilder showed; returns the value it replaces")
 		// <!-- custom: Python needs it for SASPilot's walks over the player's landmass; see CyGame.cpp. (Claude code Opus 5.5) -->
 		.def("getSASPilotLandmass", &CyGame::getSASPilotLandmass, "tuple (int iPlayer) - the revealed landmass as {(x, y): bits}, its unowned shelf and unrevealed neighbours")
+		// <!-- custom: Python could not open or read the map's right-click menu; see CyGame.cpp. (Claude code Opus 5.5) -->
+		.def("getSASPilotFlyout", &CyGame::getSASPilotFlyout, "tuple (int iX, int iY) - the map's right-click menu on a plot, as (FlyoutTypes, id, title) items")
+		.def("applySASPilotFlyout", &CyGame::applySASPilotFlyout, "bool (int iX, int iY, int iItem, int iFlyout, int iID) - apply an item of that menu, as a click on it does; False when the item is a heading or no longer has that kind and id")
 		// <!-- custom: Python needs it for SASPilot's Regenerate Map; see CyGame.h. (Claude code Opus 5.5) -->
 		.def("regenerateSASPilotMap", &CyGame::regenerateSASPilotMap, "bool () - replace the map as the main menu's Regenerate Map does; false when it would not be offered")
 		// <!-- custom: Python needs it for SASPilot's 'builds', as CvCity::goodBadHealthHappyChange, which the build hover uses, had no binding; see CvGameInterface.cpp. (Claude code Opus 5.5) -->
