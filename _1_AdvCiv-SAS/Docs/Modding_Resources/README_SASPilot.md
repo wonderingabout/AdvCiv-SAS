@@ -53,6 +53,7 @@ The SASPilot documents, split by what an agent looks for (2026-12-05, on Codex's
 &emsp;[Testing a layout live](#testing-a-layout-live)\
 &emsp;[News since the last reply](#news-since-the-last-reply)\
 &emsp;[Using it from a script](#using-it-from-a-script)\
+&emsp;[Helper scripts](#helper-scripts)\
 &emsp;[Replaying commands](#replaying-commands)\
 [Popups](#popups)\
 [Screens and buttons by name (SASPilotUI)](#screens-and-buttons-by-name-saspilotui)\
@@ -818,6 +819,37 @@ saspilot.wait_for_turn(pid, 600, after_turn=0)
 
 - `call` returns the result or raises `SASPilotError` with the game's traceback; `request` returns the whole reply.
 - `load_game(pid, path)` loads a save in a running client and returns once that game waits for orders; see [Loading a save](#loading-a-save).
+
+### Helper scripts
+
+Before scripting a sequence of SASPilot commands, look here: these scripts in `LLM_Helpers/saspilot/` already drive SASPilot for recurring jobs, and the [LLM_Helpers README](/LLM_Helpers/README.md#saspilot) describes each in full. [`folder_indexes.py`](/.github/workflows/README.md#builddocumentationfolder_indexespy) fails CI when one is missing from this list.
+
+- Why this list: on 2026-12-10, for a feature tour, Claude Code Opus 5.5 wrote its own script flipping through every advisor tab while `SASPilotUISweep.py` already did that and more, as it read only this guide and SASPilot's own README, where 7 of the 19 helpers were not named; the user asked to enforce it, as the same miss would cost the same again.
+
+Checking the UI after a change:
+
+- [`SASPilotUISweep.py`](/LLM_Helpers/saspilot/SASPilotUISweep.py) opens every advisor and the Sevopedia, presses their tabs, scroll arrows, Exit and entries, and lists Python errors, tabs that do not switch and widgets lost; the flip-through for a screen change or a demo.
+- [`SASPilotTabAudit.py`](/LLM_Helpers/saspilot/SASPilotTabAudit.py) opens every advisor tab and lists its tables, lists and texts, beside the command that gives them.
+- [`SASPilotSevopediaAudit.py`](/LLM_Helpers/saspilot/SASPilotSevopediaAudit.py) reads every Sevopedia page and chart in about 16 seconds and names the empty or failing ones.
+- [`SASPilotCityScreenAudit.py`](/LLM_Helpers/saspilot/SASPilotCityScreenAudit.py) walks one city's screen as a player does and compares its controls with the `city` command.
+- [`SASPilotMinimapCheck.py`](/LLM_Helpers/saspilot/SASPilotMinimapCheck.py) repeats the steps that once lost the Military Advisor's minimap (KI#129).
+- [`SASPilotMenuAudit.py`](/LLM_Helpers/saspilot/SASPilotMenuAudit.py) lists how SASPilot covers each main-menu control, and fails on a gap.
+- [`SASPilotCollectorAudit.py`](/LLM_Helpers/saspilot/SASPilotCollectorAudit.py) lists the commands that claim a screen's figures without reading its collector.
+
+Checking commands and speed:
+
+- [`SASPilotSweep.py`](/LLM_Helpers/saspilot/SASPilotSweep.py) runs `unit` and `city` on every unit and city, as a regression check after a DLL or command change.
+- [`SASPilotSwapCompare.py`](/LLM_Helpers/saspilot/SASPilotSwapCompare.py) checks that a refactor left every reply as it was, against the old files swapped in.
+- [`SASPilotScreenTimes.py`](/LLM_Helpers/saspilot/SASPilotScreenTimes.py) times each advisor tab's opening, split into Python, DLL and EXE; the tool for "why is this screen slow".
+- [`SASPilotCommandTimes.py`](/LLM_Helpers/saspilot/SASPilotCommandTimes.py) lists which commands take the time, from past command logs.
+
+Playing and watching:
+
+- [`SASPilotTurns.py`](/LLM_Helpers/saspilot/SASPilotTurns.py) ends turns until something needs the agent, handling only routine steps.
+- [`SASPilotScout.py`](/LLM_Helpers/saspilot/SASPilotScout.py), [`SASPilotExplore.py`](/LLM_Helpers/saspilot/SASPilotExplore.py), [`SASPilotSites.py`](/LLM_Helpers/saspilot/SASPilotSites.py) and [`SASPilotPlots.py`](/LLM_Helpers/saspilot/SASPilotPlots.py) scout, explore and compare city sites from the fogged map in the opening.
+- [`SASPilotWatch.py`](/LLM_Helpers/saspilot/SASPilotWatch.py) follows a game a person plays, one line per change.
+- [`SASPilotReplay.py`](/LLM_Helpers/saspilot/SASPilotReplay.py) replays a recorded command sequence.
+- [`SASPilotLanGame.py`](/LLM_Helpers/saspilot/SASPilotLanGame.py) starts a two-client LAN game with no click.
 
 ### Replaying commands
 
