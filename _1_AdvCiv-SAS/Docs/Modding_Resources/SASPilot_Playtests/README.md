@@ -6,6 +6,7 @@ Games played through SASPilot, one file per game: what the run was for, the mist
 
 [Why one file per game](#why-one-file-per-game)\
 [Adding a run](#adding-a-run)\
+[Playing as a player](#playing-as-a-player)\
 [Purposes](#purposes)\
 [Runs, newest first](#runs-newest-first)
 
@@ -29,6 +30,15 @@ A loose template rather than rules: a run with another aim or shape can differ w
 - Say in the first lines which map, leader and turns, who played and what for. Naming a save helps a replay, though a later DLL change can break it; the run's SASGameRecord or SASPilot logs can stand in for it.
 - Add a row to the table below, at the top.
 
+## Playing as a player
+
+A run on the play role measures what SASPilot gives a player, so the agent keeps to what a player has:
+
+- No SASGameRecord or BBAI logs during the game: they record every player, so they show what fog hides.
+  - On 2026-12-10, in a Large Pangaea game as France, Claude Code Opus 5.5 read SASGameRecord at turn 127 to explain why Carthage had emptied Utica (the user's question), and so learned where Utica's defenders went and how many cities Carthage had. The user caught it; from then on the game was played as if those facts were unknown.
+  - Note such a question and read the logs after the game, or in a replay. Reading them is fine when the run is for debugging or for the AI's behaviour itself.
+- No automated units (`AUTOMATE_BUILD`, `AUTOMATE_EXPLORE`): automation hands the unit's decisions to the game's AI, so its moves test neither SASPilot's orders nor the agent's play (the user, 2026-12-10). A manual mission such as `MISSION_SKIP` takes a unit off automation.
+
 ## Purposes
 
 What a run set out to do, as tags; most runs had more than one, and a new kind of run adds its own:
@@ -46,6 +56,7 @@ Ideas with no run as of now: testing balance, finding AI blunders against the AI
 
 | Started (UTC) | Run | Game | Purpose | Outcome and takeaways |
 | --- | --- | --- | --- | --- |
+| 2026-12-10 11:27:01.180 | [Louis XIV, into the mid game](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261210T112701.180Z_LARGE_PANGAEA_LOUIS_XIV.md) | Large Pangaea, Louis XIV, Noble, turns 0 to 207 | Play, Win, Gaps | Six cities by turn 99, Utica taken from Carthage, then lost ground in tech and a two-front war at turn 203; 12 SASPilot gaps, three AI decisions worth a look (Utica's and Vandal's evacuations, Amsterdam razed) and the agent's mistakes, checked against the logs after the game. |
 | 2026-12-05 17:57:19.339 | [Darius, trying to win](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T175719.339Z_STANDARD_PANGAEA_DARIUS.md) | Standard Pangaea, Darius, Noble, turns 0 to 81, then a replay from turn 3 with the user | Win, Gaps, Replay | Ended at turn 81 for what it taught. My first game scored 247 and the AI 240 to 271 from the same starts; the replay, reloading each mistake the user caught (Worker plans, chop and food-build timing, a needless lion fight, stale targets), reached turn 73, and the AI took it to 326 at turn 81 with 4 cities, 6 Workers and 17 units. Added the `cultureBorders`, `bordersSoon` and food-build reminders and `sitecompare`; fixed `setup`'s map script and trait effects in `pedia`. |
 | 2026-12-05 06:30:20.768 | [Remaining cases](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T063020.768Z_HUGE_PANGAEA_ASOKA.md) | Huge Pangaea, Asoka, turns 388 to 401 | Gaps | Trade missions, infiltration, poisoning, events, nukes and the game's end all work through commands; the gaps found were fixed. |
 | 2026-12-05 06:11:11.551 | [Great People](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261205T061111.551Z_HUGE_PANGAEA_ASOKA.md) | Huge Pangaea, Asoka, turn 388 | Gaps | Each Great Person, a Missionary, a Paratrooper and a nuke placed with `wbunit`; their orders work, a second Golden Age needs 2 Great People. |
