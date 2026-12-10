@@ -60,6 +60,10 @@ m_pDLL(NULL),
 m_Profiler(NULL),
 m_VarSystem(NULL),
 m_aiGlobalDefinesCache(NULL), // advc, advc.003c
+// <!-- custom: The AI diplomacy lines' rows fill on first use. See KI#128.12. (Claude code Opus 5.5) -->
+m_bSASAIDiploCommentsFilled(false),
+// <!-- custom: The same for the colors. See KI#128.12. (Claude code Opus 5.5) -->
+m_bSASColorsFilled(false),
 m_bHoFScreenUp(false), // advc.106i
 m_fCAMERA_MIN_YAW(0), m_fCAMERA_MAX_YAW(0), m_fCAMERA_FAR_CLIP_Z_HEIGHT(0),
 m_fCAMERA_MAX_TRAVEL_DISTANCE(0), m_fCAMERA_START_DISTANCE(0),
@@ -1073,32 +1077,51 @@ int CvGlobals::getTypesEnum(const char* szType, bool bHideAssert, bool bFromPyth
 	return -1;
 }
 
-// <!-- custom: The XML index of a type in one of the DLL's own catalogs, such as SASColorTypes, kept after its first use, by which the XML is loaded.
-// Kept plus 1, as 0 marks one not looked up yet. See KI#128.12. (Claude code Opus 5.5) -->
-static int getSASCatalogType(char const* szType, int& iKept)
-{
-	if (iKept == 0)
-		iKept = GC.getInfoTypeForString(szType) + 1;
-	return iKept - 1;
-}
-
-#define SAS_CATALOG_NAME(NAME) #NAME,
-
-ColorTypes CvGlobals::getColorType(SASColorTypes eColor) const
-{
-	static char const* const aszTypes[NUM_SAS_COLORS] = { SAS_COLOR_ROWS(SAS_CATALOG_NAME) };
-	static int aiKept[NUM_SAS_COLORS];
-	return (ColorTypes)getSASCatalogType(aszTypes[eColor], aiKept[eColor]);
-}
-
+// <!-- custom: Fills m_aeSASAIDiploComments on the first use after the lines load, and returns NO_DIPLOCOMMENT without filling before then; function statics, the first draft, would have kept stale rows after an XML reload (Codex's review). See KI#128.12. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 DiploCommentTypes CvGlobals::getAIDiploCommentType(SASAIDiploCommentTypes eLine) const
 {
-	static char const* const aszTypes[NUM_SAS_AI_DIPLO_COMMENTS] = { SAS_AI_DIPLO_COMMENT_ROWS(SAS_CATALOG_NAME) };
-	static int aiKept[NUM_SAS_AI_DIPLO_COMMENTS];
-	return (DiploCommentTypes)getSASCatalogType(aszTypes[eLine], aiKept[eLine]);
+	if (!m_bSASAIDiploCommentsFilled)
+	{
+		if (getNumDiplomacyInfos() <= 0)
+		{
+			FErrorMsg("AI diplomacy line asked for before CIV4DiplomacyInfos loaded");
+			return NO_DIPLOCOMMENT;
+		}
+		static char const* const aszTypes[NUM_SAS_AI_DIPLO_COMMENTS] =
+		{
+#define SAS_AI_DIPLO_COMMENT_NAME(NAME) #NAME,
+			SAS_AI_DIPLO_COMMENT_ROWS(SAS_AI_DIPLO_COMMENT_NAME)
+#undef SAS_AI_DIPLO_COMMENT_NAME
+		};
+		for (int i = 0; i < NUM_SAS_AI_DIPLO_COMMENTS; i++)
+			m_aeSASAIDiploComments[i] = (DiploCommentTypes)getInfoTypeForString(aszTypes[i]);
+		m_bSASAIDiploCommentsFilled = true;
+	}
+	return m_aeSASAIDiploComments[eLine];
 }
 
-#undef SAS_CATALOG_NAME
+// <!-- custom: As getAIDiploCommentType, for colors; NO_COLOR before CIV4ColorVals loads. See KI#128.12. (Claude code Opus 5.5) -->
+ColorTypes CvGlobals::getColorType(SASColorTypes eColor) const
+{
+	if (!m_bSASColorsFilled)
+	{
+		if (getNumColorInfos() <= 0)
+		{
+			FErrorMsg("Color asked for before CIV4ColorVals loaded");
+			return NO_COLOR;
+		}
+		static char const* const aszTypes[NUM_SAS_COLORS] =
+		{
+#define SAS_COLOR_NAME(NAME) #NAME,
+			SAS_COLOR_ROWS(SAS_COLOR_NAME)
+#undef SAS_COLOR_NAME
+		};
+		for (int i = 0; i < NUM_SAS_COLORS; i++)
+			m_aeSASColors[i] = (ColorTypes)getInfoTypeForString(aszTypes[i]);
+		m_bSASColorsFilled = true;
+	}
+	return m_aeSASColors[eColor];
+}
 
 void CvGlobals::setTypesEnum(const char* szType, int iEnum)
 {
@@ -1255,6 +1278,9 @@ void CvGlobals::deleteInfoArrays()
 	// <advc.enum>
 	#define DELETE_INFO_ARRAY(Name, Dummy) deleteInfoArray(m_pa##Name##Info);
 	DO_FOR_EACH_INFO_TYPE(DELETE_INFO_ARRAY); // </advc.enum>
+	// <!-- custom: The diplomacy lines' rows go with their table (Codex's review). See KI#128.12. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	m_bSASAIDiploCommentsFilled = false;
+	m_bSASColorsFilled = false;
 
 	SAFE_DELETE_ARRAY(getEntityEventTypes());
 	SAFE_DELETE_ARRAY(getAnimationOperatorTypes());

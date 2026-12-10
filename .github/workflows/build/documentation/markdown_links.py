@@ -8,6 +8,10 @@
 from __future__ import annotations
 
 import html
+# <!-- custom: os.path.normpath, which folds a link's "../" and "./" parts without changing its case. (Claude code Opus 5.5) -->
+import os
+# <!-- custom: subprocess for git ls-files, whose paths keep the case Git stores. (Claude code Opus 5.5) -->
+import subprocess
 import re
 import sys
 import unicodedata
@@ -72,9 +76,10 @@ def without_fenced_code(text: str) -> str:
 def strip_html_comments(text: str) -> str:
     """Blank HTML comments while preserving line numbers."""
 
+    # <!-- custom: Spaces in place of the comment, newlines kept: deleting it turned a comment quoted in backticks, such as a quoted custom comment, into two backticks side by side, which opened a code span running to the next pair, so the links in between went unchecked without a failure.
+    # Found on 2026-12-07, when one more quoted comment in the workflows README shifted the pairing and its counted links fell from 403 to 324; the 35 quoted comments already in the docs had hidden others the same way. (Claude code Opus 5.5) -->
     def repl(match: re.Match[str]) -> str:
-        value = match.group(0)
-        return "\n" * value.count("\n")
+        return re.sub(r"[^\n]", " ", match.group(0))
 
     return re.sub(r"<!--.*?-->", repl, text, flags=re.DOTALL)
 
@@ -210,6 +215,12 @@ def markdown_links(text: str):
                 index = ref_end + 1
                 continue
 
+        # <!-- custom: A shortcut reference, [label] alone with a [label]: definition elsewhere, renders as a link too, and was not read, so neither the link check nor the image repeat check saw it (Codex's review, 2026-12-07).
+        # The definition line itself, [label] followed by a colon, is not a link. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        if label_end + 1 >= len(text) or text[label_end + 1] != ":":
+            destination = refs.get(" ".join(text[start + 1 : label_end].strip().lower().split()))
+            if destination:
+                yield start, destination
         index = label_end + 1
 
 
@@ -241,7 +252,8 @@ def resolve_local_link(md_path: Path, destination: str) -> tuple[Path | None, st
         candidate = ROOT / path_text.lstrip("/")
     else:
         candidate = md_path.parent / path_text
-    return candidate.resolve(), fragment
+    # <!-- custom: normpath, not resolve: on Windows resolve rewrites each part in the disk's case, which hid a link's own spelling from the case check below. See KI#38.9. (Claude code Opus 5.5) -->
+    return Path(os.path.normpath(candidate)), fragment
 
 
 def manifest_repository_paths() -> tuple[set[str], set[str]]:
@@ -268,13 +280,43 @@ def manifest_repository_paths() -> tuple[set[str], set[str]]:
     return files, directories
 
 
+# <!-- custom: Windows finds a path whatever its case, so AGENTS.md's /Assets/res/Fonts/ passed here, while GitHub's Linux runner, which checks out Git's Assets/Res/Fonts, failed it (2026-12-08).
+# The disk cannot settle it either: Git on Windows ignores case, so the folder there is still res.
+# So a link to a tracked path must spell it as Git stores it; an untracked file, such as a new one not yet added, is still found on disk. See KI#38.9. (Claude code Opus 5.5) -->
+_TRACKED_CASE: dict[str, str] | None = None
+
+
+def tracked_case() -> dict[str, str]:
+    global _TRACKED_CASE
+    if _TRACKED_CASE is None:
+        _TRACKED_CASE = {}
+        # <!-- custom: A light-source ZIP on a computer without Git has no git ls-files, which raised FileNotFoundError, so its manifest's tracked files stand in (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        try:
+            listed = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, capture_output=True, check=False)
+            file_paths = listed.stdout.decode("utf-8", errors="replace").split(chr(0)) if listed.returncode == 0 else []
+        except OSError:
+            file_paths = []
+        if not file_paths:
+            file_paths = sorted(manifest_repository_paths()[0])
+        for file_path in file_paths:
+            parts = file_path.split("/") if file_path else []
+            for index in range(1, len(parts) + 1):
+                path = "/".join(parts[:index])
+                _TRACKED_CASE.setdefault(path.lower(), path)
+    return _TRACKED_CASE
+
+
 def repository_path_exists(target: Path, manifest_files: set[str], manifest_directories: set[str]) -> bool:
-    if target.exists():
-        return True
     try:
         relative = target.relative_to(ROOT).as_posix()
     except ValueError:
+        return target.exists()
+    stored = tracked_case().get(relative.lower())
+    # <!-- custom: Git's spelling settles the case only; the target must still be on disk or in the archive's manifest, as a tracked file deleted from the working tree passed otherwise (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    if stored is not None and stored != relative:
         return False
+    if target.exists():
+        return True
     return relative in manifest_files or relative in manifest_directories
 
 

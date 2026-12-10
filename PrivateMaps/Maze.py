@@ -160,7 +160,7 @@ def generatePlotTypes():
 	if userInputMazeWidth > 1:
 		extraPeaks = 5 - userInputMazeWidth
 	else:
-		extraPeaks = 0 
+		extraPeaks = 0
 
 	# Varying grains for reducing "clumping" of hills/peaks on larger maps.
 	sizekey = map.getWorldSize()

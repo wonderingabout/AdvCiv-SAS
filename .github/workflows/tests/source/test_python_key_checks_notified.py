@@ -1,7 +1,7 @@
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
-# <!-- custom: Cases for python_key_checks_notified.py: a bare Enter check fails, one on the same line or inside an enclosing NOTIFY_CHARACTER block passes, and a NOTIFY_CHARACTER block of another function does not count. See KI#1123. (Claude code Opus 5.5) -->
+# <!-- custom: Cases for python_key_checks_notified.py: a bare Enter check fails, one on the same line or inside an enclosing NOTIFY_CHARACTER block passes, and a NOTIFY_CHARACTER block of another function does not count. See KI#1124. (Claude code Opus 5.5) -->
 
 # <!-- custom: pathlib and sys make the checker importable and unittest checks it. (Claude code Opus 5.5) -->
 from pathlib import Path

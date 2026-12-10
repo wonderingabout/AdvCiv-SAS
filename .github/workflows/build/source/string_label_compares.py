@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "lib"))
 # <!-- custom: The folders the game runs Python from come from lib/runtime_python.py, one list for every runtime Python check, so a new one is added once (2026-11-27). (Claude code Opus 5.5) -->
 from runtime_python import RUNTIME_PYTHON_DIRS
 SCAN = tuple(Path(folder) for folder in RUNTIME_PYTHON_DIRS)
-# <!-- custom: Added the DLL on 2026-12-01: SASGameRecord, the event expiry and SASPilot's tooltip lines compared labels of their own as strings, such as szEvent with "EDIT" or a reason with "NON_QUEST_TIMEOUT", which became enums; the user asked whether CI could keep it so.
+# <!-- custom: Added the DLL on 2026-12-01: SASGameRecord, the event expiry and, on the SASPilot branch, SASPilot's tooltip lines compared labels of their own as strings, such as szEvent with "EDIT" or a reason with "NON_QUEST_TIMEOUT", which became enums; the user asked whether CI could keep it so.
 # An identifier-like literal of any case counts here, as C++ labels are usually uppercase; "-" and "" placeholders are not labels and are left out. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 CPP_SCAN = Path("CvGameCoreDLL")
 CPP_LABEL = re.compile(r'L?"[A-Za-z_][A-Za-z0-9_]*"')

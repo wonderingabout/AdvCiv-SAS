@@ -13,6 +13,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / ".github/workflows/
 import markdown_images as images
 
 
+EMBED = '<img src="/shot.png" alt="shot.png" width="250">'
+
+
 class ImageTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()
@@ -92,6 +95,51 @@ class ImageTests(unittest.TestCase):
         self.assertEqual(len(errors), 1, errors)
         self.assertIn("alt must equal filename", errors[0])
 
+
+    # <!-- custom: Each image once per document, embedded or linked; a thumbnail wrapped in a link to itself is one image (the user, 2026-12-07). (Claude code Opus 5.5) -->
+    def test_image_shown_twice_fails(self):
+        for text in ('<img src="/shot.png" alt="shot.png" width="250">\n<img src="/shot.png" alt="shot.png" width="250">', '<img src="/shot.png" alt="shot.png" width="250">\n[full size](/shot.png)', '<img src="/shot.png" alt="shot.png" width="250">\n<a href="/shot.png">it</a>'):
+            with self.subTest(text=text):
+                errors, _ = self.check(text)
+                self.assertEqual(len(errors), 1)
+                self.assertIn("show each image once per document", errors[0])
+
+    def test_marked_repeat_passes(self):
+        marker = '<!-- custom: ci_image_repeat: shot.png, shown again in a gallery (model credit) -->'
+        self.assertEqual(self.check(EMBED + '\n' + marker + '\n' + EMBED), ([], 2))
+        # <!-- custom: A name with no reason after it does not count. (Claude code Opus 5.5) -->
+        errors, _ = self.check(EMBED + '\n<!-- custom: ci_image_repeat: shot.png -->\n' + EMBED)
+        self.assertEqual(len(errors), 1)
+
+    # <!-- custom: Codex's review: link forms the first version missed, two images on one line, and markers that must not waive a repeat. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+    def test_every_link_form_and_occurrence_counts(self):
+        for text in (
+            EMBED + '\n[Open](/shot.png "Full size")',
+            EMBED + "\n<a href='/shot.png'>Open</a>",
+            '[a][shot] and [b][shot]\n\n[shot]: /shot.png',
+            '[shot] and [shot]\n\n[shot]: /shot.png',
+            EMBED + ' ' + EMBED,
+        ):
+            with self.subTest(text=text):
+                errors, _ = self.check(text)
+                self.assertEqual(len([error for error in errors if 'once per document' in error]), 1)
+
+    def test_markers_that_waive_nothing(self):
+        for marker in (
+            '`<!-- custom: ci_image_repeat: shot.png, quoted in code -->`',
+            '```\n<!-- custom: ci_image_repeat: shot.png, in a fenced example -->\n```',
+            '<!-- custom: ci_image_repeat: shot.png, (model credit) -->',
+            '<!-- custom: ci_image_repeat: shot.png, --> <!-- unrelated -->',
+        ):
+            with self.subTest(marker=marker):
+                errors, _ = self.check(EMBED + '\n' + marker + '\n' + EMBED)
+                self.assertEqual(len(errors), 1)
+
+    def test_thumbnail_wrapped_across_lines_passes(self):
+        self.assertEqual(self.check('<a href="/shot.png">\n' + EMBED + '\n</a>'), ([], 1))
+
+    def test_thumbnail_linked_to_itself_passes(self):
+        self.assertEqual(self.check('<a href="/shot.png"><img src="/shot.png" alt="shot.png" width="250"></a>'), ([], 1))
 
 if __name__ == "__main__":
     unittest.main()

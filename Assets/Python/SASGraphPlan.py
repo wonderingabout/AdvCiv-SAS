@@ -325,6 +325,11 @@ OVAL_STEPS = 720
 # <!-- custom: The middles of iCount portraits around an oval, clockwise from its top, for the Foreign Diplomacy Advisor's Relations tab and the UN victory screen.
 # Evenly spaced along its line rather than by angle, which crowds its ends.
 # Past OVAL_MANY every other one moves inwards, so names beside each other do not overlap. See KI#134.6. (Claude code Opus 5.5) -->
+# <!-- custom: The oval's center, where the Relations tab draws its one selected leader, so its lines overlap one another much less. (Claude code Opus 5.5) -->
+def getOvalCenter(iWidth, iHeight):
+	return (int(iWidth / 2.0), int((iHeight - OVAL_LABELS_H) / 2.0))
+
+
 def planOval(iCount, iWidth, iHeight, iSize):
 	fCenterX = iWidth / 2.0
 	fCenterY = (iHeight - OVAL_LABELS_H) / 2.0

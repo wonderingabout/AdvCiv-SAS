@@ -115,7 +115,7 @@ def _cityFull(city):
 	result["corporations"] = [gc.getCorporationInfo(i).getType() for i in range(gc.getNumCorporationInfos()) if city.isHasCorporation(i)]
 	result["occupationTurns"] = city.getOccupationTimer()
 	# <!-- custom: Maintenance as the city screen shows it, times 100 with inflation, from its own collectMaintenanceTimes100: this gave the raw getMaintenance, without inflation and cut to whole gold (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
-	# <!-- custom: The city screen's panels in one call, collectCityScreen, which gathers each panel's collector, so a new panel reaches here too. See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: The city screen's panels in one call, collectCityScreen, which gathers each panel's collector, so a new panel reaches here too. See KI#1114. (Claude code Opus 5.5) -->
 	cityScreen = CvMainInterface.collectCityScreen(city, SASCurrentDefines.getInt("MAX_TRADE_ROUTES"), SASCurrentDefines.getInt("USE_KMOD_TRADE_CULTURE") != 0)
 	result["maintenanceX100"] = cityScreen["maintenanceTimes100"]
 	# <!-- custom: What else the city screen shows: its trade routes with each partner and the commerce it brings, the defense bonus and its bombard damage, and Great People progress.
@@ -130,7 +130,7 @@ def _cityFull(city):
 			entry["tradeCultureX100"] = row["tradeCultureTimes100"]
 		routes.append(entry)
 	result["tradeRoutes"] = {"slots": city.getTradeRoutes(), "fractional": bool(CvMainInterface.TradeUtil.isFractionalTrade()), "routes": routes}
-	# <!-- custom: The city screen's building list, each building with the effects the list shows, and BUG's Raw Yields breakdown per yield, from the screen's own collectBuildingRows and fillRawYieldTracker (the collector audit, 2026-11-29; see KI#1112), which 'city' had neither of: tiles worked, the city's other workable tiles, its owned and all tiles in its radius (each with its plot count), trade, buildings, corporations, specialists, and the base and production modifiers in percent. (Claude code Opus 5.5) -->
+	# <!-- custom: The city screen's building list, each building with the effects the list shows, and BUG's Raw Yields breakdown per yield, from the screen's own collectBuildingRows and fillRawYieldTracker (the collector audit, 2026-11-29; see KI#1113), which 'city' had neither of: tiles worked, the city's other workable tiles, its owned and all tiles in its radius (each with its plot count), trade, buildings, corporations, specialists, and the base and production modifiers in percent. (Claude code Opus 5.5) -->
 	result["buildingEffects"] = [{"building": gc.getBuildingInfo(row["building"]).getType(), "count": row["count"], "active": row["active"], "happiness": row["happiness"], "health": row["health"], "yields": row["yields"], "greatPeopleRate": row["greatPeopleRate"], "commerce": row["commerce"]} for row in cityScreen["buildings"]]
 	# <!-- custom: What buildings, specialists, trade routes and resources give, from the city screen's own totals: in the brief reply, the buildings' effects one by one are left out (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
 	result["totals"] = dict([(szSource, _namedRates(effects)) for (szSource, effects) in cityScreen["totals"].items()])

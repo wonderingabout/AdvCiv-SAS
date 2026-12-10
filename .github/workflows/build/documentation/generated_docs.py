@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[4]
 BASELINE = Path("_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_baseline.xml")
 REPORT = Path("_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md")
 HANDICAP = Path("Assets/XML/GameInfo/CIV4HandicapInfo.xml")
+# <!-- custom: The report named base AdvCiv 1.12, which looked older than the base it matches; base AdvCiv rarely changes its handicaps, so it names no version and says what the baseline was last checked against. (Claude code Opus 5.5) -->
+HANDICAP_NOTES = ("Base AdvCiv: the pinned `handicap_infos_baseline.xml`, named without a version as base AdvCiv rarely changes its handicaps; on 2026-12-06 it matched base AdvCiv 1.14 value for value. A newer base AdvCiv that changes them needs the baseline refreshed.",)
 MANUAL = Path("_0_Legacy/Docs/AdvCiv")
 
 @dataclass(frozen=True)
@@ -65,7 +67,7 @@ def render_handicap(repo, output):
     matrix = handicap.collect_diffs(pairs, left, right, True)
     stats, changed, total = handicap.collect_diff_stats(pairs, left, right)
     tsv = handicap.build_tsv_text(left_label, right_label, pairs, rows, False, matrix)
-    handicap.write_markdown(str(output), str(repo / BASELINE), str(repo / HANDICAP), left_label, right_label, pairs, rows, False, datetime.datetime.now(datetime.timezone.utc), tsv, stats, changed, total)
+    handicap.write_markdown(str(output), str(repo / BASELINE), str(repo / HANDICAP), left_label, right_label, pairs, rows, False, datetime.datetime.now(datetime.timezone.utc), tsv, stats, changed, total, HANDICAP_NOTES)
 
 def has_commit(repo, ref):
     return subprocess.run(["git", "cat-file", "-e", ref + "^{commit}"], cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0

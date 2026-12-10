@@ -18,7 +18,7 @@
 ## an empty value, e.g. <init dll=""/>.
 ##
 ## TODO
-## 
+##
 ##   - Remove child attributes from ctor
 ##   - Change child tags to child handlers and remove from ctor
 ##   - Register using keys instead of tags
@@ -29,6 +29,9 @@
 ## Copyright (c) 2009 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugCore
 import BugDll

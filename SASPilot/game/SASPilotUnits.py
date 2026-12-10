@@ -335,7 +335,7 @@ _HELP["targets"] = (
 def cmd_targets(args):
 	# <!-- custom: A scan of all 4368 plots of the turn-271 Large baseline took 2 to 4 ms in Python (2026-11-14), so this stays out of the DLL. (Claude code Opus 5.5) -->
 	unit = saspilot._unit(args)
-	# <!-- custom: The own-team check comes first: placed after the mode checks, a rival unit in sight could still have its modes listed, and a mode's refusal hint said whether it had moved (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The own-team check comes first: placed after the mode checks, a rival unit in sight could still have its modes listed, and a mode's refusal hint said whether it had moved (the 2026-11-29 collector audit (KI#1114), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	iTeam = saspilot._fogTeam(args)
 	if iTeam >= 0 and gc.getPlayer(unit.getOwner()).getTeam() != iTeam:
 		raise ValueError("with fog on, 'targets' takes the team's own units")

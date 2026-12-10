@@ -40,7 +40,7 @@ class CvWorldBuilderScreen:
 		self.m_bNormalPlayer = True
 		self.m_bNormalMap = False
 		self.m_bReveal = False
-		self.m_bDiplomacy = False 
+		self.m_bDiplomacy = False
 		self.m_bLandmark = False
 		self.m_bEraseAll = False
 		self.m_bUnitEditCtrl = False
@@ -63,7 +63,7 @@ class CvWorldBuilderScreen:
 		self.m_pCurrentPlot = 0
 		self.m_pActivePlot = 0
 		self.m_pRiverStartPlot = -1
-		
+
 		self.m_iUnitTabID = -1
 		self.m_iBuildingTabID = -1
 		self.m_iTechnologyTabID = -1
@@ -78,7 +78,7 @@ class CvWorldBuilderScreen:
 		self.m_iRouteListID = -1
 		self.m_iTerritoryTabID = -1
 		self.m_iTerritoryListID = -1
-		
+
 		self.m_iASUnitTabID = -1
 		self.m_iASUnitListID = -1
 		self.m_iASCityTabID = -1
@@ -92,7 +92,7 @@ class CvWorldBuilderScreen:
 		self.m_iASVisibilityListID = -1
 		self.m_iASTechTabID = -1
 		self.m_iASTechListID = -1
-		
+
 		self.m_iBrushSizeTabID = -1
 		self.m_iBrushWidth = 1
 		self.m_iBrushHeight = 1
@@ -114,7 +114,7 @@ class CvWorldBuilderScreen:
 		self.m_iLandmarkCheckboxID = -1
 		self.m_iEraseCheckboxID = -1
 		self.iScreenWidth = 228
-		
+
 		self.m_bSideMenuDirty = false
 		self.m_bASItemCostDirty = false
 		self.m_iCost = 0
@@ -136,9 +136,9 @@ class CvWorldBuilderScreen:
 
 		#add interface items
 		self.refreshPlayerTabCtrl()
-		
+
 		self.refreshAdvancedStartTabCtrl(false)
-		
+
 		if (CyInterface().isInAdvancedStart()):
 			pPlayer = gc.getPlayer(self.m_iCurrentPlayer)
 			pPlot = pPlayer.getStartingPlot()
@@ -171,9 +171,9 @@ class CvWorldBuilderScreen:
 		self.m_iPlotTypeListID = 1
 		self.m_iFeatureListID = 2
 		self.m_iRouteListID = 3
-		
+
 		# Territory
-		
+
 		self.m_normalMapTabCtrl.setNumColumns(8)
 		self.m_normalMapTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_TERRITORY",()))
 		self.m_iTerritoryTabID = 3
@@ -196,7 +196,7 @@ class CvWorldBuilderScreen:
 		if (self.m_tabCtrlEdit != 0):
 			self.m_tabCtrlEdit.destroy()
 			self.m_tabCtrlEdit = 0
-			
+
 		screen = CyGInterfaceScreen( "WorldBuilderScreen", CvScreenEnums.WORLDBUILDER_SCREEN )
 		screen.hideScreen()
 		CyEngine().clearColoredPlots(PlotLandscapeLayers.PLOT_LANDSCAPE_LAYER_REVEALED_PLOTS)
@@ -205,7 +205,7 @@ class CvWorldBuilderScreen:
 		CyEngine().clearAreaBorderPlots(AreaBorderLayers.AREA_BORDER_LAYER_HIGHLIGHT_PLOT)
 		CvScreensInterface.hideWorldBuilderDiplomacyScreen()
 
-	def handleInput (self, inputClass):				
+	def handleInput (self, inputClass):
 		if (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CLICKED) and inputClass.isShiftKeyDown() and inputClass.isCtrlKeyDown():
 			return 1
 		elif (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):
@@ -227,7 +227,7 @@ class CvWorldBuilderScreen:
 		return 1
 
 	def mouseOverPlot (self, argsList):
-				
+
 		if (self.m_bReveal):
 			self.m_pCurrentPlot = CyInterface().getMouseOverPlot()
 			if (CyInterface().isLeftMouseDown() and self.m_bLeftMouseDown):
@@ -252,7 +252,7 @@ class CvWorldBuilderScreen:
 		return
 
 	# <!-- custom: The screen showed nothing for the plot under the mouse, so one could not see which units stood in a stack before placing or erasing more (the user's remark, 2026-12-04).
-	# Not in an Advanced Start, which would show plots the player does not know. See KI#1117. (Claude code Opus 5.5) -->
+	# Not in an Advanced Start, which would show plots the player does not know. See KI#1118. (Claude code Opus 5.5) -->
 	def updatePlotInfo(self):
 		if CyInterface().isInAdvancedStart():
 			return
@@ -308,9 +308,9 @@ class CvWorldBuilderScreen:
 		return u"\n".join(aszLines)
 
 	def getHighlightPlot (self, argsList):
-		
+
 		self.refreshASItemCost()
-		
+
 		if (self.m_pCurrentPlot != 0):
 #			if (CyInterface().isInAdvancedStart() and self.m_pCurrentPlot.isAdjacentNonrevealed(CyGame().getActiveTeam())):
 #				if (self.getASActiveVisibility() == -1):
@@ -318,12 +318,12 @@ class CvWorldBuilderScreen:
 			if (CyInterface().isInAdvancedStart()):
 				if (self.m_iCost <= 0):
 					return []
-				
+
 		if ((self.m_pCurrentPlot != 0) and not self.m_bShowBigBrush and not self.m_bDiplomacy and isMouseOverGameSurface()):
 			return (self.m_pCurrentPlot.getX(), self.m_pCurrentPlot.getY())
-			
+
 		return []
-	
+
 	def leftMouseDown (self, argsList):
 		bShift, bCtrl, bAlt = argsList
 		self.m_bLeftMouseDown = True
@@ -331,7 +331,7 @@ class CvWorldBuilderScreen:
 		if CyInterface().isInAdvancedStart():
 			self.placeObject()
 			return 1
-		
+
 		if (bAlt and bCtrl) or (self.m_bUnitEdit):
 			if (self.m_pCurrentPlot.getNumUnits() > 0):
 				self.m_iCurrentUnit = 0
@@ -371,7 +371,7 @@ class CvWorldBuilderScreen:
 				self.removeMultipleObjects()
 			else:
 				self.removeObject()
-			
+
 		return 1
 
 	def update(self, fDelta):
@@ -391,18 +391,18 @@ class CvWorldBuilderScreen:
 	# Will update the screen (every 250 MS)
 	def updateScreen(self):
 		screen = CyGInterfaceScreen( "WorldBuilderScreen", CvScreenEnums.WORLDBUILDER_SCREEN )
-		
+
 		self.updatePlotInfo()
 		if (CyInterface().isInAdvancedStart()):
 			if (self.m_bSideMenuDirty):
 				self.refreshSideMenu()
 			if (self.m_bASItemCostDirty):
 				self.refreshASItemCost()
-		
+
 		if (CyInterface().isDirty(InterfaceDirtyBits.Advanced_Start_DIRTY_BIT) and not CyInterface().isFocusedWidget()):
 			self.refreshAdvancedStartTabCtrl(true)
 			CyInterface().setDirty(InterfaceDirtyBits.Advanced_Start_DIRTY_BIT, false)
-		
+
 		if (self.useLargeBrush()):
 			self.m_bShowBigBrush = True
 		else:
@@ -549,9 +549,9 @@ class CvWorldBuilderScreen:
 
 	def handleUnitAITypeEditPullDownCB ( self, argsList ) :
 		iNewAIType = int(argsList[0])
-		self.m_pActivePlot.getUnit(self.m_iCurrentUnit).setUnitAIType(iNewAIType)		
+		self.m_pActivePlot.getUnit(self.m_iCurrentUnit).setUnitAIType(iNewAIType)
 		return 1
-		
+
 	def handlePlayerEditPullDownCB ( self, argsList ) :
 		self.m_iCurrentUnitPlayer = int(argsList[0])
 		return 1
@@ -595,7 +595,7 @@ class CvWorldBuilderScreen:
 
 	def handlePromotionCB ( self, iNewPromotion ) :
 		bOn = not self.m_pActivePlot.getUnit(self.m_iCurrentUnit).isHasPromotion(iNewPromotion)
-		self.m_pActivePlot.getUnit(self.m_iCurrentUnit).setHasPromotion(iNewPromotion,bOn)		
+		self.m_pActivePlot.getUnit(self.m_iCurrentUnit).setHasPromotion(iNewPromotion,bOn)
 		return 1
 
 	def hasPromotion(self, iPromotion):
@@ -626,7 +626,7 @@ class CvWorldBuilderScreen:
 			gc.getTeam(gc.getPlayer(self.m_iCurrentPlayer).getTeam()).setHasTech(iTech, bOn, self.m_iCurrentPlayer, False, False)
 			self.resetTechButtons()
 		return 1
-	
+
 	def handleEditCityBuildingCB (self, argsList) :
 		bOn, strName = argsList
 		iNewBuilding = int(strName[strName.find("_")+1:])
@@ -656,22 +656,22 @@ class CvWorldBuilderScreen:
 
 	def handleLandmarkCB (self, argsList):
 		return 1
-	
+
 	########################################################
 	### Advanced Start Stuff
 	########################################################
-	
+
 	def refreshASItemCost(self):
-		
+
 		if (CyInterface().isInAdvancedStart()):
-			
+
 			self.m_iCost = 0
-			
+
 			if (self.m_pCurrentPlot != 0):
-				
+
 #				if (not self.m_pCurrentPlot.isAdjacentNonrevealed(CyGame().getActiveTeam()) and self.m_pCurrentPlot.isRevealed(CyGame().getActiveTeam(), false)):
 				if (self.m_pCurrentPlot.isRevealed(CyGame().getActiveTeam(), false)):
-					
+
 					# Unit mode
 					if (self.getASActiveUnit() != -1):
 						self.m_iCost = gc.getPlayer(self.m_iCurrentPlayer).getAdvancedStartUnitCost(self.getASActiveUnit(), true, self.m_pCurrentPlot)
@@ -687,24 +687,24 @@ class CvWorldBuilderScreen:
 						self.m_iCost = gc.getPlayer(self.m_iCurrentPlayer).getAdvancedStartRouteCost(self.getASActiveRoute(), true, self.m_pCurrentPlot)
 					elif (self.getASActiveImprovement() != -1):
 						self.m_iCost = gc.getPlayer(self.m_iCurrentPlayer).getAdvancedStartImprovementCost(self.getASActiveImprovement(), true, self.m_pCurrentPlot)
-						
+
 				elif (self.m_pCurrentPlot.isAdjacentNonrevealed(CyGame().getActiveTeam())):
 					if (self.getASActiveVisibility() != -1):
 						self.m_iCost = gc.getPlayer(self.m_iCurrentPlayer).getAdvancedStartVisibilityCost(true, self.m_pCurrentPlot)
-				
+
 			if (self.m_iCost < 0):
 				self.m_iCost = 0
 
 			self.refreshSideMenu()
-	
+
 	def getASActiveUnit(self):
 		# Unit Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASUnitTabID):
 			iUnitType = getASUnit(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
 			return iUnitType
-		
+
 		return -1
-		
+
 	def getASActiveCity(self):
 		# City Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASCityTabID):
@@ -714,9 +714,9 @@ class CvWorldBuilderScreen:
 				# Place City
 				if (iOptionID == 0):
 					return 1
-		
+
 		return -1
-		
+
 	def getASActivePop(self):
 		# City Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASCityTabID):
@@ -726,9 +726,9 @@ class CvWorldBuilderScreen:
 				# Place Pop
 				if (iOptionID == 1):
 					return 1
-		
+
 		return -1
-		
+
 	def getASActiveCulture(self):
 		# City Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASCityTabID):
@@ -738,9 +738,9 @@ class CvWorldBuilderScreen:
 				# Place Culture
 				if (iOptionID == 2):
 					return 1
-		
+
 		return -1
-	
+
 	def getASActiveBuilding(self):
 		# Building Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASCityTabID):
@@ -748,9 +748,9 @@ class CvWorldBuilderScreen:
 			if (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASBuildingsListID):
 				iBuildingType = getASBuilding(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
 				return iBuildingType
-		
+
 		return -1
-	
+
 	def getASActiveRoute(self):
 		# Improvements Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASImprovementsTabID):
@@ -760,9 +760,9 @@ class CvWorldBuilderScreen:
 				if -1 == iRouteType:
 					self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] = self.m_iASImprovementsListID
 				return iRouteType
-		
+
 		return -1
-	
+
 	def getASActiveImprovement(self):
 		# Improvements Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASImprovementsTabID):
@@ -772,133 +772,133 @@ class CvWorldBuilderScreen:
 				if -1 == iImprovementType:
 					self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] = self.m_iASRoutesListID
 				return iImprovementType
-		
+
 		return -1
-			
+
 	def getASActiveVisibility(self):
 		# Visibility Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASVisibilityTabID):
 			return 1
-		
+
 		return -1
-			
+
 	def getASActiveTech(self):
 		# Tech Tab
 		if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASTechTabID):
 			return 1
-		
+
 		return -1
 
 	def placeObject( self ) :
-		
+
 		# Advanced Start
 		if (CyInterface().isInAdvancedStart()):
-			
+
 			pPlayer = gc.getPlayer(self.m_iCurrentPlayer)
 			pPlot = CyMap().plot(self.m_iCurrentX, self.m_iCurrentY)
-			
+
 			iActiveTeam = CyGame().getActiveTeam()
 			if (self.m_pCurrentPlot.isRevealed(iActiveTeam, false)):
-							
+
 				# City Tab
 				if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASCityTabID):
-					
+
 					# City List
 					if (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASCityListID):
-						
+
 						iOptionID = self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()]
-						
+
 						# Place City
 						if (iOptionID == 0):
-							
+
 							# Cost -1 means may not be placed here
 							if (pPlayer.getAdvancedStartCityCost(true, pPlot) != -1):
-								
+
 								CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_CITY, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, true)	#Action, Player, X, Y, Data, bAdd
-						
+
 						# City Population
 						elif (iOptionID == 1):
-							
+
 							if (pPlot.isCity()):
 								pCity = pPlot.getPlotCity()
-								
+
 								# Cost -1 means may not be placed here
 								if (pPlayer.getAdvancedStartPopCost(true, pCity) != -1):
-										
+
 										CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_POP, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, true)	#Action, Player, X, Y, Data, bAdd
-						
+
 						# City Culture
 						elif (iOptionID == 2):
-							
+
 							if (pPlot.isCity()):
 								pCity = pPlot.getPlotCity()
-								
+
 								# Cost -1 means may not be placed here
 								if (pPlayer.getAdvancedStartCultureCost(true, pCity) != -1):
-									
+
 									CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_CULTURE, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, true)	#Action, Player, X, Y, Data, bAdd
-										
+
 					# Buildings List
 					elif (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASBuildingsListID):
-							
+
 							if (pPlot.isCity()):
 								pCity = pPlot.getPlotCity()
-								
+
 								iBuildingType = getASBuilding(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-								
+
 								# Cost -1 means may not be placed here
 								if (iBuildingType != -1 and pPlayer.getAdvancedStartBuildingCost(iBuildingType, true, pCity) != -1):
-									
+
 									CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_BUILDING, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iBuildingType, true)	#Action, Player, X, Y, Data, bAdd
-				
+
 				# Unit Tab
 				elif (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASUnitTabID):
 					iUnitType = getASUnit(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-					
+
 					# Cost -1 means may not be placed here
 					if (iUnitType != -1 and pPlayer.getAdvancedStartUnitCost(iUnitType, true, pPlot) != -1):
-						
+
 						CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_UNIT, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iUnitType, true)	#Action, Player, X, Y, Data, bAdd
-							
+
 				# Improvements Tab
 				elif (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASImprovementsTabID):
-					
+
 					# Routes List
 					if (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASRoutesListID):
-						
+
 						iRouteType = getASRoute(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-						
+
 						# Cost -1 means may not be placed here
 						if (iRouteType != -1 and pPlayer.getAdvancedStartRouteCost(iRouteType, true, pPlot) != -1):
-							
+
 							CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_ROUTE, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iRouteType, true)	#Action, Player, X, Y, Data, bAdd
-					
+
 					# Improvements List
 					elif (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASImprovementsListID):
-						
+
 						iImprovementType = getASImprovement(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-						
+
 						# Cost -1 means may not be placed here
 						if (pPlayer.getAdvancedStartImprovementCost(iImprovementType, true, pPlot) != -1):
-							
+
 							CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_IMPROVEMENT, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iImprovementType, true)	#Action, Player, X, Y, Data, bAdd
-							
+
 			# Adjacent nonrevealed
 			else:
-				
+
 				# Visibility Tab
 				if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASVisibilityTabID):
-					
+
 					# Cost -1 means may not be placed here
 					if (pPlayer.getAdvancedStartVisibilityCost(true, pPlot) != -1):
-						
+
 						CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_VISIBILITY, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, true)	#Action, Player, X, Y, Data, bAdd
-			
+
 			self.m_bSideMenuDirty = true
 			self.m_bASItemCostDirty = true
-				
+
 			return 1
-		
+
 		if ((self.m_iNormalPlayerCurrentIndexes[self.m_normalPlayerTabCtrl.getActiveTab()] == -1) or (self.m_iNormalMapCurrentIndexes[self.m_normalMapTabCtrl.getActiveTab()] == -1) or (self.m_iCurrentX == -1) or (self.m_iCurrentY == -1) or (self.m_iCurrentPlayer == -1)):
 			return 1
 
@@ -1007,113 +1007,113 @@ class CvWorldBuilderScreen:
 		return 1
 
 	def removeObject( self ):
-		
+
 		# Advanced Start
 		if (CyInterface().isInAdvancedStart()):
-			
+
 			pPlayer = gc.getPlayer(self.m_iCurrentPlayer)
 			pPlot = CyMap().plot(self.m_iCurrentX, self.m_iCurrentY)
-			
+
 			iActiveTeam = CyGame().getActiveTeam()
 #			if (not self.m_pCurrentPlot.isAdjacentNonrevealed(iActiveTeam) and self.m_pCurrentPlot.isRevealed(iActiveTeam, false)):
 			if (self.m_pCurrentPlot.isRevealed(iActiveTeam, false)):
-							
+
 				# City Tab
 				if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASCityTabID):
-					
+
 					# City List
 					if (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASCityListID):
-						
+
 						iOptionID = self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()]
-						
+
 						# Place City
 						if (iOptionID == 0):
-							
+
 							# Ability to remove cities not allowed because of 'sploitz (visibility, chopping down jungle, etc.)
 							return 1
-							
+
 							if (self.m_pCurrentPlot.isCity()):
-								
+
 								if (self.m_pCurrentPlot.getPlotCity().getOwner() == self.m_iCurrentPlayer):
-									
+
 									CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_CITY, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, false)	#Action, Player, X, Y, Data, bAdd
-						
+
 						# City Population
 						elif (iOptionID == 1):
-							
+
 							if (pPlot.isCity()):
 								if (pPlot.getPlotCity().getOwner() == self.m_iCurrentPlayer):
-									
+
 									CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_POP, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, false)	#Action, Player, X, Y, Data, bAdd
-						
+
 						# City Culture
 						elif (iOptionID == 2):
-							
+
 							# Ability to remove cities not allowed because of 'sploitz (visibility)
 							return 1
-							
+
 							if (pPlot.isCity()):
 								if (pPlot.getPlotCity().getOwner() == self.m_iCurrentPlayer):
-									
+
 									CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_CULTURE, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, false)	#Action, Player, X, Y, Data, bAdd
-					
+
 					# Buildings List
 					elif (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASBuildingsListID):
-						
+
 						if (pPlot.isCity()):
 							if (pPlot.getPlotCity().getOwner() == self.m_iCurrentPlayer):
-								
+
 								iBuildingType = getASBuilding(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-								
+
 								if -1 != iBuildingType:
 									CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_BUILDING, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iBuildingType, false)	#Action, Player, X, Y, Data, bAdd
-				
+
 				# Unit Tab
 				elif (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASUnitTabID):
-					
+
 					iUnitType = getASUnit(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-					
+
 					if -1 != iUnitType:
 						CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_UNIT, self.m_iCurrentPlayer, self.m_pCurrentPlot.getX(), self.m_pCurrentPlot.getY(), iUnitType, false)	#Action, Player, X, Y, Data, bAdd
-							
+
 				# Improvements Tab
 				elif (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASImprovementsTabID):
-					
+
 					# Routes List
 					if (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASRoutesListID):
-						
+
 						iRouteType = getASRoute(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-						
+
 						if -1 != iRouteType:
 							CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_ROUTE, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iRouteType, false)	#Action, Player, X, Y, Data, bAdd
-					
+
 					# Improvements List
 					elif (self.m_iAdvancedStartCurrentList[self.m_advancedStartTabCtrl.getActiveTab()] == self.m_iASImprovementsListID):
-						
+
 						iImprovementType = getASImprovement(self.m_iAdvancedStartCurrentIndexes[self.m_advancedStartTabCtrl.getActiveTab()])
-						
+
 						if -1 != iImprovementType:
 							CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_IMPROVEMENT, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, iImprovementType, false)	#Action, Player, X, Y, Data, bAdd
-						
+
 			# Adjacent nonrevealed
 			else:
-				
+
 				# Visibility Tab
 				if (self.m_advancedStartTabCtrl.getActiveTab() == self.m_iASVisibilityTabID):
-					
+
 					# Ability to remove sight not allowed because of 'sploitz
 					return 1
-					
+
 					# Remove Visibility
 					if (pPlot.isRevealed(iActiveTeam, false)):
-						
+
 						CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_VISIBILITY, self.m_iCurrentPlayer, self.m_iCurrentX, self.m_iCurrentY, -1, false)	#Action, Player, X, Y, Data, bAdd
-			
+
 			self.m_bSideMenuDirty = true
 			self.m_bASItemCostDirty = true
-			
+
 			return 1
-			
+
 		if ((self.m_iNormalPlayerCurrentIndexes[self.m_normalPlayerTabCtrl.getActiveTab()] == -1) or (self.m_iNormalMapCurrentIndexes[self.m_normalMapTabCtrl.getActiveTab()] == -1) or (self.m_iCurrentX == -1) or (self.m_iCurrentY == -1) or (self.m_iCurrentPlayer == -1)):
 			return 1
 
@@ -1172,7 +1172,7 @@ class CvWorldBuilderScreen:
 
 	def handleClicked( self ):
 		return
-		
+
 	def setEditUnitTabs ( self ):
 		self.m_tabCtrlEdit.setDropDownSelection("Choose Unit", "Current_Unit", self.m_iCurrentUnit)
 		self.m_tabCtrlEdit.setDropDownSelection("Choose Unit", "Unit_AI_Type", self.m_pActivePlot.getUnit(self.m_iCurrentUnit).getUnitAIType())
@@ -1185,13 +1185,13 @@ class CvWorldBuilderScreen:
 			elif (arg[i] < '0') :
 				return False
 		return True
-		
+
 	def placeRiverNW ( self, bUseCurrent ):
 		if (bUseCurrent):
 			pRiverStepPlot = CyMap().plot(self.m_pRiverStartPlot.getX(), self.m_pRiverStartPlot.getY())
 			if (not pRiverStepPlot.isNone()):
 				pRiverStepPlot.setNOfRiver(True, CardinalDirectionTypes.CARDINALDIRECTION_WEST)
-			
+
 		pRiverStepPlot = CyMap().plot(self.m_pRiverStartPlot.getX()-1, self.m_pRiverStartPlot.getY())
 		if (not pRiverStepPlot.isNone()):
 			pRiverStepPlot.setWOfRiver(True, CardinalDirectionTypes.CARDINALDIRECTION_NORTH)
@@ -1330,7 +1330,7 @@ class CvWorldBuilderScreen:
 		self.m_tabCtrlEdit.addSectionButton(localText.getText("TXT_KEY_WB_ADD_SCRIPT",()), "CvScreensInterface", "WorldBuilderHandleUnitEditAddScriptCB", "UnitEditAddScript", 0)
 
 		initWBToolEditCtrlTab(True)
-			
+
 		if (not self.m_tabCtrlEdit.isNone()):
 			print("Enabling map control 4")
 			self.m_normalPlayerTabCtrl.enable(False)
@@ -1367,14 +1367,14 @@ class CvWorldBuilderScreen:
 		self.m_tabCtrlEdit.addSectionButton(localText.getText("TXT_KEY_WB_ADD_SCRIPT",()), "CvScreensInterface", "WorldBuilderHandleCityEditAddScriptCB", "CityEditAddScript", 0)
 
 		initWBToolEditCtrlTab(False)
-			
+
 		if (not self.m_tabCtrlEdit.isNone()):
 			print("Enabling map control 5")
 			self.m_normalPlayerTabCtrl.enable(False)
 			self.m_normalMapTabCtrl.enable(False)
 			self.m_bCtrlEditUp = True
 		return
-			
+
 	def initCityEditScreen(self):
 		self.setCityEditInfo()
 		return
@@ -1449,7 +1449,7 @@ class CvWorldBuilderScreen:
 		CyEngine().clearColoredPlots(PlotLandscapeLayers.PLOT_LANDSCAPE_LAYER_REVEALED_PLOTS)
 		CyEngine().clearAreaBorderPlots(AreaBorderLayers.AREA_BORDER_LAYER_REVEALED_PLOTS)
 		CyEngine().clearAreaBorderPlots(AreaBorderLayers.AREA_BORDER_LAYER_WORLD_BUILDER)
-		
+
 		self.refreshSideMenu()
 		self.setCurrentModeCheckbox(self.m_iNormalPlayerCheckboxID)
 		if (self.m_normalMapTabCtrl):
@@ -1539,7 +1539,7 @@ class CvWorldBuilderScreen:
 			self.m_normalMapTabCtrl.enable(False)
 		if (self.m_tabCtrlEdit != 0):
 			self.m_tabCtrlEdit.enable(False)
-		
+
 		CvScreensInterface.showWorldBuilderDiplomacyScreen()
 		return
 
@@ -1613,13 +1613,13 @@ class CvWorldBuilderScreen:
 		self.m_flyoutMenu.addTextItem(localText.getText("TXT_KEY_WB_CHANGE_START_YEAR",()), "CvScreensInterface", "WorldBuilderHandleFlyoutMenuCB", self.m_iFlyoutChangeStartYear)
 		self.m_flyoutMenu.show()
 		return
-	
+
 	def destroyFlyoutMenu(self):
 		if (self.m_flyoutMenu != 0):
 			self.m_flyoutMenu.destroy()
 			self.m_flyoutMenu = 0
 		return
-		
+
 	def handleFlyoutMenuCB ( self, argsList ) :
 		iFlyoutIndex = int(argsList[0])
 		if (self.m_tabCtrlEdit != 0):
@@ -1641,7 +1641,7 @@ class CvWorldBuilderScreen:
 			self.m_bFlyout = True
 			self.setUnitEditInfo(False)
 		return 1
-		
+
 	def setCurrentNormalPlayerIndex(self, argsList):
 		iIndex = int(argsList)
 		if (self.m_normalPlayerTabCtrl.getActiveTab() != self.m_iTechnologyTabID):
@@ -1674,7 +1674,7 @@ class CvWorldBuilderScreen:
 		iIndex = int(argsList)
 		if (self.m_bUnitEditCtrl):
 			bOn = not self.m_pActivePlot.getUnit(self.m_iCurrentUnit).isHasPromotion(iIndex)
-			self.m_pActivePlot.getUnit(self.m_iCurrentUnit).setHasPromotion(iIndex, bOn)		
+			self.m_pActivePlot.getUnit(self.m_iCurrentUnit).setHasPromotion(iIndex, bOn)
 		elif (self.m_bCityEditCtrl):
 			if (self.m_pActivePlot.getPlotCity().getNumBuilding(iIndex) > 0):
 				iNum = 0
@@ -1807,11 +1807,11 @@ class CvWorldBuilderScreen:
 		return self.m_iASTechListID
 
 	def highlightBrush(self):
-				
+
 		if (self.m_bShowBigBrush):
 			if (self.m_pCurrentPlot == 0):
 				return
-				
+
 			CyEngine().clearAreaBorderPlots(AreaBorderLayers.AREA_BORDER_LAYER_WORLD_BUILDER)
 			CyEngine().fillAreaBorderPlotAlt(self.m_pCurrentPlot.getX(), self.m_pCurrentPlot.getY(), AreaBorderLayers.AREA_BORDER_LAYER_WORLD_BUILDER, "COLOR_GREEN", 1)
 			for i in range( (self.m_iBrushWidth-1) ):
@@ -1845,7 +1845,7 @@ class CvWorldBuilderScreen:
 					pPlot = CyMap().plot(self.m_pCurrentPlot.getX(), self.m_pCurrentPlot.getY()-(j))
 					if (not pPlot.isNone()):
 						CyEngine().fillAreaBorderPlotAlt(pPlot.getX(), pPlot.getY(), AreaBorderLayers.AREA_BORDER_LAYER_WORLD_BUILDER, "COLOR_GREEN", 1)
-				
+
 		return
 
 	def placeMultipleObjects(self):
@@ -1974,10 +1974,10 @@ class CvWorldBuilderScreen:
 	def useLargeBrush(self):
 		if (
 				(
-					(self.m_bNormalMap) and 
-					(not self.m_bUnitEdit) and 
+					(self.m_bNormalMap) and
+					(not self.m_bUnitEdit) and
 					(not self.m_bCityEdit)
-				) 
+				)
 				and
 				(
 					(
@@ -1987,7 +1987,7 @@ class CvWorldBuilderScreen:
 							(self.m_iNormalMapCurrentList[self.m_normalMapTabCtrl.getActiveTab()] == self.m_iFeatureListID) or
 							(self.m_iNormalMapCurrentList[self.m_normalMapTabCtrl.getActiveTab()] == self.m_iPlotTypeListID)
 						)
-					) 
+					)
 					or
 					(
 						(self.m_normalMapTabCtrl.getActiveTab() == self.m_iBonusTabID)
@@ -2013,7 +2013,7 @@ class CvWorldBuilderScreen:
 		screen.deleteWidget("WorldBuilderLoadButton")
 		screen.deleteWidget("WorldBuilderAllPlotsButton")
 		screen.deleteWidget("WorldBuilderExitButton")
-		
+
 		screen.deleteWidget("WorldBuilderUnitEditMode")
 		screen.deleteWidget("WorldBuilderCityEditMode")
 
@@ -2050,17 +2050,17 @@ class CvWorldBuilderScreen:
 			iX = 0
 		else:
 			iX = iMaxScreenWidth-self.iScreenWidth
-			
-		screen.addPanel( "WorldBuilderBackgroundPanel", "", "", True, True, iX, 0, self.iScreenWidth, iScreenHeight, PanelStyles.PANEL_STYLE_MAIN )		
+
+		screen.addPanel( "WorldBuilderBackgroundPanel", "", "", True, True, iX, 0, self.iScreenWidth, iScreenHeight, PanelStyles.PANEL_STYLE_MAIN )
 		screen.addScrollPanel( "WorldBuilderMainPanel", "", iX, 0, self.iScreenWidth, iScreenHeight, PanelStyles.PANEL_STYLE_MAIN )
-				
+
 		if (CyInterface().isInAdvancedStart()):
-									
+
 			iX = 50
 			iY = 15
 			szText = u"<font=4>" + localText.getText("TXT_KEY_WB_AS_POINTS", (gc.getPlayer(CyGame().getActivePlayer()).getAdvancedStartPoints(), )) + "</font>"
 			screen.setLabel("AdvancedStartPointsText", "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, iX, iY, -2, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			
+
 			iY += 30
 			szText = localText.getText("TXT_KEY_ADVANCED_START_BEGIN_GAME", ())
 			screen.setButtonGFC( "WorldBuilderExitButton", szText, "", iX, iY, 130, 28, WidgetTypes.WIDGET_WB_EXIT_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_STANDARD )
@@ -2068,14 +2068,14 @@ class CvWorldBuilderScreen:
 			szText = u"<font=4>" + localText.getText("TXT_KEY_WB_AS_COST_THIS_LOCATION", (self.m_iCost, )) + u"</font>"
 			iY = 85
 			screen.setLabel("AdvancedStartCostText", "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, iX-20, iY, -2, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			
+
 		else:
-			
+
 			iPanelWidth = 35*6
 			# <!-- custom: Collapsed this inherited one-argument-per-line call because SAS's adjacent_duplicate_lines.py CI check flagged its two "" arguments as repeated neighbouring lines, as copying the file into SAS made them new.
 			# Not a bug: they are the empty title and help text, the third and fourth arguments of attachPanelAt(szAttachTo, szName, title, helpText, ...) in _0_Legacy/Docs/Civ4BUG_Python_API/all_classes_web.txt. See KI#21.7. (Claude code Opus 5.5) -->
 			screen.attachPanelAt( "WorldBuilderMainPanel", "WorldBuilderLoadSavePanel", "", "", False, True, PanelStyles.PANEL_STYLE_CITY_TANSHADE, 70, 0, iPanelWidth-70, 35, WidgetTypes.WIDGET_GENERAL, -1, -1)
-			
+
 			screen.setImageButtonAt( "WorldBuilderAllPlotsButton", "WorldBuilderLoadSavePanel", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_CHANGE_ALL_PLOTS"), iButtonX, iButtonY, iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_ALL_PLOTS_BUTTON, -1, -1)
 			iButtonX = iButtonX + 35
 			screen.setImageButtonAt( "WorldBuilderSaveButton", "WorldBuilderLoadSavePanel", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_SAVE"), iButtonX, iButtonY, iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_SAVE_BUTTON, -1, -1)
@@ -2083,44 +2083,44 @@ class CvWorldBuilderScreen:
 			screen.setImageButtonAt( "WorldBuilderLoadButton", "WorldBuilderLoadSavePanel", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_LOAD"), iButtonX, iButtonY, iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_LOAD_BUTTON, -1, -1)
 			iButtonX = iButtonX + 35
 			screen.setImageButtonAt( "WorldBuilderExitButton", "WorldBuilderLoadSavePanel", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_EXIT"), iButtonX, iButtonY, iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_EXIT_BUTTON, -1, -1)
-	
+
 			iButtonWidth = 32
 			iButtonHeight = 32
 			iButtonX = 0
 			iButtonY = 0
 			self.m_iUnitEditCheckboxID = 0
 			screen.addCheckBoxGFC("WorldBuilderUnitEditModeButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_TOGGLE_UNIT_EDIT_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_UNIT_EDIT_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-				
+
 			iButtonX = iButtonX + 35
 			self.m_iCityEditCheckboxID = 1
 			screen.addCheckBoxGFC("WorldBuilderCityEditModeButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_TOGGLE_CITY_EDIT_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_CITY_EDIT_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-				
+
 			iButtonX = iButtonX + 35
 			self.m_iNormalPlayerCheckboxID = 2
 			screen.addCheckBoxGFC("WorldBuilderNormalPlayerModeButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_NORMAL_UNIT_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_NORMAL_PLAYER_TAB_MODE_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-				
+
 			iButtonX = iButtonX + 35
 			self.m_iNormalMapCheckboxID = 3
 			screen.addCheckBoxGFC("WorldBuilderNormalMapModeButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_NORMAL_MAP_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_NORMAL_MAP_TAB_MODE_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-				
+
 			iButtonX = iButtonX + 35
 			self.m_iRevealTileCheckboxID = 4
 			screen.addCheckBoxGFC("WorldBuilderRevealTileModeButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_REVEAL_TILE_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_REVEAL_TAB_MODE_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-				
+
 			iButtonX = iButtonX + 35
 			self.m_iDiplomacyCheckboxID = 5
 			screen.addCheckBoxGFC("WorldBuilderDiplomacyModeButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_DIPLOMACY_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_DIPLOMACY_MODE_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-	
+
 			iButtonX = 0
 			self.m_iLandmarkCheckboxID = 6
 			screen.addCheckBoxGFC("WorldBuilderLandmarkButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_LANDMARK_MODE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_LANDMARK_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-	
+
 			iButtonX = iButtonX + 35
 			self.m_iEraseCheckboxID = 7
 			screen.addCheckBoxGFC("WorldBuilderEraseButton", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_ERASE"), SASVisuals.InterfaceArt.getPath("BUTTON_HILITE_SQUARE"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_ERASE_BUTTON, -1, -1, ButtonStyles.BUTTON_STYLE_LABEL)
-	
+
 			self.setCurrentModeCheckbox(self.m_iNormalPlayerCheckboxID)
-			
+
 		return
 
 	def refreshSideMenu(self):
@@ -2129,38 +2129,38 @@ class CvWorldBuilderScreen:
 		iMaxScreenWidth = screen.getXResolution()
 		iMaxScreenHeight = screen.getYResolution()
 		iScreenHeight = 10+37+37
-		
+
 		if (CyInterface().isInAdvancedStart()):
-			
+
 			iX = 50
 			iY = 15
 			szText = u"<font=4>" + localText.getText("TXT_KEY_WB_AS_POINTS", (gc.getPlayer(CyGame().getActivePlayer()).getAdvancedStartPoints(), )) + "</font>"
 			screen.setLabel("AdvancedStartPointsText", "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, iX, iY, -2, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			
+
 			szText = u"<font=4>" + localText.getText("TXT_KEY_WB_AS_COST_THIS_LOCATION", (self.m_iCost, )) + u"</font>"
 			iY = 85
 			screen.setLabel("AdvancedStartCostText", "Background", szText, CvUtil.FONT_LEFT_JUSTIFY, iX-20, iY, -2, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1 )
-			
+
 		else:
-	
+
 			screen.deleteWidget("WorldBuilderPlayerChoice")
 			screen.deleteWidget("WorldBuilderTechByEra")
 			screen.deleteWidget("WorldBuilderBrushSize")
 			screen.deleteWidget("WorldBuilderRegenerateMap")
 			screen.deleteWidget("WorldBuilderTeamChoice")
-	
+
 			screen.deleteWidget("WorldBuilderRevealAll")
 			screen.deleteWidget("WorldBuilderUnrevealAll")
 			screen.deleteWidget("WorldBuilderRevealPanel")
 			screen.deleteWidget("WorldBuilderBackgroundBottomPanel")
-	
+
 			iPanelWidth = 35*6
-	
+
 			if(self.m_bReveal or (self.m_bNormalPlayer and (not self.m_bUnitEdit) and (not self.m_bCityEdit))):
-				screen.addPanel( "WorldBuilderBackgroundBottomPanel", "", "", True, True, iMaxScreenWidth-self.iScreenWidth, 10+32+32, self.iScreenWidth, 45+40, PanelStyles.PANEL_STYLE_MAIN )		
+				screen.addPanel( "WorldBuilderBackgroundBottomPanel", "", "", True, True, iMaxScreenWidth-self.iScreenWidth, 10+32+32, self.iScreenWidth, 45+40, PanelStyles.PANEL_STYLE_MAIN )
 			else:
-				screen.addPanel( "WorldBuilderBackgroundBottomPanel", "", "", True, True, iMaxScreenWidth-self.iScreenWidth, 10+32+32, self.iScreenWidth, 45, PanelStyles.PANEL_STYLE_MAIN )		
-	
+				screen.addPanel( "WorldBuilderBackgroundBottomPanel", "", "", True, True, iMaxScreenWidth-self.iScreenWidth, 10+32+32, self.iScreenWidth, 45, PanelStyles.PANEL_STYLE_MAIN )
+
 			if (self.m_bNormalPlayer and (not self.m_bUnitEdit) and (not self.m_bCityEdit)):
 				szDropdownName = str("WorldBuilderPlayerChoice")
 				screen.addDropDownBoxGFC(szDropdownName, (iMaxScreenWidth-self.iScreenWidth)+8, (10+36+36), iPanelWidth, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
@@ -2170,7 +2170,7 @@ class CvWorldBuilderScreen:
 							screen.addPullDownString(szDropdownName, gc.getPlayer(i).getName(), i, i, True )
 						else:
 							screen.addPullDownString(szDropdownName, gc.getPlayer(i).getName(), i, i, False )
-	
+
 				if (gc.getBARBARIAN_PLAYER() == self.m_iCurrentPlayer):
 					screen.addPullDownString(szDropdownName, gc.getPlayer(gc.getBARBARIAN_PLAYER()).getName(), gc.getBARBARIAN_PLAYER(), gc.getBARBARIAN_PLAYER(), True )
 				else:
@@ -2188,7 +2188,7 @@ class CvWorldBuilderScreen:
 				iButtonX = 0
 				iButtonY = 0
 				screen.setImageButton( "WorldBuilderRegenerateMap", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_REVEAL_ALL_TILES"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_REGENERATE_MAP, -1, -1)
-	
+
 				szDropdownName = str("WorldBuilderBrushSize")
 				screen.addDropDownBoxGFC(szDropdownName, (iMaxScreenWidth-self.iScreenWidth)+48, (10+36+36), iPanelWidth-40, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
 				bActive = False
@@ -2207,7 +2207,7 @@ class CvWorldBuilderScreen:
 				else:
 					bActive = False
 				screen.addPullDownString(szDropdownName, localText.getText("TXT_KEY_WB_5_BY_5",()), 3, 3, bActive )
-				
+
 			elif(self.m_bReveal):
 				iPanelWidth = 35*6
 				iButtonWidth = 32
@@ -2218,7 +2218,7 @@ class CvWorldBuilderScreen:
 				iButtonX = iButtonX + 35
 				screen.setImageButton( "WorldBuilderUnrevealAll", SASVisuals.InterfaceArt.getPath("WORLDBUILDER_UNREVEAL_ALL_TILES"), (iMaxScreenWidth-self.iScreenWidth)+8+iButtonX, (10+36+36), iButtonWidth, iButtonHeight, WidgetTypes.WIDGET_WB_UNREVEAL_ALL_BUTTON, -1, -1)
 				iButtonX = iButtonX + 35
-	
+
 				szDropdownName = str("WorldBuilderBrushSize")
 				screen.addDropDownBoxGFC(szDropdownName, (iMaxScreenWidth-self.iScreenWidth)+8+80, (10+36+36), iPanelWidth-80, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
 				bActive = False
@@ -2237,7 +2237,7 @@ class CvWorldBuilderScreen:
 				else:
 					bActive = False
 				screen.addPullDownString(szDropdownName, localText.getText("TXT_KEY_WB_5_BY_5",()), 3, 3, bActive )
-	
+
 				szDropdownName = str("WorldBuilderTeamChoice")
 				screen.addDropDownBoxGFC(szDropdownName, (iMaxScreenWidth-self.iScreenWidth)+8, (10+36+36+36), iPanelWidth, WidgetTypes.WIDGET_GENERAL, -1, -1, FontTypes.GAME_FONT)
 				for i in range( gc.getMAX_CIV_TEAMS() ):
@@ -2246,10 +2246,10 @@ class CvWorldBuilderScreen:
 							screen.addPullDownString(szDropdownName, gc.getTeam(i).getName(), i, i, True )
 						else:
 							screen.addPullDownString(szDropdownName, gc.getTeam(i).getName(), i, i, False )
-	
+
 			else:
 				screen.deleteWidget("WorldBuilderBackgroundBottomPanel")
-	
+
 		return
 
 	def revealAll(self, bReveal):
@@ -2280,7 +2280,7 @@ class CvWorldBuilderScreen:
 
 		return iCount
 
-	def Exit(self):		
+	def Exit(self):
 		CyInterface().setWorldBuilder(false)
 		return
 
@@ -2288,16 +2288,16 @@ class CvWorldBuilderScreen:
 		self.m_pCurrentPlot = CyInterface().getMouseOverPlot()
 		CyEngine().addLandmarkPopup(self.m_pCurrentPlot) # , u"%s" %(szLandmark))
 		return
-		
+
 	def removeLandmarkCB(self):
 		self.m_pCurrentPlot = CyInterface().getMouseOverPlot()
 		CyEngine().removeLandmark(self.m_pCurrentPlot)
 		return
 
 	def refreshPlayerTabCtrl(self):
-		
+
 		initWBToolPlayerControl()
-		
+
 		self.m_normalPlayerTabCtrl = getWBToolNormalPlayerTabCtrl()
 
 		self.m_normalPlayerTabCtrl.setNumColumns((gc.getNumUnitInfos()/10)+2)
@@ -2314,14 +2314,14 @@ class CvWorldBuilderScreen:
 		self.m_normalPlayerTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_TECHNOLOGIES",()))
 		self.m_iTechnologyTabID = 2
 		self.m_iNormalPlayerCurrentIndexes.append(0)
-		
+
 		addWBPlayerControlTabs()
 		return
 
 	def refreshAdvancedStartTabCtrl(self, bReuse):
-		
+
 		if (CyInterface().isInAdvancedStart()):
-			
+
 			if (self.m_advancedStartTabCtrl and bReuse):
 				iActiveTab = self.m_advancedStartTabCtrl.getActiveTab()
 				iActiveList = self.m_iAdvancedStartCurrentList[iActiveTab]
@@ -2330,21 +2330,21 @@ class CvWorldBuilderScreen:
 				iActiveTab = 0
 				iActiveList = 0
 				iActiveIndex = 0
-			
+
 			self.m_iCurrentPlayer = CyGame().getActivePlayer()
 			self.m_iCurrentTeam = CyGame().getActiveTeam()
 			self.m_iAdvancedStartCurrentIndexes = []
 			self.m_iAdvancedStartCurrentList = []
-			
+
 			initWBToolAdvancedStartControl()
-			
+
 			self.m_advancedStartTabCtrl = getWBToolAdvancedStartTabCtrl()
 
 			self.m_advancedStartTabCtrl.setNumColumns((gc.getNumBuildingInfos()/10)+2)
 			self.m_advancedStartTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_AS_CITIES",()))
 			self.m_iASCityTabID = 0
 			self.m_iAdvancedStartCurrentIndexes.append(0)
-			
+
 			self.m_iASCityListID = 0
 			self.m_iASBuildingsListID = 2
 			self.m_iASAutomateListID = 1
@@ -2354,7 +2354,7 @@ class CvWorldBuilderScreen:
 			self.m_advancedStartTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_AS_UNITS",()))
 			self.m_iASUnitTabID = 1
 			self.m_iAdvancedStartCurrentIndexes.append(0)
-			
+
 			self.m_iAdvancedStartCurrentList.append(0)
 			self.m_iASUnitListID = 0
 
@@ -2362,7 +2362,7 @@ class CvWorldBuilderScreen:
 			self.m_advancedStartTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_AS_IMPROVEMENTS",()))
 			self.m_iASImprovementsTabID = 2
 			self.m_iAdvancedStartCurrentIndexes.append(0)
-			
+
 			self.m_iASRoutesListID = 0
 			self.m_iASImprovementsListID = 1
 			self.m_iAdvancedStartCurrentList.append(self.m_iASRoutesListID)
@@ -2371,7 +2371,7 @@ class CvWorldBuilderScreen:
 			self.m_advancedStartTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_AS_VISIBILITY",()))
 			self.m_iASVisibilityTabID = 3
 			self.m_iAdvancedStartCurrentIndexes.append(0)
-			
+
 			self.m_iAdvancedStartCurrentList.append(0)
 			self.m_iASVisibilityListID = 0
 
@@ -2379,21 +2379,21 @@ class CvWorldBuilderScreen:
 			self.m_advancedStartTabCtrl.addTabSection(localText.getText("TXT_KEY_WB_AS_TECH",()))
 			self.m_iASTechTabID = 4
 			self.m_iAdvancedStartCurrentIndexes.append(0)
-			
+
 			self.m_iAdvancedStartCurrentList.append(0)
 			self.m_iASTechListID = 0
-			
+
 			addWBAdvancedStartControlTabs()
 
 			self.m_advancedStartTabCtrl.setActiveTab(iActiveTab)
 			self.setCurrentAdvancedStartIndex(iActiveIndex)
 			self.setCurrentAdvancedStartList(iActiveList)
 		else:
-			
+
 			self.m_advancedStartTabCtrl = getWBToolAdvancedStartTabCtrl()
-			
+
 			self.m_advancedStartTabCtrl.enable(false)
-		
+
 		return
 
 	def eraseAll(self):
@@ -2466,7 +2466,7 @@ class CvWorldBuilderScreen:
 			return self.m_pPlotToScript.getScriptData()
 
 		return ""
-		
+
 	def setRiverHighlights(self):
 		CyEngine().clearColoredPlots(PlotLandscapeLayers.PLOT_LANDSCAPE_LAYER_REVEALED_PLOTS)
 		CyEngine().addColoredPlotAlt(self.m_pRiverStartPlot.getX(), self.m_pRiverStartPlot.getY(), PlotStyles.PLOT_STYLE_RIVER_SOUTH, PlotLandscapeLayers.PLOT_LANDSCAPE_LAYER_REVEALED_PLOTS, "COLOR_GREEN", 1)
@@ -2547,7 +2547,7 @@ class CvWorldBuilderScreen:
 		self.m_bNormalPlayer = True
 		self.m_bNormalMap = False
 		self.m_bReveal = False
-		self.m_bDiplomacy = False 
+		self.m_bDiplomacy = False
 		self.m_bLandmark = False
 		self.m_bEraseAll = False
 		self.m_bUnitEditCtrl = False

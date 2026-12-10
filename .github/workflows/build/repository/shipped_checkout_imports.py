@@ -4,7 +4,7 @@
 #
 # Build check: a shipped Python tool that reaches into .github/, which downloads leave out, says why with a ci_checkout_only: note.
 
-# <!-- custom: .gitattributes export-ignores .github/, so player archives and GitHub's ZIP downloads have no CI code, while LLM_Helpers/ and SASPilot/ ship.
+# <!-- custom: .gitattributes export-ignores .github/, so player archives and GitHub's ZIP downloads have no CI code, while LLM_Helpers/ ships.
 # On 2026-12-02 civ4_paths.py, added that morning in .github/workflows/lib/, was imported by SASPilotClient.py, desktop_windows.py, run_autoplay.py and 11 other shipped tools, so each failed at import from a download; it moved to LLM_Helpers/lib/.
 # simple_game_scripts.py had hit the same trap on 2026-11-12 (KI#1082), and nothing caught the second time.
 # Some tools need the checkout by design, such as those loading a CI check or reading Git history, so a path into .github/ passes with a ci_checkout_only: note saying why, and an unexplained one fails.

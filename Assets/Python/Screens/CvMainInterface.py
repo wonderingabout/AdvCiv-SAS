@@ -146,12 +146,13 @@ def _cityTotalsHelp(*_):
 WidgetUtil.setWidgetHelpFunction(WIDGET_CITY_TOTALS, _cityTotalsHelp)
 # <advc.090>
 import math
-# <!-- custom: The city screen's building list, one row per building the city has, in the list's order (advc.097: active first, free and obsolete ones last), whatever the list's filter: its count, whether active, and as the list shows each instance, happiness, health, yield changes per copy (the XML change plus the class change, as CvCity counts each active copy) and, active or not, Great People points (only with a unit for the class, KI#101) and commerce per instance.
-# Split from updateCityScreen on 2026-11-29 for SASPilot's 'city', and so the Raw Yields tracker counts every building. See KI#1112 and KI#1113. (Claude code Opus 5.5) -->
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so the Raw Yields tracker counts every building whatever the list's filter, and SASPilot's 'city' reads the list's own figures (the collector audit). See KI#1113 and KI#1114.
+# One row per building the city has, in the list's order (advc.097: active first, free and obsolete ones last): its count, whether active, and as the list shows each instance, happiness, health, yield changes per copy (the XML change plus the class change, as CvCity counts each active copy) and, active or not, Great People points (only with a unit for the class, KI#101) and commerce per instance. (Claude code Opus 5.5) -->
 def collectBuildingRows(pCity):
 	aCityBldgs = [iBuilding for iBuilding in range(gc.getNumBuildingInfos()) if pCity.getNumBuilding(iBuilding) > 0]
-	# <!-- custom: advc.097's order, moved here from updateCityScreen with the list: active buildings first, free and obsolete ones at the end, by ID within each; AdvCiv's note there weighed a chronological order instead, in a commented-out sort dropped with the move, as nothing used it. (Claude code Opus 5.5) -->
-	# <!-- custom: A tuple key, (more active copies first, fewer free copies first, ID), where advc.097 packed one integer, ID - 2000 x active + 1000 x free, which mixes the groups once building IDs pass 1000. See KI#1114. (Claude code Opus 5.5) -->
+	# <!-- custom: Moved here from updateCityScreen with the list: advc.097's order, active buildings first, free and obsolete ones at the end, by ID within each.
+	# Dropped AdvCiv's commented-out chronological sort, which its note there had weighed and nothing used. (Claude code Opus 5.5) -->
+	# <!-- custom: A tuple key, (more active copies first, fewer free copies first, ID), where advc.097 packed one integer, ID - 2000 x active + 1000 x free, which mixes the groups once building IDs pass 1000. See KI#1115. (Claude code Opus 5.5) -->
 	aCityBldgs = sorted(aCityBldgs, key=lambda iBuilding: (-pCity.getNumActiveBuilding(iBuilding), pCity.getNumFreeBuilding(iBuilding), iBuilding))
 	pCiv = gc.getCivilizationInfo(pCity.getCivilizationType())
 	rows = []
@@ -162,11 +163,12 @@ def collectBuildingRows(pCity):
 		if row["active"]:
 			row["happiness"] = pCity.getBuildingHappiness(iBuilding)
 			row["health"] = pCity.getBuildingHealth(iBuilding)
-			# <!-- custom: Per copy, as CvCity adds XML change plus class change for each active copy: the list had shown the class change times the count on every copy, and the tracker added that per copy, 14 for two copies of a +1 building with a +3 class change where the city gets 8 (Codex's review); only stacked copies differ. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			# <!-- custom: Switched to per copy, as CvCity adds the XML change plus the class change for each active copy: BtS's list showed the class change times the count on every copy, and the tracker added that per copy, 14 for two copies of a +1 building with a +3 class change where the city gets 8 (Codex's review); only stacked copies differ. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			for iYield in range(YieldTypes.NUM_YIELD_TYPES):
 				row["yields"][iYield] = info.getYieldChange(iYield) + pCity.getBuildingYieldChange(info.getBuildingClassType(), iYield)
 		iGPClass = info.getGreatPeopleUnitClass()
-		if info.getGreatPeopleRateChange() > 0 and iGPClass >= 0 and pCiv.getCivilizationUnits(iGPClass) >= 0:
+		# <!-- custom: Was > 0, which dropped a modmod building's negative Great Person points that the DLL and GAME_RECORD_CITY_TOTALS count, so the totals could disagree with them (Codex's review). See KI#1120. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if info.getGreatPeopleRateChange() != 0 and iGPClass >= 0 and pCiv.getCivilizationUnits(iGPClass) >= 0:
 			row["greatPeopleRate"] = info.getGreatPeopleRateChange()
 		for iCommerce in range(CommerceTypes.NUM_COMMERCE_TYPES):
 			row["commerce"][iCommerce] = pCity.getBuildingCommerceByBuilding(iCommerce, iBuilding) / iCount
@@ -175,8 +177,8 @@ def collectBuildingRows(pCity):
 
 
 # <!-- custom: What gives the city something, before its percentage bonuses: each trade route and specialist type, and the resources and buildings by kind, by name, in the fields of a building's row.
-# The city screen's totals add these up and their hover names them, so the two cannot disagree; SASPilot's 'city' takes the totals.
-# They began as a short city reply for SASPilot: the player could only add them up from the lists (the user's idea, 2026-12-04). See KI#1119. (Claude code Opus 5.5) -->
+# The city screen's totals add these up and their hover names them, so the two cannot disagree; SASPilot's 'city', on the SASPilot branch, takes the totals.
+# They began as a short city reply for SASPilot: the player could only add them up from the lists (the user's idea, 2026-12-04). See KI#1120. (Claude code Opus 5.5) -->
 def newCityEffects():
 	return {"happiness": 0, "health": 0, "yields": [0] * YieldTypes.NUM_YIELD_TYPES, "greatPeopleRate": 0, "commerce": [0] * CommerceTypes.NUM_COMMERCE_TYPES}
 def listCityEffects(pCity, buildingRows, tradeRows, bonusRows):
@@ -275,8 +277,7 @@ def cityEffectParts(effects, bHundredths=False):
 	return parts
 
 
-# <!-- custom: BUG's Raw Yields tracker for a city from the city screen's own rows: buildings' yield changes, added once per active copy as CvCity counts them, and domestic or foreign trade commerce, then the tracker's own tiles, specialists, corporations and modifiers (processCity).
-# Shared by the screen and SASPilot's 'city' (2026-11-29). See KI#1112. (Claude code Opus 5.5) -->
+# <!-- custom: Moved out of the drawing loops on 2026-11-29: fills BUG's Raw Yields tracker from the city screen's own rows, buildings' yield changes once per active copy as CvCity counts them and domestic or foreign trade commerce, then the tracker's own tiles, specialists, corporations and modifiers (processCity); SASPilot's 'city' calls it too. See KI#1113. (Claude code Opus 5.5) -->
 def fillRawYieldTracker(tracker, pCity, buildingRows, tradeRows):
 	for buildingRow in buildingRows:
 		if buildingRow["active"]:
@@ -294,12 +295,12 @@ def fillRawYieldTracker(tracker, pCity, buildingRows, tradeRows):
 	tracker.processCity(pCity)
 
 
-# <!-- custom: The city screen's resource panel, one row per resource the city has, in the panel's order (advc.004: by happiness, then health, then amount, then ID), each with its amount, happiness, health and column: 2 when it gives happiness (or unhappiness), else 1 for health, else 0, as the panel files them.
-# Split from updateCityScreen on 2026-11-29 for SASPilot's 'city'. See KI#1113. (Claude code Opus 5.5) -->
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so SASPilot's 'city' reads the panel's own figures (the collector audit). See KI#1114.
+# One row per resource the city has, in the panel's order (advc.004: by happiness, then health, then amount, then ID), each with its amount, happiness, health and column: 2 when it gives happiness (or unhappiness), else 1 for health, else 0, as the panel files them. (Claude code Opus 5.5) -->
 def collectCityBonusRows(pCity):
 	# <!-- custom: advc.004's sort, moved here from updateCityScreen with the panel: by effect, amount, ID, over the resources the city has. (Claude code Opus 5.5) -->
 	aCityBonuses = [iBonus for iBonus in range(gc.getNumBonusInfos()) if pCity.hasBonus(iBonus)]
-	# <!-- custom: A tuple key, (happiness, health, amount, all descending, then ID), where advc.004 packed one integer, -10000 x happiness - 9000 x health - 1000 x amount + ID: a resource held 11 times with +1 health outweighed one giving +2 health. See KI#1114. (Claude code Opus 5.5) -->
+	# <!-- custom: A tuple key, (happiness, health, amount, all descending, then ID), where advc.004 packed one integer, -10000 x happiness - 9000 x health - 1000 x amount + ID: a resource held 11 times with +1 health outweighed one giving +2 health. See KI#1115. (Claude code Opus 5.5) -->
 	aCityBonuses = sorted(aCityBonuses, key=lambda iBonus: (-pCity.getBonusHappiness(iBonus), -pCity.getBonusHealth(iBonus), -pCity.getNumBonuses(iBonus), iBonus))
 	rows = []
 	for iBonus in aCityBonuses:
@@ -314,8 +315,8 @@ def collectCityBonusRows(pCity):
 	return rows
 
 
-# <!-- custom: The city screen's trade route panel, one row per route the city has, as the screen draws them: each route's number, its partner city, the route's yields by type (times 100 under BUG's fractional trade, as TradeUtil gives them) and K-Mod's trade culture times 100, shown when at least 20 and USE_KMOD_TRADE_CULTURE is on.
-# Split from updateCityScreen on 2026-11-29 for SASPilot's 'city'. See KI#1113.
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29, so SASPilot's 'city' reads the panel's own figures: it gave commerce only, through calculateTradeProfit rather than the panel's TradeUtil, and no trade culture (the collector audit). See KI#1114.
+# One row per route, as the screen draws them: the route's number, its partner city, its yields by type (times 100 under BUG's fractional trade, as TradeUtil gives them) and K-Mod's trade culture times 100, shown when at least 20 and USE_KMOD_TRADE_CULTURE is on.
 # iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines, passed in as it redraws often. (Claude code Opus 5.5) -->
 def collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture):
 	rows = []
@@ -327,8 +328,8 @@ def collectTradeRouteRows(pCity, iMaxTradeRoutes, bKModTradeCulture):
 	return rows
 
 
-# <!-- custom: The city screen's maintenance, times 100 with inflation as K-Mod made the screen show it.
-# Split from updateCityScreen on 2026-11-29 for SASPilot's 'city'. See KI#1113. (Claude code Opus 5.5) -->
+# <!-- custom: Moved out of updateCityScreen on 2026-11-29 (the collector audit): the maintenance times 100 with inflation, as K-Mod made the screen show it.
+# SASPilot's 'city' gave the raw getMaintenance, without inflation and cut to whole gold, a third less than the screen at 50% inflation. See KI#1114. (Claude code Opus 5.5) -->
 def collectMaintenanceTimes100(pCity):
 	iMaintenance = pCity.getMaintenanceTimes100()
 	# <K-Mod>
@@ -442,8 +443,9 @@ def collectGreatPeopleBreakdown(pCity):
 	return data
 
 
-# <!-- custom: The city screen's collected panels in one place, each from its own collector above, so a reader such as SASPilot's 'city' takes the whole screen in one call and a new panel's collector is not forgotten: python_city_screen_collectors.py fails when a module-level collect* function here is missing from this one (the user's idea, 2026-11-29).
-# The Raw Yields tracker is filled from the same rows (fillRawYieldTracker); iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines. See KI#1113. (Claude code Opus 5.5) -->
+# <!-- custom: The city screen's collected panels in one place, each from its own collector above, so a reader such as SASPilot's 'city' takes the whole screen in one call and a new panel's collector is not forgotten.
+# python_city_screen_collectors.py fails when a module-level collect* function here is missing from this one (the user's idea, 2026-11-29).
+# The Raw Yields tracker is filled from the same rows (fillRawYieldTracker); iMaxTradeRoutes and bKModTradeCulture are the screen's cached defines. See KI#1114. (Claude code Opus 5.5) -->
 def collectCityScreen(pCity, iMaxTradeRoutes, bKModTradeCulture):
 	screen = {}
 	screen["buildings"] = collectBuildingRows(pCity)
@@ -1985,10 +1987,10 @@ class CvMainInterface:
 		iBuildFilterRowY = iHurryRowY
 		gSetRect("CityBuildFilterBtns", "Top", iBuildFilterRowX, iBuildFilterRowY, iBuildFilterRowW, iMediumBtnH)
 		lBuildFilterBtns = RowLayout(gRect("CityBuildFilterBtns"), 0, 0, 4, iBuildFilterSpacing, iMediumBtnW, iMediumBtnH)
-		gSetRectangle("BuildFilter0", lBuildFilterBtns.next())  # All
-		gSetRectangle("BuildFilter1", lBuildFilterBtns.next())  # Buildings
-		gSetRectangle("BuildFilter2", lBuildFilterBtns.next())  # National
-		gSetRectangle("BuildFilter3", lBuildFilterBtns.next())  # World
+		gSetRectangle("BuildFilter0", lBuildFilterBtns.next())	# All
+		gSetRectangle("BuildFilter1", lBuildFilterBtns.next())	# Buildings
+		gSetRectangle("BuildFilter2", lBuildFilterBtns.next())	# National
+		gSetRectangle("BuildFilter3", lBuildFilterBtns.next())	# World
 		gSetRect("CityHurryBtns", "Top", iHurryRowX, iHurryRowY, iHurryRowW, iMediumBtnH)
 		lHurryBtns = RowLayout(gRect("CityHurryBtns"), 0, 0, 3, iHurrySpacing, iMediumBtnW, iMediumBtnH)
 		gSetRectangle("Hurry0", lHurryBtns.next())
@@ -2922,7 +2924,7 @@ class CvMainInterface:
 			if (CyInterface().getShowInterface() == InterfaceVisibility.INTERFACE_SHOW or CyInterface().isCityScreenUp()):
 				szTextPosKey = "EndTurnText"
 			else:
-				szTextPosKey = "EndTurnTextMin"			
+				szTextPosKey = "EndTurnTextMin"
 			# <!-- custom: Under the commerce sliders (the user's idea, 2026-12-04): the larger diplomacy screen covered the old place above the bottom panel, where the text also ran over the plot's units.
 			# Only with the diplomacy screen open at first, which left it at the bottom in normal play.
 			# The city screen has its sliders elsewhere, and a hidden interface has none, so both keep their places. See KI#135. (Claude code Opus 5.5) -->
@@ -5659,7 +5661,7 @@ class CvMainInterface:
 		if self.iMAX_TRADE_ROUTES is None:
 			self.iMAX_TRADE_ROUTES = gc.getDefineINT("MAX_TRADE_ROUTES")
 			self.IS_USE_KMOD_TRADE_CULTURE = (gc.getDefineINT("USE_KMOD_TRADE_CULTURE") != 0)
-		# <!-- custom: The routes and their figures from collectTradeRouteRows, which SASPilot's 'city' reads too; the loop below only draws them. (Claude code Opus 5.5) -->
+		# <!-- custom: Draws the rows of collectTradeRouteRows. (Claude code Opus 5.5) -->
 		tradeRows = collectTradeRouteRows(pHeadSelectedCity, self.iMAX_TRADE_ROUTES, self.IS_USE_KMOD_TRADE_CULTURE)
 		iTradeRows = len(tradeRows)
 		if CityScreenOpt.isShowRawYields():
@@ -5750,8 +5752,8 @@ class CvMainInterface:
 			szName = "BonusBack" + str(i)
 			screen.show(szName)
 		iNumBuildings = 0
-		# <!-- custom: Every building's figures from collectBuildingRows, in the list's order (advc.097's sort, which moved there), which SASPilot's 'city' reads too; the filter below picks only what the list draws.
-		# The Raw Yields tracker takes the buildings and trade routes from the rows (fillRawYieldTracker), every building whatever the filter: the tracker had been filled inside this drawing loop, so with the list filtered to wonders the Buildings line of the yield breakdown left out every regular building (SAS's filter, 5384). See KI#1112. (Claude code Opus 5.5) -->
+		# <!-- custom: Switched to the rows of collectBuildingRows, every building whatever the filter, in the list's order (advc.097's sort, which moved there); the filter below picks only what the list draws.
+		# The Raw Yields tracker had been filled inside this drawing loop, so with the list filtered to wonders its Buildings line left out every regular building (SAS's filter, 5384); fillRawYieldTracker now fills it from the rows. See KI#1113. (Claude code Opus 5.5) -->
 # BUG - Raw Yields - start
 		self.yields = RawYields.Tracker()
 # BUG - Raw Yields - end
@@ -6945,8 +6947,8 @@ class CvMainInterface:
 		# <!-- custom: compute available scoreboard height and cap visible rows; show scroll buttons when player count exceeds capacity. See KI#134.2. (Claude code Sonnet 4.6 + Claude code Opus 5.5) -->
 		# <!-- custom: buttons sit just above GlobeToggle; iScoreBottom is panel text-bottom = buttons_y - gap - iSidePad, so panel is exactly symmetric (9px each side) matching original. (Claude code Sonnet 4.6) -->
 		iSScrollBtnSz = gRect("ScoreScrollUp").width()
-		iSScrollY = gRect("GlobeToggle").y() - iSScrollBtnSz  # buttons flush above GlobeToggle
-		iScoreBottom = iSScrollY - VSPACE(2) - VSPACE(9)  # 2px gap + 9px panel bottom margin
+		iSScrollY = gRect("GlobeToggle").y() - iSScrollBtnSz	# buttons flush above GlobeToggle
+		iScoreBottom = iSScrollY - VSPACE(2) - VSPACE(9)		# 2px gap + 9px panel bottom margin
 		# </advc.092>
 		gSetPoint("ScoreTextLowerRight", PointLayout(gRect("MiniMap").xRight(), iScoreBottom))
 		iMaxRows = self._scoreboardMaxRows()

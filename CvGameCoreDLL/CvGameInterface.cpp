@@ -96,7 +96,7 @@ void CvGame::updateColoredPlots()
 				}
 			}
 			// <!-- custom: even in debugging (if i understood it correctly), these are confusing and needlessly taking computing power too, we use CvUnitAI::AI_bestCityBuild now anyway instead to choose our best plots to build on and all for AI workers, so try to gradually remove old code influence, while increasing performance if we can do so as well or functionality -->
-			// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+			// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 			// // Plot improvement replacement circles for debugging
 			// FOR_EACH_ENUM(PlotNum)
 			// {
@@ -123,6 +123,12 @@ void CvGame::updateColoredPlots()
 		}
 	} // BETTER_BTS_AI_MOD: END
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
+	ColorTypes const eColorYellow = GC.getColorType(COLOR_YELLOW);
+
 	// City circles when in Advanced Start
 	if (kUI.isInAdvancedStart())
 	{
@@ -147,20 +153,20 @@ void CvGame::updateColoredPlots()
 				if (eStartingPlayer != NO_PLAYER)
 				{
 					kEngine.addColoredPlot(kPlot.getX(), kPlot.getY(),
-							GC.getInfo(GC.getColorType(COLOR_WARNING_TEXT)).getColor(),
+							GC.getInfo(eColorWarningText).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					if (bLogSASCityRecommendations) addSASGameRecordCityRecommendation(kPlot, iCityCost, eStartingPlayer);
 				}
 				else if (GET_PLAYER(getActivePlayer()).AI_isPlotCitySite(kPlot))
 				{
 					kEngine.addColoredPlot(kPlot.getX(), kPlot.getY(),
-							GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
+							GC.getInfo(eColorHighlightText).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					if (bLogSASCityRecommendations) addSASGameRecordCityRecommendation(kPlot, iCityCost);
 				}
 				if (kPlot.isRevealed(getActiveTeam()))
 				{
-					NiColorA color(GC.getInfo(GC.getColorType(COLOR_WHITE)).getColor());
+					NiColorA color(GC.getInfo(eColorWhite).getColor());
 					color.a = 0.4f;
 					kEngine.fillAreaBorderPlot(kPlot.getX(), kPlot.getY(),
 							color, AREA_BORDER_LAYER_CITY_RADIUS);
@@ -174,7 +180,7 @@ void CvGame::updateColoredPlots()
 	{
 		if (kUI.isCityScreenUp())
 		{
-			NiColorA color(GC.getInfo(GC.getColorType(COLOR_WHITE)).getColor());
+			NiColorA color(GC.getInfo(eColorWhite).getColor());
 			color.a = 0.7f; // advc: Moved out of the loop below
 			for (WorkingPlotIter it(*pHeadSelectedCity); it.hasNext(); ++it)
 			{
@@ -197,7 +203,7 @@ void CvGame::updateColoredPlots()
 				if (pRallyPlot != NULL)
 				{
 					kEngine.addColoredPlot(pRallyPlot->getX(), pRallyPlot->getY(),
-							GC.getInfo(GC.getColorType(COLOR_YELLOW)).getColor(),
+							GC.getInfo(eColorYellow).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_BASE);
 				}
 			}
@@ -224,8 +230,7 @@ void CvGame::updateColoredPlots()
 				{
 					if (kPlot.getWorkingCity() != NULL)
 					{
-						// <!-- custom: Its color was a static const; see SASColorTypes and KI#128.12. (Claude code Opus 5.5) -->
-						NiColorA color(GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)
+						NiColorA color(GC.getInfo(eColorHighlightText
 								/*(GC.getInfo(GET_PLAYER(pHeadSelectedUnit->getOwner()).getPlayerColor()).getColorTypePrimary())*/
 								).getColor());
 						color.a = 1.0f;
@@ -261,7 +266,7 @@ void CvGame::updateColoredPlots()
 					&kTargetPlot, pHeadSelectedUnit->getTeam(), iMaxAirRange,
 					pHeadSelectedUnit->getFacingDirection(true))*/))
 				{
-					NiColorA color(GC.getInfo(GC.getColorType(COLOR_YELLOW)).getColor());
+					NiColorA color(GC.getInfo(eColorYellow).getColor());
 					color.a = 0.5f;
 					kEngine.fillAreaBorderPlot(kTargetPlot.getX(), kTargetPlot.getY(),
 							color, AREA_BORDER_LAYER_RANGED);
@@ -277,7 +282,7 @@ void CvGame::updateColoredPlots()
 	{
 		// <!-- custom: also disable worker plot to improve recommendations, we save computation this way, reduce the interference of old very inefficient and perhaps needlessly computationally expensive, on top of tiles shown not necessarily being the best as well.
 		// We only want to see city sites and such and not have too many needless circles that are confusing as well on top of using needless computing power; located code spot to remove thanks to claude ai after i found first one above in this function -->
-		// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+		// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 		// CvUnitAI const& kRecommendUnit = pHeadSelectedUnit->AI(); // advc.003u
 		// if (kRecommendUnit.AI_getUnitAIType() == UNITAI_WORKER ||
 		// 	kRecommendUnit.AI_getUnitAIType() == UNITAI_WORKER_SEA)
@@ -331,7 +336,7 @@ void CvGame::updateColoredPlots()
 					if (sitePath.getPathTurns() + i > iMaxPathTurns + 1)
 						continue; // </advc.004>
 					kEngine.addColoredPlot(kSite.getX(), kSite.getY(),
-							GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
+							GC.getInfo(eColorHighlightText).getColor(),
 							PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					if (bLogSASCityRecommendations && !kUI.isInAdvancedStart()) addSASGameRecordCityRecommendation(kSite, -1);
 				}
@@ -359,7 +364,7 @@ void CvGame::updateColoredPlots()
 					if (sitePath.generatePath(kLoopPlot))
 					{
 						kEngine.addColoredPlot(kLoopPlot.getX(), kLoopPlot.getY(),
-								GC.getInfo(GC.getColorType(COLOR_HIGHLIGHT_TEXT)).getColor(),
+								GC.getInfo(eColorHighlightText).getColor(),
 								PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 					}
 				}
@@ -404,12 +409,15 @@ void CvGame::updateBlockadedPlots()
 	kEngine.clearAreaBorderPlots(AREA_BORDER_LAYER_BLOCKADED);
 	CvMap const& kMap = GC.getMap();
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorBlack = GC.getColorType(COLOR_BLACK);
+
 	for (int i = 0; i < kMap.numPlots(); ++i)
 	{
 		CvPlot& kPlot = kMap.getPlotByIndex(i);
 		if (kPlot.getBlockadedCount(getActiveTeam()) > 0 && kPlot.isRevealed(getActiveTeam()))
 		{
-			NiColorA color(GC.getInfo(GC.getColorType(COLOR_BLACK)).getColor());
+			NiColorA color(GC.getInfo(eColorBlack).getColor());
 			color.a = 0.35f;
 			kEngine.fillAreaBorderPlot(kPlot.getX(), kPlot.getY(), color, AREA_BORDER_LAYER_BLOCKADED);
 		}
@@ -1704,7 +1712,7 @@ void CvGame::doControl(ControlTypes eControl)
 		if (bLogSASControl) logSASGameRecordControlRequest(eControl, !isNetworkMultiPlayer());
 		if (isNetworkMultiPlayer()) // SP only!
 			break;
-		// <!-- custom: A quick load during an Advanced Start crashed Civ4 each time, in the EXE.
+		// <!-- custom: A quick load sent from Python during an Advanced Start, as SASPilot's control command does, crashed Civ4 each time, in the EXE; the player's own quick-load key did not.
 		// Leaving its WorldBuilder mode first, in which the Advanced Start runs, and loading as AdvCiv does in fullscreen ended it; leaving that mode alone did not. See KI#1084.2. (Claude code Opus 5.5) -->
 		bool const bAdvancedStart = kUI.isInAdvancedStart();
 		// <advc.003d>
@@ -2359,6 +2367,7 @@ ColorTypes CvGame::getPlotHighlightColor(CvPlot* pPlot) const
 {
 	if (pPlot == NULL)
 		return NO_COLOR;
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
 	ColorTypes const eDefaultColor = GC.getColorType(COLOR_GREEN);
 	if (gDLL->GetWorldBuilderMode())
 		return eDefaultColor;
@@ -2406,8 +2415,9 @@ bool CvGame::updateNukeAreaOfEffect(CvPlot const* pCenter) const
 		return false;
 	}
 
-	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
-	NiColorA const& kColor = GC.getInfo(GC.getColorType(COLOR_YELLOW)).getColor();
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorYellow = GC.getColorType(COLOR_YELLOW);
+	NiColorA const& kColor = GC.getInfo(eColorYellow).getColor();
 
 	for (SquareIter itPlot(*pCenter, pNuke->nukeRange()); itPlot.hasNext(); ++itPlot)
 	{
@@ -2423,12 +2433,14 @@ void CvGame::updateSeaPatrolColors(CvUnit const& kSelectedUnit)
 	gDLL->getEngineIFace()->clearAreaBorderPlots(AREA_BORDER_LAYER_PATROLLED);
 	if (!kSelectedUnit.isSeaPatrolling())
 		return;
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorCityBlue = GC.getColorType(COLOR_CITY_BLUE);
 	for (SquareIter itPlot(kSelectedUnit, GC.getMAX_SEA_PATROL_RANGE(), false);
 		itPlot.hasNext(); ++itPlot)
 	{
 		if (kSelectedUnit.canReachBySeaPatrol(*itPlot))
 		{
-			gDLL->getEngineIFace()->fillAreaBorderPlot(itPlot->getX(), itPlot->getY(), GC.getInfo(GC.getColorType(COLOR_CITY_BLUE)).getColor(), AREA_BORDER_LAYER_PATROLLED);
+			gDLL->getEngineIFace()->fillAreaBorderPlot(itPlot->getX(), itPlot->getY(), GC.getInfo(eColorCityBlue).getColor(), AREA_BORDER_LAYER_PATROLLED);
 		}
 	}
 }

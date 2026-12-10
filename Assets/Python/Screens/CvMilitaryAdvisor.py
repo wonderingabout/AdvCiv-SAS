@@ -36,7 +36,7 @@ class CvMilitaryAdvisor:
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
-	# <!-- custom: The Battles tab's result codes, class constants since 2026-11-29: getBattleEntryColumns reads them, and SASPilot's 'battles' calls it on a fresh advisor object, where initText, which set them, has not run. (Claude code Opus 5.5) -->
+	# <!-- custom: Moved here from initText, which runs only when the tab draws: a collector called on a fresh advisor object had no codes. (Claude code Opus 5.5) -->
 	RESULT_WON = 0
 	RESULT_LOST = 1
 	RESULT_RETREAT = 2
@@ -655,10 +655,10 @@ class CvMilitaryAdvisor:
 			iDefenderUnit = iLoserUnit
 		return (iTurn, iResult, iColor, iAttacker, iAttackerUnit, iAttackerCurrStr, iAttackerEndStr, iAttackerMaxStr, iDefender, iDefenderUnit, iDefenderCurrStr, iDefenderEndStr, iDefenderMaxStr, iX, iY)
 
-	# <!-- custom: One battle-history entry as the Battles tab reads it, by name, for SASPilot's 'battles' (2026-11-29): the tab drops an entry whose unit types are invalid (None here), and for an entry saved before attacker and defender were recorded it shows the winner as attacker, which roleKnown False marks.
+	# <!-- custom: Added for SASPilot's 'battles', which had decoded the raw slots itself (the collector audit, 2026-11-29): one entry by name, with the tab's rules applied.
+	# Unit types are None where the tab drops the entry; roleKnown False marks an entry saved before attacker and defender were recorded, which the tab shows with the winner as attacker.
 	# Strengths are times 100, 0 where not recorded; won is from self.iActivePlayer's side, as the tab colours it.
-	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot.
-	# iObserverTeam and bRevealAll default to the tab's, the real active team and Debug Mode. See KI#1113. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# The plot and its context pass the tab's observer check (KI#335), x and y -1 and the context -1 or 0 where the observer has not revealed the plot: Codex found the first version giving the raw plot under fog. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectBattleEntry(self, entry, iObserverTeam=None, bRevealAll=None):
 		tColumns = self.getBattleEntryColumns(entry)
 		if tColumns is None:
@@ -1204,8 +1204,8 @@ class CvMilitaryAdvisor:
 		iNumPromotionInfos = gc.getNumPromotionInfos()
 		# <!-- custom: build the upgrade-cost list rather than just the running total so we can compute min/avg/max afterwards. (Claude code Opus 4.7) -->
 		aUpgradeCosts = []
-		# <!-- custom: The units behind the tab's Wounded and Upgradeable counts, for SASPilot's 'military', which had counted them itself and disagreed with the tab: its wounded included civilians, and its upgrades were only those affordable where the unit stands this turn (the collector audit of 2026-11-29).
-		# The tab draws only the counts. (Claude code Opus 5.5) -->
+		# <!-- custom: Added the units behind the tab's Wounded and Upgradeable counts, so SASPilot's 'military' reads the tab's own rules: it had counted them itself and disagreed with the tab, as its wounded included civilians and its upgrades were only those affordable where the unit stands this turn (the collector audit, 2026-11-29).
+		# The tab draws only the counts. See KI#1114. (Claude code Opus 5.5) -->
 		aWoundedRows = []
 		aUpgradeRows = []
 		# <!-- custom: do NOT track an "average strength gained per upgrade" stat.
@@ -2111,7 +2111,8 @@ class CvMilitaryAdvisor:
 		szBestDefendedRow = u"-"
 		if dStats["best_defense_city"] and dStats["best_defense"] > 0:
 			szBestDefendedRow = u"%s (+%d%%)" % (dStats["best_defense_city"], dStats["best_defense"])
-		# <!-- custom: Each place's units as a share of all our units, which these seven rows split between them, in the tab's own count (share%) form so they total 100%; bare counts left the whole to add up (the user's x / y idea, 2026-11-29).
+		# <!-- custom: Each place's units as a share of all our units, which these seven rows split between them, in the tab's own count (share%) form so they total 100%.
+		# Bare counts left the whole to add up (the user's x / y idea, 2026-11-29).
 		# The whole is the seven counts' sum, not dStats["total"], which also counts a unit with no plot while it is being removed, whose share would go to the largest row (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		aDeploymentCounts = [dStats["in_cities"], dStats["in_own_territory"], dStats["in_allied"], dStats["in_neutral"], dStats["in_enemy"], dStats["in_wild"], dStats["at_sea"]]
 		aDeploymentCells = _partPct(aDeploymentCounts, sum(aDeploymentCounts))
@@ -2272,7 +2273,7 @@ class CvMilitaryAdvisor:
 			self.refreshUnitSelection(True)
 		elif (inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER):
 			if (inputClass.getData() == int(InputTypes.KB_LSHIFT) or inputClass.getData() == int(InputTypes.KB_RSHIFT)):
-				self.iShiftKeyDown = inputClass.getID() 
+				self.iShiftKeyDown = inputClass.getID()
 
 		return 0
 
@@ -2322,7 +2323,7 @@ class CvMilitaryAdvisor:
 				self.selectedPlayerList.append(iPlayer)
 		else:
 			self.selectedPlayerList = []
-			self.selectedPlayerList.append(iPlayer)	
+			self.selectedPlayerList.append(iPlayer)
 
 		self.refresh(True)
 
@@ -2347,7 +2348,7 @@ class CvMilitaryAdvisor:
 			self.selectedUnitList.remove(selectedUnit)
 		else:
 			self.selectedUnitList.append(selectedUnit)
-		self.refreshUnitSelection(false)		
+		self.refreshUnitSelection(false)
 
 	# <!-- custom: refactor refreshUnitSelection to reduce redundancy while preserving behavior. Credit: ChatGPT 5.2; Gemini 3 Pro review. (GPT-5.2-Codex (summarized)) -->
 	# <!-- custom: add icon overlays on listbox rows with indent. Credit: Claude Opus 4.5. (GPT-5.2-Codex (summarized)) -->
@@ -2389,8 +2390,8 @@ class CvMilitaryAdvisor:
 		iListW = self.W_TEXT - 2*self.PANEL_MARGIN
 		iListH = self.H_TEXT - 2*self.PANEL_MARGIN - 15
 		# <!-- custom: Extra text-indent is only needed when icons are disabled. (GPT-5.3-Codex) -->
-		szUnitIndentSpace = u"  "  # <!-- custom: level 1: unit-type rows (e.g. Warrior (3)) (GPT-5.3-Codex) -->
-		szDetailIndentSpace = u"      "  # <!-- custom: level 2: individual unit detail rows (expanded view) (GPT-5.3-Codex) -->
+		szUnitIndentSpace = u"  "		# <!-- custom: level 1: unit-type rows (e.g. Warrior (3)) (GPT-5.3-Codex) -->
+		szDetailIndentSpace = u"      "	# <!-- custom: level 2: individual unit detail rows (expanded view) (GPT-5.3-Codex) -->
 		if self.IS_SAS_MILIT_UI_UNIT_COMBATS_UNITS_ICONS:
 			# <!-- custom: with inline icons enabled, remove legacy text-side indents so icon indent/gap can be tuned independently; otherwise icon-indent edits would drag icon and text together.
 			# This notably lets us keep unit icons close to unit text for readability instead of forcing a wide icon->text gap. (GPT-5.3-Codex) -->
@@ -2432,7 +2433,7 @@ class CvMilitaryAdvisor:
 				kUnitInfo = gc.getUnitInfo(iUnit)
 				self.unitsList[iUnit] = (kUnitInfo.getUnitCombatType(), iUnit, [], 0)
 
-			for iPlayer in range(gc.getMAX_PLAYERS()):			
+			for iPlayer in range(gc.getMAX_PLAYERS()):
 				player = PyPlayer(iPlayer)
 				if (player.isAlive()):
 					unitList = player.getUnitList()
@@ -2450,7 +2451,7 @@ class CvMilitaryAdvisor:
 							if (iPlayer == self.iActivePlayer):
 								iNumUnits += 1
 							if loopUnit.getVisualOwner() in self.selectedPlayerList:
-								self.unitsList[unitType][2].append(loopUnit)							
+								self.unitsList[unitType][2].append(loopUnit)
 
 							self.unitsList[unitType] = (self.unitsList[unitType][0], self.unitsList[unitType][1], self.unitsList[unitType][2], iNumUnits)
 
@@ -2493,7 +2494,7 @@ class CvMilitaryAdvisor:
 						# <!-- custom: Expanded Map-tab unit rows already belong to the selected player; use the DLL omit-owner wrapper to avoid repeated owner suffixes like "PC", which also corrupted worker build rows such as "Build a Cottage" into "Build a PC". See KI#130. (GPT-5.5); note: this also fixes stray leader name in unit rows, which was unneeded since selected leader is already visible. -->
 						szDescription = CyGameTextMgr().getSpecificUnitHelpOmitOwner(loopUnit, true, false, self.iPromotionInlineIconSize)
 
-						listMatches = re.findall("<.*?color.*?>", szDescription)	
+						listMatches = re.findall("<.*?color.*?>", szDescription)
 						for szMatch in listMatches:
 							szDescription = szDescription.replace(szMatch, u"")
 
@@ -2576,6 +2577,6 @@ class CvMilitaryAdvisor:
 				else:
 					szButton = gc.getLeaderHeadInfo(gc.getPlayer(iLoopPlayer).getLeaderType()).getButton()
 				screen.addCheckBoxGFC(self.getLeaderButton(iLoopPlayer), szButton, SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, x, y, iButtonSize, iButtonSize, WidgetTypes.WIDGET_MINIMAP_HIGHLIGHT, 2, iLoopPlayer, ButtonStyles.BUTTON_STYLE_LABEL)
-				screen.setState(self.getLeaderButton(iLoopPlayer), (iLoopPlayer in self.selectedPlayerList))				
+				screen.setState(self.getLeaderButton(iLoopPlayer), (iLoopPlayer in self.selectedPlayerList))
 
 		self.refreshUnitSelection(bReload)

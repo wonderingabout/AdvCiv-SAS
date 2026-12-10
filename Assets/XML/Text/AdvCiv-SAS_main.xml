@@ -77,6 +77,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_SAS_GW_OUTSIDE_CITY_RADIUS</Tag>
 		<English>outside any known city's radius</English>
 	</TEXT>
+
 	<!-- custom: A unit's state in its hover help (setSASUnitStateHelp, SAS_PLOT_HELP_UNIT_STATE_ON): automation, activity or mission, and a ready promotion. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_SAS_UNIT_STATE_AUTOMATE_BUILD</Tag>
@@ -1514,7 +1515,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 
 
 	<!-- custom: Long_Comments_XML.txt #154 -->
-	<!-- custom: The next three texts told players which units they apply to, followed by "Not sure": they no longer say, as each unit's page does. See KI#1120. (Claude code Opus 5.5) -->
+	<!-- custom: The next three texts told players which units they apply to, followed by "Not sure": they no longer say, as each unit's page does. See KI#1121. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_BUILDING_DEFENSE_RAISE</Tag>
 		<English>[ICON_BULLET]Raises [ICON_DEFENSE] to %d1_Mod%%</English>
@@ -1922,15 +1923,15 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_SAS_PROJECT_NEEDED_ANYONE</Tag>
 		<English>1/All</English>
 	</TEXT>
-	<!-- custom: The project help's needed-project line outside a city, as in the Sevopedia's Effects: BtS's "Requires Apollo Program (1)" in warning red said neither whose Apollo nor what the 1 counted, and stayed red whatever the viewer's team had, as no city is checked there.
-	It now says per team, uncolored; the city hover keeps BtS's TXT_KEY_PROJECT_REQUIRES with the team's count against the needed one (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	<!-- custom: The project help's needed-project line outside a city, as in the Sevopedia's Effects: vanilla Civ4's "Requires Apollo Program (1)" in warning red said neither whose Apollo nor what the 1 counted, and stayed red whatever the viewer's team had, as no city is checked there.
+	It now says per team, uncolored; the city hover keeps vanilla Civ4's TXT_KEY_PROJECT_REQUIRES with the team's count against the needed one (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_PROJECT_REQUIRES_NO_CITY</Tag>
 		<English>Requires [LINK=literal]%s1[\LINK] (%d2 per team)</English>
 	</TEXT>
-	<!-- custom: A project's anyone-built prerequisite, such as the Manhattan Project for SDI: BtS's "Requires Someone to Create Manhattan Project" left open whether someone meant a teammate or anyone in the world, met or not; getProjectCreatedCount counts every team's, so it is one for all, the "1/All" numTxt.
+	<!-- custom: A project's anyone-built prerequisite, such as the Manhattan Project for SDI: vanilla Civ4's "Requires Someone to Create Manhattan Project" left open whether someone meant a teammate or anyone in the world, met or not; getProjectCreatedCount counts every team's, so it is one for all, the "1/All" numTxt.
 	"Met or not" is left to the Sevopedia numTxt Legend: on this one line it would suggest the other requirements count only met teams.
-	Uncolored like the per-team line: in the Sevopedia BtS's warning red showed whatever had been built, and a city's hover lists this line only while nobody has built the project (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
+	Uncolored like the per-team line: in the Sevopedia vanilla Civ4's warning red showed whatever had been built, and a city's hover lists this line only while nobody has built the project (the user, 2026-11-29). See KI#327.2. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_PROJECT_REQUIRES_ANYONE</Tag>
 		<English>Requires [LINK=literal]%s1_Name[\LINK], built once by anyone in the world</English>
@@ -2237,7 +2238,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<English>FeatureMakesValids</English>
 	</TEXT>
 	<!-- custom: Titles of the expanded AI Personality Panel's leader panels: one per part with four free columns, one strip with two or three, and a civilization and traits panel when the strip has no room.
-	Traits has its own key, as the leader page's TXT_KEY_PEDIA_LEADER_TRAITS is empty in SAS, which left the first Traits panel untitled. See KI#1125. (Claude code Opus 5.5) -->
+	Traits has its own key, as the leader page's TXT_KEY_PEDIA_LEADER_TRAITS is empty in SAS, which left the first Traits panel untitled. See KI#1126. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_PEDIA_SAS_LEADER_CIV</Tag>
 		<English>Civilization</English>
@@ -2262,7 +2263,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PEDIA_SAS_LEADER_CIV_TRAITS_FAVORITES</Tag>
 		<English>Civ, Traits and Favorites</English>
 	</TEXT>
-	<!-- custom: The religion and civic pages' Favorites EXPAND: its title and the group of leaders with no favorite, named No Favorite alone, as No Favorite Religion ran past its column at 1920 x 1080, the title naming the religions. See KI#1125.3. (Claude code Opus 5.5) -->
+	<!-- custom: The religion and civic pages' Favorites EXPAND: its title and the group of leaders with no favorite, named No Favorite alone, as No Favorite Religion ran past its column at 1920 x 1080, the title naming the religions. See KI#1126.3. (Claude code Opus 5.5) -->
 	<TEXT>
 		<Tag>TXT_KEY_PEDIA_SAS_LEADERS_FAVORITE_RELIGIONS</Tag>
 		<English>Leaders' Favorite Religions</English>
@@ -5451,9 +5452,31 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 		<Tag>TXT_KEY_PITBOSS_PATCH_AVAILABLE_DESC</Tag>
 		<English>Would you like to install the latest updates?</English>
 	</TEXT>
+	<!-- custom: A bullet in an AI's attitude hover saying where the word comes from when a vassal relation sets it, as AdvCiv's advc.130v takes it from a master's standing there while the number shown stays the AI's own; see CvGameTextMgr::getAttitudeVassalNote.
+	A name used twice is passed twice, as a second %s2 in one text stayed unreplaced in a test. See KI#140.3. (Claude code Opus 5.5) -->
 	<TEXT>
-		<Tag>TXT_KEY_SAS_FOREIGN_ADVISOR_RELATIONS_HINT</Tag>
-		<English>Click a leader for its relations, or a type to show or hide it</English>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_MASTER</Tag>
+		<English>Always Friendly towards its master</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_CAPITULATED</Tag>
+		<English>As %s1's capitulated vassal, it shares %s2's attitude, at most Cautious</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_TARGET_VASSAL</Tag>
+		<English>%s1 is %s2's capitulated vassal, so the attitude word follows its standing towards %s3</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_OWN_VASSAL</Tag>
+		<English>Always Pleased towards its capitulated vassal</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_NOTE_SAME_MASTER</Tag>
+		<English>Always Pleased towards a capitulated vassal of %s1</English>
+	</TEXT>
+	<TEXT>
+		<Tag>TXT_KEY_SAS_ATTITUDE_UNMET_MASTER</Tag>
+		<English>an unmet civilization</English>
 	</TEXT>
 	<TEXT>
 		<Tag>TXT_KEY_SAS_GRAPH_LEGEND_ALL</Tag>

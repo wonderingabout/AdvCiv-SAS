@@ -61,7 +61,7 @@ def isPartialScoreKnown(iGameTurn, iMetTurn):
 	return iGameTurn - iMetTurn >= 5
 
 # <!-- custom: The espionage mission that investigates a city, which lets the Wonders list show a rival's wonder under construction; -1 without espionage.
-# Moved from showScreen so collectWonderRows finds it on SASPilot's copies of the screen, which showScreen never ran on. See KI#1113. (Claude code Opus 5.5) -->
+# Moved from showScreen so collectWonderRows finds it on SASPilot's copies of the screen, which showScreen never ran on. See KI#1114. (Claude code Opus 5.5) -->
 def getInvestigateCityMission():
 	if GameUtil.isEspionage():
 		for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
@@ -76,11 +76,12 @@ class CvInfoScreen:
 	# <!-- custom: This advisor leaves the scoreboard the space getAdvisorScoreboardSpace gives, so the scoreboard shortens leader names to fit beside it; CvScreensInterface finds open advisors by this marker. (Claude code Opus 5.5) -->
 	SAS_LEAVES_SCOREBOARD_SPACE = True
 
-	# <!-- custom: The Wonders list's modes, class constants rather than set in updateRuntimeLayout, so collectWonderRows can be asked for a mode on a copy of the screen that was never drawn. See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: The Wonders list's modes, class constants rather than set in updateRuntimeLayout, so collectWonderRows can be asked for a mode on a copy of the screen that was never drawn. See KI#1114. (Claude code Opus 5.5) -->
 	szWDM_WorldWonder = "World Wonders"
 	szWDM_NatnlWonder = "National Wonders"
 	szWDM_Project = "Projects"
-	# <!-- custom: What the Wonders lists store instead of a year: vanilla Civ4 used -9999 for "no date" or a wonder in progress, a real year under SAS's START_YEAR of -50000, so a wonder built in 9999 BC would have shown no date; -6666 marked a project in progress.
+	# <!-- custom: What the Wonders lists store instead of a year.
+	# Vanilla Civ4 used -9999 for "no date" or a wonder in progress, a real year under SAS's START_YEAR of -50000, so a wonder built in 9999 BC would have shown no date; -6666 marked a project in progress.
 	# Only project rows, which carry no year, hold None in a sorted list, so the order is unchanged; None sorts below every year in Python 2. See KI#1017.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	# <!-- custom: Since KI#1017.3 a project row carries its saved year too; only one given without a record, such as by WorldBuilder or a team merge, keeps None. (Claude code Opus 5.5) -->
 	WONDER_YEAR_NONE = None
@@ -429,9 +430,9 @@ class CvInfoScreen:
 		self.szPopulationTitle = u"%s (%s)" % (self.TEXT_POPULATION, SASVisuals.Font.CITIZEN_CHAR)
 
 		# <!-- custom: rank buttons for demographics tab, added with claude opus 4.5's help thanks. -->
-		szRank1IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_TROPHY  # 🏆
-		szRank2IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_2ND_PLACE_MEDAL  # 🥈
-		szRank3IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_3RD_PLACE_MEDAL  # 🥉
+		szRank1IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_TROPHY			# 🏆
+		szRank2IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_2ND_PLACE_MEDAL	# 🥈
+		szRank3IconPath = SASVisuals.InterfaceArt.SAS_EMOJI_3RD_PLACE_MEDAL	# 🥉
 
 		# <!-- custom: precompute full image tag strings for efficiency, added with claude opus 4.5's help thanks. -->
 		self.szRank1ImgTag = SASTextScale.imageText(szRank1IconPath, self.iRankIconSize)
@@ -536,8 +537,8 @@ class CvInfoScreen:
 
 		self.szWonderDisplayMode = self.szWDM_WorldWonder
 
-		self.iWonderID = -1			# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
-		self.iActiveWonderCounter = 0		# Screen ID for this wonder (0, 1, 2, etc.) - different from the above variable
+		self.iWonderID = -1				# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
+		self.iActiveWonderCounter = 0	# Screen ID for this wonder (0, 1, 2, etc.) - different from the above variable
 
 		self.aiWonderListBoxIDs = []
 		self.aiTurnYearBuilt = []
@@ -585,8 +586,8 @@ class CvInfoScreen:
 
 		# Timeline tab layout - vertically centered between header and footer panels
 		# Content area boundaries (between the two panels)
-		self.CONTENT_Y_TOP = self.PANEL_HEIGHT  # Header panel bottom
-		self.CONTENT_Y_BOTTOM = self.H_SCREEN - self.PANEL_HEIGHT  # Footer panel top
+		self.CONTENT_Y_TOP = self.PANEL_HEIGHT						# Header panel bottom
+		self.CONTENT_Y_BOTTOM = self.H_SCREEN - self.PANEL_HEIGHT	# Footer panel top
 
 		# Table positioning - truly centered
 		self.X_TIMELINE_TABLE = self.X_MARGIN
@@ -741,7 +742,7 @@ class CvInfoScreen:
 
 		self.szWonderDisplayMode = self.szWDM_WorldWonder
 
-		self.iWonderID = -1 			# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
+		self.iWonderID = -1				# BuildingType ID of the active wonder, e.g. Palace is 0, Globe Theater is 66
 		self.iActiveWonderCounter = 0	# Screen ID for this wonder (0, 1, 2, etc.) - different from the above variable
 
 	# STATISTICS
@@ -1050,7 +1051,7 @@ class CvInfoScreen:
 				return self.timelineCacheEntries
 
 		# Rebuild cache
-		# <!-- custom: The filter loop moved into getTimelineRecords, which returns raw fields, so SASPilot's timeline command reads the same entries as this tab rather than parsing formatted text or copying the filter; this method only formats them. (Claude code Opus 5.5) -->
+		# <!-- custom: The filter loop moved into getTimelineRecords, which returns raw fields, so code that needs the same entries as this tab reads them rather than parsing formatted text or copying the filter; this method only formats them. (Claude code Opus 5.5) -->
 		entries = []
 		for iTurnMsg, szEventDate, szText, eColor, iPlayer, eMessageType, bMetPlayer, bPublic in self.getTimelineRecords(replayInfo):
 			entries.append(localText.changeTextColor(SASTextScale.sasFontTagLabel + szEventDate + u": " + szText + SASTextScale.SAS_FONT_TAG_CLOSE, eColor))
@@ -1496,7 +1497,7 @@ class CvInfoScreen:
 			row["vassals"] = aiVassals
 
 			row["techs"] = teamTechCounts[eTeam]
-			# <!-- custom: The era, -1 for a player not met; a rival's era showed nowhere but in the diplomacy screen's header (the user, 2026-12-03). See KI#1082.5. (Claude code Opus 5.5) -->
+			# <!-- custom: The era, -1 for a player not met; a rival's era showed nowhere but in the diplomacy screen's header (the user, 2026-12-03). (Claude code Opus 5.5) -->
 			row["era"] = -1
 			if bMet:
 				row["era"] = pPlayer.getCurrentEra()
@@ -1759,7 +1760,7 @@ class CvInfoScreen:
 			if eCurrentResearch != -1:
 				szResearchButton = gc.getTechInfo(eCurrentResearch).getButton()
 				iResearchSortGroup = eCurrentResearch + 1
-			# <!-- custom: The era's number, from 0 for Ancient, as a name had no room; its hover names it, its click opens its Sevopedia page, and BUG's era color option colors it, as our own era's at the top left. See KI#1082.5. (Claude code Opus 5.5) -->
+			# <!-- custom: The era's number, from 0 for Ancient, as a name had no room; its hover names it, its click opens its Sevopedia page, and BUG's era color option colors it, as our own era's at the top left. (Claude code Opus 5.5) -->
 			if row["era"] > -1:
 				szEra = str(row["era"])
 				if bUseEraColor:
@@ -2243,7 +2244,7 @@ class CvInfoScreen:
 
 		# Draw the graph widget
 		zsGRAPH_CANVAS_ID = self.getNextWidgetName()
-		# <!-- custom: Dark, as the lighter players' lines were hard to see on SCREEN_BG's beige (the user, 2026-12-04); getGraphLineColor keeps the darker ones visible. See KI#1082.7. (Claude code Opus 5.5) -->
+		# <!-- custom: Dark, as the lighter players' lines were hard to see on SCREEN_BG's beige (the user, 2026-12-04); getGraphLineColor keeps the darker ones visible. See KI#1082.6. (Claude code Opus 5.5) -->
 		screen.addDrawControl(zsGRAPH_CANVAS_ID, SASVisuals.InterfaceArt.SAS_GRAPH_BACKGROUND, iX_GRAPH, iY_GRAPH, iW_GRAPH, iH_GRAPH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 		sButton = SASVisuals.InterfaceArt.INTERFACE_BUTTON_NULL
@@ -2635,14 +2636,14 @@ class CvInfoScreen:
 	def getHealthValue(self, pPlayer):
 		iGood = pPlayer.calculateTotalCityHealthiness()
 		iBad = pPlayer.calculateTotalCityUnhealthiness()
-		return (iGood * 100) / max(1, iGood + iBad)	 
+		return (iGood * 100) / max(1, iGood + iBad)
 
 	# <advc.077> Optional param added
 	def getRank(self, aiGroup, iPlayer = -1):
 		if iPlayer < 0:
 			iPlayer = self.iActivePlayer # </advc.077>
 		aiGroup.sort()
-		aiGroup.reverse()		
+		aiGroup.reverse()
 		iRank = 1
 		for (iLoopValue, iLoopPlayer) in aiGroup:
 			if iLoopPlayer == iPlayer:
@@ -3068,7 +3069,7 @@ class CvInfoScreen:
 		iRankCol = -1
 		if not self.bRankInValueColumn:
 			iNextCol += 1
-			iRankCol = iNextCol 
+			iRankCol = iNextCol
 			SASTextScale.setTableColumnHeaderLabel(screen, szTable, iRankCol, self.TEXT_RANK, self.W_DEMOGRAPHICS_COL_VALUE)
 		iNextCol += 1
 		iValueCol = iNextCol
@@ -3319,7 +3320,7 @@ class CvInfoScreen:
 
 			self.szCityAnimWidgets.append(self.getNextWidgetName())
 			# advc.001d: Replaced gc.getGame().getActiveTeam() with self.iActiveTeam. But don't check bRevealAll - addPlotGraphicGFC requires the city to be revealed, will show an empty tile otherwise.
-			# advc.007: bDebug=True unless perspective switched. 
+			# advc.007: bDebug=True unless perspective switched.
 			if pCity.isRevealed(self.iActiveTeam, self.iActiveTeam == gc.getGame().getActiveTeam()):
 				screen.addPlotGraphicGFC(self.szCityAnimWidgets[iWidgetLoop], self.X_CITY_ANIMATION, self.Y_ROWS_CITIES[iWidgetLoop] + self.Y_CITY_ANIMATION_BUFFER - self.H_CITY_ANIMATION / 2, self.W_CITY_ANIMATION, self.H_CITY_ANIMATION, pPlot, iDistance, false, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
@@ -3345,7 +3346,7 @@ class CvInfoScreen:
 
 				pCity = self.pCityPointers[iCityLoop]
 
-				# <!-- custom: The city's world wonders come from collectTopCityWonders, which SASPilot reads too. See KI#1113. (Claude code Opus 5.5) -->
+				# <!-- custom: The city's world wonders come from collectTopCityWonders, which SASPilot reads too. See KI#1114. (Claude code Opus 5.5) -->
 				aiTempWondersList = self.collectTopCityWonders(pCity)
 				aiTopCitiesNumWonders[iCityLoop] = len(aiTempWondersList)
 
@@ -3378,7 +3379,7 @@ class CvInfoScreen:
 				iBuildingID = aaiTopCitiesWonders[iCityLoop][iWonderLoop]
 				screen.appendMultiListButton(szMultiListName, gc.getBuildingInfo(iBuildingID).getButton(), self.iTopCitiesWonderColumnIndexAuto, WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuildingID, -1, False)
 
-	# <!-- custom: The Top 5 Cities as the tab ranks and names them: each row the city, its value and whether the tab names it, so SASPilot's 'world' reads the tab's ranking and fog rule rather than a copy of them. See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: The Top 5 Cities as the tab ranks and names them: each row the city, its value and whether the tab names it, so SASPilot's 'world' reads the tab's ranking and fog rule rather than a copy of them. See KI#1114. (Claude code Opus 5.5) -->
 	def collectTopCityRows(self):
 		self.iCityValues = [0, 0, 0, 0, 0]
 		self.pCityPointers = [0, 0, 0, 0, 0]
@@ -3391,7 +3392,7 @@ class CvInfoScreen:
 				rows.append((pCity, self.iCityValues[iRankLoop], bNamed))
 		return rows
 
-	# <!-- custom: The world wonders whose icons the tab draws under a top city, split from drawCityWonderIcons for SASPilot's 'world'. See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: The world wonders whose icons the tab draws under a top city, split from drawCityWonderIcons for SASPilot's 'world'. See KI#1114. (Claude code Opus 5.5) -->
 	def collectTopCityWonders(self, pCity):
 		aiWonders = []
 		for iBuildingLoop in range(gc.getNumBuildingInfos()):
@@ -3453,7 +3454,7 @@ class CvInfoScreen:
 
 		# <!-- custom: Fixed texts read once before the loop rather than at each pass, which cost about 0.8 microseconds a lookup. See KI#128.10. (Claude code Opus 5.5) -->
 		szTextUnknown = localText.getText("TXT_KEY_UNKNOWN", ())
-		# <!-- custom: Ranked and named by collectTopCityRows, which SASPilot reads too; the isRevealed or bRevealAll test below moved there. See KI#1113. (Claude code Opus 5.5) -->
+		# <!-- custom: Ranked and named by collectTopCityRows, which SASPilot reads too; the isRevealed or bRevealAll test below moved there. See KI#1114. (Claude code Opus 5.5) -->
 		topRows = self.collectTopCityRows()
 		for iRankLoop in range(5):
 
@@ -3937,7 +3938,7 @@ class CvInfoScreen:
 										self.aaWondersBeingBuilt.append([iBuildingProd, pPlayer.getCivilizationShortDescription(0)])
 
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
-									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):								
+									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):
 										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0),szCityName])
 									else:
 										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
@@ -3959,7 +3960,7 @@ class CvInfoScreen:
 								if (pCity.getNumBuilding(iBuildingLoop) > 0):
 
 	#								print("Adding National wonder to list: %s, %d, %s" %(pCity.getBuildingOriginalTime(iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationAdjective(0)))
-									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):								
+									if (iPlayerTeam == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iPlayerTeam)):
 										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop,pPlayer.getCivilizationShortDescription(0), szCityName])
 									else:
 										self.aaWondersBuilt.append([self.getWonderYear(pCity, iBuildingLoop),iBuildingLoop, szTextUnknown, szTextUnknown])
@@ -4006,7 +4007,7 @@ class CvInfoScreen:
 									# <!-- custom: A city since lost, by its name at completion. See KI#1017.3. (Claude code Opus 5.5) -->
 									elif pProjectCity.isNone():
 										szProjectCityName = self.getProjectCityLabel(self.getProjectLostCityName(projectCompletion))
-								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):								
+								if (iTeamLoop == gc.getPlayer(self.iActivePlayer).getTeam() or gc.getTeam(gc.getPlayer(self.iActivePlayer).getTeam()).isHasMet(iTeamLoop)):
 									# <!-- custom: The year was -9999. See KI#1017.2. (Claude code Opus 5.5) -->
 									self.aaWondersBuilt.append([iProjectYear,iProjectLoop,gc.getPlayer(iPlayerLoop).getCivilizationShortDescription(0),szProjectCityName,iI + 1,iProjectTurn])
 								else:
@@ -4026,12 +4027,12 @@ class CvInfoScreen:
 
 	def calculateWondersList_BUG(self):
 
-		# <!-- custom: The rows come from collectWonderRows, which SASPilot's 'world' reads too. See KI#1113. (Claude code Opus 5.5) -->
+		# <!-- custom: The rows come from collectWonderRows, which SASPilot's 'world' reads too. See KI#1114. (Claude code Opus 5.5) -->
 		(self.aaWondersBeingBuilt_BUG, self.aaWondersBuilt_BUG) = self.collectWonderRows(self.szWonderDisplayMode)
 		self.iNumWonders = len(self.aaWondersBuilt_BUG)
 
 	# <!-- custom: BUG's Wonders list for one mode (szWDM_WorldWonder, szWDM_NatnlWonder or szWDM_Project), split from calculateWondersList_BUG so SASPilot's 'world' reads the list's own visibility rules rather than a copy of them, which had left out the wonders under construction.
-	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player, turn], built ones newest first, a project's with its copy number and a lost city's name after them. See KI#1113. (Claude code Opus 5.5) -->
+	# Returns (being built, built): rows [type, civilization, PyCity, player] and [year, type, known, civilization, PyCity or None, player, turn], built ones newest first, a project's with its copy number and a lost city's name after them. See KI#1114. (Claude code Opus 5.5) -->
 	def collectWonderRows(self, szMode):
 
 		aaWondersBeingBuilt = []
@@ -4041,7 +4042,7 @@ class CvInfoScreen:
 		# advc.001d: Check bRevealALl
 		# <!-- custom: The perspective test reads bRevealDebug, which setPerspective sets. (Claude code Opus 5.5) -->
 		bDebug = (CyGame().isDebugMode() or self.bRevealAll) and self.bRevealDebug
-		# <!-- custom: The buildings this mode lists, found once rather than tested for every city: with every building tested in every city, SASPilot's 'world' (all three modes) took 69 ms at turn 310 of a Huge game against 10.5 ms for the copy it replaced. See KI#1113 and KI#128.10. (Claude code Opus 5.5) -->
+		# <!-- custom: The buildings this mode lists, found once rather than tested for every city: with every building tested in every city, SASPilot's 'world' (all three modes) took 69 ms at turn 310 of a Huge game against 10.5 ms for the copy it replaced. See KI#1114 and KI#128.10. (Claude code Opus 5.5) -->
 		aiModeBuildings = []
 		if szMode != self.szWDM_Project:
 			for iBuildingLoop in range(gc.getNumBuildingInfos()):
@@ -4103,7 +4104,7 @@ class CvInfoScreen:
 					# Loop through buildings
 					else:
 						# <!-- custom: Only the mode's buildings whose class the owner holds, and the one in production: World Wonders took 8.5 of 'world''s 20 ms at turn 310 of a Huge game when every city tested every mode building.
-						# The owner's getBuildingClassCount counts free copies too, which the city's getNumWorldWonders leaves out, so a free wonder is still listed; it missed a free copy beside a real one where a city may hold two, until KI#1115's fix. See KI#1113. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+						# The owner's getBuildingClassCount counts free copies too, which the city's getNumWorldWonders leaves out, so a free wonder is still listed; it missed a free copy beside a real one where a city may hold two, until KI#1116's fix. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 						iCityProduction = pCity.GetCy().getProductionBuilding()
 						aiCityBuildings = aiPlayerBuildings
 						if iCityProduction in aiModeBuildings and iCityProduction not in aiPlayerBuildings:
@@ -4246,7 +4247,7 @@ class CvInfoScreen:
 			return (teamCompletions[iCompletion + 1][0], teamCompletions[iCompletion + 1])
 		return (self.WONDER_YEAR_NONE, None)
 
-	# <!-- custom: Whether the Wonders list names a row's city: a project row had none before KI#1017.3, and still has none when given without a record. See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: Whether the Wonders list names a row's city: a project row had none before KI#1017.3, and still has none when given without a record. See KI#1114. (Claude code Opus 5.5) -->
 	def isWonderCityShown(self, pCity):
 		return bool(pCity and (pCity.GetCy().isRevealed(self.iActiveTeam, self.bRevealDebug) or self.bRevealAll))
 
@@ -4321,7 +4322,7 @@ class CvInfoScreen:
 
 			# Check to see if active player can see this city
 			# advc.001d: replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
-			# advc.007: bDebug=True unless perspective switched. 
+			# advc.007: bDebug=True unless perspective switched.
 			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
 			bRevealed = self.isWonderCityShown(pCity)
 			if pCity and bRevealed:
@@ -4383,7 +4384,7 @@ class CvInfoScreen:
 
 			# Check to see if active player can see this city
 			# advc.001d: Replaced gc.getGame().getActiveTeam with self.iActiveTeam. Check bRevealAll.
-			# advc.007: bDebug=True unless perspective switched. 
+			# advc.007: bDebug=True unless perspective switched.
 			# <!-- custom: The test moved into isWonderCityShown, which SASPilot reads too. (Claude code Opus 5.5) -->
 			bRevealed = self.isWonderCityShown(pCity)
 			if bRevealed and (bKnown or self.szWonderDisplayMode != self.szWDM_Project):
@@ -4860,7 +4861,7 @@ class CvInfoScreen:
 		code = inputClass.getNotifyCode()
 
 		# <!-- custom: A table selection sends its row number in getData(), which can equal KB_RETURN.
-		# Only a keyboard notification can use Enter to close Info: clicking the Timeline's row 44 sends 44, KB_RETURN's code (2026-12-05). See KI#1123. (GPT-6.2-Sol + Claude code Opus 5.5) -->
+		# Only a keyboard notification can use Enter to close Info: clicking the Timeline's row 44 sends 44, KB_RETURN's code (2026-12-05). See KI#1124. (GPT-6.2-Sol + Claude code Opus 5.5) -->
 		# <!-- custom: Enter also reaches here after it chooses an item of a scrollbar's right-click menu, such as the Timeline's Page Down, so the list scrolls, then the screen closes; the Technology Advisor and the Foreign Advisor, which do not close on Enter, keep the scroll (the user, 2026-12-05).
 		# Kept as it is: the menu's letters, its Top and Bottom, and clicks on the arrow and the track scroll without Enter, as SASPilot's 'uiscrollbar' does.
 		# See README_Game_Runs.md, Scrollbars. (Claude code Opus 5.5) -->

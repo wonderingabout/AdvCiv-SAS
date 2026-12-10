@@ -128,7 +128,7 @@ class SevoPediaSpecialist:
 	# <!-- custom: use the bonus-yields row template for consistency. (Claude code Opus 4.7) -->
 	def placeExtraSlots(self):
 		screen = self.top.getScreen()
-		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 		rows = []
 
 		bAnyFound = False
@@ -235,7 +235,7 @@ class SevoPediaSpecialist:
 			if szText:
 				entries.append((buildingInfo.getButton(), WidgetTypes.WIDGET_PEDIA_JUMP_TO_BUILDING, iBuilding, szText))
 
-		# <!-- custom: Drawn by place_button_label_panel, at computed positions, as the Extra Slots panel above. See KI#1124. (Claude code Opus 5.5) -->
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions, as the Extra Slots panel above. See KI#1125. (Claude code Opus 5.5) -->
 		place_button_label_panel(screen, self.top, u"Extra Yields", self.X_EXTRA_YIELDS, self.Y_EXTRA_YIELDS, self.W_EXTRA_YIELDS, self.H_EXTRA_YIELDS, [(buttonPath, widgetType, widgetID, 1, szText) for (buttonPath, widgetType, widgetID, szText) in entries], False, ICON_PANEL_NO_NONE_TEXT)
 		if not entries:
 			yPanelCenter = self.Y_EXTRA_YIELDS + (self.H_EXTRA_YIELDS / 2)

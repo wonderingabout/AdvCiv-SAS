@@ -20,5 +20,9 @@ IMPORT_CALL = "ci_import_call:"
 PURE_MODULE = "ci_pure_module:"
 # <!-- custom: A shipped tool that needs the repository checkout by design, such as one loading a CI check or reading Git history, for the reason given; shipped_checkout_imports.py fails any other shipped tool reaching into .github/, which downloads leave out (2026-12-02). (Claude code Opus 5.5) -->
 CHECKOUT_ONLY = "ci_checkout_only:"
+# <!-- custom: A number in the EXE's address range that is not an EXE address, such as a DDS pixel mask, for the reason given; exe_internals_placement.py read gamefont_tga.py's red mask 0x00FF0000 as one (2026-12-08). (Claude code Opus 5.5) -->
+NOT_EXE_INTERNALS = "ci_not_exe_internals:"
+# <!-- custom: An image shown again in the same document on purpose, such as a screenshot in its own section and again in a gallery of every advisor; markdown_images.py fails any other repeat (the user, 2026-12-07). (Claude code Opus 5.5) -->
+IMAGE_REPEAT = "ci_image_repeat:"
 # <!-- custom: A bare number in new code is right as it is, for the reason given; bare_numbers.py asks for an enum or a setting otherwise. (Claude code Opus 5.5) -->
 BARE_NUMBER = "ci_bare_number:"

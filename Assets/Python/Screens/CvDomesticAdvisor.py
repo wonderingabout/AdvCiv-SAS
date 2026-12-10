@@ -21,7 +21,7 @@ import SASTextScale
 # <!-- custom: AdvCiv-SAS readability pass: use LABEL as the base domestic-advisor text tag (instead of BODY) for clearer upscaled UI text. (GPT-5.3-Codex) -->
 #
 #	IMPORTANT INFORMATION
-#	
+#
 #	All widget names MUST be unique when creating screens.  If you create a widget named 'Hello', and then try to create another named 'Hello', it will modify the first hello.
 #
 #	Also, when attaching widgets, 'Background' is a reserve word meant for the background widget.  Do NOT use 'Background' to name any widget, but when attaching to the background, please use the 'Background' keyword.
@@ -574,7 +574,7 @@ class CvDomesticAdvisor:
 		screen.setLabel("DomesticTitleHeader", "Background", self.SCREEN_TITLE, CvUtil.FONT_CENTER_JUSTIFY, self.X_TITLE, self.Y_TITLE, -0.1, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 
 	# <!-- custom: The Finance tab's figures, split from drawFinanceTab for SASPilot's 'finance' (2026-11-29).
-	# The *Exact values are the income panel's floats, which the tab truncates with int() as it draws them; the other values are as drawn. See KI#1113. (Claude code Opus 5.5) -->
+	# The *Exact values are the income panel's floats, which the tab truncates with int() as it draws them; the other values are as drawn. See KI#1114. (Claude code Opus 5.5) -->
 	def collectFinanceData(self, player):
 		fin = {}
 		# K-Mod - I've changed these costs to include inflation.
@@ -612,7 +612,7 @@ class CvDomesticAdvisor:
 		fin["commerceMultipliers"] = bMultipliers
 		iCommerce += iWorkedTiles
 
-		# <!-- custom: Divided by 100 once, inside calculateTradeRoutes, which advc.001 made convert fractional trade per city: base AdvCiv's EconomicsAdvisor divided the sum again, which would show a hundredth of it under fractional trade (Codex's review). See KI#1111. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: Divided by 100 once, inside calculateTradeRoutes, which advc.001 made convert fractional trade per city: base AdvCiv's EconomicsAdvisor divided the sum again, which would show a hundredth of it under fractional trade (Codex's review). See KI#1112. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		iDomesticTrade, _, iForeignTrade, _ = TradeUtil.calculateTradeRoutes(player)
 		iCommerce += iDomesticTrade
 		if iForeignTrade > 0:

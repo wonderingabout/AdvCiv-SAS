@@ -48,7 +48,7 @@ Each folder names the job its helpers do, so a helper is found by what it is for
 | `game_runs/`: captures | [`capture_screens.py`](#capture_screenspy) launches Civ4 itself, at any resolution or in fullscreen if asked, clicks through screens and saves full-size captures; [`capture_diplomacy.py`](#capture_diplomacypy) captures several leaders' trade screens in order; [`doc_screenshots.py`](#doc_screenshotspy) retakes the docs' screenshots from a list |
 | `game_runs/`: art from the game | [`map_preview_dds.py`](#map_preview_ddspy) makes a map script's Simple Game preview from its minimap, with [`simple_game_scripts.py`](#simple_game_scriptspy) saying which scripts Simple Game lists |
 | `housekeeping/` | keeping the development computer tidy: [`archive_old_files.py`](#archive_old_filespy) moves a folder's older entries into a dated subfolder; [`redact_image.py`](#redact_imagepy) covers personal details in a screenshot; [`python_versions.py`](#python_versionspy) reports when the helpers can move to a newer Python |
-| `lib/` | code several helpers, SASPilot and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are; [`era_backgrounds.py`](#era_backgroundspy) knows the diplomacy screen's era backgrounds; [`prerequisites.py`](#prerequisitespy) lists the libraries and programs they use |
+| `lib/` | code several helpers and CI share: [`civ4_paths.py`](#civ4_pathspy) says where the Civ4 install and its user folder are; [`era_backgrounds.py`](#era_backgroundspy) knows the diplomacy screen's era backgrounds |
 | `packaging/` | building context corpora, for a light-source ZIP or locally: [`make_light_source_zip.py`](#make_light_source_zippy), [`refresh_commit_diffs.py`](#refresh_commit_diffspy) and `light_source_python24_linux.py` |
 | `saspilot/` | tools agents built on [SASPilot](/SASPilot/README.md): the regression replays [`SASPilotReplay.py`](#saspilot) and their `sequences/`, sweeps and audits of commands and screens, scouting, site and plot helpers, `SASPilotTurns.py`, `SASPilotWatch.py` and `SASPilotSwapCompare.py` |
 
@@ -95,6 +95,7 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
   - [Art viewing helpers](#art-viewing-helpers)
     - [`gamefont_tga.py`](#gamefont_tgapy)
     - [`make_era_backgrounds.py`](#make_era_backgroundspy)
+    - [`image_formats.py`](#image_formatspy)
     - [`make_graph_line_art.py`](#make_graph_line_artpy)
     - [`art_preview.py`](#art_previewpy)
     - [`fpk_tool.py`](#fpk_toolpy)
@@ -241,8 +242,8 @@ Helper names follow the same idea: `audit_first_city_scouting.py` became `summar
 - [`lib/`](#lib)
   - [Shared code](#shared-code)
     - [`civ4_paths.py`](#civ4_pathspy)
-    - [`prerequisites.py`](#prerequisitespy)
     - [`era_backgrounds.py`](#era_backgroundspy)
+    - [`prerequisites.py`](#prerequisitespy)
 - [`packaging/`](#packaging)
   - [Source packaging and generated-history helpers](#source-packaging-and-generated-history-helpers)
     - [`make_light_source_zip.py`](#make_light_source_zippy)
@@ -276,13 +277,22 @@ python LLM_Helpers/art_viewing/gamefont_tga.py preview Assets/Res/Fonts/GameFont
 
 Draws the diplomacy screen's era backgrounds, about a dozen per era, and writes [Civ4Theme_SASDiploEras.thm](/Resource/Civ4Theme_SASDiploEras.thm), which lists them for the game; see [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
-- Each run also writes the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG) with their numbers, your own included, and sample text to see how each reads; `--refresh` does only that, after changing pictures by hand.
+- Each run also writes the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.977_diplomacy_backgrounds_palette.PNG) with their numbers, your own included, and sample text to see how each reads; `--refresh` does only that, after changing pictures by hand.
 - `--add` adds your own `.dds`, `.png`, `.jpg` or `.tga` to an era and says its number; restart Civ4 once to load it.
 - With no option it draws them all again, leaving the ones you added; `--era classical` draws only that era.
 
 ```powershell
 python LLM_Helpers/art_viewing/make_era_backgrounds.py --refresh
 python LLM_Helpers/art_viewing/make_era_backgrounds.py --add modern my_picture.dds
+```
+
+#### `image_formats.py`
+
+- Saves one screenshot as JPG at several qualities, PNG and PNG with 256 colors, and puts a region of each side by side, its contrast raised so a change of one or two shades shows, under each format's size and its mean error; needs Pillow.
+- Written on 2026-12-08 for [KI#7.4](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-7.4): JPG had turned the diplomacy screen's dark plain backgrounds into patches the game does not show. Use it to choose how to save a screenshot whose colors matter; `--width` scales it first, as for a docs crop.
+
+```bash
+python LLM_Helpers/art_viewing/image_formats.py screenshot.png --box 345 150 480 800 --out formats.png
 ```
 
 #### `make_graph_line_art.py`
@@ -694,7 +704,7 @@ TXT_KEY_PEDIA_UNTRADEABLE_TECH_REMINDER
 Lists each Sevopedia page's methods that draw a panel, with the kind of panel each draws, read from the source alone: `helper` (one of `_sevopedia_helpers.py`'s templates, `place_icon_panel`, `place_image_button_panel` or `place_button_label_panel`), `multilist`, `image buttons`, `table`, `text` or `other`, and the screen calls that decided it. `--kind` lists one kind.
 
 - Written on 2026-12-05, when the user asked whether `place_icon_panel`'s 17 panels were all the icon panels there were, remembering the religion page's leaders: a grep for the multilist call alone had missed about 59 methods on 16 pages that attach image buttons one by one, the religion page's among them ([KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2)).
-- After that refactor and [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)'s yield panels it counted 82 helper methods, and 7 left drawing their own panel, 4 multilist and 3 image buttons, such as `SevoPediaUnit.placePromotions`, whose layout differs from the templates.
+- After that refactor and [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)'s yield panels it counted 82 helper methods, and 7 left drawing their own panel, 4 multilist and 3 image buttons, such as `SevoPediaUnit.placePromotions`, whose layout differs from the templates.
 - It reads each method's own text: a method counts when it calls `addPanel` or a template, a panel drawn by a function it calls elsewhere is not seen, and `other` means none of the listed calls, such as a panel holding a graphic; check a surprising kind in the page itself.
 
 ```powershell
@@ -1150,7 +1160,8 @@ python LLM_Helpers\commits\stage_partial.py SASPilot\game\SASPilotCore.py --head
 #### `desktop_windows.py`
 
 - `screenshot`, `click`, `hover`, `scroll`, `paste`, `key` and `close` act on any app's window chosen by process ID: Civ4, or another agent's app such as Codex or the Claude app. `list` prints the running Civ4 clients and their command lines.
-  - `close --mod AdvCiv-SAS --wait 30 --force` closes every client running that mod, found by its `mod=` argument or, for an agent-started client, its `ini=` file's `Mod` line, waits for each to exit, and ends one that ignores WM_CLOSE; a client of another mod is left alone.
+  - `close --mod AdvCiv-SAS --wait 30 --force --reason "a new DLL to install"` closes every client running that mod, found by its `mod=` argument or, for an agent-started client, its `ini=` file's `Mod` line, waits for each to exit, and ends one that ignores WM_CLOSE; a client of another mod is left alone.
+    - A Civ4 client needs `--reason`, printed as it closes; without one the command refuses and says when a restart is needed at all, as agents restarted Civ4 for a save, the resolution or a live define, which the running game takes (the user's notes, 2026-12-03). Other apps' windows close without one.
     - Run it before saving Python or XML under `Assets`, which breaks a running game: on 2026-11-20 an agent edited advisor Python while the user's own client ran.
     - `--force` ends a client with `terminate_process()`, `TerminateProcess` on a handle of it, as `taskkill /F` left a client hung at exit ([KI#1102](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1102)) in place on 2026-11-26; `process_state()` reads running, exiting, gone or unknown from a handle, as the exit code alone made such a client look exited, and `terminate_process()` checks the process's image and creation time and a pending exit on the same handle before ending it, as a pid can be reused (Codex's review).
     - `stuck_civ4_processes()` lists such clients, and `civ4_processes()` leaves them out; see [A client that will not go away](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Game_Runs.md#a-client-that-will-not-go-away).
@@ -1430,7 +1441,7 @@ python LLM_Helpers/diagnostics/compare_sasgamerecord_runs.py <before report or l
 ```
 
 - Written for SGR revision 219 (2026-11-29), whose overhead was first gathered by hand.
-- [`sasgamerecord_runs_compared.txt`](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) shows revision 218 against 219 on Asoka's T301 save played to victory: 4.28% more log, autoplay time within noise, identical history.
+- [`sasgamerecord_runs_compared.txt`](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) shows revision 217 against 218 on Asoka's T301 save played to victory: 4.28% more log, autoplay time within noise, identical history.
   - Refresh it with `--example-output`.
 - [`run_before_after.py`](#run_before_afterpy) makes the two runs and calls this script on them.
 - Both runs need the same save, turns and SGR level, which the script checks where its inputs say; the history check then tells whether the change left the tracked RNG and game state alone, as an SGR change must.
@@ -1602,7 +1613,7 @@ python LLM_Helpers/dll_builds/profile_civ4.py --pid 1892 --seconds 10
 - The first line splits the time between Python, the bindings between Python and C++, the mod's DLL and the EXE. Then come the Python functions, with all they call and alone, and the C++ functions.
 - The DLL's functions have names when the loaded DLL's PDB is in `temp_files/Debug-opt`, so test with the Debug-opt build.
 - Why: Civ4's Python 2.4 has no such profiler, so slow code was found by reasoning. On 2026-12-04 Claude Code Opus 5.5 had claimed that SASPilot's `turn` was mostly the game's own C++; this showed about 70% Python and bindings.
-  - The same day, its first look at the AI's turns found a quarter of them in one SAS function ([KI#1121](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1121)).
+  - The same day, its first look at the AI's turns found a quarter of them in one SAS function ([KI#1122](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)).
 - It pauses the game's main thread for well under a millisecond about 1,000 times a second, to read where it is, and changes nothing in the game. The game itself runs slightly slower meanwhile, so compare shares rather than times.
 - Added with the help of Claude Code Opus 5.5.
 
@@ -2058,7 +2069,6 @@ Moves a group of commands and the helpers only they use out of a large Python mo
 - `check BEFORE FILE MODULE` compares a copy of the module made before the move with the two files after, line for line once the prefix is removed, and lists the names the new module takes from the old one without the prefix.
   - Where it tripped: the first name check counted only definitions and plain imports, so `getInfoTypeOrFail`, which `SASPilotCore.py` has from `from SASUtils import getInfoTypeOrFail`, reached the game unresolved and `trainable` raised `NameError`; it counts from-imports and classes now, and replaying that move on a copy flags the name.
 - Guards added from Codex's reviews: names are changed only in code, not in strings or comments, nor after a dot, even with spaces between (`obj. shared` is an attribute); a definition's decorators move with it, as one left behind applied itself to the next function; a shared name the moved code also binds locally, such as a parameter, is refused, as the prefix would give `def cmd_b(old.shared)`, found by Python 2.4's own parser, since a line-by-line text match let a multiline tuple target through and the move changed game state; both results go through `compile()` with `--python` (by default Civ4's 2.4 at `C:/Python24`) before either is written, as its parser alone accepts a top-level `return`; and `graph` keeps a helper that another file in the folder reaches through the prefix, as the map's first graph would have moved `_yields`, which `SASPilotCities.py` calls.
-- `move` carries a SASPilot command's help whole, from its `= (` line to the line `)` (see [`split_saspilot_help.py`](#split_saspilot_helppy)); before 2026-12-03 it took the first line only.
 - The new module still needs its imports, its registration with the loader and a live test of its commands; CI tests that load the old module's scope may name a moved helper, as `test_saspilot_graphs.py` did `_addRelationLink`.
 
 ```powershell
@@ -2688,7 +2698,6 @@ python LLM_Helpers/game_runs/map_preview_dds.py Wheel --pick 2 --chooser "Claude
 Takes a whole scrolling page of a running game as one image, over its copy in the docs: the tech tree, or the Sevopedia's unit or promotion tree.
 
 - For the tech tree, start a new game first, so nothing is known yet: `python SASPilot/SASPilotClient.py start --map Pangaea --resolution 1920 1080`, then `python LLM_Helpers/game_runs/merged_screenshots.py tech units promotions --pid <pid> --no-techs`.
-- `tech-white`, `tech-old`, `tech-flat` and `tech-pics` take the tree with white lines, with the old arrows, on the plain dark background and with the era pictures; it sets these in the running game and puts the default look back.
 - It drags the page's scrollbar with the real mouse, so leave it alone for about 20 seconds per page.
 - It finds how far each part moved by comparing it with the one before. Two lessons: a drag that starts where the last one ended moves nothing, so the pointer leaves the handle in between; and an image cut to 256 colors loses the lines' colors.
 
@@ -2843,6 +2852,10 @@ Holds where the Civ4 install and its user folder are, for every script that need
 - [`repository_hygiene.py`](/.github/workflows/README.md#buildhygienerepository_hygienepy) keeps Steam's folder for its path-length check, as the longer of the two standard install paths.
 - In `.github/workflows/lib/` for its first hours on 2026-12-02, where downloads, which leave `.github` out, would have left 14 shipped tools failing at start, `SASPilotClient.py` and `desktop_windows.py` among them; [`shipped_checkout_imports.py`](/.github/workflows/README.md#buildrepositoryshipped_checkout_importspy) now catches that.
 
+#### `era_backgrounds.py`
+
+Lists the diplomacy screen's era backgrounds and writes the theme file that gives them to the game, for [`make_era_backgrounds.py`](#make_era_backgroundspy) and its [CI check](/.github/workflows/README.md#buildassetsdiplo_era_backgroundspy).
+
 #### `prerequisites.py`
 
 Lists what SASPilot and the tools around it use beyond Python 3, such as `orjson`, Pillow, ffmpeg and Python 2.4, each with what needs it and how to install it. Run it to see what is missing; SASPilot's `start` names it too.
@@ -2850,10 +2863,6 @@ Lists what SASPilot and the tools around it use beyond Python 3, such as `orjson
 - `SASPilotClient.py` itself needs only Python 3: the rest makes it faster or adds a check.
 - [`prerequisites_listed.py`](/.github/workflows/README.md#buildrepositoryprerequisites_listedpy) keeps the list complete.
 - On its first run (2026-12-04) it found `orjson` lost in a Python upgrade, which had made large replies slower with no sign of it.
-
-#### `era_backgrounds.py`
-
-Lists the diplomacy screen's era backgrounds and writes the theme file that gives them to the game, for [`make_era_backgrounds.py`](#make_era_backgroundspy) and its [CI check](/.github/workflows/README.md#buildassetsdiplo_era_backgroundspy).
 
 ## `packaging/`
 
@@ -3266,7 +3275,7 @@ Tools agents built on SASPilot, which drive or read a running game through [`SAS
     - Added on 2026-11-28, when the Score and Demographics tabs got their collectors (14 and 24 rows the same); the check had begun as a scratchpad script. From Codex's review, both reports are walked, so a table or tab gone since counts as a change.
   - See [Sweeping the screens](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Findings.md#sweeping-the-screens-tested-on-a-late-game).
 - [`SASPilotCollectorAudit.py`](/LLM_Helpers/saspilot/SASPilotCollectorAudit.py) lists the leads for a collector audit, without a game: the SASPilot commands whose help says they give what a screen, tab, tooltip or advisor shows but whose code reaches none of the screen's own code (a collector, a screen object, a shared BUG helper or a DLL record), as such a command likely computes the figures a second time; `--all` lists every command.
-  - Commands checked by hand and found to read nothing a screen computes sit in its `REVIEWED` list with why, so they stop showing; after Codex's triage of its 22 leads on 2026-11-29 it reports none (KI#1113).
+  - Commands checked by hand and found to read nothing a screen computes sit in its `REVIEWED` list with why, so they stop showing; after Codex's triage of its 22 leads on 2026-11-29 it reports none (KI#1114).
   - Written on 2026-11-29 after a subagent's reading of every command beside its screen found `greatpeople`, `military` and others doing so; on its first run it named the same leads where the two overlap, plus some that read the DLL's own data and pass on a closer look, so it says where to read, not what is wrong.
 - [`SASPilotCommandTimes.py`](/LLM_Helpers/saspilot/SASPilotCommandTimes.py) lists which SASPilot commands take the time, from the command logs of past clients, so a move to the DLL is weighed on real use; see [Which other commands to move](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot_Performance.md#which-other-commands-to-move).
   - `--profile` times every read command inside the running game instead, to find what is slow on a late Huge save, and splits the time between Python, which a move to the DLL could save, and the game's own code, which it would not.

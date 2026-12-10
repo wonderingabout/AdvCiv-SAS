@@ -51,17 +51,17 @@ class CvUnVictoryScreen:
 		return CyGInterfaceScreen(self.SCREEN_NAME + str(self.iScreen), CvScreenEnums.UN_SCREEN)
 
 	def interfaceScreen (self):
-	
+
 		self.EXIT_TEXT = SASTextScale.sasFontTagTitle + localText.getText("TXT_KEY_PEDIA_SCREEN_EXIT", ()).upper() + SASTextScale.SAS_FONT_TAG_CLOSE
 
 		self.iActiveLeader = CyGame().getActivePlayer()
-		
+
 		screen = self.getScreen()
 		if screen.isActive():
 			return
 		screen.setRenderInterfaceOnly(True)
 		screen.showScreen( PopupStates.POPUPSTATE_IMMEDIATE, False)
-	
+
 		# Set the background and exit button, and show the screen
 		# <!-- custom: The whole game window, read at each opening; it was 1024 x 768. (Claude code Opus 5.5) -->
 		self.W_SCREEN = screen.getXResolution()
@@ -74,13 +74,13 @@ class CvUnVictoryScreen:
 		screen.setText(self.EXIT_ID, "", self.EXIT_TEXT, CvUtil.FONT_RIGHT_JUSTIFY, self.W_SCREEN - 30, self.H_SCREEN - 42, 0, FontTypes.TITLE_FONT, WidgetTypes.WIDGET_CLOSE_SCREEN, -1, -1 )
 
 		self.nWidgetCount = 0
-		
+
 		# Draw leader heads
 		self.drawContents()
-				
+
 	# Drawing Leaderheads
 	def drawContents(self):
-	
+
 		# <!-- custom: The same oval as the Foreign Diplomacy Advisor's Relations tab, over the whole game window, with our leader still in its middle.
 		# It was a ring of fixed radius on a 1024 x 768 panel, where 48 civilizations' portraits and names covered one another (the user, 2026-12-04, whose idea for the Relations tab came from this screen). See KI#134.8. (Claude code Opus 5.5) -->
 		screen = self.getScreen()
@@ -107,9 +107,9 @@ class CvUnVictoryScreen:
 		szName = self.WIDGET_ID + str(self.nWidgetCount)
 		self.nWidgetCount += 1
 		return szName
-																
+
 	# Handles the input for this screen...
-	def handleInput (self, inputClass):			 
+	def handleInput (self, inputClass):
 		return 0
 
 	def update(self, fDelta):

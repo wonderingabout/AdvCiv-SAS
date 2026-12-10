@@ -54,6 +54,9 @@
 ## Copyright (c) 2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 from CvPythonExtensions import *
 import TradeUtil
@@ -61,7 +64,7 @@ import GameUtil
 
 gc = CyGlobalContext()
 
-## Players and Teams - Getting IDs and Cy objects 
+## Players and Teams - Getting IDs and Cy objects
 
 def getPlayer(playerOrID):
 	# Returns the CyPlayer for the given player.
@@ -378,7 +381,7 @@ def getActiveWars(playerOrID, askingPlayerOrID):
 	return wars
 
 def getPossibleWars(playerOrID, askingPlayerOrID):
-	# Returns a tuple containing the WHEOOH status of the given player and 
+	# Returns a tuple containing the WHEOOH status of the given player and
 	# a list of all CyPlayers on which playerOrID will declare war in a trade.
 	#
 	# The askingPlayerOrID is used to limit the list to players they have met.
@@ -442,8 +445,8 @@ def isGivingFavoriteCivicDenial(playerOrID, askingPlayerOrID):
 	# Returns True if askingPlayerOrID can see that playerOrID is refusing Civic changes
 	# because of the "that would go against everything we stand for" FAVORITE_CIVIC denial.
 	#
-	# In the unmodified game, this denial type will show for every available civic choice 
-	# so long as they are running their favorite civic; so we can't tell which civic is the 
+	# In the unmodified game, this denial type will show for every available civic choice
+	# so long as they are running their favorite civic; so we can't tell which civic is the
 	# favorite, but we do know that one of their current civics is the favorite one.
 	#
 	tradeData = TradeData()

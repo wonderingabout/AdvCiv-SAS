@@ -86,6 +86,9 @@
 ## Copyright (c) 2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 # Options holds all of the options in a map from string ID to Option and the
 # INI file facades in a map from string ID to IniFile.
@@ -124,7 +127,7 @@ RE_DLL_CAPTURE_VERSION_MESSAGE = re.compile(r"\[DLL[= ]([0-9]+)\](.*)\[/DLL\]", 
 
 class Options(object):
 	# Manages maps of Options and IniFiles, each indexed by a unique string ID.
-	#	
+	#
 	def __init__(self):
 		# Initializes empty dictionaries of Options and IniFiles.
 		#
@@ -665,7 +668,7 @@ class AbstractOption(object):
 
 	def setValue(self, value, *args):
 		# Sets the value and calls onChanged() if different.
-		#		
+		#
 		# Sets it to the default if value is None.
 		#
 		if value is None:
@@ -1132,7 +1135,7 @@ class IniListOption(IniMixin, BaseListOption):
 ## ------ LINKED OPTIONS ------------------------------------------------------
 
 class LinkedOption(AbstractOption):
-	#	
+	#
 	# Facade to an actual Option.
 	#
 	def __init__(self, mod, id, option):

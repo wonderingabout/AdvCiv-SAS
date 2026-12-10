@@ -394,7 +394,7 @@ python SASPilot/SASPilotClient.py wbunit add=UNIT_ARCHER player=0 x=40 y=30 coun
 | Diplomacy Mode | `wbplayer` with `war=`, `peace=`, `vassalof=`, `attitude=` |
 | Landmark, Erase, Change All Plots | `wbplot landmark=`, `wbplot erase=1`, `wbgame allplots=` |
 | Save, Load | `wbgame save=`, `start --save` |
-| the plot under the mouse ([KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)) | `wbplot x= y=` |
+| the plot under the mouse ([KI#1118](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)) | `wbplot x= y=` |
 
 - What failed first:
   - Loading a scenario over a running turn-201 game through `CvWBInterface.readAndApplyDesc` crashed Civ4. The screen's Load button leaves the game for the scenario's setup instead, as `start --save` does.
@@ -410,7 +410,7 @@ python SASPilot/SASPilotClient.py pediapage type=LEADER_GANDHI
 ```
 
 - It runs the page's own drawing code on a copy of the page, against a recording screen that notes each call, then sorts the calls into panels. A Sevopedia a person has open keeps its own state.
-- Why not a collector per page, as for the advisors ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)): both keep one source for the figures, but the Sevopedia has about 30 pages, each of which would have to be split, while the recording screen covers them all, new ones included.
+- Why not a collector per page, as for the advisors ([KI#1114](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)): both keep one source for the figures, but the Sevopedia has about 30 pages, each of which would have to be split, while the recording screen covers them all, new ones included.
   - The cost is that values come as shown, such as `["Max Gold Tr% (11)", "33", "+++"]`, not under names of their own. `info` gives an entry's raw values.
 - Charts come as tables, such as `category=PEDIA_HANDICAP_CHART`, and lists by entry, such as `category=PEDIA_SHORTCUTS` and then `item=31`.
 - The history text is left out unless `long=1`, with its length as `historyLeftOut`, as it fills most of a page without a fact to act on.

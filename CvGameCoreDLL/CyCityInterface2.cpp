@@ -10,7 +10,7 @@ void CyCityPythonInterface2(python::class_<CyCity>& x)
 			that nothing breaks if a few more functions are added there. */
 		.def("getGreatPeopleUnitRate", &CyCity::getGreatPeopleUnitRate, "int (int /*UnitTypes*/ iIndex)")
 		// <!-- custom: One corporation's maintenance as its hover shows it, for SASPilot's 'corporations', which had approximated it from the city's total (2026-11-29).
-		// Here rather than beside calculateCorporationMaintenanceTimes100 in CyCityInterface1.cpp: one more binding there failed the Debug-opt build with C1067, "compiler limit : debug information module size exceeded", the limit kekm.34 split this file off for. (Claude code Opus 5.5) -->
+		// Here rather than beside calculateCorporationMaintenanceTimes100 in CyCityInterface1.cpp: a 405th binding there failed the Debug-opt build with C1067, "compiler limit : debug information module size exceeded", the limit kekm.34 split this file off for. See KI#38.8. (Claude code Opus 5.5) -->
 		.def("calculateShownCorporationMaintenanceTimes100", &CyCity::calculateShownCorporationMaintenanceTimes100, "int (int eCorporation) - the corporation's maintenance in this city times 100, with the city's maintenance modifier and inflation, as its hover shows it")
 		.def("getGreatPeopleUnitProgress", &CyCity::getGreatPeopleUnitProgress, "int (int /*UnitTypes*/ iIndex)")
 		.def("setGreatPeopleUnitProgress", &CyCity::setGreatPeopleUnitProgress, "int (int /*UnitTypes*/ iIndex, int iNewValue)")

@@ -493,7 +493,7 @@ class Section(dict):
 
     def addKeyComment(self, key, comment=None):
         # Adds the given text as a single-line comment with a leading '# '.
-        # 
+        #
         if key in self.scalars or key in self.sections:
             if comment is None:
                 comment = ''
@@ -558,7 +558,7 @@ class Section(dict):
         for key, val in indict.items():
             if (key in self and isinstance(self[key], dict) and isinstance(val, dict)):
                 self[key].merge(val)
-            else:   
+            else:
                 self[key] = val
 
     def rename(self, oldkey, newkey):
@@ -1720,9 +1720,9 @@ class ConfigObj(Section):
             section_keys = configspec.sections
             scalar_keys = configspec.scalars
         except AttributeError:
-            section_keys = [entry for entry in configspec 
+            section_keys = [entry for entry in configspec
                                 if isinstance(configspec[entry], dict)]
-            scalar_keys = [entry for entry in configspec 
+            scalar_keys = [entry for entry in configspec
                                 if not isinstance(configspec[entry], dict)]
         if '__many__' in section_keys and len(section_keys) > 1:
             # FIXME: can we supply any useful information here ?
@@ -1747,7 +1747,7 @@ class ConfigObj(Section):
 
     def _write_line(self, indent_string, entry, this_entry, comment):
         # Write an individual line, for the write method
-        # 
+        #
         # NOTE: the calls to self._quote here handles non-StringType values.
         return '%s%s%s%s%s' % (indent_string, self._decode_element(self._quote(entry, multiline=False)), self._a_to_u(' = '), self._decode_element(self._quote(this_entry)), self._decode_element(comment))
 

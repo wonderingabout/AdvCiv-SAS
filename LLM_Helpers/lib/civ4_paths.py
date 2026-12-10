@@ -38,7 +38,7 @@ BTS_DIR = bts_dir()
 CIV4_ROOT = BTS_DIR.parent
 MODS_DIR = BTS_DIR / "Mods"
 
-# <!-- custom: Windows' Documents folder, as Civ4 and BUG's BugPath.py find it, which a user can move away from the home folder: the tools assumed home\Documents, so a moved one would have hidden the logs, saves and SASPilot's mailbox from them (Codex's review, 2026-12-02).
+# <!-- custom: Windows' Documents folder, as Civ4 and BUG's BugPath.py find it, which a user can move away from the home folder: the tools assumed home\Documents, so a moved one would have hidden the logs and saves from them (Codex's review, 2026-12-02).
 # SHGetFolderPathW with CSIDL_PERSONAL (5) returns it; outside Windows, as on CI's Linux runners, or if the call fails, home\Documents stays. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 def documents_dir():
 	if os.name == "nt":

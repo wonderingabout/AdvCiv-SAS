@@ -356,7 +356,7 @@ def cmd_pediapage(args):
 	result = {}
 	page = _ownPages(sevopedia, main, iCategory)
 	if page is not None:
-		# <!-- custom: The expanded views too, the leader page's AI Personality Panel and the religion and civic pages' favorites, else a page read while one was open returned that view instead of the page, as Codex found. See KI#1125.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: The expanded views too, the leader page's AI Personality Panel and the religion and civic pages' favorites, else a page read while one was open returned that view instead of the page, as Codex found. See KI#1126.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		for szName in ("bHistoryExpanded", "bContentExpanded", "bAIExpanded", "bFavoritesExpanded"):
 			if hasattr(page, szName):
 				setattr(page, szName, False)

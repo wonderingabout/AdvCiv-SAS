@@ -210,7 +210,9 @@ def main() -> int:
 	problems += check_registry(advisors, control_hotkeys((ROOT / CONTROLS).read_text(encoding="utf-8")), text_keys(ROOT))
 	screens = {str(path.relative_to(ROOT)).replace("\\", "/"): path.read_text(encoding="utf-8", errors="replace") for path in sorted((ROOT / PYTHON).rglob("*.py"))}
 	problems += check_screens(screens)
-	problems += check_commands(advisors, (ROOT / SASPILOT_UI).read_text(encoding="utf-8"), command_names([path.read_text(encoding="utf-8") for path in sorted((ROOT / SASPILOT_GAME).glob("*.py"))]))
+	# <!-- custom: SASPilot lives on its own branch; where its files are absent, as on main, there is no command map to check. (Claude code Opus 5.5) -->
+	if (ROOT / SASPILOT_UI).exists():
+		problems += check_commands(advisors, (ROOT / SASPILOT_UI).read_text(encoding="utf-8"), command_names([path.read_text(encoding="utf-8") for path in sorted((ROOT / SASPILOT_GAME).glob("*.py"))]))
 	problems += check_dll_info_pages(advisors, {str(path.relative_to(ROOT)).replace("\\", "/"): path.read_text(encoding="utf-8", errors="replace") for path in sorted((ROOT / DLL).glob("*.cpp"))})
 	if problems:
 		print("FAIL advisor tab registry:")

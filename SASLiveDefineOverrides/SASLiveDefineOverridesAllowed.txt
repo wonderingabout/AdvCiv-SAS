@@ -43,39 +43,21 @@ SAS_BBAI_UWAI_INVASION_GRAPH_LOG: same reason as SAS_BBAI_PLAYER_LOG
 SAS_BBAI_UWAI_ARMAMENT_FORECAST_LOG: same reason as SAS_BBAI_PLAYER_LOG
 SAS_BBAI_UWAI_WAR_UTILITY_LOG: same reason as SAS_BBAI_PLAYER_LOG
 
-# <!-- custom: The diplomacy screen's sizes, tried during play. (Claude code Opus 5.5) -->
+# <!-- custom: The diplomacy screen's switch and era looks, which a player may try during play until one suits; its sizes, tried live while the screen was made, left this list once settled (2026-12-09). (Claude code Opus 5.5) -->
 SAS_BORDERLESS_WINDOW_ON: the DLL reads it again after each override and changes the game window at once
 SAS_EXE_P_DYNAM_DIPLO_ON: patchDiploScreenSize reads them all again after each applied change
-SAS_EXE_P_DYNAM_DIPLO_BG: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_MEDIEVAL: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_RENAISSANCE: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_INDUSTRIAL: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE: the DLL reads it each time a diplomacy screen opens
-SAS_EXE_P_DYNAM_DIPLO_WIDTH_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_WIDTH_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_HEIGHT_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_HEIGHT_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_X_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_X_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_Y_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_Y_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_TALK_PCT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_OFFER_ROWS: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_OFFER_ROW_HEIGHT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_OFFER_REST_HEIGHT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD: same reason as SAS_EXE_P_DYNAM_DIPLO_ON; the portrait's frame keeps the themes' inset, read at start, so a value other than the XML's leaves a gap until Civ4Theme_Custom.thm and the generated theme are changed
-SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MIN: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_LIST_WIDTH_MAX: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_COLUMN_GAP: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_HEADER_HEIGHT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
-SAS_EXE_P_DYNAM_DIPLO_ICON_SIZE: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_BG: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_CLASSICAL: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_MEDIEVAL: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_RENAISSANCE: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_INDUSTRIAL: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_MODERN: same reason as SAS_EXE_P_DYNAM_DIPLO_ON
+SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE: same reason as SAS_EXE_P_DYNAM_DIPLO_ON

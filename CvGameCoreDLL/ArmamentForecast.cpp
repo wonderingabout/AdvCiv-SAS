@@ -651,7 +651,15 @@ scaled ArmamentForecast::productionFromUpgrades()
 	scaled rTypicalGoldForProdDiff = rUpgrCostPerProd * 30;
 	scaled rBaseCostModifier = rTypicalGoldForProdDiff /
 			(rTypicalGoldForProdDiff + GC.getDefineINT(CvGlobals::BASE_UNIT_UPGRADE_COST));
+	// <!-- custom: The 30-hammer difference above is a Normal-speed one, unscaled like BtS's base price was, so this ratio held only at Normal speed, while the real difference grows with game speed.
+	// upgradePrice now scales the base price by the game speed's iTrainPercent, like the difference, so the ratio holds at every speed without a change here. See KI#962.3. (Claude code Opus 5.5) -->
 	r *= rBaseCostModifier;
+	// <!-- custom: Invert the owner's iUnitUpgradePercent as well, as upgradePrice applies it to human and AI players.
+	// This inversion never followed the 75% define SAS had added to the price of human and AI players before this field, so it counted the upgrade gold of human and AI players as 25% fewer hammers than it buys. See KI#962. (Claude code Opus 5.5) -->
+	scaled const rUpgradeFactor = per100(GC.getInfo(kPlayer.getHandicapType()).getUnitUpgradePercent());
+	// <!-- custom: Any positive factor is inverted, as a modmod may set a low one such as 5; at 0, upgrades are free, gold says nothing about the hammers they buy, and the estimate is left as it is. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (rUpgradeFactor > 0)
+		r /= rUpgradeFactor;
 	if (!kPlayer.isHuman())
 	{
 		CvHandicapInfo const& kGameHandicap = GC.getInfo(GC.getGame().getHandicapType());

@@ -3242,6 +3242,9 @@ bool CvSelectionGroup::groupBuild(BuildTypes eBuild, /* advc.011b: */ bool bFini
 	// K-Mod end
 	bool bStopOtherWorkers = false; // advc.011c
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE/*"COLOR_BUILDING_TEXT"*/);
+
 	FOR_EACH_UNIT_VAR_IN(pUnit, *this)
 	{
 		FAssertMsg(pUnit->at(kPlot), "pLoopUnit is expected to be at pPlot");
@@ -3273,7 +3276,7 @@ bool CvSelectionGroup::groupBuild(BuildTypes eBuild, /* advc.011b: */ bool bFini
 			CvWString szBuffer = gDLL->getText("TXT_KEY_BUILD_NOT_FINISHED", szBuild.c_str());
 			gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, NULL, MESSAGE_TYPE_INFO,
 					GC.getInfo(eBuild).getButton()/*getHeadUnit()->getButton()*/,
-					GC.getColorType(COLOR_WHITE),
+					eColorWhite,
 					getX(), getY(), true, false);
 			// </advc.011b>
 			// <advc.011c>

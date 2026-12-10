@@ -680,6 +680,7 @@ m_iAdvancedStartPointsMod(0),
 m_iStartingGold(0),
 m_iFreeUnits(0),
 m_iUnitCostPercent(0),
+m_iUnitUpgradePercent(0), // <!-- custom: See KI#962.2. (Claude code Opus 5.5) -->
 // <advc.251>
 m_iBuildTimePercent(0),
 m_iBaseGrowthThresholdPercent(0),
@@ -1084,6 +1085,7 @@ void CvHandicapInfo::read(FDataStreamBase* stream)
 	stream->Read(&m_iStartingGold);
 	stream->Read(&m_iFreeUnits);
 	stream->Read(&m_iUnitCostPercent);
+	stream->Read(&m_iUnitUpgradePercent); // <!-- custom: See KI#962.2. (Claude code Opus 5.5) -->
 	stream->Read(&m_iBuildTimePercent);
 	stream->Read(&m_iBaseGrowthThresholdPercent);
 	stream->Read(&m_iGPThresholdPercent);
@@ -1177,6 +1179,7 @@ void CvHandicapInfo::write(FDataStreamBase* stream)
 	stream->Write(m_iStartingGold);
 	stream->Write(m_iFreeUnits);
 	stream->Write(m_iUnitCostPercent);
+	stream->Write(m_iUnitUpgradePercent); // <!-- custom: See KI#962.2. (Claude code Opus 5.5) -->
 	// <advc.251>
 	stream->Write(m_iBuildTimePercent);
 	stream->Write(m_iBaseGrowthThresholdPercent);
@@ -1264,6 +1267,8 @@ bool CvHandicapInfo::read(CvXMLLoadUtility* pXML)
 	pXML->GetChildXmlValByName(&m_iStartingGold, "iGold");
 	pXML->GetChildXmlValByName(&m_iFreeUnits, "iFreeUnits");
 	pXML->GetChildXmlValByName(&m_iUnitCostPercent, "iUnitCostPercent");
+	// <!-- custom: Optional, 100 when left out, BtS's price, so a modmod's own handicaps without it still load and price as before. See KI#962.2. (Claude code Opus 5.5) -->
+	pXML->GetChildXmlValByName(&m_iUnitUpgradePercent, "iUnitUpgradePercent", 100);
 	// <advc.251>
 	pXML->GetChildXmlValByName(&m_iBuildTimePercent, "iBuildTimePercent");
 	pXML->GetChildXmlValByName(&m_iBaseGrowthThresholdPercent, "iBaseGrowthThresholdPercent");

@@ -712,7 +712,7 @@ void CvDLLWidgetData::parseHelp(CvWStringBuffer &szBuffer, CvWidgetDataStruct &w
 		PlayerTypes const ePlayer = (PlayerTypes)widgetDataStruct.m_iData1;
 		CvPlayer const& kPlayer = GET_PLAYER(ePlayer);
 		CvWString const szLeader = GC.getInfo(kPlayer.getLeaderType()).getDescription();
-		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szLeader.GetCString()));
+		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szLeader.GetCString()));
 		GAMETEXT.parsePlayerTraits(szBuffer, ePlayer);
 		szBuffer.append(NEWLINE);
 		if (szLeader != kPlayer.getName())
@@ -2257,7 +2257,7 @@ void CvDLLWidgetData::parseConscriptHelp(CvWidgetDataStruct &widgetDataStruct, C
 		return;
 	{
 		CvWString szTemp;
-		szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_UNIT_TEXT"),
+		szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_UNIT_TEXT),
 				GC.getInfo(pHeadSelectedCity->getConscriptUnit()).getDescription());
 		szBuffer.assign(szTemp);
 	}
@@ -2322,7 +2322,7 @@ void CvDLLWidgetData::parseActionHelp(CvWidgetDataStruct &widgetDataStruct, CvWS
 {
 	CvWString szTemp;
 	CvActionInfo const& kAction = GC.getActionInfo(widgetDataStruct.m_iData1);
-	szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+	szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 			kAction.getHotKeyDescription().c_str());
 	szBuffer.assign(szTemp);
 	CvDLLInterfaceIFaceBase& kUI = *gDLL->getInterfaceIFace();
@@ -3000,7 +3000,7 @@ void CvDLLWidgetData::parseActionHelp_Mission(CvActionInfo const& kAction, CvUni
 			if (kSelectedUnit.getDiscoverResearch(eTech) >= iResearchLeft)
 			{
 				szBuffer.append(NEWLINE);
-				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_TECH_TEXT"),
+				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_TECH_TEXT),
 						GC.getInfo(eTech).getDescription());
 				szBuffer.append(szTempBuffer);
 				// <advc.004a>
@@ -3392,7 +3392,7 @@ void CvDLLWidgetData::parseActionHelp_Mission(CvActionInfo const& kAction, CvUni
 						szFirstBuffer = NEWLINE +
 								gDLL->getText("TXT_KEY_BUILDING_REQUIRES_LIST");
 						szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-								TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+								TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 								GC.getInfo(*it).getDescription());
 						setListHelp(szBuffer, szFirstBuffer.GetCString(),
 								szTempBuffer, gDLL->getText("TXT_KEY_OR").c_str(), bFirst);
@@ -3530,7 +3530,7 @@ void CvDLLWidgetData::parseActionHelp_Mission(CvActionInfo const& kAction, CvUni
 				{
 					iTurns *= -1;
 					szBuffer.append(CvWString::format(SETCOLR,
-							TEXT_COLOR("COLOR_LIGHT_GREY")));
+							TEXT_COLOR(COLOR_LIGHT_GREY)));
 				} // </advc.912f>
 				szBuffer.append(gDLL->getText("TXT_KEY_ACTION_BECOMES_IMP",
 						GC.getInfo(eUpgr).getTextKeyWide(), iTurns));
@@ -3877,7 +3877,7 @@ void CvDLLWidgetData::parseContactCivHelp(CvWidgetDataStruct &widgetDataStruct, 
 	{	/*	K-Mod. If we haven't met the player yet - don't say "contact".
 			Because we can't actually contact them! */
 		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), kPlayer.getName())); // K-Mod end
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), kPlayer.getName())); // K-Mod end
 		// <advc.007>
 		szBuffer.append(L" ");
 		GAMETEXT.parsePlayerTraits(szBuffer, ePlayer); // </advc.007>
@@ -3896,7 +3896,7 @@ void CvDLLWidgetData::parseContactCivHelp(CvWidgetDataStruct &widgetDataStruct, 
 		if(eActivePlayer == ePlayer)
 		{
 			szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szTmp.GetCString()));
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szTmp.GetCString()));
 		}
 		else szBuffer.append(szTmp); // </advc.085>
 		szBuffer.append(NEWLINE);
@@ -4052,7 +4052,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 
 	// Show tech percent adjust
 	szBuffer.append(CvWString::format(SETCOLR L"TechPercent: %d%%, CurResMod: %d%%" ENDCOLR,
-			TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), kTeam.getBestKnownTechScorePercent(),
+			TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), kTeam.getBestKnownTechScorePercent(),
 			kPlayer.calculateResearchModifier(kPlayer.getCurrentResearch())));
 	szBuffer.append(NEWLINE);
 	szBuffer.append(NEWLINE);
@@ -4068,14 +4068,14 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 			CvPlayerAI const& kLoopPlayer = *itLoopPlayer;
 			CvTeam const& kLoopTeam = GET_TEAM(kLoopPlayer.getTeam());
 			szBuffer.append(CvWString::format(SETCOLR L"%s (team%d): %d (%d def)" ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 					kLoopPlayer.getName(), kLoopPlayer.getTeam(), kLoopPlayer.getPower(),
 					kLoopTeam.getDefensivePower()));
 			// if in financial trouble, show that
 			if (kLoopPlayer.AI_isFinancialTrouble())
 			{
 				szBuffer.append(CvWString::format(SETCOLR L" ($$$)" ENDCOLR,
-						TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+						TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 			}
 			szBuffer.append(NEWLINE);
 		}
@@ -4084,14 +4084,14 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 	else
 	{
 		szBuffer.append(CvWString::format(SETCOLR L"%d (%d) power" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				kPlayer.getPower(), kTeam.getPower(true)));
 
 		// if in financial trouble, show that
 		if (kPlayer.AI_isFinancialTrouble())
 		{
 			szBuffer.append(CvWString::format(SETCOLR L" ($$$)" ENDCOLR,
-					TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+					TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 		}
 
 		szBuffer.append(NEWLINE);
@@ -4211,7 +4211,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 			if (bFirst)
 			{
 				szBuffer.append(CvWString::format(SETCOLR L"Current War:\n" ENDCOLR,
-						TEXT_COLOR("COLOR_UNIT_TEXT")));
+						TEXT_COLOR(COLOR_UNIT_TEXT)));
 				bFirst = false;
 			}
 			bHadAny = true;
@@ -4223,7 +4223,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 			{
 				szBuffer.append(CvWString::format(
 						SETCOLR L" %s (%d) with %s\n" ENDCOLR,
-						TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+						TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 						szWarplan.getCString(),
 						kTeam.AI_getWarPlanStateCounter(itEnemy->getID()),
 						itEnemy->getName().GetCString()));
@@ -4236,16 +4236,16 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 						ENDCOLR SETCOLR L"(%d, %d)" ENDCOLR SETCOLR L" with %s "
 						ENDCOLR  SETCOLR L"(%d, %d)\n" ENDCOLR,
 						TEXT_COLOR((iOtherValue < iTheirValue) ?
-						"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+						COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 						szWarplan.getCString(),
 						TEXT_COLOR((iOtherValue < iTheirValue) ?
-						"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+						COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 						iOtherValue, kTeam.AI_getWarSuccess(itEnemy->getID()).uround(),
 						TEXT_COLOR((iOtherValue < iTheirValue) ?
-						"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+						COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 						itEnemy->getName().GetCString(),
 						TEXT_COLOR((iTheirValue < iOtherValue) ?
-						"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+						COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 						iTheirValue, itEnemy->AI_getWarSuccess(eTeam).uround()));
 			}
 		}
@@ -4254,7 +4254,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 			int iEnemyPowerPercent = kTeam.AI_getEnemyPowerPercent();
 			szBuffer.append(CvWString::format(SETCOLR L"\nEnemy Power Percent: %d" ENDCOLR,
 					TEXT_COLOR(iEnemyPowerPercent < 100 ?
-					"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+					COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 					iEnemyPowerPercent));
 
 		}
@@ -4263,7 +4263,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 			int iWarSuccessRating = kTeam.AI_getWarSuccessRating();
 			szBuffer.append(CvWString::format(SETCOLR L"\nWar Success Ratio: %d" ENDCOLR,
 					TEXT_COLOR((iWarSuccessRating > 0) ?
-					"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+					COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 					iWarSuccessRating));
 		}
 		if (bHadAny || kTeam.AI_isAnyWarPlan())
@@ -4285,14 +4285,14 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 			if (bFirst)
 			{
 				szBuffer.append(CvWString::format(SETCOLR L"Imminent War:\n" ENDCOLR,
-						TEXT_COLOR("COLOR_UNIT_TEXT")));
+						TEXT_COLOR(COLOR_UNIT_TEXT)));
 						bFirst = false;
 			}
 			bHadAny = true;
 			CvWStringBuffer szWarplan;
 			GAMETEXT.getWarplanString(szWarplan, eWarPlan);
 			szBuffer.append(CvWString::format(SETCOLR L" %s (%d) with %s\n" ENDCOLR,
-					TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+					TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 					szWarplan.getCString(),
 					// advc.104: Show war plan age instead of K-Mod's startWarVal
 					getUWAI().isEnabled() ? kTeam.AI_getWarPlanStateCounter(itRival->getID()) :
@@ -4556,7 +4556,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 	if (bFinancesOpposeWar)
 	{
 		szBuffer.append(CvWString::format(SETCOLR L"## Finances oppose war%s%s%s\n" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				bFinancesProTotalWar ? L", pro Total" : L"",
 				bFinancesProLimitedWar ? L", pro Limited" : L"",
 				bFinancesProDogpileWar ? L", pro Dogpile" : L""));
@@ -4602,7 +4602,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 									(iTotalWarThreshold + 1)) / iTotalWarRand);
 							szBuffer.append(CvWString::format(
 									SETCOLR L"%.2f%% [%d/%d] Total War:\n" ENDCOLR,
-									TEXT_COLOR("COLOR_UNIT_TEXT"), fMaxWarPercentage,
+									TEXT_COLOR(COLOR_UNIT_TEXT), fMaxWarPercentage,
 									iTotalWarThreshold + 1, iTotalWarRand));
 							bFirst = false;
 						}
@@ -4617,7 +4617,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 						{
 							szBuffer.append(CvWString::format(
 									SETCOLR L" %d%% %s%s war (%d) with %s\n" ENDCOLR,
-									TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"),
+									TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT),
 									iTeamWarPercentage,
 									(aStartWarInfo[eLoopTeam].bVictory4) ? L"**" : L"",
 									(aStartWarInfo[eLoopTeam].bLandTarget) ? L"land" : L"sea",
@@ -4628,7 +4628,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 						{
 							szBuffer.append(CvWString::format(
 									SETCOLR L" (%d%% %s%s war (%d) with %s [%s%s])\n" ENDCOLR,
-									TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+									TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 									iTeamWarPercentage,
 									(aStartWarInfo[eLoopTeam].bVictory4) ? L"**" : L"",
 									(aStartWarInfo[eLoopTeam].bLandTarget) ? L"land" : L"sea",
@@ -4686,7 +4686,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 									(iLimitedWarThreshold + 1)) / iLimitedWarRand;
 							szBuffer.append(CvWString::format(
 									SETCOLR L"%.2f%% Limited War:\n" ENDCOLR,
-									TEXT_COLOR("COLOR_UNIT_TEXT"), fLimitedWarPercentage));
+									TEXT_COLOR(COLOR_UNIT_TEXT), fLimitedWarPercentage));
 							bFirst = false;
 						}
 
@@ -4700,7 +4700,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 
 						szBuffer.append(CvWString::format(
 							SETCOLR L" %d%% %s%s war (%d) with %s\n" ENDCOLR,
-							TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"),
+							TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT),
 							iTeamWarPercentage,
 							(aStartWarInfo[eLoopTeam].bVictory4) ? L"**" : L"",
 							(aStartWarInfo[eLoopTeam].bLandTarget) ? L"land" : L"sea",
@@ -4749,7 +4749,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 									(iDogpileWarThreshold + 1)) / iDogpileWarRand;
 							szBuffer.append(CvWString::format(
 									SETCOLR L"%.2f%% Dogpile War:\n" ENDCOLR,
-									TEXT_COLOR("COLOR_UNIT_TEXT"), fDogpileWarPercentage));
+									TEXT_COLOR(COLOR_UNIT_TEXT), fDogpileWarPercentage));
 							bFirst = false;
 						}
 
@@ -4768,7 +4768,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 							{
 								szBuffer.append(CvWString::format(
 									SETCOLR L" %d%% %s%s war (%d) with %s\n" ENDCOLR,
-									TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"),
+									TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT),
 									iTeamWarPercentage,
 									(aStartWarInfo[eLoopTeam].bVictory4) ? L"**" : L"",
 									L"land",
@@ -4779,7 +4779,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 							{
 								szBuffer.append(CvWString::format(
 										SETCOLR L" %d%% %s%s war (%d) with %s\n" ENDCOLR,
-										TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+										TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 										iTeamWarPercentage,
 										(aStartWarInfo[eLoopTeam].bVictory4) ? L"**" : L"",
 										L"sea",
@@ -4791,7 +4791,7 @@ void CvDLLWidgetData::parseScoreboardCheatText(CvWidgetDataStruct &widgetDataStr
 						{
 							szBuffer.append(CvWString::format(
 									SETCOLR L" Lack power for %s%s war (%d) with %s\n" ENDCOLR,
-									TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+									TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 									(aStartWarInfo[eLoopTeam].bVictory4) ? L"**" : L"",
 									(aStartWarInfo[eLoopTeam].bLandTarget) ? L"land" : L"sea",
 									aStartWarInfo[eLoopTeam].iStartWarValue,
@@ -5023,7 +5023,7 @@ void CvDLLWidgetData::parseTradeItem(CvWidgetDataStruct &widgetDataStruct, CvWSt
 			if (pDeal->isCancelable(getActivePlayer(), &szReason))
 			{
 				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 						gDLL->getText("TXT_KEY_MISC_CLICK_TO_CANCEL").GetCString());
 				szBuffer.append(szTempBuffer);
 			}
@@ -5091,14 +5091,14 @@ void CvDLLWidgetData::parseTradeItem(CvWidgetDataStruct &widgetDataStruct, CvWSt
 		}
 		szTempBuffer.Format(L"%s: " SETCOLR L"%s" ENDCOLR,
 				GET_PLAYER(eWhoTo).getName(),
-				TEXT_COLOR("COLOR_WARNING_TEXT"),
+				TEXT_COLOR(COLOR_WARNING_TEXT),
 				GC.getInfo(eDenial).getDescription());
 	}
 	else
 	{
 		szTempBuffer.Format(L"%s: " SETCOLR L"%s" ENDCOLR,
 				GET_PLAYER(eWhoDenies).getName(),
-				TEXT_COLOR("COLOR_WARNING_TEXT"),
+				TEXT_COLOR(COLOR_WARNING_TEXT),
 				GC.getInfo(eDenial).getDescription());
 	}
 	// BETTER_BTS_AI_MOD: END
@@ -5122,13 +5122,13 @@ void CvDLLWidgetData::parseFlagHelp(CvWidgetDataStruct &widgetDataStruct, CvWStr
 	CvGame const& kGame = GC.getGame();
 	if (kGame.isNetworkMultiPlayer() && kGame.isDebugToolsAllowed(false))
 	{
-		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_WARNING_TEXT"),
+		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_WARNING_TEXT),
 				L"Cheats enabled");
 		szBuffer.append(szTempBuffer);
 		szBuffer.append(NEWLINE);
 	} // </advc.135c>
 	CvPlayer const& kActivePlayer = GET_PLAYER(getActivePlayer());
-	szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+	szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 			GC.getInfo(kActivePlayer.getCivilizationType()).getDescription());
 	szBuffer.append(szTempBuffer);
 	// <advc.700>

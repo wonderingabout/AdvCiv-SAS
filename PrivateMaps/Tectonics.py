@@ -18,25 +18,25 @@
 # It is an adaptation to CivIV of an algorithm originally developped for
 # the Clash of Civilizations (http://clash.apolyton.net)
 # VERSION 1.0 Initial version
-# VERSION 1.1 Changed the moveplates and blur routines to avoid having 
+# VERSION 1.1 Changed the moveplates and blur routines to avoid having
 #                           big lumps of peaks propagating everywhere.
 #             Added subduction
 #             Hinted continents seeds to avoid the poles
 # VERSION 2.0 Added climate management.
-# VERSION 2.1 Made desert edges rougher. 
-#             Added first try at rivers. 
+# VERSION 2.1 Made desert edges rougher.
+#             Added first try at rivers.
 #             Increased subduction
 # VERSION 3.0 Added various landmasses (Pangaeas, Lakes, Islands).
 #             Modified rivers
-# VERSION 3.1 Lost when reinstalling windows and not backing it up. 
+# VERSION 3.1 Lost when reinstalling windows and not backing it up.
 #             It was great, though.
 # VERSION 3.2 Provided new option for Earthlike, and grouped land masses
 #             so 2/3rds are on the same hemisphere. Less ice.
 # VERSION 3.3 Systematic use of climate map because I had bugged it away for
 #             the main map type instead of pangaea. Tried to prevent players
 #             from starting in the ice. Added hotspots.
-# VERSION 3.4 Minor rewritings. 
-#             Added fault lines: Some hills and lakes will pop up inside 
+# VERSION 3.4 Minor rewritings.
+#             Added fault lines: Some hills and lakes will pop up inside
 #             vast flat areas, forming a ridge line, but with lots of flat
 #             lands inside. Not always noticeable but has a definite effect.
 #             Corrected climate generation which didn't blow enough moisture.
@@ -44,9 +44,9 @@
 # VERSION 3.6 Roughed the edges of the various climate zones to avoid excess
 #             of straight limits.
 #             Added Mediterranean land type (inner sea).
-#             Added No Ice option that replaces ice with tundra and tundra 
+#             Added No Ice option that replaces ice with tundra and tundra
 #             with grass, otherwise behaves as normal humidity level.
-# VERSION 3.7 Mediterranean map rewrite: East is always land, more and bigger 
+# VERSION 3.7 Mediterranean map rewrite: East is always land, more and bigger
 #             islands, correct latitude used for feature generation.
 # VERSION 3.8 Fixed WrapY error.
 # VERSION 3.9 Fixed subduction error.
@@ -55,18 +55,18 @@
 #             them near players' starting location
 # VERSION 3.11 Climate generation rewritten, rivers less likely to start
 #             in desert and more often from hills.
-# VERSION 3.12 Broke east-west climate lines, smoothed desert-grass 
+# VERSION 3.12 Broke east-west climate lines, smoothed desert-grass
 #             transitions always through plains.
 # VERSION 3.13 More mountains (second pass of movePlates). Terra option.
 # VERSION 3.14 Fixed starting plot generation errors.
 # VERSION 3.15 Added an option not to group civs on Terra option,
 #							 Tuned Terra landmasses (mostly Africa, Greenland), removed
 #							 Antarctic landmass (too many barbs spawning there).
-# VERSION 3.16 Included Firaxis code for translating the options. 
+# VERSION 3.16 Included Firaxis code for translating the options.
 #							Kept my copyrights.
 #             Added more rivers. (Also aborted try at heghtmap for rivers.)
 #						  Updated the Terra option to have much better looking Arabia.
-# TODO The shape of the plates should be less polygonal and more random 
+# TODO The shape of the plates should be less polygonal and more random
 #      (more round than rectangular)
 #      The number of plates could be more tunable.
 #      I could also rewrite the whole rivers thing...
@@ -331,7 +331,7 @@ class voronoiMap:
 								if (subduction[currentPlate] >= 6):
 									sum = oldHeightMap[movedCoord] + oldHeightMap[currentCoord] + 2
 									if (self.heightMap[movedCoord] < sum ):
-										self.heightMap[movedCoord] = sum 
+										self.heightMap[movedCoord] = sum
 									self.heightMap[currentCoord] = self.heightMap[currentCoord] -1
 								else:
 									sum = oldHeightMap[movedCoord] + oldHeightMap[currentCoord] -2
@@ -390,7 +390,7 @@ class voronoiMap:
 			nextCoord = nextCoord + self.mapWidth + self.dice.get(3,"Fault tilt") - 1
 
 	def horizontalFault(self,plateNumber,coord):
-		nextCoord = coord + (self.dice.get(6,"Fault position") - 3) * self.mapWidth 
+		nextCoord = coord + (self.dice.get(6,"Fault position") - 3) * self.mapWidth
 		mapSize = self.mapWidth*self.mapHeight
 		max = coord + self.mapWidth
 		if (max > mapSize):
@@ -421,7 +421,7 @@ class voronoiMap:
 				leftX = x-1
 				if (leftX < 0):
 					leftX = self.mapWidth - 1
-				left = self.heightMap[leftX + y*self.mapWidth] 
+				left = self.heightMap[leftX + y*self.mapWidth]
 				if (left < self.landAltitude):
 					hasSeaNeighbour = True
 				elif (left > self.hillAltitude):
@@ -429,19 +429,19 @@ class voronoiMap:
 				rightX = x+1
 				if (rightX >= self.mapWidth):
 					rightX = 0
-				right = self.heightMap[rightX + y*self.mapWidth] 
+				right = self.heightMap[rightX + y*self.mapWidth]
 				if (right < self.landAltitude):
 					hasSeaNeighbour = True
 				elif (right > self.hillAltitude):
 					hasHillNeighbour = True
 				if (y>0):
-					top = self.heightMap[x + (y-1)*self.mapWidth] 
+					top = self.heightMap[x + (y-1)*self.mapWidth]
 					if (top < self.landAltitude):
 						hasSeaNeighbour = True
 					elif (top > self.hillAltitude):
 						hasHillNeighbour = True
 				if (y<self.mapHeight - 2):
-					bottom = self.heightMap[x + (y+1)*self.mapWidth] 
+					bottom = self.heightMap[x + (y+1)*self.mapWidth]
 					if (bottom < self.landAltitude):
 						hasSeaNeighbour = True
 					elif (bottom > self.hillAltitude):
@@ -490,7 +490,7 @@ class voronoiMap:
 				self.heightMap[i] = (height * 4 + left + right + top + bottom) / 8
 				minHeight = min(height,left,right,top,bottom)
 				if (minHeight >= self.peakAltitude):
-					oldHeightMap[leftX + y*self.mapWidth] = self.hillAltitude + 1 
+					oldHeightMap[leftX + y*self.mapWidth] = self.hillAltitude + 1
 					self.heightMap[leftX + y*self.mapWidth] = self.hillAltitude + 1
 					oldHeightMap[rightX + y*self.mapWidth] = self.hillAltitude + 1
 					self.heightMap[rightX + y*self.mapWidth] = self.hillAltitude + 1
@@ -576,7 +576,7 @@ class voronoiMediterraneanMap(voronoiMap):
 	def getCoord(self,i):
 		mapWidthFraction = self.mapWidth/self.numSeaPlates
 			# Sea plates
-		if (i < self.numSeaPlates): 
+		if (i < self.numSeaPlates):
 			x = mapWidthFraction*i + self.dice.get(mapWidthFraction,"x seed for sea plate")
 			y = self.mapHeight/3 + self.dice.get(self.mapHeight/3,"y seed for plate")
 		else:
@@ -910,8 +910,8 @@ class voronoiPangaeaMap(voronoiMap):
 	def getCoord(self,i):
 		step = self.mapWidth/(2*self.numContinents)
 		x = self.mapWidth/4 + i*step + self.dice.get(step,"x seed for plate")
-		quarterHeight = self.mapHeight/4 
-		eigthHeight = self.mapHeight/8 
+		quarterHeight = self.mapHeight/4
+		eigthHeight = self.mapHeight/8
 		y = quarterHeight + self.dice.get(self.mapHeight/2,"y seed for plate")
 		if (self.yTilt == 0):
 			y += i*(self.mapHeight/(self.numContinents*4)) - eigthHeight
@@ -1349,7 +1349,7 @@ class riversMap:
 			else:
 				west = x + 1 + y*self.mapWidth
 				swest = x + 1 + (y+1)*self.mapWidth
-			wHeight = self.heightMap[west] + self.heightMap[swest] 
+			wHeight = self.heightMap[west] + self.heightMap[swest]
 			self.file.write( " For " + str(x) + ", " + str(y) + ", heights: " + str(wHeight) + " <? " + str(eastWestHeight) + "\n" )
 			if wHeight < eastWestHeight:
 				result = CardinalDirectionTypes.CARDINALDIRECTION_WEST
@@ -1359,7 +1359,7 @@ class riversMap:
 			else:
 				east = x - 1 + y*self.mapWidth
 				seast = x - 1 + (y+1)*self.mapWidth
-			eHeight = self.heightMap[east] + self.heightMap[seast] 
+			eHeight = self.heightMap[east] + self.heightMap[seast]
 			self.file.write( " For " + str(x) + ", " + str(y) + ", heights: " + str(eHeight) + " <? " + str(eastWestHeight) + "\n" )
 			if eHeight < eastWestHeight:
 				if result == CardinalDirectionTypes.NO_CARDINALDIRECTION or eHeight < wHeight:
@@ -1775,7 +1775,7 @@ def findStartingPlot(argsList):
 
 	for area in areas:
 		if area.isWater():
-			continue 
+			continue
 		areaValue[area.getID()] = area.calculateTotalBestNatureYield() + area.getNumRiverEdges() + 2 * area.countCoastalLand() + 3 * area.countNumUniqueBonusTypes()
 
 	# Shuffle players so the same player doesn't always get the first pick.
@@ -1812,7 +1812,7 @@ def findStartingPlot(argsList):
 			bestArea = -1
 			for area in areas:
 				if area.isWater():
-					continue 
+					continue
 				players = 2*area.getNumStartingPlots()
 				#Avoid single players on landmasses:
 				if (false == isolatedStarts and players == 0):

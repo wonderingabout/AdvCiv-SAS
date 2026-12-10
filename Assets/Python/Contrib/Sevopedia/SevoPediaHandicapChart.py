@@ -213,6 +213,7 @@ class SevoPediaHandicapChart:
 			("iTechTradeKnownModifier",				"getTechTradeKnownModifier",			"glyph:research"),
 			("iTrainPercent",						"getTrainPercent",						"btn:swords"),
 			("iUnitCostPercent",					"getUnitCostPercent",					"btn:swords"),
+			("iUnitUpgradePercent",					"getUnitUpgradePercent",				"btn:swords"),
 			("iUnownedTilesPerBarbarianCity",		"getUnownedTilesPerBarbarianCity",		"btn:skull"),
 			("iUnownedTilesPerBarbarianUnit",		"getUnownedTilesPerBarbarianUnit",		"btn:skull"),
 			("iUnownedTilesPerGameAnimal",			"getUnownedTilesPerGameAnimal",			"btn:lion"),

@@ -14,7 +14,7 @@ class PyPopup:
 		self.ID = popupID
 		self.popup = CyPopup(popupID, contextType, bDynamic)
 
-	# Misc!	
+	# Misc!
 
 	def isNone(self):
 		"verifies valid instance"
@@ -112,7 +112,7 @@ class PyPopup:
 		"set the max character count and the preferred character count of the edit box"
 		self.popup.setEditBoxMaxCharCount( maxCharCount, preferredCharCount, iGroup )
 
-	# Pull Down 
+	# Pull Down
 	def createPullDown( self, iGroup = 0 ):
 		"creates a pulldown menu"
 		self.popup.createPullDown( iGroup )
@@ -175,10 +175,10 @@ class PyPopup:
 	def addPythonButtonXY( self, strFunctionName, strButtonText, strHelpText, strArtPointer = "Art\Interface\Popups\PopupRadioButton.kfm", iData1 = -1, iData2 = -1, bOption = True, iX = -1, iY = -1 ):
 		"adds a python button at XY"
 		# Unofficial Patch begin
-		self.popup.addPythonButtonXY( strFunctionName, strButtonText, strHelpText, strArtPointer, iData1, iData2, bOption, iX, iY )	
+		self.popup.addPythonButtonXY( strFunctionName, strButtonText, strHelpText, strArtPointer, iData1, iData2, bOption, iX, iY )
 		# Unofficial Patch end
 
-	# Graphics		
+	# Graphics
 	def addDDS( self, strImageLocation, iX, iY, iWidth, iHeight ):
 		"adds a DDS"
 		self.popup.addDDS( strImageLocation, iX, iY, iWidth, iHeight )
@@ -207,7 +207,7 @@ class PyPopup:
 		if strText == 0 or not strText or strText == 'None':
 			self.addTableBlank( iRow, iCol, iGroup )
 			return
-		self.popup.addTableCellText( iRow, iCol, unicode(strText), iGroup )		
+		self.popup.addTableCellText( iRow, iCol, unicode(strText), iGroup )
 
 	def addTableBlank( self, iRow, iCol, iGroup = 0 ):
 		"adds a blank entry to a table"
@@ -231,7 +231,7 @@ class PyPopup:
 		"completes a Table and Adds it to the popup - iX,iY are for the Tables Location"
 		self.popup.completeTableAndAttach( iGroup )
 
-############ G R O U P      T A B L E S #########################		
+############ G R O U P      T A B L E S #########################
 
 	def addTitleData(self, TitleList, SizeYTitle = 34):
 		"Takes a list of title data and adds it to the popup - (iType, iSize, Name, Data"

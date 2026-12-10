@@ -214,7 +214,7 @@ class PangaeaHintedWorld:
 		if not cont:
 			# Couldn't create continent! Reverting to Soren's Hinted Pangaea
 			return self.generateSorensHintedPangaea()
-		else:		
+		else:
 			for x in range(hinted_world.w):
 				for y in (0, hinted_world.h - 1):
 					hinted_world.setValue(x,y, 1) # force ocean at poles
@@ -509,7 +509,7 @@ def generatePlotTypes():
 def generateTerrainTypes():
 	# Run a check for cohesion failure.
 	# If the largest land area contains less than 80% of the land (Natural/Pressed),
-	# or less than 90% of the land (Solid), add a third layer of fractal terrain 
+	# or less than 90% of the land (Solid), add a third layer of fractal terrain
 	# to try to link the main landmasses in to a true Pangaea.
 	gc = CyGlobalContext()
 	map = CyMap()

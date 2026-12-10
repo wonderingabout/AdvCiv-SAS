@@ -53,7 +53,7 @@ def getLocalRevision(path):
 	# A BugError exception is raised if the file isn't found or it has an incorrect
 	# format or revision number format.
 	#
-	# Based on 
+	# Based on
 	#   http://svn.collab.net/repos/svn/trunk/tools/client-side/change-svn-wc-format.py
 	#
 	# See http://svn.collab.net/repos/svn/trunk/subversion/libsvn_wc/README

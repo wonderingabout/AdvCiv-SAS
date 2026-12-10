@@ -35,7 +35,9 @@ void CvDLLInterfaceIFaceBase::addMessage(PlayerTypes ePlayer, bool bForce, int i
 	// Perhaps the EXE does that anyway; let's make sure.
 	if (eFlashColor == NO_COLOR)
 	{
-		eFlashColor = GC.getColorType(COLOR_WHITE); // </advc>
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
+		eFlashColor = eColorWhite; // </advc>
 	}
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
 	// <advc.700>

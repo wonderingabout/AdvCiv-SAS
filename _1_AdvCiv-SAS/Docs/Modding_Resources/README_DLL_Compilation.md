@@ -182,7 +182,3 @@ A Python binding file can reach VC2003's limit on a module's debug information, 
 - Example (2026-11-29): one more `.def` in `CyCityInterface1.cpp`, `calculateShownCorporationMaintenanceTimes100` for SASPilot's `corporations`, failed the build there; the same binding in `CyCityInterface2.cpp` built.
 - That second file exists for this limit: kekm.34 and AdvCiv split it off to reduce the size of `CyCityInterface1.cpp`, and `CyPlayerInterface2.cpp` and the `CyGlobalContextInterface` files are split likewise.
 - So add a new binding to the class's last numbered interface file, or start another one registered in `CvDLLPython.cpp`, rather than retrying the build.
-- Example 2 (2026-12-02): `CyGameInterface.cpp` reached it at 371 `.def` calls. Its class was bound in one unnamed chain, so the chain now names it (`python::class_<CyGame> game("CyGame")`) and passes it on to `CyGamePythonInterface2` in `CyGameInterface2.cpp`; see [KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8).
-- The limit cannot be known before compiling: the types bound weigh more than the number of bindings, as `CyInfoInterface3.cpp` builds with 562 `.def` calls while `CyGameInterface.cpp` failed at 371.
-  - So no file is capped in advance. The failure is loud, as C1067 stops the build with no DLL.
-  - Since 2026-12-02 `build_with_report.ps1` names the file compiled just before it (`c1067Source` in the build report) and says where its bindings go.

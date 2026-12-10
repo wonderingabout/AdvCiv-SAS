@@ -38,8 +38,8 @@ import SASSessionTunables
 # Terra turns out to be our largest size map. This is the only map script
 # in the original release of Civ4 where the grids are this large!
 #
-# This script is also the one that got me started in to map scripting. I had 
-# this idea early in the development cycle and just kept pestering until Soren 
+# This script is also the one that got me started in to map scripting. I had
+# this idea early in the development cycle and just kept pestering until Soren
 # turned me loose on it, finally. Once I got going, I just kept on going!
 #
 # - Bob Thomas   September 20, 2005
@@ -844,7 +844,7 @@ class Earth2TerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 
 		return lat
 
-	def generateTerrain(self):		
+	def generateTerrain(self):
 		terrainData = [0]*(self.iWidth*self.iHeight)
 		for x in range(self.iWidth):
 			for y in range(self.iHeight):

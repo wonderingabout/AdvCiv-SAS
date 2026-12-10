@@ -16,7 +16,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont, ImageStat, PngImagePlugin
 
-# <!-- custom: era_backgrounds, shared with CI's check, knows the pictures and writes the theme file; its noqa: E402 is gone, as it suppressed nothing. (Claude code Opus 5.5) -->
+# <!-- custom: era_backgrounds, shared with CI's check, knows the pictures and writes the theme file; it needs no noqa: E402, which allows an import after a sys.path insert. (Claude code Opus 5.5) -->
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 import era_backgrounds
 

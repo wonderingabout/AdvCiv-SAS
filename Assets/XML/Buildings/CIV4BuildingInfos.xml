@@ -1307,7 +1307,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<FreeStartEra>NONE</FreeStartEra>
 			<MaxStartEra>NONE</MaxStartEra>
 			<ObsoleteTech>NONE</ObsoleteTech>
-			<!-- custom: hopefully this helps avoiding a military beeline by AIs or human players, or selectively boosts military leaders more with this extra chance in the early game (for those that start with as of now tech_hunting), was NONE -->
+			<!-- custom: was NONE; see BUILDING_BARRACKS's PrereqTech. (Claude code Opus 5.5) -->
 			<PrereqTech>TECH_HUNTING</PrereqTech>
 			<TechTypes/>
 			<Bonus>NONE</Bonus>
@@ -1677,7 +1677,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<FreeStartEra>NONE</FreeStartEra>
 			<MaxStartEra>NONE</MaxStartEra>
 			<ObsoleteTech>NONE</ObsoleteTech>
-			<!-- custom: hopefully this helps avoiding a military beeline by AIs or human players, or selectively boosts military leaders more with this extra chance in the early game (for those that start with as of now tech_hunting), was NONE -->
+			<!-- custom: was NONE; see BUILDING_BARRACKS's PrereqTech. (Claude code Opus 5.5) -->
 			<PrereqTech>TECH_HUNTING</PrereqTech>
 			<TechTypes/>
 			<Bonus>NONE</Bonus>
@@ -3153,7 +3153,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<FreeStartEra>ERA_MEDIEVAL</FreeStartEra>
 			<MaxStartEra>NONE</MaxStartEra>
 			<ObsoleteTech>NONE</ObsoleteTech>
-			<!-- custom: Move Granaries to starting-era Pottery so their stored-food effect can shape city growth from the beginning. (GPT-5.6-Sol) -->
+			<!-- custom: See BUILDING_GRANARY's PrereqTech. (Claude code Opus 5.5) -->
 			<PrereqTech>TECH_POTTERY</PrereqTech>
 			<TechTypes/>
 			<Bonus>NONE</Bonus>
@@ -3358,7 +3358,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<FreeStartEra>ERA_MEDIEVAL</FreeStartEra>
 			<MaxStartEra>NONE</MaxStartEra>
 			<ObsoleteTech>NONE</ObsoleteTech>
-			<!-- custom: Move Granaries to starting-era Pottery so their stored-food effect can shape city growth from the beginning. (GPT-5.6-Sol) -->
+			<!-- custom: See BUILDING_GRANARY's PrereqTech. (Claude code Opus 5.5) -->
 			<PrereqTech>TECH_POTTERY</PrereqTech>
 			<TechTypes/>
 			<Bonus>NONE</Bonus>
@@ -6113,7 +6113,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<SpecialistYieldChanges/>
 			<BonusYieldModifiers/>
 			<ImprovementFreeSpecialists/>
-			<!-- custom: add flavor_growth as happiness is significant and frequent enough (i guess this is relevant to growth flavor but idk for sure) -->
+			<!-- custom: See BUILDING_FORGE's Flavors. (Claude code Opus 5.5) -->
 			<Flavors>
 				<Flavor>
 					<FlavorType>FLAVOR_PRODUCTION</FlavorType>
@@ -6525,7 +6525,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<SpecialistYieldChanges/>
 			<BonusYieldModifiers/>
 			<ImprovementFreeSpecialists/>
-			<!-- custom: add flavor_growth as happiness is significant and frequent enough (i guess this is relevant to growth flavor but idk for sure) -->
+			<!-- custom: See BUILDING_FORGE's Flavors. (Claude code Opus 5.5) -->
 			<Flavors>
 				<Flavor>
 					<FlavorType>FLAVOR_PRODUCTION</FlavorType>
@@ -12278,7 +12278,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 					<iHealthChange>1</iHealthChange>
 				</BonusHealthChange>
 			</BonusHealthChanges>
-			<!-- custom: winery part of the grapes now handled by the grocer class buildings (make sure to reflect this change in all grocer class building types) (improvement_winery has been removed, and wine bonus renamed to grapes bonus, see docs or other code comments for details) -->
+			<!-- custom: See BUILDING_GROCER's BonusHappinessChanges. (Claude code Opus 5.5) -->
 			<!-- custom: see code comment at as of now the generic grocer. -->
 			<BonusHappinessChanges>
 				<BonusHappinessChange>
@@ -12388,7 +12388,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<bPrereqReligion>0</bPrereqReligion>
 			<bCenterInCity>0</bCenterInCity>
 			<iAIWeight>0</iAIWeight>
-			<!-- custom: reduce cost quite a bit, reduce also its effect a bit to compensate, 130 may still be a bit too high, was 130 -->
+			<!-- custom: was 130; see BUILDING_GROCER's iCost. (Claude code Opus 5.5) -->
 			<!-- advc.911b: was 150 -->
 			<iCost>110</iCost>
 			<iHurryCostModifier>0</iHurryCostModifier>
@@ -12487,8 +12487,8 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 					<iHealthChange>1</iHealthChange>
 				</BonusHealthChange>
 			</BonusHealthChanges>
-			<!-- custom: winery part of the grapes now handled by the grocer class buildings (make sure to reflect this change in all grocer class building types) (improvement_winery has been removed, and wine bonus renamed to grapes bonus, see docs or other code comments for details) -->
-			<!-- custom: similarly, sugar is not too good for health (but is also not too bad either quite good even necessary depending on dosage maybe), but sure makes happy i'd say so making it give happiness instead, buffing sugar at the same time which i think is fine especially as sugar is a bit weak otherwise, not matching its quite strong influence on population -->
+			<!-- custom: See BUILDING_GROCER's BonusHappinessChanges. (Claude code Opus 5.5) -->
+			<!-- custom: See BUILDING_GROCER's BonusHappinessChanges. (Claude code Opus 5.5) -->
 			<BonusHappinessChanges>
 				<BonusHappinessChange>
 					<BonusType>BONUS_WINE</BonusType>
@@ -12592,7 +12592,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<bPrereqReligion>0</bPrereqReligion>
 			<bCenterInCity>0</bCenterInCity>
 			<iAIWeight>0</iAIWeight>
-			<!-- custom: reduce cost quite a bit, reduce also its effect a bit to compensate, 130 may still be a bit too high, was 130 -->
+			<!-- custom: was 130; see BUILDING_GROCER's iCost. (Claude code Opus 5.5) -->
 			<!-- advc.911b: was 150 -->
 			<iCost>110</iCost>
 			<iHurryCostModifier>0</iHurryCostModifier>
@@ -12698,8 +12698,8 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 					<iHealthChange>1</iHealthChange>
 				</BonusHealthChange>
 			</BonusHealthChanges>
-			<!-- custom: winery part of the grapes now handled by the grocer class buildings (make sure to reflect this change in all grocer class building types) (improvement_winery has been removed, and wine bonus renamed to grapes bonus, see docs or other code comments for details) -->
-			<!-- custom: similarly, sugar is not too good for health (but is also not too bad either quite good even necessary depending on dosage maybe), but sure makes happy i'd say so making it give happiness instead, buffing sugar at the same time which i think is fine especially as sugar is a bit weak otherwise, not matching its quite strong influence on population -->
+			<!-- custom: See BUILDING_GROCER's BonusHappinessChanges. (Claude code Opus 5.5) -->
+			<!-- custom: See BUILDING_GROCER's BonusHappinessChanges. (Claude code Opus 5.5) -->
 			<!-- custom: Retain normal Grocer Happiness from Grapes and Sugar; Crab and Whale complete the marine-bonus distribution identity without adding an automatic economic modifier. (GPT-5.6-Sol) -->
 			<BonusHappinessChanges>
 				<BonusHappinessChange>
@@ -21853,7 +21853,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<iGlobalHappiness>0</iGlobalHappiness>
 			<iStateReligionHappiness>0</iStateReligionHappiness>
 			<iWorkerSpeedModifier>0</iWorkerSpeedModifier>
-			<!-- custom: Increase the narrow military Production bonus from 10% to 15% so it remains meaningful beside broader Production effects. (GPT-5.6-Sol) -->
+			<!-- custom: See BUILDING_MONGOL_GER's iMilitaryProductionModifier. (Claude code Opus 5.5) -->
 			<iMilitaryProductionModifier>15</iMilitaryProductionModifier>
 			<iSpaceProductionModifier>0</iSpaceProductionModifier>
 			<iGlobalSpaceProductionModifier>0</iGlobalSpaceProductionModifier>
@@ -22621,7 +22621,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 				<iCommerce>0</iCommerce>
 				<iCommerce>0</iCommerce>
 				<!-- advc.201: Was 8 in BtS, 4 in K-Mod. -->
-				<!-- custom: Limit columns 1-2 to 4 culture because higher early values create too much automatic border pressure and too easily compound an early culture lead or Great Artist strategy. (GPT-5.6-Sol) -->
+				<!-- custom: Limits columns 1-2 to 4 culture; see BUILDING_PYRAMID's ObsoleteSafeCommerceChanges (4). (Claude code Opus 5.5) -->
 				<iCommerce>4</iCommerce>
 			</ObsoleteSafeCommerceChanges>
 			<CommerceChangeDoubleTimes>
@@ -23014,7 +23014,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 				<iCommerce>0</iCommerce>
 				<iCommerce>0</iCommerce>
 				<!-- K-Mod: was 6 -->
-				<!-- custom: Limit columns 1-2 to 4 culture because higher early values create too much automatic border pressure and too easily compound an early culture lead or Great Artist strategy. (GPT-5.6-Sol) -->
+				<!-- custom: Limits columns 1-2 to 4 culture; see BUILDING_PYRAMID's ObsoleteSafeCommerceChanges (4). (Claude code Opus 5.5) -->
 				<iCommerce>4</iCommerce>
 			</ObsoleteSafeCommerceChanges>
 			<CommerceChangeDoubleTimes>
@@ -23620,7 +23620,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 				<iCommerce>0</iCommerce>
 				<iCommerce>0</iCommerce>
 				<!-- K-Mod: was 8 -->
-				<!-- custom: Limit columns 1-2 to 4 culture because higher early values create too much automatic border pressure and too easily compound an early culture lead or Great Artist strategy. (GPT-5.6-Sol) -->
+				<!-- custom: Limits columns 1-2 to 4 culture; see BUILDING_PYRAMID's ObsoleteSafeCommerceChanges (4). (Claude code Opus 5.5) -->
 				<iCommerce>4</iCommerce>
 			</ObsoleteSafeCommerceChanges>
 			<CommerceChangeDoubleTimes>
@@ -24747,7 +24747,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<bCenterInCity>0</bCenterInCity>
 			<iAIWeight>0</iAIWeight>
 			<!-- custom: was 550 -->
-			<!-- custom: Match other constructible world wonders after Sacred Architecture moved one tech-tree column earlier. (GPT-5.6-Sol) -->
+			<!-- custom: See BUILDING_HAGIA_SOPHIA's iCost. (Claude code Opus 5.5) -->
 			<iCost>350</iCost>
 			<iHurryCostModifier>100</iHurryCostModifier>
 			<iAdvancedStartCost>-1</iAdvancedStartCost>
@@ -25139,7 +25139,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<bCenterInCity>0</bCenterInCity>
 			<iAIWeight>0</iAIWeight>
 			<!-- custom: was 550 -->
-			<!-- custom: Match other constructible world wonders after Sacred Architecture moved one tech-tree column earlier. (GPT-5.6-Sol) -->
+			<!-- custom: See BUILDING_HAGIA_SOPHIA's iCost. (Claude code Opus 5.5) -->
 			<iCost>350</iCost>
 			<iHurryCostModifier>100</iHurryCostModifier>
 			<iAdvancedStartCost>-1</iAdvancedStartCost>
@@ -26919,7 +26919,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 			<iGlobalHappiness>0</iGlobalHappiness>
 			<iStateReligionHappiness>0</iStateReligionHappiness>
 			<iWorkerSpeedModifier>0</iWorkerSpeedModifier>
-			<!-- custom: Increase the narrow military Production bonus from 10% to 15% so it remains meaningful beside broader Production effects. (GPT-5.6-Sol) -->
+			<!-- custom: See BUILDING_MONGOL_GER's iMilitaryProductionModifier. (Claude code Opus 5.5) -->
 			<iMilitaryProductionModifier>15</iMilitaryProductionModifier>
 			<iSpaceProductionModifier>0</iSpaceProductionModifier>
 			<iGlobalSpaceProductionModifier>0</iGlobalSpaceProductionModifier>
@@ -27463,7 +27463,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 				<iCommerce>0</iCommerce>
 				<iCommerce>0</iCommerce>
 				<!-- advc.201: Was 8 in BtS, 6 in K-Mod. -->
-				<!-- custom: Limit columns 1-2 to 4 culture because higher early values create too much automatic border pressure and too easily compound an early culture lead or Great Artist strategy. (GPT-5.6-Sol) -->
+				<!-- custom: Limits columns 1-2 to 4 culture; see BUILDING_PYRAMID's ObsoleteSafeCommerceChanges (4). (Claude code Opus 5.5) -->
 				<iCommerce>4</iCommerce>
 			</ObsoleteSafeCommerceChanges>
 			<CommerceChangeDoubleTimes>
@@ -27889,7 +27889,7 @@ Buildings take no GameFont glyph by position, so this order is for a predictable
 				<iCommerce>0</iCommerce>
 				<iCommerce>0</iCommerce>
 				<!-- advc.310: was 2 -->
-				<!-- custom: Limit columns 1-2 to 4 culture because higher early values create too much automatic border pressure and too easily compound an early culture lead or Great Artist strategy. (GPT-5.6-Sol) -->
+				<!-- custom: Limits columns 1-2 to 4 culture; see BUILDING_PYRAMID's ObsoleteSafeCommerceChanges (4). (Claude code Opus 5.5) -->
 				<iCommerce>4</iCommerce>
 			</ObsoleteSafeCommerceChanges>
 			<CommerceChangeDoubleTimes>

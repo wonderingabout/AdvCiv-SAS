@@ -232,7 +232,7 @@ def generatePlotTypes():
 			for iY in range(map.getGridHeight()):
 
 	# 02Mar - comment out ##
-				if isPeirceCrease(iX, iY): 
+				if isPeirceCrease(iX, iY):
 					plotTypes[iY * map.getGridWidth() + iX] = PlotTypes.PLOT_OCEAN
 
 				if iPeirceType == 4: # E-W (ensure ocean at equator)
@@ -502,7 +502,7 @@ class PeirceMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					self.generatePlotsPoly4Continent(iBaseSeaLevel, iX1,iY1, iX2,iY2, iX3,iY3, iX4,iY4)
 
 					iX1 = iTRCentreX + iQuadW/6
-					iY1 = iTRCentreY 
+					iY1 = iTRCentreY
 					iX2 = iTRCentreX + iQuadW/6
 					iY2 = iTRCentreY + iQuadW/4
 					iX3 = iTRCentreX + iQuadW/2 - 1
@@ -638,7 +638,7 @@ class PeirceMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					self.generatePlotsPoly4Continent(iBaseSeaLevel, iX1,iY1, iX2,iY2, iX3,iY3, iX4,iY4)
 
 					iX1 = iTRCentreX - iQuadW/6 - 1
-					iY1 = iTRCentreY 
+					iY1 = iTRCentreY
 					iX2 = iTRCentreX - iQuadW/6 - 1
 					iY2 = iTRCentreY + iQuadW/4
 					iX3 = iTRCentreX - iQuadW/2 - 2
@@ -886,7 +886,7 @@ class PeirceMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 							self.generatePlotsSquareContinent(iBaseSeaLevel, iRefX2,iRefY2,iWidth2)
 							self.generatePlotsSquareContinent(iBaseSeaLevel, iRefX3,iRefY3,iWidth3)
 
-			elif iPeirceType == 4: # E-W 
+			elif iPeirceType == 4: # E-W
 				iParallelLength = 3*iQuadW/4 - 5
 				iParallelOffset = iQuadW/4
 				iParallelHeight = iQuadW/2 - 6
@@ -956,7 +956,7 @@ class PeirceMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					iRefY4 = map.getGridWidth() - 1 - iParallelLength
 
 					self.generatePlotsPoly4Continent(iBaseSeaLevel, iRefX1,iRefY1, iRefX2,iRefY2, iRefX3,iRefY3, iRefX4,iRefY4)
-			# 
+			#
 					iRefX1 = map.getGridWidth() - 5
 					iRefY1 = map.getGridWidth() - 3
 					iRefX2 = map.getGridWidth() - 3
@@ -1424,7 +1424,7 @@ class PeirceMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 							self.generatePlotsSquareContinent(iBaseSeaLevel, iRefX2,iRefY2,iWidth2)
 							self.generatePlotsSquareContinent(iBaseSeaLevel, iRefX3,iRefY3,iWidth3)
 
-			elif iPeirceType == 4: # E-W 
+			elif iPeirceType == 4: # E-W
 				iParallelLength = 3*iQuadW/4 - 5
 				iParallelOffset = iQuadW/4
 				iParallelHeight = iQuadW/2 - 6
@@ -1493,7 +1493,7 @@ class PeirceMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					iRefY4 = map.getGridWidth() + 1 - iParallelLength
 
 					self.generatePlotsPoly4Continent(iBaseSeaLevel, iRefX1,iRefY1, iRefX2,iRefY2, iRefX3,iRefY3, iRefX4,iRefY4)
-			# 
+			#
 					iRefX1 = map.getGridWidth() - 3
 					iRefY1 = map.getGridWidth() - 1
 					iRefX2 = map.getGridWidth() - 1

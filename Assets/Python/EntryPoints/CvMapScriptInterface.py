@@ -146,13 +146,13 @@ def isAdvancedMap():
 	Return 0 if you want your map to show up in the simple singleplayer menu
 	"""
 	return 1
-	
+
 def getModPath():
 	"""
 	Returns the path of the mod this map is associated with
 	"""
 	return ""
-	
+
 """
 USER DEFINED MAP OPTIONS
 """
@@ -162,27 +162,27 @@ def isClimateMap():
 	Uses the Climate options
 	"""
 	return 1
-	
+
 def isSeaLevelMap():
 	"""
 	Uses the Sea Level options
 	"""
 	return 1
-	
+
 def getNumCustomMapOptions():
 	"""
 	Number of different user-defined options for this map
 	Return an integer
 	"""
 	return 0
-	
+
 def getNumHiddenCustomMapOptions():
 	"""
 	Number of different user-defined options for this map
 	Return an integer
 	"""
 	return 0
-	
+
 def getCustomMapOptionName(argsList):
 	"""
 	Returns name of specified option
@@ -190,7 +190,7 @@ def getCustomMapOptionName(argsList):
 	Return a Unicode string
 	"""
 	return u""
-	
+
 def getNumCustomMapOptionValues(argsList):
 	"""
 	Number of different choices for a particular setting
@@ -198,7 +198,7 @@ def getNumCustomMapOptionValues(argsList):
 	Return an integer
 	"""
 	return 0
-	
+
 def getCustomMapOptionDescAt(argsList):
 	"""
 	Returns name of value of option at specified row
@@ -207,7 +207,7 @@ def getCustomMapOptionDescAt(argsList):
 	Return a Unicode string
 	"""
 	return u""
-	
+
 def getCustomMapOptionDefault(argsList):
 	"""
 	Returns default value of specified option
@@ -215,7 +215,7 @@ def getCustomMapOptionDefault(argsList):
 	Return an integer
 	"""
 	return 0
-	
+
 def isRandomCustomMapOption(argsList):
 	"""
 	Returns a flag indicating whether a random option should be provided
@@ -233,7 +233,7 @@ MAP SIZE AND WRAPPING FUNCTIONS
 def getWrapX():
 	"Can be overridden to change whether the map wraps around in the X direction. Default is true"
 	CyPythonMgr().allowDefaultImpl()
-	
+
 def getWrapY():
 	"Can be overridden to change whether the map wraps around in the Y direction. Default is false"
 	CyPythonMgr().allowDefaultImpl()
@@ -310,7 +310,7 @@ def getRiverAltitude(argsList):
 def addLakes():
 	"Can override to control where lakes are added on the map"
 	CyPythonMgr().allowDefaultImpl()
-	
+
 def addFeatures():
 	"Can override to control where features (i.e. forest, oasis, flood plains, etc.) are added on the map"
 	CyPythonMgr().allowDefaultImpl()

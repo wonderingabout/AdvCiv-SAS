@@ -437,7 +437,7 @@ class IconGrid_BUG:
 							bDataFound = False
 
 #						BugUtil.debug("Stacked Bar data found? %s" % (bDataFound))
-						if bDataFound:		
+						if bDataFound:
 							textY = self.firstRowY + (self.totalRowHeight + self.rowSpace) * rowIndex + 20
 							if (self.showRowHeader):
 								textY += self.rowHeaderHeight
@@ -470,7 +470,7 @@ class IconGrid_BUG:
 
 				startIndex += colGroup.length
 				if (colGroup.label != ""):
-					currentX += self.groupBorder		
+					currentX += self.groupBorder
 
 			# put info in non grouped columns
 			for offset in range(len(self.columns) - startIndex):
@@ -529,7 +529,7 @@ class IconGrid_BUG:
 					except:
 						bDataFound = False
 
-					if bDataFound:		
+					if bDataFound:
 						textY = self.firstRowY + (self.totalRowHeight + self.rowSpace) * rowIndex + 20
 
 						width = self.StackedBarColWidth[startIndex + offset] - 15
@@ -812,7 +812,7 @@ class IconGrid_BUG:
 
 			startIndex += colGroup.length
 			if (colGroup.label != ""):
-				currentX += self.groupBorder		
+				currentX += self.groupBorder
 
 		for offset in range(len(self.columns) - startIndex):
 			if self.columns[startIndex + offset] == GRID_ICON_COLUMN:

@@ -31,7 +31,7 @@ class SevoPediaCivic:
 	def __init__(self, main):
 		self.iCivic = -1
 		self.bHistoryExpanded = False
-		# <!-- custom: The Favorites EXPAND's state, kept while browsing civics, as the AI Personality Panel's is while browsing leaders. See KI#1125.3. (Claude code Opus 5.5) -->
+		# <!-- custom: The Favorites EXPAND's state, kept while browsing civics, as the AI Personality Panel's is while browsing leaders. See KI#1126.3. (Claude code Opus 5.5) -->
 		self.bFavoritesExpanded = False
 		self.top = main
 
@@ -51,7 +51,7 @@ class SevoPediaCivic:
 		self.X_ICON = self.X_CIVIC_PANE + (self.H_CIVIC_PANE - self.H_ICON) / 2
 		self.Y_ICON = self.Y_CIVIC_PANE + (self.H_CIVIC_PANE - self.H_ICON) / 2
 
-		self.X_STATS = self.X_ICON + self.W_ICON 
+		self.X_STATS = self.X_ICON + self.W_ICON
 		self.Y_STATS = 141
 		self.W_STATS = 250
 		self.H_STATS = 200
@@ -132,7 +132,7 @@ class SevoPediaCivic:
 	def setFavoritesExpanded(self, bExpanded):
 		self.bFavoritesExpanded = bExpanded
 
-	# <!-- custom: A column per civic option, such as Government, with each of its civics and their favorite leaders, in the XML's order, and a last column for the leaders with no favorite civic, empty with the 55 leaders, who all have one; the page's own civic stands out. See KI#1125.3. (Claude code Opus 5.5) -->
+	# <!-- custom: A column per civic option, such as Government, with each of its civics and their favorite leaders, in the XML's order, and a last column for the leaders with no favorite civic, empty with the 55 leaders, who all have one; the page's own civic stands out. See KI#1126.3. (Claude code Opus 5.5) -->
 	def placeFavoritesExpanded(self):
 		leader_ids, unused_leader_to_civ, iTotalLeaders = get_real_leader_maps_and_count(EXCLUDED_LEADER_TYPES_FROM_SEVOPEDIA)
 		columns = []

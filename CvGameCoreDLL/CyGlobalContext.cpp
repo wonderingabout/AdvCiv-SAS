@@ -723,7 +723,7 @@ CvTurnTimerInfo* CyGlobalContext::getTurnTimerInfo(int i) const
 void CyGlobalContext::onSASLiveDefineOverridesApplied()
 {
 	refreshSASBBAILogLevels();
-	// <!-- custom: So the SAS_EXE_P_DYNAM_DIPLO_* sizes can be tried live, the next diplomacy screen opening with them. (Claude code Opus 5.5) -->
+	// <!-- custom: So the diplomacy screen's switch and era looks can be tried live, the next diplomacy screen opening with them; was its sizes too until they left the live list, settled (2026-12-09). (Claude code Opus 5.5) -->
 	smc::BtS_EXE.patchDiploScreenSize();
 	// <!-- custom: So SAS_BORDERLESS_WINDOW_ON can be switched while playing. See KI#7.3. (Claude code Opus 5.5) -->
 	sasUpdateBorderlessWindow();

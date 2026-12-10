@@ -37,7 +37,7 @@ ERA_BACKDROP_COLOR_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT", "SAS_EXE_P_
 ERA_BACKDROP_PICTURE_DEFINES = ("SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT", "SAS_EXE_P_DYNAM_DIPLO_PIC_CLASSICAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MEDIEVAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_RENAISSANCE", "SAS_EXE_P_DYNAM_DIPLO_PIC_INDUSTRIAL", "SAS_EXE_P_DYNAM_DIPLO_PIC_MODERN", "SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE")
 # <!-- custom: Pixels between the backdrops' bottom and the scroll panel's, which fills its view without a vertical scrollbar. See KI#1082.4. (Claude code Opus 5.5) -->
 ERA_BACKDROP_BOTTOM_MARGIN = 6
-# <!-- custom: The slate of the era colors, under the whole tree without era backdrops: on the inherited beige the lines hardly showed, as in the other graphs (2026-12-04). See KI#1082.7. (Claude code Opus 5.5) -->
+# <!-- custom: The slate of the era colors, under the whole tree without era backdrops: on the inherited beige the lines hardly showed, as in the other graphs (2026-12-04). See KI#1082.6. (Claude code Opus 5.5) -->
 ERA_BACKDROP_PLAIN_STYLE = "Panel_P02_TechEra_Style"
 # <!-- custom: What the screen's height holds besides the tech tree's panel, which the era backdrops must fit too; was 134 written in both places (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 TECH_TREE_OTHER_HEIGHT = 134
@@ -503,7 +503,7 @@ class CvTechChooser:
 		self.szArrowLayer = None
 		self.tEraBackdropKey = self.getEraBackdropKey()
 		iMode = SASSessionTunables.SAS_TECH_UI_ERA_BG
-		# <!-- custom: The old arrows keep the inherited beige. See KI#1082.7. (Claude code Opus 5.5) -->
+		# <!-- custom: The old arrows keep the inherited beige. See KI#1082.6. (Claude code Opus 5.5) -->
 		if iMode == ERA_BACKDROP_NONE and not SASSessionTunables.SAS_TECH_UI_PREREQ_LINES_ON:
 			return
 		iColumnStep = (self.BOX_INCREMENT_X_SPACING + self.BOX_INCREMENT_WIDTH) * self.PIXEL_INCREMENT
@@ -782,7 +782,7 @@ class CvTechChooser:
 			if (eLoopUnit != -1):
 # BUG - 3.19 No Espionage - start
 				# CvUnitInfo.getEspionagePoints() was added in 319
-				if (GameUtil.getVersion() < 319 or gc.getUnitInfo(eLoopUnit).getEspionagePoints() == 0 or not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE)):				
+				if (GameUtil.getVersion() < 319 or gc.getUnitInfo(eLoopUnit).getEspionagePoints() == 0 or not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_ESPIONAGE)):
 # BUG - 3.19 No Espionage - end
 					screen.addDDSGFCAt( szFreeUnitButton, szTechRecord, gc.getPlayer(gc.getGame().getActivePlayer()).getUnitButton(eLoopUnit), iX + fX, iY + Y_ROW, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_FREE_UNIT, eLoopUnit, i, False )
 					fX += X_INCREMENT
@@ -1085,7 +1085,7 @@ class CvTechChooser:
 				screen.addDDSGFCAt( szTerrainTradeButton, szTechRecord, SASVisuals.InterfaceArt.getPath(szArtInfoType), iX + fX, iY + Y_ROW, TEXTURE_SIZE, TEXTURE_SIZE, WidgetTypes.WIDGET_HELP_TERRAIN_TRADE, i, j, False )
 				fX += X_INCREMENT
 
-		j = gc.getNumTerrainInfos()	
+		j = gc.getNumTerrainInfos()
 		if gc.getTechInfo(i).isRiverTrade():
 			# advc.124: Ability not used currently, but still, for consistency:
 			#and not (gc.getTeam(gc.getPlayer(self.iCivSelected).getTeam()).isRiverTrade()):

@@ -5086,7 +5086,8 @@ int CvCity::calculateCorporationMaintenanceTimes100(CorporationTypes eCorporatio
 	return iMaintenance;
 }
 
-// <!-- custom: Moved here from CvGameTextMgr::setCorporationHelpCity, which calls it, so the hover and SASPilot's 'corporations' share it: SASPilot had applied both factors to the city's total, so with two corporations of 101 hundredths and a -50% modifier it gave 101 where the hover shows 50 and 50 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+// <!-- custom: Moved here from CvGameTextMgr::setCorporationHelpCity, which calls it, so the hover and SASPilot's 'corporations' share it.
+// SASPilot had applied both factors to the city's total, so with two corporations of 101 hundredths and a -50% modifier it gave 101 where the hover shows 50 and 50 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 int CvCity::calculateShownCorporationMaintenanceTimes100(CorporationTypes eCorporation) const
 {
 	int iMaintenance = calculateCorporationMaintenanceTimes100(eCorporation);
@@ -6823,6 +6824,9 @@ void CvCity::setCultureLevel(CultureLevelTypes eNewValue, bool bUpdatePlotGroups
 	if (GC.getGame().isFinalInitialized() && getCultureLevel() > eOldValue &&
 		getCultureLevel() > 1)
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 		CvWString szBuffer(gDLL->getText("TXT_KEY_MISC_BORDERS_EXPANDED", getNameKey()));
 		gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, getPlot(),
 				"AS2D_CULTUREEXPANDS", MESSAGE_TYPE_MINOR_EVENT,
@@ -6851,7 +6855,7 @@ void CvCity::setCultureLevel(CultureLevelTypes eNewValue, bool bUpdatePlotGroups
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szMsg, getPlot(),
 							"AS2D_CULTURELEVEL", MESSAGE_TYPE_MAJOR_EVENT,
 							GC.getInfo(COMMERCE_CULTURE).getButton(),
-							GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+							eColorHighlightText);
 				}
 				else
 				{
@@ -6860,11 +6864,11 @@ void CvCity::setCultureLevel(CultureLevelTypes eNewValue, bool bUpdatePlotGroups
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer,
 							"AS2D_CULTURELEVEL", MESSAGE_TYPE_MAJOR_EVENT,
 							GC.getInfo(COMMERCE_CULTURE).getButton(),
-							GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+							eColorHighlightText);
 				}
 			} // <advc.106>
 			GC.getGame().addReplayMessage(getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-					getOwner(), szMsg, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					getOwner(), szMsg, eColorHighlightText);
 			// </advc.106>
 		}
 		// ONEVENT - Culture growth
@@ -9345,13 +9349,15 @@ void CvCity::setNumRealBuildingTimed(BuildingTypes eBuilding, int iNewValue, boo
 			}
 			if (kBuilding.isWorldWonder())
 			{
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorBuildingText = GC.getColorType(COLOR_BUILDING_TEXT);
 				szBuffer = gDLL->getText(  // <advc.008e>
 						kBuilding.nameNeedsArticle() ?
 						"TXT_KEY_MISC_COMPLETES_WONDER_THE" :
 						"TXT_KEY_MISC_COMPLETES_WONDER", // </advc.008e>
 						GET_PLAYER(getOwner()).getNameKey(), kBuilding.getTextKeyWide());
 				GC.getGame().addReplayMessage(getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-						getOwner(), szBuffer, GC.getColorType(COLOR_BUILDING_TEXT));
+						getOwner(), szBuffer, eColorBuildingText);
 				// <advc.106>
 				for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 				{
@@ -9385,7 +9391,7 @@ void CvCity::setNumRealBuildingTimed(BuildingTypes eBuilding, int iNewValue, boo
 							-1, szBuffer, "AS2D_WONDER_BUILDING_BUILD",
 							MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 							kBuilding.getArtInfo()->getButton(),
-							GC.getColorType(COLOR_BUILDING_TEXT),
+							eColorBuildingText,
 							// Indicate location only if revealed.
 							bRevealed ? getX() : -1, bRevealed ? getY() : -1,
 							bRevealed, bRevealed);
@@ -9446,7 +9452,7 @@ void CvCity::setNumFreeBuilding(BuildingTypes eBuilding, int iNewValue)
 	m_aiNumFreeBuilding.set(eBuilding, iNewValue);
 	if (iOldNumBuilding != getNumBuilding(eBuilding))
 	// <!-- custom: Was iNewValue - iOldNumBuilding, the new free count less the old count of real and free copies, which is the change only while a city holds at most one copy: with CITY_MAX_NUM_BUILDINGS at 2, a free copy added beside a real one took the city from 1 to 2 copies but processed 1 - 1 = 0, so the player's class count and the building's effects missed it.
-	// Now the change in getNumBuilding, as setNumRealBuilding does. See KI#1115. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// Now the change in getNumBuilding, as setNumRealBuilding does. See KI#1116. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	{
 		processBuilding(eBuilding, getNumBuilding(eBuilding) - iOldNumBuilding);
 	}
@@ -9548,6 +9554,8 @@ void CvCity::setHasReligion(ReligionTypes eReligion, bool bNewValue, bool bAnnou
 	{
 		if (bAnnounce)
 		{	// <advc.106e> Announce removed religion to other civs as well
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 
 			for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 			{
@@ -9565,7 +9573,7 @@ void CvCity::setHasReligion(ReligionTypes eReligion, bool bNewValue, bool bAnnou
 						kObs.getID(), // advc.106e: was getOwner() in K-Mod
 						false, -1, szBuffer, "AS2D_BLIGHT",
 						MESSAGE_TYPE_MINOR_EVENT, // advc.106b: was MAJOR
-						GC.getInfo(eReligion).getButton(), GC.getColorType(COLOR_RED),
+						GC.getInfo(eReligion).getButton(), eColorRed,
 						getX(), getY(), bArrows, bArrows);
 			}
 		}
@@ -10886,7 +10894,7 @@ bool CvCity::doCheckProduction()
 				continue;
 			if (kOwner.isProductionMaxedUnitClass(kCiv.unitClass(eUnit)))
 			{	// advc.123f: Commented out (fail gold from national units)
-				// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*int iProductionGold = ((getUnitProduction(eUnit) * GC.getDefineINT("MAXED_UNIT_GOLD_PERCENT")) / 100);
 				if (iProductionGold > 0) {
 					kOwner.changeGold(iProductionGold);
@@ -10915,7 +10923,7 @@ bool CvCity::doCheckProduction()
 				continue;
 			if (kOwner.isProductionMaxedBuildingClass(kCiv.buildingClass(eBuilding)))
 			{	// advc.123f: Commented out. Fail gold now handled in popOrder.
-				// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*iProductionGold = ((getBuildingProduction(eBuilding) * GC.getDefineINT("MAXED_BUILDING_GOLD_PERCENT")) / 100);
 				if(iProductionGold > 0) {
 					kOwner.changeGold(iProductionGold);
@@ -10940,7 +10948,7 @@ bool CvCity::doCheckProduction()
 				continue;
 			if (kOwner.isProductionMaxedProject(eLoopProject))
 			{	// advc.123f: Commented out. Fail gold now handled in popOrder.
-				// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*iProductionGold = ((getProjectProduction(eLoopProject) * GC.getDefineINT("MAXED_BUILDING_GOLD_PERCENT")) / 100);
 				if(iProductionGold > 0) {
 					kOwner.changeGold(iProductionGold);
@@ -12530,6 +12538,9 @@ void CvCity::applyEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredD
 			int iNumPillage = kEvent.getMinPillage() +
 					SyncRandNum(kEvent.getMaxPillage() - kEvent.getMinPillage() + 1);
 
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 			int iNumPillaged = 0;
 			for (int i = 0; i < iNumPillage; i++)
 			{
@@ -12552,7 +12563,7 @@ void CvCity::applyEvent(EventTypes eEvent, EventTriggeredData const& kTriggeredD
 						gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, *pPlot,
 								"AS2D_PILLAGED", MESSAGE_TYPE_INFO,
 								GC.getInfo(pPlot->getImprovementType()).getButton(),
-								GC.getColorType(COLOR_RED));
+								eColorRed);
 						bool const bLogPlotChange = (gGameRecordLogLevel >= 2);
 						SASGameRecordPlotState kOldPlotState;
 						if (bLogPlotChange) kOldPlotState = SASGameRecordPlotState(*pPlot);
@@ -12900,6 +12911,9 @@ void CvCity::liberate(bool bConquest, /* advc.ctr: */ bool bPeaceDeal)
 				kLiberationTeam.getTotalLand(false));
 	}
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_CITY_LIBERATED", getNameKey(),
 			GET_PLAYER(eOldOwner).getNameKey(),
 			GET_PLAYER(ePlayer).getCivilizationAdjectiveKey());
@@ -12914,11 +12928,11 @@ void CvCity::liberate(bool bConquest, /* advc.ctr: */ bool bPeaceDeal)
 					"AS2D_REVOLTEND",
 					MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 					ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					eColorHighlightText);
 		}
 	}
 	GC.getGame().addReplayMessage(getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-			eOldOwner, szBuffer, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+			eOldOwner, szBuffer, eColorHighlightText);
 	// <advc.ctr>
 	if (!bPeaceDeal)
 		GET_PLAYER(ePlayer).AI_rememberLiberation(*this, bConquest); // </advc.ctr>
@@ -13393,6 +13407,8 @@ void CvCity::failProduction(int iOrderData, int iInvestedProduction, bool bProje
 		return;
 	int iProductionGold = (iInvestedProduction * iGoldPercent) / 100;
 	if (gGameRecordLogLevel >= 2 && iInvestedProduction > 0) logSASGameRecordProductionFailed(this, iOrderData, bProject, iInvestedProduction, iProductionGold);
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 	GET_PLAYER(getOwner()).changeGold(iProductionGold);
 	CvWString szMsg = gDLL->getText("TXT_KEY_MISC_LOST_WONDER_PROD_CONVERTED",
 			getNameKey(), bProject ?
@@ -13401,7 +13417,7 @@ void CvCity::failProduction(int iOrderData, int iInvestedProduction, bool bProje
 			iProductionGold);
 	gDLL->UI().addMessage(getOwner(), false, -1, szMsg, getPlot(), "AS2D_WONDERGOLD",
 			MESSAGE_TYPE_MINOR_EVENT, GC.getInfo(COMMERCE_GOLD).getButton(),
-			GC.getColorType(COLOR_RED));
+			eColorRed);
 }
 
 // <advc.064b>

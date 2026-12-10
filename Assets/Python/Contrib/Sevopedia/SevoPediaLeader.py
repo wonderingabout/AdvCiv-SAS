@@ -56,9 +56,9 @@ def getPrecomputedCacheOnceOnlyFromSevopediaMainInSevopediaLeaderForEntireSessio
 	# Called once (from SevoPediaMain) to prebuild the AI Personality Panel cache.
 	return _SAS_LeaderAIPValues.getPrecomputedCacheOnceOnlyFromSevopediaMainInSevopediaLeaderForEntireSession()
 
-# <!-- custom: A marker in the expanded panel's category order that starts a new column. See KI#1125. (Claude code Opus 5.5) -->
+# <!-- custom: A marker in the expanded panel's category order that starts a new column. See KI#1126. (Claude code Opus 5.5) -->
 AI_EXPANDED_COLUMN_BREAK = "COLUMN_BREAK"
-# <!-- custom: The narrowest gap the expanded panel keeps between columns before it covers the category and leader lists: a row ends at its column's right edge, and 9 px, the font 3 gap at 1920 x 1080, still kept neighbouring rows apart, while SMALL_MARGIN's 10 px would have covered the lists there by 4 px (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
+# <!-- custom: The narrowest gap the expanded panel keeps between columns before it covers the category and leader lists: a row ends at its column's right edge, and 9 px, the font 3 gap at 1920 x 1080, still kept neighbouring rows apart, while SMALL_MARGIN's 10 px would have covered the lists there by 4 px (2026-12-05). See KI#1126. (Claude code Opus 5.5) -->
 AI_EXPANDED_MIN_GAP = 8
 
 class SevoPediaLeader:
@@ -110,7 +110,7 @@ class SevoPediaLeader:
 		else:
 			self.aiRightCategories, self.aiMiddleCategories, self.aiLeftCategories = (), (), ()
 			self.aiExpandedCategories = ()
-		# <!-- custom: The AI Personality Panel's EXPAND gives it the whole page, every category and row in as many columns as fit; it stays on while browsing leaders, to compare them, until CLOSE. See KI#1125. (Claude code Opus 5.5) -->
+		# <!-- custom: The AI Personality Panel's EXPAND gives it the whole page, every category and row in as many columns as fit; it stays on while browsing leaders, to compare them, until CLOSE. See KI#1126. (Claude code Opus 5.5) -->
 		self.bAIExpanded = False
 
 		self.N_AI_TABLE_NUM = 3
@@ -192,7 +192,7 @@ class SevoPediaLeader:
 		self.H_ATTITUDES = self.H_FAVORITES
 
 		# <!-- custom: the rest of the coordinates here, as it is dependent on other coordinates we need first that (i.e. before being able to add these) -->
-		self.X_AI_PERSONALITY = self.top.R_PEDIA_PAGE - self.W_AI_PERSONALITY 
+		self.X_AI_PERSONALITY = self.top.R_PEDIA_PAGE - self.W_AI_PERSONALITY
 		self.Y_AI_PERSONALITY = self.Y_LEADERHEAD_PANE
 		self.H_AI_PERSONALITY = self.H_LEADERHEAD_PANE + SMALL_MARGIN + self.H_FAVORITES + SMALL_MARGIN + self.H_HISTORY
 
@@ -660,12 +660,12 @@ class SevoPediaLeader:
 			return tuple("iAggregated%sMemory%s%s" % (positive_negative, suffix, affection_resentment) for suffix in suffixes)
 
 		# <!-- custom: Each category is declared once in its natural grouping, by what its rows mean, which the expanded panel shows as is; the three columns then apply COMPACT_ALTERATIONS and the hidden row below, each made for room, so every compromise is listed in one place with its reason.
-		# Before, the three columns' compromises were the categories themselves, and the expanded panel restated three of them; the user suggested deriving one from the other (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
+		# Before, the three columns' compromises were the categories themselves, and the expanded panel restated three of them; the user suggested deriving one from the other (2026-12-05). See KI#1126. (Claude code Opus 5.5) -->
 		positive_memory_suffixes = ("GiveHelp", "AcceptDemand", "AcceptedReligion", "AcceptedCivic", "AcceptedJoinWar", "AcceptedStopTrading", "VotedForUs", "EventGoodToUs", "LiberatedCities", "Independence", "TradedTechToUs")
 		negative_memory_suffixes = ["DeclaredWar", "DeclaredWarOnFriend", "HiredWarAlly", "NukedUs", "NukedFriend", "RazedCity", "RazedHolyCity", "SpyCaught", "RefusedHelp", "RejectedDemand", "DeniedReligion", "DeniedCivic", "DeniedJoinWar", "DeniedStopTrading", "StoppedTrading", "HiredTradeEmbargo", "MadeDemand", "VotedAgainstUs", "EventBadToUs", "CancelledVassalAgreement", "DeclaredWarRecent", "ReceivedTechFromAny", "MadeDemandRecent", "CancelledOpenBorders", "StoppedTradingRecent", "CancelledDefensivePact"]
 		core_personality_keys = ["getBaseAttitude", "getBasePeaceWeight", "getPeaceWeightRand", "getWarmongerRespect", "getCloseBordersAttitudeChange"]
 		war_strategy_keys = ["getMaxWarRand", "getMaxWarNearbyPowerRatio", "getMaxWarDistantPowerRatio", "getMaxWarMinAdjacentLandPercent", "getLimitedWarRand", "getLimitedWarPowerRatio", "getBaseAttackOddsChange", "getAttackOddsChangeRand", "getRazeCityProb", "getDemandRebukedSneakProb", "getDemandRebukedWarProb", "getDogpileWarRand", "getDeclareWarTradeRand", "getVassalPowerModifier", "getRefuseToTalkWarThreshold", "getMakePeaceRand"]
-		# <!-- custom: Each ACL (attitude change limit) beside its AC and AD, as the user pointed out once the expanded panel showed the three columns' compromises; the worse and better rank ACs join them too, as the user then suggested, being attitude changes as well. See KI#1125. (Claude code Opus 5.5) -->
+		# <!-- custom: Each ACL (attitude change limit) beside its AC and AD, as the user pointed out once the expanded panel showed the three columns' compromises; the worse and better rank ACs join them too, as the user then suggested, being attitude changes as well. See KI#1126. (Claude code Opus 5.5) -->
 		attitude_changes_keys = ["getSameReligionAttitudeChange", "getSameReligionAttitudeDivisor", "getSameReligionAttitudeChangeLimit", "getDifferentReligionAttitudeChange", "getDifferentReligionAttitudeDivisor", "getDifferentReligionAttitudeChangeLimit", "getFavoriteCivicAttitudeChange", "getFavoriteCivicAttitudeDivisor", "getFavoriteCivicAttitudeChangeLimit", "getWorseRankDifferenceAttitudeChange", "getBetterRankDifferenceAttitudeChange", "getLostWarAttitudeChange", "getAtWarAttitudeDivisor", "getAtWarAttitudeChangeLimit", "getAtPeaceAttitudeDivisor", "getAtPeaceAttitudeChangeLimit", "getShareWarAttitudeChange", "getShareWarAttitudeDivisor", "getShareWarAttitudeChangeLimit", "getBonusTradeAttitudeDivisor", "getBonusTradeAttitudeChangeLimit", "getOpenBordersAttitudeDivisor", "getOpenBordersAttitudeChangeLimit", "getDefensivePactAttitudeDivisor", "getDefensivePactAttitudeChangeLimit"]
 
 		# <!-- custom: The alterations belong to the three columns alone: the expanded panel shows the natural grouping as is, in its own column order, and SAS_SEVO_LEADER_AI_NATURAL_GROUPS_ON shows it in the three columns too, for players with the room who prefer it. (Claude code Opus 5.5) -->
@@ -681,7 +681,7 @@ class SevoPediaLeader:
 				else:
 					target_keys.insert(target_keys.index(szAfterKey) + 1, szKey)
 			# <!-- custom: Below 1440p, keep "StoppedTradingRecent" hidden (lower-priority tail field) to avoid overflow in tighter panel layouts; an older version of this comment said "at 1080p/1440p", but the code always kept it at 1440p, as Codex noted.
-			# The expanded panel shows it at any resolution, as its columns have the room. See KI#1125. (GPT-5.3-Codex + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			# The expanded panel shows it at any resolution, as its columns have the room. See KI#1126. (GPT-5.3-Codex + Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			if iScreenHeight < 1440:
 				negative_memory_suffixes.remove("StoppedTradingRecent")
 
@@ -705,10 +705,10 @@ class SevoPediaLeader:
 			# <!-- custom: The expanded reading order gives a column per theme, with the rows spread as evenly as the themes allow, as the user suggested on seeing it (2026-12-05); each AI_EXPANDED_COLUMN_BREAK starts a new column, and the columns hold 29, 33, 26, 28 and 39 lines with their headers.
 			# The first holds the leader's own traits, with Economic Preferences under Core Personality, and the second War Strategy with the contact probabilities, which include the demands for tribute and to join a war.
 			# The third holds the attitudes a leader refuses at, No War At beside the offer and demand thresholds, the fourth Attitude Changes, and the last the positive and negative memories together, which fill a column at 1920 x 1080.
-			# Read left to right, the columns follow a diplomatic sequence, as the user noted: who the leader is, then how the leader seeks contact and war, the stance taken toward a contact, the reaction to it in attitude, and the memory that reaction leaves. See KI#1125. (Claude code Opus 5.5) -->
+			# Read left to right, the columns follow a diplomatic sequence, as the user noted: who the leader is, then how the leader seeks contact and war, the stance taken toward a contact, the reaction to it in attitude, and the memory that reaction leaves. See KI#1126. (Claude code Opus 5.5) -->
 			return (core_personality_category, economic_preferences_category, victory_weights_category, flavors_category, AI_EXPANDED_COLUMN_BREAK, war_strategy_category, contact_offer_probabilities_category, contact_demand_probabilities_category, AI_EXPANDED_COLUMN_BREAK, no_war_at_category, refusal_thresholds_offer_category, refusal_thresholds_demand_category, AI_EXPANDED_COLUMN_BREAK, attitude_changes_category, misc_modifiers_category, AI_EXPANDED_COLUMN_BREAK, positive_memory_affections_category, negative_memory_resentments_category)
 
-		# <!-- custom: The three columns still overflow the page's bottom at 1080p, by design; the expanded panel is where every category shows in full. See KI#1125. (Claude code Opus 5.5) -->
+		# <!-- custom: The three columns still overflow the page's bottom at 1080p, by design; the expanded panel is where every category shows in full. See KI#1126. (Claude code Opus 5.5) -->
 		if iScreenHeight >= 1440:
 			# <!-- custom: at 1440p and above, move "No War At" to the left column so the middle column can fully show ACL-heavy rows. (GPT-5.3-Codex) -->
 			middle_categories = (contact_offer_probabilities_category, contact_demand_probabilities_category, refusal_thresholds_offer_category, refusal_thresholds_demand_category, attitude_changes_category, misc_modifiers_category)
@@ -758,7 +758,7 @@ class SevoPediaLeader:
 		return columns
 
 	# <!-- custom: The expanded panel covers the page as the other EXPANDs do, with one blue column per packed column.
-	# The three columns run past the page's bottom by design at 1080p, and leave a row out below 1440p, Stopped Trading (Recent); here every row is shown with none past the bottom. See KI#1125. (Claude code Opus 5.5) -->
+	# The three columns run past the page's bottom by design at 1080p, and leave a row out below 1440p, Stopped Trading (Recent); here every row is shown with none past the bottom. See KI#1126. (Claude code Opus 5.5) -->
 	def placeAIPersonalityExpanded(self, iLeader):
 		screen = self.top.getScreen()
 		iOverlayY = self.top.Y_PEDIA_PAGE
@@ -773,7 +773,7 @@ class SevoPediaLeader:
 		iOverlayX = self.top.X_PEDIA_PAGE
 		if iNumColumns * self.W_AI_PERSONALITY + (iNumColumns - 1) * AI_EXPANDED_MIN_GAP > self.top.R_PEDIA_PAGE - iOverlayX - 20:
 			iOverlayX = self.top.X_CATEGORIES + 10
-		# <!-- custom: The overlay's frame moved to draw_expanded_overlay, shared with the religion and civic pages' Favorites EXPAND. See KI#1125.3. (Claude code Opus 5.5) -->
+		# <!-- custom: The overlay's frame moved to draw_expanded_overlay, shared with the religion and civic pages' Favorites EXPAND. See KI#1126.3. (Claude code Opus 5.5) -->
 		(iOverlayX, iOverlayY, iOverlayW, iOverlayH) = draw_expanded_overlay(screen, self.top, gc.getLeaderHeadInfo(iLeader).getDescription(), iOverlayX, SAS_MAGIC_PEDIA_PYTHON_LEADER_AI_EXPAND)
 		# <!-- custom: The gap between columns narrows when they need it: at 1920 x 1080 the five columns, 300 px each, have 1536 px, so LARGE_MARGIN's 20 px gaps pushed the fifth past the window's right edge, cutting its values, and 9 px gaps fit them (2026-12-05).
 		# With more columns than even the lists' room allows, the last ones still run past the right edge; below 1920 x 1080, which is not supported, Codex counted nine columns at 1280 x 720. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
@@ -793,7 +793,7 @@ class SevoPediaLeader:
 
 	# <!-- custom: Puts the leader's civilization, traits and favourite civic and religion, with the Sevopedia's own hovers and links, in the free height below the columns, a little of the leader page kept while the panel covers it, as the user suggested (2026-12-05), so a player need not go back and forth, and a screenshot of it gives the leader at a glance.
 	# As the user then suggested, they go in a horizontal band across the run of columns from the left with room for it, which at 1920 x 1080 is the first four, the memories filling the fifth.
-	# A first single strip packed all four parts into two columns' width, which the user found too compact for four free columns, so with four or more each part gets its own panel under its own column; with two or three they share one strip, and with fewer they stack in the column with the most room, each part drawn only if it fits. See KI#1125. (Claude code Opus 5.5) -->
+	# A first single strip packed all four parts into two columns' width, which the user found too compact for four free columns, so with four or more each part gets its own panel under its own column; with two or three they share one strip, and with fewer they stack in the column with the most room, each part drawn only if it fits. See KI#1126. (Claude code Opus 5.5) -->
 	def placeAIExpandedLeaderPanels(self, screen, iLeader, columns, iFirstX, iGap, iColumnY, iColumnPanelH, iColumnH):
 		free_heights = []
 		for column in columns:

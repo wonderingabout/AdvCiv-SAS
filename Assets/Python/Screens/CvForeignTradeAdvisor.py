@@ -120,12 +120,12 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		##########################
 
 		# If 'True', the amount for each surplus resource is subtracted by one. So it shows how many you
-		# can give away without losing the resource yourself. This value isn't affected by any default 
+		# can give away without losing the resource yourself. This value isn't affected by any default
 		# layout.
 		self.RES_SHOW_EXTRA_AMOUNT = False # advc.073: was True
 
 		# If 'True', the amount's are shown as an overlay on top of the lower left corner of the resources.
-		# If 'False', the amount's are shown below the resources so you'll need to use a higher value for 
+		# If 'False', the amount's are shown below the resources so you'll need to use a higher value for
 		# self.RES_SURPLUS_HEIGHT (see below).
 		# advc.073 (comment): I doubt that False will work correctly with the changes I've made
 		self.RES_SHOW_SURPLUS_AMOUNT_ON_TOP = True
@@ -289,7 +289,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 			if (objLoopPlayer.isAlive() and iLoopPlayer != self.iActiveLeader and not objLoopPlayer.isBarbarian() and not objLoopPlayer.isMinorCiv()):
 				if (gc.getTeam(objLoopPlayer.getTeam()).isHasMet(gc.getPlayer(self.iActiveLeader).getTeam()) or gc.getGame().isDebugMode()):
-					nDeals = 0				
+					nDeals = 0
 					for i in range(gc.getGame().getIndexAfterLastDeal()):
 						deal = gc.getGame().getDeal(i)
 						if ((deal.getFirstPlayer() == iLoopPlayer and deal.getSecondPlayer() == self.iActiveLeader) or (deal.getSecondPlayer() == iLoopPlayer and deal.getFirstPlayer() == self.iActiveLeader)):
@@ -320,7 +320,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			screen.attachPanel(playerPanelName, innerPanelName, "", "", False, False, PanelStyles.PANEL_STYLE_EMPTY)
 
 			dealPanelName = self.getNextWidgetName()
-			screen.attachListBoxGFC(innerPanelName, dealPanelName, "", TableStyles.TABLE_STYLE_EMPTY)	
+			screen.attachListBoxGFC(innerPanelName, dealPanelName, "", TableStyles.TABLE_STYLE_EMPTY)
 			screen.enableSelect(dealPanelName, False)
 
 			# <!-- custom: keep one row per deal so each row remains clickable for cancel (WIDGET_DEAL_KILL); only merge items within that single deal row. (GPT-5.3-Codex) -->
@@ -535,7 +535,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 	# <!-- custom: The Bonuses tab's figures, computed apart from its drawing so SASPilot's 'bonustrade' returns the tab's own lists rather than a second copy of its tests (the user's collector rule, 2026-11-28).
 	# For a human partner, who never denies, the tab files what we already have and do not need for a corporation under "no need" (JOKING), and what the human has only one of or needs for a corporation under "won't export" (NO_GAIN).
-	# Returns our resources (surplus with their count, then the ones we have only one of, advc.073) and one row per leader met, in the tab's order. See KI#1113. (Claude code Opus 5.5) -->
+	# Returns our resources (surplus with their count, then the ones we have only one of, advc.073) and one row per leader met, in the tab's order. See KI#1114. (Claude code Opus 5.5) -->
 	def collectResourceDealRows(self, iActiveLeader):
 		activePlayer = gc.getPlayer(iActiveLeader)
 
@@ -781,20 +781,20 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			self.cityIconGrid.scrollDown()
 		# </advc.ctr>
 
-	# <!-- custom: The Techs tab's figures, computed apart from its drawing for SASPilot's 'techs' (2026-11-29): which met leaders show their techs (canSeeTech, advc.120d), the BUG status, the gold a leader could pay, and each tech column.
-	# One row per leader met, in player order as the tab lists them; tech lists hold IDs, and wontTrade pairs each tech with the leader's denial, which the tab tests but does not show.
-	# canGive lists every tech we could put on the table for that leader, a denial of ours or not, as 'techs' offers them; the tab's Wants column keeps only those without (Codex's review).
-	# noTechTradingHint marks where the tab writes the No Tech Trading option in the Will Trade column: on row 0 when that leader cannot put some tech on the table and the option is on (advc.550i).
+	# <!-- custom: Moved out of drawTechDeals, so SASPilot's 'techs' reads the tab's own rules rather than copies of them (the collector audit, 2026-11-29).
+	# One row per leader met, in player order as the tab lists them: whether the leader shows its techs (canSeeTech, advc.120d), the BUG status, the gold it could pay and each tech column; tech lists hold IDs, and wontTrade pairs each tech with the denial the tab tests but does not show.
+	# canGive lists every tech we could offer that leader, denied or not, as 'techs' offers them; the tab's Wants column keeps only those without a denial (Codex's review).
+	# noTechTradingHint marks where the tab writes the No Tech Trading note in the Will Trade column: on row 0, when that leader cannot offer some tech and the option is on (advc.550i).
 	# tradeableTechs(giver, iReceiver) gives the techs giver could put on the table for iReceiver, each with its denial, None when giver would trade; by default the tab's own canTradeItem and getTradeDenial in Python (tradeableTechs below).
 	# SASPilot passes the DLL's trade table, the same two calls per tech in C++ and faster; the tab keeps Python, as the shipped DLL lacks the table.
-	# bRevealAll fills the tech columns of a leader whose techs canSeeTech hides too, still marked hidden, for SASPilot with its fog off; the tab never does. See KI#1113. (Claude code Opus 5.5) -->
+	# bRevealAll fills the tech columns of a leader whose techs canSeeTech hides too, still marked hidden, for SASPilot with its fog off; the tab never does. See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectTechDealRows(self, iActiveLeader, tradeableTechs=None, bRevealAll=False):
 		if tradeableTechs is None:
 			tradeableTechs = self.tradeableTechs
 		activePlayer = gc.getPlayer(iActiveLeader)
 		iActiveTeam = activePlayer.getTeam()
 		bNoTechTradingOption = gc.getGame().isOption(GameOptionTypes.GAMEOPTION_NO_TECH_TRADING)
-		# <!-- custom: Our side's tests read once per tech rather than once per tech and leader, and each leader's canResearch once per tech where the columns asked it up to twice: SASPilot's 'techs' on these rows took 2.29 ms at turn 100 of a Huge game, against 0.70 ms before it read them; with these, 1.18 ms, and the tab's rows 1.34 ms against the 2.05 ms of its own former loop. (Claude code Opus 5.5) -->
+		# <!-- custom: Switched our side's tests to once per tech, not per tech and leader, and each leader's canResearch to once per tech, where the columns asked it up to twice: the tab's rows took 1.34 ms at turn 100 of a Huge game, against 2.05 ms before; SASPilot's 'techs' takes 1.18 ms reading them, against 2.29 ms with the first rows and 0.70 ms with its own former copy. (Claude code Opus 5.5) -->
 		iNumTechs = gc.getNumTechInfos()
 		activeTeam = gc.getTeam(iActiveTeam)
 		weHave = [activeTeam.isHasTech(iLoopTech) for iLoopTech in range(iNumTechs)]
@@ -839,7 +839,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				rows.append(row)
 		return rows
 
-	# <!-- custom: The tab's own tradeable test for collectTechDealRows: each tech giver may put on the table for iReceiver (canTradeItem), with its getTradeDenial, None for NO_DENIAL. (Claude code Opus 5.5) -->
+	# <!-- custom: The techs a giver may offer iReceiver, by the tab's own test (canTradeItem), each with its getTradeDenial, None for NO_DENIAL. (Claude code Opus 5.5) -->
 	def tradeableTechs(self, giver, iReceiver):
 		tradeData = TradeData()
 		tradeData.ItemType = TradeableItems.TRADE_TECHNOLOGIES
@@ -855,7 +855,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 	def drawTechDeals(self, bInitial):
 		screen = self.getScreen()
-		# <!-- custom: The active player and team locals went with the tests they served, into collectTechDealRows. (Claude code Opus 5.5) -->
+		# <!-- custom: Moved the active player and team locals into collectTechDealRows, with their tests. (Claude code Opus 5.5) -->
 
 		self.initTechTable()
 
@@ -876,7 +876,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		self.techIconGrid.createGrid()
 
 		self.techIconGrid.clearData()
-		# <!-- custom: The rows come from collectTechDealRows, which SASPilot's 'techs' reads too; the drawing below only lays them out. (Claude code Opus 5.5) -->
+		# <!-- custom: Draws the rows of collectTechDealRows. (Claude code Opus 5.5) -->
 		iCurrentRow = 0
 		for row in self.collectTechDealRows(self.iActiveLeader):
 			iLoopPlayer = row["player"]
@@ -955,7 +955,7 @@ class CvForeignTradeAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		self.techIconGrid.setMinRowSpace(self.MIN_ROW_SPACE)
 
 		# 3. Set widths for the specific text columns (Status, Gold)
-		# Note: IconGrid_BUG does NOT allow setting widths for Icon columns (Wants, Can Research, etc). 
+		# Note: IconGrid_BUG does NOT allow setting widths for Icon columns (Wants, Can Research, etc).
 		# It calculates them automatically by dividing the remaining space evenly.
 		# self.techIconGrid.setHeader( iTechColLeader, self.TEXT_LEADER )
 		# self.techIconGrid.setHeader( iTechColStatus, "" )

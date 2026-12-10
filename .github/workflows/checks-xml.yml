@@ -13,8 +13,15 @@ on:
 jobs:
   xml:
     runs-on: ubuntu-latest
+    env:
+      EVENT_NAME: ${{ github.event_name }}
+      BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          # <!-- custom: Repeated XML comments judges only the comments a change adds, so it needs the base commit; blob filtering avoids downloading historical DLLs and assets, as in checks-documentation.yml. (Claude code Opus 5.5) -->
+          fetch-depth: 0
+          filter: blob:none
       - uses: actions/setup-python@v7
         # <!-- custom: Each check runs even when an earlier one failed, so one push reports every failure at once rather than stopping at the first; the job still fails, and a setup failure still stops the checks. (Claude code Opus 5.5) -->
         id: setup
@@ -63,6 +70,14 @@ jobs:
       - name: Retired XML asset names
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: python .github/workflows/build/xml/retired_xml_asset_names.py
+
+      - name: Handicap fields for the AI alone
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/xml/handicap_field_pairs.py
+
+      - name: Repeated XML comments
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: python .github/workflows/build/xml/xml_repeated_comments.py --base-ref "$BASE_REF" --event-name "$EVENT_NAME"
 
       - name: Launch-guard sentinels
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}

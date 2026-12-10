@@ -73,7 +73,6 @@ The table maps retired SAS setting names to their current replacements. It began
 | `SAS_CV_UNIT_INFO_ENABLE_XML_UNIT_FEATURE_ATTACK_MODIFIERS` | `SAS_UNIT_XML_FEATURE_ATK_MODIFIERS` | 57 | 34 | -23 |
 | `SAS_CV_UNIT_INFO_ENABLE_XML_UNIT_FEATURE_DEFENSE_MODIFIERS` | `SAS_UNIT_XML_FEATURE_DEF_MODIFIERS` | 58 | 34 | -24 |
 | `SAS_CV_UNIT_INFO_ENABLE_XML_UNIT_OBSOLETE_TECH` | `SAS_UNIT_XML_OBSOLETE_TECH` | 46 | 26 | -20 |
-| `SAS_UPGRADE_PRICE_UNIT_UPGRADE_COST_PERCENT` | `SAS_UPGRADE_PRICE_PCT` | 43 | 21 | -22 |
 | `SAS_AI_EVACUATE_CITY_ALL_LAND_UNITS_WHEN_DOOMED_ENABLE` | `SAS_CITY_EVACUATE_ALL_LAND_WHEN_DOOMED_ON` | 54 | 41 | -13 |
 | `SAS_CV_LEADER_HEAD_INFO_ENABLE_XML_ERA_ART_DEFS` | `SAS_LEADER_XML_ERA_ART_DEFS` | 47 | 27 | -20 |
 | `SAS_SEVOPEDIA_LEADER_TRAITS_SHOW_ICONS` | `SAS_SEVO_LEADER_TRAITS_SHOW_ICONS` | 38 | 33 | -5 |
@@ -699,6 +698,8 @@ The former Settler and Found umbrella settings were split into independent first
 `SAS_UI_FONT_HOVER` was merged into `SAS_UI_FONT_LABEL` on 2026-11-26 rather than renamed: both shipped at 3, and raising the label to 4 meant remembering to raise hover too, which players could miss or find unclear, while hover always wanted the label's size.
 
 The user retired it; it also named where text shows, while tiny, body, label and title name the text's role. A setup that gave hover text its own size now sets it with the label.
+
+`SAS_UPGRADE_PRICE_PCT`, formerly `SAS_UPGRADE_PRICE_UNIT_UPGRADE_COST_PERCENT`, was retired on 2026-12-06 into the handicap field `iUnitUpgradePercent` in [CIV4HandicapInfo.xml](/Assets/XML/GameInfo/CIV4HandicapInfo.xml); see [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2).
 
 To reproduce an old broad capture, copy its level to all listed replacements. For opening-specific traces, use the two `_1ST_LOG` controls; shared movement and scoring follow the player's phase, so they log under `_1ST_LOG` before the first city and `_2PL_LOG` afterwards.
 

@@ -241,7 +241,8 @@ SAS_FOREIGN_UI_GLANCE_MAX_PLAYERS_PER_PAGE = 16
 # Base AdvCiv's two-line rows crowded into each other with 48 civilizations. See KI#134.5. (GPT-5.5-Thinking + GPT-5.5? + Claude code Opus 5.5) -->
 SAS_FOREIGN_UI_ESP_COMPACT_ROWS_THRESH = 17
 
-# <!-- custom: The Details tab's settings are named SAS_FOREIGN_UI_DETAILS_*, as the Glance and Espionage settings above are SAS_FOREIGN_UI_GLANCE_* and SAS_FOREIGN_UI_ESP_*, so one prefix finds every Foreign Advisor setting; a bare DETAILS could match a Details tab of another advisor (2026-11-30). (Claude code Opus 5.5) -->
+# <!-- custom: The Details tab's settings are named SAS_FOREIGN_UI_DETAILS_*, as the Glance and Espionage settings above are SAS_FOREIGN_UI_GLANCE_* and SAS_FOREIGN_UI_ESP_*, so one prefix finds every Foreign Advisor setting.
+# A bare DETAILS could match a Details tab of another advisor (2026-11-30). (Claude code Opus 5.5) -->
 
 # <!-- custom: Foreign Diplomacy Advisor's Details tab: 1 ends each row with the player's name and civilization as text, such as "Frederick of the Holy Roman Empire"; 0 leaves the portrait and flag alone, for a player who knows them by sight.
 # The rows' right side was empty, so the text costs no room. (Claude code Opus 5.5) -->
@@ -602,7 +603,7 @@ SAS_SEVO_LEADER_AI_RAW_XML_NAMES_ON = 0
 SAS_SEVO_LEADER_AI_EMOJI_ON = 1
 
 # <!-- custom: 1 groups the AI Personality Panel's three columns by meaning, as its EXPAND does, each ACL and the rank ACs in Attitude Changes, with Stopped Trading (Recent) shown at any resolution, for players with the room who prefer it; 0 keeps the compact alterations that save room, such as the three religion and civic ACLs in Core Personality.
-# The three columns then run longer, past the page's bottom at 1920 x 1080. See KI#1125. (Claude code Opus 5.5) -->
+# The three columns then run longer, past the page's bottom at 1920 x 1080. See KI#1126. (Claude code Opus 5.5) -->
 SAS_SEVO_LEADER_AI_NATURAL_GROUPS_ON = 0
 
 

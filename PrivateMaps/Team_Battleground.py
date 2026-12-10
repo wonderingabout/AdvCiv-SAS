@@ -399,7 +399,7 @@ def generatePlotTypes():
 		iNumPlotsY = map.getGridHeight()
 
 		hinted_world = HintedWorld(4,2)
-		centerx = (hinted_world.w - 1)//2	
+		centerx = (hinted_world.w - 1)//2
 		centery = (hinted_world.h - 1)//2
 		bridgey = centery
 

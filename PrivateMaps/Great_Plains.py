@@ -399,7 +399,7 @@ class GreatPlainsTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 
 		return lat
 
-	def generateTerrain(self):		
+	def generateTerrain(self):
 		terrainData = [0]*(self.iWidth*self.iHeight)
 		for x in range(self.iWidth):
 			for y in range(self.iHeight):
@@ -872,13 +872,13 @@ def addBonusType(argsList):
 def addNileStyleRiverFlowingSouth(center, left, right, maxshift, startX, startY, iDirectionOdds):
 	# Nile-Style river flowing south, will stop at first water plot.
 	#
-	# WARNING: This routine does not protect against running off the 
+	# WARNING: This routine does not protect against running off the
 	# left/right edge of the map!
 	# Use center and maxshift to ensure that the river range is legal.
 	#
-	# WARNING: This routine does not detect or handle the presence of 
-	# other rivers. You either need to keep its lane clear of other 
-	# rivers or add new code (or find a version with the code added) 
+	# WARNING: This routine does not detect or handle the presence of
+	# other rivers. You either need to keep its lane clear of other
+	# rivers or add new code (or find a version with the code added)
 	# to handle intersections with other rivers.
 	#
 	# Please keep these warnings in place if you borrow this function.
@@ -896,7 +896,7 @@ def addNileStyleRiverFlowingSouth(center, left, right, maxshift, startX, startY,
 	iY = startY
 	pRiverPlot = map.plot(iX, iY)
 	#
-	# IMPORTANT NOTE: RiverID -MUST- be set for each plot of the river, 
+	# IMPORTANT NOTE: RiverID -MUST- be set for each plot of the river,
 	# if you want to combine manually set rivers with automatically generated ones!
 	#
 	iThisRiverID = gc.getMap().getNextRiverID()
@@ -943,7 +943,7 @@ def addNileStyleRiverFlowingSouth(center, left, right, maxshift, startX, startY,
 			for segment in range(segmentLength):
 				if iX >= right:
 					break
-				else: 
+				else:
 					iX += 1
 					pRiverPlot = map.plot(iX, iY)
 					pRiverPlot.setRiverID(iThisRiverID)

@@ -643,7 +643,7 @@ void CvGame::showDawnOfMan()
 }
 
 
-// <!-- custom: Saves the year, turn and city of a completed project, which BtS's team count alone lost, so the Info screen and SASPilot can date and place each copy. See KI#1017.3. (Claude code Opus 5.5) -->
+// <!-- custom: Saves the year, turn and city of a completed project, which BtS's team count alone lost, so the Info screen can date and place each copy. See KI#1017.3. (Claude code Opus 5.5) -->
 void CvGame::addSASProjectCompletion(CvCity const& kCity, ProjectTypes eProject)
 {
 	SASProjectCompletion kCompletion;
@@ -3505,12 +3505,10 @@ void CvGame::autoSave(bool bInitial)
 	PROFILE_FUNC();
 	/*	<advc.135c> Avoid overlapping auto-saves in test games played on a
 		single machine. Don't know how to check this properly. */
-	if (isNetworkMultiPlayer() && isDebugToolsAllowed(false) && getActivePlayer() % 2 == 0)
-	{
-		// <!-- custom: SGR records the skip, as below. (Claude code Opus 5.5) -->
-		if (gGameRecordLogLevel >= 2) logSASGameRecordAutoSave(bInitial, false, "DEBUG_TOOLS_EVEN_PLAYER", 0);
-		return;
-	} // </advc.135c>
+	// <!-- custom: Disabled advc.135c's skip, as the oldest-local-client rule below covers its debug test games too, and both together could leave no writer: Codex's review found that an older client in slot 0 skipped here as an even player, while the younger one in slot 1 skipped below because an older client existed.
+	// Untested while disabled. See KI#996.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	//if (isNetworkMultiPlayer() && isDebugToolsAllowed(false) && getActivePlayer() % 2 == 0)
+	//	return; // </advc.135c>
 	// <!-- custom: What advc.135c could not check ("Don't know how to check this properly"), so it skipped only in its debug-tools test games: two clients of one LAN game on one computer share Saves/multi/auto, and both wrote AutoSave_Initial_BC-50000 at once, so one showed a Save Error dialog (Steam, 2026-11-10; the host on GOG through SASPilot, 2026-12-02).
 	// So in a network game only the oldest Civ4 client on this computer writes its autosaves, which leaves one writer whatever the clients' player slots.
 	// The first version reused advc.135c's rule, the even-numbered player skipping, which Codex's review showed leaves two writers for slots 1 and 3 and none for 0 and 2, and skips an observer's never, as NO_PLAYER is -1.
@@ -5871,12 +5869,14 @@ void CvGame::setWinner(TeamTypes eNewWinner, VictoryTypes eNewVictory)
 	{
 		if (getWinner() != NO_TEAM)
 		{
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 			CvWString szBuffer(gDLL->getText("TXT_KEY_GAME_WON",
 					GET_TEAM(getWinner()).getReplayName().GetCString(),
 					GC.getInfo(getVictory()).getTextKeyWide()));
 			addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
 					GET_TEAM(getWinner()).getLeaderID(), szBuffer,
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					eColorHighlightText);
 		}
 		if ((getAIAutoPlay() > 0 || gDLL->GetAutorun()) &&
 			!isOption(GAMEOPTION_RISE_FALL)) // advc.707
@@ -6279,13 +6279,15 @@ void CvGame::makeSpecialBuildingValid(SpecialBuildingTypes eSpecialBuilding, boo
 	m_abSpecialBuildingValid.set(eSpecialBuilding, true);
 	if (bAnnounce)
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		CvWString szBuffer = gDLL->getText("TXT_KEY_SPECIAL_BUILDING_VALID",
 				GC.getInfo(eSpecialBuilding).getTextKeyWide());
 		for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
 		{
 			gDLL->UI().addMessage(itObs->getID(), false, -1, szBuffer,
 					"AS2D_PROJECT_COMPLETED", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					eColorHighlightText);
 		}
 	}
 }
@@ -6360,6 +6362,9 @@ void CvGame::setHolyCity(ReligionTypes eReligion, CvCity* pCity, bool bAnnounce)
 	if (!bAnnounce || !isFinalInitialized() || gDLL->GetWorldBuilderMode())
 		return;
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	CvWString szMsgRevealed(gDLL->getText("TXT_KEY_MISC_REL_FOUNDED",
 			GC.getInfo(eReligion).getTextKeyWide(), pHolyCity->getNameKey()));
 	CvWString szMsgUnknown(gDLL->getText("TXT_KEY_MISC_REL_FOUNDED_UNKNOWN",
@@ -6377,7 +6382,7 @@ void CvGame::setHolyCity(ReligionTypes eReligion, CvCity* pCity, bool bAnnounce)
 				bRevealed ? szMsgRevealed : szMsgUnknown,
 				GC.getInfo(eReligion).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
 				GC.getInfo(eReligion).getButton(),
-				GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+				eColorHighlightText,
 				bRevealed ? pHolyCity->getX() : -1, bRevealed ? pHolyCity->getY() : -1,
 				false, bRevealed);
 	}
@@ -6405,6 +6410,9 @@ void CvGame::setHeadquarters(CorporationTypes eCorp, CvCity* pCity, bool bAnnoun
 	if (!bAnnounce || !isFinalInitialized() || gDLL->GetWorldBuilderMode())
 		return;
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	CvWString szMsgRevealed(gDLL->getText("TXT_KEY_MISC_CORPORATION_FOUNDED",
 			GC.getInfo(eCorp).getTextKeyWide(), pHeadquarters->getNameKey()));
 	CvWString szMsgUnknown(gDLL->getText("TXT_KEY_MISC_CORPORATION_FOUNDED_UNKNOWN",
@@ -6422,7 +6430,7 @@ void CvGame::setHeadquarters(CorporationTypes eCorp, CvCity* pCity, bool bAnnoun
 				bRevealed ? szMsgRevealed : szMsgUnknown,
 				GC.getInfo(eCorp).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
 				GC.getInfo(eCorp).getButton(),
-				GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+				eColorHighlightText,
 				bRevealed ? pHeadquarters->getX() : -1,
 				bRevealed ? pHeadquarters->getY() : -1,
 				false, bRevealed);
@@ -6788,19 +6796,22 @@ void CvGame::doGlobalWarming()
 	{
 		setGwEventTally(0);
 
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 		// Send a message saying that the threshold has been passed
 		CvWString szBuffer;
 
 		szBuffer = gDLL->getText("TXT_KEY_MISC_GLOBAL_WARMING_ACTIVE");
 		// add the message to the replay
 		addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, NO_PLAYER, szBuffer,
-				GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				eColorHighlightText);
 
 		for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
 		{
 			gDLL->UI().addMessage(itObs->getID(), false, -1, szBuffer,
 					"AS2D_GLOBALWARMING", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					eColorHighlightText);
 			// Tell human players that the threshold has been reached
 			if (itObs->isHuman() && !isNetworkMultiPlayer())
 			{
@@ -9398,12 +9409,15 @@ void CvGame::doFPCheck(int iChecksum, PlayerTypes ePlayer)
 	if (iChecksum == FPChecksum())
 		return; // Active player is able to reproduce checksum received over the net
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+
 	gDLL->UI().addMessage(getActivePlayer(), true, -1,
 			CvWString::format(L"Your machine's FP test computation has yielded a"
 			L" different result than that of %s. The game may frequently go"
 			L" out of sync due to floating point calculations in the AdvCiv mod.",
 			GET_PLAYER(ePlayer).getName()), NULL, MESSAGE_TYPE_MAJOR_EVENT, NULL,
-			GC.getColorType(COLOR_WARNING_TEXT));
+			eColorWarningText);
 } // </advc.003g
 
 // advc.003r:
@@ -9455,12 +9469,14 @@ void CvGame::addReplayMessage(ReplayMessageTypes eType, PlayerTypes ePlayer, CvW
 	pMessage->setText(szText);
 	if (NO_COLOR == eColor)
 	{
-		eColor = GC.getColorType(COLOR_WHITE);
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
+		eColor = eColorWhite;
 	}
 	pMessage->setColor(eColor);
 	m_listReplayMessages.push_back(pMessage);
 	m_auiReplayMessageVisibility.push_back(uiVisibilityMask);
-	// <!-- custom: Not mirrored into SASGameRecord: a GAME_RECORD_REPLAY_MESSAGE row was tried (2026-11-30) and dropped, as SGR already holds these events as data, such as WONDER_BUILT, GREAT_PERSON_BORN or DIPLO_VOTE_RESULT, and keeps the player-facing wording out (the user and Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: Not mirrored into SGR's log: a row per replay message was tried (2026-11-30) and dropped, as SGR already holds these events as data, such as WONDER_BUILT, GREAT_PERSON_BORN or DIPLO_VOTE_RESULT, and keeps the player-facing wording out (the user and Codex's review). See KI#1017.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 }
 
 // advc: Wrapper with CvPlot param
@@ -10557,7 +10573,7 @@ void CvGame::recordSASWorldBuilderScriptEdit(SASWorldChangesHistoryCategory eCat
 	recordSASWorldBuilderEdit(eCategory, "SET_SCRIPT", iX, iY, eTargetPlayer, iObjectId, "SCRIPT", bRecordText ? szAppliedScript.c_str() : "-", -1, -1, !bRecordText, false, false);
 }
 
-// <!-- custom: The Changes tab showed "Name: Withheld" for each rename, with no setting to show it, while a script's text was shown by default (the user's remark, 2026-12-04).
+// <!-- custom: The Changes tab and SASGameRecord's GAME_RECORD_WORLD_BUILDER_EDIT rows showed "Name: Withheld" for each rename, with no setting to show it, while a script's text was shown by default (the user's remark, 2026-12-04).
 // The old name is kept beside the new one, such as "NovaRoma (was Rome)", as names are short. (Claude code Opus 5.5) -->
 void CvGame::recordSASWorldBuilderNameEdit(SASWorldChangesHistoryCategory eCategory, int iX, int iY, PlayerTypes eTargetPlayer, int iObjectId, CvWString const& szOldName, CvWString const& szNewName)
 {
@@ -10993,6 +11009,9 @@ void CvGame::setVoteSourceReligion(VoteSourceTypes eVoteSource, ReligionTypes eR
 	m_aeVoteSourceReligion.set(eVoteSource, eReligion);
 	if (bAnnounce && eReligion != NO_RELIGION)
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 		CvWString szBuffer = gDLL->getText("TXT_KEY_VOTE_SOURCE_RELIGION",
 				GC.getInfo(eReligion).getTextKeyWide(),
 				GC.getInfo(eReligion).getAdjectiveKey(),
@@ -11004,7 +11023,7 @@ void CvGame::setVoteSourceReligion(VoteSourceTypes eVoteSource, ReligionTypes eR
 					itPlayer->getTeam(), true); // </advc.127>
 			gDLL->UI().addMessage(itPlayer->getID(), false, -1, szBuffer,
 					GC.getInfo(eReligion).getSound(), MESSAGE_TYPE_MAJOR_EVENT,
-					NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+					NULL, eColorHighlightText,
 					iiXY.first, iiXY.second); // advc.127b
 		}
 	}
@@ -11342,6 +11361,9 @@ void CvGame::doVoteResults()
 		qword uiDefiers = 0;
 		qword uiEndorsers = 0;
 
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 		if (!canDoResolution(eVoteSource, subdata))
 		{
 			// <!-- custom: A triggered vote can become invalid before resolution; preserve that cancellation instead of silently deleting its history. (ChatGPT-5.6-Sol) -->
@@ -11358,7 +11380,7 @@ void CvGame::doVoteResults()
 				std::pair<int,int> xy = getVoteSourceXY(eVoteSource, itObs->getTeam());
 				gDLL->UI().addMessage(itObs->getID(), false, -1, szMessage,
 						"AS2D_NEW_ERA", MESSAGE_TYPE_INFO, NULL,
-						GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+						eColorHighlightText,
 						xy.first, xy.second); // advc.127b
 			}
 		}
@@ -11624,7 +11646,7 @@ void CvGame::doVoteResults()
 						uiReplayVisibility |= ((qword)1 << itObs->getID());
 				}
 				addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, NO_PLAYER, szMessage,
-						GC.getColorType(COLOR_HIGHLIGHT_TEXT), INVALID_PLOT_COORD, INVALID_PLOT_COORD,
+						eColorHighlightText, INVALID_PLOT_COORD, INVALID_PLOT_COORD,
 						uiReplayVisibility);
 			} // </advc.150b>
 			for (PlayerIter<MAJOR_CIV> itObs; itObs.hasNext(); ++itObs)
@@ -11674,7 +11696,7 @@ void CvGame::doVoteResults()
 							// <advc.127b>
 							eVSBuilding == NO_BUILDING ? NULL :
 							GC.getInfo(eVSBuilding).getButton(), // </advc.127b>
-							GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+							eColorHighlightText,
 							iiXY.first, iiXY.second); // advc.127b
 				}
 			}

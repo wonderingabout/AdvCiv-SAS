@@ -159,7 +159,7 @@ class Deal(object):
 	# getPlayer() and getTrade().
 	#
 	# hasType() and hasAnyType() search only the focused player's TradeData.ItemType,
-	# so they work only for symmetric TradeableItems (peace treaty, open borders, 
+	# so they work only for symmetric TradeableItems (peace treaty, open borders,
 	# and defensive pact).
 	#
 	def __init__(self, deal):
@@ -198,7 +198,7 @@ class Deal(object):
 		return self.eitherHasAnyType(VASSAL_TRADE_ITEMS)
 	def isUncancelableVassalDeal(self, eByPlayer):
 		# Note: Doesn't check if a surrendered vassal is not allowed to revolt.
-		# 
+		#
 		return ((eByPlayer == self.getOtherPlayer() and self.hasAnyType(VASSAL_TRADE_ITEMS)) or (eByPlayer == self.getPlayer() and self.otherHasAnyType(VASSAL_TRADE_ITEMS)))
 
 	def isReversed(self):

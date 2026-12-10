@@ -314,9 +314,9 @@ def assignStartingPlots():
 	}
 	# End of template data.
 
-	# region_data: [WestX, EastX, SouthY, NorthY, 
+	# region_data: [WestX, EastX, SouthY, NorthY,
 	# numLandPlotsinRegion, numCoastalPlotsinRegion,
-	# numOceanPlotsinRegion, iRegionNetYield, 
+	# numOceanPlotsinRegion, iRegionNetYield,
 	# iNumLandAreas, iNumPlotsinRegion]
 	region_data = []
 	region_best_areas = []
@@ -433,9 +433,9 @@ def assignStartingPlots():
 	# Need to discard the worst regions and then reverse the region order.
 	# Of the regions that will be used, the worst will be assigned first.
 	#
-	# This means the civ with the poorest region will get best pick of its 
-	# lands without MinDistance concerns. Richer regions will have to obey 
-	# MinDistances in regard to poorer regions already assigned. This instead 
+	# This means the civ with the poorest region will get best pick of its
+	# lands without MinDistance concerns. Richer regions will have to obey
+	# MinDistances in regard to poorer regions already assigned. This instead
 	# of giving the richest region pick of its lands and making poorer regions
 	# even worse off by pushing them around with MinDistances.
 	best_regions[iPlayers:] = []

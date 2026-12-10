@@ -1639,12 +1639,18 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 	else if (pOldCity->getOriginalOwner() == getID())
 		GET_PLAYER(pOldCity->getOriginalOwner()).changeCitiesLost(-1);
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+	ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 	if (bConquest) // City-captured announcements, replay msg
 	{
 		CvWString szBuffer(gDLL->getText("TXT_KEY_MISC_CAPTURED_CITY", pOldCity->getNameKey()));
 		gDLL->UI().addMessage(getID(), true, -1, szBuffer, pOldCity->getPlot(),
 				"AS2D_CITYCAPTURE", MESSAGE_TYPE_MAJOR_EVENT, ARTFILEMGR.getInterfaceArtPath(
-				"WORLDBUILDER_CITY_EDIT"), GC.getColorType(COLOR_GREEN));
+				"WORLDBUILDER_CITY_EDIT"), eColorGreen);
 		CvWString szName;
 		szName.Format(L"%s (%s)", pOldCity->getName().GetCString(), GET_PLAYER(pOldCity->getOwner()).getReplayName());
 		CvWString szCapturedBy(gDLL->getText("TXT_KEY_MISC_CITY_CAPTURED_BY",
@@ -1660,11 +1666,11 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 				gDLL->UI().addMessage(kObs.getID(), false, -1, szCapturedBy, pOldCity->getPlot(),
 						"AS2D_CITYCAPTURED", /* advc.106b: */ MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY,
 						ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-						GC.getColorType(COLOR_RED));
+						eColorRed);
 			}
 		}
 		GC.getGame().addReplayMessage(pOldCity->getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szCapturedBy, GC.getColorType(COLOR_WARNING_TEXT));
+				getID(), szCapturedBy, eColorWarningText);
 	} // <advc.ctr> City-ceded announcement, replay msg
 	else if (bTrade &&  // CvCity::liberate handles liberation announcement and replay msg.
 		pOldCity->getLiberationPlayer() != getID())
@@ -1700,11 +1706,11 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 				gDLL->UI().addMessage(kObs.getID(), false, -1, szHasCeded, kCityPlot,
 						NULL, /* advc.106b: */ MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY,
 						ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-						GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+						eColorHighlightText);
 			}
 		}
 		kGame.addReplayMessage(kCityPlot, REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szHasCeded, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getID(), szHasCeded, eColorHighlightText);
 	} // </advc.ctr>
 
 	// Capture gold
@@ -2061,7 +2067,7 @@ void CvPlayer::acquireCity(CvCity* pOldCity, bool bConquest, bool bTrade, bool b
 							kNewCity.getPlot(), "AS2D_CITYRAZE",
 							MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 							ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-							GC.getColorType(COLOR_GREEN));
+							eColorGreen);
 				}
 				kNewCity.doTask(TASK_RAZE);
 			}
@@ -2478,12 +2484,15 @@ void CvPlayer::disbandUnit(bool bAnnounce)
 	FAssert(!pBestUnit->isGoldenAge());
 	if (bAnnounce) // advc.001: Param was unused (since Vanilla Civ 4)
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 		wchar szBuffer[1024];
 		swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_UNIT_DISBANDED_NO_MONEY",
 				pBestUnit->getNameKey()).GetCString());
 		gDLL->UI().addMessage(getID(), false, -1, szBuffer, pBestUnit->getPlot(),
 				"AS2D_UNITDISBANDED", MESSAGE_TYPE_MINOR_EVENT, pBestUnit->getButton(),
-				GC.getColorType(COLOR_RED));
+				eColorRed);
 	}
 	pBestUnit->kill(false);
 
@@ -2652,8 +2661,10 @@ void CvPlayer::setHumanDisabled(bool bNewVal)
 		}
 		else szReplayText = gDLL->getText("TXT_KEY_AUTO_PLAY_ENDED");
 
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szReplayText, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getID(), szReplayText, eColorHighlightText);
 	}
 	if (!bNewVal)
 	{
@@ -2981,8 +2992,10 @@ void CvPlayer::doTurn()
 	if (isHuman() && //getStartOfTurnMessageLimit() >= 0 && // The message should be helpful even if the log doesn't auto-open
 		kGame.getElapsedGameTurns() > 0 && !m_listGameMessages.empty())
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorLightGrey = GC.getColorType(COLOR_LIGHT_GREY);
 		gDLL->UI().addMessage(getID(), false, 0, gDLL->getText("TXT_KEY_END_TURN_MSG"), 0,
-				MESSAGE_TYPE_EOT, 0, GC.getColorType(COLOR_LIGHT_GREY));
+				MESSAGE_TYPE_EOT, 0, eColorLightGrey);
 	}
 	if (isHuman())
 	{
@@ -4744,13 +4757,18 @@ void CvPlayer::raze(CvCity& kCity) // advc: param was CvCity*
 
 	AI().AI_processRazeMemory(kCity); // advc.003n: Moved into subroutine
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+	ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 	wchar szBuffer[1024];
 	swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_DESTROYED_CITY",
 			kCity.getNameKey()).GetCString());
 	gDLL->UI().addMessage(getID(), true, -1, szBuffer, kCity.getPlot(),
 			"AS2D_CITYRAZE", MESSAGE_TYPE_MAJOR_EVENT,
 			ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-			GC.getColorType(COLOR_GREEN));
+			eColorGreen);
 
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{
@@ -4765,14 +4783,14 @@ void CvPlayer::raze(CvCity& kCity) // advc: param was CvCity*
 					"AS2D_CITYRAZED",
 					MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 					ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-					GC.getColorType(COLOR_RED));
+					eColorRed);
 		}
 	}
 
 	swprintf(szBuffer, gDLL->getText("TXT_KEY_MISC_CITY_RAZED_BY",
 			kCity.getNameKey(), getCivilizationDescriptionKey()).GetCString());
 	GC.getGame().addReplayMessage(kCity.getPlot(), REPLAY_MESSAGE_MAJOR_EVENT,
-			getID(), szBuffer, GC.getColorType(COLOR_WARNING_TEXT));
+			getID(), szBuffer, eColorWarningText);
 
 	kCity.doPartisans(); // advc.003y
 	CvEventReporter::getInstance().cityRazed(&kCity, getID());
@@ -8079,11 +8097,14 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 
 		updateYield();
 
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 		if (isGoldenAge())
 		{
 			szBuffer = gDLL->getText("TXT_KEY_MISC_PLAYER_GOLDEN_AGE_BEGINS", getNameKey());
 			GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getID(), szBuffer,
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					eColorHighlightText);
 
 			CvEventReporter::getInstance().goldenAge(getID());
 		}
@@ -8101,7 +8122,7 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 					gDLL->UI().addMessage(kObs.getID(), kObs.getID() == getID(), -1,
 							szBuffer, "AS2D_GOLDAGESTART",
 							MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
-							NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+							NULL, eColorHighlightText,
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -8109,7 +8130,7 @@ void CvPlayer::changeGoldenAgeTurns(int iChange)
 				{
 					szBuffer = gDLL->getText("TXT_KEY_MISC_PLAYER_GOLDEN_AGE_ENDED", getNameKey());
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer, "AS2D_GOLDAGEEND",
-							MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+							MESSAGE_TYPE_MINOR_EVENT, NULL, eColorHighlightText,
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -8180,10 +8201,12 @@ void CvPlayer::changeAnarchyTurns(int iChange) // advc: Refactored
 
 	if (isAnarchy())
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 		gDLL->UI().addMessage(getID(), true, -1,
 				gDLL->getText("TXT_KEY_MISC_REVOLUTION_HAS_BEGUN").GetCString(), "AS2D_REVOLTSTART",
 				MESSAGE_TYPE_MINOR_EVENT, // advc.106b: was MAJOR
-				NULL, GC.getColorType(COLOR_WARNING_TEXT),
+				NULL, eColorWarningText,
 				getCapitalX(getTeam()), getCapitalY(getTeam())); // advc.127b
 	}
 	else
@@ -9428,6 +9451,9 @@ void CvPlayer::setAlive(bool bNewValue)
 		{
 			if (!isBarbarian())
 			{
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+
 				CvWString szBuffer
 					//= gDLL->getText("TXT_KEY_MISC_CIV_DESTROYED", getCivilizationAdjectiveKey());
 					// advc.099: Replacing the above
@@ -9438,11 +9464,11 @@ void CvPlayer::setAlive(bool bNewValue)
 					{
 						gDLL->UI().addMessage((PlayerTypes)iI, false, -1, szBuffer,
 								"AS2D_CIVDESTROYED", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-								GC.getColorType(COLOR_WARNING_TEXT));
+								eColorWarningText);
 					}
 				}
 				kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-						getID(), szBuffer, GC.getColorType(COLOR_WARNING_TEXT));
+						getID(), szBuffer, eColorWarningText);
 				// <advc.104>
 				if ((getUWAI().isEnabled() || getUWAI().isEnabled(true)) && !isMinorCiv())
 					AI().uwai().uninit(); // </advc.104>
@@ -9946,10 +9972,12 @@ void CvPlayer::setStrike(bool bNewValue)
 		{
 			if (isActive())
 			{
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 				gDLL->UI().addMessage(getID(), false, -1,
 						gDLL->getText("TXT_KEY_MISC_UNITS_ON_STRIKE").GetCString(),
 						"AS2D_STRIKE", MESSAGE_TYPE_MINOR_EVENT, NULL,
-						GC.getColorType(COLOR_WARNING_TEXT));
+						eColorWarningText);
 				gDLL->UI().setDirty(GameData_DIRTY_BIT, true);
 			}
 		}
@@ -10062,11 +10090,14 @@ void CvPlayer::setCurrentEra(EraTypes eNewValue)
 
 	if (bShowEnteredEraInReplay)
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorAltHighlightText = GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT);
+
 		CvWString szBuffer = gDLL->getText("TXT_KEY_SOMEONE_ENTERED_ERA",
 				getNameKey(), GC.getInfo(eNewValue).getTextKeyWide());
 		// <!-- custom: do not cache all to kGame due to compile error -->
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szBuffer, GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT));
+				getID(), szBuffer, eColorAltHighlightText);
 	} // </advc.106>
 	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
 	static const int iREPLAY_TEXTURE_ERA = GC.getDefineINT("REPLAY_TEXTURE_ERA");
@@ -11874,7 +11905,7 @@ void CvPlayer::postProcessMessages()
 	bool bRelevantDiplo = false;
 	if (!m_listDiplomacy.empty() && iRelevantNewMessages > 0)
 	{
-		// <!-- custom: Was an array of names, looked up as text for each message; see SASAIDiploCommentTypes. (Claude code Opus 5.5) -->
+		// <!-- custom: Was an array of names, looked up as text for each message; See KI#128.12. (Claude code Opus 5.5) -->
 		static SASAIDiploCommentTypes const aeRelevantNonOffers[] = { AI_DIPLOCOMMENT_CANCEL_DEAL, AI_DIPLOCOMMENT_RELIGION_PRESSURE, AI_DIPLOCOMMENT_CIVIC_PRESSURE, AI_DIPLOCOMMENT_JOIN_WAR, AI_DIPLOCOMMENT_STOP_TRADING };
 		for (CvDiploQueue::const_iterator it = m_listDiplomacy.begin(); it !=
 			m_listDiplomacy.end(); ++it)
@@ -12278,6 +12309,8 @@ void CvPlayer::addEspionageReminderMsg(TeamTypes eTarget, CvPlot const* pAt) con
 	}
 	std::sort(aieTargets.rbegin(), aieTargets.rend());
 	bool bFirst = true;
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
 
 	for (size_t i = 0; i < aieTargets.size(); i++)
 	{
@@ -12286,7 +12319,7 @@ void CvPlayer::addEspionageReminderMsg(TeamTypes eTarget, CvPlot const* pAt) con
 				GET_TEAM(aieTargets[i].second).getName().c_str(), L", ", bFirst);
 	}
 	gDLL->UI().addMessage(getID(), false, -1, szMsg, NULL,
-			MESSAGE_TYPE_INFO, NULL, GC.getColorType(COLOR_WHITE),
+			MESSAGE_TYPE_INFO, NULL, eColorWhite,
 			pAt == NULL ? -1 : pAt->getX(), pAt == NULL ? -1 : pAt->getY());
 }
 
@@ -13460,11 +13493,14 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 		// advc.103: The city screen having opened is confirmation enough
 		if (!kMission.isInvestigateCity())
 		{
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+
 			gDLL->UI().addMessage(getID(), true, -1,
 					gDLL->getText("TXT_KEY_ESPIONAGE_MISSION_PERFORMED"),
 					"AS2D_POSITIVE_DINK", MESSAGE_TYPE_INFO,
 					ARTFILEMGR.getInterfaceArtPath("ESPIONAGE_BUTTON"),
-					GC.getColorType(COLOR_GREEN), iX, iY, true, true);
+					eColorGreen, iX, iY, true, true);
 		}
 	}
 	else if (isActive())
@@ -13493,7 +13529,9 @@ bool CvPlayer::doEspionageMission(EspionageMissionTypes eMission, PlayerTypes eT
 			ColorTypes eColor = NO_COLOR;
 			if (bAggressiveMission)
 			{
-				eColor = GC.getColorType(COLOR_RED);
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+				eColor = eColorRed;
 			}
 			// </advc.120>
 			gDLL->UI().addMessage(eTargetPlayer, /*true*/ false, // advc.120i
@@ -14748,6 +14786,9 @@ void CvPlayer::doWarnings()
 		gDLL->getEntityIFace()->updateEnemyGlow(pLoopUnit->getEntity());
 	}
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 	//update enemy units close to your territory
 	int iMaxCount = range(((getNumCities() + 4) / 7), 2, 5);
 	for (int i = 0; i < GC.getMap().numPlots(); i++)
@@ -14771,7 +14812,7 @@ void CvPlayer::doWarnings()
 							pNearestCity->getNameKey()).GetCString());
 					gDLL->UI().addMessage(getID(), true, -1, szBuffer, kPlot,
 							"AS2D_ENEMY_TROOPS", MESSAGE_TYPE_INFO, pUnit->getButton(),
-							GC.getColorType(COLOR_RED));
+							eColorRed);
 					iMaxCount--;
 				}
 			}
@@ -15809,6 +15850,8 @@ void CvPlayer::createGreatPeople(UnitTypes eGreatPersonUnit, bool bIncrementThre
 					((getGreatGeneralsCreated() / 10) + 1));
 		}
 	}
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorUnitText = GC.getColorType(COLOR_UNIT_TEXT);
 	// <advc.106>
 	CvPlayer const& kGPOwner = GET_PLAYER(kAt.getOwner());
 	// Use shorter message for replays
@@ -15816,7 +15859,7 @@ void CvPlayer::createGreatPeople(UnitTypes eGreatPersonUnit, bool bIncrementThre
 			pGreatPeopleUnit->getReplayName().GetCString(),
 			kGPOwner.getCivilizationDescriptionKey()); // </advc.106>
 	GC.getGame().addReplayMessage(kAt, REPLAY_MESSAGE_MAJOR_EVENT,
-			getID(), szReplayMessage, GC.getColorType(COLOR_UNIT_TEXT));
+			getID(), szReplayMessage, eColorUnitText);
 	// Non-replay message
 	CvWString szMessage;
 	CvCity* pCity = kAt.getPlotCity();
@@ -15994,6 +16037,9 @@ void CvPlayer::setTriggerFired(EventTriggeredData const& kTriggeredData, bool bO
 		CvPlot* pPlot = GC.getMap().plot(kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY);
 		if (!kTriggeredData.m_szGlobalText.empty())
 		{
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
+
 			// advc: Moved out of the loop
 			bool bMetOtherPlayer = (kTriggeredData.m_eOtherPlayer == NO_PLAYER ||
 					GET_TEAM(kTriggeredData.m_eOtherPlayer).isHasMet(getTeam()));
@@ -16014,7 +16060,7 @@ void CvPlayer::setTriggerFired(EventTriggeredData const& kTriggeredData, bool bO
 					{
 						gDLL->UI().addMessage(kLoopPlayer.getID(), false, -1,
 								kTriggeredData.m_szGlobalText, "AS2D_CIVIC_ADOPT",
-								MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_WHITE),
+								MESSAGE_TYPE_MINOR_EVENT, NULL, eColorWhite,
 								kTriggeredData.m_iPlotX, kTriggeredData.m_iPlotY, true, true);
 					}
 					else
@@ -16813,13 +16859,16 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 			}
 			if (iBeakers > 0)
 			{	
+				// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+				ColorTypes const eColorTechText = GC.getColorType(COLOR_TECH_TEXT);
+
 				// advc: Was effectively itMember(getID()); previously fixed by kmodx.
 				for (MemberIter itMember(getTeam()); itMember.hasNext(); ++itMember)
 				{
 					CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_PROGRESS_TOWARDS_TECH",
 							iBeakers, GC.getInfo(eBestTech).getTextKeyWide());
 					gDLL->UI().addMessage(itMember->getID(), false, -1, szBuffer, NULL,
-							MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_TECH_TEXT));
+							MESSAGE_TYPE_MINOR_EVENT, NULL, eColorTechText);
 				}
 			}
 		}
@@ -17026,6 +17075,9 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 					SyncRandNum(kEvent.getMaxPillage() - kEvent.getMinPillage() + 1);
 			int iDone = 0;
 
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 			for (int i = 0; i < iPillage; i++)
 			{
 				int const iRandOffset = SyncRandNum(GC.getMap().numPlots());
@@ -17042,7 +17094,7 @@ void CvPlayer::applyEvent(EventTypes eEvent, int iEventTriggeredId, bool bUpdate
 								GC.getInfo(pPlot->getImprovementType()).getTextKeyWide());
 						gDLL->UI().addMessage(getID(), false, -1, szBuffer, *pPlot, "AS2D_PILLAGED",
 								MESSAGE_TYPE_INFO, GC.getInfo(pPlot->getImprovementType()).getButton(),
-								GC.getColorType(COLOR_RED));
+								eColorRed);
 						bool const bLogPlotChange = (gGameRecordLogLevel >= 2);
 						SASGameRecordPlotState kOldPlotState;
 						if (bLogPlotChange) kOldPlotState = SASGameRecordPlotState(*pPlot);
@@ -17791,9 +17843,11 @@ void CvPlayer::expireEvent(EventTypes eEvent, EventTriggeredData const& kTrigger
 		}
 		if (bFail)
 		{
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
 			gDLL->UI().addMessage(getID(), false, -1,
 					gDLL->getText(GC.getInfo(eEvent).getQuestFailTextKey()),
-					"AS2D_CIVIC_ADOPT", MESSAGE_TYPE_MINOR_EVENT, NULL, GC.getColorType(COLOR_RED));
+					"AS2D_CIVIC_ADOPT", MESSAGE_TYPE_MINOR_EVENT, NULL, eColorRed);
 		}
 	}
 }
@@ -18377,8 +18431,10 @@ bool CvPlayer::splitEmpire(CvArea& kArea) // advc: was iAreaId
 				GC.getInfo(eBestLeader).getTextKeyWide());
 		// advc.127b: Announcement loop moved down
 
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getID(), szMessage, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getID(), szMessage, eColorHighlightText);
 
 		// remove leftover culture from old recycled player
 		/*  BETTER_BTS_AI_MOD, Bugfix, 12/30/08, jdog5000: commented out
@@ -18649,6 +18705,9 @@ void CvPlayer::launch(VictoryTypes eVictory)
 	int iPlotX = -1;
 	int iPlotY = -1; // </advc.106>
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{
 		CvPlayer const& kObs = *it;
@@ -18662,11 +18721,11 @@ void CvPlayer::launch(VictoryTypes eVictory)
 			szBuffer = gDLL->getText("TXT_KEY_VICTORY_YOU_HAVE_LAUNCHED");
 		gDLL->UI().addMessage(kObs.getID(), true, -1, szBuffer, "AS2D_CULTURELEVEL",
 				MESSAGE_TYPE_MAJOR_EVENT, ARTFILEMGR.getMiscArtPath("SPACE_SHIP_BUTTON"),
-				GC.getColorType(COLOR_HIGHLIGHT_TEXT), iPlotX, iPlotY, true, true);
+				eColorHighlightText, iPlotX, iPlotY, true, true);
 	}
 	// <advc.106>
 	GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-			getID(), szMsg, GC.getColorType(COLOR_HIGHLIGHT_TEXT), iPlotX, iPlotY);
+			getID(), szMsg, eColorHighlightText, iPlotX, iPlotY);
 	// </advc.106>
 }
 

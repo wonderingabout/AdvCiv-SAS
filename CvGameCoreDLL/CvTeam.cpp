@@ -248,6 +248,9 @@ void CvTeam::addTeam(TeamTypes eTeam)
 
 	int const iOriginalTeamSize = getNumMembers(); // K-Mod
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	for (int i = 0; i < MAX_PLAYERS; i++)
 	{
 		CvPlayer const& kObs = GET_PLAYER((PlayerTypes)i);
@@ -262,7 +265,7 @@ void CvTeam::addTeam(TeamTypes eTeam)
 						getName().GetCString(), GET_TEAM(eTeam).getName().GetCString()));
 				gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer, "AS2D_THEIRALLIANCE",
 						MESSAGE_TYPE_MAJOR_EVENT, // advc.106b
-						NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+						NULL, eColorHighlightText,
 						// advc.127b:
 						getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 			}
@@ -273,7 +276,7 @@ void CvTeam::addTeam(TeamTypes eTeam)
 			getReplayName().GetCString(), GET_TEAM(eTeam).getReplayName().GetCString()));
 	CvGame& kGame = GC.getGame();
 	kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer,
-			GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+			eColorHighlightText);
 
 	// K-Mod note: the cancel deals code use to be here. I've moved it lower down.
 
@@ -1511,6 +1514,9 @@ void CvTeam::announceWar(TeamTypes eTarget, bool bPrimaryDoW, PlayerTypes eSpons
 		cpSponsorName = szSponsorName.GetCString();
 	} // </advc.100>
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
+
 	// advc.106o:
 	bool const bMultiple = (TeamIter<MAJOR_CIV,VASSAL_OF>::count(getID()) > 0);
 	CvTeam const& kTarget = GET_TEAM(eTarget);
@@ -1565,7 +1571,7 @@ void CvTeam::announceWar(TeamTypes eTarget, bool bPrimaryDoW, PlayerTypes eSpons
 		} // </advc.100>
 		gDLL->UI().addMessage(kObs.getID(), bForce, -1, szBuffer,
 					(bPrimaryDoW ? szSound : NULL), // advc.002l
-					MESSAGE_TYPE_MAJOR_EVENT, NULL, GC.getColorType(COLOR_WARNING_TEXT),
+					MESSAGE_TYPE_MAJOR_EVENT, NULL, eColorWarningText,
 					// advc.127b:
 					getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 	}
@@ -1598,7 +1604,7 @@ void CvTeam::announceWar(TeamTypes eTarget, bool bPrimaryDoW, PlayerTypes eSpons
 		szBuffer.append(gDLL->getText("TXT_KEY_MISC_WAR_VIA_EVENT"));
 	} // </advc.106g>
 	GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer,
-			GC.getColorType(COLOR_WARNING_TEXT));
+			eColorWarningText);
 }
 
 // advc: Cut from makePeace
@@ -1609,6 +1615,9 @@ void CvTeam::announcePeace(TeamTypes eTarget, TeamTypes eBroker, CLinkList<Trade
 	CvTeam const& kTarget = GET_TEAM(eTarget);
 	// advc.106o:
 	bool const bMultiple = (TeamIter<MAJOR_CIV,VASSAL_OF>::count(getID()) > 0);
+
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 
 	for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 	{
@@ -1639,7 +1648,7 @@ void CvTeam::announcePeace(TeamTypes eTarget, TeamTypes eBroker, CLinkList<Trade
 					szPeacemakers.c_str(), szTargets.c_str());
 		} // </advc.106o>
 		LPCTSTR szSound = NULL;
-		ColorTypes eColor = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+		ColorTypes eColor = eColorHighlightText;
 		bool bForce = false;
 		bool bDebugCoords = true; // advc.127b
 		if (kObs.getTeam() == getID())
@@ -1662,7 +1671,7 @@ void CvTeam::announcePeace(TeamTypes eTarget, TeamTypes eBroker, CLinkList<Trade
 		{
 			// <!-- custom: Debug builds enforce the new player-identity contract before any local city ID is resolved. See KI#412. (ChatGPT-5.6-Sol + GPT-5.6-Sol); (note: assertion untested since this was only run on a Release DLL) -->
 			FAssert(eReparationsFrom != NO_PLAYER);
-			szBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szBuffer.c_str());
+			szBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szBuffer.c_str());
 			eColor = NO_COLOR; // Don't color the whole message
 			szBuffer.append(L" ");
 			szBuffer.append(gDLL->getText("TXT_KEY_MISC_IN_EXCHANGE_FOR"));
@@ -1722,7 +1731,7 @@ void CvTeam::announcePeace(TeamTypes eTarget, TeamTypes eBroker, CLinkList<Trade
 		szBuffer.append(gDLL->getText("TXT_KEY_MISC_PEACE_VIA_EVENT"));
 	} // </advc.106g>
 	GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer,
-			GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+			eColorHighlightText);
 }
 
 /*	advc.106o: To be called on the observer, i.e. the recipient of a message about a
@@ -3453,13 +3462,16 @@ void CvTeam::setDefensivePact(TeamTypes eIndex, bool bNewValue)
 	if (isActive() || GET_TEAM(eIndex).isActive())
 		gDLL->UI().setDirty(Score_DIRTY_BIT, true);
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	CvTeam const& kOther = GET_TEAM(eIndex); // advc
 	if (bNewValue && !kOther.isDefensivePact(getID()))
 	{
 		CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_PLAYERS_SIGN_DEFENSIVE_PACT",
 				getReplayName().GetCString(), kOther.getReplayName().GetCString());
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getLeaderID(), szBuffer, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getLeaderID(), szBuffer, eColorHighlightText);
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{
 			CvPlayer& kObs = *it;
@@ -3468,7 +3480,7 @@ void CvTeam::setDefensivePact(TeamTypes eIndex, bool bNewValue)
 			{
 				gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer,
 						"AS2D_THEIRALLIANCE", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-						GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+						eColorHighlightText,
 						// advc.127b:
 						getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 			}
@@ -3480,7 +3492,7 @@ void CvTeam::setDefensivePact(TeamTypes eIndex, bool bNewValue)
 		CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_PLAYERS_CANCEL_DEFENSIVE_PACT",
 				getReplayName().GetCString(), kOther.getReplayName().GetCString());
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getLeaderID(), szBuffer, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getLeaderID(), szBuffer, eColorHighlightText);
 		for (PlayerIter<MAJOR_CIV,NOT_SAME_TEAM_AS> it(getID()); it.hasNext(); ++it)
 		{
 			CvPlayer& kObs = *it;
@@ -3673,6 +3685,9 @@ void CvTeam::setVassal(TeamTypes eMaster, bool bNewValue, bool bCapitulated)
 		immediately, there could be trouble. I don't think that can happen though. */
 	GC.getGame().updatePlotGroups();
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	if (isVassal(eMaster))
 	{
 		m_bCapitulated = bCapitulated;
@@ -3782,7 +3797,7 @@ void CvTeam::setVassal(TeamTypes eMaster, bool bNewValue, bool bCapitulated)
 						getReplayName().c_str(), GET_TEAM(eMaster).getReplayName().c_str());
 			}
 			GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szReplayMessage,
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					eColorHighlightText);
 
 			for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 			{
@@ -3793,7 +3808,7 @@ void CvTeam::setVassal(TeamTypes eMaster, bool bNewValue, bool bCapitulated)
 				{
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szReplayMessage,
 							"AS2D_WELOVEKING", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-							GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+							eColorHighlightText,
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -3822,7 +3837,7 @@ void CvTeam::setVassal(TeamTypes eMaster, bool bNewValue, bool bCapitulated)
 			}
 
 			GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-					getLeaderID(), szReplayMessage, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+					getLeaderID(), szReplayMessage, eColorHighlightText);
 
 			for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 			{
@@ -3839,7 +3854,7 @@ void CvTeam::setVassal(TeamTypes eMaster, bool bNewValue, bool bCapitulated)
 				{
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer,
 							"AS2D_REVOLTSTART", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-							GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+							eColorHighlightText,
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -4231,6 +4246,9 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 			kAIMember.AI_makeProductionDirty();
 	}
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	if (bAnnounceCompletion && GC.getGame().isFinalInitialized() && !gDLL->GetWorldBuilderMode())
 	{
 		// <!-- custom: The replay message names the completing city as "Bismarck (Cologne*) completes the Internet!", never "in Cologne": under Civ4's rules a project belongs to the team, not a city, so "in" would suggest that taking the city takes the project; the * marks this, and the Info screen's legend explains it (the user, 2026-12-01).
@@ -4256,7 +4274,7 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 		}
 		// <!-- custom: Vanilla Civ4 through BtS gave a project's replay message no plot, unlike a wonder's, so the Replay screen and the Timeline could not place it; give it the completing city's plot.
 		// The key choice above replaced the inherited getText call, whose article choice (advc.008e) bThe keeps. See KI#1017.3. (Claude code Opus 5.5) -->
-		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer, GC.getColorType(COLOR_HIGHLIGHT_TEXT), pCity == NULL ? INVALID_PLOT_COORD : pCity->getX(), pCity == NULL ? INVALID_PLOT_COORD : pCity->getY());
+		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, getLeaderID(), szBuffer, eColorHighlightText, pCity == NULL ? INVALID_PLOT_COORD : pCity->getX(), pCity == NULL ? INVALID_PLOT_COORD : pCity->getY());
 
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{
@@ -4268,7 +4286,7 @@ void CvTeam::changeProjectCount(ProjectTypes eProject, int iChange, bool bAnnoun
 					getName().GetCString(), kProject.getTextKeyWide());
 			gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer,
 					"AS2D_PROJECT_COMPLETED", MESSAGE_TYPE_MAJOR_EVENT, NULL,
-					GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+					eColorHighlightText,
 					// advc.127b:
 					getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 		}
@@ -4544,6 +4562,9 @@ void CvTeam::resetVictoryProgress()
 	if (GC.getGame().getGameState() != GAMESTATE_ON)
 		return;
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 	FOR_EACH_NON_DEFAULT_KEY(m_aiVictoryCountdown, Victory) // </advc.opt>
 	{
 		setVictoryCountdown(eLoopVictory, -1);
@@ -4573,7 +4594,7 @@ void CvTeam::resetVictoryProgress()
 			}
 		}
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getLeaderID(), szBuffer, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getLeaderID(), szBuffer, eColorHighlightText);
 	}
 }
 
@@ -4671,7 +4692,7 @@ CvWString const CvTeam::tradeItemString(TradeableItems eItem, int iData, PlayerT
 		if (eTech == NO_TECH)
 			return L"";
 		return CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eTech).getDescription());
 	}
 	case TRADE_PEACE:
@@ -4709,6 +4730,9 @@ void CvTeam::announceTechToPlayers(TechTypes eIndex, /* advc.156: */ PlayerTypes
 				but let's try. */
 			GC.getGame().isHotSeat()) && !bPartial);
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorTechText = GC.getColorType(COLOR_TECH_TEXT);
+
 	for (MemberIter it(getID()); it.hasNext(); ++it)
 	{
 		CvPlayer const& kPlayer = *it;
@@ -4727,7 +4751,7 @@ void CvTeam::announceTechToPlayers(TechTypes eIndex, /* advc.156: */ PlayerTypes
 		gDLL->UI().addMessage(kPlayer.getID(), false, -1, szBuffer,
 				szSound, // advc.156
 				MESSAGE_TYPE_MINOR_EVENT, // advc.106b
-				NULL, GC.getColorType(COLOR_TECH_TEXT));
+				NULL, eColorTechText);
 		// <!-- custom: Identify the actual full-completion notice at its producer so Turn Log accounting no longer guesses from persistent NO_TECH state.
 		// This complements rather than removes the logged notice. See KI#1030. (GPT-5.6-Sol) -->
 		if (!bPartial)
@@ -4923,6 +4947,8 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 
 		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
 		// <!-- custom: code/performance optimization: hoist -->
+		// <!-- custom: The color is no longer static, as GC.getColorType keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
 		static const int iSHOW_FIRST_TO_DISCOVER_IN_REPLAY = GC.getDefineINT("SHOW_FIRST_TO_DISCOVER_IN_REPLAY");
 
 		if (bFirst && bFirstToDiscover)
@@ -4966,7 +4992,7 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 					szBuffer = gDLL->getText("TXT_KEY_MISC_SOMEONE_FIRST_TO_TECH",
 							GET_PLAYER(ePlayer).getReplayName(), kTech.getTextKeyWide());
 					kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, ePlayer, szBuffer,
-							GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+							eColorHighlightText);
 				} // advc.106
 			} // <advc.004>
 			if (bAnnounceFirst) // Cut, pasted, refactored from above
@@ -4987,7 +5013,7 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 					gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer,
 							(bMajor ? "AS2D_FIRSTTOTECH" : NULL),
 							(bMajor ? MESSAGE_TYPE_MAJOR_EVENT :
-							MESSAGE_TYPE_MINOR_EVENT), NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+							MESSAGE_TYPE_MINOR_EVENT), NULL, eColorHighlightText,
 							// advc.127b:
 							getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 				}
@@ -5123,10 +5149,13 @@ void CvTeam::setHasTech(TechTypes eTech, bool bNewValue, PlayerTypes ePlayer, bo
 		if (bFirst && bFirstToDiscover && // (Note: CvGame::initFreeState uses bFirst=false)
 			iSHOW_FIRST_TO_DISCOVER_IN_REPLAY > 0)
 		{
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorAltHighlightText = GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT);
+
 			CvWString szBuffer = gDLL->getText("TXT_KEY_MISC_SOMEONE_FIRST_TO_TECH",
 					GET_PLAYER(ePlayer).getReplayName(), kTech.getTextKeyWide());
 			kGame.addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT, ePlayer, szBuffer,
-					GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT));
+					eColorAltHighlightText);
 		} // </advc.106>
 	}
 
@@ -5874,6 +5903,9 @@ void CvTeam::testCircumnavigated()
 	{
 		changeExtraMoves(DOMAIN_SEA, iCIRCUMNAVIGATE_FREE_MOVES);
 
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorHighlightText = GC.getColorType(COLOR_HIGHLIGHT_TEXT);
+
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{
 			CvPlayer const& kObs = *it;
@@ -5891,14 +5923,14 @@ void CvTeam::testCircumnavigated()
 			else szBuffer = gDLL->getText("TXT_KEY_MISC_UNKNOWN_CIRC_GLOBE");
 			gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer,
 					"AS2D_GLOBECIRCUMNAVIGATED", MESSAGE_TYPE_MAJOR_EVENT,
-					NULL, GC.getColorType(COLOR_HIGHLIGHT_TEXT),
+					NULL, eColorHighlightText,
 					// advc.127b:
 					getCapitalX(kObs.getTeam(), true), getCapitalY(kObs.getTeam(), true));
 		}
 		CvWString szBuffer(gDLL->getText("TXT_KEY_MISC_SOMEONE_CIRC_GLOBE",
 				getReplayName().c_str()));
 		GC.getGame().addReplayMessage(REPLAY_MESSAGE_MAJOR_EVENT,
-				getLeaderID(), szBuffer, GC.getColorType(COLOR_HIGHLIGHT_TEXT));
+				getLeaderID(), szBuffer, eColorHighlightText);
 	}
 	// <!-- custom: Circumnavigation is a one-time global history boundary with a permanent naval-movement effect.
 	// Record the winning team and actual before/after movement modifier without rescanning the map that testCircumnavigated already validated. (ChatGPT-5.6-Sol) -->

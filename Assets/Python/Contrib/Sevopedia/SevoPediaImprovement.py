@@ -263,7 +263,7 @@ class SevoPediaImprovement:
 
 	def placeBonusYields(self):
 		screen = self.top.getScreen()
-		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 		rows = []
 		# <!-- custom: prettier and clearer without the/a header, also gives a bit extra room in case we have many effects to place, and matches sevopedia terrain and feature display as well or more closely -->
 		info = gc.getImprovementInfo(self.iImprovement)
@@ -321,7 +321,7 @@ class SevoPediaImprovement:
 	# <!-- custom: use the bonus-yields row template for consistency with placeBonusYields above. (Claude code Opus 4.7) -->
 	def placeMostYields(self):
 		screen = self.top.getScreen()
-		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+		# <!-- custom: Drawn by place_button_label_panel, at computed positions: each row was a sub-panel attached to a scrollable panel (attach_button_label_row), whose engine layout left the buttons' left edges uneven and the gaps between rows large, as the user saw (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 		rows = []
 
 		Info = gc.getImprovementInfo(self.iImprovement)

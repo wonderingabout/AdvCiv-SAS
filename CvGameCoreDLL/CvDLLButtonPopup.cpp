@@ -3202,8 +3202,10 @@ bool CvDLLButtonPopup::launchEventPopup(CvPopup* pPopup, CvPopupInfo &info)
 		CvPlot* pPlot = GC.getMap().plot(pTriggeredData->m_iPlotX, pTriggeredData->m_iPlotY);
 		if (NULL != pPlot)
 		{
+			// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+			ColorTypes const eColorWarningText = GC.getColorType(COLOR_WARNING_TEXT);
 			gDLL->getEngineIFace()->addColoredPlot(pPlot->getX(), pPlot->getY(),
-					GC.getInfo(GC.getColorType(COLOR_WARNING_TEXT)).getColor(),
+					GC.getInfo(eColorWarningText).getColor(),
 					PLOT_STYLE_CIRCLE, PLOT_LANDSCAPE_LAYER_RECOMMENDED_PLOTS);
 			m_kUI.lookAt(pPlot->getPoint(), CAMERALOOKAT_NORMAL);
 		}

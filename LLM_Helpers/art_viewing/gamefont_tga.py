@@ -138,6 +138,7 @@ def cmd_dds(args):
 		canvas[start:start + len(line)] = line
 	pixels = bytes(canvas)
 	header = struct.pack("<4s7I44x", b"DDS ", 124, 0x100F, height, width, width * 4, 0, 0)
+	# <!-- custom: ci_not_exe_internals: the red, green, blue and alpha masks of BGRA pixels in a DDS pixel format, written in hex as the DDS format documents them, not EXE addresses. (Claude code Opus 5.5) -->
 	header += struct.pack("<8I", 32, 0x41, 0, 32, 0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000)
 	header += struct.pack("<5I", 0x1000, 0, 0, 0, 0)
 	with open(args.out, "wb") as f:

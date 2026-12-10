@@ -93,7 +93,7 @@ class CvTechSplashScreen:
 		self.X_EXIT = self.X_MAIN_PANEL + (self.W_MAIN_PANEL / 2) - 55
 		self.Y_EXIT = self.Y_MAIN_PANEL + self.H_MAIN_PANEL - 45
 		self.W_EXIT = 120
-		self.H_EXIT = 30	
+		self.H_EXIT = 30
 
 	def interfaceScreen(self, iTech):
 
@@ -183,7 +183,7 @@ class CvTechSplashScreen:
 		listName = self.getNextWidgetName()
 
 		szSpecialText = CyGameTextMgr().getTechHelp(self.iTech, True, False, False, True, -1)[1:]
-		screen.addMultilineText(listName, SASTextScale.normalizeLabelText(szSpecialText), self.X_SPECIAL_PANEL+10, self.Y_SPECIAL_PANEL+5, self.W_SPECIAL_PANEL-20, self.H_SPECIAL_PANEL-20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)	
+		screen.addMultilineText(listName, SASTextScale.normalizeLabelText(szSpecialText), self.X_SPECIAL_PANEL+10, self.Y_SPECIAL_PANEL+5, self.W_SPECIAL_PANEL-20, self.H_SPECIAL_PANEL-20, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 		# Allows
 		szAllowsTitleDesc = SASTextScale.sasFontTagLabel + localText.getText("TXT_KEY_PEDIA_ALLOWS", ()) + ":" + SASTextScale.SAS_FONT_TAG_CLOSE
@@ -220,7 +220,7 @@ class CvTechSplashScreen:
 		return screen
 
 	def handleInput( self, inputClass ):
-		# <!-- custom: Only a key press closes on Enter: a table row's selection arrives with its row number in getData(), so the check without the notify code took row 44, Enter's code KB_RETURN, for Enter, as clicking the Info Screen Timeline's row 44 sent NOTIFY_LISTBOX_ITEM_SELECTED with 44 (2026-12-05). See KI#1123. (Claude code Opus 5.5) -->
+		# <!-- custom: Only a key press closes on Enter: a table row's selection arrives with its row number in getData(), so the check without the notify code took row 44, Enter's code KB_RETURN, for Enter, as clicking the Info Screen Timeline's row 44 sent NOTIFY_LISTBOX_ITEM_SELECTED with 44 (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
 		if ( inputClass.getNotifyCode() == NotifyCode.NOTIFY_CHARACTER and inputClass.getData() == int(InputTypes.KB_RETURN) ):
 			self.getScreen().hideScreen()
 			return 1

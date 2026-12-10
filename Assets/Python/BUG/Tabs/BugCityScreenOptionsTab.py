@@ -5,6 +5,9 @@
 ## Copyright (c) 2007-2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugOptionsTab
 
@@ -149,7 +152,7 @@ class BugCityScreenOptionsTab(BugOptionsTab.BugOptionsTab):
 		self.addCheckbox(screen, panel, "CityScreen__CitySoundScapes")
 		# advc.065: No longer optional
 		#self.addCheckbox(screen, panel, "MiscHover__BaseCommerce")
-		self.addCheckbox(screen, panel, "CityScreen__FoodAssist")	
+		self.addCheckbox(screen, panel, "CityScreen__FoodAssist")
 		# (advc.064: Anger_Counter moved to HurryDetail)
 		# advc.065: No longer optional
 		#self.addCheckbox(screen, panel, "CityScreen__CultureTurns")

@@ -51,7 +51,7 @@ class CvDebugTools:
 		return self._bDebugMode
 
 	def setDebugMode( self, bVal ):
-		self._bDebugMode = bVal		
+		self._bDebugMode = bVal
 		SASTextScale.addImmediateMessage( "CvDebugTools.setDebugMode set to %s" % self.bDebugMode, "" )
 
 	def notifyInput( self, argsList ):
@@ -95,7 +95,7 @@ class CvDebugTools:
 		#updateRate = int( popupReturn.getEditBoxString( 0 ) )
 
 	############################
-	## UNIT / CITY PLAYER 
+	## UNIT / CITY PLAYER
 	############################
 	def initUnitPicker( self, argsList ):
 		# initUnitPicker - for placing units & cities
@@ -148,9 +148,9 @@ class CvDebugTools:
 		unitsList=[(0,0)]*iNumUnits
 		for j in range( iNumUnits ):
 			unitsList[j] = (gc.getUnitInfo(j).getDescription(), j)
-		unitsList.sort()	
+		unitsList.sort()
 
-		for j in range( iNumUnits ):			
+		for j in range( iNumUnits ):
 			popup.addListBoxString( unitsList[j][0], unitsList[j][1])
 
 		# EditBox0 - Customize how many units to build
@@ -194,7 +194,7 @@ class CvDebugTools:
 		else:
 			iLastSelectedObject = -1
 
-		return 0	
+		return 0
 
 	############################
 	## TECH / GOLD CHEAT POPUP

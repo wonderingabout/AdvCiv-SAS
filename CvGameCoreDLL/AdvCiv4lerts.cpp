@@ -156,11 +156,13 @@ void WarTradeAlert::showMessage(TeamTypes eHireling, bool bNowTooManyWars) const
 
 void WarTradeAlert::showMessage(CvWString szMsg, TeamTypes eHireling) const
 {
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorWarTradeAlert = GC.getColorType(COLOR_WAR_TRADE_ALERT);
 	AdvCiv4lert::showMessage(szMsg, NULL,
 			// <advc.127b>
 			GET_TEAM(eHireling).getCapitalX(TEAMID(m_eOwner)),
 			GET_TEAM(eHireling).getCapitalY(TEAMID(m_eOwner)), // </advc.127b>
-			GC.getColorType(COLOR_WAR_TRADE_ALERT));
+			eColorWarTradeAlert);
 } // </advc.210a>
 
 // <advc.210b>
@@ -193,8 +195,8 @@ void RevoltAlert::check()
 						//ARTFILEMGR.getInterfaceArtInfo("INTERFACE_RESISTANCE")->getPath(),
 						NULL, // Icon works - but is too distracting
 						pCity->getX(), pCity->getY());
-						// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 						// (red text also too distracting)
+						// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 						//GC.getColorType(COLOR_WARNING_TEXT)
 			}
 		}
@@ -511,10 +513,12 @@ void CityTradeAlert::msgWilling(std::vector<CvCity const*> const& kCities, Playe
 		szMsg.append(L" ");
 		szMsg.append(kCities[i]->getName());
 	}
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorCityBlue = GC.getColorType(COLOR_CITY_BLUE);
 	showMessage(szMsg, NULL,
 			kCities.size() == 1 ? kCities[0]->getX() : - 1,
 			kCities.size() == 1 ? kCities[0]->getY() : - 1,
-			GC.getColorType(COLOR_CITY_BLUE));
+			eColorCityBlue);
 }
 
 
@@ -534,9 +538,11 @@ void CityTradeAlert::msgLiberate(std::vector<CvCity const*> const& kCities, Play
 	CvWString szName(GET_PLAYER(ePlayer).getName());
 	szMsg.append(gDLL->getText("TXT_KEY_CAN_LIBERATE", szName.c_str()));
 
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorCityBlue = GC.getColorType(COLOR_CITY_BLUE);
 	showMessage(szMsg, NULL,
 			kCities.size() == 1 ? kCities[0]->getX() : - 1,
 			kCities.size() == 1 ? kCities[0]->getY() : - 1,
-			GC.getColorType(COLOR_CITY_BLUE));
+			eColorCityBlue);
 }
 // </advc.ctr>

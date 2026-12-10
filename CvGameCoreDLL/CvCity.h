@@ -381,7 +381,8 @@ public:
 	// </advc.004b>
 	int calculateCorporationMaintenanceTimes100(CorporationTypes eCorporation) const;							// Exposed to Python
 	int calculateCorporationMaintenanceTimes100() const;														// Exposed to Python
-	// <!-- custom: One corporation's maintenance in this city as the corporation hover shows it, the base with the city's maintenance modifier and K-Mod's inflation, times 100; split from CvGameTextMgr::setCorporationHelpCity so SASPilot's 'corporations' reads the hover's own figure (2026-11-29). (Claude code Opus 5.5) -->
+	// <!-- custom: One corporation's maintenance in this city as the corporation hover shows it, the base with the city's maintenance modifier and K-Mod's inflation, times 100.
+	// Split from CvGameTextMgr::setCorporationHelpCity so SASPilot's 'corporations' reads the hover's own figure (2026-11-29). (Claude code Opus 5.5) -->
 	int calculateShownCorporationMaintenanceTimes100(CorporationTypes eCorporation) const; // Exposed to Python
 	int calculateBaseMaintenanceTimes100(PlayerTypes eOwner = NO_PLAYER) const; // advc.ctr
 	int getMaintenanceModifier() const { return m_iMaintenanceModifier; }										// Exposed to Python
@@ -839,7 +840,8 @@ public:
 
 	PlayerTypes getBuildingOriginalOwner(BuildingTypes eBuilding) const { return m_aeBuildingOriginalOwner.get(eBuilding); } // Exposed to Python
 	int getBuildingOriginalTime(BuildingTypes eBuilding) const { return m_aiBuildingOriginalTime.get(eBuilding); } // Exposed to Python
-	// <!-- custom: Whether getBuildingOriginalTime holds a real year rather than the unknown marker, so Python asks the DLL instead of copying the marker's value, which KI#915 changed from MIN_SHORT to MIN_INT; comparing with the game's start year instead failed once WorldBuilder moved the start year after buildings were dated (Codex's review). See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	// <!-- custom: Whether getBuildingOriginalTime holds a real year rather than the unknown marker, so Python asks the DLL instead of copying the marker's value, which KI#915 changed from MIN_SHORT to MIN_INT.
+	// Comparing with the game's start year instead failed once WorldBuilder moved the start year after buildings were dated (Codex's review). See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	bool hasBuildingOriginalTime(BuildingTypes eBuilding) const { return getBuildingOriginalTime(eBuilding) != iBuildingOriginalTimeUnknown; } // Exposed to Python
 
 	int getUnitProduction(UnitTypes eUnit) const { return m_aiUnitProduction.get(eUnit); } // Exposed to Python

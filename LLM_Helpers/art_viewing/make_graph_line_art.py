@@ -28,7 +28,7 @@ def main():
 		head = Image.new("RGBA", (HEAD, HEAD), rgb + (255,))
 		head.putalpha(mask.resize((HEAD, HEAD), Image.LANCZOS))
 		head.save(OUT / f"head_{index}.dds")
-	# <!-- custom: The Foreign Diplomacy Advisor's Relations tab draws its lines over this, as they were hard to see on its beige. See KI#134.6 and KI#1082.7. (Claude code Opus 5.5) -->
+	# <!-- custom: The Foreign Diplomacy Advisor's Relations tab draws its lines over this, as they were hard to see on its beige. See KI#134.6 and KI#1082.6. (Claude code Opus 5.5) -->
 	Image.new("RGBA", (HEAD, HEAD), (26, 32, 42, 255)).save(OUT / "background.dds")
 	print(f"wrote {len(COLORS) * 2 + 1} images to {OUT}")
 

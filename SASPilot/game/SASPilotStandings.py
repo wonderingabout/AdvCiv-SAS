@@ -109,7 +109,7 @@ def cmd_world(args):
 	player = saspilot._player(args)
 	team = gc.getTeam(player.getTeam())
 	iTeam = player.getTeam()
-	# <!-- custom: Read through the Info screen's own collectors since 2026-11-29 (collectWonderRows, collectTopCityRows, collectTopCityWonders, isWonderCityShown), on a copy of the screen set to the player as 'demographics' does: this command had copied the tab's rules and left out the wonders under construction the tab lists (ours, and a rival's in a city we may investigate). See KI#1113. (Claude code Opus 5.5) -->
+	# <!-- custom: Read through the Info screen's own collectors since 2026-11-29 (collectWonderRows, collectTopCityRows, collectTopCityWonders, isWonderCityShown), on a copy of the screen set to the player as 'demographics' does: this command had copied the tab's rules and left out the wonders under construction the tab lists (ours, and a rival's in a city we may investigate). See KI#1114. (Claude code Opus 5.5) -->
 	import copy
 	# <!-- custom: Under fog only our own team, and nothing revealed: another team's perspective would show what it builds, and a finished game's reveal-all would name cities the copy kept hidden (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	saspilot._requireOwnTeamUnderFog(args, player, "world")
@@ -568,7 +568,7 @@ def cmd_topcivs(args):
 	# <!-- custom: Read through CyReplayInfo.createInfo, as the Timeline does, so each row's stored audience (KI#337) decides what this player sees; the first version checked the writer's current team, which a later team change would get wrong.
 	# A CvTopCivs.g_lastShown global went too, as it outlived loading an earlier save and a hot-seat change (Codex's review, 2026-11-19).
 	# Title rows are matched in the current language, so rows saved in another language are missed, as on the Timeline; a known limit kept for simplicity. (Claude code Opus 5.5) -->
-	# <!-- custom: Under fog only our own team's audience: player= naming a rival read the rankings that player was shown (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Under fog only our own team's audience: player= naming a rival read the rankings that player was shown (the 2026-11-29 collector audit (KI#1114), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	saspilot._requireOwnTeamUnderFog(args, player, "topcivs")
 	replay = CyReplayInfo()
 	replay.createInfo(player.getID())
@@ -624,7 +624,7 @@ def cmd_scores(args):
 		row = {"player": iOther, "met": tab["met"], "name": None, "score": tab["score"], "scoreChange": tab["scoreDelta"], "techs": tab["techs"], "citiesSeen": tab["cities"]}
 		if tab["met"]:
 			row["name"] = other.getName()
-		# <!-- custom: The number sorts, the type names it. See KI#1082.5. (Claude code Opus 5.5) -->
+		# <!-- custom: The number sorts, the type names it. See KI#1082.4. (Claude code Opus 5.5) -->
 		if tab["era"] > -1:
 			row["era"] = tab["era"]
 			row["eraType"] = gc.getEraInfo(tab["era"]).getType()

@@ -12,7 +12,7 @@
 #                additional parameters to add diversity.
 #                Archipelago, Fractal, Pangea, Hemispheres, Big&Small
 #                and Terra are the included scripts.
-#       
+#
 #-----------------------------------------------------------------------------
 #
 #-----------------------------------------------------------------------------
@@ -37,7 +37,7 @@ from SASUtils import getInfoTypeOrFail
 # generation parameters / probabilities
 #
 # 1.) MENU DEFAULTS:
-# Used World Creation Method 
+# Used World Creation Method
 # 0 Any
 # 1 Fractal Continental;
 # 2 Terra;
@@ -50,9 +50,9 @@ c_genMethodDefault = 0   # Range: 0 - 7; Default: 0 = Any, chosen at random
 #
 # Methods to exlude
 # NOTE: Exclude Override Favourite
-c_exclude1Default = 0    # Range: 0 - 7; Default: 0 = Exclude None
-c_exclude2Default = 0    # Range: 0 - 7; Default: 0 = Exclude None
-c_exclude3Default = 0    # Range: 0 - 7; Default: 0 = Exclude None 
+c_exclude1Default = 0	# Range: 0 - 7; Default: 0 = Exclude None
+c_exclude2Default = 0	# Range: 0 - 7; Default: 0 = Exclude None
+c_exclude3Default = 0	# Range: 0 - 7; Default: 0 = Exclude None
 #
 # Additional Conditions for Starting Plots. The AI's :
 # 0 - No Conditions
@@ -72,29 +72,29 @@ c_plStartDefault = 0   # Range: 0 - 3; Default: 0
 # How much weight the different creation Methods shall recieve, when
 # using random Choice. Here you can enter any number equal or bigger than 0
 # allwing to finetune the probabilities of getting differnt worlds.
-c_fracWeight = 1      # Default: 1; Fractal Continents
-c_terraWeight = 1     # Default: 1; Terra-Type World
-c_hemiWeight = 1      # Default: 1; Hemispheres. 2 or 3 big Lands + some Islands 
-c_bnsWeight = 1       # Default: 1; Big and Small. Big Continent + many Islands
-c_mnsWeight = 1       # Default: 1; Medium and Small. 
-c_archiWeight = 1     # Default: 1; Fractal Archipelago
-c_pangWeight = 1      # Default: 1; Natural Coast Line Pangaea
-c_favWeight = 0       # Default: 0; Value not used. Change Weight Directly
+c_fracWeight = 1	# Default: 1; Fractal Continents
+c_terraWeight = 1	# Default: 1; Terra-Type World
+c_hemiWeight = 1	# Default: 1; Hemispheres. 2 or 3 big Lands + some Islands
+c_bnsWeight = 1		# Default: 1; Big and Small. Big Continent + many Islands
+c_mnsWeight = 1		# Default: 1; Medium and Small.
+c_archiWeight = 1	# Default: 1; Fractal Archipelago
+c_pangWeight = 1	# Default: 1; Natural Coast Line Pangaea
+c_favWeight = 0		# Default: 0; Value not used. Change Weight Directly
 #
 # 3.) MISC
 # Islands smaller than c_minStartArea can not be starting spots. The script
-# will try to provide double or more minSize, whenever possible. 
+# will try to provide double or more minSize, whenever possible.
 # c_spacePerCiv for some dicisions regarding start plot placement.
 # NOTE: Dont Choose both numbers too big - the conditions will be ignored, if
 # there is not enought space.
 # <!-- custom: RandomScriptMap still has legacy 0..5 Duel..Huge tuning arrays below; convert XML-aligned WorldSizeTypes to those legacy bucket indexes before indexing them.
 # Arena reuses Duel tuning and SAS sizes reuse Huge tuning. (GPT-5.5? + ChatGPT-5.5) -->
-c_minStartAreaSize = [6, 6, 8, 8, 10, 10]   # Default [6, 6, 8, 8, 10, 10]
-c_spacePerCiv = [40, 50, 50, 75, 75, 90]    # Default [40,50,50,75,75,90]
+c_minStartAreaSize = [6, 6, 8, 8, 10, 10]	# Default [6, 6, 8, 8, 10, 10]
+c_spacePerCiv = [40, 50, 50, 75, 75, 90]	# Default [40,50,50,75,75,90]
 #
 # Distance from Top/Bottom of the map where no players shall start
 # (polar regions). Can be set to 0 to allow all plots.
-# NOTE: A value > 0.5 will make the entire map invalid. On Small maps this 
+# NOTE: A value > 0.5 will make the entire map invalid. On Small maps this
 # also could happen with values lower but very close to 0.5 (Due to rounding)
 # Values 0 - 0.25 seem to make sense and are definitely safe on all maps.
 c_polar_lat_limit = [0.16, 0.16, 0.14, 0.14, 0.12, 0.12]
@@ -138,7 +138,7 @@ def getDescription():
 
 #-----------------------------------------------------------------------------
 #
-#	
+#
 def isAdvancedMap():
 	# <!-- custom: Shown in Simple Game, although BtS marked it advanced: since KI#1082 the setup screen has room for more scripts, and it adds variety, as it picks a random script itself. (Claude code Opus 5.5) -->
 	return 0
@@ -276,9 +276,9 @@ def beforeGeneration():
 	genMethod = map.getCustomMapOption(0)
 	aiStartMethod = map.getCustomMapOption(1)
 	plStartMethod = map.getCustomMapOption(2)
-	exclude1 = map.getCustomMapOption(3)		
+	exclude1 = map.getCustomMapOption(3)
 	exclude2 = map.getCustomMapOption(4)
-	exclude3 = map.getCustomMapOption(5) 
+	exclude3 = map.getCustomMapOption(5)
 
 	# Deciding on what kind of World we shall get.
 	#
@@ -295,7 +295,7 @@ def beforeGeneration():
 		fracWeight = 0
 	terraWeight = c_terraWeight
 	if( favMethod == MAP_TERRA ):
-		terraWeight += c_favWeight	
+		terraWeight += c_favWeight
 	if(exclude1 != MAP_TERRA and exclude2 != MAP_TERRA and exclude3 != MAP_TERRA) :
 		diceNumber += terraWeight
 	else:
@@ -327,7 +327,7 @@ def beforeGeneration():
 	if(exclude1 != MAP_ARCHI and exclude2 != MAP_ARCHI and exclude3 != MAP_ARCHI) :
 		diceNumber += archiWeight
 	else:
-		archiWeight = 0	
+		archiWeight = 0
 	pangWeight = c_pangWeight
 	if( favMethod == MAP_PANGA ):
 		pangWeight += c_favWeight
@@ -340,10 +340,10 @@ def beforeGeneration():
 		rnd = dice.get(diceNumber, "Python RandomMapScript" )
 		threshold = 0
 		if( rnd >= threshold and rnd < (threshold + fracWeight) ) :
-			gl_mapType = MAP_FRACT 
+			gl_mapType = MAP_FRACT
 		threshold += fracWeight
 		if( rnd >= threshold and rnd < (threshold + terraWeight) ) :
-			gl_mapType = MAP_TERRA 
+			gl_mapType = MAP_TERRA
 		threshold += terraWeight
 		if( rnd >= threshold and rnd < (threshold + hemiWeight) ) :
 			gl_mapType = MAP_HEMIS
@@ -377,14 +377,14 @@ def beforeGeneration():
 		gl_aiStartType = STA_OLDWORLD
 	else :
 		gl_aiStartType = STA_NOCOND
-	# Make Archipelago to Big&Small, if Old World is required.	
+	# Make Archipelago to Big&Small, if Old World is required.
 	if( gl_aiStartType == STA_OLDWORLD and gl_mapType == MAP_ARCHI ) :
 		gl_mapType = MAP_BIGNS
 
 	print("Creating World using Method: ", gl_mapType, "  AI Start: ", gl_aiStartType, "  Player Start: ", gl_plStartType)
 
 #-----------------------------------------------------------------------------
-# Changes the minimal distance between starting points. 
+# Changes the minimal distance between starting points.
 #
 def minStartingDistanceModifier():
 	return -10
@@ -414,7 +414,7 @@ def measureWorld():
 
 	areas = CvMapGeneratorUtil.getAreas()
 	for area in areas:
-		if not area.isWater() : 
+		if not area.isWater() :
 			sa = area.getNumTiles()
 			dummy = int(sa / c_spacePerCiv[sk])
 			gl_numAreas_conti += dummy
@@ -478,7 +478,7 @@ def isValidStd(playerID, x, y):
 
 #-----------------------------------------------------------------------------
 # isValid Function to enforce all Civs starting on the biggest Landmass
-#	
+#
 def isValidOldW(playerID, x, y):
 	map = CyMap()
 	pPlot = map.plot(x, y)
@@ -504,7 +504,7 @@ def isValidCoast(playerID, x, y):
 	if (pWaterArea.isNone()):
 		return False
 	# Polar latitude check in isValidStd
-	return (not pWaterArea.isLake()) and isValidStd(playerID, x, y) 
+	return (not pWaterArea.isLake()) and isValidStd(playerID, x, y)
 
 #-----------------------------------------------------------------------------
 # isValid Function to enforce both coastal and oldworld start conditions.
@@ -567,7 +567,7 @@ def findStartingPlot(argsList):
 		return CvMapGeneratorUtil.findStartingPlot(playerID, isValidOldW)
 	else :
 		print("Player ", playerID, " - No Start Conditions")
-		return CvMapGeneratorUtil.findStartingPlot(playerID, isValidStd)	
+		return CvMapGeneratorUtil.findStartingPlot(playerID, isValidStd)
 
 	# Personal Note. Keep forgeting it.
 	# CyPythonMgr().allowDefaultImpl()
@@ -598,7 +598,7 @@ def findStartingPlot(argsList):
 #-----------------------------------------------------------------------------
 class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
     #-------------------------------------------------------------------------
-    # Overwriting to include Wrap Check - better results if onr Region 
+    # Overwriting to include Wrap Check - better results if onr Region
     # covers the entire map.
     #
     def shiftRegionPlots(self, iRegionWidth, iRegionHeight, iStrip=15):
@@ -637,7 +637,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
             if has_center_rift:
                 iRegionPlotFlags += CyFractal.FracVals.FRAC_CENTER_RIFT
             regionContinentsFrac.fracInitRifts(iRegionWidth, iRegionHeight, iRegionGrain, self.dice, iRegionPlotFlags, rFrac, iRegionFracXExp, iRegionFracYExp)
-        else :   
+        else :
             regionContinentsFrac.fracInit(iRegionWidth, iRegionHeight, iRegionGrain, self.dice, iRegionPlotFlags, iRegionFracXExp, iRegionFracYExp)
 
         regionHillsFrac.fracInit(iRegionWidth, iRegionHeight, iRegionHillsGrain, self.dice, iRegionTerrainFlags, iRegionFracXExp, iRegionFracYExp)
@@ -674,7 +674,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         # Once the plot types for the region have been generated, they must be
         # applied to the global plot array.
-        # Default approach is to ignore water and layer the lands over 
+        # Default approach is to ignore water and layer the lands over
         for x in range(iRegionWidth):
             wholeworldX = x + iWestX
             for y in range(iRegionHeight):
@@ -695,17 +695,17 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
     # CvMapGeneratorUtil.py
     #
     # [self,]
-    # iWaterPercent, 
-    # iRegionWidth, iRegionHeight, 
-    # iRegionWestX, iRegionSouthY, 
-    # iRegionGrain, iRegionHillsGrain, 
-    # iRegionPlotFlags, iRegionTerrainFlags, 
-    # iRegionFracXExp = -1, iRegionFracYExp = -1, 
-    # bShift = True, iStrip = 15, 
-    # rift_grain = -1, has_center_rift = False, 
+    # iWaterPercent,
+    # iRegionWidth, iRegionHeight,
+    # iRegionWestX, iRegionSouthY,
+    # iRegionGrain, iRegionHillsGrain,
+    # iRegionPlotFlags, iRegionTerrainFlags,
+    # iRegionFracXExp = -1, iRegionFracYExp = -1,
+    # bShift = True, iStrip = 15,
+    # rift_grain = -1, has_center_rift = False,
     # invert_heights = False
     #
-    def generatePlotsByRegion(self, forceCGrain = False):   
+    def generatePlotsByRegion(self, forceCGrain = False):
 
         cGrain = 2 + self.dice.get(4, "Python, RandomScriptUtil, Conti")
         if ( cGrain > 2 ) :
@@ -752,7 +752,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Slot1
         if( subSlot1 == 1 or subSlot2 == 1 or subSlot3 == 1 or subSlot4 == 1) :
             iSouthY = int(self.iH * (0.15 + 0.01 * self.dice.get(7,"RndScr.")))
-            iHeight = int(self.iH * (0.23 + 0.01 * self.dice.get(12,"RndScr."))) 
+            iHeight = int(self.iH * (0.23 + 0.01 * self.dice.get(12,"RndScr.")))
             iWestX = int(self.iW * (0.05 + 0.01 * self.dice.get(12,"RndScr.")))
             iWidth = int(self.iW * (0.15 + 0.01 * self.dice.get(16,"RndScr.")))
             iGrain = 4 + self.dice.get(2,"RndScr.")
@@ -761,7 +761,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Slot2
         if( subSlot1 == 2 or subSlot2 == 2 or subSlot3 == 2 or subSlot4 == 2) :
             iSouthY = int(self.iH * (0.47 + 0.01 * self.dice.get(10,"RndScr.")))
-            iHeight = int(self.iH * (0.25 + 0.01 * self.dice.get(7,"RndScr."))) 
+            iHeight = int(self.iH * (0.25 + 0.01 * self.dice.get(7,"RndScr.")))
             iWestX = int(self.iW * (0.03 + 0.01 * self.dice.get(12,"RndScr.")))
             iWidth = int(self.iW * (0.15 + 0.01 * self.dice.get(14,"RndScr.")))
             iGrain = 4 + self.dice.get(2,"RndScr.")
@@ -770,7 +770,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Slot3
         if( subSlot1 == 3 or subSlot2 == 3 or subSlot3 == 3 or subSlot4 == 3) :
             iSouthY = int(self.iH * (0.17 + 0.01 * self.dice.get(7,"RndScr.")))
-            iHeight = int(self.iH * (0.23 + 0.01 * self.dice.get(12,"RndScr."))) 
+            iHeight = int(self.iH * (0.23 + 0.01 * self.dice.get(12,"RndScr.")))
             iWestX = int(self.iW * (0.68 + 0.01 * self.dice.get(9,"RndScr.")))
             iWidth = int(self.iW * (0.13 + 0.01 * self.dice.get(7,"RndScr.")))
             iGrain = 4 + self.dice.get(2,"RndScr.")
@@ -779,7 +779,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Slot4
         if( subSlot1 == 4 or subSlot2 == 4 or subSlot3 == 4 or subSlot4 == 4) :
             iSouthY = int(self.iH * (0.43 + 0.01 * self.dice.get(8,"RndScr.")))
-            iHeight = int(self.iH * (0.26 + 0.01 * self.dice.get(8,"RndScr."))) 
+            iHeight = int(self.iH * (0.26 + 0.01 * self.dice.get(8,"RndScr.")))
             iWestX = int(self.iW * (0.65 + 0.01 * self.dice.get(12,"RndScr.")))
             iWidth = int(self.iW * (0.1 + 0.01 * self.dice.get(10,"RndScr.")))
             iGrain = 4 + self.dice.get(2,"RndScr.")
@@ -788,7 +788,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Slot5
         if( subSlot1 == 5 or subSlot2 == 5 or subSlot3 == 5 or subSlot4 == 5) :
             iSouthY = int(self.iH * (0.15 + 0.01 * self.dice.get(10,"RndScr.")))
-            iHeight = int(self.iH * (0.25 + 0.01 * self.dice.get(18,"RndScr."))) 
+            iHeight = int(self.iH * (0.25 + 0.01 * self.dice.get(18,"RndScr.")))
             iWestX = int(self.iW * (0.28 + 0.01 * self.dice.get(6,"RndScr.")))
             iWidth = int(self.iW * (0.30 + 0.01 * self.dice.get(14,"RndScr.")))
             iGrain = 4 + self.dice.get(2,"RndScr.")
@@ -797,11 +797,11 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Slot6
         if( subSlot1 == 6 or subSlot2 == 6 or subSlot3 == 6 or subSlot4 == 6) :
             iSouthY = int(self.iH * (0.46 + 0.01 * self.dice.get(9,"RndScr.")))
-            iHeight = int(self.iH * (0.21 + 0.01 * self.dice.get(11,"RndScr."))) 
+            iHeight = int(self.iH * (0.21 + 0.01 * self.dice.get(11,"RndScr.")))
             iWestX = int(self.iW * (0.29 + 0.01 * self.dice.get(6,"RndScr.")))
             iWidth = int(self.iW * (0.27 + 0.01 * self.dice.get(18,"RndScr.")))
             iGrain = 4 + self.dice.get(2,"RndScr.")
-            self.generatePlotsInRegion(iWater, iWidth, iHeight, iWestX, iSouthY, iGrain, 10, self.iRoundFlags, self.iTerrainFlags, tinyExp, tinyExp, True, 5, -1, False, False) 
+            self.generatePlotsInRegion(iWater, iWidth, iHeight, iWestX, iSouthY, iGrain, 10, self.iRoundFlags, self.iTerrainFlags, tinyExp, tinyExp, True, 5, -1, False, False)
 
         #Main Landmasses
         iSouthY = int(self.iH * 0.03)
@@ -814,7 +814,7 @@ class R_MultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         return self.wholeworldPlotTypes
 
-#    
+#
 # END class R_ContinentalMultilayeredFractal
 #
 #-----------------------------------------------------------------------------
@@ -858,7 +858,7 @@ class R_ArchipelagoMultilayeredFractal(R_MultilayeredFractal):
         self.generatePlotsInRegion(iWater, iWidth, iHeight, iWestX, iSouthY, cGrain, 3, self.iRoundFlags, self.iTerrainFlags, xExp, yExp, True, 15, 5, False, False)
 
         return self.wholeworldPlotTypes
-#    
+#
 #END class R_ArchipelagoMultilayeredFractal
 #
 #-----------------------------------------------------------------------------
@@ -897,7 +897,7 @@ class R_PangaeaMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         mainEastLon = 0.75 + 0.01 * self.dice.get(23, "Rnd, Pangea, Python")
         mainSouthLat = 0.15 + 0.01 * self.dice.get(10, "Rnd, Pangea, Python")
         mainNorthLat = 0.75 + 0.01 * self.dice.get(11, "Rnd, Pangea, Python")
-        subcontinentDimension = 0.4 
+        subcontinentDimension = 0.4
         bSouthwardShift = False
 
         # Shift mainland north or south?
@@ -1008,17 +1008,17 @@ class R_PangaeaMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         # All regions have been processed. Plot Type generation completed.
         return self.wholeworldPlotTypes
-#    
+#
 #END class R_PangaeaultilayeredFractal
 #
 #-----------------------------------------------------------------------------
 # From CivIV Terra.py
 # AUTHORS: Bob Thomas (Sirian)
 # Copyright (c) 2005 Firaxis Games
-# My Changes: Slightly more random results. Occasionaly removing the second 
+# My Changes: Slightly more random results. Occasionaly removing the second
 # pass on eurasia. Added some additional random rolls, for slightly less
 # earthlike appearance. Also slightly higher chance of getting more additional
-# small landmasses.       
+# small landmasses.
 #-----------------------------------------------------------------------------
 class R_TerraMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
     #-------------------------------------------------------------------------
@@ -1048,7 +1048,7 @@ class R_TerraMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # <!-- custom: Refar's later quadrant shifts could move randomized regions outside the compositor: New World east reached 1.02 and Eurasia south reached -0.02.
         # Keep the randomized margins but constrain their bases to 0.36-0.39 and 0.40-0.46, so +0.60 remains below 1 and -0.40 remains at or above 0. See KI#277. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
         newworldEastLon = 0.36 + 0.01 * self.dice.get(4, "Rnd,Terra,Python")
-        eurasiaWestLon = 0.40 + 0.01 * self.dice.get(7, "Rnd,Terra,Python")  
+        eurasiaWestLon = 0.40 + 0.01 * self.dice.get(7, "Rnd,Terra,Python")
         eurasiaEastLon = 0.93 + 0.01 * self.dice.get(6, "Rnd,Terra,Python")
         eurasiaNorthLat = 0.95
         eurasiaSouthLat = 0.40 + 0.01 * self.dice.get(7, "Rnd,Terra,Python")
@@ -1180,7 +1180,7 @@ class R_TerraMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         # Now add a random region of arctic islands
         twWidth = int(thirdworldDimension * self.iW)
         twHeight = int(thirdworldDimension * self.iH)
-        if boreal == 0: 
+        if boreal == 0:
             twEastX = nwEastX
             twWestX = twEastX - twWidth
         else:
@@ -1319,7 +1319,7 @@ class R_TerraMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         # All regions have been processed. Plot Type generation completed.
         return self.wholeworldPlotTypes
-#    
+#
 #END class R_TerraMultilayeredFractal
 #
 #-----------------------------------------------------------------------------
@@ -1390,7 +1390,7 @@ class R_BnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         # All regions have been processed. Plot Type generation completed.
         return self.wholeworldPlotTypes
-#    
+#
 #END class R_BnSMultilayeredFractal
 #
 #-----------------------------------------------------------------------------
@@ -1422,10 +1422,10 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
             else:
                 yShiftRoll2 = 0
         iContinentsGrainWest = 1 + self.dice.get(2, "Python, RndMapUtil, Mns")
-        iContinentsGrainEast = 1 + self.dice.get(2, "Python, RndMapUtil, Mns") 
-        iIslandsGrainWest = 3 + self.dice.get(2, "Python, RndMapUtil, Mns") 
-        iIslandsGrainEast = 3 + self.dice.get(2, "Python, RndMapUtil, Mns")	
-        contiPartWest = 0.5 + 0.01 * self.dice.get(16, "Python, RndMapUtil")	
+        iContinentsGrainEast = 1 + self.dice.get(2, "Python, RndMapUtil, Mns")
+        iIslandsGrainWest = 3 + self.dice.get(2, "Python, RndMapUtil, Mns")
+        iIslandsGrainEast = 3 + self.dice.get(2, "Python, RndMapUtil, Mns")
+        contiPartWest = 0.5 + 0.01 * self.dice.get(16, "Python, RndMapUtil")
         contiPartEast = 0.5 + 0.01 * self.dice.get(16, "Python, RndMapUtil")
 
         print("Medium And Small: Continental Rate (W/E): ", contiPartWest, contiPartEast, "ShiftRoll (W/E): ", yShiftRoll1, yShiftRoll2, "CGrain (W/E): ", iContinentsGrainWest, iContinentsGrainEast, "IGrain (W/E): ", iIslandsGrainWest, iIslandsGrainEast)
@@ -1451,7 +1451,7 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         # Western Region. Islands.
         iSouthY = int(self.iH * 0.08)
-        iNorthY = int(self.iH * 0.92) 
+        iNorthY = int(self.iH * 0.92)
         yExp = 5
         iWater = 78 + sea
         if yShiftRoll1 :
@@ -1462,7 +1462,7 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         iWestX = int(self.iW * 0.10)
         iEastX = int(self.iW * 0.40)
         iWidth = iEastX - iWestX + 1
-        iHeight = iNorthY - iSouthY + 1	
+        iHeight = iNorthY - iSouthY + 1
         self.generatePlotsInRegion(iWater, iWidth, iHeight, iWestX, iSouthY, iIslandsGrainWest, 5, self.iRoundFlags, self.iTerrainFlags, 6, yExp, True, 15, -1, False, False)
 
         # Additional Tinies to fight 'Boxed Look'
@@ -1483,7 +1483,7 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         if yShiftRoll1 :
                 iSouthY = int(self.iH * (0.95 - contiPartWest))
         else :
-                iNorthY = int(self.iH * (0.05 + contiPartWest))	
+                iNorthY = int(self.iH * (0.05 + contiPartWest))
 
         iWestX = int(self.iW * 0.03)
         iEastX = int(self.iW * 0.47)
@@ -1504,7 +1504,7 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         iWestX = int(self.iW * 0.50)
         iEastX = int(self.iW * 0.90)
         iWidth = iEastX - iWestX + 1
-        iHeight = iNorthY - iSouthY + 1	
+        iHeight = iNorthY - iSouthY + 1
         self.generatePlotsInRegion(iWater, iWidth, iHeight, iWestX, iSouthY, iIslandsGrainEast, 5, self.iRoundFlags, self.iTerrainFlags, 6, yExp, True, 15, -1, False, False)
 
         # Additional Tinies to fight 'Boxed Look'
@@ -1525,7 +1525,7 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         if yShiftRoll2:
                 iSouthY = int(self.iH * (0.95 - contiPartEast))
         else :
-                iNorthY = int(self.iH * (0.05 + contiPartEast))	
+                iNorthY = int(self.iH * (0.05 + contiPartEast))
 
         iWestX = int(self.iW * 0.53)
         iEastX = int(self.iW * 0.97)
@@ -1535,7 +1535,7 @@ class R_MnSMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         return self.wholeworldPlotTypes
 
-#   
+#
 #END class R_MnSMultilayeredFractal
 #
 #-----------------------------------------------------------------------------
@@ -1553,14 +1553,14 @@ class R_HemiMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
     # CvMapGeneratorUtil.py
     #
     # [self,]
-    # iWaterPercent, 
-    # iRegionWidth, iRegionHeight, 
-    # iRegionWestX, iRegionSouthY, 
-    # iRegionGrain, iRegionHillsGrain, 
-    # iRegionPlotFlags, iRegionTerrainFlags, 
-    # iRegionFracXExp = -1, iRegionFracYExp = -1, 
-    # bShift = True, iStrip = 15, 
-    # rift_grain = -1, has_center_rift = False, 
+    # iWaterPercent,
+    # iRegionWidth, iRegionHeight,
+    # iRegionWestX, iRegionSouthY,
+    # iRegionGrain, iRegionHillsGrain,
+    # iRegionPlotFlags, iRegionTerrainFlags,
+    # iRegionFracXExp = -1, iRegionFracYExp = -1,
+    # bShift = True, iStrip = 15,
+    # rift_grain = -1, has_center_rift = False,
     # invert_heights = False
     #
     def generateIslandRegion(self, numTinies, iWestX, iSouthY, iWidth, iHeight):
@@ -1654,7 +1654,7 @@ class R_HemiMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
                 eastShiftI = 0
             else:
                 westShiftC = 0
-                eastShiftC = int(0.50 * self.iW) 
+                eastShiftC = int(0.50 * self.iW)
                 westShiftI = 0
                 eastShiftI = int((0.50 - regionsOverlap) * self.iW)
 
@@ -1675,7 +1675,7 @@ class R_HemiMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         iEastX = self.iW - eastShiftC - 1
         iWidth = iEastX - iWestX
         # Make a addittional horizontal Split from time to time
-        if not hasVSplit :  
+        if not hasVSplit :
             self.generateContinentRegion(iWater_1, iWidth, iHeight, iWestX, iSouthY, iCGrain_1, xExp)
         else :
             iNorthY = int(self.iH * (1 - iVSplit))
@@ -1723,7 +1723,7 @@ class R_HemiMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
         iWidth = iEastX - iWestX
         iSouthY = int(self.iH * 0.02)
         iNorthY = int(self.iH * 0.98)
-        iHeight = iNorthY - iSouthY + 1 
+        iHeight = iNorthY - iSouthY + 1
         self.generateContinentRegion(iWater_2, iWidth, iHeight, iWestX, iSouthY, iCGrain_2, xExp)
 
         # 3.rd Split, only if needed
@@ -1750,7 +1750,7 @@ class R_HemiMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 
         # All regions have been processed. Plot Type generation completed.
         return self.wholeworldPlotTypes
-#    
+#
 #END class R_HemiMultilayeredFractal
 #
 #-----------------------------------------------------------------------------
@@ -1763,7 +1763,7 @@ class R_HemiMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 class R_TerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
     #-------------------------------------------------------------------------
     #
-    #	
+    #
     def initFractals(self):
         self.deserts.fracInit(self.iWidth, self.iHeight, max(2, (self.grain_amount - 1)), self.mapRand, self.iFlags, self.fracXExp, self.fracYExp)
         self.iDesertTop = self.deserts.getHeightFromPercent(self.iDesertTopPercent)
@@ -1780,7 +1780,7 @@ class R_TerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
         self.terrainIce = getInfoTypeOrFail("TERRAIN_SNOW")
         self.terrainTundra = getInfoTypeOrFail("TERRAIN_TUNDRA")
         self.terrainGrass = getInfoTypeOrFail("TERRAIN_GRASS")
-#    
+#
 #END class R_TettainGenerator
 #
 
@@ -1825,7 +1825,7 @@ def generatePlotTypes():
 
 #-----------------------------------------------------------------------------
 #
-#	
+#
 def generateTerrainTypes():
 	NiTextOut("Generating Terrain (Python RandomScriptMap) ...")
 	# Prevent Coastal Peacks from bisecting Landmasses.

@@ -65,7 +65,7 @@ _HELP["foreigndetails"] = (
 
 
 def cmd_foreigndetails(args):
-	# <!-- custom: Reads CvForeignDiplomacyAdvisor.collectForeignDetailsRows, which the tab draws from (KI#1113's collector rule), added with the tab (2026-11-29): before, a player's traits came from 'settings', which follows the Victory screen's former Settings list, and its civics from 'players'.
+	# <!-- custom: Reads CvForeignDiplomacyAdvisor.collectForeignDetailsRows, which the tab draws from (KI#1114's collector rule), added with the tab (2026-11-29): before, a player's traits came from 'settings', which follows the Victory screen's former Settings list, and its civics from 'players'.
 	# Under fog only our own team's view and the setup's reveal, as the tab shows; Debug Mode's reveal-all only with fog off, as for 'victory'. (Claude code Opus 5.5) -->
 	player = gc.getPlayer(saspilot._playerId(args))
 	saspilot._requireOwnTeamUnderFog(args, player, "the details table")
@@ -479,7 +479,7 @@ def cmd_trade(args):
 	# <!-- custom: The AI announced "Pacal II will trade Agriculture, Mysticism" in the fog-on playthrough (2026-11-13), but SASPilot could not see the diplomacy screen's table.
 	# These are the same per-item checks the screen makes (canTradeItem, getTradeDenial); proposing a deal is not covered. (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
-	# <!-- custom: Under fog only our own team's table: player= naming a rival read its trade table and contacts (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Under fog only our own team's table: player= naming a rival read its trade table and contacts (the 2026-11-29 collector audit (KI#1114), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	saspilot._requireOwnTeamUnderFog(args, player, "trade")
 	other = gc.getPlayer(_otherAiId(player, args["with"]))
 	# <!-- custom: Which kinds of trade each side's techs allow, and the techs that allow each, read from the XML (CvTechInfo's is*Trading flags) so a mod-mod or other rules are followed: the user asked at turn 73 of the islands replay (2026-11-15), recalling Writing and Currency from BtS.

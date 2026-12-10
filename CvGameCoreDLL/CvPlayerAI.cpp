@@ -23394,20 +23394,19 @@ bool CvPlayerAI::AI_doDeals(PlayerTypes eOther)
 				// <!-- custom: This AI selected the cancellation; preserve that identity for advc.130j before opening diplomacy. See KI#605.2. (ChatGPT-5.6-Sol) -->
 				pLoopDeal->kill(true, getID()); // K-Mod. Kill the old deal first
 				// <advc.062>
-				CvString szReason = "AI_DIPLOCOMMENT_NO_VASSAL";
+				// <!-- custom: Was the text "AI_DIPLOCOMMENT_NO_VASSAL" plus a suffix such as "_POWER_US", looked up at each cancellation. See KI#128.12. (Claude code Opus 5.5) -->
+				SASAIDiploCommentTypes eReason = AI_DIPLOCOMMENT_NO_VASSAL;
 				switch(eVassalCancelReason)
 				{
-				case DENIAL_POWER_US: szReason += "_POWER_US"; break;
-				case DENIAL_POWER_YOU: szReason += "_POWER_YOU"; break;
-				case DENIAL_VICTORY: szReason += "_VICTORY"; break;
+				case DENIAL_POWER_US: eReason = AI_DIPLOCOMMENT_NO_VASSAL_POWER_US; break;
+				case DENIAL_POWER_YOU: eReason = AI_DIPLOCOMMENT_NO_VASSAL_POWER_YOU; break;
+				case DENIAL_VICTORY: eReason = AI_DIPLOCOMMENT_NO_VASSAL_VICTORY; break;
 				case DENIAL_WORST_ENEMY: // fall through
-				case DENIAL_ATTITUDE: szReason += "_ATTITUDE"; break;
-				case DENIAL_TOO_FAR: szReason += "_TOO_FAR"; break;
-				case DENIAL_POWER_YOUR_ENEMIES: szReason += "_POWER_YOUR_ENEMIES"; break;
+				case DENIAL_ATTITUDE: eReason = AI_DIPLOCOMMENT_NO_VASSAL_ATTITUDE; break;
+				case DENIAL_TOO_FAR: eReason = AI_DIPLOCOMMENT_NO_VASSAL_TOO_FAR; break;
+				case DENIAL_POWER_YOUR_ENEMIES: eReason = AI_DIPLOCOMMENT_NO_VASSAL_POWER_YOUR_ENEMIES; break;
 				} // </advc.062>
-				pDiplo->setDiploComment((DiploCommentTypes)GC.getInfoTypeForString(
-						//"AI_DIPLOCOMMENT_NO_VASSAL"
-						szReason.c_str())); // advc.062
+				pDiplo->setDiploComment(GC.getAIDiploCommentType(eReason)); // advc.062
 				pDiplo->setAIContact(true);
 				gDLL->beginDiplomacy(pDiplo, eOther);
 				bContacted = true;

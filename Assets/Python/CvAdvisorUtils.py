@@ -500,7 +500,7 @@ def endTurnFeats(iPlayer):
 							if not gc.getTeam(eTeam).isHasTech(gc.getBuildingInfo(iI).getPrereqAndTechs(iPrereq)):
 								bValid = false
 								break
-					if bValid:							
+					if bValid:
 						gc.getPlayer(iPlayer).setFeatAccomplished(FeatTypes.FEAT_CORPORATION_ENABLED, True)
 
 						szBonusList = u""

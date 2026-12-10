@@ -1977,9 +1977,8 @@ enum DiploCommentTypes
 	NO_DIPLOCOMMENT = -1
 };
 
-// <!-- custom: The AI's diplomacy lines the DLL names, spelled as in CIV4DiplomacyInfos.xml, for getAIDiploCommentType in CvGlobals.
-// They were strings such as "OFFER_DEAL", in 5 files: a misspelt one compiled and then showed no line, and each use searched the XML's types by text (the user's remark, 2026-12-04).
-// Not the XML's row numbers, so its rows can be reordered; a new line used by the DLL goes here too. See KI#269 and KI#128.12. (Claude code Opus 5.5) -->
+// <!-- custom: The AI's diplomacy lines the DLL names, spelled as in CIV4DiplomacyInfos.xml, for getAIDiploCommentType in CvGlobals; they were text such as "OFFER_DEAL", looked up at each use. See KI#128.12.
+// Not the XML's row numbers, so its rows can be reordered (KI#269); a new line used by the DLL goes here too. (Claude code Opus 5.5) -->
 #define SAS_AI_DIPLO_COMMENT_ROWS(DO) \
 	DO(AI_DIPLOCOMMENT_ACCEPT_ASK) \
 	DO(AI_DIPLOCOMMENT_ACCEPT_DEMAND) \
@@ -1994,6 +1993,12 @@ enum DiploCommentTypes
 	DO(AI_DIPLOCOMMENT_GREETINGS) \
 	DO(AI_DIPLOCOMMENT_JOIN_WAR) \
 	DO(AI_DIPLOCOMMENT_NO_VASSAL) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL_ATTITUDE) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL_POWER_US) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL_POWER_YOU) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL_POWER_YOUR_ENEMIES) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL_TOO_FAR) \
+	DO(AI_DIPLOCOMMENT_NO_VASSAL_VICTORY) \
 	DO(AI_DIPLOCOMMENT_NUKES) \
 	DO(AI_DIPLOCOMMENT_OFFER_CITY) \
 	DO(AI_DIPLOCOMMENT_OFFER_DEAL) \
@@ -2001,6 +2006,7 @@ enum DiploCommentTypes
 	DO(AI_DIPLOCOMMENT_OFFER_VASSAL) \
 	DO(AI_DIPLOCOMMENT_RELIGION_PRESSURE) \
 	DO(AI_DIPLOCOMMENT_STOP_TRADING) \
+	DO(AI_DIPLOCOMMENT_THANKS) \
 	DO(AI_DIPLOCOMMENT_TRADING) \
 	DO(AI_DIPLOCOMMENT_UNIT_BRAG) \
 	DO(AI_DIPLOCOMMENT_WORST_ENEMY) \
@@ -2014,14 +2020,15 @@ enum SASAIDiploCommentTypes
 	NUM_SAS_AI_DIPLO_COMMENTS
 };
 
-// <!-- custom: The colors the DLL names, spelled as in CIV4ColorVals.xml, for getColorType in CvGlobals, as SASAIDiploCommentTypes does for diplomacy lines.
-// They were looked up as text, "RED"; SAS first hoisted each into a static const per function, 116 times the same few lines in 13 files, and still missed some (the user's remark, 2026-12-04).
-// A misspelt color now does not compile, and each is looked up in the XML once. See KI#128.12. (Claude code Opus 5.5) -->
+// <!-- custom: The colors the DLL names, spelled as in CIV4ColorVals.xml, for getColorType in CvGlobals; they were text such as "RED", looked up at each use.
+// Kept apart from ColorTypes, which counts the XML's rows. See KI#128.12.
+// Not the XML's row numbers, so its rows can be reordered (KI#269); a new color used by the DLL goes here too. (Claude code Opus 5.5) -->
 #define SAS_COLOR_ROWS(DO) \
 	DO(COLOR_ALT_HIGHLIGHT_TEXT) \
 	DO(COLOR_BLACK) \
 	DO(COLOR_BUILDING_TEXT) \
 	DO(COLOR_CITY_BLUE) \
+	DO(COLOR_CITY_BLUE_TEXT) \
 	DO(COLOR_CLEAR) \
 	DO(COLOR_DARK_GREY) \
 	DO(COLOR_EMPTY) \
@@ -2029,11 +2036,15 @@ enum SASAIDiploCommentTypes
 	DO(COLOR_HIGHLIGHT_TEXT) \
 	DO(COLOR_LIGHT_GREY) \
 	DO(COLOR_NEGATIVE_RATE) \
+	DO(COLOR_NEGATIVE_TEXT) \
+	DO(COLOR_POSITIVE_TEXT) \
+	DO(COLOR_PROJECT_TEXT) \
 	DO(COLOR_RED) \
 	DO(COLOR_TECH_TEXT) \
 	DO(COLOR_UNIT_TEXT) \
-	DO(COLOR_WARNING_TEXT) \
 	DO(COLOR_WAR_TRADE_ALERT) \
+	DO(COLOR_WARNING_TEXT) \
+	DO(COLOR_WATER_TEXT) \
 	DO(COLOR_WHITE) \
 	DO(COLOR_YELLOW)
 

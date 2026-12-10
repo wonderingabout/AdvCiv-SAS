@@ -88,6 +88,8 @@ The tools grew one after another, so several do similar jobs. As of 2026-12-02, 
 
 Everything here was tested in November 2026 on Windows 10 Pro 22H2 (build 19045.6466) with the Steam edition of Beyond the Sword 3.19. Other Windows versions were not tried.
 
+- Development moved to the GOG edition on 2026-12-02; there `start_game.py` and `run_autoplay.py`, and SASPilot on the SASPilot branch, started and ran games that day, while the window and click findings below were not redone on it. See [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
+
 - Development moved to the GOG edition on 2026-12-02; there `start_game.py`, `run_autoplay.py` and SASPilot started and ran games that day, while the window and click findings below were not redone on it. See [Running SAS on the GOG copy](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_DLL_Debugging.md#running-sas-on-the-gog-copy).
 
 - **Civ4 closed, or one client to reuse:** a run from a save loads it in the one open AdvCiv-SAS client whose SASPilot answers, as SASPilot's `start --save` does; otherwise the runner closes an open AdvCiv-SAS client, and stops for another mod's, unless `--multiple` says other clients are intended.
@@ -276,7 +278,7 @@ python LLM_Helpers/desktop/desktop_windows.py list
 python LLM_Helpers/desktop/desktop_windows.py screenshot --pid 15692 --out shot.png
 python LLM_Helpers/desktop/desktop_windows.py click --pid 15692 963 809
 python LLM_Helpers/desktop/desktop_windows.py hover --pid 15692 963 809
-python LLM_Helpers/desktop/desktop_windows.py close --pid 15692 --reason "end: the test client"
+python LLM_Helpers/desktop/desktop_windows.py close --pid 15692 --reason "the test is done"
 ```
 
 Other apps' windows, such as Codex's or Claude's, work the same way; see [README_Desktop_Windows.md](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Desktop_Windows.md).
@@ -606,17 +608,17 @@ The same map holds the in-game screens, explored on 2026-11-11 on a turn-200 Pan
 A screen's scrolling panels, such as the Foreign Advisor's Details tab and the Info Screen's Timeline, ignore the mouse wheel, from a player or posted (2026-12-05); the screen API has no call to scroll them, and Python's `handleInput` received no `NotifyCode.NOTIFY_MOUSEWHEELUP` or `NOTIFY_MOUSEWHEELDOWN` over them, only the pointer moving on and off widgets.
 
 - Their scrollbars are drawn by the game, not Windows controls: the game window has no child windows, only `GFC_StdWindowClass`, so there is no `WM_VSCROLL` to send.
-- Yet all of it works by posted messages, which move neither the user's pointer nor the focus (`desktop_windows.post_click`, with `button="right"` for the right button, and `post_key`); SASPilot's [`uiscrollbar`](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#screens-and-buttons-by-name-saspilotui) does the first two by a widget's name, and an end as pages until the list stops moving, then lines, as a page click moves nothing once the thumb covers its point (Codex's review):
+- Yet, on the SASPilot branch, all of it works by posted messages, which move neither the user's pointer nor the focus (`desktop_windows.post_click`, with `button="right"` for the right button, and `post_key`); SASPilot's `uiscrollbar` does the first two by a widget's name, and an end as pages until the list stops moving, then lines, as a page click moves nothing once the thumb covers its point (Codex's review):
   - one line: a click on the scrollbar's arrow; three posted clicks on the Timeline's down arrow moved it three lines;
   - one page: a click on the track next to the arrow; one moved the Timeline from AD 1390 to AD 1320, and the Technology Advisor's tree one screen sideways;
   - an end: a right click on the scrollbar, then the item's letter twice, `t` `t` for Top, `b` `b` for Bottom, `l` `l` for Left, `r` `r` for Right.
-    - Not in the Sevopedia, which takes the letters into its search box, as the user saw it type "tttbt" there ([KI#1122](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1122)); so `uiscrollbar` sends no keys.
+    - Not in the Sevopedia, which takes the letters into its search box, as the user saw it type "tttbt" there ([KI#1123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)); so `uiscrollbar` sends no keys.
 - A right click on a scrollbar opens the game's own menu, which the user found by accident, modelled on the Windows one; its items, with their underlined letters in brackets:
   - up and down: Scroll Here (S), Top (T), Bottom (B), Page Up (P), Page Down (P), Line Up (L), Line Down (L);
   - sideways: Scroll Here (S), Left (L), Right (R), Page Left (P), Page Right (P), Line Left (L), Line Right (L).
   - The same menu opens on every game-drawn scrollbar the user tried: the advisors' panels, the Custom Game screen's player list at the main menu and a Sevopedia text panel, such as a unit's Background.
-    - In the Sevopedia the letters still reach its search box, the user found again by hand on a Zulu spearman's Background panel (2026-12-05), where the menu's `s` and `b` typed "sb" (KI#1122): no Sevopedia code had changed, and `uiscrollbar` was unaffected, as it sends no keys.
-    - At the main menu, SASPilot sets up a Custom Game by name rather than by its scrollbar; see [At the main menu](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#at-the-main-menu).
+    - In the Sevopedia the letters still reach its search box, the user found again by hand on a Zulu spearman's Background panel (2026-12-05), where the menu's `s` and `b` typed "sb" (KI#1123): no Sevopedia code had changed, and `uiscrollbar` was unaffected, as it sends no keys.
+    - At the main menu, SASPilot sets up a Custom Game by name rather than by its scrollbar; see At the main menu.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5181_info_screen_timeline_scrollbar_menu.JPG" alt="1.5181_info_screen_timeline_scrollbar_menu.JPG" width="250">
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5161_technology_advisor_scrollbar_menu.JPG" alt="1.5161_technology_advisor_scrollbar_menu.JPG" width="250">
@@ -625,7 +627,7 @@ A screen's scrolling panels, such as the Foreign Advisor's Details tab and the I
   - The arrow keys move the highlight, and Enter chooses it, as the user found in the Technology Advisor and the Details tab.
   - On the Info Screen, Enter also reaches the screen, whose `handleInput` closes it on `KB_RETURN`, as base AdvCiv's did; so on the Timeline, Enter scrolls, then closes the screen. The arrow and the track give those steps there instead.
     - Other screens that close on Enter, such as the World Advisor (its Changes tab), Top Civs and BUG's tech windows, may do the same; only the Info Screen was tried.
-    - Their Enter checks had read any input with the value 44 as Enter, a click on a table's row 44 among them, until they were made to test for a key press ([KI#1123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123)).
+    - Their Enter checks had read any input with the value 44 as Enter, a click on a table's row 44 among them, until they were made to test for a key press ([KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)).
   - A posted left click on an item did not choose it.
 - The arrow keys scroll a panel after a click on its scrollbar, as the user found, and not after a click elsewhere in the screen: ten Up presses took the Details tab from its bottom to its top. The Technology Advisor takes Left and Right in larger steps. The Timeline took no keys even after a click.
 - Where each bar lies differs by screen: about 16 px wide and 12 px inside the right edge on the Details tab and the Timeline, thinner and about 7 px inside on a Sevopedia text page, as the user saw; the Technology Advisor's sideways bar runs 11 px below its `addScrollPanel`'s area, inside its wooden frame, measured at 1920 x 1080.
@@ -681,7 +683,7 @@ Recorded by Claude Code Opus 5.5 on 2026-11-26, after a test game closed with `d
 
 While a Civ4 client runs, Windows keeps the mod's `Assets/CvGameCoreDLL.dll` in use, so nothing can replace it. A Git step that rewrites the working files, such as a rebase, a reset or a checkout, then fails partway when it reaches the DLL, as the local test DLL usually differs from the committed one ([DLL inclusion in commits](/AGENTS.md#dll-inclusion-in-commits)).
 
-- Close every AdvCiv-SAS client first, your own test game included: `desktop_windows.py close --mod AdvCiv-SAS --wait 30 --reason "git: a rebase"`. Leaving a test game open for the user to look at is fine until the next Git step.
+- Close every AdvCiv-SAS client first, your own test game included: `desktop_windows.py close --mod AdvCiv-SAS --wait 30 --reason "an Assets .py edit"`. Leaving a test game open for the user to look at is fine until the next Git step.
 - Example (2026-11-26): rewording a commit with `git rebase -i --autostash` while a test game was still open, Claude Code Opus 5.5 got `unable to unlink old 'Assets/CvGameCoreDLL.dll': Invalid argument` and `fatal: could not reset --hard`.
   - The autostash had already taken the user's unstaged development values, the Debug-opt DLL and an edit, and the failed reset left them out of the working files, held only in the autostash commit named by `.git/rebase-merge/autostash`.
   - `git rebase --abort` could not run, as the rebase had not really started. Closing the game, then `git checkout HEAD -- Assets/CvGameCoreDLL.dll` and `git stash apply <autostash SHA>`, brought everything back; removing the stale `.git/rebase-merge` folder let the rebase run again.

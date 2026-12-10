@@ -19,8 +19,8 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;[`describe_exe_sites.py`](#describe_exe_sitespy)\
 &emsp;[`try_exe_patch.py`](#try_exe_patchpy)\
 [Patches in AdvCiv-SAS](#patches-in-advciv-sas)\
-&emsp;[Found while driving the game with SASPilot](#found-while-driving-the-game-with-saspilot)\
 &emsp;[Diplomacy screen size (KI#1082.3)](#diplomacy-screen-size-ki10823)\
+&emsp;[Found while driving the game with SASPilot](#found-while-driving-the-game-with-saspilot)\
 &emsp;[Scenario setup steps opened with /FXSLOAD (KI#1082.2)](#scenario-setup-steps-opened-with-fxsload-ki10822)\
 &emsp;[Simple Game option page (KI#106)](#simple-game-option-page-ki106)\
 &emsp;&emsp;[Before the patch](#before-the-patch)\
@@ -29,6 +29,7 @@ Written by Claude Code Opus 5.5 on 2026-11-12.
 &emsp;&emsp;[The patch](#the-patch)\
 &emsp;&emsp;[Tests](#tests)\
 &emsp;&emsp;[Lessons](#lessons)\
+[Quick load from Python during an Advanced Start (KI#1084.2)](#quick-load-from-python-during-an-advanced-start-ki10842)\
 [Main-menu screens in memory](#main-menu-screens-in-memory)\
 [Realism Invictus patch map](#realism-invictus-patch-map)\
 &emsp;[UI scaling patches](#ui-scaling-patches)\
@@ -139,10 +140,8 @@ Has headless Ghidra describe EXE addresses: for each, the containing function, t
 
   - `--strings TEXT...` lists where the EXE holds each text, ASCII or UTF-16, and every instruction referring to it with its function (`ghidra_scripts/FindStringRefs.java`): the way from a name the EXE uses, such as a Python callback, to its code. It searches bytes, not only Ghidra's defined strings.
   - `--refs ADDRESS...` lists every instruction referring to each address, read, write or call, with its function (`ghidra_scripts/ListRefs.java`): every writer of a global, or every caller of a function.
-  - `--exe vanilla` and `--exe warlords` read the GOG copies of `Civilization4.exe` and `Civ4Warlords.exe`, imported the same way (238 seconds for vanilla), to tell whether a BtS EXE bug came from an earlier game.
   - `--symbols NAME...` lists each symbol whose qualified name contains a name, the DLL's exports the EXE imports included, and every instruction referring to it (`ghidra_scripts/ListSymbolRefs.java`).
-    - Added the same day: the EXE reaches the DLL's exports through its import table, whose names are not byte strings in the loaded image, so `--strings CvInitCore` found nothing while Ghidra's decompile named `CvInitCore` calls.
-    - First use: looking for the Staging Room's sender of the host's settings, `--symbols CvInitCore::` showed that `setGameSpeed`, `setWorldSize`, `setClimate`, `setSeaLevel` and `setEra` each have one caller, `FUN_0052a1b0`, which also handles the `GameSpeed` text, while `FUN_0052d030` beside it writes INI keys such as `Nickname` and `DirectIP`; the dropdowns reach the setup some other way, not traced further. See the SASPilot Guide's [A LAN game](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#a-lan-game).
+  - `--exe vanilla` and `--exe warlords` read the GOG copies of `Civilization4.exe` and `Civ4Warlords.exe`, imported the same way (238 seconds for vanilla), to tell whether a BtS EXE bug came from an earlier game.
   - Each run takes about 6 seconds once Ghidra starts.
   - Each report gets its own timestamped file in `exe_analysis/reports/`, such as `refs_gog_20261202T113239Z_4120.txt` (UTC time, then the process ID), unless `--out` names one; they are a few KB of text, and a later run can be compared with an earlier one. Ghidra writes into a temporary file first, so a failed run leaves no report rather than a stale or emptied one (Codex's reviews).
 
@@ -189,13 +188,6 @@ All live in [`SelfMod.cpp`](/CvGameCoreDLL/SelfMod.cpp) and switch off together 
 - Simple Game option page (2026-12-02, `SAS_EXE_P_SIMPLE_GAME_OPT_PAGE_ON`), our own: the Simple Game opens a map's options on the first option screen again, instead of the one reached in the previous Simple Game; see [below](#simple-game-option-page-ki106) and [KI#106](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-106). Tested on GOG and Steam.
 - Diplomacy screen size (2026-12-03, `SAS_EXE_P_DYNAM_DIPLO_*`), after RI's `DiploScreenRescale`; see [below](#diplomacy-screen-size-ki10823) and [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3). Tested on GOG.
 
-### Found while driving the game with SASPilot
-
-Findings about the EXE behind [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md)'s menu commands.
-
-- `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`.
-- A Direct IP guest's room is a class of its own, `0x00AED674`, apart from the other staging rooms.
-
 ### Diplomacy screen size (KI#1082.3)
 
 - The EXE builds the screen from ten panels, each at `x = (window width - 1024) / 2 + offset` and the same for `y` with 768, with fixed widths and heights. They sit in three functions: one for the four side panels, and the middle column's single-player and multiplayer variants.
@@ -204,7 +196,7 @@ Findings about the EXE behind [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/R
   - Some offsets are single bytes that end at 127, which limits RI's factor and does not matter here.
   - The portrait's place in its panel is such a byte, so a jump over its three pushes lets the DLL give any number, as the wider middle column needs.
 - The sites were found by RI's byte patterns in both EXEs. Steam's are GOG's plus one constant per function, and each is compared with BtS's numbers before anything is written.
-- It runs when the resolution becomes known or changes, and after a live define override, so the next diplomacy screen opens with the new sizes.
+- It runs when the resolution becomes known or changes, and after a live define override of the switch or the era looks, so the next diplomacy screen opens with them; the sizes are read then too, but set before Civ4 starts.
 - The panels' look comes from theme styles that the EXE asks for by name each time the screen opens, such as `SF_CtrlTheme_Civ4_Control_Panel_Dip_Top_Style`. The names are writable data, so writing `SAS` over `Dip` gives the panels styles of our own from [Civ4Theme_Custom.thm](/Resource/Civ4Theme_Custom.thm), and writing `Dip` back restores BtS's, while playing.
   - Any panel whose style the EXE names can be restyled this way, as long as the new name has the same length. The theme file itself is read at startup only.
   - The background per era works this way too: the EXE's call that makes the trade lists' panels, the screen's first, goes through the DLL, which reads the leader's player at `ESI+F8h` and writes their era's style names before the panels are made.
@@ -212,6 +204,13 @@ Findings about the EXE behind [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/R
 - The header's buttons: the EXE asks the DLL's `getTradeScreenTitleIcon` for one title button and adds it. A jump after that block sends it back to ask again, once per further button. Another jump, after the text, sends it back once more for the attitude's smiley and its own text.
 - The header's text: the EXE makes a label of plain text, the same control as `CyGInterfaceScreen.setLabel` uses. That function then gives the label a formatted text object made from a string with tags, so the patch makes the same calls on the header's label, which brings `<font>`, `<color>`, `<img>` and font symbols. `<br>` had no effect, as the label draws one row.
   - This may serve for other plain texts of the EXE.
+
+### Found while driving the game with SASPilot
+
+Findings about the EXE behind [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md)'s menu commands.
+
+- `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`.
+- A Direct IP guest's room is a class of its own, `0x00AED674`, apart from the other staging rooms.
 
 ### Scenario setup steps opened with /FXSLOAD (KI#1082.2)
 
@@ -315,6 +314,14 @@ Each test ran a Debug-opt build through SASPilot, reading the page and the patch
 - The bug sat in the EXE, out of Python's and the DLL's reach, so map-script guards could only hide it; an EXE patch at the transition that should reset the state fixed its cause.
 
 Found and fixed with the help of Claude code Opus 5.5, with design and code reviews by Codex (GPT-6.2-Sol). See KI#106.
+
+## Quick load from Python during an Advanced Start (KI#1084.2)
+
+Not patched: the DLL works around this crash in `CvGame::doControl` by not calling the EXE's quick load during an Advanced Start, so what the EXE does wrong was not traced. [KI#1084.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1084.2) has the history and the tests.
+
+- A quick load sent from Python during an Advanced Start, as SASPilot's, crashed in the EXE's main loop: the crash dump, read on 2026-12-03, showed a null object at `0x41BE2B`, with no DLL code on the stack. The player's own quick-load key did not crash.
+- `QuickLoad` on GOG, at `0x004ABBB0`, builds the path from the save folder, the `QUICKSAVE` define and the extension, checks that the file exists and calls the loader at `0x004ABE10`; Ghidra found it for SASPilot's loads, not to trace this crash.
+- Which object is null at `0x41BE2B`, and why, was not looked into. A real fix would trace it and patch the EXE, as `SelfMod.cpp` patches the diplomacy screen.
 
 ## Main-menu screens in memory
 

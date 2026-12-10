@@ -241,7 +241,7 @@ def get_panel_width_for_buttons(iNumButtons, iButtonSize, iEdgePadding, iInterBu
 	return (iNumButtons * iButtonSize) + (2 * iEdgePadding) + ((iNumButtons - 1) * iInterButtonSpacing)
 
 # <!-- custom: A panel of buttons, each with a text beside it, such as a bonus's yields under an improvement: rows of (button, widget type, data1, data2, text), placed at computed positions, top to bottom, or left to right with bHorizontal for a panel one button high, and "None" or szNoneKey's text when empty.
-# It replaced attach_button_label_row, which attached a sub-panel per row (padding, button, label) to a scrollable panel and left the layout to the engine: the user saw the left edges vary and the gaps between rows run large and uneven, as on the Improvement page's Bonus' Yields and the Bonus page's improvement yields, whose second improvement started after a run of 20 spaces, and could not align them by hand long ago (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+# It replaced attach_button_label_row, which attached a sub-panel per row (padding, button, label) to a scrollable panel and left the layout to the engine: the user saw the left edges vary and the gaps between rows run large and uneven, as on the Improvement page's Bonus' Yields and the Bonus page's improvement yields, whose second improvement started after a run of 20 spaces, and could not align them by hand long ago (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 # <!-- custom: The panel's box starts about 28 px below its top, under the title, and about 4 px inside its left side, so 36 and 12 leave 8 px above and left of the first button; 30 left 4 px above it, which looked cramped (2026-12-05). (Claude code Opus 5.5) -->
 BUTTON_LABEL_PANEL_HEADER = 36
 BUTTON_LABEL_PANEL_PAD_X = 12
@@ -250,7 +250,7 @@ BUTTON_LABEL_TEXT_GAP = 8
 BUTTON_LABEL_COLUMN_GAP = 32
 
 
-# <!-- custom: Replaced attach_button_label_row(screen, top, panelName, buttonPath, widgetType, widgetID1, widgetID2, szText), which attached one row to a caller's panel: this takes all rows at once and draws the panel too, as it must know every row to place them. See KI#1124. (Claude code Opus 5.5) -->
+# <!-- custom: Replaced attach_button_label_row(screen, top, panelName, buttonPath, widgetType, widgetID1, widgetID2, szText), which attached one row to a caller's panel: this takes all rows at once and draws the panel too, as it must know every row to place them. See KI#1125. (Claude code Opus 5.5) -->
 def place_button_label_panel(screen, top, szTitle, panelX, panelY, panelW, panelH, rows, bHorizontal=False, szNoneKey=None):
 	panelName = top.getNextWidgetName()
 	screen.addPanel(panelName, szTitle, "", False, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
@@ -271,7 +271,7 @@ def place_button_label_panel(screen, top, szTitle, panelX, panelY, panelW, panel
 	for i in range(len(rows)):
 		(szButton, eWidget, iData1, iData2) = rows[i][:4]
 		# <!-- custom: Vertically, a row that would pass the panel's bottom starts a new column right of the widest text so far. (Claude code Opus 5.5) -->
-		# <!-- custom: The panel's width is not checked: these widgets sit on the screen, not in the panel, so they cannot scroll as the old attached rows could, and more or longer entries than the panel holds would draw past its right side; no page did in the captures (2026-12-05). See KI#1124. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# <!-- custom: The panel's width is not checked: these widgets sit on the screen, not in the panel, so they cannot scroll as the old attached rows could, and more or longer entries than the panel holds would draw past its right side; no page did in the captures (2026-12-05). See KI#1125. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if not bHorizontal and iY + iButton > panelY + panelH and iY > iContentY:
 			iX += iButton + BUTTON_LABEL_TEXT_GAP + iColumnTextW + BUTTON_LABEL_COLUMN_GAP
 			iY = iContentY
@@ -410,7 +410,7 @@ def get_favorite_leader_counts(favoriteType, iFavoriteId, excluded_leader_types)
 	return num_with_favorite, total_real_leaders
 
 # <!-- custom: The frame of an EXPAND that covers the page: an opaque background, a titled MAIN panel and a CLOSE sending data2 0 to iCloseData1, as the AI Personality Panel's and the favorites' EXPANDs share; returns the overlay's (x, y, w, h).
-# iOverlayX is the page's left edge, or further left to cover the category and leader lists when the content needs their width. See KI#1125.3. (Claude code Opus 5.5) -->
+# iOverlayX is the page's left edge, or further left to cover the category and leader lists when the content needs their width. See KI#1126.3. (Claude code Opus 5.5) -->
 def draw_expanded_overlay(screen, top, szTitle, iOverlayX, iCloseData1):
 	iOverlayY = top.Y_PEDIA_PAGE
 	iOverlayW = top.R_PEDIA_PAGE - iOverlayX
@@ -422,7 +422,7 @@ def draw_expanded_overlay(screen, top, szTitle, iOverlayX, iCloseData1):
 	return (iOverlayX, iOverlayY, iOverlayW, iOverlayH)
 
 # <!-- custom: The EXPAND on a religion's or civic's Favorites panel, opening every religion's or civic's favorite leaders at once, at the panel's bottom right, which the leader buttons do not reach.
-# A first EXPAND in the header's right end, as the Background panels have it, ran under the title "Favorites 17/55 (30%)" with the label font 4 at 1920 x 1080 (2026-12-05). See KI#1125.3. (Claude code Opus 5.5) -->
+# A first EXPAND in the header's right end, as the Background panels have it, ran under the title "Favorites 17/55 (30%)" with the label font 4 at 1920 x 1080 (2026-12-05). See KI#1126.3. (Claude code Opus 5.5) -->
 def place_favorites_expand_button(screen, top, panelX, panelY, panelW, panelH):
 	iExpandButtonW = 107
 	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (iExpandButtonW + 8), panelY + panelH - 34, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
@@ -433,7 +433,7 @@ def place_favorites_expand_button(screen, top, panelX, panelY, panelW, panelH):
 # A section's header gives its button, which hovers and opens its page as its name does, its name, and its count and share on a second line, as one line overran the narrow columns, such as Christianity's 17/55 (30%) cut at 1920 x 1080.
 # As the user suggested on seeing the first version, the civics' sections line up in rows across the columns, each row as tall as its tallest section, and each column's last section reaches the bottom, so the religions read as full columns, as the AI Personality Panel's do.
 # The buttons shrink to 32 px at least, where a civic column holds 6 leaders a row; as each row is as tall as its busiest section, whichever option holds it, whether they fit depends on how the leaders spread over the rows, not on their number: Codex found 55 leaders that overflow at 1920 x 1080 when four rows each hold a busy civic.
-# The last rows then run past the bottom, which is left as is. See KI#1125.3. (Claude code Opus 5.5) -->
+# The last rows then run past the bottom, which is left as is. See KI#1126.3. (Claude code Opus 5.5) -->
 FAVORITES_EXPANDED_GAP = SMALL_MARGIN
 FAVORITES_EXPANDED_HEADER_H = 54
 FAVORITES_EXPANDED_HEADER_ICON = 32
@@ -1075,12 +1075,12 @@ def _chart_to_csv_cell(text):
 # Centralized here to reduce code duplication and ensure consistent styling. (Claude Opus 4.5) -->
 
 # <!-- custom: In-Category Chart Constants -->
-INCHART_ICON_SIZE = 24              # Icon button size in table cells (leaders, civs, techs)
-INCHART_ICON_SPACING = 2            # Spacing between icon columns
-INCHART_ROW_HEIGHT = 24             # Table row height
-INCHART_TABLE_MARGIN = 8            # Margin around table inside panel
-INCHART_TABLE_INNER = 6             # Inner padding for tables
-INCHART_MIN_ICON_COL_WIDTH = 16     # Minimum icon column width after scaling
+INCHART_ICON_SIZE = 24			# Icon button size in table cells (leaders, civs, techs)
+INCHART_ICON_SPACING = 2		# Spacing between icon columns
+INCHART_ROW_HEIGHT = 24			# Table row height
+INCHART_TABLE_MARGIN = 8		# Margin around table inside panel
+INCHART_TABLE_INNER = 6			# Inner padding for tables
+INCHART_MIN_ICON_COL_WIDTH = 16	# Minimum icon column width after scaling
 
 def inchart_calc_icon_col_width(tableW, fixedColsW, maxIcons, iconSize=None, iconSpacing=None):
 	# Calculate icon column width, scaling down if necessary to fit.

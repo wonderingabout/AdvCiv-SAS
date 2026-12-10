@@ -29,8 +29,8 @@
 ##   alert(message, args...)
 ##     Displays a formatted message on-screen. Use this sparingly as it's lame.
 ##
-##   debug(message, args...) 
-##   info(message, args...) 
+##   debug(message, args...)
+##   info(message, args...)
 ##   warn(message, args...)
 ##   error(message, args...)
 ##     Logs a message with optional arguments (percent substitutions) to the

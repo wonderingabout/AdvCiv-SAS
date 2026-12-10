@@ -22,7 +22,7 @@ import BugUtil
 
 def launch(argsList=None):
 	# Opens the mod's help file or web page externally if it can be found or displays an error alert.
-	#	
+	#
 	# On Windows this opens the compiled HTML help file (CHM).
 	# On Mac this opens a browser window to the online help file.
 	#

@@ -4,7 +4,7 @@
 #
 # Build check: runtime Python compares inputClass.getData() with a key code only for a key press.
 # <!-- custom: getData() is a key code only for NOTIFY_CHARACTER: a table row's selection arrives as NOTIFY_LISTBOX_ITEM_SELECTED with the row number there, so an unguarded getData() == KB_RETURN took row 44 for Enter.
-# Clicking the Info Screen Timeline's row 44 sent 44 (2026-12-05), and five screens closed on such a check, vanilla's Info Screen, Top Civs and Tech Splash, BUG's two tech windows, and SAS's World Advisor. See KI#1123. (Claude code Opus 5.5) -->
+# Clicking the Info Screen Timeline's row 44 sent 44 (2026-12-05), and five screens closed on such a check, vanilla's Info Screen, Top Civs and Tech Splash, BUG's two tech windows, and SAS's World Advisor. See KI#1124. (Claude code Opus 5.5) -->
 
 from pathlib import Path
 import argparse
@@ -152,7 +152,7 @@ def find_problems(repo_root):
 		for path in sorted((repo_root / relative).rglob("*.py")):
 			lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
 			for first in unguarded_statements(lines):
-				problems.append("%s:%d: getData() compared with a key code outside a NOTIFY_CHARACTER test of the same input; a table row's selection sends its row number there, so row 44 passes for Enter (KI#1123)" % (path.relative_to(repo_root).as_posix(), first + 1))
+				problems.append("%s:%d: getData() compared with a key code outside a NOTIFY_CHARACTER test of the same input; a table row's selection sends its row number there, so row 44 passes for Enter (KI#1124)" % (path.relative_to(repo_root).as_posix(), first + 1))
 	return problems
 
 

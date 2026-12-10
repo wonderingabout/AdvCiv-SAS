@@ -128,7 +128,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/checkout_byte_compares.py`](#buildsourcecheckout_byte_comparespy)
     - [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy)
     - [`build/source/cpp_standard_conformance.py`](#buildsourcecpp_standard_conformancepy)
-    - [`build/source/cpp_type_catalogs.py`](#buildsourcecpp_type_catalogspy)
+    - [`build/source/cpp_xml_type_enums.py`](#buildsourcecpp_xml_type_enumspy)
     - [`build/source/custom_comment_closing.py`](#buildsourcecustom_comment_closingpy)
     - [`build/source/custom_comment_indentation.py`](#buildsourcecustom_comment_indentationpy)
     - [`build/source/define_mentions.py`](#buildsourcedefine_mentionspy)
@@ -179,6 +179,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/xml/global_define_name_style.py`](#buildxmlglobal_define_name_stylepy)
     - [`build/xml/global_defines_nonempty.py`](#buildxmlglobal_defines_nonemptypy)
     - [`build/xml/global_defines_redeclared.py`](#buildxmlglobal_defines_redeclaredpy)
+    - [`build/xml/handicap_field_pairs.py`](#buildxmlhandicap_field_pairspy)
     - [`build/xml/launch_guard.py`](#buildxmllaunch_guardpy)
     - [`build/xml/marsh_bonuses.py`](#buildxmlmarsh_bonusespy)
     - [`LLM_Helpers/balance/military_tree_continuity.py`](#llm_helpersbalancemilitary_tree_continuitypy)
@@ -204,6 +205,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/xml/xml_element_only_content.py`](#buildxmlxml_element_only_contentpy)
     - [`build/xml/xml_parent_duplicate_keys.py`](#buildxmlxml_parent_duplicate_keyspy)
     - [`build/xml/xml_redundant_defaults.py`](#buildxmlxml_redundant_defaultspy)
+    - [`build/xml/xml_repeated_comments.py`](#buildxmlxml_repeated_commentspy)
     - [`build/xml/xml_sas_text_english.py`](#buildxmlxml_sas_text_englishpy)
     - [`build/xml/xml_sas_text_inherited.py`](#buildxmlxml_sas_text_inheritedpy)
     - [`build/xml/xml_suspicious_angle_tags.py`](#buildxmlxml_suspicious_angle_tagspy)
@@ -382,7 +384,7 @@ Missing the Tipi's BuildingArtInfo wrapper caused a startup crash even though it
 
 #### `build/assets/diplo_era_backgrounds.py`
 
-Checks the diplomacy screen's era backgrounds: each is a 32-bit `.tga`, the only kind the theme showed, the theme file and the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG) match the pictures, each era's default exists, and the [page showing each in game](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md) has current screenshots.
+Checks the diplomacy screen's era backgrounds: each is a 32-bit `.tga`, the only kind the theme showed, the theme file and the [palette showing them all](/_1_AdvCiv-SAS/Images/ui_other/1.977_diplomacy_backgrounds_palette.PNG) match the pictures, and each era's default exists.
 
 - [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy) writes the theme file and the palette again on each run; `--refresh` does only that. The palette keeps a fingerprint of the pictures it shows, so CI needs no image library. See [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
@@ -775,11 +777,13 @@ The check also applies the repo-root path rule to HTML image examples in `.markd
 
 Documents listed in `IMAGE_FREE_DOCS`, as of 2026-11-30 the Main Changes Guide, take no images at all: the guide is a text overview, and its screenshots live in the root README and the topic guides it links to, so an image there would duplicate one kept elsewhere.
 
+Each image is shown once per document, whether embedded or linked to (2026-12-07): the root README showed the Replay screen in two sections, and the diplomacy palette both embedded and under a "full size" link, which GitHub already gives by a click on the embed. Like [`drive_links.py`](#builddocumentationdrive_linkspy) for Drive folders, an unmarked repeat fails; a repeat shown on purpose, such as a screenshot in its own section and again in a gallery of every advisor, carries `<!-- custom: ci_image_repeat: <file name>, <reason> (model credit) -->` beside it. The same image may still appear in different documents.
+
 #### `build/documentation/markdown_links.py`
 
 Local file links must begin with `/`; same-page anchors and external URLs remain valid. This prevents a document move from changing its link targets, though moving the target still requires updating links. The existing link-validation pass checks this rule without a separate scan.
 
-Verifies every repository-local file or directory referenced by a Markdown link resolves to an existing repository path, and verifies `#heading` fragments for Markdown targets against GitHub-style heading anchors and explicit HTML anchors.
+Verifies every repository-local file or directory referenced by a Markdown link resolves to an existing repository path, spelled in its stored case, as Windows finds `/Assets/res/Fonts/` while GitHub's Linux runner finds only `/Assets/Res/Fonts/` ([KI#38.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.9)), and verifies `#heading` fragments for Markdown targets against GitHub-style heading anchors and explicit HTML anchors.
 
 It checks normal and explicit reference-style Markdown links plus HTML `<a href="...">` tags, while ignoring external URLs and fenced-code, inline-code, or comment examples. Image references are handled separately by `markdown_images.py`.
 
@@ -906,6 +910,7 @@ Fails when a file that ships to players describes the EXE's internals: a decrypt
   - Example: [`civ4_menu_screens.json`](/LLM_Helpers/game_runs/ui_maps/civ4_menu_screens.json), the menu screens' addresses SASPilot reads.
     - On 2026-12-02 it first went into the export-ignored `LLM_Helpers/exe_analysis/` to pass this check, which would have left SASPilot without it in an archive; the user pointed out that what the code runs on ships with it and only the explanation stays out, for any such file, not this table alone.
 - In `CvGameCoreDLL/`, lines of another mod's comment quoted as is (`// >`, under a line saying it is a quote) are allowed, such as Realism Invictus's notes naming Ghidra's `FUN_` functions: that text is already public in that mod's DLL source, and rewording it would blur whose finding it is.
+- A number that only looks like an address passes with `ci_not_exe_internals:` and its reason on its line or the line above: on 2026-12-08 the check failed on `gamefont_tga.py`'s DDS red mask `0x00FF0000`, and the first fix rewrote the masks as shifts to dodge the pattern, which hid what they are.
 
 #### `build/exe_patches/exe_patches_export_ignore.py`
 
@@ -1295,7 +1300,7 @@ python .github/workflows/build/repository/release_upstream.py --release-ref HEAD
 
 #### `build/repository/shipped_checkout_imports.py`
 
-Fails when a Python file that ships, such as under `LLM_Helpers/` or `SASPilot/`, names a path into `.github/` outside a comment, unless the file says why it needs the repository checkout with a `ci_checkout_only:` comment.
+Fails when a Python file that ships, such as under `LLM_Helpers/`, names a path into `.github/` outside a comment, unless the file says why it needs the repository checkout with a `ci_checkout_only:` comment.
 
 - Why: `.gitattributes` export-ignores `.github/`, so player archives and GitHub's ZIP downloads have no CI code, and a shipped tool importing it fails at start.
   - On 2026-12-02 [`civ4_paths.py`](/LLM_Helpers/README.md#civ4_pathspy), added that morning in `.github/workflows/lib/`, was imported by `SASPilotClient.py`, `desktop_windows.py`, `run_autoplay.py` and 11 other shipped tools; it moved to `LLM_Helpers/lib/`, and CI imports it from there.
@@ -1379,7 +1384,7 @@ Verifies the Sevopedia Leader AI Personality Panel is enabled, uses the predumpe
 
 Checks that each AI Personality Panel field's ranking direction, its invert flag in [ai_utils_shared_with_civ4.py](/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py), matches its row in the AIP guide's [Ranking directions](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md#ranking-directions) tables and its (Inverted) mark and label in the Leader Legend, and that each of the 85 audited fields, the direct fields, thresholds, contacts and memory families, has a row with its evidence filled in; Flavors and No War At, never inverted, are not checked.
 
-- Why: the flags were set by hand, partly by older LLMs, and two were wrong when the user had them all audited against the DLL on 2026-12-05: WAllianceMaker ranked Pacal, whose war bribe roll has the lowest chance at the same war duration, as the likeliest to offer one, and Diff Relig ACL ranked opposite to its own AC ([KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)).
+- Why: the flags were set by hand, partly by older LLMs, and two were wrong when the user had them all audited against the DLL on 2026-12-05: WAllianceMaker ranked Pacal, whose war bribe roll has the lowest chance at the same war duration, as the likeliest to offer one, and Diff Relig ACL ranked opposite to its own AC ([KI#1126.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.2)).
   - Each row records what a higher raw value does in the DLL and the function it was traced to, so a flipped flag or a new field fails until its evidence is written down.
 - What it cannot do: tell whether that evidence is right, which stays a review of the DLL. Codex advised against inferring a direction from sibling fields, such as an AC and its ACL sharing one, as signed changes, absolute caps and penalty sizes legitimately differ; CloseBordSpark is inverted while its siblings are not, as its label names the friction.
 - Its first run found the Leader Legend, which calls its list exhaustive, missing the PermAlliance refusal threshold, now added.
@@ -1520,11 +1525,12 @@ Fails when an `Assets/Python` file calls `getAdvisorScoreboardSpace` without dec
 
 #### `build/source/advisor_tab_registry.py`
 
-Fails when the advisors' footer tabs stop coming from one place, `ADVISOR_TABS` in [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py): when a screen calls `drawAdvisorFooterTabs` without reading the registry or sets `PAGE_NAME_LIST` from a literal list, when an advisor's hotkey comment differs from its control's `HotKey` in `CIV4ControlInfos.xml`, when a label text key is in no SAS text file nor the inherited text list, when an advisor or tab key repeats, or when SASPilotUI's `_TAB_COMMANDS` misses a registry tab or keeps one the registry dropped.
+Fails when the advisors' footer tabs stop coming from one place, `ADVISOR_TABS` in [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py): when a screen calls `drawAdvisorFooterTabs` without reading the registry or sets `PAGE_NAME_LIST` from a literal list, when an advisor's hotkey comment differs from its control's `HotKey` in `CIV4ControlInfos.xml`, when a label text key is in no SAS text file nor the inherited text list, when an advisor or tab key repeats, or, where SASPilot's files are present (on its own branch), when SASPilotUI's `_TAB_COMMANDS` misses a registry tab or keeps one the registry dropped.
 
-- Added on 2026-11-22 with the registry ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)): the tabs had lived in seven hard-coded shapes, so code needing every tab opened each screen, and a hand-kept copy would drift. A new tab is now added in the registry, and this check makes it get a label text key and a SASPilot command entry (the command, or `None` with a note).
+- Added on 2026-11-22 with the registry ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)): the tabs had lived in seven hard-coded shapes, so code needing every tab opened each screen, and a hand-kept copy would drift.
+  - A new tab is now added in the registry, and this check makes it get a label text key and, on the SASPilot branch, a SASPilot command entry (the command, or `None` with a note).
 - The test feeds it a small registry: a stale hotkey comment, an unknown text key, a screen with its own list and a tab with no command entry each fail.
-- Each entry's command must be a `cmd_` function of a file in `SASPilot/game/` (`SASPilotCore.py` or `SASPilotUI.py` until `SASPilotCatalog.py` took the first commands out by topic, 2026-11-28), and `None` needs its note: keys alone were checked first, so `battlez` for `battles` passed and `uitabs all=1` advertised a command that does not exist (Codex's review, 2026-11-27).
+- On the SASPilot branch, each entry's command must be a `cmd_` function of a file in `SASPilot/game/` (`SASPilotCore.py` or `SASPilotUI.py` until `SASPilotCatalog.py` took the first commands out by topic, 2026-11-28), and `None` needs its note: keys alone were checked first, so `battlez` for `battles` passed and `uitabs all=1` advertised a command that does not exist (Codex's review, 2026-11-27).
 - The DLL opens the Info screen on a page by number (`py.showInfoScreen(1)` for Score in `CvDLLWidgetData.cpp`), so `DLL_INFO_PAGES` names the tab each such number means, and the check fails when the registry puts another tab there or the DLL passes a number it does not name (Codex's review, 2026-11-22).
 
 #### `build/source/bare_numbers.py`
@@ -1565,6 +1571,9 @@ Each such read looks the name up in a string map, so a read on a recurring path 
   - Codex's review (GPT-6.2-Sol) reproduced two gaps in the first version: a read was named after the function before its own, and a call closing its parenthesis on the next line passed the split-call rule; a CRLF file's line splice also escaped the scan. Each now has a test.
 - It also fails a type-name define in the enum cache, such as `STANDARD_HANDICAP` or `CAPITAL_BUILDINGCLASS`: `CvXMLLoadUtility::SetPostGlobalsGlobalDefines` turns those from XML type names into indices after `cacheGlobals` has filled the cache, through `GetDefinesVarSystem()->SetValue`, which never refreshes it, so the cache keeps a stale value.
   - Moving those two there crashed new-game creation in a Debug-opt test on 2026-11-25, and Codex's review flagged the same load order unprompted; the 31 `SetGlobalDefine` names in `CvXMLLoadUtilitySet.cpp` are the list checked.
+- A reason starting with `live:`, such as `ci_define_uncached: live: read when the resolution or a live override changes`, says the read stays by name so a live define override shows; it fails for a define [`SASLiveDefineOverridesAllowed.txt`](/SASLiveDefineOverrides/SASLiveDefineOverridesAllowed.txt) does not list, as no override can change it then.
+  - Added on 2026-12-09, when the diplomacy screen's era looks, read by name at each opening because they could change during play, moved into variables filled when its patch is written: taking a define off the live list would otherwise leave such a read behind, uncached for a reason no longer true.
+  - Only `live:` reasons are checked; the others stay free prose, as tagging all 48 would add little (Codex's review).
 - It scans `CvGameCoreDLL`'s `.cpp`, `.h` and `.inl` files, where the C++ code lives, headers' inline functions included.
 - At first only SAS defines were checked, and `--all-defines` listed the reads of inherited define names: 52, at setup or on other infrequent paths, none per plot or per unit.
   - The user pointed out the same day that inherited code runs just the same, so a new uncached inherited read deserves the same check; the check now covers every define, and the 52 carry the comment in 22 functions.
@@ -1589,11 +1598,13 @@ Fails when the DLL source brings back one of the non-standard C++ forms that Adv
 - Varargs read through the address after a named parameter, `(char*)(&format+1)`, instead of `va_start`.
 - It scans every tracked C/C++ file under `CvGameCoreDLL/`, skipping comments and string literals. It does not cover the other cases that commit fixed, such as narrow `"+"` passed to a wide `%s` format or a `void*` parameter that should be `void const*`.
 
-#### `build/source/cpp_type_catalogs.py`
+#### `build/source/cpp_xml_type_enums.py`
 
-Fails when the DLL looks up a color or an AI diplomacy line by text, such as `getInfoTypeForString("COLOR_RED")`, instead of by its enum in [`CvEnums.h`](/CvGameCoreDLL/CvEnums.h), such as `GC.getColorType(COLOR_RED)`.
+Fails when the DLL names a color or an AI diplomacy line by its XML type as text, or when its enum lists name a type the XML lacks ([KI#128.12](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12)).
 
-- Added on 2026-12-04, when the enums replaced 116 `static const` copies of the same color lookups in 13 files; a new type goes into the enum's list, whose names are the XML's. See [KI#128.12](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-128.12).
+- `SASColorTypes` and `SASAIDiploCommentTypes` in `CvEnums.h` list the colors and lines the DLL uses; each name must be a `<Type>` in `CIV4ColorVals.xml` or `CIV4DiplomacyInfos.xml`, as a misspelt one would only be logged to `xml.log` when it came up.
+- Active C++ may not hold a `"COLOR_..."` or `"AI_DIPLOCOMMENT_..."` literal, which would bypass the enums, nor wrap `GC.getColorType` or `GC.getAIDiploCommentType` in a `static`, a second cache that an XML reload would leave stale. Comments are left out, as disabled code may still call `getInfoTypeForString("COLOR_RED")`, which works.
+- Added on 2026-12-09, at the user's request once the colors were converted: the first scan found 179 more uses of BtS's `TEXT_COLOR("COLOR_...")`, each looking its color up by text four times, which the same change converted.
 
 #### `build/source/custom_comment_closing.py`
 
@@ -1671,7 +1682,7 @@ Fails on any `noqa`, `type: ignore` or `pyright: ignore` comment in our Python t
 
 #### `build/source/pedia_item_kinds.py`
 
-Fails when the Sevopedia's item kinds stop coming from one place, `PEDIA_ITEM_KINDS` in [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py): when a row's category or landing categories are not `SevoScreenEnums` names, when its category is not among its landing ones, when a `pediaJumpTo*` entry point of `CvScreensInterface.py` jumps to a Sevopedia page no row has, or when `SevoPediaMain.py`'s `SAS_linkMatchDefs` or SASPilot's `_PEDIA_KINDS` is written out instead of taken from the table.
+Fails when the Sevopedia's item kinds stop coming from one place, `PEDIA_ITEM_KINDS` in [`CvScreenEnums.py`](/Assets/Python/Screens/CvScreenEnums.py): when a row's category or landing categories are not `SevoScreenEnums` names, when its category is not among its landing ones, when a `pediaJumpTo*` entry point of `CvScreensInterface.py` jumps to a Sevopedia page no row has, or when `SevoPediaMain.py`'s `SAS_linkMatchDefs` or, on the SASPilot branch, SASPilot's `_PEDIA_KINDS` is written out instead of taken from the table.
 
 - Added on 2026-11-28 with the table ([KI#1110.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110.2)). The two lists it replaced each lacked kinds the other had, and neither had votes or event triggers, though their entry points existed; the entry-point rule is the one that would have caught that.
 - `JUMPS_WITHOUT_ROW` names the page whose item is not an index of one XML table, with why: the game-speed chart, whose item packs a speed and a culture level.
@@ -1690,7 +1701,8 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
   - Only a table with two or more columns to align keeps tabs, such as the charts or `CvCustomizableDomesticAdvisor.py`'s `COLUMNS_LIST`. A key-to-value map such as `WorldSizeTypes.WORLDSIZE_ARENA:  1,`, an enum or an assignment list gains little from one aligned column, and a column whose cells are all as wide aligns nothing, so they get one space.
 - Commented-out code follows the same rule: a run of comment lines whose text parses as Python, such as `CvCustomizableDomesticAdvisor.py`'s disabled `GRANK_*` rows, is laid out at the column it starts at.
   - Prose stays as written, including the map scripts' `#   FILE:    Wheel.py` notices, which parse in Python 3 as variable annotations, a syntax Python 2.4 does not have.
-- Strings, indentation and the gap before a trailing comment are left alone; a prose comment aligned with spaces, such as `COLUMNS_LIST`'s column header, needs aligning by hand after `--fix`.
+- Strings and indentation are left alone; a prose comment aligned with spaces, such as `COLUMNS_LIST`'s column header, needs aligning by hand after `--fix`.
+- Since 2026-12-06, adjacent trailing comments whose gaps are a tab or two spaces or more align on the first tab stop past their widest code, as `BugPath.py`'s `dataDirs` comments do, and every line drops its trailing spaces and tabs, except inside a multi-line string; a lone trailing comment keeps its gap. See [KI#21.9](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-21.9).
 - A long table such as `COLUMNS_LIST` shows its columns only when its rows fit the editor: with VS Code's word wrap on, zoom out (Ctrl+-) to see the grid.
 - Tooling Python under `.github`, `LLM_Helpers` and `tests` is not checked, as it is indented with spaces.
 
@@ -1698,8 +1710,10 @@ A table with two or more columns to align uses tabs only, as the Sevopedia chart
 
 Fails when a Python binding file of the DLL near VC2003's debug-information limit gains a `.def`: one more binding in `CyCityInterface1.cpp`, at 404 live ones, failed the Debug-opt build with `C1067: compiler limit : debug information module size exceeded`, inside a system header ([KI#38.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-38.8)).
 
-- A file binding one class counts as full from 350 `.def` calls, below the 370 of the lowest failure; new bindings go to the class's next numbered file, such as `CyCityInterface2.cpp`, which the failure names.
-- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp`, which binds many classes, builds with 562 and is left out.
+- A file binding up to three classes counts as full from 350 `.def` calls, a review threshold below the 370 of the lowest failure rather than the compiler's own limit; it fails when it gains a binding past the fewest it held before, at the base commit or at `HEAD`, and new bindings go to the class's next numbered file, such as `CyCityInterface2.cpp`, which the failure names.
+  - A renamed file is compared under its old name, and a new file counts from 0 (Codex's review).
+  - The class count is a heuristic too: a fourth small class added to a full file would exempt it.
+- The `.def` count is a proxy: debug information grows with the types bound too, so `CyInfoInterface3.cpp`, which binds many classes, built with 562 on the SASPilot branch and is left out.
 - Added on 2026-11-29 with two files listed by hand, each after its build had failed; since 2026-12-03 the check finds full files itself.
 
 #### `build/source/python_binding_targets.py`
@@ -1713,7 +1727,7 @@ Fails when a Python binding in the DLL's `Cy*Interface*.cpp` files points at a n
 
 #### `build/source/python_city_screen_collectors.py`
 
-Fails when a module-level `collect*` function in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py), one city screen panel's collector such as `collectTradeRouteRows`, is not called inside `collectCityScreen`, which gathers them all for SASPilot's `city`: a new panel's collector would otherwise be missing from `city` without notice ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)).
+Fails when a module-level `collect*` function in [`CvMainInterface.py`](/Assets/Python/Screens/CvMainInterface.py), one city screen panel's collector such as `collectTradeRouteRows`, is not called inside `collectCityScreen`, which gathers them all for SASPilot's `city`: a new panel's collector would otherwise be missing from `city` without notice ([KI#1114](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1114)).
 
 - Read with regular expressions, as the file is Python 2. Added on 2026-11-29 at the user's suggestion.
 
@@ -1799,7 +1813,7 @@ Fails when runtime Python compares `inputClass.getData()` with a key code, such 
 - It parses each condition with `ast`, joining a condition split over lines: Codex's review found that a first version, looking for the word on the line or above, passed `press or key`, which still closes on row 44, a guard named only in a comment and a reversed comparison, and a second, refusing any `or` on the line, refused the advisors' correct `press and (key or key)`.
 
 - `getData()` is a key code only for a key press: a table row's selection arrives as `NOTIFY_LISTBOX_ITEM_SELECTED` with the row number there, as clicking the Info Screen Timeline's row 44 sent 44 (2026-12-05), so a bare `getData() == int(InputTypes.KB_RETURN)` took row 44 for Enter and closed the screen.
-- Added for [KI#1123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1123): it found five such checks, in vanilla's Top Civs and Tech Splash, BUG's two tech windows and SAS's World Advisor, after the Info Screen's own had been fixed; the advisors' Shift checks and the Sevopedia's keys already sat in `NOTIFY_CHARACTER` blocks.
+- Added for [KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124): it found five such checks, in vanilla's Top Civs and Tech Splash, BUG's two tech windows and SAS's World Advisor, after the Info Screen's own had been fixed; the advisors' Shift checks and the Sevopedia's keys already sat in `NOTIFY_CHARACTER` blocks.
 
 #### `build/source/python_message_font.py`
 
@@ -2000,7 +2014,7 @@ It enforces these review rules introduced after repeated provenance mistakes:
   - Added on 2026-11-19, when the base AdvCiv 1.14 merge's restored comments, such as PerfectMongoose.py's `# advc.oxi: New method to replace erroneous uses of getCirclePoints`, failed as new uncredited prose, and the merge had first reworded them as custom comments to pass.
   - The merged parent is the second parent of a merge commit in the checked range, or `MERGE_HEAD` while the merge is prepared; [`ci_report.py`](/LLM_Helpers/README.md#ci_reportpy) gives its temporary commit that parent too. Comments are compared line by line without indentation, so a reworded copy still fails;
 - another mod's comment may be quoted as is, without a model credit or reflow: a custom line saying it is a quote, such as "Quoted from", and naming the source, then lines each starting with `// >` or `# >`; our own prose mixed into the quote still fails. Added on 2026-11-12 after the globe patch's comments restated Realism Invictus's findings in our voice;
-- added/modified Python, XML and theme (`.thm`) files carry the standard AdvCiv-SAS modification copyright header alongside inherited owners' notices; newly inserted/moved SAS notices must follow pre-existing owner credits, which include mod-component credits written as "by <Name>, ver." (e.g. `*ActualQuotes* by Willowmound, ver. 4.20`);
+- added/modified Python, XML and theme (`.thm`) files carry the standard AdvCiv-SAS modification copyright header alongside inherited owners' notices; newly inserted/moved SAS notices must follow pre-existing owner credits, which include mod-component credits written as `by <Name>, ver.` (e.g. `*ActualQuotes* by Willowmound, ver. 4.20`);
   - in XML, place the SAS notice before explanatory comments. Unchanged files and pure renames are excluded;
 - newly added/changed direct C++ JSON `Format`/`format` literals keep one object field per adjacent string literal, matching the Runtime formatters without changing emitted JSON bytes; unchanged inherited groups and commented-out examples are excluded;
 - new/rewritten Python compound-statement suites reject the E701 pattern `if enabled: log(...)`; keep the body on its own indented line, including diagnostic guards. Unchanged inherited inline suites are outside this diff-aware check;
@@ -2066,7 +2080,7 @@ Fails when runtime Python (`Assets/Python`, `PrivateMaps`) compares a value with
   - An operand is read through brackets and a macro's continued lines, so `kind == ("X")` counts, while `ch == "X"[0]` compares a character and `strstr(szName, "Intel") != NULL` a call's result, and neither counts.
   - A note must sit in a comment and give a reason. It covers the statement after it: a whole statement, a macro included, or only an `if`'s condition and the conditions of its `else if` chain that read no other variable, so a note on an outside-text comparison cannot exempt a nested one or a branch testing something else.
   - `"-"` and `""` placeholders are not labels and are not checked: the DLL's `"-"`, such as SASRuntimeStatus's not-yet-observed timestamps, is the value printed and is never a producer's misspelling to catch.
-- Added the DLL on 2026-12-01, when SASGameRecord, the event expiry and SASPilot's tooltip lines turned out to compare labels of their own as strings; they became enums, and the 30 comparisons of outside text, such as XML node types, define names, map script names and Git keys, got their reason notes.
+- Added the DLL on 2026-12-01, when SASGameRecord, the event expiry and, on the SASPilot branch, SASPilot's tooltip lines turned out to compare labels of their own as strings; they became enums, and the 30 comparisons of outside text, such as XML node types, define names, map script names and Git keys, got their reason notes.
   - Codex's review of the first version, which read one line at a time, found it missed comparisons split over lines and other `.compare` forms, let a note above an `if` exempt a nested comparison, took a marker inside a string or without a reason, and flagged a block comment and a literal passed to another call; the tests now hold each case.
   - Its second review found a comment beside a literal hiding it from a `strcmp`, `kind == ("X")` passing while `ch == "X"[0]` failed, a comparison over a macro's continued lines passing, and an `else if` testing another variable inheriting the note; its third, `name->compare("X")` passing and a call opened in both branches of an `#if` stopping the scan with `IndexError`; these are tested too.
 
@@ -2248,6 +2262,12 @@ Holds true the list in the carried BtS `GlobalDefines.xml`'s header of the names
 - Why: the first removal matched names inside comments too, such as `GlobalDefinesAlt.xml`'s commented-out `BASE_REVOLT_OCCUPATION_TURNS`, and removed six that nothing redeclares, which would have dropped the base revolt duration from 2 turns to 0 and the power health penalties.
   - Codex's review (GPT-6.2-Sol) found it; a load test could not, as a missing define still loads.
 - Five tests: a real redeclaration passes; a name only in a comment, a name still in the copy, a file the DLL never loads and a count that does not match fail, the last two found by Codex's second look.
+
+#### `build/xml/handicap_field_pairs.py`
+
+Fails when a HandicapInfo field the AI alone reads, such as `iAIUnitSupplyPercent`, has no counterpart read for human and AI players alike, such as `iUnitCostPercent` for `iAIUnitCostPercent`, and is not listed in the script with the reason it needs none.
+
+BtS gave the AI an upgrade price field, `iAIUnitUpgradePercent`, but none for human and AI players alike, so the human's upgrade price had no setting and SAS had to lower it with a define until `iUnitUpgradePercent` was added (KI#962.2). The check makes a new AI-only field a listed decision rather than an oversight. It also fails on a listed field that gained a counterpart or left the schema.
 
 #### `build/xml/launch_guard.py`
 
@@ -2476,6 +2496,16 @@ The check is deliberately conservative rather than a generic "zero is bad" rule.
 
 Add another pattern only after confirming that the shorter representation is accepted and semantically identical.
 
+#### `build/xml/xml_repeated_comments.py`
+
+Fails when a change adds a copy of a custom XML comment of eight words or more that the same file already holds, rather than a pointer to it. `checks-xml.yml` runs it as **Repeated XML comments**.
+
+- Added on 2026-12-06: CIV4HandicapInfo.xml gained the same three-sentence `iUnitUpgradePercent` comment on all 11 handicaps, and a count found 126 more such copies in XML data, which were turned into pointers first, as [AGENTS.md](/AGENTS.md#ci-workflows) asks; see [KI#1111](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1111).
+  - For example, `Building this on Marsh drains it first, as Jungle and Forest are cleared, ...` stays on BUILD_ROAD, and the 11 other Builds say `Drains Marsh first; see BUILD_ROAD's FeatureStructs.`
+- A comment with "see" is a pointer and may repeat, as may a comment of fewer than eight words, such as the Monasteries' `was 0 / 0 / 2 / empty`.
+- Only comments a change adds are judged, as the file held more copies of them than before: the repeats left in the repository are short notes, existing pointers and pairs such as a unit and its unique unit.
+  - C++ and Python are not read: their repeats are mostly markers at each place a change touched, such as the 257 `make these static const for performance optimization ...` notes, which show where caches were added since base AdvCiv.
+
 #### `build/xml/xml_sas_text_english.py`
 
 Verifies AdvCiv-SAS-owned GameText XML files (`Assets/XML/Text/AdvCiv-SAS*.xml`) only use `<English>` language entries. The former whitelist for renamed Moctezuma diplomacy entries was removed on 2026-11-04, when the inherited `MONTEZUMA` text keys were restored.
@@ -2574,7 +2604,9 @@ A source marker is a token in a comment that tells one check why the line or fun
 | `ci_define_uncached:` | a define read by name outside a static runs once or rarely, so it needs no cache; in Python, a define other code sets during play, so `SASCurrentDefines` would miss the change | every other read in the DLL and in runtime Python, and a read inside a loop unless the marker sits in that loop. See [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy) and [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy). |
 | `ci_import_call:` | a module-level call whose define reads cannot run at import, for the reason given, such as `CvEventInterface.py`'s `initAfterReload()`, whose reads run only once `BugInit.init()` succeeds, not while the game is still initializing | every other module-level call, and reads made at module level or in a class body. See [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy). |
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |
+| `ci_not_exe_internals:` | a number in the EXE's address range on that line or the next is not an EXE address, for the reason given, such as a DDS pixel mask in `gamefont_tga.py` | every other EXE marker on the line, and every other address-like number in files that ship. See [`build/exe_patches/exe_internals_placement.py`](#buildexe_patchesexe_internals_placementpy). |
 | `ci_checkout_only:` | a shipped tool needs the repository checkout by design, for the reason given, such as one running a CI check's code or reading Git history | nothing more: every other shipped tool naming a path into `.github/`, which downloads leave out, fails. See [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy). |
+| `ci_image_repeat:` | an image is shown again in the same Markdown document on purpose, such as in its own section and again in a gallery, with the file name and the reason | every other repeat in the document, and that a reason follows the name. See [`build/documentation/markdown_images.py`](#builddocumentationmarkdown_imagespy). |
 | `resource-cache-direct:` | a runtime Python lookup reads a resource directly instead of through its shared cache, for the concrete reason given | that a reason follows the token, and every other lookup. See [`build/source/python_resource_api.py`](#buildsourcepython_resource_apipy). |
 | `sas-ci-string-compare-exemption:` | a comparison with a string literal is right as it is, as the text comes from outside: in runtime Python a BUG option type, in the DLL an XML node type, a define name or a Git key | every other such comparison. See [`build/source/string_label_compares.py`](#buildsourcestring_label_comparespy). |
 

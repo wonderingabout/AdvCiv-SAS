@@ -4,7 +4,7 @@
 #
 # Build check: the AI Personality Panel's ranking directions (invert flags) must match their audited record and the Leader Legend.
 
-# <!-- custom: Each AIP field's invert flag in ai_utils_shared_with_civ4.py was set by hand, partly by older LLMs, and two were found wrong when the user had them all audited against the DLL on 2026-12-05 (KI#1125.2).
+# <!-- custom: Each AIP field's invert flag in ai_utils_shared_with_civ4.py was set by hand, partly by older LLMs, and two were found wrong when the user had them all audited against the DLL on 2026-12-05 (KI#1126.2).
 # The audit lives in README_AI_Personality_Panel.md's Ranking directions tables, a row per field with what a higher raw value does in the DLL; this check fails when a flag, its row or the Leader Legend's (Inverted) mark disagree, or one of the audited fields has no row or an empty evidence cell, so a flipped flag or a new field must come with its evidence; Flavors and No War At, never inverted, are not checked.
 # Whether that evidence is right stays a review of the DLL: Codex advised against inferring a direction from sibling fields, such as an AC and its ACL, as signed changes, absolute caps and penalty sizes legitimately differ. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 

@@ -402,11 +402,11 @@ class CvDiplomacy:
 			eComment == self.getCommentID("AI_DIPLOCOMMENT_WORST_ENEMY_TRADING") or # K-Mod. (not really "disagreeing" so much as expressing discouragement)
 			eComment == self.getCommentID("AI_DIPLOCOMMENT_REJECT_DEMAND")
 		):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_DISAGREE ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_DISAGREE )
 		elif (eComment == self.getCommentID("AI_DIPLOCOMMENT_ACCEPT") or eComment == self.getCommentID("AI_DIPLOCOMMENT_TRY_THIS_DEAL")):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_AGREE ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_AGREE )
 		elif (eComment == self.getCommentID("AI_DIPLOCOMMENT_FIRST_CONTACT") or eComment == self.getCommentID("AI_DIPLOCOMMENT_GREETINGS") or eComment == self.getCommentID("AI_DIPLOCOMMENT_WORST_ENEMY") or eComment == self.getCommentID("AI_DIPLOCOMMENT_UNIT_BRAG") or eComment == self.getCommentID("AI_DIPLOCOMMENT_NUKES") or eComment == self.getCommentID("AI_DIPLOCOMMENT_OFFER_PEACE") or eComment == self.getCommentID("AI_DIPLOCOMMENT_OFFER_VASSAL") or eComment == self.getCommentID("AI_DIPLOCOMMENT_OFFER_CITY") or eComment == self.getCommentID("AI_DIPLOCOMMENT_OFFER_DEAL") or eComment == self.getCommentID("AI_DIPLOCOMMENT_GIVE_HELP") or eComment == self.getCommentID("AI_DIPLOCOMMENT_RELIGION_PRESSURE") or eComment == self.getCommentID("AI_DIPLOCOMMENT_CIVIC_PRESSURE") or eComment == self.getCommentID("AI_DIPLOCOMMENT_JOIN_WAR") or eComment == self.getCommentID("AI_DIPLOCOMMENT_STOP_TRADING") or eComment == self.getCommentID("AI_DIPLOCOMMENT_ASK_FOR_HELP") or eComment == self.getCommentID("AI_DIPLOCOMMENT_DEMAND_TRIBUTE")):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_GREETING ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_GREETING )
 		elif (
 			eComment == self.getCommentID("AI_DIPLOCOMMENT_ATTITUDE_PLAYER_FURIOUS") or
 			#eComment == self.getCommentID("AI_DIPLOCOMMENT_WORST_ENEMY_TRADING") or # (moved by K-mod)
@@ -417,15 +417,15 @@ class CvDiplomacy:
 			eComment == self.getCommentID("AI_DIPLOCOMMENT_JOIN_DENIED") or
 			eComment == self.getCommentID("AI_DIPLOCOMMENT_STOP_DENIED")
 		):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_FURIOUS ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_FURIOUS )
 		elif ( eComment == self.getCommentID("AI_DIPLOCOMMENT_ATTITUDE_PLAYER_ANNOYED") ):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_ANNOYED ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_ANNOYED )
 		elif ( eComment == self.getCommentID("AI_DIPLOCOMMENT_ATTITUDE_PLAYER_CAUTIOUS") ):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_CAUTIOUS ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_CAUTIOUS )
 		elif (eComment == self.getCommentID("AI_DIPLOCOMMENT_ATTITUDE_PLAYER_PLEASED") or eComment == self.getCommentID("AI_DIPLOCOMMENT_SORRY")):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_PLEASED ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_PLEASED )
 		elif (eComment == self.getCommentID("AI_DIPLOCOMMENT_ATTITUDE_PLAYER_FRIENDLY") or eComment == self.getCommentID("AI_DIPLOCOMMENT_GLAD") or eComment == self.getCommentID("AI_DIPLOCOMMENT_THANKS")):
-			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_FRIENDLY ) 
+			self.diploScreen.performHeadAction( LeaderheadAction.LEADERANIM_FRIENDLY )
 
 		return
 
@@ -490,7 +490,7 @@ class CvDiplomacy:
 		ourPlayer = gc.getActivePlayer()
 		responses = []
 
-		for i in range(diploInfo.getNumResponses()):	
+		for i in range(diploInfo.getNumResponses()):
 
 			# check attitude of other player towards me
 			if (self.isUsed(diploInfo.getAttitudeTypes, i, AttitudeTypes.NUM_ATTITUDE_TYPES)):

@@ -14,7 +14,9 @@ assert _SPEC is not None and _SPEC.loader is not None
 checker = importlib.util.module_from_spec(_SPEC)
 _SPEC.loader.exec_module(checker)
 
-ATTRIBUTES = "/.github/ export-ignore\n/AGENTS.md export-ignore\n/LLM_Helpers/exe_analysis/ export-ignore\n/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md export-ignore\n/_1_AdvCiv-SAS/Images/exe_p/** export-ignore\n"
+ATTRIBUTES = "/.github/ export-ignore\n/AGENTS.md export-ignore\n/LLM_Helpers/exe_analysis/ export-ignore\n/_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md export-ignore\n/_1_AdvCiv-SAS/Images/exe_p/ export-ignore\n/_1_AdvCiv-SAS/Images/exe_p/** export-ignore\n"
+# <!-- custom: The image rule the real .gitattributes also has, which leaves exe_p's screenshot out by itself, so the removal test shows that the check still sees the folder lines go (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+IMAGES = "*.PNG export-ignore\n"
 
 
 class ExePatchesExportIgnoreTests(unittest.TestCase):
@@ -36,6 +38,12 @@ class ExePatchesExportIgnoreTests(unittest.TestCase):
 			errors = checker.check(self.repository(folder, ATTRIBUTES.replace("/LLM_Helpers/exe_analysis/ export-ignore\n", "")))
 			self.assertEqual(len(errors), 1)
 			self.assertIn("LLM_Helpers/exe_analysis/", errors[0])
+
+	def test_removed_exe_p_lines_fail_despite_image_rule(self):
+		with tempfile.TemporaryDirectory() as folder:
+			errors = checker.check(self.repository(folder, IMAGES + ATTRIBUTES.replace("/_1_AdvCiv-SAS/Images/exe_p/ export-ignore\n/_1_AdvCiv-SAS/Images/exe_p/** export-ignore\n", "")))
+			self.assertEqual(len(errors), 1)
+			self.assertIn("_1_AdvCiv-SAS/Images/exe_p/", errors[0])
 
 	def test_moved_guide_fails_loudly(self):
 		with tempfile.TemporaryDirectory() as folder:

@@ -758,7 +758,8 @@ Attitude = _AttitudeResources()
 
 
 # <!-- custom: Traits have characters only, no buttons: BUG's TraitUtil.py also gave each a button borrowed from other art, such as Promotions/Combat1.dds for Aggressive, TechTree/MassMedia.dds for Charismatic and Buildings/Courthouse.dds for Organized, which read as a promotion, a tech or a building.
-# Base AdvCiv had already commented out their one use, the Sevopedia trait page's icon, and the Foreign Advisor's Details tab, reusing them on 2026-11-29, showed the user why; it shows the characters instead, so the buttons, GENERIC_BUTTON, getButton and buttons() went, and a new caller fails loudly rather than showing a promotion. See KI#1116. (Claude code Opus 5.5) -->
+# Base AdvCiv had already commented out their one use, the Sevopedia trait page's icon, and the Foreign Advisor's Details tab, reusing them on 2026-11-29, showed the user why.
+# It shows the characters instead, so the buttons, GENERIC_BUTTON, getButton and buttons() went, and a new caller fails loudly rather than showing a promotion. See KI#1117. (Claude code Opus 5.5) -->
 class _TraitResources:
 
 	def __init__(self):

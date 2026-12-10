@@ -58,7 +58,7 @@ def _codeShape(code):
 
 
 # <!-- custom: Why: trying an Assets Python change cost a Civ4 restart and a save load each time, which the user found wasteful (2026-12-04).
-# It was first done by hand with 'py' for the "Waiting for other Civilizations..." text (KI#135) and the battle history (KI#1121). (Claude code Opus 5.5) -->
+# It was first done by hand with 'py' for the "Waiting for other Civilizations..." text (KI#135) and the battle history (KI#1122). (Claude code Opus 5.5) -->
 def cmd_swap(args):
 	szFile = str(args["file"])
 	szModule = str(args.get("module") or os.path.splitext(os.path.basename(szFile))[0])

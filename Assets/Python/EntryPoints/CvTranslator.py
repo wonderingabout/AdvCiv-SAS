@@ -47,9 +47,9 @@ IconMap = {
 def finishText(argsList):
 
 	szString = argsList[0]
-	
+
 	# FONT TAGS
-	#listMatches = re.findall("\\[ICON_.*?\\]", szString)	
+	#listMatches = re.findall("\\[ICON_.*?\\]", szString)
 	#for szMatch in listMatches:
 	#	if IconMap.has_key(szMatch):
 	#		szReplacement = u"%c" % CyGame().getSymbolID(IconMap[szMatch])
@@ -69,13 +69,13 @@ def finishText(argsList):
 	#		szReplacement = u"%c" % gc.getYieldInfo(YieldTypes.YIELD_COMMERCE).getChar()
 	#	else:
 	#		szReplacement = u""
-	#		print ("can't find font symbol %s in font map" % szMatch)	
+	#		print ("can't find font symbol %s in font map" % szMatch)
 
-	#	if len(szReplacement) > 0:		
+	#	if len(szReplacement) > 0:
 	#		szString = szString.replace(szMatch, szReplacement)
 
 	# DIPLO 'OUR' TAGS
-	#listMatches = re.findall("\\[OUR_.*?\\]", szString)	
+	#listMatches = re.findall("\\[OUR_.*?\\]", szString)
 	#for szMatch in listMatches:
 	#	iSeparator = szMatch.find(':')
 	#	iEnd = szMatch.find(']')
@@ -100,13 +100,13 @@ def finishText(argsList):
 	#	elif (szMatch.find("[OUR_WORST_ENEMY") != -1):
 	#		szReplacement = player.getWorstEnemyName()
 	#	else:
-	#		print ("can't find diplomacy text %s" % szMatch)	
+	#		print ("can't find diplomacy text %s" % szMatch)
 	#		szReplacement = u""
-	#	if len(szReplacement) > 0:		
+	#	if len(szReplacement) > 0:
 	#		szString = szString.replace(szMatch, szReplacement)
 
 	# DIPLO 'CT' TAGS
-	#listMatches = re.findall("\\[CT_.*?\\]", szString)	
+	#listMatches = re.findall("\\[CT_.*?\\]", szString)
 	#for szMatch in listMatches:
 	#	iSeparator = szMatch.find(':')
 	#	iEnd = szMatch.find(']')
@@ -131,42 +131,42 @@ def finishText(argsList):
 	#	elif (szMatch.find("[CT_WORST_ENEMY") != -1):
 	#		szReplacement = player.getWorstEnemyName()
 	#	else:
-	#		print ("can't find diplomacy text %s" % szMatch)	
+	#		print ("can't find diplomacy text %s" % szMatch)
 	#		szReplacement = u""
-	#	if len(szReplacement) > 0:		
+	#	if len(szReplacement) > 0:
 	#		szString = szString.replace(szMatch, szReplacement)
 
 	# COLOR TAGS
 	#listMatches = re.findall("\\[COLOR_.*?\\]", szString) + re.findall("</color>", szString)
-	#for szMatch in listMatches:	
+	#for szMatch in listMatches:
 	#	if (szMatch == "[COLOR_REVERT]" or szMatch == "</color>"):
 	#		szReplacement = u"</color>"
 	#	else:
 	#		szColor = str(szMatch)
 	#		szColor = szColor.replace('[', '')
 	#		szColor = szColor.replace(']', '')
-			
+
 	#		iColor = gc.getInfoTypeForString(szColor)
 	#		if (iColor >= 0):
 	#			color = gc.getColorInfo(iColor).getColor()
 	#			szReplacement = (u"<color=%d,%d,%d,%d>" % (int(color.r * 255), int(color.g * 255), int(color.b * 255), int(color.a * 255)))	# GFC style
 	#		else:
 	#			szReplacement = u""	# temporary proxy
-						
-	#	if len(szReplacement) > 0:		
+
+	#	if len(szReplacement) > 0:
 	#		szString = szString.replace(szMatch, szReplacement)
 
 	# LINK TAGS
-	#listMatches = re.findall("\\[LINK.*?=.*?\\]", szString)	
-	#for szMatch in listMatches:	
+	#listMatches = re.findall("\\[LINK.*?=.*?\\]", szString)
+	#for szMatch in listMatches:
 	#	iSeparator = szMatch.find('=')
 	#	iEnd = szMatch.find(']')
 	#	szLink = szMatch[iSeparator+1:iEnd]
 	#	szReplacement = u"<link='" + szLink + "'>"
 	#	szString = szString.replace(szMatch, szReplacement)
 
-	#listMatches = re.findall("\\[\\\LINK\\]", szString)	
-	#for szMatch in listMatches:	
+	#listMatches = re.findall("\\[\\\LINK\\]", szString)
+	#for szMatch in listMatches:
 	#	szReplacement = u"</link>"
 	#	szString = szString.replace(szMatch, szReplacement)
 
@@ -175,14 +175,14 @@ def finishText(argsList):
 def printOutText(argsList):
 	global file_Text
 	key, text = argsList
-	
+
 	if key == "DONE" or text == "DONE" and file_Text != 0:
 		file_Text.close()
 		return
-	
+
 	if file_Text == 0:
 		file_Text = open("Civ4 GAME Text.txt", 'w')
-	
+
 	if file_Text != 0:
 		file_Text.write("\n%s\n\t%s" %(key, text))
-	
+

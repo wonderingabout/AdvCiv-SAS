@@ -92,9 +92,8 @@ def getAttitudeCount (nPlayer, nTarget):
 		#return
 		return 0 # advc.001 (from Inthegrave's mod, fixed by Toffer)
 	nAtt = 0
-	# TODO: Replace with simple line-by-line handling
-	#	    so it doesn't get tricked by leader names (": " fixes issue)
-	# <!-- custom: Done as the TODO above asks: one modifier per line, read at the line's start once its colour tags are stripped, so a "+3: " inside a leader's or a civilization's name cannot count; SASPilot's 'relations' had done this in its own copy, which now calls this (the collector audit, 2026-11-29). (Claude code Opus 5.5) -->
+	# <!-- custom: Replaced BUG's TODO here, "Replace with simple line-by-line handling so it doesn't get tricked by leader names (": " fixes issue)", with that handling: BUG searched the whole hover for "+N: ", while the hover ends with "Pleased (+4) towards <leader>", so a leader named "Bob +3: the Great" would have added 3 to the Glance number.
+	# Each modifier is now read at its line's start, once its colour tags are stripped, so text inside a name cannot count; SASPilot's 'relations' had done this in its own copy, which now calls this (the collector audit, 2026-11-29). See KI#140.2. (Claude code Opus 5.5) -->
 	for szLine in sAttStr.split(u"\n"):
 		match = re.match(u"^\\s*([-+][0-9]+)\\s?:", SASTextScale.stripMarkup(szLine))
 		if match:
@@ -193,7 +192,7 @@ class Attitude:
 	# If the two IDs are the same or the two players have not met, the
 	# class will be filled with generic default values. We also check to see
 	# that the active player has met both players, and the accessor functions
-	# will react differently depending on if this is the case. 
+	# will react differently depending on if this is the case.
 	#
 
 	def __init__ (self, iThisPlayer, iTargetPlayer):
@@ -205,7 +204,7 @@ class Attitude:
 		self.iTargetPlayer = iTargetPlayer
 		self.iAttitudeSum = 0
 		self.iAttitudeModifiers = {}
-		self.bHasActiveMetBoth = CyGame().isDebugMode() or (pActiveTeam.isHasMet(iThisTeam) and pActiveTeam.isHasMet(iTargetTeam)) 
+		self.bHasActiveMetBoth = CyGame().isDebugMode() or (pActiveTeam.isHasMet(iThisTeam) and pActiveTeam.isHasMet(iTargetTeam))
 		self.eAttitudeType = AttitudeTypes.NO_ATTITUDE
 		# This might be better off being something descriptive such as
 		# "players have not met" or "players are the same"
@@ -375,7 +374,7 @@ def getWorstEnemyTeam(playerOrID):
 
 def getWorstEnemyTeams():
 	# Returns a dictionary of the team IDs that are each team's worst enemy.
-	#	
+	#
 	# The key is team ID; the value is the worst enemy team ID.
 	# If a team has no worst enemy, -1 is stored as its value.
 	# Ignores dead, human, barbarian, and minor teams.

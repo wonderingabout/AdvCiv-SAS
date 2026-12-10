@@ -43,16 +43,16 @@ def getDescriptionMain():
 	return ""
 
 def getDescriptionSecond():#Script tip : (on TOP)
-	return "Your hub shape and starting positon location are mirrored (default), beware to be accurate on ennemy distance"	
+	return "Your hub shape and starting positon location are mirrored (default), beware to be accurate on ennemy distance"
 
 def getDescriptionThird():#Option : (at the bottom)"
-	return "Know well the amount of lines you're using in the game. Use 1 not 2, if you have an uneven number of players"	
+	return "Know well the amount of lines you're using in the game. Use 1 not 2, if you have an uneven number of players"
 
 def getDescriptionScenario():#Scenario : (at the bottom)"
-	return "Megamap for Ironman. 9 players in 3x3 a must. Other numbers good too. Also used for 3v3 Modern"	
+	return "Megamap for Ironman. 9 players in 3x3 a must. Other numbers good too. Also used for 3v3 Modern"
 
 def getDescriptionBalance():#Balance : (at the bottom)"
-	return "16 Tiles away is close but 20 is large. When playing with 1 band of land, use 16 of height for sure"	
+	return "16 Tiles away is close but 20 is large. When playing with 1 band of land, use 16 of height for sure"
 
 def isAdvancedMap():
 	# <!-- custom: Keep BTG_Grid visible in Simple Game to match other SAS-adapted BTG maps. (GPT-5.3-Codex) -->
@@ -121,7 +121,7 @@ def getCustomMapOptionDescAt(argsList):
 			2: "TXT_KEY_MAP_SCRIPT_2_PLOTS_WIDE",
 			3: "TXT_KEY_MAP_SCRIPT_3_PLOTS_WIDE",
 			4: "TXT_KEY_MAP_SCRIPT_4_PLOTS_WIDE",
-			5: "TXT_KEY_MAP_SCRIPT_5_PLOTS_WIDE"			
+			5: "TXT_KEY_MAP_SCRIPT_5_PLOTS_WIDE"
 			},
 		3: {
 			0: "1 Line  Flat",
@@ -146,11 +146,11 @@ def getCustomMapOptionDescAt(argsList):
 			0: "Normal - 16 Tiles away",
 			1: "Far - 20 Tiles away",
 			2: "Far Mixed - 20 Tiles Horizontal, 16 Vertical"
-			},	
+			},
 		8: {
 			0: "Normal",
 			1: "None - replace by grassland"
-			},	
+			},
 		9: {
 			0: "Normal - Scattered",
 			1: "Special - Together Same Tile"
@@ -254,7 +254,7 @@ def getGridSize(argsList):
 					WorldSizeTypes.WORLDSIZE_STANDARD: (16,8),
 					WorldSizeTypes.WORLDSIZE_LARGE: (21,8),
 					WorldSizeTypes.WORLDSIZE_HUGE: (23,8)
-				}	
+				}
 			else:
 				grid_sizes = {
 					WorldSizeTypes.WORLDSIZE_ARENA: (4,6),
@@ -286,7 +286,7 @@ def getGridSize(argsList):
 					WorldSizeTypes.WORLDSIZE_STANDARD: (20,10),
 					WorldSizeTypes.WORLDSIZE_LARGE: (26,10),
 					WorldSizeTypes.WORLDSIZE_HUGE: (29,10)
-				}	
+				}
 			else:
 				grid_sizes = {
 					WorldSizeTypes.WORLDSIZE_ARENA: (5,8),
@@ -318,7 +318,7 @@ def getGridSize(argsList):
 					WorldSizeTypes.WORLDSIZE_STANDARD: (20,8),
 					WorldSizeTypes.WORLDSIZE_LARGE: (26,8),
 					WorldSizeTypes.WORLDSIZE_HUGE: (29,8)
-				}	
+				}
 			else:
 				grid_sizes = {
 					WorldSizeTypes.WORLDSIZE_ARENA: (4,8),
@@ -328,7 +328,7 @@ def getGridSize(argsList):
 					WorldSizeTypes.WORLDSIZE_STANDARD: (15,12),
 					WorldSizeTypes.WORLDSIZE_LARGE: (20,12),
 					WorldSizeTypes.WORLDSIZE_HUGE: (26,12)
-				}			
+				}
 
 		[eWorldSize] = argsList
 		# <!-- custom: Keep existing BTG base-size tables and extend SAS tiers from Huge according to the fixed row layout. See KI#253. (GPT-5.3-Codex; ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
@@ -390,10 +390,10 @@ def beforeGeneration():
 	if (CyMap().getCustomMapOption(3) == 0):
 		iRows = 1
 		iNumRegions = iPlayersCount
-	elif (CyMap().getCustomMapOption(3) == 1):	
+	elif (CyMap().getCustomMapOption(3) == 1):
 		iRows = 2
 		iNumRegions = ((iPlayersCount + 1) / 2) * 2
-	else:	
+	else:
 		iRows = max(1, min(iPlayersCount, 3))
 		if iPlayersCount < 3:
 			iNumRegions = iPlayersCount
@@ -477,7 +477,7 @@ def beforeGeneration():
 					8: [0.800, 0.900, 0.0, 1.0],
 					9: [0.900, 1.000, 0.0, 1.0]},
 		}
-	elif (CyMap().getCustomMapOption(3) == 1):	
+	elif (CyMap().getCustomMapOption(3) == 1):
 		templates = {2: {0: [0.0, 0.5, 0.0, 1.0],
 					1: [0.5, 1.0, 0.0, 1.0]},
 				4: {0: [0.0, 0.5, 0.0, 0.5],
@@ -619,9 +619,9 @@ class GridMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 			iWidth = iEastX - iWestX + 1
 			iHeight = iNorthY - iSouthY + 1
 
-			if region_duplicated[3] == 0 : 
+			if region_duplicated[3] == 0 :
 				region_duplicated = [region_loop, iWestX, iSouthY, iWidth, iHeight]
-			elif (iWidth > region_duplicated[3]) and ((iWidth > region_duplicated[3]) < region_duplicated[3]) : 
+			elif (iWidth > region_duplicated[3]) and ((iWidth > region_duplicated[3]) < region_duplicated[3]) :
 				region_duplicated = [region_loop, iWestX, iSouthY, iWidth, iHeight]
 
 		region_roll = region_duplicated[0]
@@ -722,7 +722,7 @@ class GridMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 				coreWidth = coreEastX - coreWestX + 1
 				coreHeight = coreNorthY - coreSouthY + 1
 
-				self.generatePlotsInRegion(25, coreWidth, coreHeight, coreWestX, coreSouthY, 1, 3, self.iHorzFlags, self.iTerrainFlags, 5, 5, True, 3, -1, False, False)		
+				self.generatePlotsInRegion(25, coreWidth, coreHeight, coreWestX, coreSouthY, 1, 3, self.iHorzFlags, self.iTerrainFlags, 5, 5, True, 3, -1, False, False)
 
 		#2.21z - Back to common part
 
@@ -789,7 +789,7 @@ class GridMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					if spoke_width > 3:#2.21z
 						self.addLandPlot(i + self.iW + self.iW)
 					if spoke_width > 4:#2.21z
-						self.addLandPlot(i - self.iW - self.iW)						
+						self.addLandPlot(i - self.iW - self.iW)
 
 				for y in range(iSouthY, iNorthY+1):
 					i = y*self.iW + iCenterX
@@ -801,7 +801,7 @@ class GridMultilayeredFractal(CvMapGeneratorUtil.MultilayeredFractal):
 					if spoke_width > 3:#2.21z
 						self.addLandPlot(i + 2)
 					if spoke_width > 4:#2.21z
-						self.addLandPlot(i - 2)				
+						self.addLandPlot(i - 2)
 
 		# <!-- custom: Mark regional geometry usable only after hub and spoke generation completed, preventing later mirroring after generic/failed generation. See KI#252. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 		bGridRegionalGenerationCompleted = True
@@ -870,8 +870,8 @@ def addFeatures():
 		featuregen.__init__(iJunglePercent=0, iForestPercent=75, jungle_grain=5, forest_grain=6)
 	elif (CyMap().getCustomMapOption(6) == 1):
 		featuregen.__init__(iJunglePercent=0, iForestPercent=60, jungle_grain=5, forest_grain=6)
-	else: 		
-		featuregen.__init__(iJunglePercent=0, iForestPercent=40, jungle_grain=5, forest_grain=6)	
+	else:
+		featuregen.__init__(iJunglePercent=0, iForestPercent=40, jungle_grain=5, forest_grain=6)
 
 	featuregen.addFeatures()
 	return 0
@@ -927,9 +927,9 @@ def assignStartingPlots():
 	minX = max(3, int(minLon * iW))
 	minY = max(3, int(minLat * iH))
 
-	# region_data: [WestX, EastX, SouthY, NorthY, 
+	# region_data: [WestX, EastX, SouthY, NorthY,
 	# numLandPlotsinRegion, numCoastalPlotsinRegion,
-	# numOceanPlotsinRegion, iRegionNetYield, 
+	# numOceanPlotsinRegion, iRegionNetYield,
 	# iNumLandAreas, iNumPlotsinRegion]
 	global region_data
 	region_data = {}
@@ -1062,7 +1062,7 @@ def assignStartingPlots():
 			iStartLoop = iNumSpectators			
 		#else :'''
 		if (CyMap().getCustomMapOption(5) == 0):
-			iTotLoop = iNumRegions #2.22 - Because would crash for when you leave Water on a 3x3 Map of 5 players		
+			iTotLoop = iNumRegions #2.22 - Because would crash for when you leave Water on a 3x3 Map of 5 players
 		else:
 			iTotLoop = iPlayers
 
@@ -1174,7 +1174,7 @@ def assignStartingPlots():
 		# Successfully assigned start plots, continue back to C++
 		return None
 
-	elif (CyMap().getCustomMapOption(1) >= 2):	
+	elif (CyMap().getCustomMapOption(1) >= 2):
 
 		# Loop through players/regions.
 		dX = 0
@@ -1196,14 +1196,14 @@ def assignStartingPlots():
 			iStartLoop = iNumSpectators			
 		#else :'''
 		if (CyMap().getCustomMapOption(5) == 0):
-			iTotLoop = iNumRegions #2.22 - Because would crash for when you leave Water on a 3x3 Map of 5 players		
+			iTotLoop = iNumRegions #2.22 - Because would crash for when you leave Water on a 3x3 Map of 5 players
 		else:
 			iTotLoop = iPlayers
 
 		iStartLoop = 0
 		iDidLoop = 0
 		#for assignLoop in range(iPlayers):
-		for assignLoop in range(iStartLoop,min(iTotLoop, len(shuffledPlayers))):	
+		for assignLoop in range(iStartLoop,min(iTotLoop, len(shuffledPlayers))):
 		#for assignLoop in range(iPlayers):# -Penny ; Not necessary for condition
 		# for assignLoop in range(iNumRegions):
 			#playerID = shuffledPlayers[assignLoop]############ PYTHON ERROR #####################
@@ -1366,7 +1366,7 @@ def normalizeAddExtras():
 				for dy in range(-7,7):
 					p = map.plot(startx+dx,starty+dy)
 					if ((dx != 0) or (dy != 0)) and (not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):
-						plotsfurther.append(p)	
+						plotsfurther.append(p)
 						if p.getBonusType(-1) == ivory:
 							has_ivory = True
 						if p.getBonusType(-1) == gold:
@@ -1374,7 +1374,7 @@ def normalizeAddExtras():
 						if p.getBonusType(-1) == silver:
 							has_precious = True
 						if p.getBonusType(-1) == gems:
-							has_precious = True				
+							has_precious = True
 
 			for dx in range(-6,6):
 				for dy in range(-6,6):
@@ -1383,12 +1383,12 @@ def normalizeAddExtras():
 					if (( abs(dx) >= 5 or abs(dy) >= 5) and not p.isNone()) and (not p.isImpassable()) and (not p.isWater()):#1 notch closer than other maps
 						if ((abs(dx) >= 3 and abs(dy) >= 3)):#too tight otherwise on this map
 							if (p.getBonusType(-1) == BonusTypes.NO_BONUS):
-								plotsboundaries.append(p)						
+								plotsboundaries.append(p)
 
 			if (CyMap().getCustomMapOption(4) == 1):
 				if not has_precious:
 
-					random.shuffle(plotsboundaries) 
+					random.shuffle(plotsboundaries)
 					for p in plotsboundaries:
 						if (p.getBonusType(-1) == BonusTypes.NO_BONUS) and p.canHaveBonus(silver, True):
 							p.setBonusType(silver)
@@ -1405,7 +1405,7 @@ def normalizeAddExtras():
 						p.setPlotType(PlotTypes.PLOT_LAND, True, True)
 						p.setTerrainType(desert, True, True)
 						p.setFeatureType(-1,-1)#2.34 -- Because Sometimes Oil is on floodplain
-						p.setBonusType(silver)		
+						p.setBonusType(silver)
 
 	#2020 04 - After player's all stuff
 	iW = map.getGridWidth()
@@ -1429,7 +1429,7 @@ def normalizeAddExtras():
 
 	# <!-- custom: BTG Resources option removed: no sulphur-on-capital mode. (GPT-5.3-Codex) -->
 
-	CyMap().recalculateAreas()#2.21zz Mirror looks weird				
+	CyMap().recalculateAreas()#2.21zz Mirror looks weird
 
 	return None
 
@@ -1475,7 +1475,7 @@ def mirrorizeMap():
 			pPlot = map.plot(iX, iY)
 
 			pPlot.setImprovementType(-1)
-			pPlot.setBonusType(-1)	
+			pPlot.setBonusType(-1)
 			pPlot.setFeatureType(-1, -1)
 			pPlot.setNOfRiver(False, CardinalDirectionTypes.CARDINALDIRECTION_WEST)
 			pPlot.setWOfRiver(False, CardinalDirectionTypes.CARDINALDIRECTION_NORTH)
@@ -1577,34 +1577,34 @@ def startHumansOnSameTile():
 
 def normalizeStartingPlotLocations():#2.21z
 
-	gc = CyGlobalContext()	
-	dice = gc.getGame().getMapRand()	
+	gc = CyGlobalContext()
+	dice = gc.getGame().getMapRand()
 
 	# <!-- custom: BTG Start Position option removed: keep default normalization flow. (GPT-5.3-Codex) -->
-	CyPythonMgr().allowDefaultImpl()#this is the bit that puts team together and is normal case			
+	CyPythonMgr().allowDefaultImpl()#this is the bit that puts team together and is normal case
 
 ''' 11 - BTG local/map Redclaration of MapGeneratorUtil functions for logic '''
-def BTPTopBottomTwoTeams(isBTG):							
-	gc = CyGlobalContext()	
+def BTPTopBottomTwoTeams(isBTG):
+	gc = CyGlobalContext()
 
-	#2.19 debug		
-	random.seed(gc.getGame().getMapRand().get(30000, "Shuffle Plots - PYTHON"))	
+	#2.19 debug
+	random.seed(gc.getGame().getMapRand().get(30000, "Shuffle Plots - PYTHON"))
 
 	iEverAliveTeamCount = 0
 
-	for iI in range(gc.getMAX_CIV_TEAMS()):	
+	for iI in range(gc.getMAX_CIV_TEAMS()):
 		if isBTG:
 			if gc.getTeam(iI).isEverAlive() and not gc.getTeam(iI).isSpectator() and not gc.getTeam(iI).isBarbarian():
 				iEverAliveTeamCount += 1
 		else:
 			if gc.getTeam(iI).isEverAlive() and not gc.getTeam(iI).isBarbarian():
-				iEverAliveTeamCount += 1			
+				iEverAliveTeamCount += 1
 
 	if gc.getGame().countCivPlayersEverAlive() <= 3:
-		return None			
+		return None
 
 	if (gc.getGame().countCivPlayersEverAlive() % 2) != 0 :#verify it's even number, if not don't apply
-		return None	
+		return None
 
 	elif not iEverAliveTeamCount == 2:
 		return None
@@ -1616,16 +1616,16 @@ def BTPTopBottomTwoTeams(isBTG):
 
 		listTeams = []
 		#2.23 Improve for spectators
-		for iI in range(gc.getMAX_CIV_TEAMS()):	
+		for iI in range(gc.getMAX_CIV_TEAMS()):
 			if isBTG:
 				if not gc.getTeam(iI).isSpectator():
-					if gc.getTeam(iI).isEverAlive():				
+					if gc.getTeam(iI).isEverAlive():
 						listTeams.append(gc.getTeam(iI).getID())
 			else:
-				if gc.getTeam(iI).isEverAlive():				
-					listTeams.append(gc.getTeam(iI).getID())				
+				if gc.getTeam(iI).isEverAlive():
+					listTeams.append(gc.getTeam(iI).getID())
 
-		random.shuffle(listTeams)		
+		random.shuffle(listTeams)
 		teamOne = listTeams[0]
 		teamTwo = listTeams[1]
 		###########################
@@ -1636,15 +1636,15 @@ def BTPTopBottomTwoTeams(isBTG):
 		halfHeight = iH / 2
 		for iI in range(gc.getMAX_CIV_PLAYERS()):
 			if isBTG:
-				if (gc.getPlayer(iI).isAlive() and not gc.getPlayer(iI).isSpectator()):		
+				if (gc.getPlayer(iI).isAlive() and not gc.getPlayer(iI).isSpectator()):
 					listPlot.append(gc.getPlayer(iI).getStartingPlot())
 					listPlayer.append(gc.getPlayer(iI).getID())
 			else:
-				if (gc.getPlayer(iI).isAlive()):		
+				if (gc.getPlayer(iI).isAlive()):
 					listPlot.append(gc.getPlayer(iI).getStartingPlot())
-					listPlayer.append(gc.getPlayer(iI).getID())				
+					listPlayer.append(gc.getPlayer(iI).getID())
 
-		#only do team one it will be good 		
+		#only do team one it will be good
 		listCurrentPlayer = listPlayer
 		for iI in range(gc.getMAX_CIV_PLAYERS()):
 			bDoThis = False
@@ -1653,9 +1653,9 @@ def BTPTopBottomTwoTeams(isBTG):
 					bDoThis = True
 			else:
 				if (gc.getPlayer(iI).isAlive()):
-					bDoThis = True				
+					bDoThis = True
 			if bDoThis:
-				if (gc.getPlayer(iI).getTeam() == teamOne and gc.getPlayer(iI).getStartingPlot().getY() >= halfHeight):						
+				if (gc.getPlayer(iI).getTeam() == teamOne and gc.getPlayer(iI).getStartingPlot().getY() >= halfHeight):
 					random.shuffle(listCurrentPlayer)
 					iRoll = listCurrentPlayer[0]
 					#while ((gc.getPlayer(iRoll).getStartingPlot().getY() >= halfHeight) or (iRoll == iI)):#I roll until it's a bottom tile
@@ -1667,4 +1667,4 @@ def BTPTopBottomTwoTeams(isBTG):
 					spotA = gc.getPlayer(iI).getStartingPlot()
 					spotB = gc.getPlayer(iRoll).getStartingPlot()
 					gc.getPlayer(iI).setStartingPlot(spotB,True)
-					gc.getPlayer(iRoll).setStartingPlot(spotA,True)	
+					gc.getPlayer(iRoll).setStartingPlot(spotA,True)

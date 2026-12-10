@@ -80,6 +80,7 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 		self.iMaxReligionAttitude = None
 		self.iMaxFavoriteCivicAttitude = None
 
+	# <!-- custom: Replaced this file's initText, which only set F3's title over CvForeignAdvisor's texts: the common class's initText now builds the shared texts and the title from TITLE_TEXT_KEY, which each advisor sets here with its pages. See KI#1110. (Claude code Opus 5.5) -->
 	def initPages(self):
 		self.TITLE_TEXT_KEY = "TXT_KEY_FOREIGN_ADVISOR_TITLE"
 		# <!-- custom: This advisor's name on SASGameRecord's screen rows, as on its SHOW_REQUEST rows (SGR221). (Claude code Opus 5.5) -->
@@ -500,6 +501,10 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			iSize = iSize * 3 / 2
 		aPoints = SASGraphPlan.planOval(len(aiLeaders), self.W_SCREEN, iOvalHeight, iSize)
 		iSize = SASGraphPlan.getOvalSize(len(aiLeaders), iSize)
+		# <!-- custom: One selected leader moves to the oval's center, its seat left empty until it is unselected: from its seat, its lines crossed the web and ran past other portraits, while from the center they overlap one another much less, so each can be followed (the user's idea, 2026-12-10).
+		# With several selected, as with Shift + click, they stay in their seats, as only one can take the center. (Claude code Opus 5.5) -->
+		if len(self.listSelectedLeaders) == 1:
+			aPoints[aiLeaders.index(self.listSelectedLeaders[0])] = SASGraphPlan.getOvalCenter(self.W_SCREEN, iOvalHeight)
 
 		# <!-- custom: The lines, under the portraits. (Claude code Opus 5.5) -->
 		self.iRelationsLines = 0
@@ -534,10 +539,9 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 
 		placeAdvisorLegendLink(self, "CONCEPT_SAS_FOREIGN_ADVISOR_RELATIONS_LEGEND", self.W_SCREEN - 12, self.Y_TITLE)
 		# <!-- custom: A click on a type in the legend shows or hides its lines, and the choice is kept for later games; open borders alone can fill the page (the user's idea, 2026-12-04). (Claude code Opus 5.5) -->
-		# <!-- custom: The hint and the legend share one row under the oval; the legend was a panel at the left, where leaders' names ran into it (the user's suggestion, 2026-12-04). (Claude code Opus 5.5) -->
+		# <!-- custom: The legend sits on its own row under the oval; it was a panel at the left, where leaders' names ran into it (the user's suggestion, 2026-12-04).
+		# A hint beside it repeated what the Sevopedia legend above explains, so it was dropped (the user's suggestion, 2026-12-10). (Claude code Opus 5.5) -->
 		iY = iOvalHeight + RELATIONS_LEGEND_ROW / 2 - 4
-		szHint = labelText(localText.getText("TXT_KEY_SAS_FOREIGN_ADVISOR_RELATIONS_HINT", ()))
-		screen.setLabel(self.getNextWidgetName(), "", szHint, CvUtil.FONT_LEFT_JUSTIFY, self.X_LEGEND, iTop + iY - 10, 0, FontTypes.GAME_FONT, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		iX = self.W_SCREEN - self.X_LEGEND
 		for (iKind, szLabel) in ((RELATIONS_CONTACT, self.LABEL_REL_CONTACT), (RELATIONS_BORDERS, self.LABEL_TRADE_OPEN_BORDERS), (RELATIONS_VASSAL, self.LABEL_MISC_VASSAL_SHORT), (RELATIONS_TEAM, self.LABEL_PITBOSS_TEAM), (RELATIONS_PACT, self.LABEL_TRADE_DEFENSIVE_PACT), (RELATIONS_WAR, self.LABEL_CONCEPT_WAR)):
 			bShown = (self.getRelationsShown() & (1 << iKind)) != 0
@@ -626,7 +630,8 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			screen.addLineGFC(szCanvas, "RelationsLine%d" % self.iRelationsLines, tFrom[0] + iX, tFrom[1] + iY, tTo[0] + iX, tTo[1] + iY, eColor)
 			self.iRelationsLines += 1
 
-	# <!-- custom: The Details tab's own functions are named ForeignDetails, such as collectForeignDetailsRows and drawForeignDetailsRow, as Details alone would grep among other screens' details; SASPilot's command is 'foreigndetails' for the same reason (the user, 2026-11-29). (Claude code Opus 5.5) -->
+	# <!-- custom: The Details tab's own functions are named ForeignDetails, such as collectForeignDetailsRows and drawForeignDetailsRow, as Details alone would grep among other screens' details.
+	# SASPilot's command is 'foreigndetails' for the same reason (the user, 2026-11-29). (Claude code Opus 5.5) -->
 	def drawDetails (self, bInitial):
 		# <!-- custom: always use the unified table-style layout (drawForeignDetailsTable) for stable column behavior with UI scaling and scrolling. (GPT-5.3-Codex) -->
 		self.drawForeignDetailsTable(bInitial)
@@ -805,7 +810,7 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			else:
 				self.drawForeignDetailsRow(screen, mainPanelName, row, PanelStyles.PANEL_STYLE_OUT)
 
-	# <!-- custom: The Details tab's rows, apart from their drawing, so SASPilot's 'foreigndetails' returns the tab's own facts rather than a copy of its rules (KI#1113's collector rule): per living, non-barbarian, non-minor player, whether iViewer's team has met it, what the setup reveals of one not met (advc.190c), its traits, its names, and its favorites as BUG's detector knows them.
+	# <!-- custom: The Details tab's rows, apart from their drawing, so SASPilot's 'foreigndetails' returns the tab's own facts rather than a copy of its rules (KI#1114's collector rule): per living, non-barbarian, non-minor player, whether iViewer's team has met it, what the setup reveals of one not met (advc.190c), its traits, its names, and its favorites as BUG's detector knows them.
 	# A name is the player's own once met, such as "PC", and the XML's from the setup otherwise, as the Settings tab gave it; a favorite civic still guessed gives its candidates, at most 5, or favoriteCivicUnknown past that, as the tab shows a question mark.
 	# bRevealAll stands for the tab's Debug Mode test, which counts every player as met; it defaults to Debug Mode, while SASPilot passes False under its fog. (Claude code Opus 5.5) -->
 	def collectForeignDetailsRows(self, iViewer, bRevealAll=None):
@@ -938,7 +943,8 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				iMax = max(iMax, len([iTrait for iTrait in range(gc.getNumTraitInfos()) if leaderInfo.hasTrait(iTrait)]))
 			self.iMaxLeaderTraits = iMax
 
-	# <!-- custom: Each met rival's two attitude modifiers, the state religion's and the favorite civic's, in their R# and C# columns; when nothing counts, SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON chooses between [0] in plain text and an empty cell, as a column of zeros read at a glance but distracted the user (2026-11-29). (Claude code Opus 5.5) -->
+	# <!-- custom: Each met rival's two attitude modifiers, the state religion's and the favorite civic's, in their R# and C# columns.
+	# When nothing counts, SAS_FOREIGN_UI_DETAILS_ZERO_MODIFIERS_ON chooses between [0] in plain text and an empty cell, as a column of zeros read at a glance but distracted the user (2026-11-29). (Claude code Opus 5.5) -->
 	def attitudeModifierText(self, iDiploModifier):
 		if (iDiploModifier > 0):
 			szModifier = localText.changeTextColor(" [%+d]" % (iDiploModifier), SASVisuals.Color.GREEN)
@@ -1040,7 +1046,8 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 			self.attachEmptyButton(screen, szPanel)
 		lTraits = row["traits"]
 		# <!-- custom: Traits as their game-font characters, the ones the Score tab shows, at the largest font size, each its own item for its hover and link.
-		# The first version used the traits' buttons, which SAS borrows from a combat promotion, Mass Media, the Courthouse and such, so they read as other things; C2C's own trait buttons were too unlike the characters and the civic buttons beside them, and no other installed mod has trait buttons (the user, 2026-11-29).
+		# The first version used the traits' buttons, which SAS borrows from a combat promotion, Mass Media, the Courthouse and such, so they read as other things.
+		# C2C's own trait buttons were too unlike the characters and the civic buttons beside them, and no other installed mod has trait buttons (the user, 2026-11-29).
 		# Here they also sit with other glyphs, the attitude smiley and the religion just after them, and beside the leader they describe. (Claude code Opus 5.5) -->
 		for iTrait in lTraits:
 			screen.attachTextGFC(szPanel, self.getNextWidgetName(), SASTextScale.sasFontTagTitle + SASVisuals.Trait.getIcon(iTrait) + SASTextScale.SAS_FONT_TAG_CLOSE, FontTypes.GAME_FONT, WidgetTypes.WIDGET_PEDIA_JUMP_TO_TRAIT, iTrait, -1)
@@ -1150,8 +1157,10 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				screen.setHitTest(itemName, HitTestTypes.HITTEST_NOHIT)
 
 			# Religion
-			# <!-- custom: The state religion is its button, as the civics and the favorite religion beside it are, and hovers and opens its Sevopedia page; whether the player holds its holy city is a small column of its own, and its [+n] or [-n] attitude a third, hovering the leader's relations, as the favorite civic's does.
-			# The religion had been one text item, a glyph marked for the holy city, with its modifier on the relations widget, so hovering it showed the leader's attitude list and a click opened nothing; once split, the glyph still sat among buttons, which the user found inconsistent (2026-11-29). (Claude code Opus 5.5) -->
+			# <!-- custom: The state religion is its button, as the civics and the favorite religion beside it are, and hovers and opens its Sevopedia page.
+			# Whether the player holds its holy city is a small column of its own, and its [+n] or [-n] attitude a third, hovering the leader's relations, as the favorite civic's does.
+			# The religion had been one text item, a glyph marked for the holy city, with its modifier on the relations widget, so hovering it showed the leader's attitude list and a click opened nothing.
+			# Once split, the glyph still sat among buttons, which the user found inconsistent (2026-11-29). (Claude code Opus 5.5) -->
 			nReligion = row["stateReligion"]
 			if (nReligion != -1):
 				screen.attachImageButton(infoPanelName, self.getNextWidgetName(), gc.getReligionInfo(nReligion).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_RELIGION, nReligion, 1, False)
@@ -1196,7 +1205,8 @@ class CvForeignDiplomacyAdvisor(CvForeignAdvisorCommon.CvForeignAdvisorCommon):
 				buttonName = self.getNextWidgetName()
 				screen.attachImageButton (infoPanelName, buttonName, gc.getCivicInfo (nCivic).getButton(), GenericButtonSizes.BUTTON_SIZE_46, WidgetTypes.WIDGET_PEDIA_JUMP_TO_CIVIC, nCivic, 1, False)
 
-			# <!-- custom: C# before the favorite civic, so the number column separates the current civics from the favorite one; BUG had put a blank spacer item there "so Favorite Civics aren't right next to current civics", which left an unnamed empty column, so it is gone (the user, 2026-11-29 and 2026-11-30).
+			# <!-- custom: C# before the favorite civic, so the number column separates the current civics from the favorite one.
+			# BUG had put a blank spacer item there "so Favorite Civics aren't right next to current civics", which left an unnamed empty column, so it is gone (the user, 2026-11-29 and 2026-11-30).
 			# attachAttitudeModifier keeps advc.004's BULL widget help, the relations hover. (Claude code Opus 5.5) -->
 			# advc.004: BULL widget help enabled
 			self.attachAttitudeModifier(screen, infoPanelName, row["favoriteCivicAttitude"], iLoopPlayer)

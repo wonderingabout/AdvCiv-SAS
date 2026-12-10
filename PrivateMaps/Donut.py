@@ -258,7 +258,7 @@ class DonutTerrainGenerator(CvMapGeneratorUtil.TerrainGenerator):
 	def getLatitudeAtPlot(self, iX, iY):
 		return None
 
-	def generateTerrain(self):		
+	def generateTerrain(self):
 		terrainData = [0]*(self.iWidth*self.iHeight)
 		for x in range(self.iWidth):
 			for y in range(self.iHeight):

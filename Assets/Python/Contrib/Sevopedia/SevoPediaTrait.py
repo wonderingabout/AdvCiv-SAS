@@ -39,7 +39,7 @@ TRAIT_STATS_MOVE_LEFT_TO_RIGHT_W = 30
 # allPairsMinMax: (minCount, maxCount) - for ranking bar normalization
 TRAIT_STATISTICS_CACHE = None
 
-# <!-- custom: The Effects panel's text, moved out of placeSpecial so SASPilot's 'pedia' reads the page's own text: in the first try-to-win playtest (2026-12-05) 'pedia type=TRAIT_ORGANIZED' gave no effects, as the trait's lines exist only inside a leader's parseLeaderTraits text, which the page cut out while drawing.
+# <!-- custom: The Effects panel's text, moved out of placeSpecial so code can read the page's own text, as SASPilot's 'pedia' does on the SASPilot branch: in the first try-to-win playtest (2026-12-05) 'pedia type=TRAIT_ORGANIZED' gave no effects, as the trait's lines exist only inside a leader's parseLeaderTraits text, which the page cut out while drawing.
 # iLeader is a leader with the trait, the page's own; without one, the first such leader. None when no leader has the trait. (Claude code Opus 5.5) -->
 def collectTraitEffects(iTrait, iLeader=-1):
 	if iLeader == -1:

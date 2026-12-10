@@ -435,7 +435,7 @@ Since then, increased ai personality panel default font size from body (default 
 
 Since then, we also added era attitude buttons with the very nice help of Claude code Sonnet 4.6 thanks.
 
-Update (2026-12-05): an EXPAND above the AI Personality Panel shows it over the whole page, every category and row in as many columns as fit, where the three columns ran past the page's bottom at 1920 x 1080; it stays expanded while browsing leaders, to compare them. See [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125).
+Update (2026-12-05): an EXPAND above the AI Personality Panel shows it over the whole page, every category and row in as many columns as fit, where the three columns ran past the page's bottom at 1920 x 1080; it stays expanded while browsing leaders, to compare them. See [KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126).
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(1).JPG" alt="1.620_sevopedia_leaders (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(2).JPG" alt="1.620_sevopedia_leaders (2).JPG" width="250"></img>
@@ -544,7 +544,7 @@ Done with the help of GPT-5.2-Codex thanks a lot!
 
 Since then, added Graphical Only (e.g., Land Worked, Water Worked) (similarly to how Hill and Peak are shown in Sevopedia Terrain) and Special Map (e.g., City Ruins, Tribal Village) so Sevopedia Improvements can redirect to them and for exhaustiveness, under these groupings.
 
-Update (2026-12-05): the Bonus' Yields and Most Yield Changes panels line their buttons up now, with even gaps and no rows pushed out of view, such as a Farm's third Most Yield Changes row ([KI#1124](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1124)).
+Update (2026-12-05): the Bonus' Yields and Most Yield Changes panels line their buttons up now, with even gaps and no rows pushed out of view, such as a Farm's third Most Yield Changes row ([KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)).
 
 - A new Sevopedia Improvements Legend, linked from each improvement's page, explains TerrainMakesValids and FeatureMakesValids: a plot is valid when its terrain or feature is listed, or when hills, fresh water or a river side make the improvement valid, so None in both is not a lack of restriction, as for a Mine, valid on hills; a bonus the improvement improves makes it valid regardless. See [KI#327.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-327.2).
 
@@ -585,7 +585,7 @@ Since then, we also added the Leader count pattern in Sevopedia Traits in the Fa
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.660_sevopedia_religions.JPG" alt="1.660_sevopedia_religions.JPG" width="250"></img>
 
-Update (2026-12-05): the Favorites panel's EXPAND shows every religion's favorite leaders at once, a column each with a last No Favorite column, for the 8 leaders with no favorite religion, such as Brennus, who appeared on no page before; the page's own religion, here Buddhism, is highlighted. See [KI#1125.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.3).
+Update (2026-12-05): the Favorites panel's EXPAND shows every religion's favorite leaders at once, a column each with a last No Favorite column, for the 8 leaders with no favorite religion, such as Brennus, who appeared on no page before; the page's own religion, here Buddhism, is highlighted. See [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.661_sevopedia_religions_favorites_expanded.JPG" alt="1.661_sevopedia_religions_favorites_expanded.JPG" width="250"></img>
 
@@ -738,7 +738,7 @@ Examples of output below.:
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.740_sevopedia_civics%20(2).JPG" alt="1.740_sevopedia_civics (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.740_sevopedia_civics%20(3).JPG" alt="1.740_sevopedia_civics (3).JPG" width="250"></img>
 
-Update (2026-12-05): the Favorites panel's EXPAND shows every civic's favorite leaders at once, a column per civic option, in rows; it shows at a glance, for example, that of the five Labor civics only Caste System has favorites. See [KI#1125.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.3).
+Update (2026-12-05): the Favorites panel's EXPAND shows every civic's favorite leaders at once, a column per civic option, in rows; it shows at a glance, for example, that of the five Labor civics only Caste System has favorites. See [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.741_sevopedia_civics_favorites_expanded.JPG" alt="1.741_sevopedia_civics_favorites_expanded.JPG" width="250"></img>
 

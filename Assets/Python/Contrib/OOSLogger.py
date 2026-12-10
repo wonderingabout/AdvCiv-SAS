@@ -1,3 +1,6 @@
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 import os
 from CvPythonExtensions import *
 import CvUtil
@@ -209,7 +212,7 @@ def writeLog():
 
 				iLoopPlayer = 0
 				# <advc.003n> was MAX_PLAYERS
-				for iLoopPlayer in range(gc.getMAX_CIV_PLAYERS()): 
+				for iLoopPlayer in range(gc.getMAX_CIV_PLAYERS()):
 					if iPlayer == iLoopPlayer:
 						continue # </advc.003n>
 					pLoopPlayer = gc.getPlayer(iLoopPlayer)

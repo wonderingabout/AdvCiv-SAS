@@ -18,8 +18,8 @@ gc = CyGlobalContext()
 ArtFileMgr = CyArtFileMgr()
 localText = CyTranslator()
 
-# <!-- custom: What the Spaceship screen shows for a team, computed here and drawn by rebuildComponentPanel, so SASPilot's 'spaceship' reads the screen's own figures rather than a second copy of them (the collector pattern, AGENTS.md).
-# Per part, in the screen's order: built of the team's maximum, the minimum needed to launch, in production, and whether the screen greys it (tech or prerequisite projects missing); then the countdown, landed, and when it can launch, the success chance and travel time beside the Launch button. (Claude code Opus 5.5) -->
+# <!-- custom: Moved out of rebuildComponentPanel, which draws from it, so SASPilot's 'spaceship' reads the screen's own figures rather than a second copy of them (the collector audit, 2026-11-29).
+# Per part, in the screen's order: built of the team's maximum, the minimum needed to launch, in production, and whether the screen greys it (tech or prerequisite projects missing); then the countdown, landed, and when it can launch, the success chance and travel time beside the Launch button. See KI#1114. (Claude code Opus 5.5) -->
 def collectSpaceshipData(iTeam):
 	team = gc.getTeam(iTeam)
 	parts = []

@@ -117,7 +117,7 @@ def cmd_rivalcities(args):
 			if iDistance > iRange:
 				continue
 			center = city.plot()
-			# <!-- custom: Under fog, population, capital and defense only while we see the city now: the city bar's defense shield needs current sight, and nothing in the source shows the EXE refreshing a fogged city's size or star, so a revealed city out of sight had given them live (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			# <!-- custom: Under fog, population, capital and defense only while we see the city now: the city bar's defense shield needs current sight, and nothing in the source shows the EXE refreshing a fogged city's size or star, so a revealed city out of sight had given them live (the 2026-11-29 collector audit, KI#1114, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			bLiveFacts = iTeam < 0 or center.isVisible(iSeeTeam, False)
 			row = {"owner": iOwner, "ownerName": other.getName(), "name": city.getName(), "x": city.getX(), "y": city.getY(), "distance": iDistance, "population": None,
 				"capital": None, "coastal": bool(city.isCoastal(gc.getMIN_WATER_SIZE_FOR_OCEAN())), "defensePercent": None}
@@ -144,7 +144,7 @@ def cmd_rivalcities(args):
 					iPlotOwner = plot.getRevealedOwner(iTeam, False)
 				if iBonus >= 0 and iPlotOwner == iOwner and player.getNumAvailableBonuses(iBonus) == 0:
 					lacking[gc.getBonusInfo(iBonus).getType()] = True
-				# <!-- custom: Under fog a tile out of sight is counted but left out of the estimate: calculateNatureYield reads its live feature and extra yield, so a forest chopped out of sight changed the estimate (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				# <!-- custom: Under fog a tile out of sight is counted but left out of the estimate: calculateNatureYield reads its live feature and extra yield, so a forest chopped out of sight changed the estimate (the 2026-11-29 collector audit, KI#1114, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				if iTeam >= 0 and i != 0 and not plot.isVisible(iSeeTeam, False):
 					if iPlotOwner == iOwner:
 						iDarkTiles += 1
@@ -155,7 +155,7 @@ def cmd_rivalcities(args):
 					iImprovement = plot.getRevealedImprovementType(iTeam, False)
 				yields = []
 				# <!-- custom: Both yield calls are bound with some enum types themselves, so plain ints failed with Boost ArgumentErrors on the first runs: calculateNatureYield wants YieldTypes and TeamTypes, calculateImprovementYieldChange YieldTypes but ints for the improvement and player. (Claude code Opus 5.5) -->
-				# <!-- custom: Under fog only the improvement's own XML yield: calculateImprovementYieldChange applies the plot's revealed owner's techs, civics and routes and checks live irrigation, which we may not know; passing our player first still left the owner's modifiers in (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				# <!-- custom: Under fog only the improvement's own XML yield: calculateImprovementYieldChange applies the plot's revealed owner's techs, civics and routes and checks live irrigation, which we may not know; passing our player first still left the owner's modifiers in (the 2026-11-29 collector audit, KI#1114, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 				for iYield in range(3):
 					iAmount = plot.calculateNatureYield(YieldTypes(iYield), TeamTypes(iSeeTeam), False)
 					if iImprovement >= 0 and iTeam >= 0:
@@ -170,7 +170,7 @@ def cmd_rivalcities(args):
 			row["bonusesWeLack"] = sorted(lacking.keys())
 			# <!-- custom: Best tiles by food twice plus production plus commerce, as a city governor favours food; the estimate ignores specialists, buildings, health and happiness, so it is a rough guide. (Claude code Opus 5.5) -->
 			tiles.sort(lambda a, b: cmp(2 * b[0] + b[1] + b[2], 2 * a[0] + a[1] + a[2]))
-			# <!-- custom: Without the city's size, as under fog out of sight, no worked tiles to choose: estimate stays null, and tilesSeen still tells how much land was seen (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			# <!-- custom: Without the city's size, as under fog out of sight, no worked tiles to choose: estimate stays null, and tilesSeen still tells how much land was seen (the 2026-11-29 collector audit, KI#1114, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 			if row["population"] is None:
 				row["estimate"] = None
 				row["tilesSeen"] = len(tiles) + iDarkTiles
@@ -321,7 +321,7 @@ _HELP["espionage"] = (
 def cmd_espionage(args):
 	# <!-- custom: SASPilot had nothing for espionage (2026-11-14): no points per rival, no spending weights, which the Espionage Advisor sets with its +/- buttons. (Claude code Opus 5.5) -->
 	player = saspilot._player(args)
-	# <!-- custom: Under fog only our own team's points and weights, which the Espionage tab shows only for us (the 2026-11-29 collector audit (KI#1113), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Under fog only our own team's points and weights, which the Espionage tab shows only for us (the 2026-11-29 collector audit (KI#1114), Codex's triage). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	saspilot._requireOwnTeamUnderFog(args, player, "espionage")
 	team = gc.getTeam(player.getTeam())
 	if args.get("team") is not None:
@@ -331,7 +331,7 @@ def cmd_espionage(args):
 		if args.get("weight") is None:
 			raise ValueError("team needs weight, the new spending weight")
 		# <!-- custom: Through the game's message, as the tab's +/- buttons (CvForeignDiplomacyAdvisor.handleEspionageInput) send it, so it reaches every machine in multiplayer; the local setter changed this one only.
-		# The message is stamped with the active player, so only that player's weights can be set (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		# The message is stamped with the active player, so only that player's weights can be set (the 2026-11-29 collector audit, KI#1114, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		# <!-- custom: The DLL clamps a weight to 0..99, so weight=100 replied pending 100 while 99 applied (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if int(args["weight"]) < 0 or int(args["weight"]) > 99:
 			raise ValueError("weight must be 0 to 99, as the game clamps it")
@@ -341,7 +341,7 @@ def cmd_espionage(args):
 		# <!-- custom: The message lands on a later game update, so this reply's weight is still the old one: at turn 310, weight=5 replied 0 and the next 'espionage' 5. (Claude code Opus 5.5) -->
 		pending = {"team": iTeam, "weight": int(args["weight"])}
 	teams = []
-	# <!-- custom: The tab marks only whether their counterespionage against us is active (+ after the multiplier, getEspionageMultiplierAgainstTarget's turns > 0), so under fog the turns left become theirCounterespionageActive; with fog off the exact turns stay (the 2026-11-29 collector audit, KI#1113, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: The tab marks only whether their counterespionage against us is active (+ after the multiplier, getEspionageMultiplierAgainstTarget's turns > 0), so under fog the turns left become theirCounterespionageActive; with fog off the exact turns stay (the 2026-11-29 collector audit, KI#1114, Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	bFog = saspilot._fogTeam(args) >= 0
 	for iTeam in range(gc.getMAX_CIV_TEAMS()):
 		if iTeam == player.getTeam() or not gc.getTeam(iTeam).isAlive() or not team.isHasMet(iTeam):

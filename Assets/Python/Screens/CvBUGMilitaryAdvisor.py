@@ -307,7 +307,7 @@ class CvMilitaryAdvisor:
 		self.initIconGrid(screen, bVassals, bDefPacts)
 		self.initPower()
 
-		activePlayer = gc.getPlayer(self.iActivePlayer)		
+		activePlayer = gc.getPlayer(self.iActivePlayer)
 
 		# Assemble the panel.
 		iPANEL_X = self.MIN_LEFT_RIGHT_SPACE / 2
@@ -484,7 +484,7 @@ class CvMilitaryAdvisor:
 		# active player power
 		self.iPlayerPower = gc.getActivePlayer().getPower()
 
-		# see demographics?		
+		# see demographics?
 		self.iDemographicsMission = -1
 		for iMissionLoop in range(gc.getNumEspionageMissionInfos()):
 			if (gc.getEspionageMissionInfo(iMissionLoop).isSeeDemographics()):
@@ -749,7 +749,7 @@ class CvMilitaryAdvisor:
 		self.addStratAdvUnitIcons(iRow, self.SA_Col_Unit_Them_Maybe, maybeUnits)
 
 #		iRivalYesUnits, iRivalNoUnits = UnitUtil.getKnownTrainableUnits(player.getID(), self.iActivePlayer, self.iHumanKnowableUnits, True)
-#		
+#
 #		# determine units that both the player and rival can build for sure
 #		removeUnits = set()
 #		for iUnit in self.iHumanYesUnits:
@@ -758,11 +758,11 @@ class CvMilitaryAdvisor:
 #		for iUnit in iRivalYesUnits:
 #			if UnitUtil.isUnitOrUpgradeInSet(iUnit, self.iHumanYesUnits):
 #				removeUnits.add(iUnit)
-#		
+#
 #		iHumanYesUnits = self.iHumanActualYesUnits - removeUnits
 #		self.addStratAdvUnitIcons(iRow, self.SA_Col_Unit_Us_Yes, iHumanYesUnits)
 #		self.addStratAdvUnitIcons(iRow, self.SA_Col_Unit_Us_Maybe, self.iHumanNoUnits)
-#		
+#
 #		BugUtil.debug("-----------------------")
 #		for eUnit in UnitUtil.findObsoleteUnits(iRivalYesUnits):
 #			BugUtil.debug("  obs %s", gc.getUnitInfo(eUnit).getDescription())
@@ -782,7 +782,7 @@ class CvMilitaryAdvisor:
 #### Deployment Tab ####
 
 	def showUnitLocation(self):
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 		self.UL_drawUnitSelectionControls(screen)
 		if not self.unitLocationInitDone:
@@ -888,7 +888,7 @@ class CvMilitaryAdvisor:
 
 				szLeaderButton = self.getLeaderButtonWidget(iLoopPlayer)              #self.getNextWidgetName()
 				screen.addCheckBoxGFC(szLeaderButton, szButton, SASVisuals.InterfaceArt.BUTTON_HILITE_SQUARE, x, y, iButtonSize, iButtonSize, WidgetTypes.WIDGET_MINIMAP_HIGHLIGHT, 2, iLoopPlayer, ButtonStyles.BUTTON_STYLE_LABEL)
-				screen.setState(szLeaderButton, (iLoopPlayer in self.selectedLeaders))				
+				screen.setState(szLeaderButton, (iLoopPlayer in self.selectedLeaders))
 
 		self.UL_refreshUnitSelection(bReload, bRedraw)
 
@@ -998,7 +998,7 @@ class CvMilitaryAdvisor:
 					if (self.bUnitDetails):
 						szDescription = CyGameTextMgr().getSpecificUnitHelp(loopUnit, true, false)
 
-						listMatches = re.findall("<.*?color.*?>", szDescription)	
+						listMatches = re.findall("<.*?color.*?>", szDescription)
 						for szMatch in listMatches:
 							szDescription = szDescription.replace(szMatch, u"")
 
@@ -1047,7 +1047,7 @@ class CvMilitaryAdvisor:
 			self.selectedUnits.remove(selectedUnit)
 		else:
 			self.selectedUnits.add(selectedUnit)
-		self.UL_refreshUnitSelection(False, False)		
+		self.UL_refreshUnitSelection(False, False)
 
 	def refreshSelectedLeader(self, iPlayer):
 		if self.iShiftKeyDown == 1:
@@ -1056,7 +1056,7 @@ class CvMilitaryAdvisor:
 			else:
 				self.selectedLeaders.add(iPlayer)
 		else:
-			self.selectedLeaders.clear()	
+			self.selectedLeaders.clear()
 			self.selectedLeaders.add(iPlayer)
 
 		self.UL_refresh(True, True)

@@ -199,7 +199,7 @@ class SevoPediaBonus:
 
 	# <!-- custom: switch to an horizontal panel version provided by claude ai at my request thanks. -->
 	# <!-- custom: Drawn by place_button_label_panel, left to right: each improvement's button with its yields beside it, at computed positions.
-	# The horizontal version had a row panel with a column panel per improvement and a run of 20 spaces between them, laid out by the engine, so the first button touched the panel's left edge and the second started far to the right; its notes said it needed debugging and left padding, and the user could not align it by hand (2026-12-05). See KI#1124. (Claude code Opus 5.5) -->
+	# The horizontal version had a row panel with a column panel per improvement and a run of 20 spaces between them, laid out by the engine, so the first button touched the panel's left edge and the second started far to the right; its notes said it needed debugging and left padding, and the user could not align it by hand (2026-12-05). See KI#1125. (Claude code Opus 5.5) -->
 	def placeImprovements(self):
 		screen = self.top.getScreen()
 		rows = []

@@ -35,21 +35,23 @@ As for in particular UI in Sevopedia, which now adjusts dynamically depending on
 - Keyboard navigation (UP/DOWN for category-list items; LEFT/RIGHT for BACK/NEXT pages visited)
 - Index as Category and as the Home
 - New Charts (Handicaps, Speeds, Eras, World Sizes, and within categories (e.g. Traits charts, Tradeability and Starting Techs charts))
-- Media Player (Movies with audio support, and Music with the ~1750 audio scripts that can be listened to)
-- Expanded Panels (Playground for text/background color selection and maximized text, Animations e.g. for bonuses, leaders, buildings, etc.).
-  - The AI Personality Panel expands over the whole page too, showing every field even at 1920 x 1080, where the three columns ran past the bottom, grouped by meaning, and kept open while browsing leaders with Up/Down, as the other expanded panels are.
-  - Its cousin on the religion and civic pages expands their Favorites panel into one comparative view of every religion or civic, each with its favorite leaders, count and share, including the leaders with no favorite, who had no page to appear on.
-- Legend links to Sevopedia entries to various UI tabs including in Sevopedia, advisors, etc.
 - Leader (AI Personality Panel with detailed XML statistics and a 0 to 100 score per field between the lowest and highest leader, each field's direction audited against the DLL, clickable leader animations to select attitude (e.g. furious, friendly, etc.) or action (e.g. greet, disagree, etc.))
+- Media Player (Movies with audio support, and Music with the ~1750 audio scripts that can be listened to)
 - Vote (Votesources and Votes)
 - EventTrigger (Event Triggers and Events)
 - Routes (e.g. Road and Railroad)
+- Legend links to Sevopedia entries to various UI tabs including in Sevopedia, advisors, etc.
+- Expanded Panels (Playground for text/background color selection and maximized text, Animations e.g. for bonuses, leaders, buildings, etc.).
+  - The AI Personality Panel expands over the whole page too, showing every field even at 1920 x 1080, where the three columns ran past the bottom, grouped by meaning, and kept open while browsing leaders with Up/Down, as the other expanded panels are.
+  - Its cousin on the religion and civic pages expands their Favorites panel into one comparative view of every religion or civic, each with its favorite leaders, count and share, including the leaders with no favorite, who had no page to appear on.
 
 Among other UI changes, notably, the city screen rework, main Menu rework (notably multiple random main menu music support (shuffle-bag)). As for advisor screens in particular, and they have been reworked or new ones were added. For example, notably:
 
 - new Military Advisor Summary Tab, new Composition Tab, new Battles Tab (history of all battles of all players, now stored persitently in save files even at load again as well)
 - new World Advisor with Geography tabs (BFC 1, BFC 2 and Territory), an Environment tab for pollution/global warming, and a Changes tab for saved World Changes history (WorldBuilder edits and Advanced Start actions), preserved after reloading
 - new Info Screen Score Tab and Timeline tabs (hides spoilers), and saved project completions, so the Wonders tab gives each project's year, the city that completed it and the team's copy (e.g. `SS Casing (2/5)`).
+- graphs, such as the tech tree, the Sevopedia's unit upgrades and the Foreign Advisor's relations, are easier to read: a darker background, as Civ4's bright beige left their white arrows too little contrast to tell apart, and colored and dotted arrows, which can be turned off ([KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6)).
+- the Relations tab sets its leaders around an oval that uses more of the screen, so fewer lines converge, with room for 48 civilizations (SAS48), and a click on a leader moves it to the center, where its lines overlap one another much less and are easier to follow, and shows its relations and every rival's attitude towards it, without opening the Glance tab; this rework was inspired by Civ3's Foreign Advisor ([KI#134.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.6)).
 
 Advisors have been also expanded so they use more of the available screen space (notably now optimized for a 16:9 display), reducing the need for players to scroll, and with new information displayed as well. Advisors now also dynamically adjust to game resolution or generally much better so than before.
 
@@ -60,7 +62,7 @@ Advisors have been reorganized so they are easier to follow, more logical, and s
 - The Espionage Screen became a tab of the Foreign Diplomacy Advisor, no longer buried and hard to reach.
 - The Civics, Religion and Corporation Advisors became tabs of a new Policy Advisor, so policy choices are viewed and managed in one place.
 - The Info Screen now comes before the Victory Screen, as the present before the future.
-- The Victory Screen's Other Players panel moved to the Foreign Diplomacy Advisor's Details tab (renamed from Info, which collided with the Info Screen's name, and now echoing Your Details, both the new game's setup screen and the in-game menu's entry beside Game Details): it was not a victory setting, it scrolled heavily, it gave incomplete information that needed back and forth between advisors, and its one-hover-per-row list could not hover each trait, civilization or leader. See [Advisors adjustments](/README.md#advisors-adjustments).
+- The Victory Screen's Other Players panel moved to the Foreign Diplomacy Advisor's Details tab (renamed from Info, which collided with the Info Screen's name, and now echoing the main menu's Your Details): it was not a victory setting, it scrolled heavily, it gave incomplete information that needed back and forth between advisors, and its one-hover-per-row list could not hover each trait, civilization or leader. See [Advisors adjustments](/README.md#advisors-adjustments).
 
 A significant UI addition is optional text upscaling (regardless of game resolution) from font 1 (smallest text size) to font 4 (largest text size) which especially helps at higher resolutions or to improve readability on lower resolutions.
 
@@ -81,7 +83,7 @@ New mechanics as well, including but not only:
 - new Game Speeds (`Nitro`, `Turbo`, `Slow`, `Very Slow`)
 - new World Sizes (`Arena`, `SAS24`, `SAS32`, `SAS40`, `SAS48`)
 - new Handicaps (`Rookie` and `Deity+`) for finer/gradual grain and broader challenge
-- new optional XML fields (e.g., `ObsoleteTech` for units, `EraArtDefineTags` and `EraArtDefineTag` for leaderhead era art, `FeatureRemovalDiscoveries` for a chance to find a bonus when a feature is cleared)
+- new optional XML fields (e.g., `ObsoleteTech` (units), `EraArtDefineTags` and `EraArtDefineTag` (leaderhead nif/dds per era art), `FeatureRemovalDiscoveries` (chance to find a bonus when a feature is cleared), `iUnitUpgradePercent` (upgrade price by handicap: unlike the handicaps' other `iX` and `iAIX` pairs, BtS had only the AI's `iAIUnitUpgradePercent`, so the human's price had no setting))
 - new Mapscripts (e.g., `BTG_Cross`, `BTG_Lagoon`, `Equal_Islands_V2_beta`, etc.), including AdvCiv-SAS original ones (e.g., `SAS_Large_Facing_Islands`, `SAS_Longworld`, `SAS_Parallel_Lines`, `SAS_Spiky_Avenues`).
 
 Content overall addition is minimal, as of now mostly in the future era (like the new camel bonus, the new Marsh feature that holds fertile Grassland hostage for development, the new Peat bonus that gives some Marshes production, and occasionally more when a Marsh is drained, or the new playable civ Kingdom of Benin (Ewuare), Irish Empire (Grace O'Malley, Michael Collins)); else it is mostly done via this heavy reworking of the game rather with the aforementioned goals (accuracy, good/strong civ/leader/building/unit/etc blend, balance, AI strength, etc).
@@ -115,7 +117,7 @@ Another significant logging improvement is "flushing":
 
 Python-written rows in logs such as PythonDbg.log, PythonErr.log and PythonErr2.log gain UTC timestamps; debug notices gain searchable fields: `99 SCREEN TURNED ON` becomes `2026-10-20T08:16:29.114Z record=SCREEN_TURNED_ON screenId=99 screenType=CvScreenEnums.MAIN_INTERFACE`. Early startup and direct EXE output can remain untimestamped.
 
-Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested.
+Additional LLM/agent instrumentation extends this "open brain" view: users and AI assistants can observe game activity and compilation, then connect what happened to the source and DLL being tested (as with many SAS changes, most of them are optional).
 
 Runtime diagnostics are default-off, with separate switches for source and screenshot observation. The [Logging Inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md) describes each of these logs:
 
@@ -320,6 +322,7 @@ For license, reuse, distribution and possibly other terms, including project-spe
 [New optional XML fields (e.g. ObsoleteTech for units, Button for eras, EraArtDefineTags and EraArtDefineTag for leaderhead era art)](/README.md#new-optional-xml-fields-eg-obsoletetech-for-units-button-for-eras-eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)\
 &emsp;[ObsoleteTech for units](/README.md#obsoletetech-for-units)\
 &emsp;[FeatureRemovalDiscoveries for bonuses](/README.md#featureremovaldiscoveries-for-bonuses)\
+&emsp;[iUnitUpgradePercent for handicaps](/README.md#iunitupgradepercent-for-handicaps)\
 &emsp;[Button for eras](/README.md#button-for-eras)\
 &emsp;[EraArtDefineTags and EraArtDefineTag for leaderhead era art](/README.md#eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)\
 [New AdvCiv-SAS World Sizes (SAS24, SAS32, SAS40, SAS48; Arena)](/README.md#new-advciv-sas-world-sizes-sas24-sas32-sas40-sas48-arena)\
@@ -407,7 +410,7 @@ Beyond the quick install guide above, AdvCiv-SAS comes with more than documentat
 - [XML asset naming and taxonomy](/_1_AdvCiv-SAS/Docs/Source_Analysis/xml_asset_naming_and_taxonomy.md): how SAS renamed inherited assets and why, such as the Monument/Obelisk cleanup (the generic Monument's `BUILDING_OBELISK` became `BUILDING_MONUMENT`, while Egypt keeps `BUILDING_EGYPTIAN_OBELISK` and related issues), and which inherited IDs it later restored for compatibility while keeping its own names in game: bonuses, two leaders, Scandinavia's `CIVILIZATION_VIKING` and Daoism's `RELIGION_TAOISM` (see [below](/README.md#xml-asset-naming-and-taxonomy))
 - [UI screenshots](/_1_AdvCiv-SAS/Images/) of the advisors, Sevopedia and other screens
 - [examples](/_1_AdvCiv-SAS/Docs/examples/) of generated output, such as SASGameRecord logs, runtime status and build reports
-- analysis and comparisons, such as the [handicap comparison](/_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md) against base AdvCiv 1.12, [SASGameRecord RNG comparisons](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt), a [before-and-after comparison](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) of an SASGameRecord change and the LLM-assisted [source analysis](/_1_AdvCiv-SAS/Docs/Source_Analysis/README.md)
+- analysis and comparisons, such as the [handicap comparison](/_1_AdvCiv-SAS/Docs/examples/handicap/handicap_infos_compared.md) against base AdvCiv, [SASGameRecord RNG comparisons](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_rng_compared.txt), a [before-and-after comparison](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) of an SASGameRecord change and the LLM-assisted [source analysis](/_1_AdvCiv-SAS/Docs/Source_Analysis/README.md)
 - [Known Issues](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md) and the [Logging inventory](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Logging_Inventory.md)
 - [Sevopedia debug dumps](/_1_AdvCiv-SAS/Docs/Sevopedia/README.md): Python API dumps per Sevopedia class, showing which getters the Civ4 Python objects expose
 - [Modding Resources](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md): for example local Python 2.4 setup, the DLL Compilation Guide, the [Art Tools Guide](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_Art_Tools.md) for viewing art and editing the game font, the Release Checklist and the [tools for AI/LLM helpers](/_1_AdvCiv-SAS/Docs/Modding_Resources/README.md#tools-for-aillm-helpers), installed or worth suggesting
@@ -451,8 +454,7 @@ A setting lives in one of three places, chosen by who reads it and when it may c
   - Like the XML, the file is read once, so an edit needs a restart; a read is also the fastest of the three, about 0.02 microseconds against about 0.28 through the XML's `gc.getDefineINT`.
   - It holds plain values only, which CI keeps, so any screen or map script can import it.
 - **For a new setting:** the DLL or the EXE reads it, so the XML; Python alone reads it, so `SASSessionTunables.py`; it should change during play, so the XML plus an entry in the overrides' allowed list.
-- **A rule hardcoded in the code** becomes a setting when it is found: for example the damage a unit heals on promotion, written into the DLL as 50%, is now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29).
-- **SASPilot's own guesses**, such as when a rival's culture counts as pressure on a plot, are not game settings and sit apart, in [`SASPilotHeuristics.py`](/SASPilot/game/SASPilotHeuristics.py), each with its unit and why; SASPilot reads every value the game has from the game, so a rule change or modmod reaches it too. See the rule for agents in [AGENTS.md](/AGENTS.md#research-and-references).
+- **Rules found hardcoded in the code** have been made settings, such as the damage a unit heals on promotion: 50% since vanilla Civ4, now `SAS_PROMOTION_HEAL_PCT` in the XML (2026-11-29).
 
 Note for modders: AdvCiv-SAS carries its own copy of many base-game Civ4 files it uses, changed or not, so they can be found, edited and checked by CI in the mod itself rather than in the Civ4 install ([KI#1104](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1104)). Some hold tunable data, others plain code:
 
@@ -725,6 +727,8 @@ A new advisor we added in the info screen is the score Tab, showing a sortable (
 
 Note: unlike military ratios, PowT and PoT/C are shown even for the human player, since these vary every turn
 
+The sortable Era column saves opening each rival's diplomacy screen to compare eras; see [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) for details and what an era changes in SAS.
+
 Added a clickable "Legend" text that redirects to Sevopedia Concepts' "Score Tab Columns" page that shows the legend.
 
 Added with the very nice help of GPT-5.3-Codex thanks.
@@ -737,7 +741,7 @@ We notably also renamed the Foreign Advisor's Active tab to the "Treaties" tab, 
 
 For example moving the espionage screen to now being a tab of the foreign advisor (plus beautified and upscaled to screen resolution the espionage tab), or merging into the Policy Advisor the old Civics Tab, Corporations Tab, and Religions Tab, that were either scattered or isolated.
 
-Likewise, the players' leaders, civilizations and traits moved from the Victory screen's Settings tab to the Foreign Advisor's **Details** tab, as that Other Players panel was a weak fit in many ways:
+Another example is the Victory screen's Other Players panel: its Settings tab listed the players' leaders, civilizations and traits, which was a weak fit in many ways, so they moved to the Foreign Advisor's **Details** tab:
 
 - They are not a victory condition, so they had little to do on the Victory screen.
 - Nor are they a game setting, unlike the rest of the Settings tab: they are each player's own characteristics, which the Foreign Advisor gathers.
@@ -749,20 +753,17 @@ Likewise, the players' leaders, civilizations and traits moved from the Victory 
 - The Details tab had room on its right, so a new tab was not worth it for this mostly static information; our own leader and traits moved too, as our row heads the tab.
 - The Settings tab's two remaining panels share the freed width, more room for their sometimes long rows, such as the version and commit lines.
 
-The tab was renamed from Info to **Details**, to echo **Glance** beside it: one full row per player, where Glance gives one cell per pair.
-
-It echoes **Your Details** too, where we set our leader's and civilization's names: the EXE's screen for a new game, and the in-game Esc menu's entry, beside **Game Details**, which changes them during play. The tab shows every player's.
-
-"Info" fit poorly, as nearly all the tab shows varies during the game, and it collided with the Info screen's name.
+The tab was renamed from Info to **Details**, to echo **Glance** beside it: one full row per player, where Glance gives one cell per pair. It echoes the EXE's **Your Details** screen too, which sets our leader's and civilization's names for a new game: the tab shows every player's. "Info" fit poorly, as nearly all the tab shows varies during the game, and it collided with the Info screen's name.
 
 What the Details tab shows now, column by column, is in the Main Changes Guide's [UI (In-game)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-in-game) section, under the Foreign Advisor.
 
+<!-- custom: ci_image_repeat: 1.511_domestic_advisor (1).JPG, shown again to open this gallery of every advisor, while its section shows all its tabs (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.511_domestic_advisor%20(1).JPG" alt="1.511_domestic_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(1).JPG" alt="1.512_policy_advisor (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(2).JPG" alt="1.512_policy_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.512_policy_advisor%20(3).JPG" alt="1.512_policy_advisor (3).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1).JPG" alt="1.513_foreign_advisor (1).JPG" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_selected.JPG" alt="1.513_foreign_advisor (1)_selected.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_active_player.JPG" alt="1.513_foreign_advisor (1)_active_player.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_selected_rival_attitudes.JPG" alt="1.513_foreign_advisor (1)_selected_rival_attitudes.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2).JPG" alt="1.513_foreign_advisor (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(3)_details.JPG" alt="1.513_foreign_advisor (3)_details.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.514_foreign_advisor%20(1).JPG" alt="1.514_foreign_advisor (1).JPG" width="250"></img>
@@ -789,6 +790,8 @@ What the Details tab shows now, column by column, is in the Main Changes Guide's
 We added with the help of gemini 3 pro and claude sonnet 4.5 and my help too thanks, icons in the foreign advisor's glance tab, that show if a rival is willing to become our rival (as of now star icon) and if they are our vassal (as of now strength icon), which is very useful to avoid tediously checking these everytime in diplomacy or risking to have missed them in messages or such. Also added a tooltip (on hover).
 
 See [KI#84](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-84).
+
+Note: towards a capitulated vassal, an AI's attitude follows its master's standing, so a leader's hover can read "Friendly (+/- 0) towards PC" where +0 alone would be Cautious; its attitude hover, shown for example over a leader in the scoreboard, an attitude on the Relations tab, a Glance cell or the smiley in the diplomacy screen's header, then says so in a bullet, such as "PC is Augustus's capitulated vassal, so the attitude word follows its standing towards Augustus". See [KI#140.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-140.3).
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5131_foreign_advisor_glance_willing_vassal.jpg" alt="1.5131_foreign_advisor_glance_willing_vassal.jpg" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.5132_willing_vassal_trade.jpg" alt="1.5132_willing_vassal_trade.jpg" width="250"></img>
@@ -849,7 +852,7 @@ Compared with the other two ways to show a windowed game, at its own size with i
 
 BtS's diplomacy screen is a fixed 1024 x 768 at any resolution, so at 1920 x 1080 both trade lists scrolled beside an empty map. It started from Realism Invictus's EXE patch, which zooms the whole screen, and went well beyond it:
 
-- It adjusts itself to each resolution, also one changed while playing, and uses the most space beside the scoreboard, so both trade lists fit at 1920 x 1080 without scrolling. Its size, place and proportions are `SAS_EXE_P_DYNAM_DIPLO_*` settings that can be changed while playing.
+- It adjusts itself to each resolution, also one changed while playing, from the next time it opens, and uses the most space beside the scoreboard, so both trade lists fit at 1920 x 1080 without scrolling. Its size, place and proportions are `SAS_EXE_P_DYNAM_DIPLO_*` settings that can be changed while playing.
 - Its header shows the leader's, civilization's and traits' buttons, which can be hovered, the leader's era, and the attitude's smiley with its exact value, such as "Cautious (-2)".
 - Its trading rows have icons (e.g., Gold, Gold Per Turn, World Map, Open Borders, Vassal, Defensive Pact, etc; also leader icons ((make peace / declare war / embargo))).
 - Its panels are nearly solid, so the map no longer shows through the lists, and their background follows the leader's era, as below.
@@ -858,30 +861,40 @@ See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui
 
 #### Era backgrounds of the diplomacy screen
 
-The diplomacy screen's background follows the leader's era, seven in all, whoever the leader is, as each leader's own era art does ([EraArtDefineTags](/README.md#eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)). See every choice in game in [Diplomacy screen backgrounds](/_1_AdvCiv-SAS/Docs/README_Diplomacy_Backgrounds.md) and the change in [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
+The diplomacy screen's background follows the leader's era, seven in all, whoever the leader is, as each leader's own era art does ([EraArtDefineTags](/README.md#eraartdefinetags-and-eraartdefinetag-for-leaderhead-era-art)). The palette below shows every choice by its number, and see the change in [KI#1082.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.3).
 
 - By default it is a plain color, preferred as less distracting than a picture and easiest to read the text on: each era has its own, such as ochre for Ancient, teal for Classical and stone gray for Medieval, chosen among 32 by `SAS_EXE_P_DYNAM_DIPLO_COLOR_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_COLOR_FUTURE`, also while playing.
 - `SAS_EXE_P_DYNAM_DIPLO_BG` at 2 shows a picture instead, about a dozen per era in [Assets/Art/AdvCiv_SAS/Diplomacy/Eras](/Assets/Art/AdvCiv_SAS/Diplomacy/Eras), such as cave paintings, a trireme or a steam engine, chosen by `SAS_EXE_P_DYNAM_DIPLO_PIC_ANCIENT` to `SAS_EXE_P_DYNAM_DIPLO_PIC_FUTURE`; at 0 it brings BtS's transparent panels back.
+- To try one, change its number in [SASLiveDefineOverrides.txt](/SASLiveDefineOverrides/SASLiveDefineOverrides.txt), also while playing, and open the diplomacy screen again about 10 seconds later.
+- The background follows each leader's era in single player; multiplayer's diplomacy screen keeps the last one used, and was not tested in game.
 - The colors and pictures were drawn for AdvCiv-SAS; see [Art drawn for AdvCiv-SAS](/_1_AdvCiv-SAS/Docs/README_References.md#art-drawn-for-advciv-sas). You can add your own with [`make_era_backgrounds.py`](/LLM_Helpers/README.md#make_era_backgroundspy).
-- [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-layout-live) can show them all in one running game, by changing a leader's era and these settings live, without a restart.
+- SASPilot, on the SASPilot branch, can show them all in one running game, by changing a leader's era and these settings live, without a restart.
 
-Below, three eras with their default colors, the same three with their default pictures, and the palette of every choice.
+Below, each era's default color and default picture, from Ancient to Future, then the palette of every choice.
 
-In the Ancient, Medieval and Modern eras, at 1920 x 1080, with each era's default color:
+Each era's default color, the whole screen at 1920 x 1080 with its trade tables, in one game from turn 41 to 291, as items such as vassal states, technologies, peace and war become tradeable:
 
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient.jpg" alt="1.970_diplomacy_screen_ancient.jpg" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_medieval.jpg" alt="1.970_diplomacy_screen_medieval.jpg" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_modern.jpg" alt="1.970_diplomacy_screen_modern.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient_color.jpg" alt="1.970_diplomacy_screen_ancient_color.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.971_diplomacy_screen_classical_color.jpg" alt="1.971_diplomacy_screen_classical_color.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.972_diplomacy_screen_medieval_color.jpg" alt="1.972_diplomacy_screen_medieval_color.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.973_diplomacy_screen_renaissance_color.jpg" alt="1.973_diplomacy_screen_renaissance_color.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.974_diplomacy_screen_industrial_color.jpg" alt="1.974_diplomacy_screen_industrial_color.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.975_diplomacy_screen_modern_color.jpg" alt="1.975_diplomacy_screen_modern_color.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.976_diplomacy_screen_future_color.jpg" alt="1.976_diplomacy_screen_future_color.jpg" width="250"></img>
 
-The same, with each era's default picture instead (`SAS_EXE_P_DYNAM_DIPLO_BG` at 2):
+Each era's default picture instead (`SAS_EXE_P_DYNAM_DIPLO_BG` at 2), the same leaders and turns:
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_ancient_picture.jpg" alt="1.970_diplomacy_screen_ancient_picture.jpg" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_medieval_picture.jpg" alt="1.970_diplomacy_screen_medieval_picture.jpg" width="250"></img>
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_screen_modern_picture.jpg" alt="1.970_diplomacy_screen_modern_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.971_diplomacy_screen_classical_picture.jpg" alt="1.971_diplomacy_screen_classical_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.972_diplomacy_screen_medieval_picture.jpg" alt="1.972_diplomacy_screen_medieval_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.973_diplomacy_screen_renaissance_picture.jpg" alt="1.973_diplomacy_screen_renaissance_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.974_diplomacy_screen_industrial_picture.jpg" alt="1.974_diplomacy_screen_industrial_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.975_diplomacy_screen_modern_picture.jpg" alt="1.975_diplomacy_screen_modern_picture.jpg" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.976_diplomacy_screen_future_picture.jpg" alt="1.976_diplomacy_screen_future_picture.jpg" width="250"></img>
 
 The palette shows every color and picture, with sample rows in the trade tables' colors:
 
-<img src="/_1_AdvCiv-SAS/Images/ui_other/1.970_diplomacy_backgrounds_palette.PNG" alt="1.970_diplomacy_backgrounds_palette.PNG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/ui_other/1.977_diplomacy_backgrounds_palette.PNG" alt="1.977_diplomacy_backgrounds_palette.PNG" width="250"></img>
 
 ### Miscellaneous screens
 
@@ -912,7 +925,7 @@ The screens Debug Mode opens (`chipotle` cheat code, then `Ctrl + Z`), which bas
 - The **GameFont Display screen**, listing every game font glyph (`Ctrl + Shift + F1`, [GameFontDisplay.py](/Assets/Python/Contrib/GameFontDisplay.py)):
   - It shows the game font's glyphs again, after an empty table in base AdvCiv too ([KI#1107](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1107)).
   - It fills the screen, with one glyph column per font size 1 to 4, each naming the SAS font types that use it, instead of a vague "Small" and "Big".
-- The **WorldBuilder** (`Ctrl + W`) names what stands on the plot under the mouse, such as every unit of a stack, which no version showed ([KI#1117](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1117)).
+- The **WorldBuilder** (`Ctrl + W`) names what stands on the plot under the mouse, such as every unit of a stack, which no version showed ([KI#1118](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1118)).
 - The Sevopedia's **Cheats** shortcuts page lists the Debug Mode keys it lacked: `Shift + F1` to `F4`, `Ctrl + Shift + F1` and `Shift + [` and `]`, as of now, as base AdvCiv's `advc.007b` block in [BugEventManager.py](/Assets/Python/BUG/BugEventManager.py) binds them.
 
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1).JPG" alt="1.986_debug_info_screen (1).JPG" width="250"></img>
@@ -937,13 +950,14 @@ As of now, SAS adjusts them to many players:
 - The Foreign Advisor's **Glance** tab pages its players, and its **Espionage** tab's compact rows fit more of them on screen.
 - The **Info graph**'s legend, which also ran up over its dropdowns, and the **Military Advisor**'s leader buttons shrink to fit.
 - The Debug Mode **Debug Info screen** pages its civilization tabs.
-- The Foreign Advisor's **Relations** tab and the UN screen, shown after a diplomatic victory, place every leader around an oval that fills the screen.
+- The Foreign Advisor's **Relations** tab and the UN screen, shown after a diplomatic victory, place every leader around an oval that fills the screen, a rework inspired by Civ3's Foreign Advisor; on the Relations tab, a click on a leader moves it to the center, so its lines stay easy to follow even with 48.
 
 See [UI (High player counts)](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#ui-high-player-counts) in the Main Changes Guide, and [KI#134.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.2) to [KI#134.8](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-134.8) for each screen beside base AdvCiv.
 
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(2)_sas48_page1.JPG" alt="1.513_foreign_advisor (2)_sas48_page1.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(4)_sas48.JPG" alt="1.513_foreign_advisor (4)_sas48.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48.JPG" alt="1.513_foreign_advisor (1)_sas48.JPG" width="250"></img>
+<img src="/_1_AdvCiv-SAS/Images/advisors/1.513_foreign_advisor%20(1)_sas48_selected_rival.JPG" alt="1.513_foreign_advisor (1)_sas48_selected_rival.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.518_info_screen%20(1)_sas48.JPG" alt="1.518_info_screen (1)_sas48.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.515_military_advisor%20(2)_sas48.JPG" alt="1.515_military_advisor (2)_sas48.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.986_debug_info_screen%20(1)_sas48.JPG" alt="1.986_debug_info_screen (1)_sas48.JPG" width="250"></img>
@@ -1109,7 +1123,7 @@ The leader page's AI Personality Panel has an EXPAND too, which shows every cate
 
 - Expanded, the rows are grouped by meaning, such as each ACL beside its AC and AD, the memories in one column, and the leader's civilization, traits and favorites below, so a screenshot of it gives the leader at a glance.
 - It stays open while browsing leaders, with Up/Down or BACK/NEXT, to compare them.
-- See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md), the [AI Personality Panel guide](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md) and [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125).
+- See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md), the [AI Personality Panel guide](/_1_AdvCiv-SAS/Docs/README_AI_Personality_Panel.md) and [KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126).
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(1).JPG" alt="1.623_sevopedia_leaders_ai_expanded (1).JPG" width="250"></img>
 
@@ -1119,7 +1133,7 @@ A cousin of it, the Favorites panel of the religion and civic pages has an EXPAN
   - The same holds for `<FavoriteCivic>NONE</FavoriteCivic>`, `NO_CIVIC`, with no "No Civic" item; every current leader has a favorite civic, but a modmod's leader without one is listed too.
 - The expanded view adds a No Favorite group, and shows at a glance what no single page did, such as Judaism having no favorite leaders, or Caste System being the only Labor civic with any.
 - Religions take a column each, civics a column per civic option, such as Labor, in aligned rows; each button hovers and opens its page, and the view stays open while browsing religions or civics.
-- See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md) and [KI#1125.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.3).
+- See the [Main Changes Guide](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md) and [KI#1126.3](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.3).
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.661_sevopedia_religions_favorites_expanded.JPG" alt="1.661_sevopedia_religions_favorites_expanded.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.741_sevopedia_civics_favorites_expanded.JPG" alt="1.741_sevopedia_civics_favorites_expanded.JPG" width="250"></img>
@@ -1176,7 +1190,7 @@ Not a strictly new feature per se as the xml fields and their values per leader 
 
 It is computationally lightweight, as all the values are already provided in the mod before the game is launched, the game just displays this data.
 
-Since then (2026-12-05), an EXPAND shows the panel over the whole page, every field even at 1920 x 1080, grouped by meaning (see [Expanded Panels](/README.md#expanded-panels)), and each field's ranking direction was audited against the DLL, which found two backwards, now fixed and guarded by CI ([KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)).
+Since then (2026-12-05), an EXPAND shows the panel over the whole page, every field even at 1920 x 1080, grouped by meaning (see [Expanded Panels](/README.md#expanded-panels)), and each field's ranking direction was audited against the DLL, which found two backwards, now fixed and guarded by CI ([KI#1126.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.2)).
 
 As always, ChatGPT is a key co-author and main code contributor and with the help of other AIs (See [Authors](/README.md#authors)) thanks.
 
@@ -1318,7 +1332,7 @@ The whole tree with a color per era and colored lines, the default, then with wh
 
 The Technology Advisor also draws each era's color behind its columns, the same colors as the [diplomacy screen's era backgrounds](/README.md#era-backgrounds-of-the-diplomacy-screen), so where an era starts shows at a glance; `SAS_TECH_UI_ERA_BG` in [SASSessionTunables.py](/Assets/Python/SASSessionTunables.py) shows the pictures instead with 2, or one plain dark background with 0.
 
-It also draws a line for each tech's needs, solid when required and dotted when one of several is enough, each tech's in its own color as on a metro map, and the Sevopedia's promotion and unit trees use the same lines ([`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans them, [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them).
+It also draws a line for each tech's needs, solid when required and dotted when one of several is enough, each tech's in its own color as on a metro map, and the Sevopedia's promotion and unit trees use the same lines ([`SASGraphPlan.py`](/Assets/Python/SASGraphPlan.py) plans them, [`SASGraphLines.py`](/Assets/Python/SASGraphLines.py) draws them). See [KI#1082.6](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1082.6).
 
 Prefer white lines, as in the second image above? Set `SAS_GRAPH_LINE_COLORS_ON` to `0`. Prefer the old arrows in the Technology Advisor? Set `SAS_TECH_UI_PREREQ_LINES_ON` to `0`. Both are in [`SASSessionTunables.py`](/Assets/Python/SASSessionTunables.py).
 
@@ -1472,6 +1486,21 @@ A new optional `<FeatureRemovalDiscoveries>` list on a BonusInfo gives a percent
 For example, Peat (see [Marsh feature](/README.md#marsh-feature)) lists Marsh at 5%, so reclaiming an ordinary Marsh occasionally reveals Peat. BtS could already reveal a bonus, such as a Mine finding Gold, but only by a roll repeated every turn on an improvement, which cannot find a deposit that lies under a feature and is only valid there. Without the list, a bonus is never found this way.
 
 Worker and Settler AI weigh the chance like the land's other yields. See [KI#1078](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1078).
+
+### iUnitUpgradePercent for handicaps
+
+A new optional `<iUnitUpgradePercent>` in each HandicapInfo sets the unit upgrade price for human and AI players, each from its own handicap, as `<iUnitCostPercent>` does for unit upkeep. Left out, it is 100, BtS's price.
+
+For example, Horse Archer (50 hammers) to Horse Knight (95 hammers), at Normal speed on Noble:
+
+- BtS (no `iUnitUpgradePercent`, so 100 percent): 20 + (95 - 50) x 3 = 155 gold for the human; vs `iAIUnitUpgradePercent` = 50 percent so only 50 x 155 / 100 = 77.5, so 77 gold for the AI.
+- SAS (`iUnitUpgradePercent` = 75 percent, for human and AI players): 75 x 155 / 100 = 116.25, so 116 gold for the human, which seems fairer as not as high; vs `iAIUnitUpgradePercent` = 100 percent so 100 x 116 / 100 = 116 gold for the AI, which seems fairer as no longer cheaper than the human's.
+
+BtS had only `<iAIUnitUpgradePercent>`, which the AI pays on top, so the human's price had no setting, unlike the other handicap costs. SAS lowered upgrade prices for human and AI players, as the human's full price felt too expensive in play, with a define until this field replaced it; prices did not change.
+
+A CI check, [`handicap_field_pairs.py`](/.github/workflows/README.md#buildxmlhandicap_field_pairspy), now fails on an AI-only handicap field that has no counterpart for human and AI players and no listed reason.
+
+Change in [CIV4GameInfoSchema.xml](/Assets/XML/GameInfo/CIV4GameInfoSchema.xml), [CIV4HandicapInfo.xml](/Assets/XML/GameInfo/CIV4HandicapInfo.xml) and [CvUnit.cpp](/CvGameCoreDLL/CvUnit.cpp)'s `upgradePrice`. See [KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2).
 
 ### Button for eras
 
@@ -1629,6 +1658,7 @@ Note: we also removed some non-essential maps from the Simple Game menu; they re
 
 Some of them are selectable in the Simple Game menu, while others only via Custom Game.
 
+<!-- custom: ci_image_repeat: 1.310_main_menu_simple_game (1).JPG, shown again beside the new maps' previews, as the Simple Game menu lists some of them (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/main_menu/1.310_main_menu_simple_game%20(1).JPG" alt="1.310_main_menu_simple_game (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/mapscript_previews/1.3200_new_maps_btg_cross%20(1).JPG" alt="1.3200_new_maps_btg_cross (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/mapscript_previews/1.3200_new_maps_btg_cross%20(2).JPG" alt="1.3200_new_maps_btg_cross (2).JPG" width="250"></img>
@@ -1733,7 +1763,7 @@ A city's yield and commerce totals and a player's commerce are `int` too, as BtS
 
 - The commerce math itself still wraps: the city's modifier product past about 214,748 commerce in one city, other formulas at their own limits, all far above the rates seen in past autoplays (1,250 gold in a city); a fix was tried and set aside, as it had to change every formula, tooltip and preview together for no current need.
 
-Saves made before these changes no longer load. The [numeric range review](/_1_AdvCiv-SAS/Docs/Source_Analysis/numeric_range_review.md), by ChatGPT-5.6-Sol, mapped these limits first; [SASPilot](/_1_AdvCiv-SAS/Docs/Modding_Resources/README_SASPilot.md#testing-a-limit-live) reproduced them live, with no XML edit or restart.
+Saves made before these changes no longer load. The [numeric range review](/_1_AdvCiv-SAS/Docs/Source_Analysis/numeric_range_review.md), by ChatGPT-5.6-Sol, mapped these limits first; SASPilot reproduced them live, with no XML edit or restart.
 
 ## Long Comments Archive
 
@@ -1837,9 +1867,8 @@ These tools were built with Claude code Opus 5.5 and Codex (GPT-6.1-Sol), taking
 
 <img src="/_1_AdvCiv-SAS/Images/LLM/llm_gamefont_tga_preview (2).PNG" alt="llm_gamefont_tga_preview (2).PNG" width="250">
 
-**Whole pages as one image**: [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy) scrolls the tech tree, or the Sevopedia's unit or promotion tree, captures each part and joins them in about 20 seconds per page. The user merged the tech tree by hand before, tedious enough that its image stayed outdated for a long time.
+**Whole pages as one image**: [`merged_screenshots.py`](/LLM_Helpers/README.md#merged_screenshotspy) scrolls the tech tree, or the Sevopedia's unit or promotion tree, captures each part and joins them in about 20 seconds per page. Merging the tech tree by hand was tedious enough that its image stayed outdated for a long time.
 
-<img src="/_1_AdvCiv-SAS/Images/advisors/1.5160_tech_tree_merged_era_colors.png" alt="1.5160_tech_tree_merged_era_colors.png" width="250">
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.731_sevopedia_unit_tree_merged.jpg" alt="1.731_sevopedia_unit_tree_merged.jpg" width="250">
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.732_sevopedia_promotion_tree_merged.jpg" alt="1.732_sevopedia_promotion_tree_merged.jpg" width="250">
 
@@ -2572,14 +2601,14 @@ Non-exhaustive list below:
   - See [KI#46](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-46) for the original cleanup and [KI#46.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-46.2) for the follow-up.
 - the old K-Mod Aggressive AI (Legacy): we may ship a fix/tweak/change or change here and there or not, and they may work but we as of now don't support them (we don't use or value it since we use UWAI so no need to bother supporting it).
 - Legacy Civilopedia: AdvCiv-SAS supports Sevopedia, which is enabled by default. The older Civilopedia option remains in the inherited code but has not been validated in this work; it may function partly and omit SAS information, including Sevopedia-only categories such as Music, Votes and Event Triggers.
-- BUG's **Raw Yields view** of the city screen (off by default, BUG's Show Raw Yields option): its table keeps BUG's small font and its Food, Production and Commerce buttons sit over its first row, so they cannot be clicked; known and left as is, as SAS's own panels cover the city's yields ([KI#1112.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112.2)). Its figures are fixed ([KI#1112](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1112)).
+- BUG's **Raw Yields view** of the city screen (off by default, BUG's Show Raw Yields option): its table keeps BUG's small font and its Food, Production and Commerce buttons sit over its first row, so they cannot be clicked; known and left as is, as SAS's own panels cover the city's yields ([KI#1113.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113.2)). Its figures are fixed ([KI#1113](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1113)).
 - BUG Military Advisor [CvBUGMilitaryAdvisor.py](/Assets/Python/Screens/CvBUGMilitaryAdvisor.py) and BUG Custom Domestic Advisor [CvCustomizableDomesticAdvisor.py](/Assets/Python/Screens/CvCustomizableDomesticAdvisor.py) (in particular about the Custom Domestic Advisor it is lacking the Finance Tab that the AdvCiv-SAS equivalent as of now has); see also [KI#123](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-123)): we may ship a fix/tweak/change or change here and there or not, and they may work but we as of now don't support them (we have SAS-specific equivalent or clearly better alternative advisors so no need to bother supporting them).
 - **Resolutions below 1920 x 1080**: these are old resolutions, too small for the information many SAS screens show, to name just two, the AI Personality Panel's wide table of leaders' AI values and the Military Advisor's Battles tab with its many columns; and I don't play at them myself.
   - The screens are laid out dynamically, from the window size and the text size, so they may happen to work, or work well enough, on a smaller window, but this is unsupported, whatever the result looks like.
 - **Rare tight spots with the largest text, font 4, at 1920 x 1080**: font 4 is meant for larger resolutions, such as 2560 x 1440, and is rarely needed at 1080p, so some tight or overlooked spots may not display as intended there.
-  - It still mostly works: the Foreign Advisor's Glance tab and the Sevopedia's leader pages fit, and the AI Personality Panel's EXPAND then also covers the Sevopedia's lists to fit ([KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)).
+  - It still mostly works: the Foreign Advisor's Glance tab and the Sevopedia's leader pages fit, and the AI Personality Panel's EXPAND then also covers the Sevopedia's lists to fit ([KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126)).
 - **Rise and Fall**, AdvCiv's single-player game option where the human player plays a civilization per chapter: the inherited code stays, so it may work, but it is not tested and later changes are not checked against it, so they may break it.
-  - The user, having seen little of it, did not find it worth supporting for now (2026-11-29), which may change.
+  - The user does not currently play with it and does not intend to support it much in SAS, if at all (2026-11-29); SASPilot likewise has no command for its Victory screen score tab.
 - **The Steam version of the game**, from 2026-12-02: development moved to the GOG version then, so the Steam one is no longer tested. It is likely to still work, as it did until then, but a Steam-only issue may go unnoticed; see the [Quick Install Guide](/_1_AdvCiv-SAS/Docs/README_Quick_Install_Setup_Guide.md#install-civilization-4-beyond-the-sword-skip-if-already-done) for why GOG.
 - **Multiplayer gameplay** is unsupported and may have issues. The [two-client LAN walkthrough](/_1_AdvCiv-SAS/Docs/README_Multiple_Instances.md) shows how we adapted the base AdvCiv instructions to run two Steam clients on the same Windows computer and join the same LAN game.
 - Base AdvCiv previous behaviour and now an issue in AdvCiv-SAS of trying to support reading mod (e.g., AdvCiv/AdvCiv-SAS) replay/Hall of Fame data in unmodded BTS, or unmodded BTS replay/Hall of Fame data in the mod (e.g., AdvCiv/AdvCiv-SAS): AdvCiv-SAS changes raw XML ids for game speeds, world sizes, handicaps, and other modded data; we also do not want AdvCiv-SAS data to tediously and needlessly be supported in unmodded BTS or vice-versa (launch from AdvCiv-SAS or unmodded BTS depending on data rather than make them tediously/needlessly vanilla BtS-compatible).
@@ -2620,11 +2649,18 @@ This is done automatically without a needing to tediously manually update/increm
 
 Extracted archives use `dirty=-1` because post-download edits cannot be verified without a Git worktree; see [Main Changes Guide: Mod Name/Version](/_1_AdvCiv-SAS/Docs/README_Main_Changes_Guide.md#mod-nameversion) for details.
 
-The current runtime source and, where relevant, a loaded save's persisted source-revision history are also visible in-game, notably in the Victory Screen Settings tab, Sevopedia **Mods Info -> Mod Version / Source**, the BUG options **System** tab, and Replay.
+The current runtime source and, where relevant, a loaded save's persisted source-revision history are also visible in-game, notably in:
 
+- the Victory Screen Settings tab;
+- Sevopedia **Mods Info -> Mod Version / Source**;
+- the BUG options **System** tab;
+- Replay.
+
+<!-- custom: ci_image_repeat: 1.519_victory_screen (2).JPG, shown again among the screens showing the version (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/advisors/1.519_victory_screen%20(2).JPG" alt="1.519_victory_screen (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.807_sevopedia_mods_info_version.JPG" alt="1.807_sevopedia_mods_info_version.JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.430_bug_menu_version.JPG" alt="1.430_bug_menu_version.JPG" width="250"></img>
+<!-- custom: ci_image_repeat: 1.982_replay_screen.JPG, shown again among the screens showing the version (Claude code Opus 5.5) -->
 <img src="/_1_AdvCiv-SAS/Images/ui_other/1.982_replay_screen.JPG" alt="1.982_replay_screen.JPG" width="250"></img>
 
 Using git you can choose any version with git reset --hard or checkout or whatever. On github, you can also download a zip of any commit/version; but i understand it may not be too easy or may be tedious to do so.

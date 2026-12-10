@@ -111,7 +111,7 @@ class WaterFractalWorld(CvMapGeneratorUtil.FractalWorld):
 			for y in range(self.iNumPlotsY):
 				i = y*self.iNumPlotsX + x
 				if self.plotTypes[i] == PlotTypes.PLOT_OCEAN and self.isSurroundedByLand(x, y):
-					self.plotTypes[i] = PlotTypes.PLOT_LAND	
+					self.plotTypes[i] = PlotTypes.PLOT_LAND
 
 		if shift_plot_types:
 			self.shiftPlotTypes()

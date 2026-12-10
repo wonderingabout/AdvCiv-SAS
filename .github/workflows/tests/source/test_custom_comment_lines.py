@@ -2,7 +2,7 @@
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 
 # <!-- custom: A line of an AdvCiv-SAS custom comment does not end in ";" with the next one going on in lowercase: each line is its own sentence.
-# SASPilot's helps had been cut that way, and the user saw it as a bad precedent for agents, who copy the style they see (2026-12-03); the nine comments that did it were fixed with this test. (Claude code Opus 5.5) -->
+# SASPilot's helps, on the SASPilot branch, had been cut that way, and the user saw it as a bad precedent for agents, who copy the style they see (2026-12-03); the nine comments that did it were fixed with this test. (Claude code Opus 5.5) -->
 # <!-- custom: re matches comment lines, subprocess lists the tracked files and pathlib reads them. (Claude code Opus 5.5) -->
 from pathlib import Path
 import re

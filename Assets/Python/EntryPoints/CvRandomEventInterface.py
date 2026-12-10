@@ -48,7 +48,7 @@ def getHelpBlessedSea1(argsList):
 	# iOurMinLandmass = (3 * gc.getWorldInfo(map.getWorldSize()).getDefaultPlayers()) / 2
 	iOurMinLandmass = gc.getWorldInfo(map.getWorldSize()).getTargetNumCities() # K-Mod
 
-	szHelp = localText.getText("TXT_KEY_EVENT_BLESSED_SEA_HELP", (iOurMinLandmass, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_BLESSED_SEA_HELP", (iOurMinLandmass, ))
 
 	return szHelp
 
@@ -245,7 +245,7 @@ def canTriggerHolyMountainRevealed(argsList):
 	if (kOrigTriggeredData is None):
 		return false
 
-	iNumPoints = 0		
+	iNumPoints = 0
 
 	for i in range(gc.getNumBuildingInfos()):
 		if (gc.getBuildingInfo(i).getReligionType() == kOrigTriggeredData.eReligion):
@@ -282,7 +282,7 @@ def doHolyMountainRevealed(argsList):
 
 ######## MARATHON ###########
 
-def canTriggerMarathon(argsList):	
+def canTriggerMarathon(argsList):
 	kTriggeredData = argsList[0]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	otherPlayer = gc.getPlayer(kTriggeredData.eOtherPlayer)
@@ -347,7 +347,7 @@ def doWeddingFeud3(argsList):
 			loopPlayer.AI_changeAttitudeExtra(kTriggeredData.ePlayer, 1)
 			player.AI_changeAttitudeExtra(iLoopPlayer, 1)
 
-	if gc.getTeam(destPlayer.getTeam()).canDeclareWar(player.getTeam()):			
+	if gc.getTeam(destPlayer.getTeam()).canDeclareWar(player.getTeam()):
 		if destPlayer.isHuman():
 			# this works only because it's a single-player only event
 			popupInfo = CyPopupInfo()
@@ -486,7 +486,7 @@ def getHelpBardTale3(argsList):
 
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
-	szHelp = localText.getText("TXT_KEY_EVENT_GOLD_LOST", (10 * player.getNumCities(), ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_GOLD_LOST", (10 * player.getNumCities(), ))
 
 	return szHelp
 
@@ -509,7 +509,7 @@ def canApplyLooters3(argsList):
 	otherPlayer = gc.getPlayer(kTriggeredData.eOtherPlayer)
 	city = otherPlayer.getCity(kTriggeredData.iOtherPlayerCityId)
 
-	iNumBuildings = 0	
+	iNumBuildings = 0
 	for iBuilding in range(gc.getNumBuildingInfos()):
 		if (city.getNumRealBuilding(iBuilding) > 0 and gc.getBuildingInfo(iBuilding).getProductionCost() <= 100 and gc.getBuildingInfo(iBuilding).getProductionCost() > 0 and not isLimitedWonderClass(gc.getBuildingInfo(iBuilding).getBuildingClassType())):
 			iNumBuildings += 1
@@ -526,7 +526,7 @@ def applyLooters3(argsList):
 	iNumBuildings = gc.getGame().getSorenRandNum(2, "Looters event number of buildings destroyed")
 	iNumBuildingsDestroyed = 0
 
-	listBuildings = []	
+	listBuildings = []
 	for iBuilding in range(gc.getNumBuildingInfos()):
 		if (city.getNumRealBuilding(iBuilding) > 0 and gc.getBuildingInfo(iBuilding).getProductionCost() <= 100 and gc.getBuildingInfo(iBuilding).getProductionCost() > 0 and not isLimitedWonderClass(gc.getBuildingInfo(iBuilding).getBuildingClassType())):
 			listBuildings.append(iBuilding)
@@ -564,7 +564,7 @@ def canTriggerBrothersInNeed(argsList):
 	listResources.append(findInfoTypeNumOrFail(gc.getBonusInfo,gc.getNumBonusInfos(),'BONUS_URANIUM'))
 
 	bFound = false
-	for iResource in listResources: 
+	for iResource in listResources:
 		if (player.getNumTradeableBonuses(iResource) > 1 and otherPlayer.getNumAvailableBonuses(iResource) <= 0):
 			bFound = true
 			break
@@ -616,14 +616,14 @@ def canApplyHurricane1(argsList):
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	city = player.getCity(kTriggeredData.iCityId)
 
-	listBuildings = []	
+	listBuildings = []
 	for iBuilding in range(gc.getNumBuildingInfos()):
 		if (city.getNumRealBuilding(iBuilding) > 0 and gc.getBuildingInfo(iBuilding).getProductionCost() > 0 and not isLimitedWonderClass(gc.getBuildingInfo(iBuilding).getBuildingClassType())):
 			listBuildings.append(iBuilding)
 
 	return (len(listBuildings) > 0)
 
-def canApplyHurricane2(argsList):			
+def canApplyHurricane2(argsList):
 	return (not canApplyHurricane1(argsList))
 
 def applyHurricane1(argsList):
@@ -633,8 +633,8 @@ def applyHurricane1(argsList):
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	city = player.getCity(kTriggeredData.iCityId)
 
-	listCheapBuildings = []	
-	listExpensiveBuildings = []	
+	listCheapBuildings = []
+	listExpensiveBuildings = []
 	for iBuilding in range(gc.getNumBuildingInfos()):
 		if (city.getNumRealBuilding(iBuilding) > 0 and gc.getBuildingInfo(iBuilding).getProductionCost() <= 100 and gc.getBuildingInfo(iBuilding).getProductionCost() > 0 and not isLimitedWonderClass(gc.getBuildingInfo(iBuilding).getBuildingClassType())):
 			listCheapBuildings.append(iBuilding)
@@ -701,7 +701,7 @@ def canApplyTsunami1(argsList):
 
 	return (city.getPopulation() < 6)
 
-def canApplyTsunami2(argsList):			
+def canApplyTsunami2(argsList):
 	return (not canApplyTsunami1(argsList))
 
 def applyTsunami1(argsList):
@@ -720,7 +720,7 @@ def applyTsunami2(argsList):
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	city = player.getCity(kTriggeredData.iCityId)
 
-	listBuildings = []	
+	listBuildings = []
 	for iBuilding in range(gc.getNumBuildingInfos()):
 		if (city.getNumRealBuilding(iBuilding) > 0 and gc.getBuildingInfo(iBuilding).getProductionCost() > 0 and not isLimitedWonderClass(gc.getBuildingInfo(iBuilding).getBuildingClassType())):
 			listBuildings.append(iBuilding)
@@ -924,7 +924,7 @@ def getHelpDustBowl2(argsList):
 ######## SALTPETER ###########
 
 def getSaltpeterNumExtraPlots():
-	map = gc.getMap()	
+	map = gc.getMap()
 	if map.getWorldSize() <= 1:
 		return 1
 	elif map.getWorldSize() <= 3:
@@ -1027,10 +1027,10 @@ def applyGreatDepression(argsList):
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	corporation = gc.getCorporationInfo(kTriggeredData.eCorporation)
 
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive():
-			loopPlayer.changeGold(-loopPlayer.getGold()/4)	
+			loopPlayer.changeGold(-loopPlayer.getGold()/4)
 
 			if iPlayer != kTriggeredData.ePlayer:
 				szText = localText.getText("TXT_KEY_EVENTTRIGGER_GREAT_DEPRESSION", (player.getCivilizationAdjectiveKey(), u"", u"", u"", u"", corporation.getTextKey()))
@@ -1043,13 +1043,13 @@ def getHelpGreatDepression(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_GREAT_DEPRESSION_HELP", (25, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_GREAT_DEPRESSION_HELP", (25, ))
 
 	return szHelp
 
 ######## CHAMPION ###########
 
-def canTriggerChampion(argsList):	
+def canTriggerChampion(argsList):
 	kTriggeredData = argsList[0]
 
 	player = gc.getPlayer(kTriggeredData.ePlayer)
@@ -1109,7 +1109,7 @@ def getHelpChampion(argsList):
 
 ######## ELECTRIC COMPANY ###########
 
-def canTriggerElectricCompany(argsList):	
+def canTriggerElectricCompany(argsList):
 	kTriggeredData = argsList[0]
 
 	player = gc.getPlayer(kTriggeredData.ePlayer)
@@ -1127,7 +1127,7 @@ def canTriggerElectricCompany(argsList):
 
 ######## GOLD RUSH ###########
 
-def canTriggerGoldRush(argsList):	
+def canTriggerGoldRush(argsList):
 	kTriggeredData = argsList[0]
 
 	player = gc.getPlayer(kTriggeredData.ePlayer)
@@ -1141,7 +1141,7 @@ def canTriggerGoldRush(argsList):
 
 ######## INFLUENZA ###########
 
-def canTriggerInfluenza(argsList):	
+def canTriggerInfluenza(argsList):
 	kTriggeredData = argsList[0]
 
 	player = gc.getPlayer(kTriggeredData.ePlayer)
@@ -1168,7 +1168,7 @@ def applyInfluenza2(argsList):
 
 	iNumCities = 2 + gc.getGame().getSorenRandNum(3, "Influenza event number of cities")
 
-	listCities = []	
+	listCities = []
 	(loopCity, iter) = player.firstCity(false)
 	while(loopCity):
 		if loopCity.getPopulation() > 2:
@@ -1180,7 +1180,7 @@ def applyInfluenza2(argsList):
 	#listCities.sort()
 	listCities.sort(key=itemgetter(0)) # K-Mod. Sorting by pointers can cause OOS.
 
-	if iNumCities > len(listCities): 
+	if iNumCities > len(listCities):
 		iNumCities = len(listCities)
 
 	for i in range(iNumCities):
@@ -1193,16 +1193,16 @@ def getHelpInfluenza2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_INFLUENZA_HELP_2", (2, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_INFLUENZA_HELP_2", (2, ))
 
 	return szHelp
 
 ######## SOLO FLIGHT ###########
 
-def canTriggerSoloFlight(argsList):	
+def canTriggerSoloFlight(argsList):
 	kTriggeredData = argsList[0]
 
-	map = gc.getMap()	
+	map = gc.getMap()
 	if map.getWorldSize() == findInfoTypeNumOrFail(gc.getWorldInfo, gc.getNumWorldInfos(), 'WORLDSIZE_DUEL'):
 		iMinLandmass = 3
 	elif map.getWorldSize() == findInfoTypeNumOrFail(gc.getWorldInfo, gc.getNumWorldInfos(), 'WORLDSIZE_TINY'):
@@ -1228,7 +1228,7 @@ def getHelpSoloFlight(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_SOLO_FLIGHT_HELP_1", (1, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_SOLO_FLIGHT_HELP_1", (1, ))
 
 	return szHelp
 
@@ -1236,7 +1236,7 @@ def applySoloFlight(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive() and iPlayer != kTriggeredData.ePlayer:
 			loopTeam = gc.getTeam(loopPlayer.getTeam())
@@ -1262,7 +1262,7 @@ def canTriggerAntelope(argsList):
 				if iHappyBonuses > 5:
 					return false
 			if i == iDeer:
-				return false	
+				return false
 
 	plot = gc.getMap().plot(kTriggeredData.iPlotX, kTriggeredData.iPlotY)
 	if not plot.canHaveBonus(iDeer, false):
@@ -1456,7 +1456,7 @@ def getHelpModernOlympics(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_SOLO_FLIGHT_HELP_1", (1, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_SOLO_FLIGHT_HELP_1", (1, ))
 
 	return szHelp
 
@@ -1464,7 +1464,7 @@ def applyModernOlympics(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive() and iPlayer != kTriggeredData.ePlayer:
 			loopTeam = gc.getTeam(loopPlayer.getTeam())
@@ -1508,7 +1508,7 @@ def getHelpEarthDay2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_EARTHDAY_HELP_2", ())	
+	szHelp = localText.getText("TXT_KEY_EVENT_EARTHDAY_HELP_2", ())
 
 	return szHelp
 
@@ -1521,7 +1521,7 @@ def canApplyEarthDay2(argsList):
 	# <!-- custom: The legacy Earth Day identifiers now display the World Trade Forum theme, matching this Trade Bloc eligibility/effect instead of presenting environmental text for an economic civic. See KI#314. (GPT-5.2-Codex (summarized) + ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
 	iCivic = findInfoTypeNumOrFail(gc.getCivicInfo,gc.getNumCivicInfos(),'CIVIC_TRADE_BLOC')
 
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive() and iPlayer != kTriggeredData.ePlayer and not loopPlayer.isHuman():
 			loopTeam = gc.getTeam(loopPlayer.getTeam())
@@ -1544,7 +1544,7 @@ def applyEarthDay2(argsList):
 	iCivicOption = findInfoTypeNumOrFail(gc.getCivicOptionInfo,gc.getNumCivicOptionInfos(),'CIVICOPTION_ECONOMY')
 
 	listPlayers = []
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive() and iPlayer != kTriggeredData.ePlayer and not loopPlayer.isHuman():
 			loopTeam = gc.getTeam(loopPlayer.getTeam())
@@ -1556,7 +1556,7 @@ def applyEarthDay2(argsList):
 					if (loopPlayer.getTradeDenial(kTriggeredData.ePlayer, tradeData) == DenialTypes.NO_DENIAL):
 						listPlayers.append((-loopPlayer.AI_civicValue(iCivic), iPlayer))
 
-	#listPlayers.sort()	
+	#listPlayers.sort()
 	listPlayers.sort(key=itemgetter(0)) # K-Mod. For consistent usage of 'sort', ignore the player id.
 
 	if len(listPlayers) > 3:
@@ -1571,7 +1571,7 @@ def getHelpFreedomConcert2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_FREEDOMCONCERT_HELP_2", ())	
+	szHelp = localText.getText("TXT_KEY_EVENT_FREEDOMCONCERT_HELP_2", ())
 
 	return szHelp
 
@@ -1583,7 +1583,7 @@ def canApplyFreedomConcert2(argsList):
 	eventCity = player.getCity(kTriggeredData.iCityId)
 
 	for iReligion in range(gc.getNumReligionInfos()):
-		if eventCity.isHasReligion(iReligion):		
+		if eventCity.isHasReligion(iReligion):
 			(loopCity, iter) = player.firstCity(false)
 			while(loopCity):
 				if not loopCity.isHasReligion(iReligion):
@@ -1614,7 +1614,7 @@ def applyFreedomConcert2(argsList):
 							bValid = true
 							break
 
-					if bValid:				
+					if bValid:
 						iDistance = plotDistance(eventCity.getX(), eventCity.getY(), loopCity.getX(), loopCity.getY())
 
 						if iDistance < iBestDistance or bestCity is None:
@@ -1623,7 +1623,7 @@ def applyFreedomConcert2(argsList):
 
 				(loopCity, iter) = player.nextCity(iter, false)
 
-			if bestCity is not None:									
+			if bestCity is not None:
 				bestCity.setHasReligion(iReligion, true, true, true)
 
 ######## HEROIC_GESTURE ###########
@@ -1676,7 +1676,7 @@ def doHeroicGesture2(argsList):
 		popupInfo.addPopup(kTriggeredData.eOtherPlayer)
 	else:
 		#destPlayer.forcePeace(kTriggeredData.ePlayer)
-		# advc.106g: I don't think there's a difference between CvPlayer::forcePeace and CvTeam::makePeace, so I'm going to use the makePeaceEvent function to let the DLL know that peace happens through an event. 
+		# advc.106g: I don't think there's a difference between CvPlayer::forcePeace and CvTeam::makePeace, so I'm going to use the makePeaceEvent function to let the DLL know that peace happens through an event.
 		gc.getTeam(destPlayer.getTeam()).makePeaceEvent(player.getTeam())
 		destPlayer.AI_changeAttitudeExtra(kTriggeredData.ePlayer, 1)
 		player.AI_changeAttitudeExtra(kTriggeredData.eOtherPlayer, 1)
@@ -1701,7 +1701,7 @@ def heroicGesture2Callback(argsList):
 		player = gc.getPlayer(iData2)
 		destPlayer.forcePeace(iData2)
 		destPlayer.AI_changeAttitudeExtra(iData2, 1)
-		player.AI_changeAttitudeExtra(iData1, 1)		
+		player.AI_changeAttitudeExtra(iData1, 1)
 
 	return 0
 
@@ -1810,7 +1810,7 @@ def doAncientTexts2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive() and iPlayer != kTriggeredData.ePlayer:
 			loopTeam = gc.getTeam(loopPlayer.getTeam())
@@ -1823,7 +1823,7 @@ def getHelpAncientTexts2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_SOLO_FLIGHT_HELP_1", (1, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_SOLO_FLIGHT_HELP_1", (1, ))
 
 	return szHelp
 
@@ -1878,7 +1878,7 @@ def numUnitsUprising(playerId):
 	#	iNumUnits = 4
 	#elif map.getWorldSize() == CvUtil.findInfoTypeNum(gc.getWorldInfo, gc.getNumWorldInfos(), 'WORLDSIZE_LARGE'):
 	#	iNumUnits = 5
-	#else: 
+	#else:
 	#	iNumUnits = 6
 
 	#r = 2;
@@ -1953,7 +1953,7 @@ def canTriggerUprising(playerId, techReqTag1, techReqTag2, counterUnitClassTag):
 			(c, iter) = player.nextCity(iter, False)
 		if not canTrain:
 			return False
-	map = gc.getMap()	
+	map = gc.getMap()
 	for i in range(map.numPlots()):
 		if isUprisingPlot(map.plotByIndex(i), playerId):
 			return True
@@ -1978,7 +1978,7 @@ def applyTheHuns1(argsList):
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
 	listPlots = []
-	map = gc.getMap()	
+	map = gc.getMap()
 	for i in range(map.numPlots()):
 		if isUprisingPlot(map.plotByIndex(i), kTriggeredData.ePlayer): # advc.311
 			listPlots.append(i)
@@ -2008,7 +2008,7 @@ def applyTheVandals1(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	listPlots = []
-	map = gc.getMap()	
+	map = gc.getMap()
 	for i in range(map.numPlots()):
 		if isUprisingPlot(map.plotByIndex(i), kTriggeredData.ePlayer): # advc.311
 			listPlots.append(i)
@@ -2038,7 +2038,7 @@ def applyTheGoths1(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	listPlots = []
-	map = gc.getMap()	
+	map = gc.getMap()
 	for i in range(map.numPlots()):
 		if isUprisingPlot(map.plotByIndex(i), kTriggeredData.ePlayer): # advc.311
 			listPlots.append(i)
@@ -2068,7 +2068,7 @@ def applyThePhilistines1(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	listPlots = []
-	map = gc.getMap()	
+	map = gc.getMap()
 	for i in range(map.numPlots()):
 		if isUprisingPlot(map.plotByIndex(i), kTriggeredData.ePlayer): # advc.311
 			listPlots.append(i)
@@ -2099,7 +2099,7 @@ def applyTheVedicAryans1(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 	listPlots = []
-	map = gc.getMap()	
+	map = gc.getMap()
 	for i in range(map.numPlots()):
 		if isUprisingPlot(map.plotByIndex(i), kTriggeredData.ePlayer): # advc.311
 			listPlots.append(i)
@@ -2149,10 +2149,10 @@ def canTriggerTea(argsList):
 	if player.isCivic(findInfoTypeNumOrFail(gc.getCivicInfo,gc.getNumCivicInfos(),'CIVIC_PROTECTIONISM')):
 		return false
 
-	bCanTrade = false		
+	bCanTrade = false
 	for iLoopPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		if player.canHaveTradeRoutesWith(iLoopPlayer):
-			bCanTrade = true	
+			bCanTrade = true
 			break
 
 	if not bCanTrade:
@@ -2419,7 +2419,7 @@ def expireMasterBlacksmith1(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
-	city = player.getCity(kTriggeredData.iCityId)	
+	city = player.getCity(kTriggeredData.iCityId)
 	if city is None or city.getOwner() != kTriggeredData.ePlayer:
 		return true
 
@@ -2437,7 +2437,7 @@ def canTriggerMasterBlacksmithDone(argsList):
 
 	kOrigTriggeredData = player.getEventOccured(trigger.getPrereqEvent(0))
 
-	city = player.getCity(kOrigTriggeredData.iCityId)	
+	city = player.getCity(kOrigTriggeredData.iCityId)
 	if city is None or city.getOwner() != kTriggeredData.ePlayer:
 		return false
 
@@ -2496,7 +2496,7 @@ def canApplyMasterBlacksmithDone3(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
-	if player.getStateReligion() == -1:		
+	if player.getStateReligion() == -1:
 		return false
 
 	return true
@@ -2537,7 +2537,7 @@ def getHelpBestDefenseDone2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	szHelp = localText.getText("TXT_KEY_EVENT_BEST_DEFENSE_DONE_HELP_2", (3, ))	
+	szHelp = localText.getText("TXT_KEY_EVENT_BEST_DEFENSE_DONE_HELP_2", (3, ))
 
 	return szHelp
 
@@ -2545,7 +2545,7 @@ def applyBestDefenseDone2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
 
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
 		if loopPlayer.isAlive() and iPlayer != kTriggeredData.ePlayer:
 			loopTeam = gc.getTeam(loopPlayer.getTeam())
@@ -2633,7 +2633,7 @@ def canTriggerCrusade(argsList):
 		return false
 
 	kActualTriggeredDataObject = player.getEventTriggered(kTriggeredData.iId)
-	kActualTriggeredDataObject.iOtherPlayerCityId = holyCity.getID()	
+	kActualTriggeredDataObject.iOtherPlayerCityId = holyCity.getID()
 
 	return true
 
@@ -2665,7 +2665,7 @@ def expireCrusade1(argsList):
 		return true
 
 	if not gc.getTeam(player.getTeam()).isAtWar(otherPlayer.getTeam()):
-		return true	
+		return true
 
 	return false
 
@@ -2689,7 +2689,7 @@ def canTriggerCrusadeDone(argsList):
 	for iBuilding in range(gc.getNumBuildingInfos()):
 		if gc.getBuildingInfo(iBuilding).getHolyCity() == kOrigTriggeredData.eReligion:
 			kActualTriggeredDataObject.eBuilding = BuildingTypes(iBuilding)
-			break	
+			break
 
 	return true
 
@@ -2700,7 +2700,7 @@ def getHelpCrusadeDone1(argsList):
 	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 	szUnit = gc.getUnitInfo(holyCity.getConscriptUnit()).getTextKey()
 	iNumUnits = worldSizeTarget() / 2 + 1
-	szHelp = localText.getText("TXT_KEY_EVENT_CRUSADE_DONE_HELP_1", (iNumUnits, szUnit, holyCity.getNameKey()))	
+	szHelp = localText.getText("TXT_KEY_EVENT_CRUSADE_DONE_HELP_1", (iNumUnits, szUnit, holyCity.getNameKey()))
 
 	return szHelp
 
@@ -2719,7 +2719,7 @@ def applyCrusadeDone1(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
-	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)						
+	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 	iUnitType = holyCity.getConscriptUnit()
 	iNumUnits = worldSizeTarget() / 2 + 1
 
@@ -2733,7 +2733,7 @@ def getHelpCrusadeDone2(argsList):
 
 	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 
-	szHelp = localText.getText("TXT_KEY_EVENT_CRUSADE_DONE_HELP_2", (gc.getBuildingInfo(kTriggeredData.eBuilding).getTextKey(), holyCity.getNameKey()))	
+	szHelp = localText.getText("TXT_KEY_EVENT_CRUSADE_DONE_HELP_2", (gc.getBuildingInfo(kTriggeredData.eBuilding).getTextKey(), holyCity.getNameKey()))
 
 	return szHelp
 
@@ -2744,7 +2744,7 @@ def canApplyCrusadeDone2(argsList):
 	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 
 	if -1 == kTriggeredData.eBuilding or holyCity.isHasBuilding(kTriggeredData.eBuilding):
-		return false			
+		return false
 
 	return true
 
@@ -2771,7 +2771,7 @@ def getHelpCrusadeDone3(argsList):
 	iNumCities = worldSizeTarget()
 	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 
-	szHelp = localText.getText("TXT_KEY_EVENT_CRUSADE_DONE_HELP_3", (gc.getReligionInfo(kTriggeredData.eReligion).getTextKey(), iNumCities))	
+	szHelp = localText.getText("TXT_KEY_EVENT_CRUSADE_DONE_HELP_3", (gc.getReligionInfo(kTriggeredData.eReligion).getTextKey(), iNumCities))
 
 	return szHelp
 
@@ -2790,10 +2790,10 @@ def applyCrusadeDone3(argsList):
 	kTriggeredData = argsList[1]
 	holyCity = gc.getGame().getHolyCity(kTriggeredData.eReligion)
 
-	listCities = []	
-	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):			
+	listCities = []
+	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):
 		loopPlayer = gc.getPlayer(iPlayer)
-		if loopPlayer.isAlive():			
+		if loopPlayer.isAlive():
 			(loopCity, iter) = loopPlayer.firstCity(false)
 
 			while(loopCity):
@@ -2810,7 +2810,7 @@ def applyCrusadeDone3(argsList):
 
 	for i in range(iNumCities):
 		iDistance, loopCity = listCities[i]
-		loopCity.setHasReligion(kTriggeredData.eReligion, true, true, true)	
+		loopCity.setHasReligion(kTriggeredData.eReligion, true, true, true)
 
 ######## ESTEEMEED_PLAYWRIGHT ###########
 
@@ -2831,7 +2831,7 @@ def getHelpSecretKnowledge2(argsList):
 	kTriggeredData = argsList[1]
 	player = gc.getPlayer(kTriggeredData.ePlayer)
 
-	szHelp = localText.getText("TXT_KEY_EVENT_YIELD_CHANGE_BUILDING", (gc.getBuildingInfo(kTriggeredData.eBuilding).getTextKey(), u"+4[ICON_CULTURE]"))	
+	szHelp = localText.getText("TXT_KEY_EVENT_YIELD_CHANGE_BUILDING", (gc.getBuildingInfo(kTriggeredData.eBuilding).getTextKey(), u"+4[ICON_CULTURE]"))
 
 	return szHelp
 
@@ -2895,7 +2895,7 @@ def getHelpPartisans1(argsList):
 		iNumUnits = getNumPartisanUnits(plot, kTriggeredData.ePlayer)
 		szUnit = gc.getUnitInfo(iUnitType).getTextKey()
 
-		szHelp = localText.getText("TXT_KEY_EVENT_PARTISANS_HELP_1", (iNumUnits, szUnit))	
+		szHelp = localText.getText("TXT_KEY_EVENT_PARTISANS_HELP_1", (iNumUnits, szUnit))
 
 	return szHelp
 
@@ -2924,7 +2924,7 @@ def canApplyPartisans1(argsList):
 def applyPartisans1(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
-	player = gc.getPlayer(kTriggeredData.ePlayer)	
+	player = gc.getPlayer(kTriggeredData.ePlayer)
 	capital = player.getCapitalCity()
 	plot = gc.getMap().plot(kTriggeredData.iPlotX, kTriggeredData.iPlotY)
 
@@ -2963,7 +2963,7 @@ def getHelpPartisans2(argsList):
 		iNumUnits = max(1, getNumPartisanUnits(plot, kTriggeredData.ePlayer) / 2)
 		szUnit = gc.getUnitInfo(iUnitType).getTextKey()
 
-		szHelp = localText.getText("TXT_KEY_EVENT_PARTISANS_HELP_2", (iNumUnits, szUnit, capital.getNameKey()))	
+		szHelp = localText.getText("TXT_KEY_EVENT_PARTISANS_HELP_2", (iNumUnits, szUnit, capital.getNameKey()))
 
 	return szHelp
 
@@ -2982,7 +2982,7 @@ def canApplyPartisans2(argsList):
 def applyPartisans2(argsList):
 	iEvent = argsList[0]
 	kTriggeredData = argsList[1]
-	player = gc.getPlayer(kTriggeredData.ePlayer)	
+	player = gc.getPlayer(kTriggeredData.ePlayer)
 	capital = player.getCapitalCity()
 	plot = gc.getMap().plot(kTriggeredData.iPlotX, kTriggeredData.iPlotY)
 
@@ -3127,7 +3127,7 @@ def getHelpGreedDone1(argsList):
 	iNumUnits = worldSizeTarget() / 2 + 1
 	iUnitType = getGreedUnit(player, plot)
 
-	if iUnitType != -1:	
+	if iUnitType != -1:
 		szHelp = localText.getText("TXT_KEY_EVENT_GREED_DONE_HELP_1", (iNumUnits, gc.getUnitInfo(iUnitType).getTextKey()))
 
 	return szHelp
@@ -3213,7 +3213,7 @@ def canApplyEliteSwordsDone2(argsList):
 	if not player.isCivic(iCivic):
 		return false
 
-	return true	
+	return true
 
 ######## WARSHIPS ###########
 
@@ -3265,7 +3265,7 @@ def canApplyWarshipsDone2(argsList):
 	if player.getBuildingClassCount(gc.getBuildingInfo(iBuilding).getBuildingClassType()) == 0:
 		return false
 
-	return true	
+	return true
 
 ######## GUNS NOT BUTTER ###########
 
@@ -3302,7 +3302,7 @@ def canApplyGunsButterDone2(argsList):
 	if not player.isCivic(iCivic):
 		return false
 
-	return true	
+	return true
 
 def canApplyGunsButterDone3(argsList):
 	iEvent = argsList[0]
@@ -3313,7 +3313,7 @@ def canApplyGunsButterDone3(argsList):
 	if player.getBuildingClassCount(gc.getBuildingInfo(iBuilding).getBuildingClassType()) == 0:
 		return false
 
-	return true	
+	return true
 
 ######## NOBLE KNIGHTS ###########
 
@@ -3380,7 +3380,7 @@ def canApplyNobleKnightsDone2(argsList):
 	if not player.isCivic(iCivic):
 		return false
 
-	return true	
+	return true
 
 ######## OVERWHELM DOCTRINE ###########
 
@@ -3395,7 +3395,7 @@ def canTriggerOverwhelm(argsList):
 		if plot.isWater():
 			iNumWater += 1
 		if 100 * iNumWater >= 55 * map.numPlots():
-			return true			
+			return true
 	return false
 
 def getHelpOverwhelm1(argsList):
@@ -3486,7 +3486,7 @@ def canTriggerCorporateExpansion(argsList):
 
 	# Hack to remember the number of cities you already have with the Corporation
 	kActualTriggeredDataObject = player.getEventTriggered(kTriggeredData.iId)
-	kActualTriggeredDataObject.iOtherPlayerCityId = gc.getGame().countCorporationLevels(kTriggeredData.eCorporation)	
+	kActualTriggeredDataObject.iOtherPlayerCityId = gc.getGame().countCorporationLevels(kTriggeredData.eCorporation)
 	kActualTriggeredDataObject.iCityId = city.getID()
 	kActualTriggeredDataObject.iPlotX = city.getX()
 	kActualTriggeredDataObject.iPlotY = city.getY()

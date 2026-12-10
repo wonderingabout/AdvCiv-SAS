@@ -51,7 +51,7 @@ def _getHillTerrain():
 
 # <!-- custom: The live table of every player's rows: change a row only through _sanitizeEntry.
 # This used to return a copy with every value of every row converted to int again, and saving converted them all once more, at each combat, so wars grew slower with each battle: at turn 386 of a Huge game it took a quarter of the turn time.
-# Rows are now converted once, when they are written, as a save's rows were converted when saved. See KI#1121. (Claude code Opus 5.5) -->
+# Rows are now converted once, when they are written, as a save's rows were converted when saved. See KI#1122. (Claude code Opus 5.5) -->
 def _getEntriesByPlayer():
 	table = BugData.getTable(_TABLE_ID)
 	if table.hasValue(_ENTRIES_KEY):

@@ -42,6 +42,10 @@ A shot that shows a variant of another, rather than a screen of its own, carries
   - `_blue_com_sliders` (2026-12-01) names which background: the commerce sliders' and scoreboard's, set by the Background Style button, as on the World Advisor's four shots; `_blue` alone did not say where to set it. It was `_blue_commerce_sliders` until 2026-12-03.
   - `_solid_bg` (2026-12-03): the scoreboard's solid background, set by the same button, as on the Info screen's Score tab.
 - `_world_wonders`, `_national_wonders`, `_projects` (2026-12-01): the Info screen Wonders tab's three modes, one shot each of `1.518_info_screen (5)`, since the projects' turns, copies and cities need their own.
+- `_color`, `_picture` (2026-12-07): the diplomacy screen with its era's default background color or picture.
+  - The diplomacy screen takes one number per era rather than one in all, by the era's number in the game, from Ancient's 0 to Future's 6: `1.970_diplomacy_screen_ancient_color.jpg` to `1.976_diplomacy_screen_future_picture.jpg`, and the palette of every background is the next, `1.977_diplomacy_backgrounds_palette.PNG`.
+  - Since 2026-12-09 each is the whole screen with its trade tables, color and picture from the same save, in one game from turn 41 to 291, with a technology under research; `1.978_diplomacy_screen_tradeables.jpg`, the whole screen in a Medieval game, was dropped then, as each era's shot shows it.
+  - So a number says the era at once, and each era's color and picture sort side by side.
 
 A four-digit number under a screen's three-digit one marks a technical shot, kept to illustrate how something works rather than to show the screen's features, such as `1.5180_info_screen_timeline_dbg_log.PNG`, the Timeline's LOG output, and `1.5161_technology_advisor_scrollbar_menu.JPG` and `1.5181_info_screen_timeline_scrollbar_menu.JPG`, the game's right-click scroll menu (2026-12-05).
 
@@ -74,4 +78,3 @@ Screenshots are taken by hand for now: choosing the save and the moment, and usi
 - A hover that is part of a feature belongs in the shot, chosen to show the feature at its fullest: on the Relations tab an attitude with several modifiers, and on the Bonuses tab a resource that several buyers would take at different prices, such as Gemstones at 8, 10 and 6 gold on the turn-201 game.
 - The city screen shows SAS's breakdowns, so pick a city where they have values other than 0: its Great Person and culture breakdown hovered, with specialists, a religion or corporations among the culture sources, and enough builds for four full production chooser rows.
   - `1.400_city_screen (1)_totals_hover_relig_gp_bldg.JPG` (turn 201: the totals hovered, with specialists, a religion's and Great Person buildings) and `(2)_breakdown_hover_corp.JPG` (turn 380: the breakdowns hovered, with three corporations in the future era) together cover these, and `doc_screenshots.py` retakes them.
-- When one change touches many shots, such as the commerce sliders' background on 2026-11-21, [`doc_screenshots.py`](/LLM_Helpers/README.md#doc_screenshotspy) retakes the listed ones in bulk.

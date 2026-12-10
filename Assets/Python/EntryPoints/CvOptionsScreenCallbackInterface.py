@@ -60,7 +60,7 @@ def DummyCallback( argsList ):
 
 ######################################## GAME OPTIONS ########################################
 
-def handleGameOptionsClicked ( argsList ): 
+def handleGameOptionsClicked ( argsList ):
 	# Handles checkbox clicked input
 	#
 	bValue, szName = argsList
@@ -97,7 +97,7 @@ def handleGameReset ( argsList ):
 
 ######################################## GRAPHIC OPTIONS ########################################
 
-def handleGraphicOptionsClicked ( argsList ): 
+def handleGraphicOptionsClicked ( argsList ):
 	# Handles checkbox clicked input
 	#
 	bValue, szName = argsList
@@ -216,7 +216,7 @@ def handleVolumeSlidersInput ( argsList ):
 
 	return 1
 
-def handleVolumeCheckboxesInput ( argsList ): 
+def handleVolumeCheckboxesInput ( argsList ):
 	# Handles checkbox clicked input
 	#
 	bValue, szName = argsList
@@ -237,7 +237,7 @@ def handleVolumeCheckboxesInput ( argsList ):
 
 	return 1
 
-def handleCustomMusicPathCheckboxInput ( argsList ): 
+def handleCustomMusicPathCheckboxInput ( argsList ):
 	# Handles Custom Music Path text changed input
 	#
 	bValue, szName = argsList
@@ -268,14 +268,14 @@ def handleSpeakerConfigDropdownInput ( argsList ):
 
 	return 1
 
-def handleVoiceCheckboxInput ( argsList ): 
+def handleVoiceCheckboxInput ( argsList ):
 	# Handles voice checkbox clicked input
 	#
 	bValue, szName = argsList
 	UserProfile.setUseVoice(bValue)
 	return 1
 
-def handleCaptureDeviceDropdownInput ( argsList ): 
+def handleCaptureDeviceDropdownInput ( argsList ):
 	# Handles Capture Device Config Dropdown Box input
 	#
 	iValue, szName = argsList
@@ -291,7 +291,7 @@ def handleCaptureVolumeSliderInput ( argsList ):
 	UserProfile.setCaptureVolume(iValue)
 	return 1
 
-def handlePlaybackDeviceDropdownInput ( argsList ): 
+def handlePlaybackDeviceDropdownInput ( argsList ):
 	# Handles Playback Device Dropdown Box input
 	#
 	iValue, szName = argsList

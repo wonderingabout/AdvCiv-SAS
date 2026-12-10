@@ -2006,8 +2006,10 @@ def main():
 	elif args.command == "close":
 		if (args.pid is None) == (args.mod is None):
 			sys.exit("close needs exactly one of --pid or --mod")
-		# <!-- custom: Other apps' windows close as before. (Claude code Opus 5.5) -->
-		if args.mod is not None or args.pid in dict(civ4_processes()):
+		# <!-- custom: Other apps' windows close as before.
+		# A --pid is named from its own process handle, which also finds a client hung at exit (KI#1102), so that one needs a reason too, such as "hung at exit"; the first draft looked it up in civ4_processes(), a system-wide query that leaves such clients out, and could fail an unrelated app's close (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		identity = process_identity(args.pid) if args.pid is not None else None
+		if args.mod is not None or (identity is not None and (identity[0] or "").lower() == "civ4beyondsword.exe"):
 			error = close_reason_error(args.reason)
 			if error:
 				sys.exit(error)

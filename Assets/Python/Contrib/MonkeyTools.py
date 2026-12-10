@@ -1,10 +1,10 @@
 ## Sid Meier's Civilization 4
 ## Copyright Firaxis Games 2005
-## 
+##
 ## Author 	: 12 Monkeys - Tool Collection
 ## Date 	: 24.03.2006
 ## version 	: 1.2
-## 
+##
 # AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
 # (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
 #
@@ -36,7 +36,7 @@ def debug(argsList):
 	return 0
 
 ######################################################
-### 	Class used for Re-Init Interceptor Mission 
+### 	Class used for Re-Init Interceptor Mission
 ######################################################
 
 class ReInitInterceptorMision:
@@ -50,7 +50,7 @@ class ReInitInterceptorMision:
 		# Loop for all players cities
 		for ii in range(len(unitList)):
 			pLoopUnit = unitList[ii]
-			# get the group the unit belongs to. 
+			# get the group the unit belongs to.
 			pGroup = pLoopUnit.getGroup()
 			# check if unit is doing air patrol
 			if (pGroup.getActivityType() == ActivityTypes.ACTIVITY_INTERCEPT):
@@ -116,7 +116,7 @@ def checkAnyUpgrade(pUnit):
 	return (len(getPossibleUpgrades(pUnit)) > 0)
 
 ######################################################
-### 	function returns a string which contains all the 
+### 	function returns a string which contains all the
 ###		units characteristics the units get by promotions
 ######################################################
 
@@ -174,7 +174,7 @@ def getPromotionInfoText(pUnit):
 				iVisibilityChange += iTemp
 			iTemp = gc.getPromotionInfo(i).getMovesChange()
 			if iTemp > 0:
-				iMovesChange += iTemp				
+				iMovesChange += iTemp
 			iTemp = gc.getPromotionInfo(i).getMoveDiscountChange()
 			if iTemp > 0:
 				iMoveDiscountChange += iTemp
@@ -308,21 +308,21 @@ def getPromotionInfoText(pUnit):
 		iTemp = lUnitCombatModifierPercent[ii]
 		if iTemp > 0:
 			szTemp = gc.getUnitCombatInfo(ii).getDescription()
-			szPromotionInfo += localText.getText("TXT_KEY_PROMOTION_VERSUS_TEXT", (iTemp, szTemp, )) + "\n"		
+			szPromotionInfo += localText.getText("TXT_KEY_PROMOTION_VERSUS_TEXT", (iTemp, szTemp, )) + "\n"
 	return u"<font=2>" + szPromotionInfo + u"</font>"
 
 ######################################################
 ### 	removes the pedia links from a string
-######################################################	
+######################################################
 
 def removeLinks(szText):
 	# replace link starts
 	while szText.find("<link=") != -1:
 		iStartPos = szText.find("<link=")
 		iEndPos = szText.find(">", iStartPos)
-		szText = szText[:iStartPos]+szText[iEndPos+1:]			
+		szText = szText[:iStartPos]+szText[iEndPos+1:]
 	# replace link ends
-	szText = szText.replace("</link>", "")		
+	szText = szText.replace("</link>", "")
 	return szText
 
 ######################################################
@@ -334,9 +334,9 @@ def removeFonts(szText):
 	while szText.find("<font=") != -1:
 		iStartPos = szText.find("<font=")
 		iEndPos = szText.find(">", iStartPos)
-		szText = szText[:iStartPos]+szText[iEndPos+1:]			
+		szText = szText[:iStartPos]+szText[iEndPos+1:]
 	# replace link ends
-	szText = szText.replace("</font>", "")		
+	szText = szText.replace("</font>", "")
 	return szText
 
 ######################################################
@@ -348,15 +348,15 @@ def removeColor(szText):
 	while szText.find("<color=") != -1:
 		iStartPos = szText.find("<color=")
 		iEndPos = szText.find(">", iStartPos)
-		szText = szText[:iStartPos]+szText[iEndPos+1:]			
+		szText = szText[:iStartPos]+szText[iEndPos+1:]
 	# replace link ends
-	szText = szText.replace("</color>", "")		
+	szText = szText.replace("</color>", "")
 	return szText
 
 ######################################################
-### 	calculates the heal factor per round for a unit. 
-###		Takes consideration of city-buildings and 
-###		units incl. their promotions on the actual and 
+### 	calculates the heal factor per round for a unit.
+###		Takes consideration of city-buildings and
+###		units incl. their promotions on the actual and
 ###		adjacent plots. Does only work for player units.
 ######################################################
 
@@ -424,7 +424,7 @@ def getPlotHealFactor(pUnit):
 
 	# calculate the self heal factor by the location and promotion
 	iTeam = pPlot.getTeam()
-	pTeam = gc.getTeam(iTeam)		
+	pTeam = gc.getTeam(iTeam)
 	iSelfHealFactor = NEUTRAL_HEAL_RATE
 	iPromotionHealFactor = pUnit.getExtraNeutralHeal()
 	if pPlot.isCity():
@@ -447,14 +447,14 @@ def getPlotHealFactor(pUnit):
 			for iBuilding in range(gc.getNumBuildingInfos()):
 				# check if city has that building
 				if pCity.getNumActiveBuilding(iBuilding) > 0:
-					# sum up all heal rates 
+					# sum up all heal rates
 					iBuildingHealFactor += gc.getBuildingInfo(iBuilding).getHealRateChange() * pCity.getNumActiveBuilding(iBuilding)
 
 	# return the sum of all heal factors
-	return iTileHealFactor + iBuildingHealFactor + iSelfHealFactor + iPromotionHealFactor	
+	return iTileHealFactor + iBuildingHealFactor + iSelfHealFactor + iPromotionHealFactor
 
 ######################################################
-### 	calculates the upgrade price for a unit 
+### 	calculates the upgrade price for a unit
 ###		nMode is :
 ###			0 : only the actual unit
 ###			1 : all units of the same type in the same selection group
@@ -509,5 +509,5 @@ def bAlt():
 	return CvEventInterface.getEventManager().bAlt
 
 ######################################################
-### 	END 
+### 	END
 ######################################################

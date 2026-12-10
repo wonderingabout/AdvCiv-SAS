@@ -748,7 +748,7 @@ void CyPlot::setOwner(int /*PlayerTypes*/ eNewValue)
 {
 	if (m_pPlot)
 	{
-		// <!-- custom: CvPlot::setOwner hands a city on the plot to the new owner, so NO_PLAYER reached GET_PLAYER(-1) and raised "unidentifiable C++ exception"; the city keeps its plot. See KI#1118. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		// <!-- custom: CvPlot::setOwner hands a city on the plot to the new owner, so NO_PLAYER reached GET_PLAYER(-1) and raised "unidentifiable C++ exception"; the city keeps its plot. See KI#1119. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if (eNewValue == NO_PLAYER && m_pPlot->isCity())
 			return;
 		bool const bWorldBuilderEdit = isSASWorldBuilderEditContext();
@@ -771,7 +771,7 @@ void CyPlot::setOwnerNoUnitCheck(int /*PlayerTypes*/ eNewValue)
 {
 	if (m_pPlot)
 	{
-		// <!-- custom: CvPlot::setOwner hands a city on the plot to the new owner, so NO_PLAYER reached GET_PLAYER(-1) and raised "unidentifiable C++ exception"; the city keeps its plot. See KI#1118. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		// <!-- custom: CvPlot::setOwner hands a city on the plot to the new owner, so NO_PLAYER reached GET_PLAYER(-1) and raised "unidentifiable C++ exception"; the city keeps its plot. See KI#1119. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		if (eNewValue == NO_PLAYER && m_pPlot->isCity())
 			return;
 		bool const bWorldBuilderEdit = isSASWorldBuilderEditContext();

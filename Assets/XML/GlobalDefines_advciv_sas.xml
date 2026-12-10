@@ -206,7 +206,7 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	<!-- custom: The diplomacy screen, sized to the window instead of BtS's fixed 1024 x 768, so the trade lists show more without scrolling.
 	The middle column is as wide as the portrait's frame, and the trade lists share the rest.
 	After Realism Invictus's patch, which scales the whole screen by one factor per axis.
-	All of these can be changed during play in SASLiveDefineOverrides.txt; the next diplomacy screen shows it. See KI#1082.3. (Claude code Opus 5.5) -->
+	The switch and the era looks can be changed during play in SASLiveDefineOverrides.txt, for the next diplomacy screen; the sizes, place and proportions are set before Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_EXE_P_DYNAM_DIPLO_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
@@ -447,13 +447,8 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_UNIT_XML_OBSOLETE_TECH</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
 	</Define>
-	<!-- custom: Long_Comments_XML.txt #212 -->
-	<Define>
-		<DefineName>SAS_UPGRADE_PRICE_PCT</DefineName>
-		<iDefineIntVal>75</iDefineIntVal>
-	</Define>
 	<!-- custom: Percent of its damage a unit heals when it takes a promotion: at 50, a unit at 40 damage heals 20; 0 makes promoting heal nothing, 100 heals the unit fully.
-	Leader promotions (a Great General joining) heal nothing, whatever this says; was 50, written into the DLL by AdvCiv (CvUnit::promotionHeal), and the promotion XML has no field for it (its heal changes are per turn), so changing it took a DLL compile; as a define, a rule change or modmod sets it here.
+	Leader promotions (a Great General joining) heal nothing, whatever this says; was 50 since vanilla Civ4, which AdvCiv moved into the DLL's CvUnit::promotionHeal, and the promotion XML has no field for it (its heal changes are per turn), so changing it took a DLL compile; as a define, a rule change or modmod sets it here.
 	Found on 2026-11-29 while SASPilot's 'unit' stopped copying the 50% and asked the game instead (CyUnit.promotionHeal), which now follows this value too. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_PROMOTION_HEAL_PCT</DefineName>
@@ -517,18 +512,18 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_PLOT_HELP_COORDINATES_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
 	</Define>
-	<!-- custom: show our units' state as text in their hover help, in the plot hover and the plot list alike: automation, then fortified (with its turns), asleep, healing, sentry or the mission underway (such as moving to 63,46), then a ready promotion.
-	Without it the state shows only as small marks or through the selected unit's buttons.
-	1=enabled, 0=disabled. (Claude code Opus 5.5) -->
-	<Define>
-		<DefineName>SAS_PLOT_HELP_UNIT_STATE_ON</DefineName>
-		<iDefineIntVal>1</iDefineIntVal>
-	</Define>
 	<!-- custom: name in a Global Warming message the cities in whose radius the struck plot lies, where it can change what they work, among our own cities and those in sight, or say it lies in no known city's radius (nothing when a known city out of sight could hold it), e.g. "Global Warming strikes near Ulundi (Grassland to Plains, in the radius of Ulundi, Akkad)".
 	Without it the message names only the nearest city, as in base AdvCiv.
 	1=enabled, 0=disabled. (Claude code Opus 5.5) -->
 	<Define>
 		<DefineName>SAS_GW_MSG_CITY_RADIUS_ON</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
+	<!-- custom: show our units' state as text in their hover help, in the plot hover and the plot list alike: automation, then fortified (with its turns), asleep, healing, sentry or the mission underway (such as moving to 63,46), then a ready promotion.
+	Without it the state shows only as small marks or through the selected unit's buttons.
+	1=enabled, 0=disabled. (Claude code Opus 5.5) -->
+	<Define>
+		<DefineName>SAS_PLOT_HELP_UNIT_STATE_ON</DefineName>
 		<iDefineIntVal>1</iDefineIntVal>
 	</Define>
 
@@ -2060,7 +2055,7 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	Keep the newest Docs/revisions/SASGameRecord.md entry synchronized; build/source/DLL provenance separately describes whether a particular compiled binary is stale or came from another source state. (ChatGPT-5.6-Sol + GPT-6.1-Sol) -->
 	<Define>
 		<DefineName>SAS_SGR_REVISION</DefineName>
-		<iDefineIntVal>229</iDefineIntVal>
+		<iDefineIntVal>231</iDefineIntVal>
 	</Define>
 
 
@@ -2068,7 +2063,7 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 	<!-- custom: WorldBuilder script and name edits retain the applied text as their Changes-history target when 1 (default); 0 retains a WITHHELD marker instead.
 	A script's is script data, not a script filename, and is never executed by the history viewer.
 	The existing string field stores only the new applied text, independently of SGR logging; old withheld entries cannot recover it.
-	Names were always withheld until SGR227.
+	Names were always withheld until SGR228.
 	Cached on the first editor script or name edit after GlobalDefines load, so change before restarting the DLL. (GPT-6.1-Sol) -->
 	<Define>
 		<DefineName>SAS_WORLD_CHANGES_SCRIPT_TEXT_ON</DefineName>

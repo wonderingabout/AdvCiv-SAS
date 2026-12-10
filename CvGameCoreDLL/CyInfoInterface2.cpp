@@ -103,6 +103,8 @@ void CyInfoPythonInterface2()
 		.def("getStartingGold", &CvHandicapInfo::getStartingGold, "int ()")
 		.def("getFreeUnits", &CvHandicapInfo::getFreeUnits, "int ()")
 		.def("getUnitCostPercent", &CvHandicapInfo::getUnitCostPercent, "int ()")
+		// <!-- custom: For the Sevopedia's handicap chart, which lists every handicap field with its getter. See KI#962.2. (Claude code Opus 5.5) -->
+		.def("getUnitUpgradePercent", &CvHandicapInfo::getUnitUpgradePercent, "int ()")
 		.def("getResearchPercent", &CvHandicapInfo::getResearchPercent, "int ()")
 
 		// <!-- custom: expose additional CvHandicapInfo getters for the Sevopedia handicap chart. (GPT-5.2-Codex) -->

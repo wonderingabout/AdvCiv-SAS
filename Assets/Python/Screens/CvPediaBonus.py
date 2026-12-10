@@ -81,11 +81,11 @@ class CvPediaBonus:
 		self.H_ALLOWS_PANE = 110
 
 	# Screen construction function
-	def interfaceScreen(self, iBonus):	
+	def interfaceScreen(self, iBonus):
 
 		self.iBonus = iBonus
 
-		self.top.deleteAllWidgets()						
+		self.top.deleteAllWidgets()
 
 		screen = self.top.getScreen()
 
@@ -140,7 +140,7 @@ class CvPediaBonus:
 
 		for k in range(YieldTypes.NUM_YIELD_TYPES):
 			iYieldChange = gc.getBonusInfo(self.iBonus).getYieldChange(k)
-			if (iYieldChange != 0):										
+			if (iYieldChange != 0):
 				if (iYieldChange > 0):
 					sign = "+"
 				else:
@@ -268,7 +268,7 @@ class CvPediaBonus:
 			bFound = False
 			if (eLoopUnit >= 0):
 				if (gc.getUnitInfo(eLoopUnit).getPrereqAndBonus() == self.iBonus):
-					bFound = True	
+					bFound = True
 				else:
 					j = 0
 					while (not bFound and j < gc.getNUM_UNIT_PREREQ_OR_BONUSES()):
@@ -284,7 +284,7 @@ class CvPediaBonus:
 		for eLoopBuilding in range(gc.getNumBuildingInfos()):
 			bFound = False
 			if (gc.getBuildingInfo(eLoopBuilding).getPrereqAndBonus() == self.iBonus):
-				bFound = True	
+				bFound = True
 			else:
 				j = 0
 				while (not bFound and j < gc.getNUM_BUILDING_PREREQ_OR_BONUSES()):
@@ -305,9 +305,9 @@ class CvPediaBonus:
 		rowListName=[(0,0)]*gc.getNumBonusInfos()
 		for j in range(gc.getNumBonusInfos()):
 			rowListName[j] = (gc.getBonusInfo(j).getDescription(), j)
-		rowListName.sort()	
+		rowListName.sort()
 
-		iSelected = 0	
+		iSelected = 0
 		i = 0
 		for iI in range(gc.getNumBonusInfos()):
 			if (not gc.getBonusInfo(rowListName[iI][1]).isGraphicalOnly()):

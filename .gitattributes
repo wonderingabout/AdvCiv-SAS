@@ -103,6 +103,7 @@
 # Keep every other file that describes what the guide holds out of these archives too, such as /AGENTS.md and /.github/ (folder_indexes.py and the workflows README) above. A file that ships, such as LLM_Helpers/README.md or the Modding Resources README, may only link to the guide and its disclaimer. exe_patches_export_ignore.py fails if these lines go missing, and exe_internals_placement.py if a shipping file describes the EXE's internals; both live in .github/workflows/build/exe_patches/. (Claude code Opus 5.5) -->
 /LLM_Helpers/exe_analysis/    export-ignore
 /LLM_Helpers/exe_analysis/**  export-ignore
+# <!-- custom: The image rules above already leave out exe_p's screenshots, but only to keep player ZIPs small; these lines keep the whole folder out because it shows the EXE patches, should the image rules ever change or the folder somehow hold another kind of file. (Claude code Opus 5.5) -->
 /_1_AdvCiv-SAS/Images/exe_p/    export-ignore
 /_1_AdvCiv-SAS/Images/exe_p/**  export-ignore
 /_1_AdvCiv-SAS/Docs/Modding_Resources/README_EXE_Patches.md  export-ignore

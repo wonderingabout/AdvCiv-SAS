@@ -5,6 +5,9 @@
 ## Copyright (c) 2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugCore
 import BugUtil
@@ -68,7 +71,7 @@ def getRemoteVersion():
 
 #def _remoteRevisionCallback(result):
 #	if isinstance(result, int):
-#		
+#
 #	else:
 #		global error
 #		error = result.message

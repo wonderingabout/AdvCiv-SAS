@@ -49,7 +49,7 @@ Here is an example below of how it looks ingame in the Sevopedia leader category
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(2).JPG" alt="1.620_sevopedia_leaders (2).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.620_sevopedia_leaders%20(3).JPG" alt="1.620_sevopedia_leaders (3).JPG" width="250"></img>
 
-The same leaders, chosen by the user as representatives well known since base Civ4, peaceful Gandhi, middling Hammurabi and hyper-aggressive Moctezuma, with the panel expanded over the whole page, every category and row in five columns at 1920 x 1080, the leader's civilization, traits and favorites below them ([KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125)):
+The same leaders, chosen by the user as representatives well known since base Civ4, peaceful Gandhi, middling Hammurabi and hyper-aggressive Moctezuma, with the panel expanded over the whole page, every category and row in five columns at 1920 x 1080, the leader's civilization, traits and favorites below them ([KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126)):
 
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(1).JPG" alt="1.623_sevopedia_leaders_ai_expanded (1).JPG" width="250"></img>
 <img src="/_1_AdvCiv-SAS/Images/sevopedia/1.623_sevopedia_leaders_ai_expanded%20(2).JPG" alt="1.623_sevopedia_leaders_ai_expanded (2).JPG" width="250"></img>
@@ -92,7 +92,7 @@ To go back to how ai attributes (raw and aggregated) are computed and displayed,
 
 Each score rises with what its label names; a field marked Inverted gets a lower score for a higher raw value, such as T.W Likely (`getMaxWarRand`), where a larger rand makes total war less likely.
 
-- The direction of every field was set by hand, partly by the user and partly by older LLMs, and was never checked as a whole until 2026-12-05, when the user asked for it while adding the expanded panel ([KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)).
+- The direction of every field was set by hand, partly by the user and partly by older LLMs, and was never checked as a whole until 2026-12-05, when the user asked for it while adding the expanded panel ([KI#1126.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.2)).
   - Codex (GPT-6.2-Sol) traced each field to its use in the DLL, and Claude Code Opus 5.5 checked the two it found wrong, WAllianceMaker and Diff Relig ACL, which were flipped.
   - The tables below record that audit: what a higher raw value does in the DLL, and the function it was traced to. `P::`, `T::` and `C::` stand for `CvPlayerAI::`, `CvTeamAI::` and `CvCityAI::`.
 - [`aip_invert_directions.py`](/.github/workflows/README.md#buildruntimeaip_invert_directionspy) fails when a field's flag in [ai_utils_shared_with_civ4.py](/Assets/Python/Contrib/Sevopedia/ai_utils_shared_with_civ4.py), its row here or its (Inverted) mark in the Leader Legend disagree, or when one of the 85 audited fields below has no row here or an empty evidence cell, so a new field or a flipped flag needs its DLL evidence written down.
@@ -205,7 +205,7 @@ The Flavors and No War At rows are not inverted: a higher flavor raises that fla
 | `getMemoryAttitudePercent` negative resentment | Negative Memory Resentments | Yes | Makes the resentment of a harmful deed smaller, as it is negative | `P::AI_getMemoryAttitude` |
 | `getMemoryDecayRand` | each memory | No | Slows the memory's decay, which rolls the memory's count in rand, or 1 in rand for the two tech-trade memories, adjusted for game speed; 0 or less means no random decay | `P::AI_doCounter` |
 
-The audit also found weaknesses that a flag cannot fix, which are left as they are and listed here as a reference ([KI#1125.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125.2)):
+The audit also found weaknesses that a flag cannot fix, which are left as they are and listed here as a reference ([KI#1126.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126.2)):
 
 - Contacts blend the rand's score at 80% with the delay's at 20%, which can rank a leader who contacts much more often below one who contacts less: with two leaders, rand 1 with delay 100 scores 80 against 20 for rand 2 with delay 1.
 - A disabled contact still enters the minimum and maximum that other leaders are ranked between, and when all leaders have it disabled it shows 50.
@@ -226,7 +226,7 @@ If you want to know the code though, it is in Sevopedia Leader py file, [/Assets
 
 ## Displaying the AI attributes in the AI Personality Panel and how to read the tables/panels
 
-Update (2026-12-05): the panel's EXPAND, above its right column, shows every category and row over the whole page, in as many columns as fit, where the three columns run past the page's bottom at 1920 x 1080; see [KI#1125](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1125).
+Update (2026-12-05): the panel's EXPAND, above its right column, shows every category and row over the whole page, in as many columns as fit, where the three columns run past the page's bottom at 1920 x 1080; see [KI#1126](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1126).
 
 Finally, the last main point to know regarding this AI personality panel is the display. We separate ai attributes by categories such as "War Strategy", "Core Personality", etc for easier read and clarity or other things etc. There are currently 3 panels, containing each:
 

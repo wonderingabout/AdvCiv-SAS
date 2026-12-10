@@ -87,11 +87,21 @@ class PythonAlignedColumnsTests(unittest.TestCase):
         text = "left = foo(a,    b)\nright = bar[long_key:    very_long]\n"
         self.assertEqual(self.fixed(text), "left = foo(a, b)\nright = bar[long_key: very_long]\n")
 
-    def test_changed_lines_drop_trailing_whitespace(self):
-        # <!-- custom: git diff --check flagged inherited trailing spaces on lines the sweep touched (Codex's review, 2026-11-23); an unchanged line keeps them, and so does a line opening a multi-line string, where they belong to the string. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
-        self.assertEqual(self.fixed("x =  y  \nz = 1  \n"), "x = y\nz = 1  \n")
-        text = "s =  \"\"\"a  \nb\"\"\"\n"
-        self.assertEqual(self.fixed(text), "s = \"\"\"a  \nb\"\"\"\n")
+    def test_lines_drop_trailing_whitespace(self):
+        # <!-- custom: git diff --check flagged inherited trailing spaces on lines the sweep touched (Codex's review, 2026-11-23); since 2026-12-06 every line drops them, but a line inside a multi-line string keeps them, as they belong to the string. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+        self.assertEqual(self.fixed("x =  y  \nz = 1 \t\n"), "x = y\nz = 1\n")
+        text = "s =  \"\"\"a  \nb  \n\"\"\"  \n"
+        self.assertEqual(self.fixed(text), "s = \"\"\"a  \nb  \n\"\"\"\n")
+
+    def test_adjacent_trailing_comments_meant_as_a_column_align_on_one_tab_stop(self):
+        # <!-- custom: BugPath.py's dataDirs comments followed a tab, a tab and a space, or four tabs and three spaces. (Claude code Opus 5.5) -->
+        text = "d = (\n\tjoin(a, b),\t# one\n\tjoin(c),\t\t\t\t   # two\n)\n"
+        self.assertEqual(self.fixed(text), "d = (\n\tjoin(a, b),\t# one\n\tjoin(c),\t# two\n)\n")
+
+    def test_lone_and_one_space_trailing_comments_keep_their_gap(self):
+        # <!-- custom: savemap.py's "map = CyMap() # advc.savem" markers, one space after their code, were pushed out by the first draft to line up with a tab-gap comment below them. (Claude code Opus 5.5) -->
+        text = "m = CyMap() # marker\ng = CyGame() # marker\nw = m.getGridWidth()\t # unrelated\n"
+        self.assertEqual(self.fixed(text), text)
 
     def test_strings_that_look_like_commented_code_stay(self):
         # <!-- custom: Codex's review (2026-11-23): "# x =  y" inside a live triple-quoted string, and inside a commented-out one, was laid out as commented-out code, changing the string. (Claude code Opus 5.5 + GPT-6.2-Sol) -->

@@ -105,23 +105,43 @@ def area_reading(image, area):
 MIN_PLACEHOLDER_GRAY = 80
 # <!-- custom: Each text area starts just right of the caret, where the placeholder and typed text begin, so the placeholder's gray starts at the area's left edge; the sampling step is 2 pixels. (Claude Code Opus 5.5) -->
 PLACEHOLDER_LEFT_TOLERANCE = 8
+# <!-- custom: Longest run of border samples, 8 pixels apart, that text may cover; letters over the border left gaps every few samples on 2026-12-06, at most 4 in a row. (Claude Code Opus 5.5) -->
+MAX_COVERED_RUN = 6
 
 
 def frame_found(image, frame):
 	# <!-- custom: The composer's top border, a gray line with the box's white inside just below it, sampled every 8 pixels between its measured ends; at least 90% must match.
 	# It anchors the box's identity on its own chrome rather than on its contents, as Codex's review (GPT-6.2-Sol) advised after reproducing a gray toolbar at the area's left edge reading as an empty box.
 	# A multi-line draft grows the box upward and moves the frame, which also fails closed. (Claude Code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: Samples darker than the border, over the box's white inside, are skipped as covered: on 2026-12-06 the chat's last line, scrolled to the composer's edge, laid its letters over the border, and 63 of 192 samples read 12 to 226 instead of 239, so the check refused a box still in place.
+	# A box that moved still fails, as the border's row then shows the box's white, lighter than the border. (Claude Code Opus 5.5) -->
+	# <!-- custom: Codex reproduced a stale crop whose border matched on one half while one solid dark run covered the other, which passed with a placeholder-like label (GPT-6.2-Sol).
+	# So each third of the border must hold its own matching samples, with at most half of it covered, and a covered run longer than MAX_COVERED_RUN samples fails: letters leave gaps, as the 2026-12-06 line's longest run was 4. (Claude Code Opus 5.5 + GPT-6.2-Sol) -->
 	left, right, y, value = frame
 	if y + 3 >= image.height or right > image.width:
 		return False
-	samples = range(left + 20, right - 20, 8)
-	matches = 0
-	for x in samples:
+	states = []
+	for x in range(left + 20, right - 20, 8):
 		edge = sum(image.getpixel((x, y))) / 3.0
 		inside = sum(image.getpixel((x, y + 3))) / 3.0
 		if abs(edge - value) <= 10 and inside - edge >= 10:
-			matches += 1
-	return matches >= 0.9 * len(samples)
+			states.append("match")
+		elif edge < value - 10 and inside - value >= 10:
+			states.append("covered")
+		else:
+			states.append("miss")
+	run = 0
+	for state in states:
+		run = run + 1 if state == "covered" else 0
+		if run > MAX_COVERED_RUN:
+			return False
+	count = len(states)
+	for third in range(3):
+		part = states[third * count // 3:(third + 1) * count // 3]
+		covered = part.count("covered")
+		if not part or covered > 0.5 * len(part) or part.count("match") < 0.9 * (len(part) - covered):
+			return False
+	return True
 
 
 def decide_box(readings):

@@ -159,6 +159,7 @@ class Tracker:
 			if len(self.sModifierDetail) > (iCharLimit + 1):
 				self.sModifierDetail = (self.sModifierDetail[:iCharLimit] + '.')
 
+	# <!-- custom: Note: this BUG function is unsupported in SAS: the Raw Yields view it draws is off by default, as SAS's own city screen panels already show the city's yields, such as each trade route's, which SAS reworked and beautified. See KI#1113.2. (Claude code Opus 5.5) -->
 	def fillTable(self, screen, table, eYield, eTileType):
 		# Fills the given GFC table control with the chosen yield values.
 		#

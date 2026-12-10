@@ -387,7 +387,7 @@ These sources support the comparison that persistent paired assertion/action row
 
 When XML fails to load, Civ4 opens boxes titled "XML Load Error" or "XML Error" and waits behind each. Their text was lost once someone clicked OK, so the DLL also writes it to `SASXMLErrors_<UTC>_<pid>.log`, made only when there is an error (`CvXMLLoadUtility::errorMessage`).
 
-- Why it is kept: an agent can read what went wrong and fix it by itself, with no one at the screen, and SASPilot's `start` closes the boxes and reports their text.
+- Why it is kept: an agent can read what went wrong and fix it by itself, with no one at the screen, and, on the SASPilot branch, SASPilot's `start` closes the boxes and reports their text.
 - Why not in `xml.log`, which the DLL also writes to: each Civ4 start empties it, and restarting is what one does after such an error. SASRuntime's observer and SASGameRecord start after most XML is read.
 - The boxes titled "XML Caching Error" do not write to it.
 

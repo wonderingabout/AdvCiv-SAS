@@ -49,11 +49,11 @@ class CvPediaCorporation:
 		self.H_TEXT = 310
 
 	# Screen construction function
-	def interfaceScreen(self, iCorporation):	
+	def interfaceScreen(self, iCorporation):
 
 		self.iCorporation = iCorporation
 
-		self.top.deleteAllWidgets()						
+		self.top.deleteAllWidgets()
 
 		screen = self.top.getScreen()
 
@@ -125,7 +125,7 @@ class CvPediaCorporation:
 		listName = self.top.getNextWidgetName()
 
 		szSpecialText = CyGameTextMgr().parseCorporationInfo(self.iCorporation, True)[1:]
-		screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL+5, self.Y_SPECIAL+30, self.W_SPECIAL-10, self.H_SPECIAL-35, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)	
+		screen.addMultilineText(listName, szSpecialText, self.X_SPECIAL+5, self.Y_SPECIAL+30, self.W_SPECIAL-10, self.H_SPECIAL-35, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 
 	def placeText(self):
 
@@ -148,7 +148,7 @@ class CvPediaCorporation:
 		listSorted=[(0,0)]*gc.getNumCorporationInfos()
 		for j in range(gc.getNumCorporationInfos()):
 			listSorted[j] = (gc.getCorporationInfo(j).getDescription(), j)
-		listSorted.sort()	
+		listSorted.sort()
 
 		iSelected = 0
 		i = 0

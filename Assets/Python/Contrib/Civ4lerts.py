@@ -35,7 +35,7 @@ __version__ = "$Revision: 1.2 $"
 ## [o] = Partially implemented in the Civ4lerts mod
 ## [x] = Already implemented in CivIV
 ## [?] = Not sure if this applies in CivIV
-## 
+##
 ## Golden Age turns left
 ## At Year 1000 B.C. (QSC Save Submission)
 ## Within 10 tiles of domination limit
@@ -69,7 +69,7 @@ __version__ = "$Revision: 1.2 $"
 ## City is working unimproved tiles
 ## Disconnected resources in our territory
 ## City is about to produce a great person
-## 
+##
 ## Other:
 ## City is under cultural pressure
 
@@ -112,7 +112,7 @@ class Civ4lerts:
 		for iPlayer in range(gc.getMAX_PLAYERS()):
 			if (not gc.getPlayer(iPlayer).isHuman()
 					# advc.706: Not just for humans
-					and not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_RISE_FALL)):	
+					and not gc.getGame().isOption(GameOptionTypes.GAMEOPTION_RISE_FALL)):
 				continue
 			# Don't need multiple objects in network games
 			if gc.getGame().isNetworkMultiPlayer() and iPlayer != gc.getGame().getActivePlayer():
@@ -163,7 +163,7 @@ def addMessage(iPlayer, szString, szIcon, iFlashX=-1, iFlashY=-1, bOffArrow=Fals
 	# Displays an on-screen message.
 	#
 	# Make these alerts optionally show a delayable popup with various options.
-	# a) show: 
+	# a) show:
 	#
 	# Happy: Zoom to City, Turn OFF avoid growth, Whip (maybe?), Ignore
 	# Unhappy:  Zoom to City, Turn on Avoid Growth, Suggest cheapest military unit (with right civic), Open Resources screen in FA, Ignore. (for future = suggest building)
@@ -189,7 +189,7 @@ def addMessage(iPlayer, szString, szIcon, iFlashX=-1, iFlashY=-1, bOffArrow=Fals
 ## Base Alert Class
 
 class AbstractStatefulAlert:
-	# Provides a base class and several convenience functions for 
+	# Provides a base class and several convenience functions for
 	# implementing an alert that retains state between turns.
 	#
 	def __init__(self, eventManager):
@@ -224,7 +224,7 @@ def getCityId(city):
 	return (city.getOwner(), city.getID())
 
 class AbstractCityAlertManager(AbstractStatefulAlert):
-	# Triggered when cities are acquired or lost, this event manager passes 
+	# Triggered when cities are acquired or lost, this event manager passes
 	# each off to a set of alert checkers.
 	#
 	# All of the alerts are reset when the game is loaded or started.
@@ -549,7 +549,7 @@ class CityHappiness(AbstractCityTestAlert):
 			iExtra = 0
 		iHappy = city.happyLevel()
 		iUnhappy = city.unhappyLevel(iExtra)
-		if (iUnhappy > 0 and city.getHurryAngerTimer() > 0 
+		if (iUnhappy > 0 and city.getHurryAngerTimer() > 0
 		# advc.001: minus 1
 		and (city.getHurryAngerTimer() - 1) % city.flatHurryAngerLength() == 0):
 			iUnhappy -= 1
@@ -745,7 +745,7 @@ class AbstractCanHurry(AbstractCityTestAlert):
 class CanHurryPopulation(AbstractCanHurry):
 	# Displays an alert when a city can hurry using population.
 	#
-	def __init__(self, eventManager, iPlayer): 
+	def __init__(self, eventManager, iPlayer):
 		AbstractCanHurry.__init__(self, eventManager, iPlayer)
 
 	def init(self):
@@ -779,7 +779,7 @@ class CanHurryPopulation(AbstractCanHurry):
 class CanHurryGold(AbstractCanHurry):
 	# Displays an alert when a city can hurry using gold.
 	#
-	def __init__(self, eventManager, iPlayer): 
+	def __init__(self, eventManager, iPlayer):
 		AbstractCanHurry.__init__(self, eventManager, iPlayer)
 
 	def init(self):

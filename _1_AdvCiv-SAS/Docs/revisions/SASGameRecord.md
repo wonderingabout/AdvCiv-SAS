@@ -122,61 +122,80 @@ Some frequently parsed compact lists also have typed companion rows beside them,
 
 ## History (latest first)
 
-### Revision 229 - SAS practical 7091 (SASPilot branch)
+### Revision 231 - SAS practical 7105 (SASPilot branch)
+
+- **Date:** 2026-12-10
+- **Git commit:** pending
+- **Functional:** No (comments only)
+- **Change:** No change to the record: custom comments that mention SASGameRecord, in `CvPlayer.h`, `SASPilotClient.py` and `SASPilotCore.py`, were reflowed one sentence per line for the CI comment check, with their wording unchanged, and comments in SASGameRecord-related files renamed the retired "the pilot" to SASPilot.
+  - First made as revision 202 in commit `f005c06cce13db7a64971009789ca770b6acd3c5` (2026-11-15) on the SASPilot branch, then 204 when main was merged into it on 2026-11-17 (`b57f87e3382783e7d19020606d64edd11fdb0851`), as main had used 202 and 203 meanwhile.
+  - That 204 also held the branch's revision check judging a merge against its higher parent; main took that rule as its own 204 on 2026-11-18, so merging main again that day made this entry 205, keeping the branch, squashed when it lands, one revision above main.
+  - Merging main on 2026-11-19, which had used 205 to 208 meanwhile, made it 209.
+  - Merging main on 2026-11-20, which used 209 for the Greatest Civilizations rows first made here, made it 210; those rows are now main's revision 209, below.
+  - Merging main on 2026-11-27, which used 210 to 216 meanwhile, made it 217.
+  - Merging main again on 2026-11-27, which used 217 for moving `SAS_SGR_BUG_STRING_VALS_ON` to `SASSessionTunables.py`, made it 218.
+
+### Revision 230 - SAS practical 6978
 
 - **Date:** 2026-12-05
-- **Git commit:** `62f37c55ebf1e7755ebf8f9c706f0fb064efd6f6`
+- **Git commit:** `32682bba99aab8248611ca51941437125be62f9c`
 - **Functional:** Yes
 - **Change:** `GAME_RECORD_PLAYER_SETUP` gives `civAdjective`, such as `civAdjective="Indian"`, the fourth of the names the Esc menu's Your Details sets, beside `playerName`, `civName` and `civShortName`, as the Foreign Advisor's Details tab now shows all four.
-  - New `GAME_RECORD_PLAYER_NAME_CHANGE` at level 1, one row per name changed during a game, with `source=DETAILS_POPUP` for the Esc menu's Your Details or `SASPILOT_YOURDETAILS` for SASPilot's `yourdetails`, `field` as the setup row's key, and `oldName` and `newName`, such as `field=playerName oldName="Autoplay" newName="SASPilot"`.
+  - New `GAME_RECORD_PLAYER_NAME_CHANGE` at level 1, one row per name changed during a game, with `source=DETAILS_POPUP` for the Esc menu's Your Details or, on the SASPilot branch, `SASPILOT_YOURDETAILS` for SASPilot's `yourdetails`, `field` as the setup row's key, and `oldName` and `newName`, such as `field=playerName oldName="Autoplay" newName="SASPilot"`.
     - The setup row gives the names a game starts or loads with, so a rename during play was in no row, and a narration of the game named the player by its old name from then on (the user's remark).
     - Written by the client where the rename is made; a name left as it was writes no row.
 
-### Revision 228 - SAS practical 7078 (SASPilot branch)
+### Revision 229 - SAS practical 6974
 
 - **Date:** 2026-12-04
-- **Git commit:** `47b0fdf73ef561a526989022c093fa1660a7aff2`
+- **Git commit:** `fdd17e43351606fa0581d08fe3663d570a2aeca0`
 - **Functional:** Yes
 - **Change:** `AIR` rows of city bombardment say whether the aircraft ignores buildings' defense from its own XML, where they always said that it does, which no SAS unit has ([KI#929](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-929)).
 
-### Revision 227 - SAS practical 7072 (SASPilot branch)
+### Revision 228 - SAS practical 6967
 
 - **Date:** 2026-12-04
-- **Git commit:** `8dd9fdc3059d97edf08a3d402031dc09bc3b10e6`
+- **Git commit:** `e0156c999ddea573a37847b7f11c77cb263d89fb`
 - **Functional:** Yes
 - **Change:** `GAME_RECORD_WORLD_BUILDER_EDIT` rows for `SET_NAME` record the name, such as `target="NovaRoma (was Rome)" content=RECORDED`, where they always said `WITHHELD`.
   - The World Advisor's Changes tab, which shares the text, showed "Name: Withheld" for every rename, with no setting to show it (the user's remark).
   - `SAS_WORLD_CHANGES_SCRIPT_TEXT_ON=0` withholds names and scripts alike.
-  - New `GAME_RECORD_CITY_TOTALS`, at level 3 with each city's other rows: the base yields, commerce and Great Person points its buildings and its specialists each give, as the city screen's totals show them ([KI#1119](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1119)).
-    - A reader could only rebuild them from the XML, civics and traits. Trade, bonuses, corporations, and the happiness and health of buildings were recorded already.
-    - Base contributions, before the city's percentage modifiers: a city in disorder keeps them here while its real commerce and Great Person rates are 0.
 
-### Revision 226 - SAS practical 7048 (SASPilot branch)
+### Revision 227 - SAS practical 6966
+
+- **Date:** 2026-12-04
+- **Git commit:** `778da8da84ecd16a2d75f3172c5f6819d945a6bd`
+- **Functional:** Yes
+- **Change:** New `GAME_RECORD_CITY_TOTALS`, at level 3 with each city's other rows: the base yields, commerce and Great Person points its buildings and its specialists each give, as the city screen's totals show them ([KI#1120](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1120)).
+  - A reader could only rebuild them from the XML, civics and traits. Trade, bonuses, corporations, and the happiness and health of buildings were recorded already.
+  - Base contributions, before the city's percentage modifiers: a city in disorder keeps them here while its real commerce and Great Person rates are 0.
+
+### Revision 226 - SAS practical 6944
 
 - **Date:** 2026-12-02
-- **Git commit:** `0e47a40a406028bd8a85514524d81ff3f7ada747`
+- **Git commit:** `f0eff466e02dc936a298c6892d4505c9ea105690`
 - **Functional:** Yes
 - **Change:** a new row records the autosaves `CvGame::autoSave` skips, as two LAN clients on one computer both wrote the initial autosave and one showed a Save Error, but only sometimes, so a launch without the error could not tell a fix from luck ([KI#996.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-996.2)).
   - New `GAME_RECORD_AUTOSAVE turn= initial= passedToExe= skipReason= olderClientProcessId= network= activePlayer= processId=`, written for each skipped autosave and each initial one.
-    - `skipReason` is `OLDER_LOCAL_CLIENT` when an older Civ4 client on the computer writes instead, named by `olderClientProcessId`; `DEBUG_TOOLS_EVEN_PLAYER` for AdvCiv's advc.135c skip in its debug test games; `-` when the request went to the EXE.
+    - `skipReason` is `OLDER_LOCAL_CLIENT` when an older Civ4 client on the computer writes instead, named by `olderClientProcessId`; `-` when the request went to the EXE.
     - `passedToExe=1` means the DLL asked the EXE to save; whether the EXE then wrote the file, or showed a Save Error, is not visible to the DLL.
     - Ordinary per-turn autosaves that go ahead write no row, as the DLL asks every turn and the EXE applies its own interval.
   - `logSASGameRecordPeerClients`'s scan for other `Civ4BeyondSword.exe` processes moved, unchanged, to `getSASPeerCivProcessIds` in `CvGameCoreUtils`, which `getSASOlderLocalCivClient` shares; `GAME_RECORD_PEER_CLIENTS` and its item rows are the same.
 
-### Revision 225 - SAS practical 7036 (SASPilot branch)
+### Revision 225 - SAS practical 6937
 
 - **Date:** 2026-12-01
-- **Git commit:** `7853e322539c74c0ae7d204ad51fb1d017e15e70`
+- **Git commit:** `2f85320b10925359b53b24b62a998e401d6d2de0`
 - **Functional:** No (the same rows, from enums instead of compared strings)
 - **Change:** the recorder's labels that code compared as strings became enums, with the same text in every row.
   - Map annotation and DotMap operations (`SNAPSHOT`, `ADD`, `EDIT`, `REMOVE`) are `SASGameRecordAnnotationOp`, read once where `SASGameRecordActions.py` passes them; any other text now raises `ValueError` instead of writing a row with neither caption nor color.
   - The war summary's status and trigger come from a `SASGameRecordWarSummaryMode`, the free-promotion scope from overloads on `UnitCombatTypes` and `UnitClassTypes`, the research row's `kind=` from a `bFreeTech` flag, and the random event expiry reason from `SASEventExpiryReason`.
   - [`string_label_compares.py`](/.github/workflows/README.md#buildsourcestring_label_comparespy) now checks the DLL too.
 
-### Revision 224 - SAS practical 7035 (SASPilot branch)
+### Revision 224 - SAS practical 6936
 
 - **Date:** 2026-12-01
-- **Git commit:** `d2fa7ba0aff546947f7324074143a7709a999e98`
+- **Git commit:** `2e889697ebeba12b6ae20e8128510d24412b165e`
 - **Functional:** Yes
 - **Change:** three AI decisions the record showed only by their outcome now say how they were made, in compact form: how a Worker's job scored against the best other, what an attack stack did instead of attacking its target city, and which citizen a starving city moved where.
   - `GAME_RECORD_AI_WORKER_TASK` gains `scoreKind= score= otherScore= otherBuild= otherX= otherY= compared=`, the other being the best job not taken; `scoreKind` names the scale, as each source scores its own way:
@@ -192,10 +211,10 @@ Some frequently parsed compact lists also have typed companion rows beside them,
   - All three read values the decision already computed, behind the level-2 gate; none paths, scores or uses RNG for the record.
   - Size, on the same saves as revisions 222 and 223: +1.72% over T377 to T386 of the Huge game and +0.66% over T0 to T88 of the Large game, most of it the citizen swaps before food-neutral ones were left out; every state checkpoint kept its values, only the call fingerprint moved, as it hashes source lines.
 
-### Revision 223 - SAS practical 7033 (SASPilot branch)
+### Revision 223 - SAS practical 6935
 
 - **Date:** 2026-12-01
-- **Git commit:** `9348fe59697315c6b3f9ba36c96308be7d878e50`
+- **Git commit:** `d5bd9e3f8c9a226cbc39755e4fc754863581da1a`
 - **Functional:** Yes
 - **Change:** the last packed changes became item rows, and three new rows record what the AI and the game did that the record could not tell apart: which unit finished which build, which unit role the AI asked for and queued, and each change of a team's project count with its cause.
   - `GAME_RECORD_SESSION_SETTINGS` and `GAME_RECORD_INTERFACE_STATE` with `event=CHANGE` write `values=-` and one `GAME_RECORD_SESSION_SETTING_CHANGE` or `GAME_RECORD_INTERFACE_STATE_CHANGE` row per key, `key= before= after=`; the CHANGE row's `values=KEY=old>new;...` was removed.
@@ -214,10 +233,10 @@ Some frequently parsed compact lists also have typed companion rows beside them,
   - Size, on the same saves as revision 222's: +2.37% over T377 to T386 of the Huge game and +2.01% over T0 to T88 of the Large game; every RNG and state checkpoint kept its values, only the call fingerprint moved, as it hashes each call's source line.
   - Not added: why an attack stack waits and how a starving city swaps citizens, from Codex's (GPT-6.2-Sol) survey; their outcomes are in `UNIT_POSTURE` and the city rows, and the reasoning behind them is BBAI's, as the [notes above](#consumerparser-notes) sort it.
 
-### Revision 222 - SAS practical 7032 (SASPilot branch)
+### Revision 222 - SAS practical 6934
 
 - **Date:** 2026-12-01
-- **Git commit:** `10baf5b88ec485e64e6fe517ba585afe3cbbed31`
+- **Git commit:** `ef105bbaf45e5f3907b94b80e36ad6de909d41b9`
 - **Functional:** Yes
 - **Change:** the 35 fields that packed several facts into a grammar of their own, such as `missingProjects=PROJECT:built/needed` or `targets=Aarea=Pp:Cc@x:y`, became one row per item, 30 new row types, following the [structured collection contract](#structured-collection-contract); an event's item rows carry `parentSeq=`, its `seq`.
   - Why: each reader had to write its own parser for such a field; revision 170 set the rule but typed only the most parsed fields, and on 2026-12-01 a scan of a 72 MB level-3 log found 45 packed fields among 289. [`sgr_packed_fields.py`](/.github/workflows/README.md#builddiagnosticssgr_packed_fieldspy) now fails CI on a new one.
@@ -262,10 +281,10 @@ Some frequently parsed compact lists also have typed companion rows beside them,
     - `GAME_RECORD_CONTROL_HANDOFF_CITY_ASSIGNMENT specialists=SPECIALIST:before>after`: `GAME_RECORD_CONTROL_HANDOFF_SPECIALIST`; `specialistChangeCount=`
   - Not changed: `SESSION_SETTINGS`' `values=KEY=old>new`, built in Python, which the check cannot see; and `AI_UPGRADE_SKIP`'s rows for unit types without any upgrade.
 
-### Revision 221 - SAS practical 7022 (SASPilot branch)
+### Revision 221 - SAS practical 6926
 
 - **Date:** 2026-11-30
-- **Git commit:** `7e2545b54335034123fe46875cbfe10e45422295`
+- **Git commit:** `f54e9dc5d16ae7ddd1430fac0616c255d95755b3`
 - **Functional:** Yes
 - **Change:** each of the eight advisors in the tab registry writes a `GAME_RECORD_SCREEN_ACTION` row with `action=TAB_SHOWN` when it shows a tab, on opening and on a tab change but not on a redraw, and every screen action row gains `tab=`, the tab's key in [`CvScreenEnums.ADVISOR_TABS`](/Assets/Python/Screens/CvScreenEnums.py), such as `tab=GLANCE`, and `-` on every other row ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
   - The record had only `SHOW_REQUEST` rows, which say which advisor a request opened, not the tab it then showed, such as the tab last shown on reopening, and no row at all for a tab change; `primary=`'s number alone also meant another tab once tabs were reordered, as revision 220 did for the Foreign advisors.
@@ -274,22 +293,22 @@ Some frequently parsed compact lists also have typed companion rows beside them,
   - The Military Advisor's tab change by the Great General bar goes through the same page change as its footer, so it writes its row too; the Victory screen's page numbers now come from the registry, as the row reads the key at that position.
   - `CyGame.logSASGameRecordScreenAction` takes the tab as a fifth argument, so the Python needs the matching DLL.
 
-### Revision 220 - SAS practical 7021 (SASPilot branch)
+### Revision 220 - SAS practical 6925
 
 - **Date:** 2026-11-30
-- **Git commit:** `ebf655db4647c447463baed313fa875e2512cc67`
+- **Git commit:** `5b31472ebb36ec88cd472dce37bf17081e41cb7f`
 - **Functional:** Yes
 - **Change:** `GAME_RECORD_SCREEN_ACTION`'s `primary=` for the Foreign Trade (F4) and Foreign Diplomacy (F3) advisors is now the page among that advisor's own tabs in [`CvScreenEnums.ADVISOR_TABS`](/Assets/Python/Screens/CvScreenEnums.py), 0 to 3 for each, as each advisor now counts its own pages ([KI#1110](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-1110)).
   - It had been one numbering across both, BUG's order with SAS's tabs added: Bonuses 0, Techs 1, Relations 2, Treaties 3, Details 4, Glance 5, Cities 6, Espionage 7; now F4 is Treaties 0, Bonuses 1, Techs 2, Cities 3, and F3 Relations 0, Glance 1, Details 2, Espionage 3, with -1 still the page last shown, so a revision 219 row and a 220 row with the same number can name different tabs.
   - A footer tab click no longer writes a `SHOW_REQUEST` row: it went through the DLL to `showForeignAdvisorScreen`, which logged it, and the advisors now handle their own tab clicks, as the other advisors do, whose tab changes the record has never had.
   - Openings by other screens and the Espionage shortcut now go through `showForeignAdvisorTab`, which logs the advisor's own screen token with the page.
 
-### Revision 219 - SAS practical 7016 (SASPilot branch)
+### Revision 219 - SAS practical 6921
 
-- **Date:** 2026-11-29
-- **Git commit:** `b0dea1a1de912530614e103f4d80ac9367912f36`
+- **Date:** 2026-11-30
+- **Git commit:** `c72fab2492a0d44e0a79765ebfad8d5ffecc9c30`
 - **Functional:** Yes
-- **Change:** From an SGR gap audit Codex (GPT-6.2-Sol) ran at the user's request during the SASPilot collector work (KI#1113), on what the saspilot branch made reachable and beyond, reviewed by it after, what the game holds that the record missed or gave from the wrong view:
+- **Change:** From an SGR gap audit Codex (GPT-6.2-Sol) ran at the user's request during the SASPilot collector work (KI#1114), on what the saspilot branch made reachable and beyond, reviewed by it after, what the game holds that the record missed or gave from the wrong view:
   - `GAME_RECORD_KNOWN_AREA` and `GAME_RECORD_KNOWN_AREA_TYPES` count the revealed plots' improvements and routes as the team last saw them (`getRevealedImprovementType`, `getRevealedRouteType`), the plot state the game keeps per team: the revealed pass had read the live map, so a road built out of sight counted as known.
     - Features, nature and current yields and worked plots, which the game keeps no per-team copy of, stay the world as it is on revealed plots; their visible pass and the other callers are unchanged.
   - `GAME_RECORD_ESPIONAGE_TEAM` adds `ourCounterespionageTurns` and `theirCounterespionageTurns`, the turns left in each direction, so coverage shows between missions too.
@@ -297,23 +316,17 @@ Some frequently parsed compact lists also have typed companion rows beside them,
   - New `GAME_RECORD_CITY_TRADE_ROUTE`, one row per trade route beside `CITY_TRADE_PARTNERS`'s packed list: partner, foreign, `profitTimes100` to rank them and `commerce`, the route's quote alone: the city applies its trade modifier once to the sum of whole profits, so the rows' commerce can round apart from its credited total.
   - New `GAME_RECORD_CITY_CORPORATION`, one row per corporation in a city: active, headquarters, its yields and commerce there, and `hoverMaintenanceTimes100`, its maintenance as the corporation hover shows it (`calculateShownCorporationMaintenanceTimes100`), scaled by the city's modifier and inflation, so not to be summed into the city's own maintenance, and 0 while the corporation is inactive, as the hover shows none then.
   - [`compare_sasgamerecord_runs.py`](/LLM_Helpers/README.md#compare_sasgamerecord_runspy) was added to measure this revision against the one before on the same save; its [example](/_1_AdvCiv-SAS/Docs/examples/sasgamerecord/sasgamerecord_runs_compared.txt) is the victory leg below.
-    - On Asoka's Huge Pangaea game, with Debug-opt DLLs built from revision 218's and 219's recorder code, both run with `SAS_SGR_REVISION` at 219, T200 to T301 grew the log from 27.97 to 28.88 MB (+3.24%, 76,026 to 80,876 rows), and T301 to the victory at T420 from 27.83 to 29.02 MB (+4.28%, 75,615 to 82,385 rows).
+    - On Asoka's Huge Pangaea game, with Debug-opt DLLs built from the recorder code before and after this change, both run with `SAS_SGR_REVISION` at the new revision, 219, T200 to T301 grew the log from 27.97 to 28.88 MB (+3.24%, 76,026 to 80,876 rows), and T301 to the victory at T420 from 27.83 to 29.02 MB (+4.28%, 75,615 to 82,385 rows).
     - Autoplay took 226.7 and 226.1 s, then 280.4 and 279.0 s: under 0.6% apart, from one run of each.
     - Both legs kept all their RNG and CORE state checkpoints identical (112 and 129), so the new rows left the tracked game state unchanged at every checkpoint.
   - The audit also proposed a row for the work Workers leave undone, each plot's cached best build and its value (`AI_getBestBuild`); it needs its own sampling, as it is per plot, and is not part of this revision.
 
-### Revision 218 - SAS practical 6961 (SASPilot branch)
+### Revision 218 - SAS practical 6904
 
-- **Date:** 2026-11-27
-- **Git commit:** `6f723c12598532ff9f502174d9f247026fe042e0`
-- **Functional:** No (comments only)
-- **Change:** No change to the record: custom comments that mention SASGameRecord, in `CvPlayer.h`, `SASPilotClient.py` and `SASPilotCore.py`, were reflowed one sentence per line for the CI comment check, with their wording unchanged, and comments in SASGameRecord-related files renamed the retired "the pilot" to SASPilot.
-  - First made as revision 202 in commit `f005c06cce13db7a64971009789ca770b6acd3c5` (2026-11-15) on the SASPilot branch, then 204 when main was merged into it on 2026-11-17 (`b57f87e3382783e7d19020606d64edd11fdb0851`), as main had used 202 and 203 meanwhile.
-  - That 204 also held the branch's revision check judging a merge against its higher parent; main took that rule as its own 204 on 2026-11-18, so merging main again that day made this entry 205, keeping the branch, squashed when it lands, one revision above main.
-  - Merging main on 2026-11-19, which had used 205 to 208 meanwhile, made it 209.
-  - Merging main on 2026-11-20, which used 209 for the Greatest Civilizations rows first made here, made it 210; those rows are now main's revision 209, below.
-  - Merging main on 2026-11-27, which used 210 to 216 meanwhile, made it 217.
-  - Merging main again on 2026-11-27, which used 217 for moving `SAS_SGR_BUG_STRING_VALS_ON` to `SASSessionTunables.py`, made it 218.
+- **Date:** 2026-12-06
+- **Git commit:** `bfd2388a35acd1a00cfb070b59389291332d5f22`
+- **Functional:** Yes (two new fields)
+- **Change:** `GAME_RECORD_PLAYER_SETUP` adds `unitUpgradePercent`, read from the player's own handicap, and `aiUnitUpgradePercent`, read from the game's handicap, which `CvUnit::upgradePrice` applies on top while the player is AI-controlled; `GAME_RECORD_UNIT_UPGRADED` rows held the prices paid, but not the percents behind them ([KI#962.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-962.2)).
 
 ### Revision 217 - SAS practical 6888
 

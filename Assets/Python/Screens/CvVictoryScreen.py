@@ -1152,7 +1152,7 @@ class CvVictoryScreen:
 
 	# <advc.703>
 	def showRiseFall(self):
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 		screen.addPanel(self.getNextWidgetName(), "", "", False, False, self.X_AREA-10, self.Y_AREA-15, self.W_AREA+20, self.H_AREA+30, PanelStyles.PANEL_STYLE_BLUE50)
 		szTable = self.getNextWidgetName()
@@ -1351,7 +1351,7 @@ class CvVictoryScreen:
 		return -1
 
 	def showGameSettingsScreen(self):
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 
 		# <!-- custom: Victory-condition tabs support debug/vassal perspective, but Game Settings describe the actual player's game setup; keep this tab anchored to the real active player. (GPT-5.5) -->
@@ -1367,7 +1367,7 @@ class CvVictoryScreen:
 		screen.addListBoxGFC(szSettingsTable, "", self.SETTINGS_PANEL_X1 + self.MARGIN, self.SETTINGS_PANEL_Y + self.MARGIN, self.SETTINGS_PANEL_WIDTH - 2*self.MARGIN, self.SETTINGS_PANEL_HEIGHT - 2*self.MARGIN, TableStyles.TABLE_STYLE_EMPTY)
 		screen.enableSelect(szSettingsTable, False)
 
-# K-Mod, disabled the following		
+# K-Mod, disabled the following
 #		if showHOFSettingChecks and BugPath.isMac():
 #			failedHOFChecks = True
 #			showHOFSettingChecks = False
@@ -1581,7 +1581,7 @@ class CvVictoryScreen:
 		self.drawTabs()
 
 	# <!-- custom: The Settings tab's rules for players, split from showGameSettingsScreen for SASPilot's 'settings' (2026-11-29): whether the civilizations and leaders chosen at setup are known (advc.190c), whether all or none were random, and the other players split into met, not met but with a pick that was not random, and fully random ones, counted only.
-	# bRevealAll stands for the tab's Debug Mode test, which lists a fully random rival not met too; it defaults to Debug Mode, while SASPilot passes False under its fog. See KI#1113. (Claude code Opus 5.5) -->
+	# bRevealAll stands for the tab's Debug Mode test, which lists a fully random rival not met too; it defaults to Debug Mode, while SASPilot passes False under its fog. See KI#1114. (Claude code Opus 5.5) -->
 	def collectSettingsPlayers(self, iPlayer, bRevealAll=None):
 		if bRevealAll is None:
 			bRevealAll = gc.getGame().isDebugMode()
@@ -1614,7 +1614,7 @@ class CvVictoryScreen:
 
 	# <!-- custom: The Victories tab's figures, computed apart from its drawing so SASPilot's 'victory' returns the tab's own numbers rather than a second copy of its rules (the user's collector rule, 2026-11-28).
 	# iPlayer is whose view the tab shows (the active player, or the debug dropdown's); its team decides who is met and which rival cities are seen.
-	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen; it defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). See KI#1113. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# bRevealAll stands for the tab's Debug Mode tests, which count every team as met and every city as seen; it defaults to Debug Mode, while SASPilot passes False under its fog, as Debug Mode would otherwise name unmet rivals there (Codex's review). See KI#1114. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	def collectVictoryRows(self, iPlayer, bRevealAll=None):
 		activePlayer = PyHelpers.PyPlayer(iPlayer)
 		iActiveTeam = gc.getPlayer(iPlayer).getTeam()
@@ -1721,7 +1721,7 @@ class CvVictoryScreen:
 			for j in range(gc.getNumVoteSourceInfos()):
 				if (gc.getBuildingInfo(i).getVoteSourceType() == j):
 					iUNTeam = -1
-					bUnknown = true 
+					bUnknown = true
 					for iLoopTeam in range(gc.getMAX_CIV_TEAMS()):
 						if (gc.getTeam(iLoopTeam).isAlive() and not gc.getTeam(iLoopTeam).isMinorCiv() and not gc.getTeam(iLoopTeam).isBarbarian()):
 							if (gc.getTeam(iLoopTeam).getBuildingClassCount(gc.getBuildingInfo(i).getBuildingClassType()) > 0):
@@ -1926,7 +1926,7 @@ class CvVictoryScreen:
 				break
 		# K-Mod end
 
-		self.deleteAllWidgets()	
+		self.deleteAllWidgets()
 		screen = self.getScreen()
 
 		# Start filling in the table below
@@ -2120,7 +2120,7 @@ class CvVictoryScreen:
 					bestCulture = vData["bestCulture"]
 					# </advc>
 					#iCulturePercent = int((100.0 * bestCulture) / victory.getTotalCultureRatio())
-					# advc.004: The above is neither helpful nor really a percentage. Let's simply show the target ratio for now. What's really needed is, I think, the ratio of bestCulture to secondBestCulture, where secondBestCulture is computed w/o checking isHasMet. Or possibly that ratio divided by victory.getTotalCultureRatio (meaning that 100% is needed for victory). 
+					# advc.004: The above is neither helpful nor really a percentage. Let's simply show the target ratio for now. What's really needed is, I think, the ratio of bestCulture to secondBestCulture, where secondBestCulture is computed w/o checking isHasMet. Or possibly that ratio divided by victory.getTotalCultureRatio (meaning that 100% is needed for victory).
 					iCulturePercent = victory.getTotalCultureRatio()
 					SASTextScale.setTableTextLabel(screen, szTable, 0, iRow, localText.getText("TXT_KEY_VICTORY_SCREEN_PERCENT_CULTURE", (iCulturePercent, )), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 					SASTextScale.setTableTextLabel(screen, szTable, 2, iRow, activePlayer.getTeam().getName(), "", WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)

@@ -143,8 +143,24 @@ def blocks(bare):
 	return found
 
 
-# <!-- custom: Was uncached_reads(text, sas_only=True); the SAS-only filter went on 2026-11-25, when inherited define reads came under the check too. (Claude code Opus 5.5) -->
-def uncached_reads(text):
+# <!-- custom: A reason starting with live: says the read stays by name so a live define override shows, which holds only for a define SASLiveDefineOverridesAllowed.txt lists.
+# The diplomacy screen's era looks were read by name at each opening because they could change during play; taking a define off that list would leave such a read behind, uncached for a reason no longer true (the user and Codex, 2026-12-09).
+# Only reasons that say live: are checked; other reasons stay free prose, as tagging all 48 would add little (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+LIVE_KIND = "live:"
+LIVE_LIST = Path("SASLiveDefineOverrides") / "SASLiveDefineOverridesAllowed.txt"
+
+
+def live_defines(repo_root):
+	names = set()
+	for line in (repo_root / LIVE_LIST).read_text(encoding="utf-8").splitlines():
+		if line.strip() and not line.startswith("#"):
+			names.add(line.split(":", 1)[0].strip())
+	return names
+
+
+# <!-- custom: Was uncached_reads(text, sas_only=True); the SAS-only filter went on 2026-11-25, when inherited define reads came under the check too.
+# Takes live, the defines the live list names, since 2026-12-09, and returns the reads its live: reasons cover beside the uncached ones. (Claude code Opus 5.5) -->
+def uncached_reads(text, live=frozenset(), live_hits=None):
 	# <!-- custom: The marker covers the reads after it in its function, but not a read inside a loop unless the marker sits inside that loop too: an annotation for a cold read at the top of a function no longer exempts a hot read in a loop below it, as Codex's review pointed out.
 	# A function called on a hot path with no loop of its own is still covered by its marker, so the comment must be true, which review checks. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 	code, bare, comments = blank_source(text)
@@ -165,7 +181,17 @@ def uncached_reads(text):
 				scope = max(scope, max(loops))
 			if LOOP_HEAD.match(bare[start:pos]):
 				scope = max(scope, start)
-			if MARKER in comments[scope:pos]:
+			# <!-- custom: A marker inside a block that closed before the read, such as an if's, speaks for that block only; Codex reproduced one there overriding an outer live: reason for a read after the if (2026-12-09). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			reasons = list(comments[scope:pos])
+			for b in found:
+				if b[0] != "function" and scope <= b[2] and b[3] < pos:
+					for k in range(b[2] - scope, b[3] - scope + 1):
+						reasons[k] = " "
+			reasons = "".join(reasons)
+			if MARKER in reasons:
+				reason = reasons[reasons.rindex(MARKER) + len(MARKER):].lstrip()
+				if reason.startswith(LIVE_KIND) and name not in live and live_hits is not None:
+					live_hits.append((text.count("\n", 0, pos) + 1, name))
 				continue
 		hits.append((text.count("\n", 0, pos) + 1, name))
 	return hits
@@ -300,13 +326,17 @@ def main(argv=None):
 		return 0
 	errors = []
 	count = 0
+	live = live_defines(args.repo_root)
 	for path in sorted((args.repo_root / SOURCE_DIR).rglob("*")):
 		if path.suffix not in SOURCE_SUFFIXES or "temp_files" in path.parts:
 			continue
 		count += 1
 		text = read_source(path)
-		for line, name in uncached_reads(text):
+		live_hits = []
+		for line, name in uncached_reads(text, live, live_hits):
 			errors.append("%s:%d: %s is read by name outside a static; cache it, or say why it runs once or rarely with a %s comment in the function" % (path.relative_to(args.repo_root).as_posix(), line, name, MARKER))
+		for line, name in live_hits:
+			errors.append("%s:%d: %s is read by name for a %s %s reason, but %s does not list it, so no override can change it; cache it, or give the reason that still holds" % (path.relative_to(args.repo_root).as_posix(), line, name, MARKER, LIVE_KIND, LIVE_LIST.as_posix()))
 		for line, name in wrapped_statics(text):
 			errors.append("%s:%d: the static holding %s continues onto a later line; put the static and its define read on one line, so a grep for either finds the cache" % (path.relative_to(args.repo_root).as_posix(), line, name))
 		for line, name in split_reads(text):

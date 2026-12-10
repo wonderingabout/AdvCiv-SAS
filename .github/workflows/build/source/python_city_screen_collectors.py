@@ -4,7 +4,7 @@
 
 # <!-- custom: The city screen's panels each have a module-level collector in CvMainInterface.py, such as collectTradeRouteRows, and collectCityScreen gathers them for SASPilot's 'city'; a new panel's collector left out of it would be missing from 'city' without notice (the user's idea, 2026-11-29).
 # Fails when a module-level collect* function there is not called inside collectCityScreen.
-# Read with regular expressions, as the file is Python 2. See KI#1113. (Claude code Opus 5.5) -->
+# Read with regular expressions, as the file is Python 2. See KI#1114. (Claude code Opus 5.5) -->
 
 # <!-- custom: argparse parses the options, pathlib finds the file, re reads the functions, sys reports the result. (Claude code Opus 5.5) -->
 import argparse
@@ -19,7 +19,7 @@ TOP_DEF = re.compile(r"^def (\w+)\(", re.MULTILINE)
 
 
 def main():
-	parser = argparse.ArgumentParser(description="Fail when a module-level collect* function of the city screen is missing from collectCityScreen. See KI#1113.")
+	parser = argparse.ArgumentParser(description="Fail when a module-level collect* function of the city screen is missing from collectCityScreen. See KI#1114.")
 	parser.parse_args()
 	text = (ROOT / FILE).read_text(encoding="utf-8", errors="replace")
 	defs = list(TOP_DEF.finditer(text))
@@ -39,7 +39,7 @@ def main():
 	if missing:
 		print("FAIL city screen collectors")
 		for name in missing:
-			print("  - %s: %s is a city screen collector that %s does not call, so SASPilot's 'city' would miss its panel; add it there. See KI#1113." % (FILE, name, GATHERER))
+			print("  - %s: %s is a city screen collector that %s does not call, so SASPilot's 'city' would miss its panel; add it there. See KI#1114." % (FILE, name, GATHERER))
 		return 1
 	print("PASS city screen collectors (%d gathered)" % len([name for name in names if name.startswith("collect") and name != GATHERER]))
 	return 0

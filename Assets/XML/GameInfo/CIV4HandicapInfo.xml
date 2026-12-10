@@ -23,6 +23,9 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iGold>0</iGold>
 			<iFreeUnits>13</iFreeUnits>
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field, as it had only the AI's iAIUnitUpgradePercent, so the human's price had no setting.
+			Added iUnitUpgradePercent to lower the upgrade price of human and AI players, as the human's full price felt too expensive in play, together with a change to iAIUnitUpgradePercent, whose 50 in BtS unfairly gave the AI half the price even on Noble (see it below); for example, Horse Archer (50 hammers) to Horse Knight (95 hammers), at Normal speed on Noble: 20 + (95 - 50) x 3 = 155 gold in BtS, and 75 iUnitUpgradePercent x 155 / 100 = 116.25, so 116 gold in SAS. See KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -86,6 +89,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAICivicUpkeepPercent>124</iAICivicUpkeepPercent>
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
+			<!-- custom: was 50 in base AdvCiv, so the AI paid half the human's price; SAS stopped that discount, as the AI upgraded too easily, and iUnitUpgradePercent lowers the price for both instead (see it above); for example, Horse Archer to Horse Knight, at Normal speed on Noble: 50 x 155 / 100 = 77.5, so 77 gold for the AI in base AdvCiv, and 116 gold in SAS, as the human pays. See KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>120</iAIInflationPercent>
 			<iAIWarWearinessPercent>124</iAIWarWearinessPercent>
@@ -133,6 +137,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iFreeUnits>11</iFreeUnits>
 			<!-- was 20 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<!-- custom: see code comment at iAIGPThresholdPercent.
 			Additionally a grep of "BaseGrowthThresholdPercent" with VS Code's global search lead to the base advciv's manual.txt explanation of this field.
@@ -187,13 +193,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -70 -->
 			<iAnimalBonus>-20</iAnimalBonus>
 			<iBarbarianBonus>-20</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>-20</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>-20</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>-1</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>-20</iAIAnimalBonus>
@@ -234,7 +240,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>115</iAIInflationPercent>
 			<iAIWarWearinessPercent>118</iAIWarWearinessPercent>
@@ -287,6 +293,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iFreeUnits>9</iFreeUnits>
 			<!-- was 30 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -332,13 +340,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -60 -->
 			<iAnimalBonus>-10</iAnimalBonus>
 			<iBarbarianBonus>-10</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>-10</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>-10</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>-1</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>-10</iAIAnimalBonus>
@@ -370,7 +378,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>110</iAIInflationPercent>
 			<iAIWarWearinessPercent>112</iAIWarWearinessPercent>
@@ -425,6 +433,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iFreeUnits>7</iFreeUnits>
 			<!-- was 40 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -468,13 +478,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -50 -->
 			<iAnimalBonus>0</iAnimalBonus>
 			<iBarbarianBonus>0</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>0</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -504,7 +514,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>105</iAIInflationPercent>
 			<iAIWarWearinessPercent>106</iAIWarWearinessPercent>
@@ -559,6 +569,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iFreeUnits>6</iFreeUnits>
 			<!-- was 50 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -606,13 +618,13 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.313: was -40 -->
 			<iAnimalBonus>0</iAnimalBonus>
 			<iBarbarianBonus>0</iBarbarianBonus>
-			<!-- custom: add missing iBarbarianCityAttackBonus so it is now explicit and so it is not -25 ingame it seems -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iBarbarianCityAttackBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -25 -->
 			<iBarbarianCityAttackBonus>0</iBarbarianCityAttackBonus>
-			<!-- custom: add missing iSeaBarbarianBonus field so it is now explicit and so it is not -10 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianBonus. (Claude code Opus 5.5) -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- advc.313: was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -643,7 +655,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>100</iAIInflationPercent>
 			<iAIWarWearinessPercent>100</iAIWarWearinessPercent>
@@ -701,6 +713,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iFreeUnits>5</iFreeUnits>
 			<!-- was 60 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -752,7 +766,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -784,7 +798,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>95</iAIInflationPercent>
 			<iAIWarWearinessPercent>94</iAIWarWearinessPercent>
@@ -842,6 +856,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.251 (start) -->
 			<!-- was 70 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -896,7 +912,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -933,7 +949,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>90</iAIInflationPercent>
 			<iAIWarWearinessPercent>88</iAIWarWearinessPercent>
@@ -988,6 +1004,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.251 (start) -->
 			<!-- was 80 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<!-- custom: not immediately clear to me what this does looking at .cpp code from little or not little i understand of it(getBuildTimePercent()), but i'll make it the same across all difficulties, and adjust if needed other handicap settings so that handicap are more reliable, i'd prefer it this way, was 110 -->
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
@@ -1037,7 +1055,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -1076,7 +1094,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>85</iAIInflationPercent>
 			<iAIWarWearinessPercent>82</iAIWarWearinessPercent>
@@ -1136,6 +1154,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.251 (start) -->
 			<!-- was 90 -->
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -1186,7 +1206,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- custom: add missing iSeaBarbarianBonus field so it is not -10 ingame as it seems to be now -->
 			<!-- was (effectively) -10 in K-Mod -->
 			<iSeaBarbarianBonus>0</iSeaBarbarianBonus>
-			<!-- custom: add missing iSeaBarbarianExtraMoves field so it is explicit and so it is not -1 ingame as it seems to be now -->
+			<!-- custom: added the missing field; see HANDICAP_ROOKIE's iSeaBarbarianExtraMoves. (Claude code Opus 5.5) -->
 			<iSeaBarbarianExtraMoves>0</iSeaBarbarianExtraMoves>
 			<!-- was -40 -->
 			<iAIAnimalBonus>0</iAIAnimalBonus>
@@ -1227,7 +1247,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>80</iAIInflationPercent>
 			<iAIWarWearinessPercent>76</iAIWarWearinessPercent>
@@ -1248,7 +1268,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 				<GoodyType>GOODY_MAP</GoodyType>
 				<GoodyType>GOODY_WARRIOR</GoodyType>
 				<GoodyType>GOODY_SCOUT</GoodyType>
-				<!-- custom: increase GOODY_EXPERIENCE by 1 more at higher difficulties so it matches the other handicap having more of them the harder they are, and no reason not to -->
+				<!-- custom: See HANDICAP_EMPEROR's Goodies (GOODY_EXPERIENCE). (Claude code Opus 5.5) -->
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_HEALING</GoodyType>
@@ -1284,6 +1304,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iGold>0</iGold>
 			<iFreeUnits>1</iFreeUnits>
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<!-- advc.251 (start) -->
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
@@ -1383,7 +1405,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<!-- advc.251 (end) -->
 			<!-- custom: was 50 -->
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
-			<!-- custom: was 50 -->
+			<!-- custom: was 50; see HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>75</iAIInflationPercent>
 			<iAIWarWearinessPercent>70</iAIWarWearinessPercent>
@@ -1406,7 +1428,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 				<GoodyType>GOODY_MAP</GoodyType>
 				<GoodyType>GOODY_WARRIOR</GoodyType>
 				<GoodyType>GOODY_SCOUT</GoodyType>
-				<!-- custom: increase GOODY_EXPERIENCE by 1 more at higher difficulties so it matches the other handicap having more of them the harder they are, and no reason not to -->
+				<!-- custom: See HANDICAP_EMPEROR's Goodies (GOODY_EXPERIENCE). (Claude code Opus 5.5) -->
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_EXPERIENCE</GoodyType>
 				<GoodyType>GOODY_HEALING</GoodyType>
@@ -1442,6 +1464,8 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iGold>0</iGold>
 			<iFreeUnits>1</iFreeUnits>
 			<iUnitCostPercent>100</iUnitCostPercent>
+			<!-- custom: was 100 in BtS, without a field; see HANDICAP_ROOKIE's iUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
+			<iUnitUpgradePercent>75</iUnitUpgradePercent>
 			<iBuildTimePercent>100</iBuildTimePercent>
 			<iBaseGrowthThresholdPercent>100</iBaseGrowthThresholdPercent>
 			<iGPThresholdPercent>100</iGPThresholdPercent>
@@ -1500,6 +1524,7 @@ AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Ad
 			<iAICivicUpkeepPercent>64</iAICivicUpkeepPercent>
 			<iAIUnitCostPercent>100</iAIUnitCostPercent>
 			<iAIUnitSupplyPercent>100</iAIUnitSupplyPercent>
+			<!-- custom: See HANDICAP_ROOKIE's iAIUnitUpgradePercent and KI#962.2. (Claude code Opus 5.5) -->
 			<iAIUnitUpgradePercent>100</iAIUnitUpgradePercent>
 			<iAIInflationPercent>70</iAIInflationPercent>
 			<iAIWarWearinessPercent>64</iAIWarWearinessPercent>

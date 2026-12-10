@@ -33,7 +33,7 @@ class SevoPediaReligion:
 	def __init__(self, main):
 		self.iReligion = -1
 		self.bHistoryExpanded = False
-		# <!-- custom: The Favorites EXPAND's state, kept while browsing religions, as the AI Personality Panel's is while browsing leaders. See KI#1125.3. (Claude code Opus 5.5) -->
+		# <!-- custom: The Favorites EXPAND's state, kept while browsing religions, as the AI Personality Panel's is while browsing leaders. See KI#1126.3. (Claude code Opus 5.5) -->
 		self.bFavoritesExpanded = False
 		self.top = main
 
@@ -151,7 +151,7 @@ class SevoPediaReligion:
 	def setFavoritesExpanded(self, bExpanded):
 		self.bFavoritesExpanded = bExpanded
 
-	# <!-- custom: Every religion's favorite leaders in a column each, in the XML's order, with a last column for the leaders with no favorite religion; the page's own religion stands out. See KI#1125.3. (Claude code Opus 5.5) -->
+	# <!-- custom: Every religion's favorite leaders in a column each, in the XML's order, with a last column for the leaders with no favorite religion; the page's own religion stands out. See KI#1126.3. (Claude code Opus 5.5) -->
 	def placeFavoritesExpanded(self):
 		leader_ids, unused_leader_to_civ, iTotalLeaders = get_real_leader_maps_and_count(EXCLUDED_LEADER_TYPES_FROM_SEVOPEDIA)
 		columns = []

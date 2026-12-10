@@ -45,7 +45,7 @@ PopupTypePlayerSelect = 104
 
 # WORLD BUILDER
 PopupTypeWBContextStart = 200
-PopupTypeWBEditCity = PopupTypeWBContextStart 
+PopupTypeWBEditCity = PopupTypeWBContextStart
 PopupTypeWBEditUnit = 201
 PopupTypeWBContextEnd = 299
 
@@ -206,7 +206,7 @@ def getOppositeCardinalDirection(dir):
 	return (dir + 2) % CardinalDirectionTypes.NUM_CARDINALDIRECTION_TYPES
 
 def shuffle(num, rand):
-	"returns a tuple of size num of shuffled numbers"	
+	"returns a tuple of size num of shuffled numbers"
 	piShuffle = [0]*num
 	shuffleList(num, rand, piShuffle)	# implemented in C for speed
 	return piShuffle
@@ -242,7 +242,7 @@ def getInfo(strInfoType, strInfoName):	# returns info for InfoType
 
 def AdjustBuilding(add, all, BuildingIdx, pCity): # adds/removes buildings from a city
 	"Function for toggling buildings in cities"
-	if (BuildingIdx!= -1):  
+	if (BuildingIdx!= -1):
 		if (all):                #Add/Remove ALL
 			for i in range(BuildingIdx):
 				pCity.setNumRealBuildingIdx(i,add)

@@ -5,6 +5,9 @@
 ## Copyright (c) 2007-2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugOptionsTab
 
@@ -28,9 +31,9 @@ class BugAlertsOptionsTab(BugOptionsTab.BugOptionsTab):
 		leftL, leftR = self.addTwoColumnLayout(screen, left, "Civ4lerts_TableGrowth")
 		# advc.004: Swapped the "pending" boxes to the right column ...
 		self.addCheckbox(screen, leftR, "Civ4lerts__CityPendingGrowth")
-		self.addCheckbox(screen, leftL, "Civ4lerts__CityGrowth")		
+		self.addCheckbox(screen, leftL, "Civ4lerts__CityGrowth")
 		self.addCheckbox(screen, leftR, "Civ4lerts__CityPendingHealthiness")
-		self.addCheckbox(screen, leftL, "Civ4lerts__CityHealthiness")		
+		self.addCheckbox(screen, leftL, "Civ4lerts__CityHealthiness")
 		self.addCheckbox(screen, leftR, "Civ4lerts__CityPendingHappiness")
 		self.addCheckbox(screen, leftL, "Civ4lerts__CityHappiness")
 		# advc.106d:
@@ -93,7 +96,7 @@ class BugAlertsOptionsTab(BugOptionsTab.BugOptionsTab):
 		self.addCheckboxTextDropdown(screen, lLeft, lLeft, "Reminder__Enabled", "Reminder__DisplayMethod")
 		self.addCheckbox(screen, lLeft, "Reminder__Autolog")
 		# <advc.071>
-		self.addLabel(screen, lRight, "OnFirstContact", "On First Contact:") 
+		self.addLabel(screen, lRight, "OnFirstContact", "On First Contact:")
 		self.addTextDropdown(screen, lRight, lRight, "Civ4lerts__OnFirstContact")
 		# (Leave the 'right' column empty)
 		# </advc.071>

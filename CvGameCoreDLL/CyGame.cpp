@@ -645,7 +645,7 @@ static void checkSASProjectCompletionIndex(CvGame const& kGame, int iIndex)
 	}
 }
 
-// <!-- custom: The project completion rows for Python, read by the Info screen's Wonders lists and SASPilot's 'world'. See KI#1017.3. (Claude code Opus 5.5) -->
+// <!-- custom: The project completion rows for Python, read by the Info screen's Wonders lists. See KI#1017.3. (Claude code Opus 5.5) -->
 int CyGame::getNumSASProjectCompletions() const
 {
 	return m_kGame.getNumSASProjectCompletions();

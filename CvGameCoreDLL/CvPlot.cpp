@@ -4301,6 +4301,10 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 	if (bLogSASPlotOwnerChange) prepareSASGameRecordPlotOwnerChange();
 	if (pOldCity != NULL)  // advc: Removed some assertions and NULL/NO_... checks in this block
 	{
+		// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+		ColorTypes const eColorGreen = GC.getColorType(COLOR_GREEN);
+		ColorTypes const eColorRed = GC.getColorType(COLOR_RED);
+
 		/*  advc.101: Include pre-revolt owner in messages (sometimes not easy
 			to tell once the city has flipped, and in replays). */
 		wchar const* szOldOwnerDescr = GET_PLAYER(pOldCity->getOwner()).
@@ -4311,12 +4315,12 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 		gDLL->UI().addMessage(getOwner(), false, -1, szBuffer, *this,
 				"AS2D_CULTUREFLIP", MESSAGE_TYPE_MAJOR_EVENT, 
 				ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-				GC.getColorType(COLOR_RED));
+				eColorRed);
 		gDLL->UI().addMessage(eNewValue, false, -1, szBuffer, *this,
 				"AS2D_CULTUREFLIP",
 				MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY, // advc.106b
 				ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
-				GC.getColorType(COLOR_GREEN));
+				eColorGreen);
 		// <advc.101> Tell other civs about it (akin to code in CvCity::doRevolt)
 		for (PlayerIter<MAJOR_CIV> it; it.hasNext(); ++it)
 		{
@@ -4329,9 +4333,9 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 			ColorTypes eColor = NO_COLOR;
 			InterfaceMessageTypes eMsgType = MESSAGE_TYPE_MAJOR_EVENT;
 			if (GET_TEAM(eNewValue).isVassal(kObs.getTeam()))
-				eColor = GC.getColorType(COLOR_GREEN);
+				eColor = eColorGreen;
 			else if (GET_TEAM(pOldCity->getTeam()).isVassal(kObs.getTeam()))
-				eColor = GC.getColorType(COLOR_RED);
+				eColor = eColorRed;
 			else eMsgType = MESSAGE_TYPE_MAJOR_EVENT_LOG_ONLY; // advc.106b
 			gDLL->UI().addMessage(kObs.getID(), false, -1, szBuffer, *this,
 					0, eMsgType, ARTFILEMGR.getInterfaceArtPath("WORLDBUILDER_CITY_EDIT"),
@@ -4342,8 +4346,8 @@ void CvPlot::setOwner(PlayerTypes eNewValue, bool bCheckUnits, bool bUpdatePlotG
 				szOldOwnerDescr); // advc.101
 		GC.getGame().addReplayMessage(*this, REPLAY_MESSAGE_MAJOR_EVENT,
 				getOwner(), szBuffer);
-				// <!-- custom: The disabled code here names its color by enum too, as in SASColorTypes; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				// advc.106: Use ALT_HIGHLIGHT for research-related stuff now
+				// <!-- custom: Disabled code moved to the color enum, as getColorType no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				//,GC.getColorType(COLOR_ALT_HIGHLIGHT_TEXT)
 		FAssert(pOldCity->getOwner() != eNewValue);
 		GET_PLAYER(eNewValue).acquireCity(pOldCity, false, false, bUpdatePlotGroup); // will delete the pointer
@@ -7753,15 +7757,16 @@ void CvPlot::processArea(CvArea& kArea, int iChange)
 ColorTypes CvPlot::plotMinimapColor()
 {
 	// <advc.opt> (Probably quite unnecessary)
-	// <!-- custom: The static const colors advc.opt kept here are in SASColorTypes now. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorClear = GC.getColorType(COLOR_CLEAR);
+	ColorTypes const eColorWhite = GC.getColorType(COLOR_WHITE);
 	// </advc.opt>
 	if (getActivePlayer() == NO_PLAYER)
-		return GC.getColorType(COLOR_CLEAR);
+		return eColorClear;
 
 	CvCity* pCity = getPlotCity();
 	TeamTypes eActiveTeam = getActiveTeam();
 	if (pCity != NULL && pCity->isRevealed(eActiveTeam, true))
-		return GC.getColorType(COLOR_WHITE);
+		return eColorWhite;
 
 	if (isActiveVisible(true) &&
 		GC.getMap().getMinimapSettings().isShowUnits()) // advc.002a
@@ -7779,7 +7784,7 @@ ColorTypes CvPlot::plotMinimapColor()
 		return GC.getInfo(GET_PLAYER(getRevealedOwner(eActiveTeam, true)).
 				getKnownPlayerColor()).getColorTypePrimary();
 	}
-	return GC.getColorType(COLOR_CLEAR);
+	return eColorClear;
 }
 
 // read object from a stream. used during load.
