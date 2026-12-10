@@ -26,3 +26,5 @@ NOT_EXE_INTERNALS = "ci_not_exe_internals:"
 IMAGE_REPEAT = "ci_image_repeat:"
 # <!-- custom: A bare number in new code is right as it is, for the reason given; bare_numbers.py asks for an enum or a setting otherwise. (Claude code Opus 5.5) -->
 BARE_NUMBER = "ci_bare_number:"
+# <!-- custom: A Sevopedia EXPAND or CLOSE button drawn without place_expand_button or place_close_button on purpose, for the reason given; sevopedia_expanded_panel_buttons.py fails any other (2026-12-10). (Claude code Opus 5.5) -->
+EXPANDED_PANEL_BUTTON_DIRECT = "ci_expanded_panel_button_direct:"

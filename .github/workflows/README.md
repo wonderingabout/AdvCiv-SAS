@@ -156,6 +156,7 @@ These scripts run outside Civ4, so they may use modern Python 3. They do not nee
     - [`build/source/python_wrapper_null_args.py`](#buildsourcepython_wrapper_null_argspy)
     - [`build/source/raw_getinfotype.py`](#buildsourceraw_getinfotypepy)
     - [`build/source/sas_live_define_overrides.py`](#buildsourcesas_live_define_overridespy)
+    - [`build/source/sevopedia_expanded_panel_buttons.py`](#buildsourcesevopedia_expanded_panel_buttonspy)
     - [`build/source/sevopedia_top_attributes.py`](#buildsourcesevopedia_top_attributespy)
     - [`build/source/shared_define_values.py`](#buildsourceshared_define_valuespy)
     - [`build/source/source_change_provenance.py`](#buildsourcesource_change_provenancepy)
@@ -1969,6 +1970,13 @@ Fails when the shipped [`SASLiveDefineOverrides/SASLiveDefineOverrides.txt`](/SA
 python .github/workflows/build/source/sas_live_define_overrides.py --staged
 ```
 
+#### `build/source/sevopedia_expanded_panel_buttons.py`
+
+Fails when runtime Python draws a button labelled `EXPAND` or `CLOSE` outside `place_expand_button` and `place_close_button` in `_sevopedia_helpers.py`, unless the line above carries `ci_expanded_panel_button_direct:` and a reason.
+
+- Added on 2026-12-10: five helpers each repeated the EXPAND button's call and four the CLOSE's, and the user noticed the religion and civic Favorites' EXPAND sitting apart from the others. Both buttons moved into one helper each, so their size and place change in one spot; the check keeps a new panel from copying the call again.
+- Calls stay on one line, as [`python_multiline_calls.py`](#buildsourcepython_multiline_callspy) requires, so a line search finds each one; a commented-out call does not count.
+
 #### `build/source/sevopedia_top_attributes.py`
 
 Fails when a Sevopedia page reads `self.top.X` and `SevoPediaMain.py` neither assigns `self.X`, defines `def X` or a class attribute `X`, nor does any page assign `self.top.X`. Python finds such a mistake only when the line runs, so it can hide behind one key press.
@@ -2603,6 +2611,7 @@ A source marker is a token in a comment that tells one check why the line or fun
 | `ci_bare_number:` | a new bare number is right as it is, for the reason given, such as a size Civ4 fixes | every other one in new code. See [`build/source/bare_numbers.py`](#buildsourcebare_numberspy) |
 | `ci_define_uncached:` | a define read by name outside a static runs once or rarely, so it needs no cache; in Python, a define other code sets during play, so `SASCurrentDefines` would miss the change | every other read in the DLL and in runtime Python, and a read inside a loop unless the marker sits in that loop. See [`build/source/cpp_define_reads_cached.py`](#buildsourcecpp_define_reads_cachedpy) and [`build/source/python_define_reads_cached.py`](#buildsourcepython_define_reads_cachedpy). |
 | `ci_import_call:` | a module-level call whose define reads cannot run at import, for the reason given, such as `CvEventInterface.py`'s `initAfterReload()`, whose reads run only once `BugInit.init()` succeeds, not while the game is still initializing | every other module-level call, and reads made at module level or in a class body. See [`build/source/python_define_reads_import.py`](#buildsourcepython_define_reads_importpy). |
+| `ci_expanded_panel_button_direct:` | a Sevopedia EXPAND or CLOSE button is drawn without its helper on purpose, for the reason given | every other such button. See [`build/source/sevopedia_expanded_panel_buttons.py`](#buildsourcesevopedia_expanded_panel_buttonspy) |
 | `ci_pure_module:` | the module holds plain values only and imports nothing, such as `SASMagicNumbers.py` and `SASSessionTunables.py`, so any module can import it at any time | that its top level holds nothing but comments and names bound to plain values. See [`build/source/python_pure_modules.py`](#buildsourcepython_pure_modulespy). |
 | `ci_not_exe_internals:` | a number in the EXE's address range on that line or the next is not an EXE address, for the reason given, such as a DDS pixel mask in `gamefont_tga.py` | every other EXE marker on the line, and every other address-like number in files that ship. See [`build/exe_patches/exe_internals_placement.py`](#buildexe_patchesexe_internals_placementpy). |
 | `ci_checkout_only:` | a shipped tool needs the repository checkout by design, for the reason given, such as one running a CI check's code or reading Git history | nothing more: every other shipped tool naming a path into `.github/`, which downloads leave out, fails. See [`build/repository/shipped_checkout_imports.py`](#buildrepositoryshipped_checkout_importspy). |

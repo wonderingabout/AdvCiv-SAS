@@ -45,6 +45,12 @@ EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET = 4
 EXPANDED_LEADERHEAD_WIDTH_PCT = 80
 # <!-- custom: Y offset of the EXPAND button inside the collapsed leaderhead pane (placed inside the panel, not above it). (Claude code Sonnet 4.6) -->
 LEADERHEAD_EXPAND_BUTTON_Y_OFFSET = -16
+# <!-- custom: Every collapsed panel's EXPAND, at the panel's top right, iYOffset below its top: EXPAND_BUTTON_Y_IN_HEADER in a titled header, or a negative offset above a panel with no header or one its title fills.
+# Before (2026-12-10), four helpers each repeated the button call, and the religion and civic Favorites' sat at the panel's bottom right, which the user found out of place beside the others; one helper keeps them in line. (Claude code Opus 5.5) -->
+EXPAND_BUTTON_W = 107
+EXPAND_BUTTON_Y_IN_HEADER = 6
+def place_expand_button(screen, top, panelX, panelY, panelW, iYOffset, iData1):
+	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (EXPAND_BUTTON_W + 8), panelY + iYOffset, EXPAND_BUTTON_W, 24, WidgetTypes.WIDGET_PYTHON, iData1, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
 SAS_PEDIA_BG_NAME_PREFIXES = ("SCREEN_BG", "SCREEN_UN_BG", "MAINMENU_SLIDESHOW")
 SAS_PEDIA_PANEL_STYLE_NAMES = None
 SAS_PEDIA_PANEL_STYLE_VALUES = None
@@ -56,6 +62,10 @@ IS_SAS_PEDIA_PANEL_STYLE_PLAYGROUND_ON = None
 SAS_PEDIA_TEXT_COLOR_NAMES = None
 SAS_PEDIA_TEXT_COLOR_RGBS = None
 g_iSasPediaTextColorIdx = None
+# <!-- custom: Every expanded overlay's CLOSE, in its header bar at the top right, sending data2 0 to iData1; before (2026-12-10) four helpers each repeated the call, so it moved here with the EXPAND's. (Claude code Opus 5.5) -->
+CLOSE_BUTTON_W = 85
+def place_close_button(screen, top, iOverlayX, iOverlayY, iOverlayW, iData1):
+	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (CLOSE_BUTTON_W + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, CLOSE_BUTTON_W, 26, WidgetTypes.WIDGET_PYTHON, iData1, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
 
 def _sas_pedia_collect_bg_names():
     aNames = []
@@ -415,17 +425,15 @@ def draw_expanded_overlay(screen, top, szTitle, iOverlayX, iCloseData1):
 	iOverlayY = top.Y_PEDIA_PAGE
 	iOverlayW = top.R_PEDIA_PAGE - iOverlayX
 	iOverlayH = top.B_PEDIA_PAGE - iOverlayY
-	iCloseButtonW = 85
 	screen.addDDSGFC(top.getNextWidgetName(), SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, iOverlayX, iOverlayY, iOverlayW, iOverlayH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 	screen.addPanel(top.getNextWidgetName(), szTitle, "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, PanelStyles.PANEL_STYLE_MAIN)
-	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, iCloseData1, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+	place_close_button(screen, top, iOverlayX, iOverlayY, iOverlayW, iCloseData1)
 	return (iOverlayX, iOverlayY, iOverlayW, iOverlayH)
 
-# <!-- custom: The EXPAND on a religion's or civic's Favorites panel, opening every religion's or civic's favorite leaders at once, at the panel's bottom right, which the leader buttons do not reach.
+# <!-- custom: The EXPAND on a religion's or civic's Favorites panel, opening every religion's or civic's favorite leaders at once, at the panel's bottom right, which the leader buttons do not reach, so that space is otherwise unused; unlike the other EXPANDs, whose place_expand_button call puts them at the top right.
 # A first EXPAND in the header's right end, as the Background panels have it, ran under the title "Favorites 17/55 (30%)" with the label font 4 at 1920 x 1080 (2026-12-05). See KI#1126.3. (Claude code Opus 5.5) -->
 def place_favorites_expand_button(screen, top, panelX, panelY, panelW, panelH):
-	iExpandButtonW = 107
-	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (iExpandButtonW + 8), panelY + panelH - 34, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
+	place_expand_button(screen, top, panelX, panelY, panelW, panelH - 34, SAS_MAGIC_PEDIA_PYTHON_FAVORITES_EXPAND)
 
 # <!-- custom: A religion's or civic's page listed only its own favorite leaders, so seeing who favors what meant visiting each page, a religion or civic no leader favors showed only an empty panel, and the leaders with no favorite religion, 8 of the 55 such as Brennus, appeared on no page at all.
 # The user's idea (2026-12-05): the Favorites panel's EXPAND shows every religion or civic at once, each with its leaders, its count and share, and its hover and link, plus a group for the leaders with no favorite, so the data can be compared and analysed in one view.
@@ -587,8 +595,6 @@ def draw_expandable_text_panel(screen, top, panelTitle, panelX, panelY, panelW, 
 			iCollapsedTextYOffset = H_ADJUST_Y_AFTER_ANIMATION_NO_HEADER
 		else:
 			iCollapsedTextYOffset = 0
-	iCloseButtonW = 85
-	iExpandButtonW = 107
 	if bExpanded:
 		iOverlayX = top.X_PEDIA_PAGE
 		iOverlayY = top.Y_PEDIA_PAGE
@@ -616,7 +622,7 @@ def draw_expandable_text_panel(screen, top, panelTitle, panelX, panelY, panelW, 
 		else:
 			ePanelStyle = PanelStyles.PANEL_STYLE_MAIN
 		screen.addPanel(panelName, expandedTitle, "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, ePanelStyle)
-		screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, iPythonWidgetData1, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+		place_close_button(screen, top, iOverlayX, iOverlayY, iOverlayW, iPythonWidgetData1)
 		# <!-- custom: panel style playground header strip: "[label] [PREV] [NEXT] [CLOSE]" sits on the same row as CLOSE inside the header bar.
 		# iData2 is the signed cycle delta (-1 / +1); a separate widget id (SAS_MAGIC_PEDIA_PYTHON_PANEL_STYLE_CYCLE) keeps the existing iData2 dispatch on HISTORY_EXPAND (0=close, 1=expand) untouched.
 		# The label uses RIGHT_JUSTIFY so it grows leftward without us having to measure the variable-length style name width. (Claude code Opus 4.7) -->
@@ -624,7 +630,7 @@ def draw_expandable_text_panel(screen, top, panelTitle, panelX, panelY, panelW, 
 			iCycleBtnW = 28
 			iCycleBtnSpacing = 6
 			iCycleY = iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET
-			iNextX = iOverlayX + iOverlayW - (iCloseButtonW + 10) - iCycleBtnSpacing - iCycleBtnW
+			iNextX = iOverlayX + iOverlayW - (CLOSE_BUTTON_W + 10) - iCycleBtnSpacing - iCycleBtnW
 			iPrevX = iNextX - iCycleBtnSpacing - iCycleBtnW
 			iLabelRightX = iPrevX - iCycleBtnSpacing
 			# <!-- custom: align the label baseline with the buttons' inner text by sitting just inside the header bar's top edge; +4 puts it visually level with the CLOSE/-/+ button labels. (Claude code Opus 4.7); when upscaled, a small - 2 offset allows to see text entirely without overflowing vertically onto the top of the text panel -->
@@ -668,10 +674,10 @@ def draw_expandable_text_panel(screen, top, panelTitle, panelX, panelY, panelW, 
 	screen.addPanel(panelName, panelTitle, "", True, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
 	# <!-- custom: when the panel has no title, Civ4 renders no header bar so the button at panelY+6 would overlap the content.
 	# Place it just above the panel instead. (Claude code Sonnet 4.6) -->
-	iExpandButtonY = panelY + 6
+	iExpandButtonY = panelY + EXPAND_BUTTON_Y_IN_HEADER
 	if not panelTitle:
 		iExpandButtonY -= H_ADJUST_Y_AFTER_ANIMATION_NO_HEADER
-	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (iExpandButtonW + 8), iExpandButtonY, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, iPythonWidgetData1, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
+	place_expand_button(screen, top, panelX, panelY, panelW, iExpandButtonY - panelY, iPythonWidgetData1)
 	# <!-- custom: note: in some panels replace old code's screen.attachMultilineText with screen.addMultilineText to allow padding for text -->
 	screen.addMultilineText(top.getNextWidgetName(), SASTextScale.labelText(szText), panelX + 7, panelY + 10 + iCollapsedTextYOffset, panelW - 5, panelH - (10 + iCollapsedTextYOffset) - 25, WidgetTypes.WIDGET_GENERAL, -1, -1, CvUtil.FONT_LEFT_JUSTIFY)
 	return 0
@@ -680,9 +686,7 @@ def draw_expandable_content_panel_container(screen, top, panelTitle, panelX, pan
 	# <!-- custom: reusable expandable panel container helper for non-text content (animations, 3D previews, etc.).
 	# Draws expand/collapse chrome and returns content rect (x, y, w, h).
 	# Always shows a bracketed title when none given, mirroring draw_expandable_text_panel. (Claude code Sonnet 4.6 + GPT-5.3-Codex) -->
-	iCloseButtonW = 85
 	iReloadButtonW = 106
-	iExpandButtonW = 107
 	# <!-- custom: for the expanded overlay, use a bracketed fallback title so it always has a visible header bar; for collapsed, keep panelTitle as-is (animation panels look cleaner without a header). (Claude code Sonnet 4.6) -->
 	if panelTitle:
 		expandedTitle = panelTitle
@@ -697,16 +701,16 @@ def draw_expandable_content_panel_container(screen, top, panelTitle, panelX, pan
 		screen.addDDSGFC(top.getNextWidgetName(), SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, iOverlayX, iOverlayY, iOverlayW, iOverlayH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		panelName = top.getNextWidgetName()
 		screen.addPanel(panelName, expandedTitle, "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, PanelStyles.PANEL_STYLE_MAIN)
-		screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"RELOAD"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10 + iReloadButtonW), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iReloadButtonW, 26, WidgetTypes.WIDGET_PYTHON, iPythonReloadData1, -1, ButtonStyles.BUTTON_STYLE_STANDARD)
-		screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, iPythonWidgetData1, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+		screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"RELOAD"), "", iOverlayX + iOverlayW - (CLOSE_BUTTON_W + 10 + iReloadButtonW), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iReloadButtonW, 26, WidgetTypes.WIDGET_PYTHON, iPythonReloadData1, -1, ButtonStyles.BUTTON_STYLE_STANDARD)
+		place_close_button(screen, top, iOverlayX, iOverlayY, iOverlayW, iPythonWidgetData1)
 		return (iOverlayX + 10, iOverlayY + 40, iOverlayW - 20, iOverlayH - 50)
 
 	panelName = top.getNextWidgetName()
 	screen.addPanel(panelName, panelTitle, "", True, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
-	iExpandButtonY = panelY + 6
+	iExpandButtonY = panelY + EXPAND_BUTTON_Y_IN_HEADER
 	if not panelTitle:
 		iExpandButtonY -= H_ADJUST_ANIMATION_NO_HEADER_EXPAND_BUTTON
-	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (iExpandButtonW + 8), iExpandButtonY, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, iPythonWidgetData1, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
+	place_expand_button(screen, top, panelX, panelY, panelW, iExpandButtonY - panelY, iPythonWidgetData1)
 	if panelTitle:
 		return (panelX + 4, panelY + 30, panelW - 8, panelH - 35)
 	return (panelX, panelY, panelW, panelH)
@@ -716,9 +720,7 @@ def draw_expandable_leaderhead_panel(screen, top, panelX, panelY, panelW, panelH
 	# Like draw_expandable_content_panel_container but has no RELOAD button (leaderhead re-renders only on attitude/action button clicks, not on reload — use the attitude/action buttons in the right column instead) and reserves a right column for those buttons.
 	# Returns ((lhX, lhY, lhW, lhH), (attX, attY, attW, attH)).
 	# Collapsed returns the passed leader coords unchanged. (Claude code Sonnet 4.6) -->
-	iCloseButtonW = 85
 	iAttColW = 260
-	iExpandButtonW = 107
 	if bExpanded:
 		iOverlayX = top.X_PEDIA_PAGE
 		iOverlayY = top.Y_PEDIA_PAGE
@@ -726,7 +728,7 @@ def draw_expandable_leaderhead_panel(screen, top, panelX, panelY, panelW, panelH
 		iOverlayH = top.B_PEDIA_PAGE - top.Y_PEDIA_PAGE
 		screen.addDDSGFC(top.getNextWidgetName(), SASVisuals.InterfaceArt.SCREEN_BG_OPAQUE, iOverlayX, iOverlayY, iOverlayW, iOverlayH, WidgetTypes.WIDGET_GENERAL, -1, -1)
 		screen.addPanel(top.getNextWidgetName(), u"(Content)", "", True, True, iOverlayX, iOverlayY, iOverlayW, iOverlayH, PanelStyles.PANEL_STYLE_MAIN)
-		screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"CLOSE"), "", iOverlayX + iOverlayW - (iCloseButtonW + 10), iOverlayY + EXPANDED_OVERLAY_CLOSE_BUTTON_Y_OFFSET, iCloseButtonW, 26, WidgetTypes.WIDGET_PYTHON, iPythonWidgetData1, 0, ButtonStyles.BUTTON_STYLE_STANDARD)
+		place_close_button(screen, top, iOverlayX, iOverlayY, iOverlayW, iPythonWidgetData1)
 		# attitude/action column: right-aligned, same width as old RELOAD+CLOSE combined
 		iAttX = iOverlayX + iOverlayW - (iAttColW + 10)
 		iAttW = iAttColW
@@ -739,7 +741,7 @@ def draw_expandable_leaderhead_panel(screen, top, panelX, panelY, panelW, panelH
 		iLhW = iLhH * EXPANDED_LEADERHEAD_WIDTH_PCT / 100
 		return (iLhX, iLhY, iLhW, iLhH), (iAttX, iAttY, iAttW, iAttH)
 	screen.addPanel(top.getNextWidgetName(), u"", "", True, True, panelX, panelY, panelW, panelH, PanelStyles.PANEL_STYLE_BLUE50)
-	screen.setButtonGFC(top.getNextWidgetName(), SASTextScale.labelText(u"EXPAND"), "", panelX + panelW - (iExpandButtonW + 8), panelY + LEADERHEAD_EXPAND_BUTTON_Y_OFFSET, iExpandButtonW, 24, WidgetTypes.WIDGET_PYTHON, iPythonWidgetData1, 1, ButtonStyles.BUTTON_STYLE_STANDARD)
+	place_expand_button(screen, top, panelX, panelY, panelW, LEADERHEAD_EXPAND_BUTTON_Y_OFFSET, iPythonWidgetData1)
 	return (leaderX, leaderY, leaderW, leaderH), (0, 0, 0, 0)
 
 def get_concept_widgetType_widgetID1_widgetID2(conceptID, widgetTypes, civilopediaPageTypes):
