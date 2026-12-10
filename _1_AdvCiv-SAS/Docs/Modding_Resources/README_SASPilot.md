@@ -670,6 +670,16 @@ python SASPilotClient.py py "print player.getName(); result = [c.getName() for c
 - One expression returns its value; otherwise set `result`. What the code prints is shown first.
 - The namespace persists between calls and holds `gc`, `game`, `map`, `interface`, `player` (the active one), `describe()`, `saspilot` (the core module) and everything from `CvPythonExtensions`.
 - `py -` reads the code from standard input and `py @file.py` from a file, for anything longer than a line.
+- It can test a DLL change in game without arranging the situation by play: for the tech resale delay ([KI#811.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811.2)), `py` set the lock a trade sets and read it back each turn, with no trade between two civs.
+  - The commands and outputs, a shell slip included, are in [saspilot_py_dll_test_example.txt](/_1_AdvCiv-SAS/Docs/examples/debugging/saspilot_py_dll_test_example.txt); the core of it, at a delay of 1:
+
+    ```bash
+    python SASPilotClient.py py "t = gc.getTeam(0); e = gc.getInfoTypeForString('TECH_AGRICULTURE'); t.setNoTradeTech(e, True); result = [game.getGameTurn(), t.isNoTradeTech(e)]"
+    python SASPilotClient.py endturn
+    python SASPilotClient.py py "result = [game.getGameTurn(), gc.getTeam(0).isNoTradeTech(gc.getInfoTypeForString('TECH_AGRICULTURE'))]"
+    ```
+
+  - It answered `[0, true]` before the turn ended and `[1, false]` after; `game.setOption(gc.getInfoTypeForString('GAMEOPTION_NO_TECH_BROKERING'), True)` switched the game option on for the next case.
 - `describe(obj)` calls every zero-argument `get`/`is`/`can`/`has`/`count` method of an object, which is how `info` works; use it to see what a `CyCity` or `CyPlayer` can tell.
 - The [Sevopedia debug dumps](/_1_AdvCiv-SAS/Docs/Sevopedia/Debug/) and the [BUG API text](/_0_Legacy/Docs/Civ4BUG_Python_API/all_classes_web.txt) say which methods exist; with SASPilot a doubt is now settled by calling the method in a running game.
 - It also serves debugging, as the code runs live in the game with its real screens and state.

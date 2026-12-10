@@ -594,7 +594,8 @@ protected:
 	//EnumMap<TeamTypes,bool> m_abVassal; // advc.opt: Replaced by m_eMaster
 	ArrayEnumMap<VictoryTypes,bool> m_abCanLaunch;
 	ArrayEnumMap<TechTypes,bool> m_abHasTech;
-	ArrayEnumMap<TechTypes,bool> m_abNoTradeTech;
+	// <!-- custom: Was ArrayEnumMap<TechTypes,bool> m_abNoTradeTech, cleared for every tech in doTurn, so a tech gained by trade could be traded on after one turn; now the turns left before it can, set from SAS_TECH_RESALE_DELAY_T_UNSCALED_GS and counted down in doTurn, so the delay is tunable; int rather than char, as Codex's review found a delay of 128 would overflow a char (the user's idea, 2026-12-10). See KI#811.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	ArrayEnumMap<TechTypes,int> m_aiNoTradeTechTurns;
 	// a vector for each type of project (advc: was an array of vectors)
 	std::vector<std::vector<int> > m_aaiProjectArtTypes;
 	ArrayEnumMap<BonusTypes,bool> m_abRevealedBonuses; // was vector<BonusTypes>

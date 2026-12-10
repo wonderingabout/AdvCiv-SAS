@@ -1038,6 +1038,7 @@ Note 5: despite the name, this is not only a list of defects. An entry records a
 [KI#809 - (Fixed inherited BtS event target-validation defect) A vanished required unit was treated as legal](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-809)\
 [KI#810 - (Fixed inherited BtS event transaction-ordering defect) A rejected stale choice could consume a global trigger](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-810)\
 [KI#811 - (Provisional Pending AdvCiv technology-brokering integration regression) Significant non-trade discoveries bypass restrictions](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811)\
+[KI#811.2 - (Made tunable: inherited vanilla Civ4 rule) A tech gained by trade could always be traded on after exactly one turn; now SAS_TECH_RESALE_DELAY_T_UNSCALED_GS sets the turns](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811.2)\
 [KI#812 - (Rejected duplicate of KI#811) Post-acquisition significant-discovery checks](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-812)\
 [KI#813 - (Provisional Pending AdvCiv HotSeat message-ownership defect) A major event can be deleted twice](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-813)\
 [KI#814 - (Provisional Pending inherited BtS corporation-cache invalidation defect) Headquarters ownership changes leave branch output stale](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-814)\
@@ -35923,6 +35924,24 @@ The ordinary trade path already demonstrates the conservative repair by snapshot
 This deeper evidence confirms KI#811 rather than constituting another defect.
 
 Found as F488/provisional KI#811 during ChatGPT-5.6-Sol's C031-WIP217 `CvPlayer.cpp` deep re-audit; C031-WIP222 independently deepened its ancestry as F489 before duplicate reconciliation, and its disposition was reconciled into Known Issues with the help of GPT-5.6-Sol, thanks.
+
+<a id="ki-811.2"></a>
+
+## KI#811.2 - (Made tunable: inherited vanilla Civ4 rule) A tech gained by trade could always be traded on after exactly one turn; now SAS_TECH_RESALE_DELAY_T_UNSCALED_GS sets the turns
+
+- Before: Russia buys Paper on turn 100 and can sell it to Greece from turn 101, in every game; changing that took a DLL compile, as `CvTeam::doTurn` cleared every tech's no-trade flag (`m_abNoTradeTech`) at the start of each team turn, since vanilla Civ4.
+- Now [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp) keeps a countdown per tech (`m_aiNoTradeTechTurns`): `setNoTradeTech(true)`, which a trade calls, sets it to `SAS_TECH_RESALE_DELAY_T_UNSCALED_GS` from [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), and `doTurn` counts it down.
+  - 1, the default, keeps the vanilla rule; 0 allows reselling the same turn, as in Civ3; 2 or more slows how fast techs spread through trades and rewards the civ that researched them first. The No Tech Brokering game option still forbids reselling altogether.
+  - Saves from before this change do not load, as the saved flags became counts.
+  - The countdown runs at the start of the receiving team's turn, so with 1 a tech bought earlier in the same game turn, before that team's turn, is free once its turn starts; the same lock covers the other received techs AdvCiv locks, such as stolen ones (KI#811).
+- Codex's review of the first version found two flaws, fixed before commit: a delay of 0 stored no lock at all, so No Tech Brokering stopped forbidding resale, and the counts were kept as `char`, which a delay of 128 would overflow. Under No Tech Brokering the lock is now 1, which `doTurn` never counts down, and the counts are `int`.
+- The user asked for it during the [Facing Islands playtest](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261210T130533.151Z_LARGE_FACING_ISLANDS_CATHERINE.md) (2026-12-10), where tech trading carried the game and rivals resold our techs the turn after buying them.
+- Tested in game through SASPilot `py`, setting the lock as a trade does:
+  - at 1 locked on turn 0 and free on turn 1; at 2 locked on turns 0 and 1 and free on turn 2;
+  - after Codex's review, at 0 no lock, and at 0 with No Tech Brokering switched on through `CyGame.setOption` locked on turns 0, 1 and 2.
+  - The commands and outputs, a shell slip included, are in [saspilot_py_dll_test_example.txt](/_1_AdvCiv-SAS/Docs/examples/debugging/saspilot_py_dll_test_example.txt).
+- It is a sibling of KI#811, which is about which received techs get the lock at all, while this entry is about how long the lock lasts.
+- Implemented with the help of Claude Code Opus 5.5 and Codex (GPT-6.2-Sol).
 
 <a id="ki-812"></a>
 

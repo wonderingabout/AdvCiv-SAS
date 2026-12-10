@@ -4202,6 +4202,10 @@ Note: The shipped stable example [`handicap_infos_compared.md`](/_1_AdvCiv-SAS/D
 - `BBAI_DEFENSIVE_PACT_BEHAVIOR` **disabled (0)** to restore default BTS behavior (pacts break on DoW).
 - **Voluntary** vassals are **permanent** (thematically a full culture absorption/merger).
 - **Permanent Alliance** moved off the main military path (was on both **Communism** and **Fascism**) to reduce military beeline dominance and respect "one tech per major unlock" consistency.
+- (Requires AdvCiv-SAS 7212+) The **turns before a tech gained by trade can be traded on** (tech brokering) are now the SAS define `SAS_TECH_RESALE_DELAY_T_UNSCALED_GS` (1, as before) in [GlobalDefines_advciv_sas.xml](/Assets/XML/GlobalDefines_advciv_sas.xml), so a rule change or modmod can set it without a DLL compile.
+  - Before: Russia buys Paper on turn 100 and can sell it to Greece from turn 101. At 0 it can sell it the same turn, as in Civ3; at 2, from turn 102, which slows how fast techs spread through trades and rewards the civ that researched them first.
+  - It was a one-turn lock since vanilla Civ4: [CvTeam.cpp](/CvGameCoreDLL/CvTeam.cpp)'s `doTurn` cleared every tech's no-trade flag each turn; each tech now counts down its own turns. The No Tech Brokering game option still forbids reselling altogether.
+  - Asked for by the user during the [Facing Islands playtest](/_1_AdvCiv-SAS/Docs/Modding_Resources/SASPilot_Playtests/20261210T130533.151Z_LARGE_FACING_ISLANDS_CATHERINE.md), where tech trading carried the game; tested in game at 1 (locked on the turn of the deal, free the next) and at 2 (free two turns later). See [KI#811.2](/_1_AdvCiv-SAS/Docs/README_Known_Issues.md#ki-811.2).
 
 ## Buildings
 

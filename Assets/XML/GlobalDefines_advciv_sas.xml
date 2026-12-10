@@ -454,6 +454,13 @@ The turn_define_gamespeed CI check also accepts the longer TURN(S)_NORMAL_GAMESP
 		<DefineName>SAS_PROMOTION_HEAL_PCT</DefineName>
 		<iDefineIntVal>50</iDefineIntVal>
 	</Define>
+	<!-- custom: Turns a tech gained by trade waits before its new owner can trade it on to another civ (tech brokering): at 1, a tech bought this turn can be sold from the team's next turn; 0 lets it be resold the same turn, as in Civ3, where players reported an AI passing a tech it just got to another AI within the same turn; 2 or more slows how fast techs spread through trades, rewarding the civ that researches one first.
+	Literal turns, not scaled by game speed, counted down at the start of the receiving team's turn, so with 1 a tech bought before that team's turn in the same game turn is free when its turn starts.
+	The No Tech Brokering game option still forbids reselling altogether, even at 0; was 1 since vanilla Civ4, where CvTeam::doTurn cleared every lock each turn, so changing it took a DLL compile; the user asked for it to be tunable during the 2026-12-10 playtest, where tech trading carried the game. See KI#811.2. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	<Define>
+		<DefineName>SAS_TECH_RESALE_DELAY_T_UNSCALED_GS</DefineName>
+		<iDefineIntVal>1</iDefineIntVal>
+	</Define>
 	<!-- custom: Applied only after the attacker/defender strength ratio exceeds the existing AI_EVACUATION_THRESH-based doom threshold (raised for important cities, as it is worth defending them and generally bad to evacuate them).
 	Enable to make every eligible land unit attempt retreat; disable to use instead Base AdvCiv's probabilistic unit selection.
 	Note: Retreat can still fail without a safe city/path.
