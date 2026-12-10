@@ -40,8 +40,14 @@ LAYOUT_NAMES = sorted({name for app in APPS.values() for name in app["layouts"]}
 def matching_layouts(app, pid):
 	# <!-- custom: Was pick_layout, which returned the first layout whose width is within 100 px of the window's; now every such layout, as one width can have several, such as before and after a zoom change, and read_box picks among them from a screenshot. (Claude Code Opus 5.5) -->
 	desktop_windows.make_dpi_aware()
-	left, _top, right, _bottom = desktop_windows.window_rect(desktop_windows.find_window(pid))
-	return [(key, layout) for key, layout in APPS[app]["layouts"].items() if abs((right - left) - layout["width"]) <= 100]
+	left, top, right, bottom = desktop_windows.window_rect(desktop_windows.find_window(pid))
+	# <!-- custom: A layout's height, where it gives one, rules out a layout of the same width measured at another height: with 4k-half and 4k-half-plus-taskbar both read, chat text above the taller window's composer could fall in the shorter layout's area and read as a draft (Codex's review, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	matches = [(key, layout) for key, layout in APPS[app]["layouts"].items() if abs((right - left) - layout["width"]) <= 100]
+	# <!-- custom: Only the nearest height among those that give one, as fixed bands of 30 pixels overlapped at their midpoint, where a 2130-pixel Codex window matched both (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	heights = [abs((bottom - top) - layout["height"]) for (key, layout) in matches if "height" in layout]
+	if heights:
+		matches = [(key, layout) for (key, layout) in matches if "height" not in layout or abs((bottom - top) - layout["height"]) == min(heights)]
+	return matches
 
 
 def find_pid(process, required=True):
