@@ -49,8 +49,10 @@ class DecideBoxTests(unittest.TestCase):
 
 # <!-- custom: A stand-in for a screenshot, gray values by row with dark letters at chosen columns, so frame_found is tested without Pillow or a window. (Claude Code Opus 5.5) -->
 class FakeImage:
-	def __init__(self, rows, letters=(), letter_row=None, width=400, height=20):
+	def __init__(self, rows, letters=(), letter_row=None, width=400, height=20, edges=(), edges_top=0):
 		self.rows = rows
+		self.edges = set(edges)
+		self.edges_top = edges_top
 		self.letters = set(letters)
 		self.letter_row = letter_row
 		self.width = width
@@ -58,6 +60,8 @@ class FakeImage:
 
 	def getpixel(self, point):
 		x, y = point
+		if x in self.edges and y >= self.edges_top:
+			return (239, 239, 239)
 		value = 20 if (y == self.letter_row and x in self.letters) else self.rows.get(y, 254)
 		return (value, value, value)
 
@@ -83,6 +87,31 @@ class FrameFoundTests(unittest.TestCase):
 	def test_half_border_and_one_dark_run_fails(self):
 		# <!-- custom: Codex's reproduction (GPT-6.2-Sol): 23 of 45 samples matching and the other 22 one solid dark run over white had passed the first version of the skip. (Claude Code Opus 5.5 + GPT-6.2-Sol) -->
 		self.assertFalse(agent_message.frame_found(FakeImage({10: 239}, range(200, 400), 10), FRAME))
+
+
+# <!-- custom: Fixtures for frame_found_or_grown: a box grown upward by Codex's grey suggested reply (2026-12-10) counts as found, one grown by a typed, dark draft does not. (Claude Code Opus 5.5) -->
+# <!-- custom: The composer's side edges stand 15 pixels outside its measured border's ends here, at 5 and 395, rising to its new top at row 4; a grey divider with toolbar text under it has no such edges (Codex's review). (Claude Code Opus 5.5 + GPT-6.2-Sol) -->
+GROWN_FRAME = (20, 380, 10, 239)
+EDGES = (5, 395)
+
+
+class GrownBoxTests(unittest.TestCase):
+	AREA = (0, 30, 400, 38)
+
+	def test_box_grown_by_grey_text_is_found(self):
+		self.assertTrue(agent_message.frame_found_or_grown(FakeImage({4: 239, 20: 200}, height=70, edges=EDGES, edges_top=4), GROWN_FRAME, self.AREA))
+
+	def test_box_grown_by_a_dark_draft_is_not(self):
+		self.assertFalse(agent_message.frame_found_or_grown(FakeImage({4: 239}, range(20, 380, 2), 20, height=70, edges=EDGES, edges_top=4), GROWN_FRAME, self.AREA))
+
+	def test_divider_above_a_toolbar_is_not(self):
+		self.assertFalse(agent_message.frame_found_or_grown(FakeImage({4: 239, 20: 200}, height=70), GROWN_FRAME, self.AREA))
+
+	def test_edges_with_a_gap_are_not(self):
+		self.assertFalse(agent_message.frame_found_or_grown(FakeImage({4: 239, 20: 200}, height=70, edges=EDGES, edges_top=28), GROWN_FRAME, self.AREA))
+
+	def test_border_nowhere_fails(self):
+		self.assertFalse(agent_message.frame_found_or_grown(FakeImage({}, height=70), GROWN_FRAME, self.AREA))
 
 
 if __name__ == "__main__":

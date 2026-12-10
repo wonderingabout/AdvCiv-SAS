@@ -144,6 +144,48 @@ def frame_found(image, frame):
 	return True
 
 
+# <!-- custom: How far above its measured row the border may have moved when the box grew, as a share of the window's height so it follows the window's size: a seventh, 300 pixels at 2100, about six lines of text at 150% zoom, 45 pixels each. (Claude Code Opus 5.5) -->
+MAX_GROWN_SHARE = 7
+
+
+def frame_found_or_grown(image, frame, area):
+	# <!-- custom: Codex can offer a suggested reply in the empty box, greyed like the placeholder with a "Press Tab to accept" chip; on 2026-12-10 one ran to three lines, so the box grew upward, its border left the measured row 1842 for 1796, and the box read as unknown though it held no draft.
+	# Esc does not dismiss the suggestion, while typing or pasting replaces it, so the box counts as empty: the border is looked for higher up, and accepted only if nothing between it and the text area is dark, as a typed draft that grows the box is near black. (Claude Code Opus 5.5) -->
+	if frame_found(image, frame):
+		return True
+	left, right, y, value = frame
+	for row in range(y - 1, max(0, y - image.height // MAX_GROWN_SHARE), -1):
+		if frame_found(image, (left, right, row, value)):
+			grown = (max(left, area[0]), row + 4, min(right, area[2]), area[1])
+			return side_edges_rise(image, (left, right, row, value), area) and (grown[1] >= grown[3] or area_reading(image, grown)[0] <= 5)
+	return False
+
+
+# <!-- custom: How far outside the measured border's ends the composer's side edges are looked for, and how much lighter or darker than the border they may read; on 2026-12-10 at 150% zoom they stood 43 pixels left and 42 right of it, at 237 to 239 like the border, while the window around the box read 251 to 253, so the tolerance stays under 12. (Claude Code Opus 5.5) -->
+EDGE_SEARCH_PIXELS = 100
+EDGE_TOLERANCE = 6
+
+
+def side_edges_rise(image, border, area):
+	# <!-- custom: Evidence that a border found higher up is the composer's own top, which a grey divider above a toolbar is not (Codex's review reproduced one passing as an empty box, GPT-6.2-Sol): the box's left and right edges, found beside its text line, must rise without a gap from there up to where its rounded corners begin.
+	# Each edge is the first border-grey column met coming in from outside, as scanning out from the text met the suggestion's grey letters first.
+	# The corners' radius is about the edge's distance from the measured border's end, 43 pixels on 2026-12-10, so the climb stops that far below the border; sampled every 4 rows, one column either side allowed. (Claude Code Opus 5.5 + GPT-6.2-Sol) -->
+	left, right, row, value = border
+	middle = (area[1] + area[3]) // 2
+	def is_edge(x, y):
+		return 0 <= x < image.width and abs(sum(image.getpixel((x, y))) / 3.0 - value) <= EDGE_TOLERANCE
+	edge_left = next((x for x in range(max(0, left - EDGE_SEARCH_PIXELS), left) if is_edge(x, middle)), None)
+	edge_right = next((x for x in range(min(image.width - 1, right + EDGE_SEARCH_PIXELS), right, -1) if is_edge(x, middle)), None)
+	if edge_left is None or edge_right is None:
+		return False
+	corner = max(left - edge_left, edge_right - right)
+	for y in range(middle, row + corner, -4):
+		for column in (edge_left, edge_right):
+			if not (is_edge(column - 1, y) or is_edge(column, y) or is_edge(column + 1, y)):
+				return False
+	return True
+
+
 def decide_box(readings):
 	# <!-- custom: Takes (name, area, dark, gray, gray_left, frame) per candidate area, frame being whether its composer border was found, and returns ("EMPTY" or "NOT_EMPTY", index) or ("UNKNOWN", reason); kept free of screenshots so CI can test it with fixtures.
 	# A draft anywhere fails closed: any area with more than 5 dark pixels means not empty.
@@ -183,7 +225,7 @@ def read_box(app, pid, name, text_area):
 	desktop_windows.screenshot(pid, path)
 	image = Image.open(path).convert("RGB")
 	# <!-- custom: A hand-given --text-area without a layout counts as its own identity, being measured by whoever passes it; a layout needs its measured frame. (Claude Code Opus 5.5) -->
-	readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found(image, layout["frame"])),) for key, layout, area in candidates]
+	readings = [(key, area) + area_reading(image, area) + ((layout is None) or ("frame" in layout and frame_found_or_grown(image, layout["frame"], area)),) for key, layout, area in candidates]
 	verdict, detail = decide_box(readings)
 	if verdict == "UNKNOWN":
 		# <!-- custom: Codex scrolled up in its chat shows a round scroll-down arrow above the composer, and the chat's text running behind the composer's top border hides the frame, so the box read as unknown; clicking the arrow fixed it (2026-11-30). (Claude Code Opus 5.5) -->
