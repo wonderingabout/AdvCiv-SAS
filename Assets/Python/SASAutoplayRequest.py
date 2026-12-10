@@ -91,7 +91,7 @@ def _armRequest(szTrigger):
 	# That automation writes the Changes tab's Automate row, placed where it began, before the buys it made. See KI#1100. (Claude code Opus 5.5) -->
 	if szTrigger == "GAME_START" and CyGame().isOption(GameOptionTypes.GAMEOPTION_ADVANCED_START):
 		if not request.get("advancedstartpoints"):
-			_setCustomGameAdvancedStartPoints()
+			setCustomGameAdvancedStartPoints()
 		iActive = CyGame().getActivePlayer()
 		if iActive >= 0 and gc.getPlayer(iActive).getAdvancedStartPoints() >= 0:
 			CyMessageControl().sendAdvancedStartAction(AdvancedStartActionTypes.ADVANCEDSTARTACTION_AUTOMATE, iActive, -1, -1, -1, True)
@@ -102,7 +102,8 @@ def _armRequest(szTrigger):
 
 
 # <!-- custom: The Custom Game screen's points, as CvInitCore::resetAdvancedStartPoints and CvPlayer's game-start setup compute them: the start era's points times the world size's percent, then the player's handicap percent, and for an AI the game handicap's AI percent; advc.250c's minimum is left out, as it is not exposed to Python. (Claude code Opus 5.5) -->
-def _setCustomGameAdvancedStartPoints():
+# <!-- custom: Public since SASPilot's 'advancedstart points=custom' calls it too (2026-12-10). It approximates CvPlayer's grant: it leaves out AdvCiv's minimum for a positive grant (advc.250c) and SPaH's rule for the AI percent (advc.250b), as noted by Codex's review. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def setCustomGameAdvancedStartPoints():
 	game = CyGame()
 	iBase = gc.getEraInfo(game.getStartEra()).getAdvancedStartPoints() * gc.getWorldInfo(CyMap().getWorldSize()).getAdvancedStartPointsMod() / 100
 	for iPlayer in range(gc.getMAX_CIV_PLAYERS()):

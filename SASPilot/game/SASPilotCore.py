@@ -106,7 +106,7 @@ ACTION_COMMANDS = frozenset((
 # <!-- custom: slots=, fill= and teams= write the setup too, so they make it an action (Codex's review, 2026-12-02). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 # <!-- custom: One command per line, sorted like READ_COMMANDS: on one line of 714 characters the table was hard to scan, the user noted (2026-12-02), and a grep for a command now gives its line alone. (Claude code Opus 5.5) -->
 ACTION_ARGS = {
-	"advancedstart": ("buy", "automate", "begin"),
+	"advancedstart": ("buy", "automate", "begin", "points"),
 	"citizens": ("automated", "production"),
 	"civics": ("set",),
 	"debugmode": ("on",),
@@ -1520,6 +1520,11 @@ def _commandRole(name, args):
 	if name == "uifont" and set(args).difference(("player", "fog")):
 		return "create"
 	# <!-- custom: A recorded widget is what the window shows a player, but widgettype, data1, data2 or option can send any widget action with any data, which no click can. (Claude code Opus 5.5) -->
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
+	# <!-- custom: Setting Advanced Start points creates them, which no player can: left play, a locked play session could give itself 10000 (Codex's review, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (Claude code Opus 5.5) -->
+	if name == "advancedstart" and args.get("points") is not None:
+		return "create"
 	# <!-- custom: sas-ci-string-compare-exemption: The mailbox protocol accepts stable command and argument keys. (GPT-6.2-Sol) -->
 	if name == "uipress" and [szKey for szKey in ("widgettype", "data1", "data2", "option") if args.get(szKey) is not None]:
 		return "create"

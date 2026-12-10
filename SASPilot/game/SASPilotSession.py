@@ -607,7 +607,10 @@ _HELP["advancedstart"] = (
 	"With automate=1 the AI spends the points.",
 	"With begin=1 the game starts, the points left becoming gold.",
 	"A purchase applies on the next frames, so read the points again after it.",
-	"args: x, y, buy, sell, automate, begin.",
+	"points= sets ours, which a QuickStart game with the option leaves at 0 for everyone, as the game reads none from the INI.",
+	"points=custom gives every player still at 0 about what the Custom Game screen would: the era's points times the world size's and handicap's percents and, for the AIs, the AI percent, without AdvCiv's minimum for a positive grant or its SPaH rule.",
+	"points= goes alone and needs the create role.",
+	"args: x, y, buy, sell, automate, begin, points.",
 )
 
 # <!-- custom: What buy= takes that has no XML type, by the action it sends. (Claude code Opus 5.5) -->
@@ -653,6 +656,35 @@ def cmd_advancedstart(args):
 	player = gc.getPlayer(saspilot._activePlayerId())
 	if player.getAdvancedStartPoints() < 0:
 		raise ValueError("no Advanced Start is under way")
+	# <!-- custom: points= sets the points: a QuickStart game with GAMEOPTION_ADVANCED_START gives every player 0, the AIs too, as only the Custom Game screen computes them and the game reads none from the INI (README_Game_Runs.md), so the SASPilot feature tour's Advanced Start game (2026-12-10) had nothing to buy.
+	# points=custom gives every player what that screen would, through the function run_autoplay.py's games use, rather than a number picked by hand (the tour's first try gave us 600 where the screen gives 400, and the AIs none); a number sets ours alone.
+	# A local change, so refused in a network game, where it would desync the clients. (Claude code Opus 5.5) -->
+	given = {}
+	# <!-- custom: points= alone, checked before it writes: with automate=1 or begin=1 beside it, the points were set and then the request refused, and points=-1 set the value that means no Advanced Start is under way (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if args.get("points") is not None:
+		if [szKey for szKey in ("buy", "sell", "automate", "begin", "x", "y") if args.get(szKey) is not None]:
+			raise ValueError("points= goes alone, without buy=, sell=, automate=1, begin=1, x= or y=")
+		if saspilot._network():
+			raise ValueError("points= changes this client only, which would desync a network game")
+		# <!-- custom: sas-ci-string-compare-exemption: custom is a fixed argument value of the mailbox protocol. (Claude code Opus 5.5) -->
+		if str(args["points"]) != "custom" and int(args["points"]) < 0:
+			raise ValueError("points= is custom or 0 or more; -1 would mean no Advanced Start is under way")
+		# <!-- custom: sas-ci-string-compare-exemption: custom is a fixed argument value of the mailbox protocol. (Claude code Opus 5.5) -->
+		if str(args["points"]) == "custom":
+			# <!-- custom: SASAutoplayRequest holds the Custom Game screen's formula (era points times the world size's and handicap's percents, and the AI percent for computer players), for players still at 0. (Claude code Opus 5.5) -->
+			import SASAutoplayRequest
+			atZero = [i for i in range(gc.getMAX_CIV_PLAYERS()) if gc.getPlayer(i).isAlive() and gc.getPlayer(i).getAdvancedStartPoints() == 0]
+			SASAutoplayRequest.setCustomGameAdvancedStartPoints()
+			# <!-- custom: Who got points, which a 'py' snippet had listed in the feature tour to check that the AIs got theirs (the user's remark); each player's figure only without fog, as for other players' figures elsewhere. (Claude code Opus 5.5) -->
+			given = {"playersGiven": len(atZero)}
+			if saspilot._fogTeam(args) < 0:
+				given["pointsByPlayer"] = dict([(str(i), gc.getPlayer(i).getAdvancedStartPoints()) for i in atZero])
+		else:
+			player.setAdvancedStartPoints(int(args["points"]))
+		# <!-- custom: Answered here, so nothing after the write can still fail: points=600 x=5 had set the points and then raised on the missing y (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		given["points"] = player.getAdvancedStartPoints()
+		given["cities"] = player.getNumCities()
+		return given
 	plot = None
 	if args.get("x") is not None:
 		plot = saspilot._plot(args)
@@ -690,6 +722,7 @@ def cmd_advancedstart(args):
 		CyMessageControl().sendAdvancedStartAction(getattr(AdvancedStartActionTypes, "ADVANCEDSTARTACTION_" + szAction), player.getID(), iX, iY, iData, bAdd)
 		return saspilot._sent("advancedStartAction", {"action": szAction, "item": szItem, "add": bAdd, "cost": iCost})
 	result = {"points": player.getAdvancedStartPoints(), "cities": player.getNumCities()}
+	result.update(given)
 	start = player.getStartingPlot()
 	if not start.isNone():
 		result["startingPlot"] = [start.getX(), start.getY()]
