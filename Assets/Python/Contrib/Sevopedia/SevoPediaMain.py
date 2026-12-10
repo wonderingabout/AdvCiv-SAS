@@ -514,6 +514,57 @@ class SevoPediaMain(CvPediaScreen.CvPediaScreen):
 			self.SAS_searchKeyboardIds.append(szWidget)
 			screen.setText(szWidget, "Background", SASTextScale.labelText(self.SAS_getSearchKeyDisplayText(szChar)), CvUtil.FONT_CENTER_JUSTIFY, iX + (iKeyW / 2) + iChar * (iKeyW + iKeyGap), iY, 0, FontTypes.SMALL_FONT, WidgetTypes.WIDGET_PYTHON, SAS_MAGIC_PEDIA_PYTHON_SEARCH_KEY, iChar)
 
+	# <!-- custom: The list indices the search shows, headers and their separators included, split out of the list drawing so SASPilot's 'pediasearch' returns the screen's own matches rather than a second copy of its rules (the user's request, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def SAS_collectSearchListIdx(self, szFilter):
+		setShowListIdx = set()
+
+		# <!-- custom: Identify header rows (non-empty title with data1 == -1) (chatgpt 5.2 + claude opus 4.5 + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		listHeaderIdx = []
+		for iListIdx, it in enumerate(self.list):
+			if it[1] == -1:
+				szTitle = it[0]
+				if (szTitle is not None) and (len(szTitle.strip()) > 0):
+					listHeaderIdx.append(iListIdx)
+
+		# <!-- custom: If there are no headers in this list, fall back to the simple behavior. (chatgpt 5.2 + claude opus 4.5 + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if len(listHeaderIdx) == 0:
+			for iListIdx, it in enumerate(self.list):
+				if it[1] != -1:
+					szName = it[0]
+					if (szName is not None) and (szFilter in szName.lower()):
+						setShowListIdx.add(iListIdx)
+		else:
+			listShownHeaderIdx = []
+			for iH, iHeaderIdx in enumerate(listHeaderIdx):
+				if (iH + 1) < len(listHeaderIdx):
+					iNextHeaderIdx = listHeaderIdx[iH + 1]
+				else:
+					iNextHeaderIdx = len(self.list)
+				bSectionHasMatch = False
+				# <!-- custom: Scan items in this header section for matches. (chatgpt 5.2 + claude opus 4.5 + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+				for j in range(iHeaderIdx + 1, iNextHeaderIdx):
+					it = self.list[j]
+					if it[1] != -1:
+						szName = it[0]
+						if (szName is not None) and (szFilter in szName.lower()):
+							bSectionHasMatch = True
+							setShowListIdx.add(j)
+				if bSectionHasMatch:
+					listShownHeaderIdx.append(iHeaderIdx)
+					setShowListIdx.add(iHeaderIdx)
+
+			# <!-- custom: Include a blank separator ("", -1) before each shown header, except the first shown section. (chatgpt 5.2 + claude opus 4.5 + Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			for iK in range(1, len(listShownHeaderIdx)):
+				iHeaderIdx = listShownHeaderIdx[iK]
+				iSpacerIdx = iHeaderIdx - 1
+				if iSpacerIdx >= 0:
+					it = self.list[iSpacerIdx]
+					if it[1] == -1:
+						szTitle = it[0]
+						if (szTitle is None) or (len(szTitle.strip()) == 0):
+							setShowListIdx.add(iSpacerIdx)
+		return setShowListIdx
+
 	# <!-- custom: escape renderer-sensitive search text before passing it through font-tagged UI labels.
 	# Empirically, raw < or > can corrupt the rendered label (e.g. showing /font-like tag fragments), while raw & can be invisible and prevent following characters from rendering clearly.
 	# These raw chars are XML/markup-sensitive and rarely useful for ordinary XML text-key search, but keep them raw in SAS_szSearchString so clicked/typed input remains faithful; escape only the display string. (GPT-5.5) -->
@@ -2238,53 +2289,7 @@ class SevoPediaMain(CvPediaScreen.CvPediaScreen):
 		self.SAS_itemToSelectablePos = {}
 
 		if bFiltering:
-			setShowListIdx = set()
-
-			# Identify header rows (non-empty title with data1 == -1)
-			listHeaderIdx = []
-			for iListIdx, it in enumerate(self.list):
-				if it[1] == -1:
-					szTitle = it[0]
-					if (szTitle is not None) and (len(szTitle.strip()) > 0):
-						listHeaderIdx.append(iListIdx)
-
-			# If there are no headers in this list, fall back to the simple behavior.
-			if len(listHeaderIdx) == 0:
-				for iListIdx, it in enumerate(self.list):
-					if it[1] != -1:
-						szName = it[0]
-						if (szName is not None) and (szFilter in szName.lower()):
-							setShowListIdx.add(iListIdx)
-			else:
-				listShownHeaderIdx = []
-				for iH, iHeaderIdx in enumerate(listHeaderIdx):
-					if (iH + 1) < len(listHeaderIdx):
-						iNextHeaderIdx = listHeaderIdx[iH + 1]
-					else:
-						iNextHeaderIdx = len(self.list)
-					bSectionHasMatch = False
-					# Scan items in this header section for matches.
-					for j in range(iHeaderIdx + 1, iNextHeaderIdx):
-						it = self.list[j]
-						if it[1] != -1:
-							szName = it[0]
-							if (szName is not None) and (szFilter in szName.lower()):
-								bSectionHasMatch = True
-								setShowListIdx.add(j)
-					if bSectionHasMatch:
-						listShownHeaderIdx.append(iHeaderIdx)
-						setShowListIdx.add(iHeaderIdx)
-
-				# Include a blank separator ("", -1) before each shown header, except the first shown section.
-				for iK in range(1, len(listShownHeaderIdx)):
-					iHeaderIdx = listShownHeaderIdx[iK]
-					iSpacerIdx = iHeaderIdx - 1
-					if iSpacerIdx >= 0:
-						it = self.list[iSpacerIdx]
-						if it[1] == -1:
-							szTitle = it[0]
-							if (szTitle is None) or (len(szTitle.strip()) == 0):
-								setShowListIdx.add(iSpacerIdx)
+			setShowListIdx = self.SAS_collectSearchListIdx(szFilter)
 
 			# Build list-index -> displayed-row mapping for correct highlighting in pediaJump.
 			self.SAS_listIdxToRow = {}

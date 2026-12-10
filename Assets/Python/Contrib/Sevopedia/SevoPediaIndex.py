@@ -150,6 +150,17 @@ class SevoPediaIndex:
 		list.sort()
 		self.index = list
 
+	# <!-- custom: The index entries the search shows, in index order, split out of placeIndex so SASPilot's 'pediasearch' returns the screen's own matches (the user's request, 2026-12-10). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	def SAS_collectIndexMatches(self, szFilter):
+		matches = []
+		for name, type, item in self.index:
+			if item[1] < 0:
+				continue
+			if szFilter and name.lower().find(szFilter) == -1:
+				continue
+			matches.append((name, type, item))
+		return matches
+
 	def placeIndex(self):
 		screen = self.top.getScreen()
 		CONCEPT_CHAR = SASVisuals.Yield.COMMERCE_CHAR
@@ -198,12 +209,7 @@ class SevoPediaIndex:
 		# <!-- custom: note: while adding leaderhead art_def in AdvCiv-SAS-NIF-Gallery mod we saw the error "UnicodeDecodeError: 'ascii' codec can't decode byte 0xc8 in position 0" and in Sevopedia Leader, fixed by respecting path case sensitivity (e.g. "Art/LeaderHeads").
 		# So reverted a previous patch that would workaround that: prefer to fail loudly instead and fix path or asset cause directly rather. See KI#111. (GPT-5.3-Codex) -->
 		szFilter = self.top.SAS_szSearchString.strip().lower()
-		bFilter = (len(szFilter) > 0)
-		for name, type, item in self.index:
-			if item[1] < 0:
-				continue
-			if bFilter and name.lower().find(szFilter) == -1:
-				continue
+		for name, type, item in self.SAS_collectIndexMatches(szFilter):
 			if (name[:1] != sLetter):
 				sLetter = name[:1]
 				screen.appendTableRow(self.tableName)

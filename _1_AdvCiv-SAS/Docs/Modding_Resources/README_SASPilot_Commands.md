@@ -231,6 +231,7 @@ Units are renamed with `rename`, under [Cities](#cities).
 | `info` | any XML info by type, such as `type=UNIT_WARRIOR` or `type=BUILDINGCLASS_PALACE`: every simple getter of its info object, which is the data the Sevopedia shows |
 | `types`, `pedia` | the XML types of one kind, and a type's Sevopedia text: its name and the effects text the DLL composes |
 | `pediapage` | everything a Sevopedia page or chart shows, panel by panel, without opening it; see [Sevopedia pages](#sevopedia-pages) |
+| `pediasearch` | the Sevopedia search's matches for `text=`, read through the screen's own filter: in the Index with each match's kind, or in one list such as `category=PEDIA_UNITS` with the headers they stand under |
 | `uniques` | a civilization's unique units and buildings, each with what it replaces and what differs, such as the Legionary's `TERRAIN_PLAINS +20/+10` and free Combat 2; see [Sevopedia pages](#sevopedia-pages) |
 
 ### Popups and screens

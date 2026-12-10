@@ -393,6 +393,66 @@ def cmd_pediapage(args):
 	return result
 
 
+_HELP["pediasearch"] = (
+	"The Sevopedia search's matches, as its list or Index shows them for text=, read through the screen's own filter, so a search needs no screenshot.",
+	"category= takes a list category, such as PEDIA_UNITS, whose matches come with the headers they stand under.",
+	"Without it, the entries in the Index match, each with its kind.",
+	"args: text, category.",
+)
+
+
+# <!-- custom: The search's results had been read only from a screenshot or an unnamed PediaMainWidget212 in the SASPilot feature tour; the user preferred a collector, consistent with the advisors' (2026-12-10).
+# The filters are the screen's own, split out of its drawing as SAS_collectSearchListIdx and SAS_collectIndexMatches, so the two cannot drift. (Claude code Opus 5.5) -->
+def cmd_pediasearch(args):
+	if not args.get("text"):
+		raise ValueError("text= is the search, as typed in the Sevopedia's search bar")
+	CvScreensInterface.createCivilopedia()
+	if not CvScreensInterface.bUsingSevopedia:
+		raise ValueError("pediasearch needs BUG's Sevopedia; the old Civilopedia is in use")
+	szCategory = str(args.get("category", "PEDIA_INDEX")).upper()
+	categories = _categories()
+	if szCategory != "PEDIA_INDEX" and not categories.has_key(szCategory):
+		raise ValueError("no such list category; 'pediapage' alone lists them")
+	iCategory = getattr(CvScreenEnums.SevoScreenEnums, szCategory)
+	# <!-- custom: The mailbox already gives Unicode, so only bytes are decoded: str() on "Éléphant" failed in Python 2.4 (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	szFilter = args["text"]
+	if not isinstance(szFilter, unicode):
+		szFilter = unicode(szFilter, "utf-8")
+	szFilter = szFilter.strip().lower()
+	sevopedia = CvScreensInterface.pediaMainScreen
+	screen = _Page(sevopedia.getScreen())
+	main = _copied(sevopedia)
+	main.getScreen = screen
+	main.iCategory = iCategory
+	main.iActivePlayer = gc.getGame().getActivePlayer()
+	_ownPages(sevopedia, main, iCategory)
+	sevopedia.getScreen = screen
+	matches = []
+	try:
+		if szCategory == "PEDIA_INDEX":
+			index = main.pediaIndex
+			if not getattr(index, "index", None):
+				index.buildIndex()
+			matches = [{"name": _clean(szName), "kind": szKind, "item": item[1]} for (szName, szKind, item) in index.SAS_collectIndexMatches(szFilter)]
+		else:
+			main.list = []
+			sevopedia.mapListGenerators[iCategory].im_func(main)
+			# <!-- custom: Charts and Hints draw no item list, so a search there found nothing rather than failing (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if not main.list:
+				raise ValueError("%s has no item list to search" % szCategory)
+			shown = main.SAS_collectSearchListIdx(szFilter)
+			for (iRow, row) in enumerate(main.list):
+				if iRow not in shown:
+					continue
+				if row[1] != -1:
+					matches.append({"name": _clean(row[0]), "item": row[1]})
+				elif row[0] and row[0].strip():
+					matches.append({"header": _clean(row[0])})
+	finally:
+		del sevopedia.getScreen
+	return {"category": szCategory, "text": args["text"], "matches": matches, "count": len([m for m in matches if m.has_key("name")])}
+
+
 def _facts(szType):
 	# <!-- custom: A page's facts by panel, each value joined to the icon before it, such as "TERRAIN_PLAINS +20/+10", and a text by its lines. (Claude code Opus 5.5) -->
 	facts = {}
