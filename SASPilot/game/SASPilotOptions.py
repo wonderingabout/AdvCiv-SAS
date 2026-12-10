@@ -274,6 +274,67 @@ def _save():
 	return {"profile": szProfile or None, "bugUnwritten": unwritten}
 
 
+_HELP["profiles"] = (
+	"Civ4's option profiles, as the Options screen's Profiles tab lists them, and the one in use.",
+	"load=<name> loads one as its dropdown does, and save=<name> saves the current options under that name as its New Profile button does.",
+	"Each runs the screen's own handler with the screen opened for it, then closes it with its Exit, which saves the profile in use, as in the window.",
+	"A loaded profile applies at once, its resolution included, and the screen's notice of it stays on screen as after a click.",
+	"args: load, save.",
+)
+
+
+# <!-- custom: Codex's gap audit found that 'options' could change single settings but not list or switch profiles, as the screen does (2026-12-10).
+# Its handlers write the screen's own edit box and refresh it, so the screen is opened for them rather than their steps copied. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+def _profileNames():
+	profile = CyUserProfile()
+	profile.loadProfileFileNames()
+	names = []
+	for i in range(profile.getNumProfileFiles()):
+		szFile = profile.getProfileFileName(i)
+		# <!-- custom: The file name cut as the screen cuts it for its dropdown, after PROFILES\\ and before the extension. (Claude code Opus 5.5) -->
+		names.append(szFile[szFile.find("PROFILES\\") + 9:-4])
+	return names
+
+
+def cmd_profiles(args):
+	profile = CyUserProfile()
+	names = _profileNames()
+	szLoad = args.get("load")
+	szSave = args.get("save")
+	if szLoad is None and szSave is None:
+		return {"profiles": names, "current": profile.getProfileName()}
+	if szLoad is not None and szSave is not None:
+		raise ValueError("give load= or save=, not both")
+	# <!-- custom: Loading or saving changes the player's own settings, which outlive the game, so it takes the role 'option' takes, settings, which only all allows; listing them does not. (Claude code Opus 5.5) -->
+	szRole = saspilot._state.get("role")
+	if szRole and "settings" not in saspilot._ROLE_ALLOWED[szRole]:
+		raise ValueError("loading or saving a profile changes the player's settings, which the %s role does not allow" % szRole)
+	if szLoad is not None and str(szLoad) not in names:
+		raise ValueError("no profile %s; the profiles are %s" % (szLoad, ", ".join(names)))
+	if szSave is not None:
+		try:
+			unicode(szSave).encode("latin_1")
+		except UnicodeError:
+			raise ValueError("a profile name must be latin-1, as the New Profile button encodes it")
+		if not str(szSave).strip():
+			raise ValueError("save takes a name")
+	# <!-- custom: The Options screen and its callback module, whose Profiles handlers this runs, imported here as only a load or save needs them. (Claude code Opus 5.5) -->
+	import CvScreensInterface
+	import CvOptionsScreenCallbackInterface
+	CvScreensInterface.showOptionsScreen()
+	try:
+		if szLoad is not None:
+			bDone = CvOptionsScreenCallbackInterface.handleProfilesDropdownInput((names.index(str(szLoad)), "ProfilesDropdownBox"))
+		else:
+			CvScreensInterface.optionsScreen.setProfileEditCtrlText(str(szSave))
+			bDone = CvOptionsScreenCallbackInterface.handleNewProfileButtonInput("NewProfileButton")
+	finally:
+		CvOptionsScreenCallbackInterface.handleExitButtonInput("OptionsExitButton")
+	if not bDone:
+		raise ValueError("the Options screen did not load profile %s" % szLoad)
+	return {"profiles": _profileNames(), "current": CyUserProfile().getProfileName()}
+
+
 _HELP["option"] = (
 	"Set one setting 'options' lists, through the call its screen's control makes, and read it back: a switch takes 1 or 0, a choice or BUG list the index of its choice, a volume 0 to its range, a BUG number or text its value.",
 	"A player option is sent as a game message, as the Game tab sends it, and is set once the game processes it, so the reply may show it pending (pending=true until the flag the game uses shows it).",
