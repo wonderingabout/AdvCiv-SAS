@@ -1,10 +1,13 @@
 ## BugUpdateChecker
 ##
-## Uses SvnUtil and BUG Core options to check for BUG updates and releases.
+## Uses SvnUtil and BUG_Core_Options to check for BUG updates and releases.
 ##
 ## Copyright (c) 2008 The BUG Mod.
 ##
 ## Author: EmperorFool
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 
 import BugCore
 import BugUtil
@@ -27,15 +30,12 @@ def onRepositoryUrlChanged(option, value):
 	CoreOpt.RepositoryVersion.resetValue()
 
 def scheduleSvnCheck():
-	if (CoreOpt.isCheckForUpdates() 
-	and CoreOpt.getRepositoryUrl() 
-	and CoreOpt.getLocalRoot()):
+	if (CoreOpt.isCheckForUpdates() and CoreOpt.getRepositoryUrl() and CoreOpt.getLocalRoot()):
 		checkForSvnUpdates()
 
 def checkForSvnUpdates():
-	"""
-	Uses the SVN options in the Core module to check for updates.
-	"""
+	# Uses the SVN options in the Core module to check for updates.
+	#
 #	global g_checkingForUpdates, g_checkPending
 #	if g_checkPending:
 #		return
@@ -71,7 +71,7 @@ def getRemoteVersion():
 
 #def _remoteRevisionCallback(result):
 #	if isinstance(result, int):
-#		
+#
 #	else:
 #		global error
 #		error = result.message

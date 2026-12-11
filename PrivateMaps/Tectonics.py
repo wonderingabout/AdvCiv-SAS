@@ -18,25 +18,25 @@
 # It is an adaptation to CivIV of an algorithm originally developped for
 # the Clash of Civilizations (http://clash.apolyton.net)
 # VERSION 1.0 Initial version
-# VERSION 1.1 Changed the moveplates and blur routines to avoid having 
+# VERSION 1.1 Changed the moveplates and blur routines to avoid having
 #                           big lumps of peaks propagating everywhere.
 #             Added subduction
 #             Hinted continents seeds to avoid the poles
 # VERSION 2.0 Added climate management.
-# VERSION 2.1 Made desert edges rougher. 
-#             Added first try at rivers. 
+# VERSION 2.1 Made desert edges rougher.
+#             Added first try at rivers.
 #             Increased subduction
 # VERSION 3.0 Added various landmasses (Pangaeas, Lakes, Islands).
 #             Modified rivers
-# VERSION 3.1 Lost when reinstalling windows and not backing it up. 
+# VERSION 3.1 Lost when reinstalling windows and not backing it up.
 #             It was great, though.
 # VERSION 3.2 Provided new option for Earthlike, and grouped land masses
 #             so 2/3rds are on the same hemisphere. Less ice.
 # VERSION 3.3 Systematic use of climate map because I had bugged it away for
 #             the main map type instead of pangaea. Tried to prevent players
 #             from starting in the ice. Added hotspots.
-# VERSION 3.4 Minor rewritings. 
-#             Added fault lines: Some hills and lakes will pop up inside 
+# VERSION 3.4 Minor rewritings.
+#             Added fault lines: Some hills and lakes will pop up inside
 #             vast flat areas, forming a ridge line, but with lots of flat
 #             lands inside. Not always noticeable but has a definite effect.
 #             Corrected climate generation which didn't blow enough moisture.
@@ -44,9 +44,9 @@
 # VERSION 3.6 Roughed the edges of the various climate zones to avoid excess
 #             of straight limits.
 #             Added Mediterranean land type (inner sea).
-#             Added No Ice option that replaces ice with tundra and tundra 
+#             Added No Ice option that replaces ice with tundra and tundra
 #             with grass, otherwise behaves as normal humidity level.
-# VERSION 3.7 Mediterranean map rewrite: East is always land, more and bigger 
+# VERSION 3.7 Mediterranean map rewrite: East is always land, more and bigger
 #             islands, correct latitude used for feature generation.
 # VERSION 3.8 Fixed WrapY error.
 # VERSION 3.9 Fixed subduction error.
@@ -55,29 +55,34 @@
 #             them near players' starting location
 # VERSION 3.11 Climate generation rewritten, rivers less likely to start
 #             in desert and more often from hills.
-# VERSION 3.12 Broke east-west climate lines, smoothed desert-grass 
+# VERSION 3.12 Broke east-west climate lines, smoothed desert-grass
 #             transitions always through plains.
 # VERSION 3.13 More mountains (second pass of movePlates). Terra option.
 # VERSION 3.14 Fixed starting plot generation errors.
 # VERSION 3.15 Added an option not to group civs on Terra option,
 #							 Tuned Terra landmasses (mostly Africa, Greenland), removed
 #							 Antarctic landmass (too many barbs spawning there).
-# VERSION 3.16 Included Firaxis code for translating the options. 
+# VERSION 3.16 Included Firaxis code for translating the options.
 #							Kept my copyrights.
 #             Added more rivers. (Also aborted try at heghtmap for rivers.)
 #						  Updated the Terra option to have much better looking Arabia.
-# TODO The shape of the plates should be less polygonal and more random 
+# TODO The shape of the plates should be less polygonal and more random
 #      (more round than rectangular)
 #      The number of plates could be more tunable.
 #      I could also rewrite the whole rivers thing...
 
 # advc: Some imports were unused
+#
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
 from CvPythonExtensions import *
 #import CvUtil
 import CvMapGeneratorUtil
 #import Popup as PyPopup
 #from CvMapGeneratorUtil import TerrainGenerator
 from CvMapGeneratorUtil import FeatureGenerator
+from SASUtils import getInfoTypeOrFail
 
 # advc.165:
 def getNumPlotsPercent(argsList):
@@ -86,12 +91,15 @@ def getNumPlotsPercent(argsList):
 		return 100
 	sizeModifiers = {
 		# NB: The smallest two sizes have highly unpredictable land-sea ratios
-		WorldSizeTypes.WORLDSIZE_DUEL:		89,
-		WorldSizeTypes.WORLDSIZE_TINY:		87,
-		WorldSizeTypes.WORLDSIZE_SMALL:		85,
-		WorldSizeTypes.WORLDSIZE_STANDARD:	83,
-		WorldSizeTypes.WORLDSIZE_LARGE:		81,
-		WorldSizeTypes.WORLDSIZE_HUGE:		77
+		# <!-- custom: Arena was absent from this direct dictionary, causing KeyError; the shifted length guard also bypassed the stored Huge value.
+		# Use the established Duel percentage for Arena. See KI#282.3. (GPT-5.6-Sol) -->
+		WorldSizeTypes.WORLDSIZE_ARENA: 89,
+		WorldSizeTypes.WORLDSIZE_DUEL: 89,
+		WorldSizeTypes.WORLDSIZE_TINY: 87,
+		WorldSizeTypes.WORLDSIZE_SMALL: 85,
+		WorldSizeTypes.WORLDSIZE_STANDARD: 83,
+		WorldSizeTypes.WORLDSIZE_LARGE: 81,
+		WorldSizeTypes.WORLDSIZE_HUGE: 77
 	}
 	if iWorldSize >= len(sizeModifiers):
 		return 73
@@ -100,8 +108,10 @@ def getNumPlotsPercent(argsList):
 def getDescription():
 	return "TXT_KEY_MAP_SCRIPT_TECTONICS_DESCR"
 
+# <!-- custom: Simple Game visibility is controlled here (not only by CIV4WorldPickerInfos.xml):
+# return 1 keeps this map out of Simple Game and in advanced/custom-only lists. (GPT-5.3-Codex) -->
 def isAdvancedMap():
-	"This map should show up in simple mode"
+	# <!-- custom: shown in Simple Game again, as in BtS: it was hidden to keep the list short enough for the EXE's fixed 850 x 569 box, which SAS_EXE_P_DYNAM_MAIN_MENU_ON now sizes from the game window. See KI#1082. (Claude code Opus 5.5) -->
 	return 0
 
 def isSeaLevelMap():
@@ -144,25 +154,22 @@ def getBottomLatitude():
 		return 25
 	#return -90
 	CyPythonMgr().allowDefaultImpl() # advc.129
-	
+
 def getCustomMapOptionDescAt(argsList):
 	iOption = argsList[0]
 	iSelection = argsList[1]
 	selection_names = ["TXT_KEY_MAP_SCRIPT_EARTH_70",
-	                   "TXT_KEY_MAP_SCRIPT_EARTH_60",
-					   "TXT_KEY_MAP_SCRIPT_EARTH_50", # advc.021a
-	                   "TXT_KEY_MAP_SCRIPT_PANGAEA",
-	                   "TXT_KEY_MAP_SCRIPT_LAKES",
-	                   "TXT_KEY_MAP_SCRIPT_ISLANDS_90", # advc.021a: was ..._ISLANDS
-	                   "TXT_KEY_MAP_SCRIPT_MEDITERRANEAN", 
-	                   "TXT_KEY_MAP_SCRIPT_TERRA",
-	                   "TXT_KEY_MAP_SCRIPT_TERRA_OLD_WORLD_START"]
-	                   
-	aridity_names = ["TXT_KEY_CLIMATE_ARID",
-	                 "TXT_KEY_GAMESPEED_NORMAL",
-	                 "TXT_KEY_MAP_SCRIPT_WET",
-	                 "TXT_KEY_MAP_SCRIPT_NO_ICE"]
-	                 
+                       "TXT_KEY_MAP_SCRIPT_EARTH_60",
+                       "TXT_KEY_MAP_SCRIPT_EARTH_50", # advc.021a
+                       "TXT_KEY_MAP_SCRIPT_PANGAEA",
+                       "TXT_KEY_MAP_SCRIPT_LAKES",
+                       "TXT_KEY_MAP_SCRIPT_ISLANDS_90", # advc.021a: was ..._ISLANDS
+                       "TXT_KEY_MAP_SCRIPT_MEDITERRANEAN",
+                       "TXT_KEY_MAP_SCRIPT_TERRA",
+                       "TXT_KEY_MAP_SCRIPT_TERRA_OLD_WORLD_START"]
+
+	aridity_names = ["TXT_KEY_CLIMATE_ARID", "TXT_KEY_GAMESPEED_NORMAL", "TXT_KEY_MAP_SCRIPT_WET", "TXT_KEY_MAP_SCRIPT_NO_ICE"]
+
 	if (iOption == 0):
 		return unicode(CyTranslator().getText(selection_names[iSelection], ()))
 	else:
@@ -185,21 +192,21 @@ def generateTerrainTypes():
 	return terrainTypes
 
 # advc: Obsolete (probably since v3.7)
-'''
-def addFeatures():
-	NiTextOut("Adding Features (from Python Continents) ...")
-	# advc.021a: was ...==5
-	if (CyMap().getCustomMapOption(0) == 6):         #  "Mediterranean"
-		featuregen = NoIceFeatureGenerator()
-	else:
-		featuregen = FeatureGenerator()
-	featuregen.addFeatures()
-	return 0
-
-class NoIceFeatureGenerator(FeatureGenerator):
-	def addIceAtPlot(self, pPlot, iX, iY, lat):
-		return
-'''
+#
+# def addFeatures():
+# 	NiTextOut("Adding Features (from Python Continents) ...")
+# 	# advc.021a: was ...==5
+# 	if (CyMap().getCustomMapOption(0) == 6):         #  "Mediterranean"
+# 		featuregen = NoIceFeatureGenerator()
+# 	else:
+# 		featuregen = FeatureGenerator()
+# 	featuregen.addFeatures()
+# 	return 0
+#
+# class NoIceFeatureGenerator(FeatureGenerator):
+# 	def addIceAtPlot(self, pPlot, iX, iY, lat):
+# 		return
+#
 
 class voronoiMap:
 	def __init__(self,landPlates,seaPlates,hotspotsF):
@@ -324,7 +331,7 @@ class voronoiMap:
 								if (subduction[currentPlate] >= 6):
 									sum = oldHeightMap[movedCoord] + oldHeightMap[currentCoord] + 2
 									if (self.heightMap[movedCoord] < sum ):
-										self.heightMap[movedCoord] = sum 
+										self.heightMap[movedCoord] = sum
 									self.heightMap[currentCoord] = self.heightMap[currentCoord] -1
 								else:
 									sum = oldHeightMap[movedCoord] + oldHeightMap[currentCoord] -2
@@ -349,8 +356,10 @@ class voronoiMap:
 				currentCoord = y*self.mapWidth + x
 				lastPlate = self.checkFault(currentCoord,sum,width,lastPlate)
 		for i in range(plates):
-			if (width[i] != 0): self.verticalFault(i,width[i])
-			elif (height[i] != 0): self.horizontalFault(i,height[i])
+			if (width[i] != 0):
+				self.verticalFault(i,width[i])
+			elif (height[i] != 0):
+				self.horizontalFault(i,height[i])
 
 	def checkFault(self,currentCoord,sum,table,lastPlate):
 		plates = self.numContinents + self.numSeaPlates
@@ -381,7 +390,7 @@ class voronoiMap:
 			nextCoord = nextCoord + self.mapWidth + self.dice.get(3,"Fault tilt") - 1
 
 	def horizontalFault(self,plateNumber,coord):
-		nextCoord = coord + (self.dice.get(6,"Fault position") - 3) * self.mapWidth 
+		nextCoord = coord + (self.dice.get(6,"Fault position") - 3) * self.mapWidth
 		mapSize = self.mapWidth*self.mapHeight
 		max = coord + self.mapWidth
 		if (max > mapSize):
@@ -412,7 +421,7 @@ class voronoiMap:
 				leftX = x-1
 				if (leftX < 0):
 					leftX = self.mapWidth - 1
-				left = self.heightMap[leftX + y*self.mapWidth] 
+				left = self.heightMap[leftX + y*self.mapWidth]
 				if (left < self.landAltitude):
 					hasSeaNeighbour = True
 				elif (left > self.hillAltitude):
@@ -420,19 +429,19 @@ class voronoiMap:
 				rightX = x+1
 				if (rightX >= self.mapWidth):
 					rightX = 0
-				right = self.heightMap[rightX + y*self.mapWidth] 
+				right = self.heightMap[rightX + y*self.mapWidth]
 				if (right < self.landAltitude):
 					hasSeaNeighbour = True
 				elif (right > self.hillAltitude):
 					hasHillNeighbour = True
 				if (y>0):
-					top = self.heightMap[x + (y-1)*self.mapWidth] 
+					top = self.heightMap[x + (y-1)*self.mapWidth]
 					if (top < self.landAltitude):
 						hasSeaNeighbour = True
 					elif (top > self.hillAltitude):
 						hasHillNeighbour = True
 				if (y<self.mapHeight - 2):
-					bottom = self.heightMap[x + (y+1)*self.mapWidth] 
+					bottom = self.heightMap[x + (y+1)*self.mapWidth]
 					if (bottom < self.landAltitude):
 						hasSeaNeighbour = True
 					elif (bottom > self.hillAltitude):
@@ -441,7 +450,6 @@ class voronoiMap:
 					self.heightMap[i] = self.heightMap[i] - 1
 				if (hasHillNeighbour):
 					self.heightMap[i] = self.heightMap[i] - 1
-
 
 	def min( height, left, right, top, bottom ):
 		minHeight = height
@@ -482,13 +490,13 @@ class voronoiMap:
 				self.heightMap[i] = (height * 4 + left + right + top + bottom) / 8
 				minHeight = min(height,left,right,top,bottom)
 				if (minHeight >= self.peakAltitude):
-					oldHeightMap[leftX + y*self.mapWidth] = self.hillAltitude + 1 
-					self.heightMap[leftX + y*self.mapWidth] = self.hillAltitude  + 1
-					oldHeightMap[rightX + y*self.mapWidth] = self.hillAltitude  + 1
-					self.heightMap[rightX + y*self.mapWidth] = self.hillAltitude  + 1
+					oldHeightMap[leftX + y*self.mapWidth] = self.hillAltitude + 1
+					self.heightMap[leftX + y*self.mapWidth] = self.hillAltitude + 1
+					oldHeightMap[rightX + y*self.mapWidth] = self.hillAltitude + 1
+					self.heightMap[rightX + y*self.mapWidth] = self.hillAltitude + 1
 					if (y>0):
-						oldHeightMap[x + (y-1)*self.mapWidth] = self.hillAltitude  + 1
-						self.heightMap[x + (y-1)*self.mapWidth] = self.hillAltitude  + 1
+						oldHeightMap[x + (y-1)*self.mapWidth] = self.hillAltitude + 1
+						self.heightMap[x + (y-1)*self.mapWidth] = self.hillAltitude + 1
 					if (y<self.mapHeight - 2):
 						oldHeightMap[x + (y+1)*self.mapWidth] = self.hillAltitude + 1
 						self.heightMap[x + (y+1)*self.mapWidth] = self.hillAltitude + 1
@@ -568,7 +576,7 @@ class voronoiMediterraneanMap(voronoiMap):
 	def getCoord(self,i):
 		mapWidthFraction = self.mapWidth/self.numSeaPlates
 			# Sea plates
-		if (i < self.numSeaPlates): 
+		if (i < self.numSeaPlates):
 			x = mapWidthFraction*i + self.dice.get(mapWidthFraction,"x seed for sea plate")
 			y = self.mapHeight/3 + self.dice.get(self.mapHeight/3,"y seed for plate")
 		else:
@@ -766,7 +774,7 @@ class voronoiTerraMap(voronoiMap):
 		x = 7*self.mapWidth/20
 		y = 2*self.mapHeight/3 -1
 		for i in range(self.mapWidth/12):
-			self.plateMap[x  + i + y*self.mapWidth] = 12
+			self.plateMap[x + i + y*self.mapWidth] = 12
 		x = self.mapWidth/2
 		y = 2*self.mapHeight/5
 		self.plateMap[x + y*self.mapWidth] = 12
@@ -861,13 +869,13 @@ class voronoiTerraMap(voronoiMap):
 	def movePlates(self,dontMoveSeaPlates):
 		plates = self.numContinents + self.numSeaPlates
 		if dontMoveSeaPlates:
-			xMoves =     [0, 1, 0, 0, 0, 0, 0, 0,  -1,-1, 0,-1, 0, 0,-1, 0,-1, 1, 1, 0, 0]
-			yMoves =     [0, 0, 0, 0,-1, 1, 1, 0,   0, 1,-1,-1, 0, 1, 0, 0, 0, 1, 0, 0, 0]
-			subduction = [0, 9, 9, 0, 9, 0, 0, 0,   9, 9, 9, 0, 0, 9, 9, 9, 0, 9, 9, 0, 0]
+			xMoves = [0, 1, 0, 0, 0, 0, 0, 0, -1,-1, 0,-1, 0, 0,-1, 0,-1, 1, 1, 0, 0]
+			yMoves = [0, 0, 0, 0,-1, 1, 1, 0, 0, 1,-1,-1, 0, 1, 0, 0, 0, 1, 0, 0, 0]
+			subduction = [0, 9, 9, 0, 9, 0, 0, 0, 9, 9, 9, 0, 0, 9, 9, 9, 0, 9, 9, 0, 0]
 		else:
-			xMoves =     [0, 1, 0, 0, 0, 1,-1, 0,  -1,-1, 0, 1, 1,-1, 1, 0, 0,-1,-1, 1,-1]
-			yMoves =     [0, 0, 0, 0, 1,-1, 0, 0,  -1, 1,-1,-1, 1,-1,-1,-1,-1,-1, 0, 1, 1]
-			subduction = [0, 9, 9, 0, 9, 9, 9, 0,   9, 9, 9, 9, 0, 9, 9, 9, 0, 0, 9, 0, 0]
+			xMoves = [0, 1, 0, 0, 0, 1,-1, 0, -1,-1, 0, 1, 1,-1, 1, 0, 0,-1,-1, 1,-1]
+			yMoves = [0, 0, 0, 0, 1,-1, 0, 0, -1, 1,-1,-1, 1,-1,-1,-1,-1,-1, 0, 1, 1]
+			subduction = [0, 9, 9, 0, 9, 9, 9, 0, 9, 9, 9, 9, 0, 9, 9, 9, 0, 0, 9, 0, 0]
 		self.doMovePlates(xMoves,yMoves,subduction)
 
 class voronoiPangaeaMap(voronoiMap):
@@ -902,8 +910,8 @@ class voronoiPangaeaMap(voronoiMap):
 	def getCoord(self,i):
 		step = self.mapWidth/(2*self.numContinents)
 		x = self.mapWidth/4 + i*step + self.dice.get(step,"x seed for plate")
-		quarterHeight = self.mapHeight/4 
-		eigthHeight = self.mapHeight/8 
+		quarterHeight = self.mapHeight/4
+		eigthHeight = self.mapHeight/8
 		y = quarterHeight + self.dice.get(self.mapHeight/2,"y seed for plate")
 		if (self.yTilt == 0):
 			y += i*(self.mapHeight/(self.numContinents*4)) - eigthHeight
@@ -932,14 +940,14 @@ class ClimateGenerator:
 		elif (self.climate == 3):                        # No ice
 			self.maxWindForce = self.mapWidth / 8
 		self.mapHeight = self.map.getGridHeight()
-		self.terrainDesert = gc.getInfoTypeForString("TERRAIN_DESERT")
-		self.terrainPlains = gc.getInfoTypeForString("TERRAIN_PLAINS")
-		self.terrainIce = gc.getInfoTypeForString("TERRAIN_SNOW")
-		self.terrainTundra = gc.getInfoTypeForString("TERRAIN_TUNDRA")
-		self.terrainGrass = gc.getInfoTypeForString("TERRAIN_GRASS")
+		self.terrainDesert = getInfoTypeOrFail("TERRAIN_DESERT")
+		self.terrainPlains = getInfoTypeOrFail("TERRAIN_PLAINS")
+		self.terrainIce = getInfoTypeOrFail("TERRAIN_SNOW")
+		self.terrainTundra = getInfoTypeOrFail("TERRAIN_TUNDRA")
+		self.terrainGrass = getInfoTypeOrFail("TERRAIN_GRASS")
 		if (self.climate == 3):                        # No ice
-			self.terrainIce = gc.getInfoTypeForString("TERRAIN_TUNDRA")
-			self.terrainTundra = gc.getInfoTypeForString("TERRAIN_GRASS")
+			self.terrainIce = getInfoTypeOrFail("TERRAIN_TUNDRA")
+			self.terrainTundra = getInfoTypeOrFail("TERRAIN_GRASS")
 		self.terrain = [0] * (self.mapWidth*self.mapHeight)
 		self.moisture = [0] * (self.mapWidth*self.mapHeight)
 		self.dice = gc.getGame().getMapRand()
@@ -989,7 +997,7 @@ class ClimateGenerator:
 								self.terrain[i-1] = self.terrainPlains
 							if self.terrain[i+1] == self.terrainGrass:
 								self.terrain[i+1] = self.terrainPlains
-					
+
 	def getArcticTerrain(self, climate, latitude, moisture):
 		polar = 0
 		if (latitude > 70):
@@ -1187,14 +1195,14 @@ class riversMap:
 			for y in range(self.mapHeight):
 				plot = self.map.plot(x,y)
 				if (plot.getPlotType() == PlotTypes.PLOT_PEAK):
-					currentLands[x + y*self.mapWidth]  = 1
-					self.heightMap[x + y*self.mapWidth]  = 10000
+					currentLands[x + y*self.mapWidth] = 1
+					self.heightMap[x + y*self.mapWidth] = 10000
 				elif (plot.getPlotType() == PlotTypes.PLOT_HILLS):
-					currentLands[x + y*self.mapWidth]  = 1
-					self.heightMap[x + y*self.mapWidth]  = 1000
+					currentLands[x + y*self.mapWidth] = 1
+					self.heightMap[x + y*self.mapWidth] = 1000
 				elif (plot.getPlotType() == PlotTypes.PLOT_LAND):
-					currentLands[x + y*self.mapWidth]  = 1
-					self.heightMap[x + y*self.mapWidth]  = 1
+					currentLands[x + y*self.mapWidth] = 1
+					self.heightMap[x + y*self.mapWidth] = 1
 
 	def generateHeightMap(self):
 		self.heightMap = [0] * (self.mapWidth*self.mapHeight)
@@ -1341,7 +1349,7 @@ class riversMap:
 			else:
 				west = x + 1 + y*self.mapWidth
 				swest = x + 1 + (y+1)*self.mapWidth
-			wHeight = self.heightMap[west] + self.heightMap[swest] 
+			wHeight = self.heightMap[west] + self.heightMap[swest]
 			self.file.write( " For " + str(x) + ", " + str(y) + ", heights: " + str(wHeight) + " <? " + str(eastWestHeight) + "\n" )
 			if wHeight < eastWestHeight:
 				result = CardinalDirectionTypes.CARDINALDIRECTION_WEST
@@ -1351,7 +1359,7 @@ class riversMap:
 			else:
 				east = x - 1 + y*self.mapWidth
 				seast = x - 1 + (y+1)*self.mapWidth
-			eHeight = self.heightMap[east] + self.heightMap[seast] 
+			eHeight = self.heightMap[east] + self.heightMap[seast]
 			self.file.write( " For " + str(x) + ", " + str(y) + ", heights: " + str(eHeight) + " <? " + str(eastWestHeight) + "\n" )
 			if eHeight < eastWestHeight:
 				if result == CardinalDirectionTypes.NO_CARDINALDIRECTION or eHeight < wHeight:
@@ -1599,7 +1607,6 @@ class riversFromSea:
 				return true
 		return false
 
-
 	def addRiverFrom(self,x,y,flow,riverID):
 		plot = self.map.plot(x,y)
 		if (plot.isWater()):
@@ -1633,9 +1640,9 @@ class riversFromSea:
 		nextI = nextY*self.width + nextX
 		if (self.canFlowFrom(plot,self.map.plot(nextX,nextY)) == False):
 			return
-		if (plot.getTerrainType() == CyGlobalContext().getInfoTypeForString("TERRAIN_SNOW") and self.dice.get(10,"Stop on ice") > 3):
+		if (plot.getTerrainType() == getInfoTypeOrFail("TERRAIN_SNOW") and self.dice.get(10,"Stop on ice") > 3):
 			return
-		flatDesert = (plot.getPlotType() == PlotTypes.PLOT_LAND) and (plot.getTerrainType() == CyGlobalContext().getInfoTypeForString("TERRAIN_DESERT"))
+		flatDesert = (plot.getPlotType() == PlotTypes.PLOT_LAND) and (plot.getTerrainType() == getInfoTypeOrFail("TERRAIN_DESERT"))
 		#Prevent Uturns in rivers
 		turnThreshold = 13
 		if flatDesert:
@@ -1722,7 +1729,7 @@ class riversFromSea:
 			if (upperPlot.isWater()):
 				return False
 		return True
-	
+
 	def westX(self,x):
 		westX = x - 1
 		if (westX < 0):
@@ -1767,13 +1774,16 @@ def findStartingPlot(argsList):
 		allOnBest = true
 
 	for area in areas:
-		if area.isWater(): continue 
+		if area.isWater():
+			continue
 		areaValue[area.getID()] = area.calculateTotalBestNatureYield() + area.getNumRiverEdges() + 2 * area.countCoastalLand() + 3 * area.countNumUniqueBonusTypes()
 
 	# Shuffle players so the same player doesn't always get the first pick.
 	player_list = []
-	for plrCheckLoop in range(18):
-		if CyGlobalContext().getPlayer(plrCheckLoop).isEverAlive():
+	# <!-- custom: The inherited script checked only player IDs 0..17.
+	# SAS permits sparse/high IDs while this custom-start path still supports <=18 actual players, so scan the DLL's full civilization-player range. See KI#265. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	for plrCheckLoop in range(gc.getMAX_CIV_PLAYERS()):
+		if gc.getPlayer(plrCheckLoop).isEverAlive():
 			player_list.append(plrCheckLoop)
 	shuffledPlayers = []
 	for playerLoop in range(iPlayers):
@@ -1784,7 +1794,7 @@ def findStartingPlot(argsList):
 	# advc.021a: Need to return sth. to avoid an exception in
 	# CvPlayer::findStartingPlot
 	r = -1
-	
+
 	# Loop through players, assigning starts for each.
 	for assign_loop in range(iPlayers):
 		playerID = shuffledPlayers[assign_loop]
@@ -1801,7 +1811,8 @@ def findStartingPlot(argsList):
 			global bestArea
 			bestArea = -1
 			for area in areas:
-				if area.isWater(): continue 
+				if area.isWater():
+					continue
 				players = 2*area.getNumStartingPlots()
 				#Avoid single players on landmasses:
 				if (false == isolatedStarts and players == 0):
@@ -1811,7 +1822,7 @@ def findStartingPlot(argsList):
 						players = 2
 				value = areaValue[area.getID()] / (1 + 2*players )
 				if (value > bestAreaValue):
-					bestAreaValue = value;
+					bestAreaValue = value
 					bestArea = area.getID()
 			def isValid(playerID, x, y):
 				global bestArea

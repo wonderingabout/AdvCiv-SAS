@@ -1,0 +1,12 @@
+{
+ "fingerprint": "b16b3d18aedaec907728f992c545473b729c185d9e79f869471b9d167b9bd2ad",
+ "files": [
+  "LLM_Helpers/art_viewing/nif_preview.py",
+  "LLM_Helpers/art_viewing/civ4_assets.py",
+  "LLM_Helpers/art_viewing/fpk_tool.py",
+  "LLM_Helpers/art_viewing/plot_scene.py",
+  "LLM_Helpers/art_viewing/art_gallery.py",
+  "LLM_Helpers/art_viewing/art_search.py",
+  "LLM_Helpers/art_viewing/regenerate_art_samples.py"
+ ]
+}

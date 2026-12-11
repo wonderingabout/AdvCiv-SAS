@@ -78,3 +78,14 @@ void CyDeal::kill()
 	if (m_pDeal != NULL)
 		m_pDeal->kill();
 }
+
+// <!-- custom: CvDeal's own cancel rules for SASPilot's 'deals' and 'canceldeal'; -1 and false without a deal. (Claude code Opus 5.5) -->
+int CyDeal::turnsToCancel(int ePlayer) const
+{
+	return (m_pDeal ? m_pDeal->turnsToCancel((PlayerTypes)ePlayer) : -1);
+}
+
+bool CyDeal::isCancelable(int ePlayer) const
+{
+	return (m_pDeal ? m_pDeal->isCancelable((PlayerTypes)ePlayer) : false);
+}

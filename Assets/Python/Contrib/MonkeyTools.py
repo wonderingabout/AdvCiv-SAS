@@ -1,12 +1,18 @@
 ## Sid Meier's Civilization 4
 ## Copyright Firaxis Games 2005
-## 
+##
 ## Author 	: 12 Monkeys - Tool Collection
 ## Date 	: 24.03.2006
 ## version 	: 1.2
-## 
+##
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+#
+# <!-- custom: Layout only: python_aligned_columns.py's sweep turned the double spaces and tab runs between this file's code tokens, mostly stray slips such as "x =  y" or one-column alignment, into one space; the code is unchanged. See KI#21.8. (Claude code Opus 5.5) -->
 
 from CvPythonExtensions import *
+# <!-- custom: SASTextScale's addMessage and addImmediateMessage give Python's messages the label font the DLL gives its own, as CyInterface()'s went to the EXE at the stock size. See KI#117.2. (Claude code Opus 5.5) -->
+import SASTextScale
 import CvUtil
 import PyHelpers
 import CvEventInterface
@@ -24,13 +30,13 @@ def debug(argsList):
 	printToLog = True
 	message = "%s" %(argsList)
 	if (printToScr):
-		CyInterface().addImmediateMessage(message,"")
+		SASTextScale.addImmediateMessage(message,"")
 	if (printToLog):
 		CvUtil.pyPrint(message)
 	return 0
-	
+
 ######################################################
-### 	Class used for Re-Init Interceptor Mission 
+### 	Class used for Re-Init Interceptor Mission
 ######################################################
 
 class ReInitInterceptorMision:
@@ -44,7 +50,7 @@ class ReInitInterceptorMision:
 		# Loop for all players cities
 		for ii in range(len(unitList)):
 			pLoopUnit = unitList[ii]
-			# get the group the unit belongs to. 
+			# get the group the unit belongs to.
 			pGroup = pLoopUnit.getGroup()
 			# check if unit is doing air patrol
 			if (pGroup.getActivityType() == ActivityTypes.ACTIVITY_INTERCEPT):
@@ -79,7 +85,7 @@ def GetPossiblePromotions(iXP1, iXP2):
 	iIdx1 = GetIdxOfXP(iXP1)
 	iIdx2 = GetIdxOfXP(iXP2)
 	return iIdx2-iIdx1+1
-	
+
 ######################################################
 ### 	creates a list of possible upgrades for a unit
 ######################################################
@@ -101,7 +107,7 @@ def getPossiblePromos(pUnit):
 		if pUnit.canAcquirePromotion(i):
 			lList.append(i)
 	return lList
-	
+
 ######################################################
 ### 	checks if there are any possible upgrade for the unit
 ######################################################
@@ -110,10 +116,10 @@ def checkAnyUpgrade(pUnit):
 	return (len(getPossibleUpgrades(pUnit)) > 0)
 
 ######################################################
-### 	function returns a string which contains all the 
+### 	function returns a string which contains all the
 ###		units characteristics the units get by promotions
 ######################################################
-	
+
 def getPromotionInfoText(pUnit):
 	szPromotionInfo = u""
 	iBlitz = 0 # advc.164
@@ -168,7 +174,7 @@ def getPromotionInfoText(pUnit):
 				iVisibilityChange += iTemp
 			iTemp = gc.getPromotionInfo(i).getMovesChange()
 			if iTemp > 0:
-				iMovesChange += iTemp				
+				iMovesChange += iTemp
 			iTemp = gc.getPromotionInfo(i).getMoveDiscountChange()
 			if iTemp > 0:
 				iMoveDiscountChange += iTemp
@@ -223,7 +229,7 @@ def getPromotionInfoText(pUnit):
 					iTemp = gc.getPromotionInfo(i).getUnitCombatModifierPercent(ii)
 					if iTemp > 0:
 						lUnitCombatModifierPercent[ii] += iTemp
-				
+
 	#if bBlitz:
 	#	szPromotionInfo += localText.getText("TXT_KEY_PROMOTION_BLITZ_TEXT", ()) + "\n"
 	# <advc.164>
@@ -302,21 +308,21 @@ def getPromotionInfoText(pUnit):
 		iTemp = lUnitCombatModifierPercent[ii]
 		if iTemp > 0:
 			szTemp = gc.getUnitCombatInfo(ii).getDescription()
-			szPromotionInfo += localText.getText("TXT_KEY_PROMOTION_VERSUS_TEXT", (iTemp, szTemp, )) + "\n"		
+			szPromotionInfo += localText.getText("TXT_KEY_PROMOTION_VERSUS_TEXT", (iTemp, szTemp, )) + "\n"
 	return u"<font=2>" + szPromotionInfo + u"</font>"
-	
+
 ######################################################
 ### 	removes the pedia links from a string
-######################################################	
+######################################################
 
 def removeLinks(szText):
 	# replace link starts
 	while szText.find("<link=") != -1:
 		iStartPos = szText.find("<link=")
 		iEndPos = szText.find(">", iStartPos)
-		szText = szText[:iStartPos]+szText[iEndPos+1:]			
+		szText = szText[:iStartPos]+szText[iEndPos+1:]
 	# replace link ends
-	szText = szText.replace("</link>", "")		
+	szText = szText.replace("</link>", "")
 	return szText
 
 ######################################################
@@ -328,11 +334,11 @@ def removeFonts(szText):
 	while szText.find("<font=") != -1:
 		iStartPos = szText.find("<font=")
 		iEndPos = szText.find(">", iStartPos)
-		szText = szText[:iStartPos]+szText[iEndPos+1:]			
+		szText = szText[:iStartPos]+szText[iEndPos+1:]
 	# replace link ends
-	szText = szText.replace("</font>", "")		
+	szText = szText.replace("</font>", "")
 	return szText
-	
+
 ######################################################
 ### 	removes the color literals from a texts
 ######################################################
@@ -342,15 +348,15 @@ def removeColor(szText):
 	while szText.find("<color=") != -1:
 		iStartPos = szText.find("<color=")
 		iEndPos = szText.find(">", iStartPos)
-		szText = szText[:iStartPos]+szText[iEndPos+1:]			
+		szText = szText[:iStartPos]+szText[iEndPos+1:]
 	# replace link ends
-	szText = szText.replace("</color>", "")		
+	szText = szText.replace("</color>", "")
 	return szText
-	
+
 ######################################################
-### 	calculates the heal factor per round for a unit. 
-###		Takes consideration of city-buildings and 
-###		units incl. their promotions on the actual and 
+### 	calculates the heal factor per round for a unit.
+###		Takes consideration of city-buildings and
+###		units incl. their promotions on the actual and
 ###		adjacent plots. Does only work for player units.
 ######################################################
 
@@ -358,25 +364,24 @@ def getPlotHealFactor(pUnit):
 
 	# heal rates for certain areas. They are usually stored in the GlobalDefines.XML but can't be read out with a standard API function.
 	# So I placed them here as constants.
-	ENEMY_HEAL_RATE				= 5
-	NEUTRAL_HEAL_RATE			= 10
-	FRIENDLY_HEAL_RATE			= 15
-	CITY_HEAL_RATE				= 20
+	ENEMY_HEAL_RATE = 5
+	NEUTRAL_HEAL_RATE = 10
+	FRIENDLY_HEAL_RATE = 15
+	CITY_HEAL_RATE = 20
 
-	
 	# set/reset some variables
 	pPlot = pUnit.plot()
-	iSameTileHealFactor 		= 0
-	iAdjacentTileHealFactor 	= 0
-	iBuildingHealFactor 		= 0
-	iSelfHealFactor 			= 0
-	iPromotionHealFactor 		= 0
-	iTileHealFactor 			= 0
-	iActivePlayer 				= CyGame().getActivePlayer()
-	pActivePlayer 				= gc.getPlayer(iActivePlayer)
-	iActivePlayerTeam 			= pActivePlayer.getTeam()
-	eDomain 					= gc.getUnitInfo(pUnit.getUnitType()).getDomainType()
-	
+	iSameTileHealFactor = 0
+	iAdjacentTileHealFactor = 0
+	iBuildingHealFactor = 0
+	iSelfHealFactor = 0
+	iPromotionHealFactor = 0
+	iTileHealFactor = 0
+	iActivePlayer = CyGame().getActivePlayer()
+	pActivePlayer = gc.getPlayer(iActivePlayer)
+	iActivePlayerTeam = pActivePlayer.getTeam()
+	eDomain = gc.getUnitInfo(pUnit.getUnitType()).getDomainType()
+
 	# a sea or air unit in a city, behaves like a land unit
 	if pPlot.isCity():
 		eDomain = DomainTypes.DOMAIN_LAND
@@ -399,7 +404,7 @@ def getPlotHealFactor(pUnit):
 						if (pLoopUnit.getTeam() == iActivePlayerTeam):
 							if (pLoopUnit.getAdjacentTileHeal() > iAdjacentTileHealFactor):
 								iAdjacentTileHealFactor = pLoopUnit.getAdjacentTileHeal()
-	
+
 	# calculate the same-tile heal-factor caused by other or same unit (only the unit with the highest factor counts)
 	# the same-tile healing is also a kind of self-healing. Means : the promotion Medic I has also effect on the owner unit
 	for i in range(pPlot.getNumUnits()):
@@ -413,26 +418,26 @@ def getPlotHealFactor(pUnit):
 			if (pLoopUnit.getTeam() == iActivePlayerTeam):
 				if (pLoopUnit.getSameTileHeal() > iSameTileHealFactor):
 					iSameTileHealFactor = pLoopUnit.getSameTileHeal()
-				
+
 	# only the highest value counts
 	iTileHealFactor = max(iAdjacentTileHealFactor, iSameTileHealFactor)
 
 	# calculate the self heal factor by the location and promotion
 	iTeam = pPlot.getTeam()
-	pTeam = gc.getTeam(iTeam)		
-	iSelfHealFactor 		= NEUTRAL_HEAL_RATE
-	iPromotionHealFactor 	= pUnit.getExtraNeutralHeal()
+	pTeam = gc.getTeam(iTeam)
+	iSelfHealFactor = NEUTRAL_HEAL_RATE
+	iPromotionHealFactor = pUnit.getExtraNeutralHeal()
 	if pPlot.isCity():
-		iSelfHealFactor 		= CITY_HEAL_RATE
-		iPromotionHealFactor 	= pUnit.getExtraFriendlyHeal()
+		iSelfHealFactor = CITY_HEAL_RATE
+		iPromotionHealFactor = pUnit.getExtraFriendlyHeal()
 	elif (iTeam == iActivePlayerTeam):
-		iSelfHealFactor 		= FRIENDLY_HEAL_RATE
-		iPromotionHealFactor 	= pUnit.getExtraFriendlyHeal()
+		iSelfHealFactor = FRIENDLY_HEAL_RATE
+		iPromotionHealFactor = pUnit.getExtraFriendlyHeal()
 	elif (iTeam != TeamTypes.NO_TEAM):
 		if (pTeam.isAtWar(iActivePlayerTeam)):
-			iSelfHealFactor 		= ENEMY_HEAL_RATE
-			iPromotionHealFactor 	= pUnit.getExtraEnemyHeal()
-	
+			iSelfHealFactor = ENEMY_HEAL_RATE
+			iPromotionHealFactor = pUnit.getExtraEnemyHeal()
+
 	# calculate the heal factor by city buildings
 	if pPlot.isCity():
 		if (pPlot.getTeam() == iActivePlayerTeam):
@@ -442,21 +447,21 @@ def getPlotHealFactor(pUnit):
 			for iBuilding in range(gc.getNumBuildingInfos()):
 				# check if city has that building
 				if pCity.getNumActiveBuilding(iBuilding) > 0:
-					# sum up all heal rates 
+					# sum up all heal rates
 					iBuildingHealFactor += gc.getBuildingInfo(iBuilding).getHealRateChange() * pCity.getNumActiveBuilding(iBuilding)
 
 	# return the sum of all heal factors
-	return iTileHealFactor + iBuildingHealFactor + iSelfHealFactor + iPromotionHealFactor	
+	return iTileHealFactor + iBuildingHealFactor + iSelfHealFactor + iPromotionHealFactor
 
 ######################################################
-### 	calculates the upgrade price for a unit 
+### 	calculates the upgrade price for a unit
 ###		nMode is :
 ###			0 : only the actual unit
 ###			1 : all units of the same type in the same selection group
 ###			2 : all units of the same type on the same plot
 ###			3 : all player units of the same type all over the map
 ######################################################
-		
+
 def getUpgradePrice(pUnit, iToUnitType, nMode):
 	# single unit
 	if nMode == 0:
@@ -502,7 +507,7 @@ def bCtrl():
 
 def bAlt():
 	return CvEventInterface.getEventManager().bAlt
-		
+
 ######################################################
-### 	END 
+### 	END
 ######################################################

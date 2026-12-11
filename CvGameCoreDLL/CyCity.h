@@ -210,6 +210,8 @@ public:
 	int calculateColonyMaintenanceTimes100() const;
 	int calculateColonyMaintenance() const;
 	int calculateCorporationMaintenanceTimes100() const;
+	// <!-- custom: For SASPilot's 'corporations': one corporation's maintenance as its hover shows it (CvCity::calculateShownCorporationMaintenanceTimes100). (Claude code Opus 5.5) -->
+	int calculateShownCorporationMaintenanceTimes100(int /*CorporationTypes*/ eCorporation) const;
 	int calculateCorporationMaintenance() const;
 	int getMaintenanceModifier();
 	int getWarWearinessModifier();
@@ -409,6 +411,8 @@ public:
 	void changeBuildingProductionTime(int /*BuildingTypes*/ eIndex, int iChange);
 	int getBuildingOriginalOwner(int /*BuildingTypes*/ iIndex);
 	int getBuildingOriginalTime(int /*BuildingTypes*/ iIndex);
+	// <!-- custom: Python's test for a recorded building year. See KI#915. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	bool hasBuildingOriginalTime(int /*BuildingTypes*/ iIndex);
 	int getUnitProduction(int iIndex);
 	void setUnitProduction(int iIndex, int iNewValue);
 	void changeUnitProduction(int /*UnitTypes*/ iIndex, int iChange);

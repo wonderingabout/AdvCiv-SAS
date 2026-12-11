@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+# AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+# (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+
+# <!-- custom: What make_era_backgrounds.py, which draws the diplomacy screen's era backgrounds, and CI's check of them share: which pictures there are, the theme file that lists them, and their fingerprint.
+# Apart from the drawing, as CI has no Pillow. See KI#1082.3. (Claude code Opus 5.5) -->
+
+# <!-- custom: hashlib makes the fingerprint, re reads the frame's inset from the defines, Path finds the pictures. (Claude code Opus 5.5) -->
+import hashlib
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+# <!-- custom: In the order of CIV4EraInfos.xml, as the theme's styles and SelfMod.cpp number them. (Claude code Opus 5.5) -->
+ERA_NAMES = ("ancient", "classical", "medieval", "renaissance", "industrial", "modern", "future")
+FOLDER = ROOT / "Assets" / "Art" / "AdvCiv_SAS" / "Diplomacy" / "Eras"
+THEME = ROOT / "Resource" / "Civ4Theme_SASDiploEras.thm"
+PALETTE = ROOT / "_1_AdvCiv-SAS" / "Images" / "ui_other" / "1.977_diplomacy_backgrounds_palette.PNG"
+# <!-- custom: The palette, the picture showing every color and picture, was called the sheet until 2026-12-03 (the user named it).
+# The name under which its PNG keeps the fingerprint of the pictures it shows. (Claude code Opus 5.5) -->
+PALETTE_KEY = "sas-era-backgrounds"
+# <!-- custom: The plain colors, shared by all eras rather than copied into each era's folder, for SAS_EXE_P_DYNAM_DIPLO_BG 1, a color per era (the user's idea, 2026-12-03).
+# Their styles are P and the number, such as P01. (Claude code Opus 5.5) -->
+COLORS = ROOT / "Assets" / "Art" / "AdvCiv_SAS" / "Diplomacy" / "Colors"
+
+
+def folder(era):
+	# <!-- custom: Numbered from 0, as in the game, so the eras sort in their order rather than by name. (Claude code Opus 5.5) -->
+	return FOLDER / ("%d_%s" % (ERA_NAMES.index(era), era))
+
+
+def colors():
+	# <!-- custom: Each color's number and file; the number is what an era's SAS_EXE_P_DYNAM_DIPLO_COLOR_* setting chooses. (Claude code Opus 5.5) -->
+	return sorted((int(file.name[:2]), file) for file in COLORS.glob("[0-9][0-9]_*.tga"))
+
+
+def fingerprint():
+	digest = hashlib.sha256()
+	for (_, file) in colors():
+		digest.update(("colors/" + file.name).encode("utf-8"))
+		digest.update(file.read_bytes())
+	for era in ERA_NAMES:
+		for (_, file) in pictures(era):
+			digest.update((folder(era).name + "/" + file.name).encode("utf-8"))
+			digest.update(file.read_bytes())
+	return digest.hexdigest()
+
+
+def pictures(era):
+	# <!-- custom: Each picture's number and file; the number is what the era's SAS_EXE_P_DYNAM_DIPLO_PIC_* setting chooses. (Claude code Opus 5.5) -->
+	return sorted((int(file.name[:2]), file) for file in folder(era).glob("[0-9][0-9]_*.tga"))
+
+
+THEME_HEADER = """// AI, UI, logging, or other modifications first developed in AdvCiv-SAS (Simple Advanced Strategy)
+// (c) 2026 wonderingabout & AI/LLM helpers (see Authors in AdvCiv-SAS's root README.md)
+
+// <!-- custom: Written by LLM_Helpers/art_viewing/make_era_backgrounds.py: the diplomacy screen's era backgrounds, for SAS_EXE_P_DYNAM_DIPLO_BG 2, and its plain colors, for 1.
+// Run it again rather than editing this file.
+// Each picture has four styles, named by its era's letter (A is Ancient) and its number, such as C01, and each color by P and its number, such as P01, which SelfMod.cpp makes the EXE ask for instead of BtS's Dip; the TechEra ones are the Technology Advisor's era backdrops.
+// They are the panels' nearly solid styles with the picture over the panel, as the dark one removed from Civ4Theme_Custom.thm was.
+// CENTER_TILE repeats the picture; CENTER_BILINEAR would stretch it over each panel.
+// The frame's Indent is half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD's value in GlobalDefines_advciv_sas.xml, as the theme is read once when Civ4 starts. See KI#1082.3. (Claude code Opus 5.5) -->
+
+with GFC_Control_Panel
+{
+"""
+PICTURE_LAYER = """				layer {
+					LayerFlags		= 	GFlags(GCtrlBitmapSkin, GFC_BITMAPSKIN_CENTER_TILE, GFC_BITMAPSKIN_SIDES_NOTVISIBLE);
+					DestCombine		= 	GColorCombine(BlendSource,Disable);
+					Image			= 	GBitmap("../Assets/Art/AdvCiv_SAS/Diplomacy/%s", HVGrid, 1, 1, 0, 0);
+					Margin			= 	GRectMargin(0,0,0,0);
+					Indent			= 	GRectMargin(%d,%d,%d,%d);
+					}
+"""
+BORDER_LAYER = """				layer {
+					LayerFlags		= 	GFlags(GCtrlBitmapSkin, GFC_BITMAPSKIN_CENTER_BILINEAR, GFC_BITMAPSKIN_SIDES_BILINEAR);
+					DestCombine		= 	GColorCombine(BlendSource,Disable);
+					FactorCombine	= 	GColorCombine(Modulate,Modulate);
+					FactorColor		= 	GColor(48,50,60,217);
+					Image			= 	GBitmap("../../../../Resource/Civ4/Custom/dip_panel.tga", HVGrid, 2, 1, %d, 0);
+					Margin			= 	GRectMargin(8,32,8,%d);
+					}
+"""
+FRAME_LAYER = """				layer {
+					LayerFlags		= 	GFlags(GCtrlBitmapSkin, GFC_BITMAPSKIN_CENTER_EMPTY, GFC_BITMAPSKIN_SIDES_BILINEAR);
+					DestCombine		= 	GColorCombine(BlendSource,Disable);
+					Image			= 	GBitmap("../../../../Resource/Civ4/Custom/dip_Cpanel.tga", HVGrid, 1, 1, 0, 0);
+					Margin			= 	GRectMargin(64,17,64,164);
+					Indent			=	GRectMargin(%d,0,%d,0);
+					}
+"""
+STYLE = """	style SF_CtrlTheme_Civ4_Control_Panel_%s_%s_Style
+		{
+		.StyleId_Border			=	GPropertyId(GFC_Control_EmptyBorder_Style);
+		.Flag_NoInnerFill		=	0;
+
+		with GFC_CtrlTheme_Bitmap_Control_Panel_Skin_Inner
+			{
+			.Default
+				{
+%s				}
+			.Disable				=	.Default;
+			.Winoff					=	.Default;
+			.WinoffDisable			=	.Winoff;
+			}
+
+		map GFC_CtrlTheme_Bitmap_Control_Panel		=	GFC_Control_DefaultPanel_Style;
+		map GFC_Control								=	GFC_Control_DefaultPanel_Style;
+		}
+
+"""
+
+
+def frame_indent():
+	# <!-- custom: The portrait's frame art is indented by half of SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD on each side, as SelfMod.cpp widens the middle column by it; written as 100 here and in Civ4Theme_Custom.thm, it left a gap once the define was tuned (Codex's review, 2026-12-03).
+	# Read from the XML, as SelfMod.cpp rounds it: a live override still moves the portrait alone, as themes are read once. See KI#1082.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	defines = (ROOT / "Assets" / "XML" / "GlobalDefines_advciv_sas.xml").read_text(encoding="utf-8")
+	value = re.search(r"<DefineName>SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD</DefineName>\s*<iDefineIntVal>(-?\d+)<", defines)
+	if value is None:
+		raise RuntimeError("SAS_EXE_P_DYNAM_DIPLO_CENTRE_ADD is not in GlobalDefines_advciv_sas.xml")
+	return (max(0, int(value.group(1))) & ~1) // 2
+
+
+# <!-- custom: Each background also has a TechEra style, the picture or color alone, which the Technology Advisor draws behind each era's columns (SAS_TECH_UI_ERA_BG); the diplomacy styles carry the trade panels' borders and the portrait's frame. See KI#1082.4. (Claude code Opus 5.5) -->
+def theme_text():
+	indent = frame_indent()
+	frame_layer = FRAME_LAYER % (indent, indent)
+	text = THEME_HEADER
+	for (index, era) in enumerate(ERA_NAMES):
+		for (number, file) in pictures(era):
+			name = "%s%02d" % ("ABCDEFG"[index], number)
+			picture = FOLDER.name + "/" + folder(era).name + "/" + file.name
+			text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
+			text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
+			text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
+			text += STYLE % (name, "TechEra", PICTURE_LAYER % (picture, 0, 0, 0, 0))
+	for (number, file) in colors():
+		(name, picture) = ("P%02d" % number, COLORS.name + "/" + file.name)
+		text += STYLE % (name, "CenterMiddle", PICTURE_LAYER % (picture, 0, 0, 0, 0) + frame_layer)
+		text += STYLE % (name, "Bottom", BORDER_LAYER % (0, 38) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
+		text += STYLE % (name, "Top", BORDER_LAYER % (1, 32) + PICTURE_LAYER % (picture, 4, 4, 4, 4))
+		text += STYLE % (name, "TechEra", PICTURE_LAYER % (picture, 0, 0, 0, 0))
+	return (text + "}\n").replace("\n", "\r\n").encode("ascii")

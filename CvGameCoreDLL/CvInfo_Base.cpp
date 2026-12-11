@@ -361,8 +361,7 @@ std::wstring CvHotkeyInfo::getHotKeyDescription() const
 	return szTemptext;
 }
 
-void CvHotkeyInfo::setHotKeyDescription(const wchar* szHotKeyDescKey,
-	const wchar* szHotKeyAltDescKey, const wchar* szHotKeyString)
+void CvHotkeyInfo::setHotKeyDescription(const wchar* szHotKeyDescKey, const wchar* szHotKeyAltDescKey, const wchar* szHotKeyString)
 {
 	m_szHotKeyDescriptionKey = szHotKeyDescKey;
 	m_szHotKeyAltDescriptionKey = szHotKeyAltDescKey;
@@ -440,6 +439,9 @@ bool CvXMLInfo::read(CvXMLLoadUtility* pXML)
 					kElement.getDefaultValue());
 		}
 		set((IntElementTypes)kElement.getID(), iTmp);
+		// <!-- custom: set stores each named integer, such as True Starts' StartOfReign, in a short with only an assertion, so report one that does not fit, as the loader's other compact storage does (Codex's review). See KI#915.3. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if (get((IntElementTypes)kElement.getID()) != iTmp)
+			pXML->reportXmlValueDoesNotFit(szName.GetCString(), -1, iTmp, get((IntElementTypes)kElement.getID()));
 	}
 	m_abData.resize(elements.numBoolElements());
 	for (int i = 0; i < elements.numBoolElements(); i++)

@@ -126,7 +126,11 @@ void CyPlayerPythonInterface1(python::class_<CyPlayer>& x)
 		.def("calculateTotalCityUnhealthiness", &CyPlayer::calculateTotalCityUnhealthiness, "int () - Returns the total sum of all city Unhealthiness values")
 
 		.def("calculateUnitCost", &CyPlayer::calculateUnitCost, "int ()")
+		// <!-- custom: Expose exact DLL-side unit-cost breakdown for the Military Advisor Summary tab; Python should not reconstruct hidden K-Mod/AdvCiv support multipliers when the engine already has the intermediate values. (GPT-5.5) -->
+		.def("calculateUnitCostBreakdown", &CyPlayer::calculateUnitCostBreakdown, "tuple ()")
 		.def("calculateUnitSupply", &CyPlayer::calculateUnitSupply, "int ()")
+		// <!-- custom: Expose exact DLL-side outside-supply breakdown for the Military Advisor Summary tab; Python needs the paid outside-unit count and pre-inflation subtotal. (GPT-5.5) -->
+		.def("calculateUnitSupplyBreakdown", &CyPlayer::calculateUnitSupplyBreakdown, "tuple ()")
 		.def("calculatePreInflatedCosts", &CyPlayer::calculatePreInflatedCosts, "int ()")
 		.def("calculateInflationRate", &CyPlayer::calculateInflationRate, "int ()")
 		.def("calculateInflatedCosts", &CyPlayer::calculateInflatedCosts, "int ()")
@@ -199,6 +203,8 @@ void CyPlayerPythonInterface1(python::class_<CyPlayer>& x)
 		.def("getTotalLand", &CyPlayer::getTotalLand, "int ()")
 		.def("getTotalLandScored", &CyPlayer::getTotalLandScored, "int ()")
 		.def("getGold", &CyPlayer::getGold, "int ()")
+		// <!-- custom: The gold a build costs, CvPlayer::getBuildCost, which SASPilot's 'builds' had copied (2026-11-29). (Claude code Opus 5.5) -->
+		.def("getBuildCost", &CyPlayer::getBuildCost, "int (CyPlot* pPlot, int eBuild) - gold eBuild costs on pPlot: 0 once begun, else the XML cost with inflation")
 		.def("setGold", &CyPlayer::setGold, "void (int iNewValue)")
 		.def("changeGold", &CyPlayer::changeGold, "void (int iChange)")
 		.def("getGoldPerTurn", &CyPlayer::getGoldPerTurn, "int ()")

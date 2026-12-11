@@ -1,5 +1,6 @@
 #include "CvGameCoreDLL.h"
 #include "CvGameTextMgr.h"
+#include "SASGameRecordLog.h" // <!-- custom: Record the already-selected HUD countdown branch at level 2+ without parsing localized text or duplicating its gameplay conditions. (GPT-6.1-Sol) -->
 #include "CoreAI.h"
 #include "CvUnitAI.h"
 #include "CvSelectionGroupAI.h"
@@ -17,6 +18,7 @@
 #include "CvBugOptions.h"
 #include "CvPopupInfo.h"
 #include "CvDLLSymbolIFaceBase.h"
+#include "SelfMod.h" // <!-- custom: isDiploScreenSizePatched, for the diplomacy header's buttons. (Claude code Opus 5.5) -->
 
 
 static char* szErrorMsg; // for displaying assertion and error messages
@@ -37,7 +39,7 @@ namespace
 
 void CvGameTextMgr::DeInitialize()
 {
-	for (size_t i = 0 ; i < m_apbPromotion.size(); i++)
+	for (size_t i = 0; i < m_apbPromotion.size(); i++)
 		delete[] m_apbPromotion[i];
 }
 
@@ -57,8 +59,7 @@ int CvGameTextMgr::getCurrentLanguage()
 }
 
 
-void CvGameTextMgr::setYearStr(CvWString& szString, int iGameTurn, bool bSave,
-	CalendarTypes eCalendar, int iStartYear, GameSpeedTypes eSpeed)
+void CvGameTextMgr::setYearStr(CvWString& szString, int iGameTurn, bool bSave, CalendarTypes eCalendar, int iStartYear, GameSpeedTypes eSpeed)
 {
 	int iTurnYear = getTurnYearForGame(iGameTurn, iStartYear, eCalendar, eSpeed);
 	// <advc.002k>
@@ -110,8 +111,7 @@ void CvGameTextMgr::setYearStr(CvWString& szString, int iGameTurn, bool bSave,
 }
 
 
-void CvGameTextMgr::setDateStr(CvWString& szString, int iGameTurn, bool bSave,
-	CalendarTypes eCalendar, int iStartYear, GameSpeedTypes eSpeed)
+void CvGameTextMgr::setDateStr(CvWString& szString, int iGameTurn, bool bSave, CalendarTypes eCalendar, int iStartYear, GameSpeedTypes eSpeed)
 {
 	CvWString szYearBuffer;
 	setYearStr(szYearBuffer, iGameTurn, bSave, eCalendar, iStartYear, eSpeed);
@@ -210,7 +210,7 @@ void CvGameTextMgr::setGoldStr(CvWString& szString, PlayerTypes ePlayer)
 	{
 		szString.Format(L"%c: " SETCOLR L"%d" SETCOLR,
 				GC.getInfo(COMMERCE_GOLD).getChar(),
-				TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+				TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 				GET_PLAYER(ePlayer).getGold());
 	}
 	else
@@ -389,8 +389,12 @@ void CvGameTextMgr::setEspionageMissionHelp(CvWStringBuffer &szBuffer, const CvU
 	}
 	else if (pUnit->getFortifyTurns() > 0)
 	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		// <!-- custom: Was a function-local static; functions in several files read this define all game, so it moved to AdvCiv's shared enum cache, one home for them all. See KI#128.3. (Claude code Opus 5.5) -->
+		const int iESPIONAGE_EACH_TURN_UNIT_COST_DECREASE = GC.getDefineINT(CvGlobals::ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE);
+
 		int iModifier = -pUnit->getFortifyTurns() *
-				GC.getDefineINT("ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE");
+				iESPIONAGE_EACH_TURN_UNIT_COST_DECREASE;
 		if (iModifier != 0)
 		{
 			szBuffer.append(NEWLINE);
@@ -400,11 +404,15 @@ void CvGameTextMgr::setEspionageMissionHelp(CvWStringBuffer &szBuffer, const CvU
 }
 
 
-void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
-	bool bOneLine, bool bShort,
-	bool bColorAllegiance, // advc.048
-	bool bOmitOwner, // advc.061
-	bool bIndicator) // advc.007
+// advc.048
+// <!-- custom: hoisted from multiline signature between `bColorAllegiance` and `bOmitOwner` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+// advc.061
+// <!-- custom: hoisted from multiline signature between `bOmitOwner` and `bIndicator` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+// advc.007
+// <!-- custom: hoisted from multiline signature between `bIndicator` and `iPromotionIconSize` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+// <!-- custom: Promotion icon size was formerly hardcoded as 16; pass it through so external UI wrappers can control the generated image markup cleanly. (GPT-5.5) -->
+// <!-- custom: hoisted from multiline signature between `bIndicator` and `iPromotionIconSize` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit, bool bOneLine, bool bShort, bool bColorAllegiance, bool bOmitOwner, bool bIndicator, int iPromotionIconSize)
 {
 	PROFILE_FUNC();
 
@@ -417,18 +425,19 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
 		bShort = true; // </advc.007>
 	CvUnitInfo const& kInfo = pUnit->getUnitInfo(); // advc
 	// <advc.048>
-	char const* szColTag = "COLOR_UNIT_TEXT";
+	// <!-- custom: Was char const* szColTag, a color's XML type as text; TEXT_COLOR takes the enum now. See KI#128.12. (Claude code Opus 5.5) -->
+	SASColorTypes eColTag = COLOR_UNIT_TEXT;
 	if (bColorAllegiance)
 	{
-		szColTag = (//pUnit->isEnemy(getActiveTeam()) ?
+		eColTag = (//pUnit->isEnemy(getActiveTeam()) ?
 				// For combat odds at peace (Alt hover)
 				!pUnit->isActiveTeam() ?
-				"COLOR_NEGATIVE_TEXT" : "COLOR_POSITIVE_TEXT");
+				COLOR_NEGATIVE_TEXT : COLOR_POSITIVE_TEXT);
 	} // </advc.048>
 	{
 		CvWString szTempBuffer;
 		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(
-				szColTag), // advc.048
+				eColTag), // advc.048
 				pUnit->getName().GetCString());
 		szString.append(szTempBuffer);
 	}
@@ -534,13 +543,14 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
 			}
 		}
 		CvWString szTempBuffer;
+		// <!-- custom: Separate worker build action text from its turn timer, e.g. "Build a Road (3)" instead of "Build a Road(3)"; this live-unit help is also used by map hover and Military Advisor rows. See KI#131. (GPT-5.5) -->
 		if(bSuspend)
 		{
-			szTempBuffer.Format(L"(%d+" SETCOLR L"%d" ENDCOLR L")", iTurns - 1,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), 1);
+			szTempBuffer.Format(L" (%d+" SETCOLR L"%d" ENDCOLR L")", iTurns - 1,
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), 1);
 		}
 		else // </advc.011b>
-			szTempBuffer.Format(L"(%d)", iTurns);
+			szTempBuffer.Format(L" (%d)", iTurns);
 		szString.append(szTempBuffer);
 	}
 
@@ -590,8 +600,8 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
 			if (pUnit->isHasPromotion(eLoopPromotion))
 			{
 				CvWString szTempBuffer;
-				szTempBuffer.Format(L"<img=%S size=16 />",
-						GC.getInfo(eLoopPromotion).getButton());
+				szTempBuffer.Format(L"<img=%S size=%d />",
+						GC.getInfo(eLoopPromotion).getButton(), iPromotionIconSize);
 				// <advc.004>
 				if (bFirst)
 				{
@@ -706,6 +716,44 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
 				szString.append(gDLL->getText("TXT_KEY_UNIT_SEE_INVISIBLE",
 						GC.getInfo(pUnit->getSeeInvisibleType(i)).getTextKeyWide()));
 			}
+		}
+
+		// <!-- custom: add impassable info in-game in unit effects bullet points (map view), with 2 separate bullet points for terrain and feature impassables. Credit: ChatGPT. (Claude code Sonnet 4.5 (summarized)) -->
+		if (pUnit->isAnyTerrainImpassable())
+		{
+			szString.append(NEWLINE);
+			szString.append(gDLL->getText("TXT_KEY_UNIT_CANNOT_ENTER_SHORT_MAP_VIEW"));
+
+			CvWString szTempBuffer;
+			szTempBuffer.append(L" ");
+			bool bFirst = true;
+			FOR_EACH_ENUM(Terrain)
+			{
+				if (pUnit->getTerrainImpassable(eLoopTerrain))
+				{
+					setListHelp(szString, szTempBuffer,
+						GC.getInfo(eLoopTerrain).getDescription(), L", ", bFirst);
+				}
+			}
+			szString.append(szTempBuffer); // append the built terrain list
+		}
+		if (pUnit->isAnyFeatureImpassable())
+		{
+			szString.append(NEWLINE);
+			szString.append(gDLL->getText("TXT_KEY_UNIT_CANNOT_ENTER_SHORT_MAP_VIEW").GetCString());
+
+			CvWString szTempBuffer;
+			szTempBuffer.append(L" ");
+			bool bFirst = true;
+			FOR_EACH_ENUM(Feature)
+			{
+				if (pUnit->getFeatureImpassable(eLoopFeature))
+				{
+					setListHelp(szString, szTempBuffer,
+						GC.getInfo(eLoopFeature).getDescription(), L", ", bFirst);
+				}
+			}
+			szString.append(szTempBuffer); // append the built feature list
 		}
 
 		if (pUnit->canMoveImpassable())
@@ -943,18 +991,24 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
 				(100 * pUnit->combatLimit()) / GC.getMAX_HIT_POINTS()));
 	}
 
-	if (pUnit->collateralDamage() > 0)
+	// <!-- custom: also show collateral damage info (with defenders too) if collateral damage limit > 0 as well, may be useful to know -->
+	// <!-- custom: Hide collateral lines for civilians, but `canFight()` checks only base combat and therefore hid functional Bomber/Stealth Bomber collateral from actual-unit hover text.
+	// Match the basic/unit-info help by accepting either base or air combat strength. See KI#235. (GPT-5.3-Codex; ChatGPT-5.6-Sol + GPT-5.6-Sol fix) -->
+	// <!-- custom: Keep zero-base-damage military rows when their limit is nonzero: SAS uses them to expose collateral capacity enabled by promotions.
+	// KI#324.2 repairs the inherited promotion-validity guard that prevented this displayed capability from being acquired. See KI#324.2. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	if ((pUnit->collateralDamage() > 0 || pUnit->collateralDamageLimit() > 0) &&
+		(pUnit->canFight() || pUnit->airBaseCombatStr() > 0))
 	{
 		szString.append(NEWLINE);
-		if (pUnit->getExtraCollateralDamage() == 0)
+		szString.append(gDLL->getText(
+				"TXT_KEY_UNIT_COLLATERAL_DAMAGE_SHORT", // advc.004: short version
+				pUnit->collateralDamage(), // <!-- custom: add missing iCollateralDamage info as well, for example <iCollateralDamage>25</iCollateralDamage>; added thanks to chatgpt's help as well and me guessing or adjusting it as well-->
+				pUnit->collateralDamageLimit(),
+				pUnit->collateralDamageMaxUnits())); // advc.004
+		// <!-- custom: the TXT_KEY_UNIT_COLLATERAL_DAMAGE_EXTRA should not be an else conditional display but a cumulative effect with the base collateral damage, so showing both as well -->
+		if (pUnit->getExtraCollateralDamage() != 0)
 		{
-			szString.append(gDLL->getText(
-					"TXT_KEY_UNIT_COLLATERAL_DAMAGE_SHORT", // advc.004: short version
-					100 * kInfo.getCollateralDamageLimit() / GC.getMAX_HIT_POINTS(),
-					pUnit->collateralDamageMaxUnits())); // advc.004
-		}
-		else
-		{
+			szString.append(NEWLINE);
 			szString.append(gDLL->getText("TXT_KEY_UNIT_COLLATERAL_DAMAGE_EXTRA",
 					pUnit->getExtraCollateralDamage()));
 		}
@@ -1322,8 +1376,7 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szString, const CvUnit* pUnit,
 /*	advc.004: Based on code cut from setUnitHelp.
 	Avoids showing units that are very slightly damaged at full strength
 	or units that are barely alive at 0 strength. */
-void CvGameTextMgr::setHurtUnitStrength(CvWString& szBuffer, CvUnit const& kUnit,
-	/* <advc.048c> */ int iHP)
+void CvGameTextMgr::setHurtUnitStrength(CvWString& szBuffer, CvUnit const& kUnit, /* <advc.048c> */ int iHP)
 {
 	if (iHP < 0)
 		iHP = kUnit.currHitPoints(); // </advc.048c>
@@ -1436,8 +1489,7 @@ bool CvGameTextMgr::listFirstUnitTypeBeforeSecond(UnitTypes eFirst, UnitTypes eS
 	return eFirst > eSecond;
 }
 
-void CvGameTextMgr::appendUnitOwnerHeading(CvWStringBuffer& szString, PlayerTypes eOwner,
-	int iArmy, int iNavy, int iAir, int iTotal, bool bCollapsed)
+void CvGameTextMgr::appendUnitOwnerHeading(CvWStringBuffer& szString, PlayerTypes eOwner, int iArmy, int iNavy, int iAir, int iTotal, bool bCollapsed)
 {
 	int iOther = iTotal - iArmy - iNavy; // Don't display iAir separately for now
 	// Don't distinguish categories when there are few units in each
@@ -1492,9 +1544,7 @@ void CvGameTextMgr::appendUnitOwnerHeading(CvWStringBuffer& szString, PlayerType
 }
 
 // Reuses bits and pieces from setPlotListHelp
-void CvGameTextMgr::appendUnitTypeAggregated(CvWStringBuffer& szString,
-	std::vector<CvUnit const*> const& ownerUnits, UnitTypes eUnit,
-	CvPlot const& kPlot, bool bIndicator) // advc.007
+void CvGameTextMgr::appendUnitTypeAggregated(CvWStringBuffer& szString, std::vector<CvUnit const*> const& ownerUnits, UnitTypes eUnit, CvPlot const& kPlot, bool bIndicator) // advc.007
 {
 	CvUnit* pCenterUnit = kPlot.getCenterUnit();
 	int iCount = 0;
@@ -1544,7 +1594,7 @@ void CvGameTextMgr::appendUnitTypeAggregated(CvWStringBuffer& szString,
 		szString.append(NEWLINE);
 		CvUnitInfo const& u = GC.getInfo(eUnit);
 		szString.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_UNIT_TEXT"), u.getDescription()));
+				TEXT_COLOR(COLOR_UNIT_TEXT), u.getDescription()));
 		appendAverageStrength(szString, iSumMaxStrengthTimes100,
 				iSumStrengthTimes100, iCount);
 		// Just like in setPlotListHelp (but with a vector)
@@ -1567,8 +1617,7 @@ void CvGameTextMgr::appendUnitTypeAggregated(CvWStringBuffer& szString,
 }
 
 // Cut and pasted (and refactored) from setPlotListHelp
-void CvGameTextMgr::appendAverageStrength(CvWStringBuffer& szString,
-	int iSumMaxStrengthTimes100, int iSumStrengthTimes100, int iUnits)
+void CvGameTextMgr::appendAverageStrength(CvWStringBuffer& szString, int iSumMaxStrengthTimes100, int iSumStrengthTimes100, int iUnits)
 {
 	if(iUnits > 1) // advc: This condition is new
 		szString.append(CvWString::format(L" (%d)", iUnits));
@@ -1592,8 +1641,7 @@ void CvGameTextMgr::appendAverageStrength(CvWStringBuffer& szString,
 }
 
 
-void CvGameTextMgr::setPlotListHelpPerOwner(CvWStringBuffer& szString,
-	CvPlot const& kPlot, bool bIndicator, bool bShort)
+void CvGameTextMgr::setPlotListHelpPerOwner(CvWStringBuffer& szString, CvPlot const& kPlot, bool bIndicator, bool bShort)
 {
 	if(kPlot.getCenterUnit() == NULL)
 		return;
@@ -1930,9 +1978,9 @@ void CvGameTextMgr::setPlotListHelpPerOwner(CvWStringBuffer& szString,
 } // </advc.061>
 
 
-void CvGameTextMgr::setPlotListHelp(CvWStringBuffer &szString, CvPlot const& kPlot, // advc: was CvPlot*
-	bool bOneLine, bool bShort,
-	bool bIndicator) // advc.061, advc.007
+// advc: was CvPlot*
+// <!-- custom: hoisted from multiline signature between `kPlot` and `bOneLine` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+void CvGameTextMgr::setPlotListHelp(CvWStringBuffer &szString, CvPlot const& kPlot, bool bOneLine, bool bShort, bool bIndicator) // advc.061, advc.007
 {
 	PROFILE_FUNC();
 	TeamTypes const eActiveTeam = getActiveTeam();
@@ -2073,7 +2121,7 @@ void CvGameTextMgr::setPlotListHelp(CvWStringBuffer &szString, CvPlot const& kPl
 					}
 					//else szString.append(L", "); // advc.002b
 					szString.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-							TEXT_COLOR("COLOR_UNIT_TEXT"),
+							TEXT_COLOR(COLOR_UNIT_TEXT),
 							GC.getInfo(eLoopUnit).getDescription()));
 					// <advc.061> Code moved into a subroutine
 					appendAverageStrength(szString, aiUnitMaxStrength[iIndex],
@@ -2177,7 +2225,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 		if (!pHeadGroup->isHuman() && pHeadGroup->AI_isStranded())
 		{
 			szString.append(CvWString::format(SETCOLR L"\n***STRANDED***" ENDCOLR,
-					TEXT_COLOR("COLOR_RED")));
+					TEXT_COLOR(COLOR_RED)));
 		}
 
 		if (!GC.altKey())
@@ -2188,7 +2236,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 			{
 				getMissionAIString(szTempString, eMissionAI);
 				szString.append(CvWString::format(SETCOLR L"\n%s" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szTempString.GetCString()));
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szTempString.GetCString()));
 			}
 
 			// mission
@@ -2197,7 +2245,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 			{
 				getMissionTypeString(szTempString, eMissionType);
 				szString.append(CvWString::format(SETCOLR L"\n%s" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szTempString.GetCString()));
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szTempString.GetCString()));
 			}
 
 			// mission unit
@@ -2295,7 +2343,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 					szString.append(L", ");
 				else szString.append(NEWLINE); // </advc.007>
 				szString.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szTempString.GetCString()));
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szTempString.GetCString()));
 			}
 		} // BETTER_BTS_AI_MOD: END
 		// BETTER_BTS_AI_MOD, DEBUG, 06/10/08, jdog5000: START
@@ -2311,7 +2359,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 				{
 					// name and unitai
 					szString.append(CvWString::format(SETCOLR L"\n %s" ENDCOLR,
-							TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"),
+							TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT),
 							pCargoUnit->getName().GetCString()));
 					szString.append(CvWString::format(L"(%d)", shortenID(pCargoUnit->getID())));
 					getUnitAIString(szTempString, pCargoUnit->AI_getUnitAIType());
@@ -2341,7 +2389,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 					FAssertMsg(!pUnit->isCargo(), "unit is cargo but head unit is not cargo");
 					// name and unitai
 					szString.append(CvWString::format(SETCOLR L"\n-%s" ENDCOLR,
-							TEXT_COLOR("COLOR_UNIT_TEXT"), pUnit->getName().GetCString()));
+							TEXT_COLOR(COLOR_UNIT_TEXT), pUnit->getName().GetCString()));
 					szString.append(CvWString::format(L" (%d)", shortenID(pUnit->getID())));
 					getUnitAIString(szTempString, pUnit->AI_getUnitAIType());
 					CvPlayer const& kUnitOwner = GET_PLAYER(pUnit->getOwner());
@@ -2369,7 +2417,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 						{
 							// name and unitai
 							szString.append(CvWString::format(SETCOLR L"\n %s" ENDCOLR,
-									TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"),
+									TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT),
 									pCargoUnit->getName().GetCString()));
 							szString.append(CvWString::format(L"(%d)",
 									shortenID(pCargoUnit->getID())));
@@ -2557,8 +2605,7 @@ void CvGameTextMgr::setPlotListHelpDebug(CvWStringBuffer& szString, CvPlot const
 // advc.004c:
 namespace
 {
-	CvUnit const* bestInterceptor(CvUnit const& kUnit, CvPlot const& kMissionPlot,
-		scaled& rOdds)
+	CvUnit const* bestInterceptor(CvUnit const& kUnit, CvPlot const& kMissionPlot, scaled& rOdds)
 	{
 		rOdds = 0;
 		int const iEvasionPercent = kUnit.evasionProbability();
@@ -2576,8 +2623,7 @@ namespace
 }
 
 // advc.004c
-void CvGameTextMgr::setInterceptPlotHelp(CvPlot const& kPlot, CvUnit const& kUnit,
-	CvWString& szHelp, bool bNewline)
+void CvGameTextMgr::setInterceptPlotHelp(CvPlot const& kPlot, CvUnit const& kUnit, CvWString& szHelp, bool bNewline)
 {
 	scaled rInterceptProb;
 	CvUnit const* pBestInterceptor = bestInterceptor(kUnit, kPlot, rInterceptProb);
@@ -2622,7 +2668,9 @@ bool CvGameTextMgr::setCombatPlotHelp(CvWStringBuffer& szString, CvPlot* pPlot)
 	if (iLengthSelectionList <= 0)
 		return false;
 	// advc.048:
-	CvSelectionGroupAI const& kSelectionList = gDLL->UI().getSelectionList()->AI();
+	CvSelectionGroup* pSelectionList = gDLL->UI().getSelectionList();
+	// <!-- custom: Retired KI#100's null-selection guard, restoring base AdvCiv 1.14: a crash fix made without a matching PDB, so a recurrence should be traced with a Debug-opt dump. See KI#100 and KI#136. (Claude code Opus 4.5 + GPT-5.2-Codex + Claude code Opus 5.5) -->
+	CvSelectionGroupAI const& kSelectionList = pSelectionList->AI();
 	bool bValid = false;
 	switch (kSelectionList.getDomainType())
 	{
@@ -2705,8 +2753,8 @@ bool CvGameTextMgr::setCombatPlotHelp(CvWStringBuffer& szString, CvPlot* pPlot)
 			return false;
 		CvWString szOdds;
 		szOdds.Format(SETCOLR L"%d%%" ENDCOLR, TEXT_COLOR(iCaptureOdds > 0 ?
-				(iCaptureOdds >= 50 ? "COLOR_POSITIVE_TEXT" : "COLOR_YELLOW") :
-				"COLOR_NEGATIVE_TEXT"), iCaptureOdds);
+				(iCaptureOdds >= 50 ? COLOR_POSITIVE_TEXT : COLOR_YELLOW) :
+				COLOR_NEGATIVE_TEXT), iCaptureOdds);
 		szString.append(gDLL->getText(pDefender->getUnitType() == eCaptive ?
 				"TXT_KEY_MISC_UNIT_CAPTURE_ODDS" :
 				"TXT_KEY_MISC_UNIT_CAPTURE_ODDS_REPL",
@@ -2726,7 +2774,11 @@ bool CvGameTextMgr::setCombatPlotHelp(CvWStringBuffer& szString, CvPlot* pPlot)
 		return false; // </advc.010>
 	// <advc.048>
 	bool bBestOddsHelp = false;
-	if (!bMaxSurvival && GC.getDefineINT("GROUP_ATTACK_BEST_ODDS_HELP") > 0)
+
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	static const bool bGROUP_ATTACK_BEST_ODDS_HELP = (GC.getDefineINT("GROUP_ATTACK_BEST_ODDS_HELP") > 0);
+
+	if (!bMaxSurvival && bGROUP_ATTACK_BEST_ODDS_HELP)
 	{
 		CvUnit* pBestOddsAttacker = kSelectionList.AI_getBestGroupAttacker(pPlot, false, iOddsDummy,
 				false, false, false, true);
@@ -2886,10 +2938,15 @@ bool CvGameTextMgr::setCombatPlotHelp(CvWStringBuffer& szString, CvPlot* pPlot)
 		bShift) // advc.007
 	{
 		CvWString szTempBuffer;
-		szTempBuffer.Format(L"\nStack Compare Value = %d",
-				kSelectionList.AI_compareStacks(pPlot,
-				false, true)); // advc.001n
-		szString.append(szTempBuffer);
+		// <!-- custom: AdvCiv removed DOMAIN_AIR support from AI_sumStrength, but the inherited debug Shift-hover still sent valid aircraft selections through that land/sea-only stack comparison, firing its assertion and displaying a meaningless value in release builds.
+		// Keep the air combat help above, but omit only this unsupported diagnostic row. See KI#527. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+		if (kSelectionList.getDomainType() != DOMAIN_AIR)
+		{
+			szTempBuffer.Format(L"\nStack Compare Value = %d",
+					kSelectionList.AI_compareStacks(pPlot,
+					false, true)); // advc.001n
+			szString.append(szTempBuffer);
+		}
 
 		if (pPlot->getPlotCity() != NULL)
 		{
@@ -2923,8 +2980,7 @@ bool CvGameTextMgr::setCombatPlotHelp(CvWStringBuffer& szString, CvPlot* pPlot)
 
 /*	advc.089: Help text for the conditions checked by CvUnit::canAttack.
 	Only damage limit so far. */
-void CvGameTextMgr::setCannotAttackHelp(CvWStringBuffer& szHelp,
-	CvUnit const& kAttacker, CvUnit const& kDefender)
+void CvGameTextMgr::setCannotAttackHelp(CvWStringBuffer& szHelp, CvUnit const& kAttacker, CvUnit const& kDefender)
 {
 	// List the units upfront (can't attack any of these)
 	setPlotListHelp(szHelp, *kDefender.plot(), true, true);
@@ -2970,6 +3026,9 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 
 	TeamTypes const eActiveTeam = getActiveTeam();
 	PlayerTypes const eActivePlayer = getActivePlayer();
+	// <!-- custom: The lake label and the fresh water sources can each be turned off, restoring the display inherited from vanilla through base AdvCiv. See KI#1106. (Claude code Opus 5.5) -->
+	static const bool bSAS_MAIN_UI_WATER_TYPE_ON = GC.getDefineBOOL("SAS_MAIN_UI_WATER_TYPE_ON");
+	static const bool bSAS_MAIN_UI_FRESH_WATER_SRC_ON = GC.getDefineBOOL("SAS_MAIN_UI_FRESH_WATER_SRC_ON");
 	CvWString szTempBuffer;
 	// <advc.187>
 	if (kPlot.isActiveVisible(false))
@@ -2984,13 +3043,12 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 		}
 	} // </advc.187>
 	PlayerTypes const eRevealedOwner = kPlot.getRevealedOwner(eActiveTeam, true);
-	if (eRevealedOwner != NO_PLAYER ||
-		/*	<advc.099f> As of AdvCiv 1.0, culture no longer spreads to unowned plots.
-			However, for legacy saves, showing culture w/o an option is annoying.
-			Solution: let CvGame set this bool member based on the save version. */
-		m_bAlwaysShowPlotCulture ||
-		bShift/* || BUGOption::isEnabled("MiscHover__CultureInUnownedTiles", false)*/)
-	{	// </advc.099f>
+	/*	<advc.099f> As of AdvCiv 1.0, culture no longer spreads to unowned plots.
+		However, for legacy saves, showing culture w/o an option is annoying.
+		Solution: let CvGame set this bool member based on the save version. */
+	// <!-- custom: With the advc.099f flag clear, AdvCiv showed culture on owned plots or when Shift was held.
+	// SAS always enabled it through setAlwaysShowPlotCulture, so the current hover still shows culture on unowned plots. See KI#46.2. (GPT-6.2-Sol) -->
+	{
 		if (kPlot.isActiveVisible(true))
 		{	// <advc.101>
 			if (kPlot.isCity() &&
@@ -3113,7 +3171,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 		{
 			if (kPlot.isWater())
 			{
-				szTempBuffer.Format(SETCOLR, TEXT_COLOR("COLOR_WATER_TEXT"));
+				szTempBuffer.Format(SETCOLR, TEXT_COLOR(COLOR_WATER_TEXT));
 				szString.append(szTempBuffer);
 			}
 
@@ -3127,6 +3185,13 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 			}
 
 			szString.append(GC.getInfo(kPlot.getTerrainType()).getDescription());
+			// <!-- custom: A lake is a small enclosed water area, whatever its terrain, so name its kind beside the terrain, such as "Coast (Lake)"; SAS_MAIN_UI_WATER_TYPE_ON=0 restores the inherited display. See KI#1106. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			if (bSAS_MAIN_UI_WATER_TYPE_ON && kPlot.isLake())
+			{
+				szString.append(L" (");
+				szString.append(gDLL->getText("TXT_KEY_PLOT_SAS_LAKE"));
+				szString.append(L")");
+			}
 
 			if (kPlot.isWater())
 				szString.append(ENDCOLR);
@@ -3176,7 +3241,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 		}
 		if (bShowIceLocked)
 		{
-			szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_WATER_TEXT")));
+			szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_WATER_TEXT)));
 			szString.append(L" ");
 			szString.append(gDLL->getText("TXT_KEY_PLOT_ICE_LOCKED"));
 			szString.append(ENDCOLR);
@@ -3199,6 +3264,34 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 	{
 		szString.append(NEWLINE);
 		szString.append(gDLL->getText("TXT_KEY_PLOT_FRESH_WATER"));
+		// <!-- custom: Name each source isFreshWater counts, once: a river on the plot, an adjacent lake, an adjacent feature adding fresh water under its XML name; SAS_MAIN_UI_FRESH_WATER_SRC_ON=0 restores plain "Fresh Water". See KI#1106. (Claude code Opus 5.5) -->
+		// <!-- custom: Only neighbors the active team has revealed are named, Debug Mode aware, as a named lake or Oasis would otherwise disclose an unexplored tile; "Fresh Water" itself stays (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+		if (bSAS_MAIN_UI_FRESH_WATER_SRC_ON)
+		{
+			std::vector<FeatureTypes> aeFreshFeatures;
+			bool bLake = false;
+			FOR_EACH_ADJ_PLOT(kPlot)
+			{
+				if (!pAdj->isRevealed(eActiveTeam, true))
+					continue;
+				if (pAdj->isLake())
+					bLake = true;
+				if (pAdj->isFeature() && GC.getInfo(pAdj->getFeatureType()).isAddsFreshWater() &&
+					std::find(aeFreshFeatures.begin(), aeFreshFeatures.end(), pAdj->getFeatureType()) == aeFreshFeatures.end())
+				{
+					aeFreshFeatures.push_back(pAdj->getFeatureType());
+				}
+			}
+			CvWString szSources;
+			if (kPlot.isRiver())
+				szSources += gDLL->getText("TXT_KEY_PLOT_SAS_RIVER");
+			if (bLake)
+				szSources += (szSources.empty() ? L"" : L", ") + gDLL->getText("TXT_KEY_PLOT_SAS_LAKE");
+			for (size_t i = 0; i < aeFreshFeatures.size(); i++)
+				szSources += (szSources.empty() ? CvWString() : CvWString(L", ")) + GC.getInfo(aeFreshFeatures[i]).getDescription();
+			if (!szSources.empty())
+				szString.append(L" (" + szSources + L")");
+		}
 		// <advc.059>
 		if(pHeadSelectedUnit != NULL &&
 			pHeadSelectedUnit->isFound() && pHeadSelectedUnit->at(kPlot))
@@ -3210,7 +3303,8 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 		} // </advc.059>
 	}
 
-	if (kPlot.isLake())
+	// <!-- custom: Shown only with SAS_MAIN_UI_WATER_TYPE_ON=0: "Coast (Lake)" on the terrain line says it, and this line read like a land plot's fresh water. See KI#1106. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (!bSAS_MAIN_UI_WATER_TYPE_ON && kPlot.isLake())
 	{
 		szString.append(NEWLINE);
 		szString.append(gDLL->getText("TXT_KEY_PLOT_FRESH_WATER_LAKE"));
@@ -3228,7 +3322,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 	else eBonus = kPlot.getBonusType(eActiveTeam);
 	if (eBonus != NO_BONUS)
 	{
-		szTempBuffer.Format(L"%c " SETCOLR L"%s" ENDCOLR, GC.getInfo(eBonus).getChar(), TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), GC.getInfo(eBonus).getDescription());
+		szTempBuffer.Format(L"%c " SETCOLR L"%s" ENDCOLR, GC.getInfo(eBonus).getChar(), TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), GC.getInfo(eBonus).getDescription());
 
 		szString.append(NEWLINE);
 		szString.append(szTempBuffer);
@@ -3272,7 +3366,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 					GC.getInfo((TechTypes)GC.getInfo(eBonus).
 					getTechCityTrade()).getTextKeyWide())); */
 				// <advc.047>
-				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_WARNING_TEXT"),
+				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_WARNING_TEXT),
 						GC.getInfo(GC.getInfo(eBonus).getTechCityTrade()).getText());
 				szReqs.append(szTempBuffer);
 			}
@@ -3280,13 +3374,16 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 			bool bConnected = GET_PLAYER(eActivePlayer).
 					doesImprovementConnectBonus(ePlotImprovement, eBonus);
 			// Moved up (b/c the route isn't needed for the yields)
-			if(!bCity && !kPlot.isBonusNetwork(eActiveTeam) && !kPlot.isWater() &&
+			// <!-- custom: In Debug Mode the hover shows the plot's real improvement, but isBonusNetwork counts only a road the active team has seen (advc.124), so it asked in red for a road the plot already had.
+			// Debug Mode now also counts the real road; isBonusNetwork keeps its river and terrain rules (Codex's form). See KI#11. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+			bool const bNetwork = (kPlot.isBonusNetwork(eActiveTeam) || (kGame.isDebugMode() && kPlot.isRoute()));
+			if(!bCity && !bNetwork && !kPlot.isWater() &&
 				bConnected) // Mention route only if all other pieces in place
 			{
 				//szString.append(gDLL->getText("TXT_KEY_PLOT_REQUIRES_ROUTE"));
 				if(!szReqs.isEmpty())
 					szReqs.append(L", ");
-				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_WARNING_TEXT"),
+				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_WARNING_TEXT),
 						gDLL->getText("TXT_KEY_ROUTE_ROAD").GetCString());
 				szReqs.append(szTempBuffer);
 			}
@@ -3332,7 +3429,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 							if(!szReqs.isEmpty())
 								szReqs.append(L", ");
 							szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(
-									"COLOR_WARNING_TEXT"), kImprovementInfo.getText());
+									COLOR_WARNING_TEXT), kImprovementInfo.getText());
 							szReqs.append(szTempBuffer);
 							// </advc.047>
 						}
@@ -3445,7 +3542,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 				szString.append(NEWLINE);
 				szString.append(NEWLINE);
 				szString.append(CvWString::format(SETCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT")));
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT)));
 				szString.append(szHistoryText);
 				szString.append(CvWString::format( ENDCOLR));
 			}
@@ -3499,7 +3596,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 				{
 					iTurns *= -1;
 					szString.append(CvWString::format(SETCOLR,
-							TEXT_COLOR("COLOR_LIGHT_GREY")));
+							TEXT_COLOR(COLOR_LIGHT_GREY)));
 				} // </advc.912f>
 				szString.append(gDLL->getText("TXT_KEY_PLOT_IMP_UPGRADE", iTurns,
 						GC.getInfo(GC.getInfo(ePlotImprovement).getImprovementUpgrade()).
@@ -3557,7 +3654,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 				szBuildDescr = GC.getInfo(eRoute).getDescription();
 		}
 		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				szBuildDescr.c_str());
 		szBuildDescr = szTempBuffer;
 		bool bDecay = (GC.getDefineINT(CvGlobals::DELAY_UNTIL_BUILD_DECAY) > 0 &&
@@ -3581,7 +3678,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 			szString.append(CvWString::format(L" (%d/%d %s%s)",
 					iTurnsSpent, iInitialTurnsNeeded, gDLL->getText("TXT_KEY_REPLAY_SCREEN_TURNS").c_str(),
 					bDecay ? CvWString::format(L"; " SETCOLR L"%s" ENDCOLR,
-					TEXT_COLOR("COLOR_WARNING_TEXT"),
+					TEXT_COLOR(COLOR_WARNING_TEXT),
 					gDLL->getText("TXT_KEY_MISC_DECAY_WARNING").c_str()).c_str() : L""));
 		}
 	} // </advc.011b>
@@ -3589,7 +3686,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 	// advc.003h (BBAI code from 07/11/08 by jdog5000 moved into setPlotHelpDebug)
 	if (kPlot.getBlockadedCount(eActiveTeam) > 0)
 	{
-		szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+		szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 		szString.append(NEWLINE);
 		szString.append(gDLL->getText("TXT_KEY_PLOT_BLOCKADED"));
 		szString.append(CvWString::format(ENDCOLR));
@@ -3598,7 +3695,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 	if (pHeadSelectedUnit != NULL && pHeadSelectedUnit->isSeaPatrolling() &&
 		pHeadSelectedUnit->canReachBySeaPatrol(kPlot))
 	{
-		szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_CITY_BLUE_TEXT")));
+		szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_CITY_BLUE_TEXT)));
 		szString.append(NEWLINE);
 		szString.append(gDLL->getText("TXT_KEY_PLOT_SEA_PATROLLED"));
 		szString.append(CvWString::format(ENDCOLR));
@@ -3610,7 +3707,7 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 
 		if (iDamage > 0)
 		{
-			szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+			szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 			szString.append(NEWLINE);
 			szString.append(gDLL->getText("TXT_KEY_PLOT_DAMAGE", iDamage));
 			szString.append(CvWString::format( ENDCOLR));
@@ -3618,11 +3715,18 @@ void CvGameTextMgr::setPlotHelp(CvWStringBuffer& szString, CvPlot const& kPlot)
 		// UNOFFICIAL_PATCH, User interface (FeatureDamageFix), 06/02/10, LunarMongoose: START
 		else if (iDamage < 0)
 		{
-			szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_POSITIVE_TEXT")));
+			szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_POSITIVE_TEXT)));
 			szString.append(NEWLINE);
 			szString.append(gDLL->getText("TXT_KEY_PLOT_DAMAGE", iDamage));
 			szString.append(CvWString::format( ENDCOLR));
 		} // UNOFFICIAL_PATCH: END
+	}
+	// <!-- custom: Show raw map coordinates as the last ordinary plot hover line so screenshots and BBAI.log entries like 63,46 can be matched directly in-game without debug-only helpers. (GPT-5.5) -->
+	static const bool bSAS_PLOT_HELP_COORDINATES_ON = GC.getDefineBOOL("SAS_PLOT_HELP_COORDINATES_ON");
+	if (bSAS_PLOT_HELP_COORDINATES_ON)
+	{
+		szString.append(NEWLINE);
+		szString.append(gDLL->getText("TXT_KEY_SAS_PLOT_HELP_COORDINATES", kPlot.getX(), kPlot.getY()));
 	}
 }
 
@@ -3736,8 +3840,7 @@ void CvGameTextMgr::setPlotHealthHappyHelp(CvWStringBuffer& szBuffer, CvPlot con
 }
 
 // Replacing code originally in CvWidgetData::parseActionHelp
-void CvGameTextMgr::setHealthHappyBuildActionHelp(CvWStringBuffer& szBuffer,
-	CvPlot const& kPlot, BuildTypes eBuild) const
+void CvGameTextMgr::setHealthHappyBuildActionHelp(CvWStringBuffer& szBuffer, CvPlot const& kPlot, BuildTypes eBuild) const
 {
 	CvBuildInfo const& kBuild = GC.getInfo(eBuild);
 	ImprovementTypes const eNewImprov = kBuild.getImprovement();
@@ -3798,8 +3901,7 @@ void CvGameTextMgr::setHealthHappyBuildActionHelp(CvWStringBuffer& szBuffer,
 }
 
 
-void CvGameTextMgr::setHealthChangeBuildActionHelp(CvWStringBuffer& szBuffer,
-	int iChange, int iChangePercent, int iIcon) const
+void CvGameTextMgr::setHealthChangeBuildActionHelp(CvWStringBuffer& szBuffer, int iChange, int iChangePercent, int iIcon) const
 {
 	char const* szSign = (iChangePercent > 0 ? "+" : "");
 	CvWString szFraction;
@@ -3809,7 +3911,7 @@ void CvGameTextMgr::setHealthChangeBuildActionHelp(CvWStringBuffer& szBuffer,
 		bool bChange = (iChange != 0);
 		if (bChange)
 			szFraction.append(L"(");
-		szFraction += CvWString::format(SETCOLR, TEXT_COLOR("COLOR_LIGHT_GREY"));
+		szFraction += CvWString::format(SETCOLR, TEXT_COLOR(COLOR_LIGHT_GREY));
 		if (iChangePercent % 10 == 0)
 			szFraction += CvWString::format(L"%s%.1f", szSign, fAbsHealth);
 		else szFraction += CvWString::format(L"%s%.2f", szSign, fAbsHealth);
@@ -3969,9 +4071,9 @@ void CvGameTextMgr::setPlotHelpDebug_Ctrl(CvWStringBuffer& szString, CvPlot cons
 									szString.append(CvWString::format(L"\n   Can't War:"));
 								else szString.append(CvWString::format(L"\n   No War:   "));
 								if(iStartWarVal > 1200)
-									szString.append(CvWString::format(SETCOLR L" %d" ENDCOLR, TEXT_COLOR("COLOR_RED"), iStartWarVal));
+									szString.append(CvWString::format(SETCOLR L" %d" ENDCOLR, TEXT_COLOR(COLOR_RED), iStartWarVal));
 								else if(iStartWarVal > 600)
-									szString.append(CvWString::format(SETCOLR L" %d" ENDCOLR, TEXT_COLOR("COLOR_YELLOW"), iStartWarVal));
+									szString.append(CvWString::format(SETCOLR L" %d" ENDCOLR, TEXT_COLOR(COLOR_YELLOW), iStartWarVal));
 								else szString.append(CvWString::format(L" %d", iStartWarVal));
 								// advc.003j: Unused
 								/*szString.append(CvWString::format(L" (%d", GET_TEAM(kPlayer.getTeam()).AI_calculatePlotWarValue(kLoopPlayer.getTeam())));
@@ -4105,12 +4207,12 @@ void CvGameTextMgr::setPlotHelpDebug_Ctrl(CvWStringBuffer& szString, CvPlot cons
 				if (abHasPath.get(itTarget->getID()))
 				{
 					szString.append(CvWString::format(SETCOLR L"Can reach %s city" ENDCOLR,
-							TEXT_COLOR("COLOR_GREEN"), itTarget->getName().c_str()));
+							TEXT_COLOR(COLOR_GREEN), itTarget->getName().c_str()));
 				}
 				else
 				{
 					szString.append(CvWString::format(SETCOLR L"Cannot reach any %s city" ENDCOLR,
-							TEXT_COLOR("COLOR_NEGATIVE_TEXT"), itTarget->getName().c_str()));
+							TEXT_COLOR(COLOR_NEGATIVE_TEXT), itTarget->getName().c_str()));
 				}
 				if (kPlotTeam.isAtWar(itTarget->getID()))
 					szString.append(CvWString::format(L" (enemy)"));
@@ -4199,7 +4301,7 @@ void CvGameTextMgr::setPlotHelpDebug_Ctrl(CvWStringBuffer& szString, CvPlot cons
 			{
 				if (bFirst)
 				{
-					szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+					szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 					szString.append(NEWLINE);
 					szString.append(gDLL->getText("TXT_KEY_PLOT_BLOCKADED"));
 					szString.append(CvWString::format( ENDCOLR));
@@ -4466,7 +4568,7 @@ void CvGameTextMgr::setPlotHelpDebug_ShiftOnly(CvWStringBuffer& szString, CvPlot
 			if (pBestPlot != NULL)
 			{
 				szTempBuffer.Format(SETCOLR L"\nBest Build: %s in (%d,%d)" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 						GC.getInfo(eBestBuild).getDescription(),
 						pBestPlot->getX(), pBestPlot->getY());
 			}
@@ -4478,14 +4580,14 @@ void CvGameTextMgr::setPlotHelpDebug_ShiftOnly(CvWStringBuffer& szString, CvPlot
 				szTempBuffer.Format(SETCOLR L"\nBest Build: %s (%d) replacing %s" ENDCOLR,
 						/*  advc.007: Was RED; now same color as in the else branch
 							(but I'm not sure if the else branch is ever executed). */
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 						GC.getInfo(eBestBuild).getDescription(), iBuildValue,
 						GC.getInfo(eImprovement).getDescription());
 			}
 			else
 			{
 				szTempBuffer.Format(SETCOLR L"\nBest Build: %s (%d)" ENDCOLR,
-						TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+						TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 						GC.getInfo(eBestBuild).getDescription(), iBuildValue);
 			}
 
@@ -4597,7 +4699,7 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 		if (iEnemyOffense > 0)
 		{
 			szString.append(CvWString::format(SETCOLR L"\nDanger: %.2f (%d/%d)" ENDCOLR,
-				TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+				TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 				(iEnemyOffense * 1.0f) / std::max(1, iOurDefense), iEnemyOffense, iOurDefense));
 		}
 
@@ -4850,7 +4952,7 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 					{
 						szString.append(CvWString::format(
 								SETCOLR L"\n%s: NO_WARPLAN!" ENDCOLR,
-								TEXT_COLOR("COLOR_WARNING_TEXT"),
+								TEXT_COLOR(COLOR_WARNING_TEXT),
 								GET_TEAM(eTeam).getName().c_str()));
 					}
 				}
@@ -4862,7 +4964,7 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 				{
 					szString.append(CvWString::format(
 							SETCOLR L"\n%s: minor/barb not at war!" ENDCOLR,
-							TEXT_COLOR("COLOR_WARNING_TEXT"),
+							TEXT_COLOR(COLOR_WARNING_TEXT),
 							GET_TEAM(eTeam).getName().c_str()));
 				}
 			}
@@ -4899,6 +5001,9 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 			// <advc.007>
 			CitySiteEvaluator citySiteEval(kLoopPlayer);
 			citySiteEval.setDebug(true);
+			// <!-- custom: This score serves the UI preview, not an AI selection.
+			// Label any enabled Found trace accordingly without changing the preview's existing evaluator settings. See KI#505.2. (GPT-6.1-Sol) -->
+			citySiteEval.setLogContext(SAS_FOUND_LOG_UI_PREVIEW);
 			int iCalcFoundValue = citySiteEval.evaluate(x, y);
 			int const iStartingFoundValue = 0;
 			// Gets in the way of debugging bStartingLoc=false </advc.007>
@@ -4915,7 +5020,7 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 				{
 					szString.append(CvWString::format(
 							SETCOLR L"\nFound Values:" ENDCOLR,
-							TEXT_COLOR("COLOR_UNIT_TEXT")));
+							TEXT_COLOR(COLOR_UNIT_TEXT)));
 					bFirst = false;
 				}
 
@@ -4924,8 +5029,8 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 				szString.append(CvWString::format(
 						SETCOLR, TEXT_COLOR(bRevealed ?
 						((iActualFoundValue > 0 && iActualFoundValue == iBestAreaFoundValue) ?
-						"COLOR_UNIT_TEXT" : "COLOR_ALT_HIGHLIGHT_TEXT") :
-						"COLOR_HIGHLIGHT_TEXT")));
+						COLOR_UNIT_TEXT : COLOR_ALT_HIGHLIGHT_TEXT) :
+						COLOR_HIGHLIGHT_TEXT)));
 
 				//if (!bRevealed) // advc.007
 				{
@@ -4952,16 +5057,17 @@ void CvGameTextMgr::setPlotHelpDebug_AltOnly(CvWStringBuffer& szString, CvPlot c
 					szString.append(szTempBuffer);
 				}
 				// advc: Moved to AIFoundValue class; difficult to access that from here.
+				// <!-- custom: Disabled code moved to the color enum, as TEXT_COLOR no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 				/*int iDeadlockCount = kLoopPlayer.AI_countDeadlockedBonuses(&kPlot);
 				if (iDeadlockCount > 0) {
-					szTempBuffer.Format(L", " SETCOLR L"d=%d" ENDCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT"), iDeadlockCount);
+					szTempBuffer.Format(L", " SETCOLR L"d=%d" ENDCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT), iDeadlockCount);
 					szString.append(szTempBuffer);
 				}*/
 
 				if (kLoopPlayer.AI_isPlotCitySite(kPlot))
 				{
 					szTempBuffer.Format(L", " SETCOLR L"X" ENDCOLR,
-							TEXT_COLOR("COLOR_UNIT_TEXT"));
+							TEXT_COLOR(COLOR_UNIT_TEXT));
 					szString.append(szTempBuffer);
 				}
 
@@ -4997,9 +5103,10 @@ void CvGameTextMgr::setPlotHelpDebug_ShiftAltOnly(CvWStringBuffer& szString, CvP
 		if (kPlot.getPlotCity() != NULL)
 		{
 			// check avoid growth
+			// <!-- custom: Disabled code moved to the color enum, as TEXT_COLOR no longer takes text; untested while disabled. See KI#128.12. (Claude code Opus 5.5) -->
 			/* if (bAvoidGrowth || bIgnoreGrowth) {
 				// red color
-				szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+				szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 				if (bAvoidGrowth) {
 					szString.append(CvWString::format(L"AvoidGrowth"));
 					if (bIgnoreGrowth)
@@ -5051,24 +5158,28 @@ void CvGameTextMgr::setPlotHelpDebug_ShiftAltOnly(CvWStringBuffer& szString, CvP
 			setCityPlotYieldValueString(szString, pCity, 15, bIgnoreFood, iGrowthValue);
 			setCityPlotYieldValueString(szString, pCity, 14, bIgnoreFood, iGrowthValue);
 
+			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+			// <!-- custom: code/performance optimization: hoist -->
+			static const SpecialistTypes eDefaultSpecialist = (SpecialistTypes)eDefaultSpecialist;
+
 			// show specialist values too
 			for (int iI = 0; iI < GC.getNumSpecialistInfos(); ++iI)
 			{
 				int iMaxThisSpecialist = pCity->getMaxSpecialistCount((SpecialistTypes) iI);
 				int iSpecialistCount = pCity->getSpecialistCount((SpecialistTypes) iI);
 				bool bUsingSpecialist = (iSpecialistCount > 0);
-				bool bDefaultSpecialist = (iI == GC.getDEFAULT_SPECIALIST());
+				bool bDefaultSpecialist = (iI == eDefaultSpecialist);
 
 				// can this city have any of this specialist?
 				if (iMaxThisSpecialist > 0 || bDefaultSpecialist)
 				{
 					// start color
 					if (pCity->getForceSpecialistCount((SpecialistTypes) iI) > 0)
-						szString.append(CvWString::format(L"\n" SETCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT")));
+						szString.append(CvWString::format(L"\n" SETCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT)));
 					else if (bUsingSpecialist)
-						szString.append(CvWString::format(L"\n" SETCOLR, TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT")));
+						szString.append(CvWString::format(L"\n" SETCOLR, TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT)));
 					else
-						szString.append(CvWString::format(L"\n" SETCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT")));
+						szString.append(CvWString::format(L"\n" SETCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT)));
 
 					// add name
 					szString.append(GC.getInfo((SpecialistTypes) iI).getDescription());
@@ -5159,9 +5270,9 @@ void CvGameTextMgr::setPlotHelpDebug_ShiftAltOnly(CvWStringBuffer& szString, CvP
 			bool bWorkingPlot = pCity->isWorkingPlot(kPlot);
 
 			if (bWorkingPlot)
-				szTempBuffer.Format( SETCOLR L"%s is working" ENDCOLR, TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"), pCity->getName().GetCString());
+				szTempBuffer.Format( SETCOLR L"%s is working" ENDCOLR, TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT), pCity->getName().GetCString());
 			else
-				szTempBuffer.Format( SETCOLR L"%s not working" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), pCity->getName().GetCString());
+				szTempBuffer.Format( SETCOLR L"%s not working" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), pCity->getName().GetCString());
 			szString.append(szTempBuffer);
 
 			int iValue = pCity->AI_plotValue(kPlot, bWorkingPlot, false, false, iGrowthValue);
@@ -5245,8 +5356,7 @@ void CvGameTextMgr::getActiveTeamRelationsString(CvWStringBuffer& szString, Team
 	}*/
 }
 
-void CvGameTextMgr::getOtherRelationsString(CvWStringBuffer& szString,
-		PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
+void CvGameTextMgr::getOtherRelationsString(CvWStringBuffer& szString, PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
 {
 	if(eThisPlayer == NO_PLAYER || eOtherPlayer == NO_PLAYER)
 		return;
@@ -5259,9 +5369,7 @@ void CvGameTextMgr::getOtherRelationsString(CvWStringBuffer& szString,
 /*  advc: This BULL function replaces CvGameTextMgr::getOtherRelationsString(
 	CvWStringBuffer&, PlayerTypes, PlayerTypes). I've merged just one K-Mod
 	change from the latter. */
-void CvGameTextMgr::getOtherRelationsString(CvWStringBuffer& szString,
-	TeamTypes eThisTeam, /* (advc: unused) */ TeamTypes eOtherTeam,
-	TeamTypes eSkipTeam)
+void CvGameTextMgr::getOtherRelationsString(CvWStringBuffer& szString, TeamTypes eThisTeam, /* (advc: unused) */ TeamTypes eOtherTeam, TeamTypes eSkipTeam)
 {
 	if(eThisTeam == NO_TEAM)
 		return;
@@ -5309,9 +5417,9 @@ void CvGameTextMgr::getOtherRelationsString(CvWStringBuffer& szString,
 	}
 } // BULL - Leaderhead Relations - end
 
-void CvGameTextMgr::setCityPlotYieldValueString(CvWStringBuffer &szString,
-	CvCityAI* pCity, // advc.003u: Was CvCity*; this function is for AI debugging.
-	int iPlotIndex, bool bIgnoreFood, int iGrowthValue) 
+// advc.003u: Was CvCity*; this function is for AI debugging.
+// <!-- custom: hoisted from multiline signature between `pCity` and `iPlotIndex` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+void CvGameTextMgr::setCityPlotYieldValueString(CvWStringBuffer &szString, CvCityAI* pCity, int iPlotIndex, bool bIgnoreFood, int iGrowthValue)
 {
 	PROFILE_FUNC();
 
@@ -5330,16 +5438,15 @@ void CvGameTextMgr::setCityPlotYieldValueString(CvWStringBuffer &szString,
 	else setYieldValueString(szString, 0, /*bActive*/ false, /*bMakeWhitespace*/ true);
 }
 
-void CvGameTextMgr::setYieldValueString(CvWStringBuffer &szString,
-	int iValue, bool bActive, bool bMakeWhitespace)
+void CvGameTextMgr::setYieldValueString(CvWStringBuffer &szString, int iValue, bool bActive, bool bMakeWhitespace)
 {
 	PROFILE_FUNC();
 
 	//static bool bUseFloats = false;
 
 	if (bActive)
-		szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT")));
-	else szString.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT")));
+		szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT)));
+	else szString.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT)));
 
 	if (!bMakeWhitespace)
 	{
@@ -5364,7 +5471,7 @@ void CvGameTextMgr::setCityBarHelp(CvWStringBuffer &szString, CvCity const& kCit
 	if (bPopup)
 	{
 		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), szTempBuffer.GetCString());
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), szTempBuffer.GetCString());
 	} // </advc.186b>
 	szString.append(szTempBuffer);
 	PlayerTypes const eOwner = kCity.getOwner();
@@ -5466,7 +5573,7 @@ void CvGameTextMgr::setCityBarHelp(CvWStringBuffer &szString, CvCity const& kCit
 			if (kCity.getFoodTurnsLeft() == 1)
 			{
 				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-						TEXT_COLOR("COLOR_WARNING_TEXT"), szTempBuffer.c_str());
+						TEXT_COLOR(COLOR_WARNING_TEXT), szTempBuffer.c_str());
 			}
 			szString.append(L" - ");
 			szString.append(szTempBuffer);
@@ -5911,11 +6018,13 @@ void CvGameTextMgr::setRevoltHelp(CvWStringBuffer &szString, CvCity const& kCity
 			}
 		}
 	}
+	CvSelectionGroup* pSelectionList = gDLL->UI().getSelectionList();
+	// <!-- custom: Retired KI#100's null-selection guard, restoring base AdvCiv 1.14: a crash fix made without a matching PDB, so a recurrence should be traced with a Debug-opt dump. See KI#100 and KI#136. (Claude code Opus 4.5 + GPT-5.2-Codex + Claude code Opus 5.5) -->
 	if (iExcessStrength != 0 && pSelectedUnit != NULL)
 	{
 		int iSelected = 0;
 		int iSelectedStrength = 0;
-		FOR_EACH_UNIT_IN(pUnit, *gDLL->UI().getSelectionList())
+		FOR_EACH_UNIT_IN(pUnit, *pSelectionList)
 		{
 			int iStr = pUnit->garrisonStrength();
 			if (iStr != 0)
@@ -5936,8 +6045,8 @@ void CvGameTextMgr::setRevoltHelp(CvWStringBuffer &szString, CvCity const& kCity
 }
 
 
-void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait,
-	CivilizationTypes eCivilization, bool bDawnOfMan)
+// <!-- custom: pass bCivilopediaText through so Civilopedia can render free promotions in a single compact line; the old multi-line bullets remain elsewhere, while this avoids needless vertical sprawl on the leader page. (GPT-5.2-Codex) -->
+void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait, CivilizationTypes eCivilization, bool bDawnOfMan, bool bCivilopediaText)
 {
 	PROFILE_FUNC();
 
@@ -5950,8 +6059,11 @@ void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait
 			szTempBuffer.Format(L"%s", szText.GetCString());
 		else
 		{
-			szTempBuffer.Format(NEWLINE SETCOLR L"%s" ENDCOLR,
-					TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"), szText.GetCString());
+			// <!-- custom: Wrap trait name in <link=literal> so clicking it opens Sevopedia Traits page.
+			// The link() method in SevoPediaMain.py searches SAS_linkMatchDefs (which includes getTraitInfo) to find a matching trait and jump to PEDIA_TRAITS.
+			// This enables clickable trait names in Sevopedia Leader and anywhere else parseTraits is used. (Claude Opus 4.5) -->
+			szTempBuffer.Format(NEWLINE SETCOLR L"<link=literal>%s</link>" ENDCOLR,
+					TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT), szText.GetCString());
 		}
 		szHelpString.append(szTempBuffer);
 	}
@@ -6051,7 +6163,7 @@ void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait
 		}
 		// <advc.908a>
 		{
-			
+
 			int const iThresh = kTrait.getExtraYieldNaturalThreshold(eYield);
 			if (iThresh != 0)
 			{
@@ -6089,7 +6201,7 @@ void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait
 	{
 		CvGame const& kGame = GC.getGame();
 		bool const bInGame = (getActivePlayer() != NO_PLAYER &&
-				// Important for Play Now screens
+				// Important for Simple Game screens
 				kGame.getHandicapType() != NO_HANDICAP);
 		int const iFreeCityCulture = (bInGame ?
 				kGame.freeCityCultureFromTrait(eTrait) :
@@ -6129,7 +6241,9 @@ void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait
 	} // </advc.908b>
 	{
 		CvWString szTempBuffer;
+		CvWString szUnitCombatBuffer;
 		bool bFoundPromotion = false;
+		bool bFoundUnitCombat = false;
 		FOR_EACH_ENUM(Promotion)
 		{
 			if (kTrait.isFreePromotion(eLoopPromotion))
@@ -6141,14 +6255,32 @@ void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait
 				bFoundPromotion = true;
 			}
 		}
+		// <!-- custom: pass bCivilopediaText through so Civilopedia can render free promotions in a single compact line; the old multi-line bullets remain elsewhere, while this avoids needless vertical sprawl on the leader page. (GPT-5.2-Codex) -->
+		FOR_EACH_ENUM(UnitCombat)
+		{
+			if (kTrait.isFreePromotionUnitCombat(eLoopUnitCombat))
+			{
+				if (bFoundUnitCombat)
+					szUnitCombatBuffer += L", ";
+				szUnitCombatBuffer += CvWString::format(L"<link=literal>%s</link>",
+						GC.getInfo(eLoopUnitCombat).getDescription());
+				bFoundUnitCombat = true;
+			}
+		}
 		if (bFoundPromotion)
 		{
+			if (bCivilopediaText && bFoundUnitCombat)
+			{
+				szTempBuffer += L" (";
+				szTempBuffer += szUnitCombatBuffer;
+				szTempBuffer += L")";
+			}
 			szHelpString.append(gDLL->getText("TXT_KEY_TRAIT_FREE_PROMOTIONS",
 					szTempBuffer.GetCString()));
 
 			FOR_EACH_ENUM(UnitCombat)
 			{
-				if (kTrait.isFreePromotionUnitCombat(eLoopUnitCombat))
+				if (!bCivilopediaText && kTrait.isFreePromotionUnitCombat(eLoopUnitCombat))
 				{
 					szTempBuffer.Format(L"\n        %c<link=literal>%s</link>",
 							gDLL->getSymbolID(BULLET_CHAR),
@@ -6298,8 +6430,7 @@ void CvGameTextMgr::parseTraits(CvWStringBuffer &szHelpString, TraitTypes eTrait
 }
 
 // parseLeaderTraits - SimpleCivPicker
-void CvGameTextMgr::parseLeaderTraits(CvWStringBuffer &szHelpString, LeaderHeadTypes eLeader,
-	CivilizationTypes eCivilization, bool bDawnOfMan, bool bCivilopediaText)
+void CvGameTextMgr::parseLeaderTraits(CvWStringBuffer &szHelpString, LeaderHeadTypes eLeader, CivilizationTypes eCivilization, bool bDawnOfMan, bool bCivilopediaText)
 {
 	PROFILE_FUNC();
 
@@ -6308,7 +6439,7 @@ void CvGameTextMgr::parseLeaderTraits(CvWStringBuffer &szHelpString, LeaderHeadT
 		if (!bDawnOfMan && !bCivilopediaText)
 		{
 			CvWString szTempBuffer;
-			szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+			szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 					GC.getInfo(eLeader).getDescription());
 			szHelpString.append(szTempBuffer);
 		}
@@ -6321,23 +6452,26 @@ void CvGameTextMgr::parseLeaderTraits(CvWStringBuffer &szHelpString, LeaderHeadT
 			{
 				if (bDawnOfMan)
 					szHelpString.append(L", ");
+				// <!-- custom: add a blank line between Civilopedia trait blocks to improve readability in the Sevopedia leader panel. (GPT-5.2-Codex) -->
+				else if (bCivilopediaText)
+					szHelpString.append(NEWLINE);
 			}
 			else bFirst = false;
-			parseTraits(szHelpString, eLoopTrait, eCivilization, bDawnOfMan);
+			// <!-- custom: pass bCivilopediaText through so Civilopedia can render free promotions in a single compact line; the old multi-line bullets remain elsewhere, while this avoids needless vertical sprawl on the leader page. (GPT-5.2-Codex) -->
+			parseTraits(szHelpString, eLoopTrait, eCivilization, bDawnOfMan, bCivilopediaText);
 		}
 	}
 	else
 	{	//	Random leader
 		CvWString szTempBuffer;
-		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				gDLL->getText("TXT_KEY_TRAIT_PLAYER_UNKNOWN").c_str());
 		szHelpString.append(szTempBuffer);
 	}
 }
 
 // parseLeaderTraits - SimpleCivPicker
-void CvGameTextMgr::parseLeaderShortTraits(CvWStringBuffer &szHelpString,
-	LeaderHeadTypes eLeader)
+void CvGameTextMgr::parseLeaderShortTraits(CvWStringBuffer &szHelpString, LeaderHeadTypes eLeader)
 {
 	PROFILE_FUNC();
 
@@ -6362,8 +6496,7 @@ void CvGameTextMgr::parseLeaderShortTraits(CvWStringBuffer &szHelpString,
 }
 
 // Build Civilization Info Help Text
-void CvGameTextMgr::parseCivInfos(CvWStringBuffer &szInfoText, CivilizationTypes eCivilization,
-	bool bDawnOfMan, bool bLinks)
+void CvGameTextMgr::parseCivInfos(CvWStringBuffer &szInfoText, CivilizationTypes eCivilization, bool bDawnOfMan, bool bLinks)
 {
 	PROFILE_FUNC();
 
@@ -6377,13 +6510,13 @@ void CvGameTextMgr::parseCivInfos(CvWStringBuffer &szInfoText, CivilizationTypes
 	if (!bDawnOfMan)
 	{
 		// Civ Name
-		szBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+		szBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eCivilization).getDescription());
 		szInfoText.append(szBuffer);
 
 		// Free Techs
 		szBuffer.Format(NEWLINE SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT),
 				gDLL->getText("TXT_KEY_FREE_TECHS").GetCString());
 		szInfoText.append(szBuffer);
 
@@ -6416,7 +6549,7 @@ void CvGameTextMgr::parseCivInfos(CvWStringBuffer &szInfoText, CivilizationTypes
 	else
 	{
 		szBuffer.Format(NEWLINE SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"), szText.GetCString());
+				TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT), szText.GetCString());
 	}
 	szInfoText.append(szBuffer);
 
@@ -6459,7 +6592,7 @@ void CvGameTextMgr::parseCivInfos(CvWStringBuffer &szInfoText, CivilizationTypes
 	else
 	{
 		szBuffer.Format(NEWLINE SETCOLR L"%s" ENDCOLR ,
-				TEXT_COLOR("COLOR_ALT_HIGHLIGHT_TEXT"), szText.GetCString());
+				TEXT_COLOR(COLOR_ALT_HIGHLIGHT_TEXT), szText.GetCString());
 	}
 	szInfoText.append(szBuffer);
 
@@ -6493,8 +6626,7 @@ void CvGameTextMgr::parseCivInfos(CvWStringBuffer &szInfoText, CivilizationTypes
 }
 
 // advc: Cut from parseCivInfos
-void CvGameTextMgr::appendUniqueDesc(CvWStringBuffer& szBuffer, bool bSeparator, bool bDawnOfMan,
-	bool bLinks, wchar const* szUniqueDesc, wchar const* szDefaultDesc)
+void CvGameTextMgr::appendUniqueDesc(CvWStringBuffer& szBuffer, bool bSeparator, bool bDawnOfMan, bool bLinks, wchar const* szUniqueDesc, wchar const* szDefaultDesc)
 {
 	CvWString szTmp;
 	if (bDawnOfMan)
@@ -6523,8 +6655,7 @@ void CvGameTextMgr::appendUniqueDesc(CvWStringBuffer& szBuffer, bool bSeparator,
 }
 
 
-void CvGameTextMgr::parseSpecialistHelp(CvWStringBuffer &szHelpString,
-	SpecialistTypes eSpecialist, CvCity* pCity, bool bCivilopediaText)
+void CvGameTextMgr::parseSpecialistHelp(CvWStringBuffer &szHelpString, SpecialistTypes eSpecialist, CvCity* pCity, bool bCivilopediaText)
 {
 	PROFILE_FUNC();
 
@@ -6608,7 +6739,7 @@ void CvGameTextMgr::parseSpecialistHelp(CvWStringBuffer &szHelpString,
 		{
 			bool bStarted = false;
 			CvWString szStart;
-			szStart.Format(L"\n"SETCOLR L"(%s", TEXT_COLOR("COLOR_LIGHT_GREY"),
+			szStart.Format(L"\n"SETCOLR L"(%s", TEXT_COLOR(COLOR_LIGHT_GREY),
 					gDLL->getText("TXT_KEY_ACTUAL_EFFECTS").GetCString());
 			{
 				int aiYields[NUM_YIELD_TYPES];
@@ -6650,8 +6781,7 @@ void CvGameTextMgr::parseSpecialistHelp(CvWStringBuffer &szHelpString,
 	}
 }
 
-void CvGameTextMgr::parseFreeSpecialistHelp(CvWStringBuffer &szHelpString,
-	CvCity const& kCity)
+void CvGameTextMgr::parseFreeSpecialistHelp(CvWStringBuffer &szHelpString, CvCity const& kCity)
 {
 	PROFILE_FUNC();
 
@@ -6696,8 +6826,7 @@ void CvGameTextMgr::parseFreeSpecialistHelp(CvWStringBuffer &szHelpString,
 }
 
 
-void CvGameTextMgr::parsePromotionHelp(CvWStringBuffer &szBuffer,
-	PromotionTypes ePromo, const wchar* pcNewline)
+void CvGameTextMgr::parsePromotionHelp(CvWStringBuffer &szBuffer, PromotionTypes ePromo, const wchar* pcNewline)
 {
 	PROFILE_FUNC();
 
@@ -7137,7 +7266,7 @@ void CvGameTextMgr::parsePromotionHelp(CvWStringBuffer &szBuffer,
 void CvGameTextMgr::parseSingleCivicRevealHelp(CvWStringBuffer& szBuffer, CivicTypes eCivic)
 {
 	szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-			TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+			TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 			GC.getInfo(eCivic).getDescription()));
 	CvWStringBuffer szCivicHelp;
 	GAMETEXT.parseCivicInfo(szCivicHelp, eCivic,
@@ -7146,8 +7275,7 @@ void CvGameTextMgr::parseSingleCivicRevealHelp(CvWStringBuffer& szBuffer, CivicT
 }
 
 
-void CvGameTextMgr::parseCivicInfo(CvWStringBuffer &szHelpText, CivicTypes eCivic, bool bCivilopediaText,
-	bool bPlayerContext, bool bSkipName)
+void CvGameTextMgr::parseCivicInfo(CvWStringBuffer &szHelpText, CivicTypes eCivic, bool bCivilopediaText, bool bPlayerContext, bool bSkipName)
 {
 	PROFILE_FUNC();
 
@@ -7608,9 +7736,23 @@ void CvGameTextMgr::parseCivicInfo(CvWStringBuffer &szHelpText, CivicTypes eCivi
 	//	Freedom Anger
 	if (kCivic.getCivicPercentAnger() != 0)
 	{
-		szHelpText.append(NEWLINE);
-		szHelpText.append(gDLL->getText("TXT_KEY_CIVIC_FREEDOM_ANGER",
-				kCivic.getTextKeyWide()));
+		// 	szHelpText.append(NEWLINE);
+		// 	szHelpText.append(gDLL->getText("TXT_KEY_CIVIC_FREEDOM_ANGER",
+		// 			kCivic.getTextKeyWide()));
+		// }
+		// <!-- custom: show the getCivicPercentAnger numeric value info as well. Credit: ChatGPT 5. (Claude code Sonnet 4.5 (summarized)) -->
+		const int iPct = kCivic.getCivicPercentAnger();
+
+		CvWString szFirstBuffer;
+		szFirstBuffer.Format(L"%s%s",
+			NEWLINE,
+			gDLL->getText("TXT_KEY_CIVIC_FREEDOM_ANGER", iPct).c_str());
+
+		CvWString szItem;
+		szItem.Format(L"<link=literal>%s</link>", kCivic.getDescription());
+
+		int iLast = 0;
+		setListHelp(szHelpText, szFirstBuffer, szItem, L", ", iLast, iPct);
 	}
 
 	if (!kCivic.isStateReligion())
@@ -7966,8 +8108,7 @@ void CvGameTextMgr::parseCivicInfo(CvWStringBuffer &szHelpText, CivicTypes eCivi
 }
 
 
-void CvGameTextMgr::setTechHelp(CvWStringBuffer &szBuffer, TechTypes eTech, bool bCivilopediaText,
-	bool bPlayerContext, bool bStrategyText, bool bTreeInfo, TechTypes eFromTech)
+void CvGameTextMgr::setTechHelp(CvWStringBuffer &szBuffer, TechTypes eTech, bool bCivilopediaText, bool bPlayerContext, bool bStrategyText, bool bTreeInfo, TechTypes eFromTech)
 {
 	// BULL - Trade Denial - start
 	setTechTradeHelp(szBuffer, eTech, NO_PLAYER, bCivilopediaText, bPlayerContext,
@@ -7975,8 +8116,7 @@ void CvGameTextMgr::setTechHelp(CvWStringBuffer &szBuffer, TechTypes eTech, bool
 }
 
 
-void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech, PlayerTypes eTradePlayer,
-	bool bCivilopediaText, bool bPlayerContext, bool bStrategyText, bool bTreeInfo, TechTypes eFromTech)
+void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech, PlayerTypes eTradePlayer, bool bCivilopediaText, bool bPlayerContext, bool bStrategyText, bool bTreeInfo, TechTypes eFromTech)
 // BULL - Trade Denial - end
 {
 	PROFILE_FUNC();
@@ -8025,7 +8165,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 	//	Tech Name
 	if (!bCivilopediaText && (!bTreeInfo || (NO_TECH == eFromTech)))
 	{
-		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_TECH_TEXT"),
+		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_TECH_TEXT),
 				GC.getInfo(eTech).getDescription());
 		szBuffer.append(szTempBuffer);
 	}
@@ -8039,36 +8179,109 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 	if (bTreeInfo && NO_TECH != eFromTech)
 		buildTechTreeString(szBuffer, eTech, bPlayerContext, eFromTech);
 
-	//	Obsolete Buildings
-	FOR_EACH_ENUM(BuildingClass)
+	// <!-- custom: skip obsolete bullets in civilopedia text since we now have a dedicated Obsoletes panel in Sevopedia Tech (Claude code Opus 4.5) -->
+	if (!bCivilopediaText)
 	{
-		if (!bPlayerContext || (GET_PLAYER(eActivePlayer).
-			getBuildingClassCount(eLoopBuildingClass) > 0))
+		// <!-- custom: consolidate obsolete buildings, bonuses, and special buildings into comma-separated lines for efficiency. See KI#96. (Claude code Sonnet 4.5) -->
+		//	Obsolete Buildings
+		CvWString szObsoleteBuildings;
+		bool bAnyObsoleteBuildings = false;
+		FOR_EACH_ENUM(BuildingClass)
 		{
-			BuildingTypes eLoopBuilding;
-			if (eActivePlayer != NO_PLAYER)
-				eLoopBuilding = kGame.getActiveCivilization()->getBuilding(eLoopBuildingClass);
-			else eLoopBuilding = GC.getInfo(eLoopBuildingClass).getDefaultBuilding();
-			if (eLoopBuilding != NO_BUILDING)
+			if (!bPlayerContext || (GET_PLAYER(eActivePlayer).
+				getBuildingClassCount(eLoopBuildingClass) > 0))
 			{
-				//	Obsolete Buildings Check...
-				if (GC.getInfo(eLoopBuilding).getObsoleteTech() == eTech)
-					buildObsoleteString(szBuffer, eLoopBuilding, true);
+				BuildingTypes eLoopBuilding;
+				if (eActivePlayer != NO_PLAYER)
+					eLoopBuilding = kGame.getActiveCivilization()->getBuilding(eLoopBuildingClass);
+				else eLoopBuilding = GC.getInfo(eLoopBuildingClass).getDefaultBuilding();
+				if (eLoopBuilding != NO_BUILDING)
+				{
+					//	Obsolete Buildings Check...
+					if (GC.getInfo(eLoopBuilding).getObsoleteTech() == eTech)
+					{
+						if (bAnyObsoleteBuildings)
+							szObsoleteBuildings += L", ";
+						szObsoleteBuildings += CvWString::format(L"<link=literal>%s</link>",
+								GC.getInfo(eLoopBuilding).getDescription());
+						bAnyObsoleteBuildings = true;
+					}
+				}
 			}
 		}
-	}
+		if (bAnyObsoleteBuildings)
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_TECH_OBSOLETES",
+					szObsoleteBuildings.GetCString()));
+		}
 
-	//	Obsolete Bonuses
-	FOR_EACH_ENUM(Bonus)
-	{
-		if (GC.getInfo(eLoopBonus).getTechObsolete() == eTech)
-			buildObsoleteBonusString(szBuffer, eLoopBonus, true);
-	}
+		//	Obsolete Bonuses
+		CvWString szObsoleteBonuses;
+		bool bAnyObsoleteBonuses = false;
+		FOR_EACH_ENUM(Bonus)
+		{
+			if (GC.getInfo(eLoopBonus).getTechObsolete() == eTech)
+			{
+				if (bAnyObsoleteBonuses)
+					szObsoleteBonuses += L", ";
+				szObsoleteBonuses += CvWString::format(L"<link=literal>%s</link>",
+						GC.getInfo(eLoopBonus).getDescription());
+				bAnyObsoleteBonuses = true;
+			}
+		}
+		if (bAnyObsoleteBonuses)
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_TECH_OBSOLETES",
+					szObsoleteBonuses.GetCString()));
+		}
 
-	FOR_EACH_ENUM(SpecialBuilding)
-	{
-		if (GC.getInfo(eLoopSpecialBuilding).getObsoleteTech() == eTech)
-			buildObsoleteSpecialString(szBuffer, eLoopSpecialBuilding, true);
+		//	Obsolete Special Buildings
+		CvWString szObsoleteSpecialBuildings;
+		bool bAnyObsoleteSpecialBuildings = false;
+		FOR_EACH_ENUM(SpecialBuilding)
+		{
+			if (GC.getInfo(eLoopSpecialBuilding).getObsoleteTech() == eTech)
+			{
+				if (bAnyObsoleteSpecialBuildings)
+					szObsoleteSpecialBuildings += L", ";
+				szObsoleteSpecialBuildings += CvWString::format(L"<link=literal>%s</link>",
+						GC.getInfo(eLoopSpecialBuilding).getDescription());
+				bAnyObsoleteSpecialBuildings = true;
+			}
+		}
+		if (bAnyObsoleteSpecialBuildings)
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_TECH_OBSOLETES_NO_LINK",
+					szObsoleteSpecialBuildings.GetCString()));
+		}
+
+		if (!bTreeInfo)
+		{
+			// <!-- custom: consolidate obsolete units into a single comma-separated line instead of multiple bullets for efficiency. See KI#96. -->
+			CvWString szObsoleteUnits;
+			bool bAnyObsoleteUnits = false;
+			FOR_EACH_ENUM(Unit)
+			{
+				CvUnitInfo const& kLoopUnitInfo = GC.getInfo(eLoopUnit);
+				if (kLoopUnitInfo.getObsoleteTech() == eTech)
+				{
+					if (bAnyObsoleteUnits)
+						szObsoleteUnits += L", ";
+					szObsoleteUnits += CvWString::format(L"<link=literal>%s</link>",
+							kLoopUnitInfo.getDescription());
+					bAnyObsoleteUnits = true;
+				}
+			}
+			if (bAnyObsoleteUnits)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_TECH_OBSOLETES",
+						szObsoleteUnits.GetCString()));
+			}
+		}
 	}
 
 	//	Route movement change...
@@ -8124,6 +8337,12 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 
 	//	Enables bridge building...
 	buildBridgeString(szBuffer, eTech, true, bPlayerContext);
+
+	// <!-- custom: new addition, add the this technology "Cannot be traded" or similar for a tech ; (<bTrade> in XML in tech info's bullets). See KI#15. -->
+	buildBTradeString(szBuffer, eTech, true, bPlayerContext);
+
+	// <!-- custom: similarly also add the this technology "Can be researched multiple times" or similar for a tech ; (<bRepeat> in XML in tech info's bullets) -->
+	buildBRepeatString(szBuffer, eTech, true, bPlayerContext);
 
 	//	Can spread irrigation...
 	buildIrrigationString(szBuffer, eTech, true, bPlayerContext);
@@ -8225,7 +8444,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 					szFirstBuffer.Format(L"%s%s", NEWLINE,
 							gDLL->getText("TXT_KEY_TECH_CAN_TRAIN").c_str());
 					szTempBuffer.Format( SETCOLR L"%s" ENDCOLR ,
-							TEXT_COLOR("COLOR_UNIT_TEXT"),
+							TEXT_COLOR(COLOR_UNIT_TEXT),
 							GC.getInfo(eLoopUnit).getDescription());
 					setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 				}
@@ -8238,7 +8457,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 							szFirstBuffer.Format(L"%s%s", NEWLINE,
 									gDLL->getText("TXT_KEY_TECH_CAN_TRAIN").c_str());
 							szTempBuffer.Format( SETCOLR L"%s" ENDCOLR,
-									TEXT_COLOR("COLOR_UNIT_TEXT"),
+									TEXT_COLOR(COLOR_UNIT_TEXT),
 									GC.getInfo(eLoopUnit).getDescription());
 							setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 							break;
@@ -8269,7 +8488,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 							szFirstBuffer.Format(L"%s%s", NEWLINE,
 									gDLL->getText("TXT_KEY_TECH_CAN_CONSTRUCT").c_str());
 							szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-									TEXT_COLOR("COLOR_BUILDING_TEXT"),
+									TEXT_COLOR(COLOR_BUILDING_TEXT),
 									GC.getInfo(eLoopBuilding).getDescription());
 							setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 						}
@@ -8284,7 +8503,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 										gDLL->getText("TXT_KEY_TECH_CAN_CONSTRUCT").c_str());
 								szTempBuffer.Format(
 										SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-										TEXT_COLOR("COLOR_BUILDING_TEXT"),
+										TEXT_COLOR(COLOR_BUILDING_TEXT),
 										GC.getInfo(eLoopBuilding).getDescription());
 								setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 								break;
@@ -8309,7 +8528,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 							szFirstBuffer.Format(L"%s%s", NEWLINE,
 									gDLL->getText("TXT_KEY_TECH_CAN_CREATE").c_str());
 							szTempBuffer.Format( SETCOLR L"%s" ENDCOLR,
-									TEXT_COLOR("COLOR_PROJECT_TEXT"),
+									TEXT_COLOR(COLOR_PROJECT_TEXT),
 									GC.getInfo(eLoopProject).getDescription());
 							setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 						}
@@ -8477,7 +8696,7 @@ void CvGameTextMgr::setTechTradeHelp(CvWStringBuffer &szBuffer, TechTypes eTech,
 			else
 			{
 				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-						TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+						TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 						GC.getInfo(eDenial).getDescription());
 				szBuffer.append(NEWLINE);
 				szBuffer.append(szTempBuffer);
@@ -8581,7 +8800,7 @@ void CvGameTextMgr::setDiscoverPathHelp(CvWStringBuffer& szBuffer, UnitTypes eUn
 		else szBuffer.append(L", ");
 		CvTechInfo const& kNextDiscover = GC.getInfo(eNextDiscover);
 		CvWString szTemp;
-		szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_TECH_TEXT"),
+		szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_TECH_TEXT),
 				kNextDiscover.getDescription());
 		szBuffer.append(szTemp);
 		szBuffer.append(L" (");
@@ -8600,7 +8819,7 @@ void CvGameTextMgr::setDiscoverPathHelp(CvWStringBuffer& szBuffer, UnitTypes eUn
 				szBuffer.append(gDLL->getText("TXT_KEY_MISSION_DISCOVER_OR"));
 				szBuffer.append(L" ");
 			}
-			szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_TECH_TEXT"),
+			szTemp.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_TECH_TEXT),
 					GC.getInfo(eReqTech).getDescription());
 			szBuffer.append(szTemp);
 		}
@@ -8610,8 +8829,7 @@ void CvGameTextMgr::setDiscoverPathHelp(CvWStringBuffer& szBuffer, UnitTypes eUn
 }
 
 // advc.ctr:
-void CvGameTextMgr::setCityTradeHelp(CvWStringBuffer& szBuffer, CvCity const& kCity,
-	PlayerTypes eWhoTo, bool bListMore, bool bReason)
+void CvGameTextMgr::setCityTradeHelp(CvWStringBuffer& szBuffer, CvCity const& kCity, PlayerTypes eWhoTo, bool bListMore, bool bReason)
 {
 	PlayerTypes eActivePlayer = getActivePlayer();
 	/*	For the debug menu on the Cities tab. Don't really know which
@@ -8631,7 +8849,7 @@ void CvGameTextMgr::setCityTradeHelp(CvWStringBuffer& szBuffer, CvCity const& kC
 	CvWString szReason;
 	if (!bWilling && bReason)
 	{
-		szReason = CvWString::format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+		szReason = CvWString::format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 				GC.getInfo(eDenial).getText());
 	}
 	szBuffer.append(GET_PLAYER(eOtherPlayer).getName());
@@ -8715,12 +8933,13 @@ void CvGameTextMgr::setResearchModifierHelp(CvWStringBuffer& szBuffer, TechTypes
 	if (iNonZero > 0)
 	{
 		szBuffer.append(NEWLINE);
-		char const* szPos = "COLOR_POSITIVE_TEXT";
-		char const* szNeg = "COLOR_NEGATIVE_TEXT";
+		// <!-- custom: Were char const*, colors' XML types as text; TEXT_COLOR takes the enum now. See KI#128.12. (Claude code Opus 5.5) -->
+		SASColorTypes const ePos = COLOR_POSITIVE_TEXT;
+		SASColorTypes const eNeg = COLOR_NEGATIVE_TEXT;
 		int iBullet = gDLL->getSymbolID(BULLET_CHAR);
 		szBuffer.append(gDLL->getText("TXT_KEY_RESEARCH_MODIFIER"));
 		szBuffer.append(CvWString::format(L": " SETCOLR L"%s%d%%" ENDCOLR,
-				TEXT_COLOR(iMod > 0 ? szPos : szNeg), iMod > 0 ? L"+" : L"", iMod));
+				TEXT_COLOR(iMod > 0 ? ePos : eNeg), iMod > 0 ? L"+" : L"", iMod));
 		// <advc.groundbr> Show only either tech diffusion or the ground-breaking penalty
 		if (iFromOtherKnown + iFromGroundbreaking != 0)
 		{
@@ -8733,13 +8952,13 @@ void CvGameTextMgr::setResearchModifierHelp(CvWStringBuffer& szBuffer, TechTypes
 				if (bShowOtherKnown)
 				{
 					szBuffer.append(CvWString::format(L"%c" SETCOLR L"%d%% " ENDCOLR,
-							iBullet, TEXT_COLOR(iFromOtherKnown > 0 ? szPos : szNeg),
+							iBullet, TEXT_COLOR(iFromOtherKnown > 0 ? ePos : eNeg),
 							iFromOtherKnown));
 				}
 				else
 				{
 					szBuffer.append(CvWString::format(L"%c" SETCOLR L"%d%% " ENDCOLR,
-							iBullet, TEXT_COLOR(iFromGroundbreaking > 0 ? szPos : szNeg),
+							iBullet, TEXT_COLOR(iFromGroundbreaking > 0 ? ePos : eNeg),
 							iFromGroundbreaking));
 				}
 			}
@@ -8755,7 +8974,7 @@ void CvGameTextMgr::setResearchModifierHelp(CvWStringBuffer& szBuffer, TechTypes
 			{
 				szBuffer.append(NEWLINE);
 				szBuffer.append(CvWString::format(L"%c" SETCOLR L"%d%% " ENDCOLR,
-						iBullet, TEXT_COLOR(iFromPaths > 0 ? szPos : szNeg),
+						iBullet, TEXT_COLOR(iFromPaths > 0 ? ePos : eNeg),
 						iFromPaths));
 			}
 			szBuffer.append(gDLL->getText("TXT_KEY_RESEARCH_MODIFIER_PATHS"));
@@ -8768,7 +8987,7 @@ void CvGameTextMgr::setResearchModifierHelp(CvWStringBuffer& szBuffer, TechTypes
 			{
 				szBuffer.append(NEWLINE);
 				szBuffer.append(CvWString::format(L"%c" SETCOLR L"%d%% " ENDCOLR,
-					iBullet, TEXT_COLOR(iFromTeam > 0 ? szPos : szNeg),
+					iBullet, TEXT_COLOR(iFromTeam > 0 ? ePos : eNeg),
 					iFromTeam));
 			}
 			szBuffer.append(gDLL->getText("TXT_KEY_RESEARCH_MODIFIER_TEAM"));
@@ -8871,9 +9090,29 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_GOLDEN_AGE"));
 	}
 
+	if (u.getObsoleteTech() != NO_TECH)
+	{
+		// <!-- custom: show ObsoleteTech as a red tech link in unit special abilities (pedia). See KI#93. (GPT-5.2-Codex) -->
+		szBuffer.append(NEWLINE);
+		CvWString szTechLink;
+		szTechLink.Format(L"<link=literal>%s</link>",
+				GC.getInfo(u.getObsoleteTech()).getDescription());
+		CvWString szObsoleteText;
+		szObsoleteText.Format(SETCOLR L"%s: %s" ENDCOLR,
+				TEXT_COLOR(COLOR_WARNING_TEXT),
+				gDLL->getText("TXT_KEY_PEDIA_UNIT_OBSOLETE_WITH").GetCString(),
+				szTechLink.GetCString());
+		szBuffer.append(CvWString::format(L"%c%s",
+				gDLL->getSymbolID(BULLET_CHAR),
+				szObsoleteText.GetCString()));
+	}
+
 	if (u.getLeaderExperience() > 0)
 	{
-		if (GC.getDefineINT("WARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT") == 0)
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const bool bWARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT_Equals_Zero = (GC.getDefineINT("WARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT") == 0);
+
+		if (bWARLORD_EXTRA_EXPERIENCE_PER_UNIT_PERCENT_Equals_Zero)
 		{
 			szBuffer.append(NEWLINE);
 			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_LEADER", u.getLeaderExperience()));
@@ -9009,6 +9248,28 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 					GC.getInfo(u.getSpecialCargo()).getTextKeyWide()));
 		}
 	}
+	if (u.isInvisible())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_INVISIBLE_ALL"));
+	}
+	else if (u.getInvisibleType() != NO_INVISIBLE)
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_INVISIBLE_MOST"));
+	}
+
+	for (int i = 0; i < u.getNumSeeInvisibleTypes(); i++)
+	{
+		if (bCivilopediaText || u.getSeeInvisibleType(i) != u.getInvisibleType())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_SEE_INVISIBLE",
+					GC.getInfo((InvisibleTypes)u.getSeeInvisibleType(i)).getTextKeyWide()));
+		}
+	}
+
+	// <!-- custom: move these impassable blocks near the other and following canMoveImpassable() block -->
 	{
 		bool bFirst = true;
 		szTempBuffer.Format(L"%s%s ", NEWLINE,
@@ -9062,33 +9323,24 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			}
 		}
 	}
-	if (u.isInvisible())
-	{
-		szBuffer.append(NEWLINE);
-		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_INVISIBLE_ALL"));
-	}
-	else if (u.getInvisibleType() != NO_INVISIBLE)
-	{
-		szBuffer.append(NEWLINE);
-		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_INVISIBLE_MOST"));
-	}
-
-	for (int i = 0; i < u.getNumSeeInvisibleTypes(); i++)
-	{
-		if (bCivilopediaText || u.getSeeInvisibleType(i) != u.getInvisibleType())
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_SEE_INVISIBLE",
-					GC.getInfo((InvisibleTypes)u.getSeeInvisibleType(i)).getTextKeyWide()));
-		}
-	}
 
 	if (u.canMoveImpassable())
 	{
 		szBuffer.append(NEWLINE);
 		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CAN_MOVE_IMPASSABLE"));
 	}
-
+	// <!-- custom: Sevopedia effects-coverage audit: bCanMoveAllTerrain is distinct from bCanMoveImpassable and was previously invisible in unit help. (ChatGPT-5.6-Sol) -->
+	// <!-- custom: These lines show in hover help and the Sevopedia alike, like the inherited isNuke and isCanMoveImpassable lines, and carry [ICON_BULLET] in their text as those keys do. (Claude code Opus 5.5) -->
+	if (u.isCanMoveAllTerrain())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CAN_MOVE_ALL_TERRAIN"));
+	}
+	if (u.isAnimal())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ANIMAL"));
+	}
 
 	if (u.isNoBadGoodies())
 	{
@@ -9151,6 +9403,38 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_EXPLORE_RIVAL"));
 	}
 
+	// <!-- custom: Sevopedia effects-coverage audit prompted by the City Center building audit; expose material XML booleans that affect training, garrisoning, production modifiers, and available actions. (ChatGPT-5.6-Sol) -->
+	if (u.isFoodProduction())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_FOOD_PRODUCTION"));
+	}
+	if (u.isMilitaryHappiness())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_MILITARY_HAPPINESS"));
+	}
+	if (u.isMilitaryProduction())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_MILITARY_PRODUCTION"));
+	}
+	if (u.isPillage() && !(u.isAlwaysHostile() && u.getDomainType() == DOMAIN_SEA))
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_PILLAGE"));
+	}
+	if (u.isSpy())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_IS_SPY"));
+	}
+	if (u.isPrereqBonuses())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText(u.getDomainType() == DOMAIN_SEA ? "TXT_KEY_UNIT_PREREQ_BONUSES_SEA" : "TXT_KEY_UNIT_PREREQ_BONUSES"));
+	}
+
 	if (u.isFound())
 	{
 		szBuffer.append(NEWLINE);
@@ -9192,10 +9476,28 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			}
 		}
 	}
+	// <!-- custom: Show a builder unit's base XML iWorkRate (CvUnitInfo::getWorkRate) directly in shared unit help used by both Sevopedia special abilities and unit-definition hover help, so Worker variants are visibly distinguishable without relative-vs-default math. (GPT-5.6-Sol + ChatGPT-5.6-Sol) -->
+	if (u.getWorkRate() > 0)
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(CvWString::format(L"%c%s", gDLL->getSymbolID(BULLET_CHAR),
+				gDLL->getText("TXT_KEY_UNIT_WORK_RATE", u.getWorkRate()).GetCString()));
+	}
+
 	if (u.isNuke())
 	{
 		szBuffer.append(NEWLINE);
 		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CAN_NUKE"));
+	}
+	if (u.isNukeImmune())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_NUKE_IMMUNE"));
+	}
+	if (u.isSuicide())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_UNIT_SUICIDE"));
 	}
 
 	if (u.isCounterSpy())
@@ -9282,13 +9584,18 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 				(100 * u.getCombatLimit()) / GC.getMAX_HIT_POINTS()));
 	}
 
-	if (u.getCollateralDamage() > 0)
+	// <!-- custom: Keep zero-base-damage military rows when their limit is nonzero: SAS uses them to expose collateral capacity enabled by promotions.
+	// KI#324.2 repairs the inherited promotion-validity guard that prevented this displayed capability from being acquired. See KI#324.2. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	int const iCollateralDamageLimit = 100 * u.getCollateralDamageLimit() / GC.getMAX_HIT_POINTS();
+	if ((u.getCollateralDamage() > 0 || u.getCollateralDamageLimit() > 0) &&
+		(u.getCombat() > 0 || u.getAirCombat() > 0))
 	{
 		szBuffer.append(NEWLINE);
 		szBuffer.append(gDLL->getText(/* advc.004: */ bCivilopediaText ?
 				"TXT_KEY_UNIT_COLLATERAL_DAMAGE" :
 				"TXT_KEY_UNIT_COLLATERAL_DAMAGE_SHORT", // advc.004
-				100 * u.getCollateralDamageLimit() / GC.getMAX_HIT_POINTS(),
+				u.getCollateralDamage(), // <!-- custom: add missing iCollateralDamage info as well, for example <iCollateralDamage>25</iCollateralDamage>; added thanks to chatgpt's help as well and me guessing or adjusting it as well-->
+				iCollateralDamageLimit,
 				u.getCollateralDamageMaxUnits()));// advc.004
 	}
 
@@ -9302,29 +9609,33 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 		}
 	}
 
-	if (u.getCityAttackModifier() == u.getCityDefenseModifier())
+	// <!-- custom: in sevopedia, now that we display them as buttons in a specific/dedicated panel, with txtNum for each (for example ("+50/-30", "__/-30", "+50/__", etc) rather in sevopedia unit, we don't need the old cumbersome data, so hiding it from sevopedia placeSpecial, while still keeping it in game at least for now if not always or not -->
+	if (!bCivilopediaText)
 	{
-		if (u.getCityAttackModifier() != 0)
+		if (u.getCityAttackModifier() == u.getCityDefenseModifier())
 		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CITY_STRENGTH_MOD",
-					u.getCityAttackModifier()));
+			if (u.getCityAttackModifier() != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CITY_STRENGTH_MOD",
+						u.getCityAttackModifier()));
+			}
 		}
-	}
-	else
-	{
-		if (u.getCityAttackModifier() != 0)
+		else
 		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CITY_ATTACK_MOD",
-					u.getCityAttackModifier()));
-		}
+			if (u.getCityAttackModifier() != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CITY_ATTACK_MOD",
+						u.getCityAttackModifier()));
+			}
 
-		if (u.getCityDefenseModifier() != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CITY_DEFENSE_MOD",
-					u.getCityDefenseModifier()));
+			if (u.getCityDefenseModifier() != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_CITY_DEFENSE_MOD",
+						u.getCityDefenseModifier()));
+			}
 		}
 	}
 
@@ -9349,110 +9660,114 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 				u.getDropRange()));
 	}
 
-	if (u.getHillsDefenseModifier() == u.getHillsAttackModifier())
+	// <!-- custom: in sevopedia, similar reasoning as for TXT_KEY_UNIT_CITY_STRENGTH_MOD, remove the fields we don't need anymore as we display them as button with a txtNum under the button in sevopedia unit, while keeping ingame text as is at least for now if not for always -->
+	if (!bCivilopediaText)
 	{
-		if (u.getHillsAttackModifier() != 0)
+		if (u.getHillsDefenseModifier() == u.getHillsAttackModifier())
 		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_HILLS_STRENGTH",
-					u.getHillsAttackModifier()));
-		}
-	}
-	else
-	{
-		if (u.getHillsAttackModifier() != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_HILLS_ATTACK",
-					u.getHillsAttackModifier()));
-		}
-
-		if (u.getHillsDefenseModifier() != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_HILLS_DEFENSE",
-					u.getHillsDefenseModifier()));
-		}
-	}
-
-	FOR_EACH_ENUM(Terrain)
-	{
-		if (u.getTerrainDefenseModifier(eLoopTerrain) != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_DEFENSE",
-					u.getTerrainDefenseModifier(eLoopTerrain),
-					GC.getInfo(eLoopTerrain).getTextKeyWide()));
-		}
-		if (u.getTerrainAttackModifier(eLoopTerrain) != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ATTACK",
-					u.getTerrainAttackModifier(eLoopTerrain),
-					GC.getInfo(eLoopTerrain).getTextKeyWide()));
-		}
-	}
-
-	FOR_EACH_ENUM(Feature)
-	{
-		if (u.getFeatureDefenseModifier(eLoopFeature) != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_DEFENSE",
-					u.getFeatureDefenseModifier(eLoopFeature),
-					GC.getInfo(eLoopFeature).getTextKeyWide()));
-		}
-
-		if (u.getFeatureAttackModifier(eLoopFeature) != 0)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ATTACK",
-					u.getFeatureAttackModifier(eLoopFeature),
-					GC.getInfo(eLoopFeature).getTextKeyWide()));
-		}
-	}
-
-	FOR_EACH_ENUM(UnitClass)
-	{
-		if (u.getUnitClassAttackModifier(eLoopUnitClass) ==
-			u.getUnitClassDefenseModifier(eLoopUnitClass))
-		{
-			if (u.getUnitClassAttackModifier(eLoopUnitClass) != 0)
+			if (u.getHillsAttackModifier() != 0)
 			{
 				szBuffer.append(NEWLINE);
-				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_MOD_VS_TYPE",
-						u.getUnitClassAttackModifier(eLoopUnitClass),
-						GC.getInfo(eLoopUnitClass).getTextKeyWide()));
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_HILLS_STRENGTH",
+						u.getHillsAttackModifier()));
 			}
 		}
 		else
 		{
-			if (u.getUnitClassAttackModifier(eLoopUnitClass) != 0)
+			if (u.getHillsAttackModifier() != 0)
 			{
 				szBuffer.append(NEWLINE);
-				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ATTACK_MOD_VS_CLASS",
-						u.getUnitClassAttackModifier(eLoopUnitClass),
-						GC.getInfo(eLoopUnitClass).getTextKeyWide()));
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_HILLS_ATTACK",
+						u.getHillsAttackModifier()));
 			}
 
-			if (u.getUnitClassDefenseModifier(eLoopUnitClass) != 0)
+			if (u.getHillsDefenseModifier() != 0)
 			{
 				szBuffer.append(NEWLINE);
-				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_DEFENSE_MOD_VS_CLASS",
-						u.getUnitClassDefenseModifier(eLoopUnitClass),
-						GC.getInfo(eLoopUnitClass).getTextKeyWide()));
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_HILLS_DEFENSE",
+						u.getHillsDefenseModifier()));
 			}
 		}
-	}
 
-	FOR_EACH_ENUM(UnitCombat)
-	{
-		if (u.getUnitCombatModifier(eLoopUnitCombat) != 0)
+		FOR_EACH_ENUM(Terrain)
 		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_MOD_VS_TYPE",
-					u.getUnitCombatModifier(eLoopUnitCombat),
-					GC.getInfo(eLoopUnitCombat).getTextKeyWide()));
+			if (u.getTerrainDefenseModifier(eLoopTerrain) != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_DEFENSE",
+						u.getTerrainDefenseModifier(eLoopTerrain),
+						GC.getInfo(eLoopTerrain).getTextKeyWide()));
+			}
+			if (u.getTerrainAttackModifier(eLoopTerrain) != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ATTACK",
+						u.getTerrainAttackModifier(eLoopTerrain),
+						GC.getInfo(eLoopTerrain).getTextKeyWide()));
+			}
+		}
+
+		FOR_EACH_ENUM(Feature)
+		{
+			if (u.getFeatureDefenseModifier(eLoopFeature) != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_DEFENSE",
+						u.getFeatureDefenseModifier(eLoopFeature),
+						GC.getInfo(eLoopFeature).getTextKeyWide()));
+			}
+
+			if (u.getFeatureAttackModifier(eLoopFeature) != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ATTACK",
+						u.getFeatureAttackModifier(eLoopFeature),
+						GC.getInfo(eLoopFeature).getTextKeyWide()));
+			}
+		}
+
+		FOR_EACH_ENUM(UnitClass)
+		{
+			if (u.getUnitClassAttackModifier(eLoopUnitClass) ==
+				u.getUnitClassDefenseModifier(eLoopUnitClass))
+			{
+				if (u.getUnitClassAttackModifier(eLoopUnitClass) != 0)
+				{
+					szBuffer.append(NEWLINE);
+					szBuffer.append(gDLL->getText("TXT_KEY_UNIT_MOD_VS_TYPE",
+							u.getUnitClassAttackModifier(eLoopUnitClass),
+							GC.getInfo(eLoopUnitClass).getTextKeyWide()));
+				}
+			}
+			else
+			{
+				if (u.getUnitClassAttackModifier(eLoopUnitClass) != 0)
+				{
+					szBuffer.append(NEWLINE);
+					szBuffer.append(gDLL->getText("TXT_KEY_UNIT_ATTACK_MOD_VS_CLASS",
+							u.getUnitClassAttackModifier(eLoopUnitClass),
+							GC.getInfo(eLoopUnitClass).getTextKeyWide()));
+				}
+
+				if (u.getUnitClassDefenseModifier(eLoopUnitClass) != 0)
+				{
+					szBuffer.append(NEWLINE);
+					szBuffer.append(gDLL->getText("TXT_KEY_UNIT_DEFENSE_MOD_VS_CLASS",
+							u.getUnitClassDefenseModifier(eLoopUnitClass),
+							GC.getInfo(eLoopUnitClass).getTextKeyWide()));
+				}
+			}
+		}
+
+		FOR_EACH_ENUM(UnitCombat)
+		{
+			if (u.getUnitCombatModifier(eLoopUnitCombat) != 0)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_UNIT_MOD_VS_TYPE",
+						u.getUnitCombatModifier(eLoopUnitCombat),
+						GC.getInfo(eLoopUnitCombat).getTextKeyWide()));
+			}
 		}
 	}
 
@@ -9605,6 +9920,8 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			szBuffer.append(szTempBuffer);
 		}
 	} // </advc.905b>
+	// <!-- custom: in sevopedia, remove "Starts with..." type of messages in sevopediaunit's placeSpecial panel, as we handle and display these/that rather in the new placeFree Panel now as buttons, plus info is not used/showed ingame in map view in the unit summary's bullet points, and there are no edge case like for/in city defenses (building being partially obsolete but not entirely "except defensive bonus" or something similar), so safe to remove and uneeded to keep now. -->
+	if (!bCivilopediaText)
 	{
 		bool bFirst = true;
 		FOR_EACH_ENUM(Promotion)
@@ -9619,6 +9936,7 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			}
 		}
 	}
+
 	if (u.getExtraCost() != 0)
 	{
 		szBuffer.append(NEWLINE);
@@ -9633,8 +9951,7 @@ void CvGameTextMgr::setBasicUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 }
 
 
-void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
-	bool bCivilopediaText, bool bStrategyText, bool bTechChooserText, CvCity* pCity)
+void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit, bool bCivilopediaText, bool bStrategyText, bool bTechChooserText, CvCity* pCity)
 {
 	PROFILE_FUNC();
 	if (eUnit == NO_UNIT)
@@ -9649,7 +9966,7 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 	if (!bCivilopediaText)
 	{
 		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_UNIT_TEXT"), u.getDescription());
+				TEXT_COLOR(COLOR_UNIT_TEXT), u.getDescription());
 		szBuffer.append(szTempBuffer);
 
 		if (u.getUnitCombatType() != NO_UNITCOMBAT)
@@ -9664,23 +9981,29 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 	CvUnitClassInfo const& kUnitClass = GC.getInfo(eUnitClass); // advc
 	UnitTypes const eDefaultUnit = kUnitClass.getDefaultUnit();
 
-	if (eDefaultUnit != NO_UNIT && eDefaultUnit != eUnit)
+	// <!-- custom: in sevopedia, now that we have the new placeCivilizations added by Claude AI and my prompt and adjustments , we don't need the old TXT_KEY_UNIQUE_UNIT ("No civilization unit for the Babylonian Empire" (or similar with "unique unit" before i had renamed it for AdvCiv-SAS) for example). -->
+	if (!bCivilopediaText)
 	{
-		FOR_EACH_ENUM(Civilization)
+		if (eDefaultUnit != NO_UNIT && eDefaultUnit != eUnit)
 		{
-			UnitTypes eUniqueUnit = GC.getInfo(eLoopCivilization).
-					getCivilizationUnits(eUnitClass);
-			if (eUniqueUnit == eUnit)
-			{
-				szBuffer.append(NEWLINE);
-				szBuffer.append(gDLL->getText("TXT_KEY_UNIQUE_UNIT",
-						GC.getInfo(eLoopCivilization).getTextKeyWide()));
-			}
-		}
 
-		szBuffer.append(NEWLINE);
-		szBuffer.append(gDLL->getText("TXT_KEY_REPLACES_UNIT",
-				GC.getInfo(eDefaultUnit).getTextKeyWide()));
+			FOR_EACH_ENUM(Civilization)
+			{
+				UnitTypes eUniqueUnit = GC.getInfo(eLoopCivilization).
+						getCivilizationUnits(eUnitClass);
+				if (eUniqueUnit == eUnit)
+				{
+					szBuffer.append(NEWLINE);
+					szBuffer.append(gDLL->getText("TXT_KEY_UNIQUE_UNIT",
+							GC.getInfo(eLoopCivilization).getTextKeyWide()));
+				}
+			}
+			// <!-- custom: in sevopedia, we now have a placeReplace panel, so we don't need this extra replaces line.
+			// (see sevopedia unit for details) -->
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_REPLACES_UNIT",
+					GC.getInfo(eDefaultUnit).getTextKeyWide()));
+		}
 	}
 
 	if (kUnitClass.isWorldUnit())
@@ -9702,7 +10025,7 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			szBuffer.append(NEWLINE);
 
 			if (iRemaining <= 0)
-				szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_WARNING_TEXT")));
+				szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_WARNING_TEXT)));
 
 			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_WORLD_UNIT_LEFT", iRemaining));
 
@@ -9730,7 +10053,7 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			szBuffer.append(NEWLINE);
 
 			if (iRemaining <= 0)
-				szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_WARNING_TEXT")));
+				szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_WARNING_TEXT)));
 
 			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_TEAM_UNIT_LEFT", iRemaining));
 
@@ -9758,7 +10081,7 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			szBuffer.append(NEWLINE);
 
 			if (iRemaining <= 0)
-				szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_WARNING_TEXT")));
+				szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_WARNING_TEXT)));
 
 			szBuffer.append(gDLL->getText("TXT_KEY_UNIT_NATIONAL_UNIT_LEFT", iRemaining));
 
@@ -9769,6 +10092,77 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 	}
 
 	setBasicUnitHelp(szBuffer, eUnit, bCivilopediaText);
+	// <!-- custom: in unit Civilopedia text only, list all build-speed modifiers that can affect this builder-capable unit (from techs, civics, and buildings) as one concise comma-separated bullet, with %+d%% shown before each source link for quick scanning. (GPT-5.3-Codex) -->
+	if (bCivilopediaText && u.getWorkRate() > 0)
+	{
+		bool bCanBuild = false;
+		FOR_EACH_ENUM(Build)
+		{
+			if (u.getBuilds(eLoopBuild))
+			{
+				bCanBuild = true;
+				break;
+			}
+		}
+		if (bCanBuild)
+		{
+			CvWString szModifierList;
+			bool bFirstModifier = true;
+			FOR_EACH_ENUM(Tech)
+			{
+				int const iModifier = GC.getInfo(eLoopTech).getWorkerSpeedModifier();
+				if (iModifier != 0)
+				{
+					if (!bFirstModifier)
+						szModifierList.append(L", ");
+					CvWString szTechEntry = CvWString::format(
+							L"%+d%% %s <link=literal>%s</link>",
+							iModifier, gDLL->getText("TXT_KEY_WITH").GetCString(),
+							GC.getInfo(eLoopTech).getDescription());
+					szModifierList.append(szTechEntry);
+					bFirstModifier = false;
+				}
+			}
+			FOR_EACH_ENUM(Civic)
+			{
+				int const iModifier = GC.getInfo(eLoopCivic).getWorkerSpeedModifier();
+				if (iModifier != 0)
+				{
+					if (!bFirstModifier)
+						szModifierList.append(L", ");
+					CvWString szCivicEntry = CvWString::format(
+							L"%+d%% %s <link=literal>%s</link>",
+							iModifier, gDLL->getText("TXT_KEY_WITH").GetCString(),
+							GC.getInfo(eLoopCivic).getDescription());
+					szModifierList.append(szCivicEntry);
+					bFirstModifier = false;
+				}
+			}
+			FOR_EACH_ENUM(Building)
+			{
+				int const iModifier = GC.getInfo(eLoopBuilding).getWorkerSpeedModifier();
+				if (iModifier != 0)
+				{
+					if (!bFirstModifier)
+						szModifierList.append(L", ");
+					CvWString szBuildingEntry = CvWString::format(
+							L"%+d%% %s <link=literal>%s</link>",
+							iModifier, gDLL->getText("TXT_KEY_WITH").GetCString(),
+							GC.getInfo(eLoopBuilding).getDescription());
+					szModifierList.append(szBuildingEntry);
+					bFirstModifier = false;
+				}
+			}
+			if (!bFirstModifier)
+			{
+				szBuffer.append(NEWLINE);
+				szBuffer.append(CvWString::format(L"%c%s: %s",
+						gDLL->getSymbolID(BULLET_CHAR),
+						gDLL->getText("TXT_KEY_PEDIA_UNIT_BUILD_SPEED_MODIFIERS").GetCString(),
+						szModifierList.GetCString()));
+			}
+		}
+	}
 	// advc.004g: Swapped so that BasicUnitHelp is printed before InstanceCostModifier
 	if (kUnitClass.getInstanceCostModifier() != 0)
 	{
@@ -9796,6 +10190,8 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 						GC.getInfo(u.getHolyCity()).getChar()));
 			}
 		}
+		// <!-- custom: in sevopedia, similarly to how it was done in sevopedia building, we now also display project requirements of units in sevopedia unit with buttons, "or" separated if there are many for a same special unit, see the other "custom:" comments about buildings in this .cpp file for details, or sevopedia building and unit for details on their different implementations and how they overall work/function -->
+		if (!bCivilopediaText)
 		{
 			bool bFirst = true;
 			if (u.getSpecialUnitType() != NO_SPECIALUNIT &&
@@ -9820,23 +10216,29 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 			if (!bFirst)
 				szBuffer.append(ENDCOLR);
 		}
+
 		{
 			bool bFirst = true;
 			if (u.isNuke() && (pCity == NULL || !GC.getGame().isNukesValid()))
 			{
-				FOR_EACH_ENUM(Project)
+				// <!-- custom: in sevopedia, similarly to what was done for the sevopedia building project requires that we now display as buttons in same placeRequires as of now, it seems sevopedia unit has 2 requires texts for projects, one where multiple projects are required appending them with an "or", and after commenting it out just above in this .cpp code, some units that are mono or somehow also multi project required in some or most or all or not cases still show the project requirement in placeSpecial, so commenting this out also solves this it seems. -->
+				if (!bCivilopediaText)
 				{
-					if (GC.getInfo(eLoopProject).isAllowsNukes())
+					FOR_EACH_ENUM(Project)
 					{
-						szTempBuffer.Format(L"%s%s", NEWLINE,
-								gDLL->getText("TXT_KEY_REQUIRES").c_str());
-						CvWString szProject;
-						szProject.Format(L"<link=literal>%s</link>",
-								GC.getInfo(eLoopProject).getDescription());
-						setListHelp(szBuffer, szTempBuffer, szProject,
-								gDLL->getText("TXT_KEY_OR").c_str(), bFirst);
+						if (GC.getInfo(eLoopProject).isAllowsNukes())
+						{
+							szTempBuffer.Format(L"%s%s", NEWLINE,
+									gDLL->getText("TXT_KEY_REQUIRES").c_str());
+							CvWString szProject;
+							szProject.Format(L"<link=literal>%s</link>",
+									GC.getInfo(eLoopProject).getDescription());
+							setListHelp(szBuffer, szTempBuffer, szProject,
+									gDLL->getText("TXT_KEY_OR").c_str(), bFirst);
+						}
 					}
 				}
+
 				FOR_EACH_ENUM(Building)
 				{
 					if (GC.getInfo(eLoopBuilding).isAllowsNukes())
@@ -10035,22 +10437,23 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 		}
 	}
 
-	if (bCivilopediaText)
-	{
-		if (eDefaultUnit == eUnit)
-		{
-			FOR_EACH_ENUM(Unit)
-			{
-				if (eLoopUnit != eUnit &&
-					eUnitClass == GC.getInfo(eLoopUnit).getUnitClassType())
-				{
-					szBuffer.append(NEWLINE);
-					szBuffer.append(gDLL->getText("TXT_KEY_REPLACED_BY_UNIT",
-							GC.getInfo(eLoopUnit).getTextKeyWide()));
-				}
-			}
-		}
-	}
+	// // <!-- custom: in sevopedia, we now have a placeReplace method/function in sevopedia unit, so we don't need and don't want anymore this extra replaced by field/line (see sevopediaunit.py for details) -->
+	// if (bCivilopediaText)
+	// {
+	// 	if (eDefaultUnit == eUnit)
+	// 	{
+	// 		FOR_EACH_ENUM(Unit)
+	// 		{
+	// 			if (eLoopUnit != eUnit &&
+	// 				eUnitClass == GC.getInfo(eLoopUnit).getUnitClassType())
+	// 			{
+	// 				szBuffer.append(NEWLINE);
+	// 				szBuffer.append(gDLL->getText("TXT_KEY_REPLACED_BY_UNIT",
+	// 						GC.getInfo(eLoopUnit).getTextKeyWide()));
+	// 			}
+	// 		}
+	// 	}
+	// }
 
 	if (pCity != NULL)
 	{
@@ -10076,15 +10479,14 @@ void CvGameTextMgr::setUnitHelp(CvWStringBuffer &szBuffer, UnitTypes eUnit,
 
 /*	BUG - Building Actual Effects - start
 	Appends the actual (i.e. absolute) effects of adding eBuilding to pCity */
-void CvGameTextMgr::setBuildingNetEffectsHelp(CvWStringBuffer &szBuffer,
-	BuildingTypes eBuilding, CvCity const* pCity)
+void CvGameTextMgr::setBuildingNetEffectsHelp(CvWStringBuffer &szBuffer, BuildingTypes eBuilding, CvCity const* pCity)
 {
 	if (pCity == NULL)
 		return; // advc
 
 	bool bStarted = false;
 	CvWString szStart;
-	szStart.Format(L"\n"SETCOLR L"(%s", TEXT_COLOR("COLOR_LIGHT_GREY"),
+	szStart.Format(L"\n"SETCOLR L"(%s", TEXT_COLOR(COLOR_LIGHT_GREY),
 			gDLL->getText("TXT_KEY_ACTUAL_EFFECTS").GetCString());
 
 	// Defense
@@ -10101,7 +10503,7 @@ void CvGameTextMgr::setBuildingNetEffectsHelp(CvWStringBuffer &szBuffer,
 	bStarted = setGoodBadChangeHelp(szBuffer, szStart, L": ", L"",
 			iGood, gDLL->getSymbolID(HAPPY_CHAR), iBad,
 			gDLL->getSymbolID(UNHAPPY_CHAR), false, false, bStarted);
-	
+
 	// Health
 	iGood = 0;
 	iBad = 0;
@@ -10146,16 +10548,13 @@ void CvGameTextMgr::setBuildingNetEffectsHelp(CvWStringBuffer &szBuffer,
 }
 
 
-void CvGameTextMgr::setBuildingHelp(CvWStringBuffer &szBuffer, BuildingTypes eBuilding,
-	bool bCivilopediaText, bool bStrategyText, bool bTechChooserText, CvCity* pCity)
+void CvGameTextMgr::setBuildingHelp(CvWStringBuffer &szBuffer, BuildingTypes eBuilding, bool bCivilopediaText, bool bStrategyText, bool bTechChooserText, CvCity* pCity)
 {	// Call new function below without displaying actual effects.
 	setBuildingHelpActual(szBuffer, eBuilding, bCivilopediaText, bStrategyText, bTechChooserText, pCity, false);
 }
 
 // New function, with option to display actual effects.
-void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
-	BuildingTypes eBuilding, bool bCivilopediaText, bool bStrategyText,
-	bool bTechChooserText, CvCity* pCity, bool bActual)
+void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer, BuildingTypes eBuilding, bool bCivilopediaText, bool bStrategyText, bool bTechChooserText, CvCity* pCity, bool bActual)
 // BUG - Building Actual Effects - end
 {
 	PROFILE_FUNC();
@@ -10185,7 +10584,7 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 	if (!bCivilopediaText) // </advc>
 	{
 		szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_BUILDING_TEXT"), kBuilding.getDescription());
+				TEXT_COLOR(COLOR_BUILDING_TEXT), kBuilding.getDescription());
 		szBuffer.append(szTempBuffer);
 	}
 
@@ -10343,28 +10742,32 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 		}
 	}
 
+	// <!-- custom: in sevopedia, similarly to how it was done in sevopedia unit, now that we have in sevopedia building the placeCivilizations and placeReplace functions, we don't need this old logic anymore. -->
 	// test for unique building
 	BuildingTypes eDefaultBuilding = GC.getInfo(eBuildingClass).getDefaultBuilding();
 
-	if (eDefaultBuilding != eBuilding && /* advc.004w: */ !bInBuildingList)
+	if (!bCivilopediaText)
 	{
-		FOR_EACH_ENUM(Civilization)
+		if (eDefaultBuilding != eBuilding && /* advc.004w: */ !bInBuildingList)
 		{
-			BuildingTypes eUniqueBuilding = GC.getInfo(eLoopCivilization).
-					getCivilizationBuildings(eBuildingClass);
-			if (eUniqueBuilding == eBuilding)
+			FOR_EACH_ENUM(Civilization)
+			{
+				BuildingTypes eUniqueBuilding = GC.getInfo(eLoopCivilization).
+						getCivilizationBuildings(eBuildingClass);
+				if (eUniqueBuilding == eBuilding)
+				{
+					szBuffer.append(NEWLINE);
+					szBuffer.append(gDLL->getText("TXT_KEY_UNIQUE_BUILDING",
+							GC.getInfo(eLoopCivilization).getTextKeyWide()));
+				}
+			}
+			// advc.003l: Moved from the enclosing conditional 
+			if (eDefaultBuilding != NO_BUILDING)
 			{
 				szBuffer.append(NEWLINE);
-				szBuffer.append(gDLL->getText("TXT_KEY_UNIQUE_BUILDING",
-						GC.getInfo(eLoopCivilization).getTextKeyWide()));
+				szBuffer.append(gDLL->getText("TXT_KEY_REPLACES_UNIT",
+						GC.getInfo(eDefaultBuilding).getTextKeyWide()));
 			}
-		}
-		// advc.003l: Moved from the enclosing conditional 
-		if (eDefaultBuilding != NO_BUILDING)
-		{
-			szBuffer.append(NEWLINE);
-			szBuffer.append(gDLL->getText("TXT_KEY_REPLACES_UNIT",
-					GC.getInfo(eDefaultBuilding).getTextKeyWide()));
 		}
 	}
 
@@ -10628,26 +11031,94 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 		szBuffer.append(NEWLINE);
 		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER"));
 
+		// <!-- custom: split the message info between/to cover clean and dirty cases -->
 		/*if (kBuilding.isDirtyPower() && (GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE) != 0)) {
 			szTempBuffer.Format(L" (+%d%c)", abs(GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE)), ((GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE) > 0) ? gDLL->getSymbolID(HEALTHY_CHAR): gDLL->getSymbolID(UNHEALTHY_CHAR)));
 			szBuffer.append(szTempBuffer);
 		}*/ // BtS
 		// K-Mod. Also include base health change from power.
-		int iPowerHealth = GC.getDefineINT(CvGlobals::POWER_HEALTH_CHANGE) +
-				(!kBuilding.isDirtyPower() ? 0 :
-				GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE));
-		if (iPowerHealth)
+		// <!-- custom: also display "+0" as well as it is useful info to know that power has unhealthiness of +0 rather than +2 for example if it were the case -->
+		int iPowerHealthChange = GC.getDefineINT(CvGlobals::POWER_HEALTH_CHANGE);
+
+		int iPowerHealthDirtyToAdd;
+		if (kBuilding.isDirtyPower())
 		{
-			szTempBuffer.Format(L" (+%d%c)", abs(iPowerHealth), iPowerHealth > 0 ?
+			iPowerHealthDirtyToAdd = GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE);	
+		}
+		else
+		{
+			iPowerHealthDirtyToAdd = 0;
+		}
+		int iPowerBonusTotal = iPowerHealthChange + iPowerHealthDirtyToAdd;
+
+		if (kBuilding.isDirtyPower())
+		{
+			szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER_IN_THIS_CITY_DIRTY"));
+			szTempBuffer.Format(L" +%d %c", abs(iPowerBonusTotal), iPowerBonusTotal >= 0 ?
 					gDLL->getSymbolID(HEALTHY_CHAR) : gDLL->getSymbolID(UNHEALTHY_CHAR));
 			szBuffer.append(szTempBuffer);
 		} // K-Mod end
+		else
+		{
+			szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER_IN_THIS_CITY_CLEAN"));
+			szTempBuffer.Format(L" +%d %c", abs(iPowerBonusTotal), iPowerBonusTotal >= 0 ?
+					gDLL->getSymbolID(HEALTHY_CHAR) : gDLL->getSymbolID(UNHEALTHY_CHAR));
+			szBuffer.append(szTempBuffer);
+		}
 	}
 
 	if (kBuilding.isAreaCleanPower())
 	{
 		szBuffer.append(NEWLINE);
-		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_PROVIDES_AREA_CLEAN_POWER"));
+		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER"));
+		// <!-- custom: also add the K-Mod code block nice info for area clean power to not misleadingly assume that areacleanpower power has no unhealthy effect.
+		// But since power is always clean due to the all cities effect, display only the clean power unhealthiness value/number (not the dirty power value one) and part of this K-Mod code.
+		// But since i am not sure that dirty power is cancelled in this city if both areacleanpower and dirtypower are specified, added a "(?)"
+		// as well. -->
+		// <!-- custom: split the message info between/to cover clean and dirty cases. -->
+		// K-Mod. Also include base health change from power.
+		// <!-- custom: display instead "-0" as it is useful info to know that power has unhealthiness of +0 rather than +2 for example if it were the case. -->
+
+		// K-Mod end
+		// <!-- custom: then add info about the effect and its value in all cities as well, since power is always clean due to the all cities effect, display only the clean power unhealthiness value/number (not the dirty power value one) -->
+		// <!-- custom: display instead "-0" as it is useful info to know that power has unhealthiness of +0 rather than +2 for example if it were the case -->
+		szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_AREA_CLEAN_POWER_APPENDIX_IN_ALL_CITIES"));
+		int iPowerHealthChangeAll = GC.getDefineINT(CvGlobals::POWER_HEALTH_CHANGE);
+		if (iPowerHealthChangeAll)
+		{
+			szTempBuffer.Format(L" +%d %c", abs(iPowerHealthChangeAll),
+					iPowerHealthChangeAll >= 0 ? gDLL->getSymbolID(HEALTHY_CHAR) :
+					gDLL->getSymbolID(UNHEALTHY_CHAR));
+			szBuffer.append(szTempBuffer);
+		}
+
+		int iPowerHealthChange = GC.getDefineINT(CvGlobals::POWER_HEALTH_CHANGE);
+
+		int iPowerHealthDirtyToAdd;
+		if (kBuilding.isDirtyPower())
+		{
+			iPowerHealthDirtyToAdd = GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE);	
+		}
+		else
+		{
+			iPowerHealthDirtyToAdd = 0;
+		}
+		int iPowerBonusTotal = iPowerHealthChange + iPowerHealthDirtyToAdd;
+
+		if (kBuilding.isDirtyPower())
+		{
+			szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_AREA_CLEAN_POWER_IN_THIS_CITY_CLEAN_OR_DIRTY_QUESTION"));
+			szTempBuffer.Format(L" +%d (or +%d ?) %c", abs(iPowerHealthChange), abs(iPowerBonusTotal), iPowerBonusTotal >= 0 ?
+					gDLL->getSymbolID(HEALTHY_CHAR) : gDLL->getSymbolID(UNHEALTHY_CHAR));
+			szBuffer.append(szTempBuffer);
+		} // K-Mod end
+		else
+		{
+			szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_AREA_CLEAN_POWER_IN_THIS_CITY_CLEAN"));
+			szTempBuffer.Format(L" +%d %c", abs(iPowerBonusTotal), iPowerBonusTotal >= 0 ?
+					gDLL->getSymbolID(HEALTHY_CHAR) : gDLL->getSymbolID(UNHEALTHY_CHAR));
+			szBuffer.append(szTempBuffer);
+		}
 	}
 
 	if (kBuilding.isAreaBorderObstacle())
@@ -10667,7 +11138,29 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 	if (kBuilding.isGovernmentCenter())
 	{
 		szBuffer.append(NEWLINE);
-		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_REDUCES_MAINTENANCE"));
+		// <!-- custom: Make the underlying bGovernmentCenter semantic explicit; the inherited maintenance-only wording hid the actual building role in Sevopedia. (ChatGPT-5.6-Sol) -->
+		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_GOVERNMENT_CENTER"));
+	}
+	// <!-- custom: Sevopedia effects-coverage audit prompted by City Center: expose material BuildingInfo booleans that the inherited help omitted, while leaving graphical/internal flags out. (ChatGPT-5.6-Sol) -->
+	if (kBuilding.isTeamShare())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_TEAM_SHARE"));
+	}
+	if (kBuilding.isNeverCapture())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_NEVER_CAPTURE"));
+	}
+	if (kBuilding.isNukeImmune())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_NUKE_IMMUNE"));
+	}
+	if (kBuilding.isWater() || kBuilding.isRiver())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText(kBuilding.isWater() && kBuilding.isRiver() ? "TXT_KEY_BUILDING_WATER_OR_RIVER" : (kBuilding.isWater() ? "TXT_KEY_BUILDING_WATER" : "TXT_KEY_BUILDING_RIVER")));
 	}
 
 	if (kBuilding.isGoldenAge() /* advc.004w: */ && !bInBuildingList)
@@ -11379,7 +11872,7 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 				szFirstBuffer.Format(L"%s%s", NEWLINE,
 						gDLL->getText("TXT_KEY_BUILDING_REQUIRED_TO_TRAIN").c_str());
 				szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-						TEXT_COLOR("COLOR_UNIT_TEXT"),
+						TEXT_COLOR(COLOR_UNIT_TEXT),
 						GC.getInfo(eLoopUnit).getDescription());
 				setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 			}
@@ -11398,7 +11891,7 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 				szFirstBuffer.Format(L"%s%s", NEWLINE,
 						gDLL->getText("TXT_KEY_UNIT_REQUIRED_TO_BUILD").c_str());
 				szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-						TEXT_COLOR("COLOR_UNIT_TEXT"),
+						TEXT_COLOR(COLOR_UNIT_TEXT),
 						GC.getInfo(eLoopUnit).getDescription());
 				setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 			}
@@ -11441,7 +11934,9 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 	}
 	if (kBuilding.getPowerBonus() != NO_BONUS)
 	{
+		// <!-- custom: add info about whether power is clean or dirty for bonus as well, and add the power icon, similarly to how was done in the other TXT_KEY_BUILDING_PROVIDES_POWER similar/apparented reworks of the placeSpecial messages, see this DLL code or XML txt key changes or sevopediabuilding. -->
 		szBuffer.append(NEWLINE);
+		// <!-- custom: common message at the start -->
 		szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER_WITH",
 				GC.getInfo((BonusTypes)kBuilding.getPowerBonus()).getTextKeyWide()));
 
@@ -11450,17 +11945,33 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 			szBuffer.append(szTempBuffer);
 		}*/ // BtS
 		// K-Mod. Also include base health change from power.
-		int iPowerHealth = GC.getDefineINT(CvGlobals::POWER_HEALTH_CHANGE) +
-				(!kBuilding.isDirtyPower() ? 0 :
-				GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE));
-		if (iPowerHealth)
+		int iPowerHealthChange = GC.getDefineINT(CvGlobals::POWER_HEALTH_CHANGE);
+
+		int iPowerHealthDirtyToAdd;
+		if (kBuilding.isDirtyPower())
 		{
-			szTempBuffer.Format(L" (+%d%c)", abs(iPowerHealth),
-					iPowerHealth > 0 ? gDLL->getSymbolID(HEALTHY_CHAR) :
-					gDLL->getSymbolID(UNHEALTHY_CHAR));
+			iPowerHealthDirtyToAdd = GC.getDefineINT(CvGlobals::DIRTY_POWER_HEALTH_CHANGE);	
+		}
+		else
+		{
+			iPowerHealthDirtyToAdd = 0;
+		}
+		int iPowerBonusTotal = iPowerHealthChange + iPowerHealthDirtyToAdd;
+
+		if (kBuilding.isDirtyPower())
+		{
+			szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER_WITH_BONUS_IN_THIS_CITY_DIRTY"));
+			szTempBuffer.Format(L" +%d %c", abs(iPowerBonusTotal), iPowerBonusTotal >= 0 ?
+					gDLL->getSymbolID(HEALTHY_CHAR) : gDLL->getSymbolID(UNHEALTHY_CHAR));
+			szBuffer.append(szTempBuffer);
+		} // K-Mod end
+		else
+		{
+			szBuffer.append(" " + gDLL->getText("TXT_KEY_BUILDING_PROVIDES_POWER_WITH_BONUS_IN_THIS_CITY_CLEAN"));
+			szTempBuffer.Format(L" +%d %c", abs(iPowerBonusTotal), iPowerBonusTotal >= 0 ?
+					gDLL->getSymbolID(HEALTHY_CHAR) : gDLL->getSymbolID(UNHEALTHY_CHAR));
 			szBuffer.append(szTempBuffer);
 		}
-		// K-Mod end
 	}
 	{
 		bool bFirst = true;
@@ -11479,7 +11990,7 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 					szFirstBuffer.Format(L"%s%s", NEWLINE,
 							gDLL->getText("TXT_KEY_BUILDING_REQUIRED_TO_BUILD").c_str());
 					szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-							TEXT_COLOR("COLOR_BUILDING_TEXT"),
+							TEXT_COLOR(COLOR_BUILDING_TEXT),
 							GC.getInfo(eLoopBuilding).getDescription());
 					setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 				}
@@ -11570,9 +12081,12 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 			{
 				if (pCity->isBuildingsMaxed())
 				{
+					// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+					static const int iMAX_BUILDINGS_PER_CITY = GC.getDefineINT("MAX_BUILDINGS_PER_CITY");
+
 					szBuffer.append(NEWLINE);
 					szBuffer.append(gDLL->getText("TXT_KEY_BUILDING_NUM_PER_CITY",
-							GC.getDefineINT("MAX_BUILDINGS_PER_CITY")));
+							iMAX_BUILDINGS_PER_CITY));
 				}
 			}
 		}
@@ -11735,26 +12249,27 @@ void CvGameTextMgr::setBuildingHelpActual(CvWStringBuffer &szBuffer,
 		}
 	}
 
-	if (bCivilopediaText && eDefaultBuilding == eBuilding)
-	{
-		FOR_EACH_ENUM(Building)
-		{
-			if (eLoopBuilding != eBuilding)
-			{
-				if (eBuildingClass == GC.getInfo(eLoopBuilding).getBuildingClassType())
-				{
-					szBuffer.append(NEWLINE);
-					szBuffer.append(gDLL->getText("TXT_KEY_REPLACED_BY_BUILDING",
-							GC.getInfo(eLoopBuilding).getTextKeyWide()));
-				}
-			}
-		}
-	}
+	// <!-- custom: in sevopedia, we now have a placeReplace method/function in sevopedia unit, so we don't need this extra replaced by line.
+	// (see sevopediaunit.py for details) -->
+	// if (bCivilopediaText && eDefaultBuilding == eBuilding)
+	// {
+	// 	FOR_EACH_ENUM(Building)
+	// 	{
+	// 		if (eLoopBuilding != eBuilding)
+	// 		{
+	// 			if (eBuildingClass == GC.getInfo(eLoopBuilding).getBuildingClassType())
+	// 			{
+	// 				szBuffer.append(NEWLINE);
+	// 				szBuffer.append(gDLL->getText("TXT_KEY_REPLACED_BY_BUILDING",
+	// 						GC.getInfo(eLoopBuilding).getTextKeyWide()));
+	// 			}
+	// 		}
+	// 	}
+	// }
 }
 
 
-void CvGameTextMgr::buildBuildingRequiresString(CvWStringBuffer& szBuffer,
-	BuildingTypes eBuilding, bool bCivilopediaText, bool bTechChooserText, const CvCity* pCity)
+void CvGameTextMgr::buildBuildingRequiresString(CvWStringBuffer& szBuffer, BuildingTypes eBuilding, bool bCivilopediaText, bool bTechChooserText, const CvCity* pCity)
 {
 	if (pCity != NULL && pCity->canConstruct(eBuilding))
 		return;
@@ -11772,6 +12287,8 @@ void CvGameTextMgr::buildBuildingRequiresString(CvWStringBuffer& szBuffer,
 					GC.getInfo((ReligionTypes) kBuilding.getHolyCity()).getChar()));
 		}
 	}
+	// <!-- custom: in sevopedia, now that sevopedia building shows projects in placeRequires as buttons, we can safely remove this from placeSpecial, after having now a display of multiple projects (all a special unit needs), to all unit types belonging to this special unit, and we separate them with a "or" (see sevopedia building's and sevopediaunit's placeRequires(s) for comparison of their differences in implementation as well -->
+	if (!bCivilopediaText)
 	{
 		bool bFirst = true;
 		if (kBuilding.getSpecialBuildingType() != NO_SPECIALBUILDING)
@@ -11799,6 +12316,7 @@ void CvGameTextMgr::buildBuildingRequiresString(CvWStringBuffer& szBuffer,
 		if (!bFirst)
 			szBuffer.append(ENDCOLR);
 	}
+
 	if (kBuilding.getSpecialBuildingType() != NO_SPECIALBUILDING)
 	{
 		if (pCity == NULL ||
@@ -12170,8 +12688,7 @@ void CvGameTextMgr::buildBuildingRequiresString(CvWStringBuffer& szBuffer,
 }
 
 // advc.179:
-void CvGameTextMgr::buildBuildingReligionYieldString(CvWStringBuffer& szBuffer,
-	CvBuildingInfo const& kBuilding)
+void CvGameTextMgr::buildBuildingReligionYieldString(CvWStringBuffer& szBuffer, CvBuildingInfo const& kBuilding)
 {
 	if (kBuilding.getVoteSourceType() == NO_VOTESOURCE)
 		return;
@@ -12182,8 +12699,7 @@ void CvGameTextMgr::buildBuildingReligionYieldString(CvWStringBuffer& szBuffer,
 }
 
 
-void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProject,
-	bool bCivilopediaText, CvCity* pCity)
+void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProject, bool bCivilopediaText, CvCity* pCity)
 {
 	PROFILE_FUNC();
 
@@ -12201,7 +12717,7 @@ void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProj
 	if (!bCivilopediaText) // advc
 	{
 		szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_PROJECT_TEXT"), kProject.getDescription());
+				TEXT_COLOR(COLOR_PROJECT_TEXT), kProject.getDescription());
 		szBuffer.append(szTempBuffer);
 	}
 	if (!bCivilopediaText &&
@@ -12317,7 +12833,7 @@ void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProj
 				szFirstBuffer.Format(L"%s%s", NEWLINE, gDLL->getText(
 						"TXT_KEY_PROJECT_REQUIRED_TO_CREATE_ANYONE").c_str());
 				szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-						TEXT_COLOR("COLOR_PROJECT_TEXT"), GC.getInfo(
+						TEXT_COLOR(COLOR_PROJECT_TEXT), GC.getInfo(
 						eLoopProject).getDescription());
 				setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 			}
@@ -12334,7 +12850,7 @@ void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProj
 					szFirstBuffer.Format(L"%s%s", NEWLINE, gDLL->getText(
 							"TXT_KEY_PROJECT_REQUIRED_TO_CREATE").c_str());
 					szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-							TEXT_COLOR("COLOR_PROJECT_TEXT"),
+							TEXT_COLOR(COLOR_PROJECT_TEXT),
 							GC.getInfo(eLoopProject).getDescription());
 					setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 				}
@@ -12420,10 +12936,13 @@ void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProj
 				iCost = GET_PLAYER(ePlayer).getProductionNeeded(eProject);
 			else
 			{
+				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+				static const int iPROJECT_PRODUCTION_PERCENT = GC.getDefineINT("PROJECT_PRODUCTION_PERCENT");
+
 				// <advc.251>
 				int const iBaseCost = kProject.getProductionCost();
 				iCost = iBaseCost;
-				iCost *= GC.getDefineINT("PROJECT_PRODUCTION_PERCENT");
+				iCost *= iPROJECT_PRODUCTION_PERCENT;
 				iCost /= 100;
 				// To match CvPlayer::getProductionNeeded
 				iCost = fmath::roundToMultiple(iCost, iBaseCost > 500 ? 50 : 5);
@@ -12512,7 +13031,7 @@ void CvGameTextMgr::setProjectHelp(CvWStringBuffer &szBuffer, ProjectTypes eProj
 		{
 			szBuffer.append(CvWString::format(
 					SETCOLR L"\n(Best project value (scaled) = %d)" ENDCOLR,
-					TEXT_COLOR("COLOR_LIGHT_GREY"), iValue));
+					TEXT_COLOR(COLOR_LIGHT_GREY), iValue));
 		}
 	} // K-Mod end
 }
@@ -12535,8 +13054,7 @@ void CvGameTextMgr::setProcessHelp(CvWStringBuffer &szBuffer, ProcessTypes eProc
 }
 
 // BULL - Production Decay: (advc.094)
-void CvGameTextMgr::setProductionDecayHelp(CvWStringBuffer &szBuffer,
-	int iTurnsLeft, int iThreshold, int iDecay, bool bProducing)
+void CvGameTextMgr::setProductionDecayHelp(CvWStringBuffer &szBuffer, int iTurnsLeft, int iThreshold, int iDecay, bool bProducing)
 {
 	if (iTurnsLeft <= 1)
 	{
@@ -12578,8 +13096,7 @@ namespace
 {
 	/*	If all health from surroundings of iSign can be attributed to one type
 		of feature, return that feature type, otherwise NO_FEATURE. */
-	FeatureTypes getSurroundingHealthFeature(CvCity const& kCity, int iSign,
-		bool& bOnlyFeatureHealth)
+	FeatureTypes getSurroundingHealthFeature(CvCity const& kCity, int iSign, bool& bOnlyFeatureHealth)
 	{
 		bOnlyFeatureHealth = false;
 		FeatureTypes eHealthFeature = NO_FEATURE;
@@ -12639,6 +13156,85 @@ namespace
 			return NO_FEATURE;
 		return eHealthFeature;
 	}
+
+	// <!-- custom: Read once for both health help functions.
+	// 0 = inherited rounded total only, 1 = adds the exact total, 2 = also lists each source. See KI#1077. (Claude code Opus 5.5) -->
+	int getSASHealthHelpDetail()
+	{
+		static const int iSAS_MAIN_UI_CITY_HEALTH_HELP_DETAIL = GC.getDefineINT("SAS_MAIN_UI_CITY_HEALTH_HELP_DETAIL");
+		return iSAS_MAIN_UI_CITY_HEALTH_HELP_DETAIL;
+	}
+
+	// <!-- custom: Formats a health percentage such as -25 as "0.25" (sign dropped; callers show it with the icon). (Claude code Opus 5.5) -->
+	CvWString formatSASHealthPercent(int iPercent)
+	{
+		int const iAbs = abs(iPercent);
+		return CvWString::format(L"%d.%02d", iAbs / 100, iAbs % 100);
+	}
+
+	// <!-- custom: The surroundings line showed only the rounded total, lumped as "Features" when several types contributed, so a city with Jungle and Marsh could not tell how much each cost, and a single Marsh (-0.25) disappeared because the city truncates the sum to whole points.
+	// Sums each feature and improvement type of iSign the way CvCity::calculateSurroundingHealth does (same team access rule), returns the exact percentage, and appends one indented line per source when szBuffer is given. See KI#1077. (Claude code Opus 5.5) -->
+	int appendSASSurroundingHealthSources(CvWStringBuffer* pszBuffer, CvCity const& kCity, int iSign)
+	{
+		CvTeam const& kTeam = GET_TEAM(kCity.getTeam());
+		std::vector<int> aiFeatureCount(GC.getNumFeatureInfos(), 0);
+		std::vector<int> aiImprovCount(GC.getNumImprovementInfos(), 0);
+		for (CityPlotIter it(kCity); it.hasNext(); ++it)
+		{
+			CvPlot const& kPlot = *it;
+			FeatureTypes const eFeature = kPlot.getFeatureType();
+			if (eFeature != NO_FEATURE)
+			{
+				int const iPercent = GC.getInfo(eFeature).getHealthPercent();
+				if (iPercent * iSign > 0 && kTeam.canAccessHappyHealth(kPlot, iPercent))
+					aiFeatureCount[eFeature]++;
+			}
+			ImprovementTypes const eImprov = kPlot.getImprovementType();
+			if (eImprov != NO_IMPROVEMENT)
+			{
+				int const iPercent = GC.getInfo(eImprov).get(CvImprovementInfo::HealthPercent);
+				if (iPercent * iSign > 0 && kTeam.canAccessHappyHealth(kPlot, iPercent))
+					aiImprovCount[eImprov]++;
+			}
+		}
+		int iTotalPercent = 0;
+		for (int i = 0; i < GC.getNumFeatureInfos(); i++)
+		{
+			if (aiFeatureCount[i] <= 0)
+				continue;
+			CvFeatureInfo const& kFeature = GC.getInfo((FeatureTypes)i);
+			iTotalPercent += aiFeatureCount[i] * kFeature.getHealthPercent();
+			if (pszBuffer != NULL)
+			{
+				pszBuffer->append(CvWString::format(L"  %s: %d x %s", kFeature.getDescription(), aiFeatureCount[i], formatSASHealthPercent(kFeature.getHealthPercent()).GetCString()));
+				pszBuffer->append(NEWLINE);
+			}
+		}
+		for (int i = 0; i < GC.getNumImprovementInfos(); i++)
+		{
+			if (aiImprovCount[i] <= 0)
+				continue;
+			CvImprovementInfo const& kImprov = GC.getInfo((ImprovementTypes)i);
+			int const iPercent = kImprov.get(CvImprovementInfo::HealthPercent);
+			iTotalPercent += aiImprovCount[i] * iPercent;
+			if (pszBuffer != NULL)
+			{
+				pszBuffer->append(CvWString::format(L"  %s: %d x %s", kImprov.getDescription(), aiImprovCount[i], formatSASHealthPercent(iPercent).GetCString()));
+				pszBuffer->append(NEWLINE);
+			}
+		}
+		return iTotalPercent;
+	}
+
+	// <!-- custom: Appends " (2.25 before rounding)" when the city's whole-point total hides a fraction. (Claude code Opus 5.5) -->
+	void appendSASSurroundingHealthExact(CvWStringBuffer& szBuffer, int iRounded, int iExactPercent)
+	{
+		if (iRounded * 100 != iExactPercent)
+		{
+			szBuffer.append(L" ");
+			szBuffer.append(gDLL->getText("TXT_KEY_SAS_HEALTH_BEFORE_ROUNDING", formatSASHealthPercent(iExactPercent).GetCString()));
+		}
+	}
 }
 
 
@@ -12656,17 +13252,25 @@ void CvGameTextMgr::setBadHealthHelp(CvWStringBuffer &szBuffer, CvCity const& kC
 	}
 	{
 		int iHealth = kCity.getSurroundingBadHealth();
-		if (iHealth < 0)
+		// <!-- custom: Also show the line when the sources round to 0, such as a single Marsh, then list each source below it.
+		// getSurroundingHealthFeature now gets the sign -1 instead of iHealth, which is 0 in that case; only its sign was used. (Claude code Opus 5.5) -->
+		int const iHealthHelpDetail = getSASHealthHelpDetail();
+		// <!-- custom: At detail 0 the exact sum is the rounded one, so the line and its condition stay as inherited. (Claude code Opus 5.5) -->
+		int const iExactPercent = (iHealthHelpDetail > 0 ? appendSASSurroundingHealthSources(NULL, kCity, -1) : iHealth * 100);
+		if (iHealth < 0 || iExactPercent < 0)
 		{	// <advc.901>
 			bool bOnlyFeatures;
-			FeatureTypes eFeature = getSurroundingHealthFeature(kCity, iHealth,
+			FeatureTypes eFeature = getSurroundingHealthFeature(kCity, -1,
 					bOnlyFeatures); // </advc.901>
 			szBuffer.append(gDLL->getText("TXT_KEY_MISC_FEAT_HEALTH", -iHealth,
 					/* <advc.901> */ (eFeature == NO_FEATURE ?
 					(bOnlyFeatures ? L"TXT_KEY_MISC_FEATURES" :
 					L"TXT_KEY_MISC_SURROUNDINGS") : // </advc.901>
 					GC.getInfo(eFeature).getTextKeyWide())));
+			appendSASSurroundingHealthExact(szBuffer, iHealth, iExactPercent);
 			szBuffer.append(NEWLINE);
+			if (iHealthHelpDetail >= 2)
+				appendSASSurroundingHealthSources(&szBuffer, kCity, -1);
 		}
 	}
 	{
@@ -12765,17 +13369,24 @@ void CvGameTextMgr::setGoodHealthHelp(CvWStringBuffer &szBuffer, CvCity const& k
 	}
 	{
 		int iHealth = kCity.getSurroundingGoodHealth();
-		if (iHealth > 0)
+		// <!-- custom: Same per-source breakdown as setBadHealthHelp, including sources that round to 0; the sign 1 replaces iHealth for the same reason. (Claude code Opus 5.5) -->
+		int const iHealthHelpDetail = getSASHealthHelpDetail();
+		// <!-- custom: At detail 0 the exact sum is the rounded one, so the line and its condition stay as inherited. (Claude code Opus 5.5) -->
+		int const iExactPercent = (iHealthHelpDetail > 0 ? appendSASSurroundingHealthSources(NULL, kCity, 1) : iHealth * 100);
+		if (iHealth > 0 || iExactPercent > 0)
 		{	// <advc.901>
 			bool bOnlyFeatures;
-			FeatureTypes eFeature = getSurroundingHealthFeature(kCity, iHealth,
+			FeatureTypes eFeature = getSurroundingHealthFeature(kCity, 1,
 					bOnlyFeatures); // </advc.901>
 			szBuffer.append(gDLL->getText("TXT_KEY_MISC_FEAT_GOOD_HEALTH", iHealth,
 					/* <advc.901> */ (eFeature == NO_FEATURE ?
 					(bOnlyFeatures ? L"TXT_KEY_MISC_FEATURES" :
 					L"TXT_KEY_MISC_SURROUNDINGS") : // </advc.901>
 					GC.getInfo(eFeature).getTextKeyWide())));
+			appendSASSurroundingHealthExact(szBuffer, iHealth, iExactPercent);
 			szBuffer.append(NEWLINE);
+			if (iHealthHelpDetail >= 2)
+				appendSASSurroundingHealthSources(&szBuffer, kCity, 1);
 		}
 	}
 	{
@@ -12945,7 +13556,9 @@ void CvGameTextMgr::setFoundCostHelp(CvWStringBuffer& szBuffer, CvPlot const& kC
 	// Civic upkeep
 	iProjPreInfl += kPlayer.getCivicUpkeep(NULL, true, 1);
 	// Unit cost (new city increases free units, Settler unit goes away)
-	iProjPreInfl += kPlayer.calculateUnitCost(CvCity::initialPopulation(), -1);
+	// <!-- custom: A founded Settler removes one total unit but no military-support unit.
+	// AdvCiv's shared delta falsely projected lower Pacifism upkeep. See KI#769. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	iProjPreInfl += kPlayer.calculateUnitCost(CvCity::initialPopulation(), -1, 0);
 	// Unit supply (Settler unit goes away)
 	if (kPlayer.calculateUnitSupply(kCityPlot.getOwner() != kPlayer.getID()))
 		iProjPreInfl--;
@@ -13005,7 +13618,7 @@ bool CvGameTextMgr::setBuildingAdditionalHealthHelp(CvWStringBuffer &szBuffer, c
 					bStarted = true;
 				}
 
-				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_BUILDING_TEXT"), GC.getInfo(eBuilding).getDescription());
+				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_BUILDING_TEXT), GC.getInfo(eBuilding).getDescription());
 				bool bStartedLine = setGoodBadChangeHelp(szBuffer, szLabel, L": ", L"", iGood, gDLL->getSymbolID(HEALTHY_CHAR), iBad,
 						gDLL->getSymbolID(UNHEALTHY_CHAR), false, true);
 				setValueChangeHelp(szBuffer, szLabel, L": ", L"", iSpoiledFood, gDLL->getSymbolID(EATEN_FOOD_CHAR), false, true, bStartedLine);
@@ -13455,7 +14068,10 @@ void CvGameTextMgr::setHappyHelp(CvWStringBuffer &szBuffer, CvCity const& kCity)
 	}
 	if (kCity.getHappinessTimer() > 0)
 	{
-		int iHappy = GC.getDefineINT("TEMP_HAPPY");
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iTEMP_HAPPY = GC.getDefineINT("TEMP_HAPPY");
+
+		int iHappy = iTEMP_HAPPY;
 		iTotalHappy += iHappy;
 		szBuffer.append(gDLL->getText("TXT_KEY_HAPPY_TEMP", iHappy,
 				kCity.getHappinessTimer()));
@@ -13476,8 +14092,7 @@ void CvGameTextMgr::setHappyHelp(CvWStringBuffer &szBuffer, CvCity const& kCity)
 }
 
 // BUG - Building Additional Happiness - start
-bool CvGameTextMgr::setBuildingAdditionalHappinessHelp(CvWStringBuffer &szBuffer,
-	const CvCity& kCity, const CvWString& szStart, bool bStarted)
+bool CvGameTextMgr::setBuildingAdditionalHappinessHelp(CvWStringBuffer &szBuffer, const CvCity& kCity, const CvWString& szStart, bool bStarted)
 {
 	CvWString szLabel;
 
@@ -13501,7 +14116,7 @@ bool CvGameTextMgr::setBuildingAdditionalHappinessHelp(CvWStringBuffer &szBuffer
 					bStarted = true;
 				}
 
-				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_BUILDING_TEXT"),
+				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_BUILDING_TEXT),
 						GC.getInfo(eBuilding).getDescription());
 				bool bStartedLine = setGoodBadChangeHelp(szBuffer, szLabel,
 						L": ", L"", iGood, gDLL->getSymbolID(HAPPY_CHAR), iBad,
@@ -13531,9 +14146,7 @@ void CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer &szBuffer, const CvWSt
 	Adding the ability to pass in and get back the value of bStarted so that
 	set...ChangeHelp can be combined on a single line. */
 template<class YieldChanges> // advc.003t
-bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer &szBuffer,
-	const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd,
-	YieldChanges aiYieldChange, bool bPercent, bool bNewLine, bool bStarted)
+bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer &szBuffer, const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd, YieldChanges aiYieldChange, bool bPercent, bool bNewLine, bool bStarted)
 {
 	CvWString szTempBuffer;
 
@@ -13570,17 +14183,11 @@ bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer &szBuffer,
 	return bStarted;
 }
 // <advc.003t> Explicit instantiations
-template bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer&,
-		CvWString const&, CvWString const&, CvWString const&,
-		int const*, bool, bool, bool);
-template bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer&,
-		CvWString const&, CvWString const&, CvWString const&,
-		YieldChangeMap const&, bool, bool, bool); // </advc.003t>
+template bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer&, CvWString const&, CvWString const&, CvWString const&, int const*, bool, bool, bool);
+template bool CvGameTextMgr::setYieldChangeHelp(CvWStringBuffer&, CvWString const&, CvWString const&, CvWString const&, YieldChangeMap const&, bool, bool, bool); // </advc.003t>
 
 template<class CommerceChanges> // advc.003t
-bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer &szBuffer,
-	const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd,
-	CommerceChanges aiCommerceChange, bool bPercent, bool bNewLine, bool bStarted)
+bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer &szBuffer, const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd, CommerceChanges aiCommerceChange, bool bPercent, bool bNewLine, bool bStarted)
 {
 	CvWString szTempBuffer;
 
@@ -13614,18 +14221,12 @@ bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer &szBuffer,
 	return bStarted;
 }
 // <advc.003t>
-template bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer&,
-		CvWString const&, CvWString const&, CvWString const&,
-		int const*, bool, bool, bool);
-template bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer&,
-		CvWString const&, CvWString const&, CvWString const&,
-		CommerceChangeMap const&, bool, bool, bool); // </advc.003t>
+template bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer&, CvWString const&, CvWString const&, CvWString const&, int const*, bool, bool, bool);
+template bool CvGameTextMgr::setCommerceChangeHelp(CvWStringBuffer&, CvWString const&, CvWString const&, CvWString const&, CommerceChangeMap const&, bool, bool, bool); // </advc.003t>
 
 // Displays float values by dividing each value by 100
 template<class CommercePercentChanges> // advc.003t
-bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer &szBuffer,
-	const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd,
-	CommercePercentChanges aiCommerceChange, bool bNewLine, bool bStarted)
+bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer &szBuffer, const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd, CommercePercentChanges aiCommerceChange, bool bNewLine, bool bStarted)
 {
 	CvWString szTempBuffer;
 
@@ -13671,17 +14272,10 @@ bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer &szBuffer,
 	return bStarted;
 }
 // <advc.003t>
-template bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer&,
-		CvWString const&, CvWString const&, CvWString const&,
-		int const*, bool, bool);
-template bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer&,
-		CvWString const&, CvWString const&, CvWString const&,
-		CommercePercentMap const&, bool, bool); // </advc.003t>
+template bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer&, CvWString const&, CvWString const&, CvWString const&, int const*, bool, bool);
+template bool CvGameTextMgr::setCommerceTimes100ChangeHelp(CvWStringBuffer&, CvWString const&, CvWString const&, CvWString const&, CommercePercentMap const&, bool, bool); // </advc.003t>
 
-bool CvGameTextMgr::setGoodBadChangeHelp(CvWStringBuffer &szBuffer,
-	const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd,
-	int iGood, int iGoodSymbol, int iBad, int iBadSymbol, bool bPercent,
-	bool bNewLine, bool bStarted)
+bool CvGameTextMgr::setGoodBadChangeHelp(CvWStringBuffer &szBuffer, const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd, int iGood, int iGoodSymbol, int iBad, int iBadSymbol, bool bPercent, bool bNewLine, bool bStarted)
 {
 	bStarted = setValueChangeHelp(szBuffer, szStart, szSpace, szEnd,
 			iGood, iGoodSymbol, bPercent, bNewLine, bStarted);
@@ -13691,9 +14285,7 @@ bool CvGameTextMgr::setGoodBadChangeHelp(CvWStringBuffer &szBuffer,
 	return bStarted;
 }
 
-bool CvGameTextMgr::setValueChangeHelp(CvWStringBuffer &szBuffer,
-	const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd,
-	int iValue, int iSymbol, bool bPercent, bool bNewLine, bool bStarted)
+bool CvGameTextMgr::setValueChangeHelp(CvWStringBuffer &szBuffer, const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd, int iValue, int iSymbol, bool bPercent, bool bNewLine, bool bStarted)
 {
 	if (iValue == 0)
 		return bStarted;
@@ -13719,9 +14311,7 @@ bool CvGameTextMgr::setValueChangeHelp(CvWStringBuffer &szBuffer,
 	return bStarted;
 }
 
-bool CvGameTextMgr::setValueTimes100ChangeHelp(CvWStringBuffer &szBuffer,
-	const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd,
-	int iValue, int iSymbol, bool bNewLine, bool bStarted)
+bool CvGameTextMgr::setValueTimes100ChangeHelp(CvWStringBuffer &szBuffer, const CvWString& szStart, const CvWString& szSpace, const CvWString& szEnd, int iValue, int iSymbol, bool bNewLine, bool bStarted)
 {
 	if (iValue == 0)
 		return bStarted;
@@ -13765,10 +14355,9 @@ void CvGameTextMgr::setBonusHelp(CvWStringBuffer &szBuffer, BonusTypes eBonus, b
 }
 
 // This function has been effectly rewritten for K-Mod. (there were a lot of things to change.)
-void CvGameTextMgr::setBonusTradeHelp(CvWStringBuffer &szBuffer, BonusTypes eBonus,
-	bool bCivilopediaText, PlayerTypes eTradePlayer,
-  // BULL - Trade Denial - end
-	bool bImport, bool bForeignAdvisor) // advc.073
+// BULL - Trade Denial - end
+// <!-- custom: hoisted from multiline signature between `eTradePlayer` and `bImport` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+void CvGameTextMgr::setBonusTradeHelp(CvWStringBuffer &szBuffer, BonusTypes eBonus, bool bCivilopediaText, PlayerTypes eTradePlayer, bool bImport, bool bForeignAdvisor) // advc.073
 {
 	if (eBonus == NO_BONUS)
 		return;
@@ -13810,7 +14399,7 @@ void CvGameTextMgr::setBonusTradeHelp(CvWStringBuffer &szBuffer, BonusTypes eBon
 	else
 	{
 		szBuffer.append(CvWString::format( SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eBonus).getDescription()));
 		// advc.004w: Don't omit the basic effect in opening menu Civilopedia hovers
 		//if (NO_PLAYER != eActivePlayer)
@@ -13967,7 +14556,7 @@ void CvGameTextMgr::setBonusTradeHelp(CvWStringBuffer &szBuffer, BonusTypes eBon
 		{
 			CvWString szTempBuffer;
 			szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
-					TEXT_COLOR("COLOR_NEGATIVE_TEXT"),
+					TEXT_COLOR(COLOR_NEGATIVE_TEXT),
 					GC.getInfo(eDenial).getDescription());
 			szBuffer.append(NEWLINE);
 			szBuffer.append(szTempBuffer);
@@ -14025,8 +14614,7 @@ void CvGameTextMgr::setBonusTradeHelp(CvWStringBuffer &szBuffer, BonusTypes eBon
 }
 
 // advc.004w: Some code cut from setBonusHelp, but mostly new code.
-void CvGameTextMgr::setBonusExtraHelp(CvWStringBuffer &szBuffer, BonusTypes eBonus,
-	bool bCivilopediaText, PlayerTypes eTradePlayer, bool bDiplo, CvCity const* pCity)
+void CvGameTextMgr::setBonusExtraHelp(CvWStringBuffer &szBuffer, BonusTypes eBonus, bool bCivilopediaText, PlayerTypes eTradePlayer, bool bDiplo, CvCity const* pCity)
 {
 	PROFILE_FUNC();
 	CvGame const& kGame = GC.getGame();
@@ -14127,7 +14715,7 @@ void CvGameTextMgr::setBonusExtraHelp(CvWStringBuffer &szBuffer, BonusTypes eBon
 			{
 				::applyColorToString(szDescr,
 						pCity->getNumActiveBuilding(eBuilding) > 0 ?
-						"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT");
+						COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT);
 			}
 			szBuffer.append(szDescr);
 		}
@@ -14198,7 +14786,7 @@ void CvGameTextMgr::setBonusExtraHelp(CvWStringBuffer &szBuffer, BonusTypes eBon
 		{
 			CvWString szDescr(kBuilding.getDescription());
 			if(bHighlight)
-				::applyColorToString(szDescr, "COLOR_HIGHLIGHT_TEXT");
+				::applyColorToString(szDescr, COLOR_HIGHLIGHT_TEXT);
 			szBuffer.append(NEWLINE);
 			szBuffer.append(gDLL->getText("TXT_KEY_TECH_CAN_CONSTRUCT"));
 			szBuffer.append(szDescr);
@@ -14214,7 +14802,7 @@ void CvGameTextMgr::setBonusExtraHelp(CvWStringBuffer &szBuffer, BonusTypes eBon
 				szBuffer.append(NEWLINE);
 				CvWString szDescr(kBuilding.getDescription());
 				if(bHighlight)
-					::applyColorToString(szDescr, "COLOR_HIGHLIGHT_TEXT");
+					::applyColorToString(szDescr, COLOR_HIGHLIGHT_TEXT);
 				szBuffer.append(CvWString::format(L"%c%s%d%% %s",
 						gDLL->getSymbolID(BULLET_CHAR),
 						iProductionMod > 0 ? L"+" : L"", iProductionMod,
@@ -14386,7 +14974,7 @@ void CvGameTextMgr::setReligionHelp(CvWStringBuffer &szBuffer, ReligionTypes eRe
 	if (!bCivilopedia)
 	{
 		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), kReligion.getDescription()));
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), kReligion.getDescription()));
 	}
 
 	/*setCommerceChangeHelp(szBuffer, gDLL->getText("TXT_KEY_RELIGION_HOLY_CITY").c_str(),
@@ -14460,8 +15048,7 @@ void CvGameTextMgr::setReligionHelp(CvWStringBuffer &szBuffer, ReligionTypes eRe
 	}
 }
 
-void CvGameTextMgr::setReligionHelpCity(CvWStringBuffer &szBuffer, ReligionTypes eReligion,
-	CvCity* pCity, bool bCityScreen, bool bForceReligion, bool bForceState, bool bNoStateReligion)
+void CvGameTextMgr::setReligionHelpCity(CvWStringBuffer &szBuffer, ReligionTypes eReligion, CvCity* pCity, bool bCityScreen, bool bForceReligion, bool bForceState, bool bNoStateReligion)
 {
 	if(pCity == NULL)
 		return;
@@ -14480,7 +15067,7 @@ void CvGameTextMgr::setReligionHelpCity(CvWStringBuffer &szBuffer, ReligionTypes
 	if (bCityScreen)
 	{
 		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eReligion).getDescription()));
 		szBuffer.append(NEWLINE);
 
@@ -14616,8 +15203,7 @@ void CvGameTextMgr::setReligionHelpCity(CvWStringBuffer &szBuffer, ReligionTypes
 	}
 }
 
-void CvGameTextMgr::setCorporationHelp(CvWStringBuffer &szBuffer,
-	CorporationTypes eCorporation, bool bCivilopedia)
+void CvGameTextMgr::setCorporationHelp(CvWStringBuffer &szBuffer, CorporationTypes eCorporation, bool bCivilopedia)
 {
 	if (eCorporation == NO_CORPORATION)
 		return;
@@ -14627,7 +15213,7 @@ void CvGameTextMgr::setCorporationHelp(CvWStringBuffer &szBuffer,
 	if (!bCivilopedia)
 	{
 		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), kCorporation.getDescription()));
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), kCorporation.getDescription()));
 	}
 
 	CvWString szTempBuffer;
@@ -14784,8 +15370,7 @@ void CvGameTextMgr::setCorporationHelp(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::setCorporationHelpCity(CvWStringBuffer &szBuffer,
-	CorporationTypes eCorporation, CvCity *pCity, bool bCityScreen, bool bForceCorporation)
+void CvGameTextMgr::setCorporationHelpCity(CvWStringBuffer &szBuffer, CorporationTypes eCorporation, CvCity *pCity, bool bCityScreen, bool bForceCorporation)
 {
 	if (pCity == NULL)
 		return;
@@ -14795,7 +15380,7 @@ void CvGameTextMgr::setCorporationHelpCity(CvWStringBuffer &szBuffer,
 	if (bCityScreen)
 	{
 		szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), kCorporation.getDescription()));
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), kCorporation.getDescription()));
 		szBuffer.append(NEWLINE);
 
 		if (!GC.getGame().isCorporationFounded(eCorporation) &&
@@ -14874,12 +15459,8 @@ void CvGameTextMgr::setCorporationHelpCity(CvWStringBuffer &szBuffer,
 
 	if (bActive)
 	{
-		iMaintenance += pCity->calculateCorporationMaintenanceTimes100(eCorporation);
-		iMaintenance *= 100 + pCity->getMaintenanceModifier();
-		iMaintenance /= 100;
-		// <K-Mod>
-		iMaintenance = ((100 + GET_PLAYER(pCity->getOwner()).calculateInflationRate()) *
-				iMaintenance) / 100; // </K-Mod>
+		// <!-- custom: The base with the city's maintenance modifier and K-Mod's inflation, as these lines computed, now in CvCity::calculateShownCorporationMaintenanceTimes100, which SASPilot reads too (2026-11-29). (Claude code Opus 5.5) -->
+		iMaintenance += pCity->calculateShownCorporationMaintenanceTimes100(eCorporation);
 	}
 
 	if (iMaintenance != 0)
@@ -14949,8 +15530,7 @@ void CvGameTextMgr::buildObsoleteSpecialString(CvWStringBuffer &szBuffer, int iI
 			GC.getInfo((SpecialBuildingTypes)iItem).getTextKeyWide()));
 }
 
-void CvGameTextMgr::buildMoveString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildMoveString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	FOR_EACH_ENUM(Route)
 	{
@@ -14975,8 +15555,7 @@ void CvGameTextMgr::buildMoveString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildFreeUnitString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildFreeUnitString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	UnitTypes eFreeUnit = NO_UNIT;
 	if (getActivePlayer() != NO_PLAYER)
@@ -15002,8 +15581,7 @@ void CvGameTextMgr::buildFreeUnitString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildFeatureProductionString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildFeatureProductionString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).getFeatureProductionModifier() != 0)
 	{
@@ -15014,8 +15592,7 @@ void CvGameTextMgr::buildFeatureProductionString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildWorkerRateString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildWorkerRateString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).getWorkerSpeedModifier() != 0)
 	{
@@ -15026,8 +15603,7 @@ void CvGameTextMgr::buildWorkerRateString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildTradeRouteString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildTradeRouteString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).getTradeRoutes() != 0)
 	{
@@ -15038,8 +15614,7 @@ void CvGameTextMgr::buildTradeRouteString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildHealthRateString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildHealthRateString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).getHealth() != 0)
 	{
@@ -15053,8 +15628,7 @@ void CvGameTextMgr::buildHealthRateString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildHappinessRateString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildHappinessRateString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).getHappiness() != 0)
 	{
@@ -15067,8 +15641,7 @@ void CvGameTextMgr::buildHappinessRateString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildFreeTechString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildFreeTechString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).getFirstFreeTechs() > 0)
 	{
@@ -15088,8 +15661,7 @@ void CvGameTextMgr::buildFreeTechString(CvWStringBuffer &szBuffer,
 }
 
 // advc.500c:
-void CvGameTextMgr::buildNoFearForSafetyString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildNoFearForSafetyString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (!GC.getInfo(eTech).get(CvTechInfo::NoFearForSafety))
 		return;
@@ -15098,8 +15670,7 @@ void CvGameTextMgr::buildNoFearForSafetyString(CvWStringBuffer &szBuffer,
 	szBuffer.append(gDLL->getText("TXT_KEY_TECH_NO_FEAR_FOR_SAFETY"));
 }
 
-void CvGameTextMgr::buildLOSString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildLOSString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isExtraWaterSeeFrom() &&
 		(!bPlayerContext || !(GET_TEAM(getActiveTeam()).isExtraWaterSeeFrom())))
@@ -15110,8 +15681,7 @@ void CvGameTextMgr::buildLOSString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildMapCenterString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildMapCenterString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isMapCentering() &&
 		(!bPlayerContext || !(GET_TEAM(getActiveTeam()).isMapCentering())))
@@ -15122,8 +15692,7 @@ void CvGameTextMgr::buildMapCenterString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildMapRevealString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList)
+void CvGameTextMgr::buildMapRevealString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList)
 {
 	if (GC.getInfo(eTech).isMapVisible())
 	{
@@ -15133,8 +15702,7 @@ void CvGameTextMgr::buildMapRevealString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildMapTradeString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildMapTradeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isMapTrading() &&
 		(!bPlayerContext || !(GET_TEAM(getActiveTeam()).isMapTrading())))
@@ -15145,8 +15713,7 @@ void CvGameTextMgr::buildMapTradeString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildTechTradeString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildTechTradeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isTechTrading() &&
 		(!bPlayerContext || !(GET_TEAM(getActiveTeam()).isTechTrading())))
@@ -15157,8 +15724,7 @@ void CvGameTextMgr::buildTechTradeString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildGoldTradeString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildGoldTradeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isGoldTrading() &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isGoldTrading()))
@@ -15169,8 +15735,7 @@ void CvGameTextMgr::buildGoldTradeString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildOpenBordersString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildOpenBordersString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isOpenBordersTrading() &&
 		(!bPlayerContext || !(GET_TEAM(getActiveTeam()).isOpenBordersTrading())))
@@ -15181,8 +15746,7 @@ void CvGameTextMgr::buildOpenBordersString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildDefensivePactString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildDefensivePactString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isDefensivePactTrading() &&
 		(!bPlayerContext || !(GET_TEAM(getActiveTeam()).isDefensivePactTrading())))
@@ -15193,8 +15757,7 @@ void CvGameTextMgr::buildDefensivePactString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildPermanentAllianceString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildPermanentAllianceString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isPermanentAllianceTrading() &&
 		(!bPlayerContext ||
@@ -15207,8 +15770,7 @@ void CvGameTextMgr::buildPermanentAllianceString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildVassalStateString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildVassalStateString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isVassalStateTrading() &&
 		(!bPlayerContext ||
@@ -15221,8 +15783,7 @@ void CvGameTextMgr::buildVassalStateString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildBridgeString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildBridgeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isBridgeBuilding() &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isBridgeBuilding()))
@@ -15233,8 +15794,31 @@ void CvGameTextMgr::buildBridgeString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildIrrigationString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+// <!-- custom: add the <bTrade> tech info xml flag in sevopedia tech's placeSpecial. See KI#15. -->
+void CvGameTextMgr::buildBTradeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
+{
+	if (!GC.getTechInfo(eTech).isTrade() &&
+		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isHasTech(eTech)))
+	{
+		if (bList)
+			szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_MISC_TECH_CANNOT_BE_TRADED"));
+	}
+}
+
+// <!-- custom: quite similarly but displaying the positive condition this time (not negative one like in bTrade) also add the <bRepeat> tech info xml flag in sevopedia tech's placeSpecial -->
+void CvGameTextMgr::buildBRepeatString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
+{
+	if (GC.getTechInfo(eTech).isRepeat() &&
+		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isHasTech(eTech)))
+	{
+		if (bList)
+			szBuffer.append(NEWLINE);
+		szBuffer.append(gDLL->getText("TXT_KEY_MISC_TECH_CAN_BE_REPEATED"));
+	}
+}
+
+void CvGameTextMgr::buildIrrigationString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isIrrigation() &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isIrrigation()))
@@ -15245,8 +15829,7 @@ void CvGameTextMgr::buildIrrigationString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildIgnoreIrrigationString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildIgnoreIrrigationString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isIgnoreIrrigation() &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isIgnoreIrrigation()))
@@ -15257,8 +15840,7 @@ void CvGameTextMgr::buildIgnoreIrrigationString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildWaterWorkString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildWaterWorkString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isWaterWork() &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isWaterWork()))
@@ -15269,8 +15851,7 @@ void CvGameTextMgr::buildWaterWorkString(CvWStringBuffer &szBuffer,
 	}
 }
 
-void CvGameTextMgr::buildImprovementString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	BuildTypes eBuild, bool bList, bool bPlayerContext) // advc: eBuild param was 'int iImprovement'
+void CvGameTextMgr::buildImprovementString(CvWStringBuffer &szBuffer, TechTypes eTech, BuildTypes eBuild, bool bList, bool bPlayerContext) // advc: eBuild param was 'int iImprovement'
 {
 	bool bTechFound = false;
 
@@ -15297,8 +15878,7 @@ void CvGameTextMgr::buildImprovementString(CvWStringBuffer &szBuffer, TechTypes 
 	}
 }
 
-void CvGameTextMgr::buildDomainExtraMovesString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	DomainTypes eDomain, bool bList, bool bPlayerContext) // advc: domain param was int
+void CvGameTextMgr::buildDomainExtraMovesString(CvWStringBuffer &szBuffer, TechTypes eTech, DomainTypes eDomain, bool bList, bool bPlayerContext) // advc: domain param was int
 {
 	if (GC.getInfo(eTech).getDomainExtraMoves(eDomain) != 0)
 	{
@@ -15310,8 +15890,7 @@ void CvGameTextMgr::buildDomainExtraMovesString(CvWStringBuffer &szBuffer, TechT
 	}
 }
 
-void CvGameTextMgr::buildAdjustString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	CommerceTypes eCommerce, bool bList, bool bPlayerContext) // advc: commerce param was int
+void CvGameTextMgr::buildAdjustString(CvWStringBuffer &szBuffer, TechTypes eTech, CommerceTypes eCommerce, bool bList, bool bPlayerContext) // advc: commerce param was int
 {
 	if (GC.getInfo(eTech).isCommerceFlexible(eCommerce) &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isCommerceFlexible(eCommerce)))
@@ -15329,8 +15908,7 @@ void CvGameTextMgr::buildAdjustString(CvWStringBuffer &szBuffer, TechTypes eTech
 	}
 }
 
-void CvGameTextMgr::buildTerrainTradeString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	TerrainTypes eTerrain, bool bList, bool bPlayerContext) // advc: terrain param was int
+void CvGameTextMgr::buildTerrainTradeString(CvWStringBuffer &szBuffer, TechTypes eTech, TerrainTypes eTerrain, bool bList, bool bPlayerContext) // advc: terrain param was int
 {
 	if (GC.getInfo(eTech).isTerrainTrade(eTerrain) &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isTerrainTrade(eTerrain)))
@@ -15343,8 +15921,7 @@ void CvGameTextMgr::buildTerrainTradeString(CvWStringBuffer &szBuffer, TechTypes
 	}
 }
 
-void CvGameTextMgr::buildRiverTradeString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	bool bList, bool bPlayerContext)
+void CvGameTextMgr::buildRiverTradeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bList, bool bPlayerContext)
 {
 	if (GC.getInfo(eTech).isRiverTrade() &&
 		(!bPlayerContext || !GET_TEAM(getActiveTeam()).isRiverTrade()))
@@ -15357,8 +15934,7 @@ void CvGameTextMgr::buildRiverTradeString(CvWStringBuffer &szBuffer, TechTypes e
 	}
 }
 
-void CvGameTextMgr::buildSpecialBuildingString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	SpecialBuildingTypes eSpecial, bool bList, bool bPlayerContext) // special param was 'int iBuildingType'
+void CvGameTextMgr::buildSpecialBuildingString(CvWStringBuffer &szBuffer, TechTypes eTech, SpecialBuildingTypes eSpecial, bool bList, bool bPlayerContext) // special param was 'int iBuildingType'
 {
 	if (GC.getInfo(eSpecial).getTechPrereq() == eTech)
 	{
@@ -15377,8 +15953,7 @@ void CvGameTextMgr::buildSpecialBuildingString(CvWStringBuffer &szBuffer, TechTy
 	}
 }
 
-void CvGameTextMgr::buildYieldChangeString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	ImprovementTypes eImprov, bool bList, bool bPlayerContext) // advc: improv param was 'int iYieldType'
+void CvGameTextMgr::buildYieldChangeString(CvWStringBuffer &szBuffer, TechTypes eTech, ImprovementTypes eImprov, bool bList, bool bPlayerContext) // advc: improv param was 'int iYieldType'
 {
 	CvWString szTempBuffer;
 	CvImprovementInfo const& kImprov = GC.getInfo(eImprov);
@@ -15393,8 +15968,7 @@ void CvGameTextMgr::buildYieldChangeString(CvWStringBuffer &szBuffer, TechTypes 
 			kImprov.getTechYieldChangesArray(eTech), false, bList);
 }
 
-bool CvGameTextMgr::buildBonusRevealString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	BonusTypes eBonus, bool bFirst, bool bList, bool bPlayerContext) // advc: bonus param was int
+bool CvGameTextMgr::buildBonusRevealString(CvWStringBuffer &szBuffer, TechTypes eTech, BonusTypes eBonus, bool bFirst, bool bList, bool bPlayerContext) // advc: bonus param was int
 {
 	if (GC.getInfo(eBonus).getTechReveal() == eTech)
 	{
@@ -15402,7 +15976,7 @@ bool CvGameTextMgr::buildBonusRevealString(CvWStringBuffer &szBuffer, TechTypes 
 			szBuffer.append(NEWLINE);
 		CvWString szTempBuffer;
 		szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eBonus).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_REVEALS").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15410,17 +15984,16 @@ bool CvGameTextMgr::buildBonusRevealString(CvWStringBuffer &szBuffer, TechTypes 
 	return bFirst;
 }
 
-bool CvGameTextMgr::buildCivicRevealString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	CivicTypes eCivic, bool bFirst, bool bList, bool bPlayerContext) // advc: civic param was int
+bool CvGameTextMgr::buildCivicRevealString(CvWStringBuffer &szBuffer, TechTypes eTech, CivicTypes eCivic, bool bFirst, bool bList, bool bPlayerContext) // advc: civic param was int
 {
-	
+
 	if (GC.getInfo(eCivic).getTechPrereq() == eTech)
 	{
 		if (bList && bFirst)
 			szBuffer.append(NEWLINE);
 		CvWString szTempBuffer;
 		szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eCivic).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_ENABLES").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15428,17 +16001,16 @@ bool CvGameTextMgr::buildCivicRevealString(CvWStringBuffer &szBuffer, TechTypes 
 	return bFirst;
 }
 
-bool CvGameTextMgr::buildProcessInfoString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	ProcessTypes eProcess, bool bFirst, bool bList, bool bPlayerContext) // advc: process param was int
+bool CvGameTextMgr::buildProcessInfoString(CvWStringBuffer &szBuffer, TechTypes eTech, ProcessTypes eProcess, bool bFirst, bool bList, bool bPlayerContext) // advc: process param was int
 {
-	
+
 	if (GC.getInfo(eProcess).getTechPrereq() == eTech)
 	{
 		if (bList && bFirst)
 			szBuffer.append(NEWLINE);
 		CvWString szTempBuffer;
 		szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eProcess).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_CAN_BUILD").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15446,8 +16018,7 @@ bool CvGameTextMgr::buildProcessInfoString(CvWStringBuffer &szBuffer, TechTypes 
 	return bFirst;
 }
 
-bool CvGameTextMgr::buildFoundReligionString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	ReligionTypes eReligion, bool bFirst, bool bList, bool bPlayerContext) // advc: religion param was int
+bool CvGameTextMgr::buildFoundReligionString(CvWStringBuffer &szBuffer, TechTypes eTech, ReligionTypes eReligion, bool bFirst, bool bList, bool bPlayerContext) // advc: religion param was int
 {
 	if (GC.getInfo(eReligion).getTechPrereq() != eTech)
 		return bFirst; // advc
@@ -15461,7 +16032,7 @@ bool CvGameTextMgr::buildFoundReligionString(CvWStringBuffer &szBuffer, TechType
 		else
 		{
 			szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-					TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+					TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 					GC.getInfo(eReligion).getDescription());
 		}
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_FIRST_DISCOVER_FOUNDS").c_str(),
@@ -15470,8 +16041,7 @@ bool CvGameTextMgr::buildFoundReligionString(CvWStringBuffer &szBuffer, TechType
 	return bFirst;
 }
 
-bool CvGameTextMgr::buildFoundCorporationString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	CorporationTypes eCorp, bool bFirst, bool bList, bool bPlayerContext) // advc: corp param was int
+bool CvGameTextMgr::buildFoundCorporationString(CvWStringBuffer &szBuffer, TechTypes eTech, CorporationTypes eCorp, bool bFirst, bool bList, bool bPlayerContext) // advc: corp param was int
 {
 	if (GC.getInfo(eCorp).getTechPrereq() != eTech)
 		return bFirst; // advc
@@ -15481,7 +16051,7 @@ bool CvGameTextMgr::buildFoundCorporationString(CvWStringBuffer &szBuffer, TechT
 			szBuffer.append(NEWLINE);
 		CvWString szTempBuffer;
 		szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				GC.getInfo(eCorp).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_FIRST_DISCOVER_INCORPORATES").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15489,8 +16059,7 @@ bool CvGameTextMgr::buildFoundCorporationString(CvWStringBuffer &szBuffer, TechT
 	return bFirst;
 }
 
-bool CvGameTextMgr::buildPromotionString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	PromotionTypes ePromo, bool bFirst, bool bList, bool bPlayerContext) // advc: promo param was int
+bool CvGameTextMgr::buildPromotionString(CvWStringBuffer &szBuffer, TechTypes eTech, PromotionTypes ePromo, bool bFirst, bool bList, bool bPlayerContext) // advc: promo param was int
 {
 	if (GC.getInfo(ePromo).getTechPrereq() != eTech)
 		return bFirst; // advc
@@ -15498,7 +16067,7 @@ bool CvGameTextMgr::buildPromotionString(CvWStringBuffer &szBuffer, TechTypes eT
 		szBuffer.append(NEWLINE);
 	CvWString szTempBuffer;
 	szTempBuffer.Format( SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-			TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+			TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 			GC.getInfo(ePromo).getDescription());
 	setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_ENABLES").c_str(),
 			szTempBuffer, L", ", bFirst);
@@ -15506,8 +16075,7 @@ bool CvGameTextMgr::buildPromotionString(CvWStringBuffer &szBuffer, TechTypes eT
 }
 
 // advc.910: Not much BtS code left unchanged here
-void CvGameTextMgr::buildSingleLineTechTreeString(CvWStringBuffer &szBuffer,
-	TechTypes eTech, bool bPlayerContext)
+void CvGameTextMgr::buildSingleLineTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bPlayerContext)
 {
 	FAssert(eTech != NO_TECH);
 	/*  Separate containers for
@@ -15624,7 +16192,7 @@ void CvGameTextMgr::buildSingleLineTechTreeString(CvWStringBuffer &szBuffer,
 		TechTypes eLeadsTo = aieImmediate[i].second;
 		// Mostly as in BtS
 		szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_TECH_TEXT"),
+				TEXT_COLOR(COLOR_TECH_TEXT),
 				GC.getInfo(eLeadsTo).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_LEADS_TO").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15652,7 +16220,7 @@ void CvGameTextMgr::buildSingleLineTechTreeString(CvWStringBuffer &szBuffer,
 	{
 		TechTypes eLeadsTo = aieSpeedsUp[i].second;
 		szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_TECH_TEXT"),
+				TEXT_COLOR(COLOR_TECH_TEXT),
 				GC.getInfo(eLeadsTo).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_SPEEDS_UP").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15667,7 +16235,7 @@ void CvGameTextMgr::buildSingleLineTechTreeString(CvWStringBuffer &szBuffer,
 	{
 		TechTypes eORReq = aieMissingSpeedUps[i].second;
 		szTempBuffer.Format(SETCOLR L"<link=literal>%s</link>" ENDCOLR,
-				TEXT_COLOR("COLOR_TECH_TEXT"),
+				TEXT_COLOR(COLOR_TECH_TEXT),
 				GC.getInfo(eORReq).getDescription());
 		setListHelp(szBuffer, gDLL->getText("TXT_KEY_MISC_CAN_BE_SPED_UP_BY").c_str(),
 				szTempBuffer, L", ", bFirst);
@@ -15684,8 +16252,7 @@ void CvGameTextMgr::buildSingleLineTechTreeString(CvWStringBuffer &szBuffer,
 }
 
 // Information about other prerequisite technologies to eTech besides eFromTech
-void CvGameTextMgr::buildTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTech,
-	bool bPlayerContext, TechTypes eFromTech)
+void CvGameTextMgr::buildTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTech, bool bPlayerContext, TechTypes eFromTech)
 {
 	CvWString szTempBuffer;	// Formatting
 
@@ -15694,7 +16261,7 @@ void CvGameTextMgr::buildTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTe
 		FErrorMsg("Can this happen?"); // advc.test
 		return;
 	}
-	szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_TECH_TEXT"),
+	szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_TECH_TEXT),
 			GC.getInfo(eTech).getDescription());
 	szBuffer.append(szTempBuffer);
 
@@ -15716,7 +16283,7 @@ void CvGameTextMgr::buildTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTe
 			else
 			{
 				szTempBuffer.Format( SETCOLR L"%s" ENDCOLR,
-						TEXT_COLOR("COLOR_TECH_TEXT"),
+						TEXT_COLOR(COLOR_TECH_TEXT),
 						GC.getInfo(eTestTech).getDescription());
 				setListHelp(szOtherOrTechs, L"", szTempBuffer,
 						gDLL->getText("TXT_KEY_OR").c_str(), bFirstOtherOrTech);
@@ -15743,7 +16310,7 @@ void CvGameTextMgr::buildTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTe
 			else
 			{
 				szTempBuffer.Format( SETCOLR L"%s" ENDCOLR,
-						TEXT_COLOR("COLOR_TECH_TEXT"),
+						TEXT_COLOR(COLOR_TECH_TEXT),
 						GC.getInfo(eTestTech).getDescription());
 				setListHelp(szOtherAndTechs, L"", szTempBuffer,
 						L", ", bFirstOtherAndTech);
@@ -15781,8 +16348,7 @@ void CvGameTextMgr::buildTechTreeString(CvWStringBuffer &szBuffer, TechTypes eTe
 }
 
 // advc.034:
-void CvGameTextMgr::buildDisengageString(CvWString& szString, PlayerTypes ePlayer,
-	PlayerTypes eOther)
+void CvGameTextMgr::buildDisengageString(CvWString& szString, PlayerTypes ePlayer, PlayerTypes eOther)
 {
 	int iTurns = 0;
 	FOR_EACH_DEAL(d)
@@ -15800,8 +16366,7 @@ void CvGameTextMgr::buildDisengageString(CvWString& szString, PlayerTypes ePlaye
 }
 
 
-void CvGameTextMgr::setPromotionHelp(CvWStringBuffer &szBuffer,
-	PromotionTypes ePromotion, bool bCivilopediaText)
+void CvGameTextMgr::setPromotionHelp(CvWStringBuffer &szBuffer, PromotionTypes ePromotion, bool bCivilopediaText)
 {
 	if (!bCivilopediaText)
 	{
@@ -15810,7 +16375,7 @@ void CvGameTextMgr::setPromotionHelp(CvWStringBuffer &szBuffer,
 			return;
 		CvPromotionInfo const& kPromo = GC.getInfo(ePromotion);
 		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR ,
-				TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+				TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				kPromo.getDescription());
 		szBuffer.append(szTempBuffer);
 	}
@@ -15835,7 +16400,7 @@ void CvGameTextMgr::setImprovementHelp(CvWStringBuffer &szBuffer, ImprovementTyp
 	CvImprovementInfo const& kImprov = GC.getInfo(eImprovement);
 	if (!bCivilopediaText) // advc (note): Redundantly implemented in Pedia
 	{
-		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+		szTempBuffer.Format( SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 				kImprov.getDescription());
 		szBuffer.append(szTempBuffer);
 
@@ -15890,7 +16455,7 @@ void CvGameTextMgr::setImprovementHelp(CvWStringBuffer &szBuffer, ImprovementTyp
 					szBuffer.append(gDLL->getText("TXT_KEY_CIVIC_IMPROVEMENT_YIELD_CHANGE",
 							iYieldChange, GC.getInfo(eLoopYield).getChar()));
 					szTempBuffer.Format( SETCOLR L"%s" ENDCOLR ,
-							TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+							TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 							GC.getInfo(eLoopCivic).getDescription());
 					szBuffer.append(szTempBuffer);
 				}
@@ -15925,6 +16490,28 @@ void CvGameTextMgr::setImprovementHelp(CvWStringBuffer &szBuffer, ImprovementTyp
 			szBuffer.append(NEWLINE);
 			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_ONLY_BUILD_FLATLANDS"));
 		}
+		// <!-- custom: The Civilopedia gave the rules that forbid a plot but not the three that allow one beside the listed terrains and features, which CvPlot::canHaveImprovement accepts alike, so a Mine's page showed None for both lists and no hint of hills.
+		// RequiresFeature, the other unlisted rule, comes with them. See KI#327.2. (Claude code Opus 5.5) -->
+		if (kImprov.isHillsMakesValid())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_HILLS_MAKE_VALID"));
+		}
+		if (kImprov.isFreshWaterMakesValid())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_FRESH_WATER_MAKES_VALID"));
+		}
+		if (kImprov.isRiverSideMakesValid())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_RIVER_SIDE_MAKES_VALID"));
+		}
+		if (kImprov.isRequiresFeature())
+		{
+			szBuffer.append(NEWLINE);
+			szBuffer.append(gDLL->getText("TXT_KEY_IMPROVEMENT_SAS_REQUIRES_FEATURE"));
+		}
 	}
 
 	if (kImprov.getImprovementUpgrade() != NO_IMPROVEMENT)
@@ -15939,14 +16526,21 @@ void CvGameTextMgr::setImprovementHelp(CvWStringBuffer &szBuffer, ImprovementTyp
 		/*	advc: Was iLast. Since we're not showing the chance of discovery,
 			we may as well put all resources in one list even if they
 			don't all have the same chance of discovery. */
+		// <!-- custom: The Civilopedia explains the worked-tile roll and links each resource alongside its glyph.
+		// The base help gave no odds and "small chance" did not say when the roll happens: CvPlot::doImprovement rolls 1 in iDiscoverRand, scaled by game speed, each turn a citizen works the tile, so the Civilopedia lists that number per resource. See KI#1078. (GPT-6.1-Sol + Claude code Opus 5.5) -->
 		bool bFirst = true;
 		FOR_EACH_ENUM(Bonus)
 		{
 			if (kImprov.getImprovementBonusDiscoverRand(eLoopBonus) > 0)
 			{
 				szFirstBuffer.Format(L"%s%s", NEWLINE,
-						gDLL->getText("TXT_KEY_IMPROVEMENT_CHANCE_DISCOVER").c_str());
-				szTempBuffer.Format(L"%c", GC.getInfo(eLoopBonus).getChar());
+						gDLL->getText(bCivilopediaText ? "TXT_KEY_PEDIA_SAS_WORKED_IMPROVEMENT_DISCOVERY" :
+						"TXT_KEY_IMPROVEMENT_CHANCE_DISCOVER").c_str());
+				CvBonusInfo const& kBonus = GC.getInfo(eLoopBonus);
+				if (bCivilopediaText)
+					szTempBuffer.Format(L"<link=literal>%s</link> %c (1/%d)", kBonus.getDescription(), kBonus.getChar(), kImprov.getImprovementBonusDiscoverRand(eLoopBonus));
+				else
+					szTempBuffer.Format(L"%c", kBonus.getChar());
 				setListHelp(szBuffer, szFirstBuffer, szTempBuffer, L", ", bFirst);
 			}
 		}
@@ -16025,9 +16619,9 @@ void CvGameTextMgr::setImprovementHelp(CvWStringBuffer &szBuffer, ImprovementTyp
 }
 
 // advc: Merge of two getDealString functions. One was just a wrapper.
-void CvGameTextMgr::getDealString(CvWStringBuffer& szBuffer, CvDeal const& kDeal,
-	PlayerTypes ePlayerPerspective,  // <advc.004w>
-	bool bCancel)
+// <advc.004w>
+// <!-- custom: hoisted from multiline signature between `ePlayerPerspective` and `bCancel` by collapse_cpp_signatures.py. (GPT-5.5 (reviewed script output)) -->
+void CvGameTextMgr::getDealString(CvWStringBuffer& szBuffer, CvDeal const& kDeal, PlayerTypes ePlayerPerspective, bool bCancel)
 {
 	int const iTurnsToCancel = (bCancel ? -1 : kDeal.turnsToCancel()); // </advc.004w>
 	CvPlayer const& kFirstPlayer = GET_PLAYER(kDeal.getFirstPlayer());
@@ -16151,15 +16745,14 @@ void CvGameTextMgr::getWarplanString(CvWStringBuffer& szString, WarPlanTypes eWa
 }
 
 // advc: Auxiliary function; cut from getAttitudeString.
-void CvGameTextMgr::appendToAttitudeBreakdown(CvWStringBuffer& szBreakdown, int iPass,
-	int iAttitudeChange, int& iTotal, char const* szTextKey, char const* szTextKeyAlt)
+void CvGameTextMgr::appendToAttitudeBreakdown(CvWStringBuffer& szBreakdown, int iPass, int iAttitudeChange, int& iTotal, char const* szTextKey, char const* szTextKeyAlt)
 {
 	if ((iPass == 0) ? (iAttitudeChange > 0) : (iAttitudeChange < 0))
 	{
 		CvWString szTempBuffer;
 		szTempBuffer.Format(SETCOLR L"%s" ENDCOLR,
 				TEXT_COLOR(iAttitudeChange > 0 ?
-				"COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+				COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 				gDLL->getText(iAttitudeChange > 0 || szTextKeyAlt == NULL ?
 				szTextKey : szTextKeyAlt, iAttitudeChange).GetCString());
 		szBreakdown.append(NEWLINE);
@@ -16169,8 +16762,50 @@ void CvGameTextMgr::appendToAttitudeBreakdown(CvWStringBuffer& szBreakdown, int 
 }
 
 
-void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer,
-	PlayerTypes eTargetPlayer, /* advc.sha: */ bool bConstCache)
+// <!-- custom: New: the line explaining an AI's attitude word towards eTargetPlayer when a vassal relation sets it, such as "PC is Augustus's capitulated vassal, so the attitude word follows its standing towards Augustus", or an empty text.
+// AdvCiv's advc.130v takes the word from a master's standing in these cases, while the hover, the Glance tab and the diplomacy screen's header show the AI's own value, so Hammurabi showed "Friendly (+0)" towards Augustus's capitulated vassal, where +0 is Cautious (the user's screenshots, 2026-12-09).
+// A first draft appended the relation to the word in the hover, the header and the Relations tab, such as "Friendly, as PC is Augustus's vassal (+0)"; on the Relations tab every leader repeated it and the labels overlapped, so it is one bullet in the hover instead (the user's remark).
+// The cases follow CvPlayerAI::AI_getAttitudeVal's bForced branch, in its order.
+// A master the active team has not met stays unnamed. See KI#140.3. (Claude code Opus 5.5) -->
+CvWString CvGameTextMgr::getAttitudeVassalNote(PlayerTypes ePlayer, PlayerTypes eTargetPlayer)
+{
+	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
+	CvTeam const& kTeam = GET_TEAM(kPlayer.getTeam());
+	CvTeam const& kTargetTeam = GET_TEAM(TEAMID(eTargetPlayer));
+	// <!-- custom: A barbarian target too, as AI_getAttitudeVal returns before its forced branch for either side (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (kPlayer.isHuman() || kPlayer.isBarbarian() || GET_PLAYER(eTargetPlayer).isBarbarian() || kPlayer.getTeam() == kTargetTeam.getID())
+		return L"";
+	if (kTeam.isVassal(kTargetTeam.getID()))
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_MASTER");
+	if (kTeam.isCapitulated())
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_CAPITULATED", getAttitudeMasterName(kTeam.getMasterTeam()).GetCString(), getAttitudeMasterName(kTeam.getMasterTeam()).GetCString());
+	if (kTargetTeam.isCapitulated())
+	{
+		// <!-- custom: AdvCiv's same-master case also covers the AI's own capitulated vassal, as getMasterTeam returns a free team's own ID; both are always Pleased, and the AI's own vassal gets its own wording. (Claude code Opus 5.5) -->
+		TeamTypes const eMaster = kTargetTeam.getMasterTeam();
+		if (eMaster == kTeam.getID())
+			return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_OWN_VASSAL");
+		if (eMaster == kTeam.getMasterTeam())
+			return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_SAME_MASTER", getAttitudeMasterName(eMaster).GetCString());
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_NOTE_TARGET_VASSAL", GET_PLAYER(eTargetPlayer).getName(), getAttitudeMasterName(eMaster).GetCString(), getAttitudeMasterName(eMaster).GetCString());
+	}
+	return L"";
+}
+
+// <!-- custom: The master's leader for getAttitudeVassalNote, or a plain word when the active team has not met that team, so the note does not reveal it. See KI#140.3. (Claude code Opus 5.5) -->
+CvWString CvGameTextMgr::getAttitudeMasterName(TeamTypes eMaster)
+{
+	CvGame const& kGame = GC.getGame();
+	TeamTypes const eActiveTeam = kGame.getActiveTeam();
+	// <!-- custom: No active team, as Python may ask for a hover without one, also leaves the master unnamed, rather than reading GET_TEAM(NO_TEAM) (Codex's review). (Claude code Opus 5.5 + GPT-6.2-Sol) -->
+	if (eActiveTeam == NO_TEAM)
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_UNMET_MASTER");
+	if (!kGame.isDebugMode() && eMaster != eActiveTeam && !GET_TEAM(eActiveTeam).isHasMet(eMaster))
+		return gDLL->getText("TXT_KEY_SAS_ATTITUDE_UNMET_MASTER");
+	return GET_PLAYER(GET_TEAM(eMaster).getLeaderID()).getName();
+}
+
+void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer, PlayerTypes eTargetPlayer, /* advc.sha: */ bool bConstCache)
 {
 	CvPlayerAI& kPlayer = GET_PLAYER(ePlayer);
 	if (kPlayer.isHuman()) 
@@ -16179,8 +16814,12 @@ void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePl
 	CvGame const& kGame = GC.getGame();
 	CvWString szTempBuffer;
 	CvWStringBuffer szBreakdown; // advc.sha
+
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	static const bool bShowHiddenAttitudeDefine = GC.getDefineBOOL("SHOW_HIDDEN_ATTITUDE");
+
 	// <advc.sha>
-	bool bSHowHiddenAttitude = (GC.getDefineBOOL("SHOW_HIDDEN_ATTITUDE") ||
+	bool bSHowHiddenAttitude = (bShowHiddenAttitudeDefine ||
 			kGame.isDebugMode()); // </advc.sha>
 	// <advc.004q>
 	bool bObscurePersonality = (kGame.isOption(GAMEOPTION_RANDOM_PERSONALITIES) &&
@@ -16304,7 +16943,7 @@ void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePl
 							iAbsAttitudeChange : -iAbsAttitudeChange);
 				} // </advc.004q>
 				szTempBuffer.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(
-						(iAttitudeChange > 0) ? "COLOR_POSITIVE_TEXT" : "COLOR_NEGATIVE_TEXT"),
+						(iAttitudeChange > 0) ? COLOR_POSITIVE_TEXT : COLOR_NEGATIVE_TEXT),
 						gDLL->getText("TXT_KEY_MISC_ATTITUDE_MEMORY", iAttitudeChange,
 						GC.getInfo(eLoopMemory).getDescription()).GetCString());
 				szBreakdown.append(NEWLINE);
@@ -16369,6 +17008,14 @@ void CvGameTextMgr::getAttitudeString(CvWStringBuffer& szBuffer, PlayerTypes ePl
 			szAttitude, iTotal, szTargetName));
 
 	szBuffer.append(szBreakdown);
+	// <!-- custom: A bullet saying where the word comes from when a vassal relation sets it, after the modifiers whose sum the number shows, as the active deals' bullets do; see getAttitudeVassalNote. See KI#140.3. (Claude code Opus 5.5) -->
+	CvWString const szVassalNote = getAttitudeVassalNote(ePlayer, eTargetPlayer);
+	if (!szVassalNote.empty())
+	{
+		szBuffer.append(NEWLINE);
+		szBuffer.append(CvWString::format(L"%c", gDLL->getSymbolID(BULLET_CHAR)));
+		szBuffer.append(szVassalNote);
+	}
 	// </advc.004q>
 	/*if (NO_PLAYER != eTargetPlayer) {
 		int iWarWeariness = GET_PLAYER(eTargetPlayer).getModifiedWarWearinessPercentAnger(GET_TEAM(GET_PLAYER(eTargetPlayer).getTeam()).getWarWeariness(eTeam) * std::max(0, 100 + kTeam.getEnemyWarWearinessModifier()));
@@ -16388,7 +17035,7 @@ void CvGameTextMgr::getVassalInfoString(CvWStringBuffer& szBuffer, PlayerTypes e
 	if (kTeam.isAVassal())
 	{
 		szBuffer.append(NEWLINE);
-		szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_LIGHT_GREY")));
+		szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_LIGHT_GREY)));
 		CvTeam const& kMaster = GET_TEAM(kTeam.getMasterTeam());
 		// <advc.130v>
 		if (kTeam.isCapitulated())
@@ -16409,7 +17056,7 @@ void CvGameTextMgr::getVassalInfoString(CvWStringBuffer& szBuffer, PlayerTypes e
 		itVassal.hasNext(); ++itVassal)
 	{
 		szBuffer.append(NEWLINE);
-		szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR("COLOR_LIGHT_GREY")));
+		szBuffer.append(CvWString::format(SETCOLR, TEXT_COLOR(COLOR_LIGHT_GREY)));
 		szBuffer.append(gDLL->getText("TXT_KEY_ATTITUDE_MASTER_OF",
 				itVassal->getName().GetCString()));
 		szBuffer.append(ENDCOLR);
@@ -16417,8 +17064,7 @@ void CvGameTextMgr::getVassalInfoString(CvWStringBuffer& szBuffer, PlayerTypes e
 }
 
 // K-Mod:
-void CvGameTextMgr::getWarWearinessString(CvWStringBuffer& szBuffer,
-	PlayerTypes ePlayer, PlayerTypes eTargetPlayer) const
+void CvGameTextMgr::getWarWearinessString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer, PlayerTypes eTargetPlayer) const
 {
 	FAssert(ePlayer != NO_PLAYER);
 	/*	Show ePlayer's war weariness towards eTargetPlayer.
@@ -16478,9 +17124,7 @@ void CvGameTextMgr::getWarWearinessString(CvWStringBuffer& szBuffer,
 }*/ // advc: Obsolete according to a K-Mod comment
 
 
-void CvGameTextMgr::getTradeString(CvWStringBuffer& szBuffer, const TradeData& tradeData,
-	PlayerTypes ePlayer1, PlayerTypes ePlayer2,
-	int iTurnsToCancel) // advc.004w
+void CvGameTextMgr::getTradeString(CvWStringBuffer& szBuffer, const TradeData& tradeData, PlayerTypes ePlayer1, PlayerTypes ePlayer2, int iTurnsToCancel) // advc.004w
 {
 	switch (tradeData.m_eItemType)
 	{
@@ -16626,7 +17270,27 @@ void CvGameTextMgr::setFeatureHelp(CvWStringBuffer &szBuffer, FeatureTypes eFeat
 	{
 		szBuffer.append(gDLL->getText("TXT_KEY_FEATURE_NO_IMPROVEMENT"));
 	}
+	appendFeatureRemovalDiscoveryHelp(szBuffer, eFeature, bCivilopediaText);
+}
 
+// <!-- custom: Share the one-time build-clearing rule across Feature and Build help.
+// It was also added to the map hover of visible Marsh, then removed: the rare find gave players false hope on every Marsh tile, and the Mine's per-turn chance has no map line either; the Sevopedia keeps it. See KI#1078. (Claude code Opus 5.5 + GPT-6.1-Sol) -->
+void CvGameTextMgr::appendFeatureRemovalDiscoveryHelp(CvWStringBuffer& szBuffer, FeatureTypes eFeature, bool bLinkBonus)
+{
+	if (!CvPlot::isFeatureRemovalDiscoveryFeature(eFeature))
+		return;
+	FOR_EACH_ENUM(Bonus)
+	{
+		CvBonusInfo const& kBonus = GC.getInfo(eLoopBonus);
+		int const iPercent = kBonus.getFeatureRemovalDiscoverPercent(eFeature);
+		if (iPercent <= 0)
+			continue;
+		CvWString const szBonus = (bLinkBonus ?
+				CvWString::format(L"<link=literal>%s</link> %c", kBonus.getDescription(), kBonus.getChar()) :
+				CvWString::format(L"%s %c", kBonus.getDescription(), kBonus.getChar()));
+		szBuffer.append(CvWString::format(L"%s%c", NEWLINE, gDLL->getSymbolID(BULLET_CHAR)));
+		szBuffer.append(gDLL->getText("TXT_KEY_PEDIA_SAS_FEATURE_REMOVAL_DISCOVER", iPercent, szBonus.GetCString()));
+	}
 }
 
 
@@ -16957,7 +17621,7 @@ bool CvGameTextMgr::setBuildingAdditionalYieldHelp(CvWStringBuffer &szBuffer, co
 					bStarted = true;
 				}
 
-				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_BUILDING_TEXT"), GC.getInfo(eBuilding).getDescription());
+				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_BUILDING_TEXT), GC.getInfo(eBuilding).getDescription());
 				setValueChangeHelp(szBuffer, szLabel, L": ", L"", iChange, info.getChar(), false, true);
 			}
 		}
@@ -16987,7 +17651,7 @@ bool CvGameTextMgr::setBuildingAdditionalCommerceHelp(CvWStringBuffer &szBuffer,
 					bStarted = true;
 				}
 
-				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_BUILDING_TEXT"), GC.getInfo(eBuilding).getDescription());
+				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_BUILDING_TEXT), GC.getInfo(eBuilding).getDescription());
 				setValueTimes100ChangeHelp(szBuffer, szLabel, L": ", L"", iChange, info.getChar(), true);
 			}
 		}
@@ -17018,7 +17682,7 @@ bool CvGameTextMgr::setBuildingSavedMaintenanceHelp(CvWStringBuffer &szBuffer, c
 					bStarted = true;
 				}
 
-				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_BUILDING_TEXT"), GC.getInfo(eBuilding).getDescription());
+				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_BUILDING_TEXT), GC.getInfo(eBuilding).getDescription());
 				setValueTimes100ChangeHelp(szBuffer, szLabel, L": ", L"", iChange, info.getChar(), true);
 			}
 		}
@@ -17347,8 +18011,7 @@ void CvGameTextMgr::parsePlayerTraits(CvWStringBuffer &szBuffer, PlayerTypes ePl
 }
 
 // K-Mod. I've rewritten most of this function.
-void CvGameTextMgr::parseLeaderHeadHelp(CvWStringBuffer &szBuffer,
-	PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
+void CvGameTextMgr::parseLeaderHeadHelp(CvWStringBuffer &szBuffer, PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
 {
 	if (eThisPlayer == NO_PLAYER)
 		return;
@@ -17356,7 +18019,7 @@ void CvGameTextMgr::parseLeaderHeadHelp(CvWStringBuffer &szBuffer,
 	CvPlayerAI const& kPlayer = GET_PLAYER(eThisPlayer);
 
 	szBuffer.append(CvWString::format(SETCOLR L"%s" ENDCOLR,
-			TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"), kPlayer.getName()));
+			TEXT_COLOR(COLOR_HIGHLIGHT_TEXT), kPlayer.getName()));
 
 	parsePlayerTraits(szBuffer, eThisPlayer);
 
@@ -17365,7 +18028,7 @@ void CvGameTextMgr::parseLeaderHeadHelp(CvWStringBuffer &szBuffer,
 		GC.altKey())
 	{
 		szBuffer.append(CvWString::format(SETCOLR SEPARATOR NEWLINE,
-				TEXT_COLOR("COLOR_LIGHT_GREY")));
+				TEXT_COLOR(COLOR_LIGHT_GREY)));
 		// <advc.007>
 		szBuffer.append(CvWString::format(L"id=%d\n", eThisPlayer));
 		if (GC.getGame().isOption(GAMEOPTION_RANDOM_PERSONALITIES))
@@ -17445,8 +18108,7 @@ void CvGameTextMgr::parseLeaderHeadHelp(CvWStringBuffer &szBuffer,
 }
 
 // advc.152:
-void CvGameTextMgr::parseWarTradesHelp(CvWStringBuffer& szBuffer,
-	PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
+void CvGameTextMgr::parseWarTradesHelp(CvWStringBuffer& szBuffer, PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
 {
 	/*  Same checks as in getAttitudeText (AttitudeUtil.py), which displays
 		the fist icon. */
@@ -17469,8 +18131,7 @@ void CvGameTextMgr::parseWarTradesHelp(CvWStringBuffer& szBuffer,
 }
 
 
-void CvGameTextMgr::parseLeaderLineHelp(CvWStringBuffer &szBuffer,
-	PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
+void CvGameTextMgr::parseLeaderLineHelp(CvWStringBuffer &szBuffer, PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
 {
 	// advc: This is apparently dead code
 	FErrorMsg("Just checking if this function is ever even called");
@@ -17523,8 +18184,7 @@ void CvGameTextMgr::parseLeaderLineHelp(CvWStringBuffer &szBuffer,
 }
 
 
-void CvGameTextMgr::getActiveDealsString(CvWStringBuffer &szBuffer,
-	PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer, /* advc.087: */ bool bExludeDual)
+void CvGameTextMgr::getActiveDealsString(CvWStringBuffer &szBuffer, PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer, /* advc.087: */ bool bExludeDual)
 {
 	FOR_EACH_DEAL(pDeal)
 	{
@@ -17563,8 +18223,7 @@ void CvGameTextMgr::buildHintsList(CvWStringBuffer& szBuffer)
 	}
 }
 
-void CvGameTextMgr::setCommerceHelp(CvWStringBuffer &szBuffer, CvCity const& kCity,
-	CommerceTypes eCommerce)
+void CvGameTextMgr::setCommerceHelp(CvWStringBuffer &szBuffer, CvCity const& kCity, CommerceTypes eCommerce)
 {
 	// BUG - Building Additional Commerce - start
 	bool const bBuildingAdditionalCommerce =
@@ -17998,26 +18657,44 @@ void CvGameTextMgr::setVassalRevoltHelp(CvWStringBuffer& szBuffer, TeamTypes eMa
 	int iMasterLand = kMaster.getTotalLand(false);
 	// advc.112: Lower bound added
 	int iVassalLand = std::max(10, kVassal.getTotalLand(false));
-	if (iMasterLand > 0 && GC.getDefineINT("FREE_VASSAL_LAND_PERCENT") >= 0)
+
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	static const int iFREE_VASSAL_LAND_PERCENT = GC.getDefineINT("FREE_VASSAL_LAND_PERCENT");
+	static const bool bFREE_VASSAL_LAND_PERCENT = (iFREE_VASSAL_LAND_PERCENT >= 0);
+
+	if (iMasterLand > 0 && bFREE_VASSAL_LAND_PERCENT)
 	{
-		szBuffer.append(gDLL->getText("TXT_KEY_MISC_VASSAL_LAND_STATS", (iVassalLand * 100) / iMasterLand, GC.getDefineINT("FREE_VASSAL_LAND_PERCENT")));
+		szBuffer.append(gDLL->getText("TXT_KEY_MISC_VASSAL_LAND_STATS", (iVassalLand * 100) / iMasterLand, iFREE_VASSAL_LAND_PERCENT));
 	}
 
 	int iMasterPop = kMaster.getTotalPopulation(false);
 	int iVassalPop = kVassal.getTotalPopulation(false);
-	if (iMasterPop > 0 && GC.getDefineINT("FREE_VASSAL_POPULATION_PERCENT") >= 0)
+
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	static const int iFREE_VASSAL_POPULATION_PERCENT = GC.getDefineINT("FREE_VASSAL_POPULATION_PERCENT");
+	static const bool bFREE_VASSAL_POPULATION_PERCENT = (iFREE_VASSAL_POPULATION_PERCENT >= 0);
+
+	if (iMasterPop > 0 && bFREE_VASSAL_POPULATION_PERCENT)
 	{
-		szBuffer.append(gDLL->getText("TXT_KEY_MISC_VASSAL_POPULATION_STATS", (iVassalPop * 100) / iMasterPop, GC.getDefineINT("FREE_VASSAL_POPULATION_PERCENT")));
+		szBuffer.append(gDLL->getText("TXT_KEY_MISC_VASSAL_POPULATION_STATS", (iVassalPop * 100) / iMasterPop, iFREE_VASSAL_POPULATION_PERCENT));
 	}
 
-	if (GC.getDefineINT("VASSAL_REVOLT_OWN_LOSSES_FACTOR") > 0 && kVassal.getVassalPower() > 0)
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	static const int iVASSAL_REVOLT_OWN_LOSSES_FACTOR = GC.getDefineINT("VASSAL_REVOLT_OWN_LOSSES_FACTOR");
+	static const bool bVASSAL_REVOLT_OWN_LOSSES_FACTOR = (iVASSAL_REVOLT_OWN_LOSSES_FACTOR > 0);
+
+	if (bVASSAL_REVOLT_OWN_LOSSES_FACTOR && kVassal.getVassalPower() > 0)
 	{
-		szBuffer.append(gDLL->getText("TXT_KEY_MISC_VASSAL_AREA_LOSS", (iVassalLand * 100) / kVassal.getVassalPower(), GC.getDefineINT("VASSAL_REVOLT_OWN_LOSSES_FACTOR")));
+		szBuffer.append(gDLL->getText("TXT_KEY_MISC_VASSAL_AREA_LOSS", (iVassalLand * 100) / kVassal.getVassalPower(), iVASSAL_REVOLT_OWN_LOSSES_FACTOR));
 	}
 
-	if (GC.getDefineINT("VASSAL_REVOLT_MASTER_LOSSES_FACTOR") > 0 && kVassal.getMasterPower() > 0)
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	static const int iVASSAL_REVOLT_MASTER_LOSSES_FACTOR = GC.getDefineINT("VASSAL_REVOLT_MASTER_LOSSES_FACTOR");
+	static const bool bVASSAL_REVOLT_MASTER_LOSSES_FACTOR = (iVASSAL_REVOLT_MASTER_LOSSES_FACTOR > 0);
+
+	if (bVASSAL_REVOLT_MASTER_LOSSES_FACTOR && kVassal.getMasterPower() > 0)
 	{
-		szBuffer.append(gDLL->getText("TXT_KEY_MISC_MASTER_AREA_LOSS", (iMasterLand * 100) / kVassal.getMasterPower(), GC.getDefineINT("VASSAL_REVOLT_MASTER_LOSSES_FACTOR")));
+		szBuffer.append(gDLL->getText("TXT_KEY_MISC_MASTER_AREA_LOSS", (iMasterLand * 100) / kVassal.getMasterPower(), iVASSAL_REVOLT_MASTER_LOSSES_FACTOR));
 	}
 }
 
@@ -18100,17 +18777,19 @@ void CvGameTextMgr::parseGreatPeopleHelp(CvWStringBuffer &szBuffer, CvCity const
 						L"TXT_KEY_CONCEPT_SPECIALISTS"));
 			}
 		}
+		// <!-- custom: fix GP hover mismatch where +3 specialists +3 buildings didn’t match total because obsolete‑wonder GPP (e.g., Oracle) was still counted in the total; add an explicit obsolete line so the math is transparent. See KI#101. (GPT-5.2-Codex) -->
 		{
 			int iRate = 0;
+			int iRateObsolete = 0;
 			FOR_EACH_ENUM2(Building, eBuilding)
 			{
-				if (kCity.getNumBuilding(eBuilding) > 0 &&
-					// advc (future-proofing):
-					!GET_TEAM(kCity.getTeam()).isObsoleteBuilding(eBuilding))
-				{
-					iRate += kCity.getNumBuilding(eBuilding) *
-							GC.getInfo(eBuilding).getGreatPeopleRateChange();
-				}
+				int const iNum = kCity.getNumBuilding(eBuilding);
+				if (iNum <= 0)
+					continue;
+				int iChange = iNum * GC.getInfo(eBuilding).getGreatPeopleRateChange();
+				if (GET_TEAM(kCity.getTeam()).isObsoleteBuilding(eBuilding)) // advc (future-proofing)
+					iRateObsolete += iChange;
+				else iRate += iChange;
 			}
 			if (iRate > 0)
 			{
@@ -18122,6 +18801,17 @@ void CvGameTextMgr::parseGreatPeopleHelp(CvWStringBuffer &szBuffer, CvCity const
 				szBuffer.append(NEWLINE);
 				szBuffer.append(gDLL->getText("TXT_KEY_MISC_HELP_BUILDING_COMMERCE",
 						iRate, gDLL->getSymbolID(GREAT_PEOPLE_CHAR)));
+			}
+			if (iRateObsolete > 0)
+			{
+				if (bFirst)
+				{
+					szBuffer.append(SEPARATOR);
+					bFirst = false;
+				}
+				szBuffer.append(NEWLINE);
+				szBuffer.append(gDLL->getText("TXT_KEY_MISC_HELP_OBSOLETE_BUILDING_COMMERCE",
+						iRateObsolete, gDLL->getSymbolID(GREAT_PEOPLE_CHAR)));
 			}
 		}
 	} // BULL - Great People Rate Breakdown - end
@@ -18208,7 +18898,10 @@ void CvGameTextMgr::parseGreatPeopleHelp(CvWStringBuffer &szBuffer, CvCity const
 	}
 	if (kOwner.isGoldenAge())
 	{
-		int iGoldenAgeMod = GC.getDefineINT("GOLDEN_AGE_GREAT_PEOPLE_MODIFIER");
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iGOLDEN_AGE_GREAT_PEOPLE_MODIFIER = GC.getDefineINT("GOLDEN_AGE_GREAT_PEOPLE_MODIFIER");
+
+		int iGoldenAgeMod = iGOLDEN_AGE_GREAT_PEOPLE_MODIFIER;
 		if (iGoldenAgeMod != 0)
 		{
 			szBuffer.append(gDLL->getText("TXT_KEY_MISC_HELP_GREATPEOPLE_GOLDEN_AGE",
@@ -18230,8 +18923,7 @@ void CvGameTextMgr::parseGreatPeopleHelp(CvWStringBuffer &szBuffer, CvCity const
 }
 
 // BUG - Building Additional Great People - start
-bool CvGameTextMgr::setBuildingAdditionalGreatPeopleHelp(CvWStringBuffer
-	&szBuffer, const CvCity& city, const CvWString& szStart, bool bStarted)
+bool CvGameTextMgr::setBuildingAdditionalGreatPeopleHelp(CvWStringBuffer &szBuffer, const CvCity& city, const CvWString& szStart, bool bStarted)
 {
 	CvWString szLabel;
 
@@ -18250,7 +18942,7 @@ bool CvGameTextMgr::setBuildingAdditionalGreatPeopleHelp(CvWStringBuffer
 					bStarted = true;
 				}
 
-				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR("COLOR_BUILDING_TEXT"), GC.getInfo(eBuilding).getDescription());
+				szLabel.Format(SETCOLR L"%s" ENDCOLR, TEXT_COLOR(COLOR_BUILDING_TEXT), GC.getInfo(eBuilding).getDescription());
 				setValueChangeHelp(szBuffer, szLabel, L": ", L"", iChange, gDLL->getSymbolID(GREAT_PEOPLE_CHAR), false, true);
 			}
 		}
@@ -18398,10 +19090,10 @@ void CvGameTextMgr::buildCityBillboardIconString( CvWStringBuffer& szBuffer, CvC
 		// BUG - Airport Icon - start
 		if (BUGOption::isEnabled("MainInterface__AirportIcon", true))
 		{
-			BuildingClassTypes eAirportClass = (BuildingClassTypes)
-					GC.getInfoTypeForString("BUILDINGCLASS_AIRPORT"
-					// Mod-mods that don't have an airport should set bHideAssert:
-					/*,true*/);
+			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+			static const BuildingClassTypes eAirportClass = (BuildingClassTypes)GC.getInfoTypeForString("BUILDINGCLASS_AIRPORT"
+			// Mod-mods that don't have an airport should set bHideAssert:
+			/*,true*/);
 			if (eAirportClass != NO_BUILDINGCLASS)
 			{
 				BuildingTypes eAirport = pCity->getCivilization().
@@ -18472,7 +19164,7 @@ void CvGameTextMgr::buildCityBillboardIconString( CvWStringBuffer& szBuffer, CvC
 			// <advc.002f>
 			szBuffer.append(CvWString::format(L"  " SETCOLR L"%s%d%%" ENDCOLR L"%c",
 					// I've tried some other colors, but they're no easier to read.
-					TEXT_COLOR("COLOR_WHITE"),
+					TEXT_COLOR(COLOR_WHITE),
 					((iDefenseModifier > 0) ? "+" : ""),
 					iDefenseModifier,
 					gDLL->getSymbolID(DEFENSE_CHAR))); // </advc.002f>
@@ -18528,23 +19220,30 @@ void CvGameTextMgr::buildCityBillboardCitySizeString( CvWStringBuffer& szBuffer,
 
 void CvGameTextMgr::getCityBillboardFoodbarColors(CvCity* pCity, std::vector<NiColorA>& aColors)
 {
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorNegativeRate = GC.getColorType(COLOR_NEGATIVE_RATE);
+	ColorTypes const eColorEmpty = GC.getColorType(COLOR_EMPTY);
+
 	aColors.resize(NUM_INFOBAR_TYPES);
 	aColors[INFOBAR_STORED] = GC.getInfo((ColorTypes)(GC.getInfo(YIELD_FOOD).getColorType())).getColor();
 	aColors[INFOBAR_RATE] = aColors[INFOBAR_STORED];
 	aColors[INFOBAR_RATE].a = 0.5f;
-	aColors[INFOBAR_RATE_EXTRA] = GC.getInfo(GC.getColorType("NEGATIVE_RATE")).getColor();
-	aColors[INFOBAR_EMPTY] = GC.getInfo(GC.getColorType("EMPTY")).getColor();
+	aColors[INFOBAR_RATE_EXTRA] = GC.getInfo(eColorNegativeRate).getColor();
+	aColors[INFOBAR_EMPTY] = GC.getInfo(eColorEmpty).getColor();
 }
 
 void CvGameTextMgr::getCityBillboardProductionbarColors(CvCity* pCity, std::vector<NiColorA>& aColors)
 {
+	// <!-- custom: Were static const for performance; GC.getColorType now keeps each color's row itself. See KI#128.12. (Claude code Opus 5.5) -->
+	ColorTypes const eColorEmpty = GC.getColorType(COLOR_EMPTY);
+
 	aColors.resize(NUM_INFOBAR_TYPES);
 	aColors[INFOBAR_STORED] = GC.getInfo((ColorTypes)GC.getInfo(YIELD_PRODUCTION).getColorType()).getColor();
 	aColors[INFOBAR_RATE] = aColors[INFOBAR_STORED];
 	aColors[INFOBAR_RATE].a = 0.5f;
 	aColors[INFOBAR_RATE_EXTRA] = GC.getInfo((ColorTypes)GC.getInfo(YIELD_FOOD).getColorType()).getColor();
 	aColors[INFOBAR_RATE_EXTRA].a = 0.5f;
-	aColors[INFOBAR_EMPTY] = GC.getInfo(GC.getColorType("EMPTY")).getColor();
+	aColors[INFOBAR_EMPTY] = GC.getInfo(eColorEmpty).getColor();
 }
 
 // advc (caveat): Needs to be consistent with CvPlayer::calculateScore
@@ -18555,49 +19254,65 @@ void CvGameTextMgr::setScoreHelp(CvWStringBuffer &szString, PlayerTypes ePlayer)
 
 	CvPlayer& kPlayer = GET_PLAYER(ePlayer);
 
+	// <!-- custom: performance optimizations as recommended as well by chatgpt 5 thanks, check if accurate -->
+	// <!-- custom: code/performance optimization: hoist -->
+	const CvGame& kGame = GC.getGame();
+
 	int iPop = kPlayer.getPopScore();
-	int iMaxPop = GC.getGame().getMaxPopulation();
+	int iMaxPop = kGame.getMaxPopulation();
 	int iPopScore = 0;
 	if (iMaxPop > 0)
 	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iSCORE_POPULATION_FACTOR = GC.getDefineINT("SCORE_POPULATION_FACTOR");
+
 		iPopScore = intdiv::round( // advc.003y: round
-				GC.getDefineINT("SCORE_POPULATION_FACTOR") * iPop, iMaxPop);
+				iSCORE_POPULATION_FACTOR * iPop, iMaxPop);
 	}
 	int iLand = kPlayer.getLandScore();
-	int iMaxLand = GC.getGame().getMaxLand();
+	int iMaxLand = kGame.getMaxLand();
 	int iLandScore = 0;
 	if (iMaxLand > 0)
 	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iSCORE_LAND_FACTOR = GC.getDefineINT("SCORE_LAND_FACTOR");
+
 		iLandScore = intdiv::round( // advc.003y
-				GC.getDefineINT("SCORE_LAND_FACTOR") * iLand, iMaxLand);
+				iSCORE_LAND_FACTOR * iLand, iMaxLand);
 	}
 	int iTech = kPlayer.getTechScore();
-	int iMaxTech = GC.getGame().getMaxTech();
+	int iMaxTech = kGame.getMaxTech();
 	int iTechScore = 0;
 	if (iMaxTech > 0) // BETTER_BTS_AI_MOD, Bugfix, 02/24/10, jdog5000
 	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iSCORE_TECH_FACTOR = GC.getDefineINT("SCORE_TECH_FACTOR");
+
 		iTechScore = intdiv::round( // advc.003y
-				GC.getDefineINT("SCORE_TECH_FACTOR") * iTech, iMaxTech);
+				iSCORE_TECH_FACTOR * iTech, iMaxTech);
 	}
 	int iWonders = kPlayer.getWondersScore();
-	int iMaxWonders = GC.getGame().getMaxWonders();
+	int iMaxWonders = kGame.getMaxWonders();
 	int iWondersScore = 0;
 	if (iMaxWonders > 0) // BETTER_BTS_AI_MOD, Bugfix, 02/24/10, jdog5000
 	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iSCORE_WONDER_FACTOR = GC.getDefineINT("SCORE_WONDER_FACTOR");
+
 		iWondersScore = intdiv::round( // advc.003y
-				GC.getDefineINT("SCORE_WONDER_FACTOR") * iWonders, iMaxWonders);
+				iSCORE_WONDER_FACTOR * iWonders, iMaxWonders);
 	}
 	int iTotalScore = iPopScore + iLandScore + iTechScore + iWondersScore;
 	int iVictoryScore = kPlayer.calculateScore(true, true);
 	// <advc.250c> Show leader name while in Advanced Start
-	if(GC.getGame().isInAdvancedStart())
+	if(kGame.isInAdvancedStart())
 	{
 		szString.append(GC.getInfo(kPlayer.getLeaderType()).getText());
 		szString.append(L"\n");
 	} // </advc.250c>
 	if (iTotalScore == kPlayer.calculateScore())
 	{	// <advc.703> Advertise the Score Tab
-		if(GC.getGame().isOption(GAMEOPTION_RISE_FALL))
+		if(kGame.isOption(GAMEOPTION_RISE_FALL))
 		{
 			szString.append(gDLL->getText("TXT_KEY_RF_CIV_SCORE_BREAKDOWN",
 					iPopScore, iPop, iMaxPop, iLandScore, iLand, iMaxLand,
@@ -18615,8 +19330,7 @@ void CvGameTextMgr::setScoreHelp(CvWStringBuffer &szString, PlayerTypes ePlayer)
 }
 
 
-void CvGameTextMgr::setEventHelp(CvWStringBuffer& szBuffer,
-	EventTypes eEvent, int iEventTriggeredId, PlayerTypes ePlayer)
+void CvGameTextMgr::setEventHelp(CvWStringBuffer& szBuffer, EventTypes eEvent, int iEventTriggeredId, PlayerTypes ePlayer)
 {
 	if (eEvent == NO_EVENT || ePlayer == NO_PLAYER)
 		return;
@@ -18796,18 +19510,22 @@ void CvGameTextMgr::setEventHelp(CvWStringBuffer& szBuffer,
 
 	if (kEvent.getHappyTurns() > 0)
 	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		// <!-- custom: code/performance optimization: hoist -->
+		static const int iTEMP_HAPPY = GC.getDefineINT("TEMP_HAPPY");
+
 		if (kEvent.isCityEffect() || kEvent.isOtherPlayerCityEffect())
 		{
 			szBuffer.append(NEWLINE);
 			szBuffer.append(gDLL->getText("TXT_KEY_EVENT_TEMP_HAPPY_CITY",
-					GC.getDefineINT("TEMP_HAPPY"), kEvent.getHappyTurns(),
+					iTEMP_HAPPY, kEvent.getHappyTurns(),
 					szCity.GetCString()));
 		}
 		else
 		{
 			szBuffer.append(NEWLINE);
 			szBuffer.append(gDLL->getText("TXT_KEY_EVENT_TEMP_HAPPY",
-					GC.getDefineINT("TEMP_HAPPY"), kEvent.getHappyTurns()));
+					iTEMP_HAPPY, kEvent.getHappyTurns()));
 		}
 	}
 
@@ -19379,9 +20097,7 @@ void CvGameTextMgr::setEventHelp(CvWStringBuffer& szBuffer,
 	}
 }
 
-void CvGameTextMgr::eventTechHelp(CvWStringBuffer& szBuffer,
-	EventTypes eEvent, TechTypes eTech,
-	PlayerTypes eActivePlayer, PlayerTypes eOtherPlayer)
+void CvGameTextMgr::eventTechHelp(CvWStringBuffer& szBuffer, EventTypes eEvent, TechTypes eTech, PlayerTypes eActivePlayer, PlayerTypes eOtherPlayer)
 {
 	CvEventInfo& kEvent = GC.getInfo(eEvent);
 
@@ -19549,7 +20265,10 @@ void CvGameTextMgr::setTradeRouteHelp(CvWStringBuffer &szBuffer, int iRoute, CvC
 	}
 	if (pCity->isConnectedToCapital())
 	{
-		int iModifier = GC.getDefineINT("CAPITAL_TRADE_MODIFIER");
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iCAPITAL_TRADE_MODIFIER = GC.getDefineINT("CAPITAL_TRADE_MODIFIER");
+
+		int iModifier = iCAPITAL_TRADE_MODIFIER;
 		if (iModifier != 0)
 		{
 			szBuffer.append(NEWLINE);
@@ -19559,7 +20278,10 @@ void CvGameTextMgr::setTradeRouteHelp(CvWStringBuffer &szBuffer, int iRoute, CvC
 	}
 	if (!pCity->sameArea(*pOtherCity))
 	{
-		int iModifier = GC.getDefineINT("OVERSEAS_TRADE_MODIFIER");
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iOVERSEAS_TRADE_MODIFIER = GC.getDefineINT("OVERSEAS_TRADE_MODIFIER");
+
+		int iModifier = iOVERSEAS_TRADE_MODIFIER;
 		if (iModifier != 0)
 		{
 			szBuffer.append(NEWLINE);
@@ -19615,7 +20337,7 @@ void CvGameTextMgr::setTradeRouteHelp(CvWStringBuffer &szBuffer, int iRoute, CvC
 				szBuffer.append(gDLL->getText("TXT_KEY_MISC_HELP_FROM"));
 				szBuffer.append(L" ");
 				// Well, it's sth. a mod might change, for balance reasons or so.
-				CvWString szModName(GC.getModName().getName());
+				CvWString szModName(GC.getModName().getDisplayName());
 				szBuffer.append(szModName);
 			}
 		}
@@ -19664,9 +20386,7 @@ void CvGameTextMgr::setTradeRouteHelp(CvWStringBuffer &szBuffer, int iRoute, CvC
 	szBuffer.append(gDLL->getText("TXT_KEY_TRADE_ROUTE_TOTAL", iProfit));
 }
 
-void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
-	EspionageMissionTypes eMission, PlayerTypes eTargetPlayer,
-	CvPlot const* pPlot, int iExtraData, CvUnit const* pSpyUnit)
+void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer, EspionageMissionTypes eMission, PlayerTypes eTargetPlayer, CvPlot const* pPlot, int iExtraData, CvUnit const* pSpyUnit)
 {
 	CvPlayer const& kPlayer = GET_PLAYER(getActivePlayer());
 	CvEspionageMissionInfo const& kMission = GC.getInfo(eMission);
@@ -19905,7 +20625,10 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 		CvCity const* pCity = (pPlot == NULL ? NULL : pPlot->getPlotCity());
 		if (pCity != NULL && kMission.isTargetsCity())
 		{
-			iTempModifier = GC.getDefineINT("ESPIONAGE_CITY_POP_EACH_MOD") *
+			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+			static const int iESPIONAGE_CITY_POP_EACH_MOD = GC.getDefineINT("ESPIONAGE_CITY_POP_EACH_MOD");
+
+			iTempModifier = iESPIONAGE_CITY_POP_EACH_MOD *
 					(pCity->getPopulation() - 1);
 			if (iTempModifier != 0)
 			{
@@ -19917,7 +20640,10 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 			}
 			if (pCity->isTradeRoute(kPlayer.getID()))
 			{
-				iTempModifier = GC.getDefineINT("ESPIONAGE_CITY_TRADE_ROUTE_MOD");
+				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+				static const int iESPIONAGE_CITY_TRADE_ROUTE_MOD = GC.getDefineINT("ESPIONAGE_CITY_TRADE_ROUTE_MOD");
+
+				iTempModifier = iESPIONAGE_CITY_TRADE_ROUTE_MOD;
 				if (iTempModifier != 0)
 				{
 					szBuffer.append(NEWLINE);
@@ -19934,9 +20660,19 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 				if (pCity->isHasReligion(eReligion))
 				{
 					if (GET_PLAYER(eTargetPlayer).getStateReligion() != eReligion)
-						iTempModifier += GC.getDefineINT("ESPIONAGE_CITY_RELIGION_STATE_MOD");
+					{
+						// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+						static const int iESPIONAGE_CITY_RELIGION_STATE_MOD = GC.getDefineINT("ESPIONAGE_CITY_RELIGION_STATE_MOD");
+
+						iTempModifier += iESPIONAGE_CITY_RELIGION_STATE_MOD;
+					}
 					if (kPlayer.hasHolyCity(eReligion))
-						iTempModifier += GC.getDefineINT("ESPIONAGE_CITY_HOLY_CITY_MOD");
+					{
+						// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+						static const int iESPIONAGE_CITY_HOLY_CITY_MOD = GC.getDefineINT("ESPIONAGE_CITY_HOLY_CITY_MOD");
+
+						iTempModifier += iESPIONAGE_CITY_HOLY_CITY_MOD;
+					}
 				}
 				if (iTempModifier != 0)
 				{
@@ -19972,7 +20708,10 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 			// K-Mod. Culture Mod. (Based on plot culture rather than city culture.)
 			if (kMission.isSelectPlot() || kMission.isTargetsCity())
 			{
-				iTempModifier = - (pPlot->getCulture(kPlayer.getID()) * GC.getDefineINT("ESPIONAGE_CULTURE_MULTIPLIER_MOD")) / std::max(1, pPlot->getCulture(eTargetPlayer) + pPlot->getCulture(kPlayer.getID()));
+				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+				static const int iESPIONAGE_CULTURE_MULTIPLIER_MOD = GC.getDefineINT("ESPIONAGE_CULTURE_MULTIPLIER_MOD");
+
+				iTempModifier = - (pPlot->getCulture(kPlayer.getID()) * iESPIONAGE_CULTURE_MULTIPLIER_MOD) / std::max(1, pPlot->getCulture(eTargetPlayer) + pPlot->getCulture(kPlayer.getID()));
 				if (iTempModifier != 0)
 				{
 					szBuffer.append(NEWLINE);
@@ -20005,8 +20744,12 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 				}
 			}
 			// <advc.140> (was maxPlotDistance)
+
+			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+			static const int iESPIONAGE_DISTANCE_MULTIPLIER_MOD = GC.getDefineINT("ESPIONAGE_DISTANCE_MULTIPLIER_MOD");
+
 			iTempModifier = (iDistance + GC.getMap().maxTypicalDistance()) *
-					GC.getDefineINT("ESPIONAGE_DISTANCE_MULTIPLIER_MOD") /
+					iESPIONAGE_DISTANCE_MULTIPLIER_MOD /
 					GC.getMap().maxTypicalDistance() - 100; // </advc.140>
 			if (iTempModifier != 0)
 			{
@@ -20020,8 +20763,12 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 		// Spy presence mission cost alteration
 		if (pSpyUnit != NULL)
 		{
+			// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+			// <!-- custom: Was a function-local static; functions in several files read this define all game, so it moved to AdvCiv's shared enum cache, one home for them all. See KI#128.3. (Claude code Opus 5.5) -->
+			const int iESPIONAGE_EACH_TURN_UNIT_COST_DECREASE = GC.getDefineINT(CvGlobals::ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE);
+
 			iTempModifier = -(pSpyUnit->getFortifyTurns() *
-					GC.getDefineINT("ESPIONAGE_EACH_TURN_UNIT_COST_DECREASE"));
+					iESPIONAGE_EACH_TURN_UNIT_COST_DECREASE);
 			if (iTempModifier != 0)
 			{
 				szBuffer.append(NEWLINE);
@@ -20086,24 +20833,95 @@ void CvGameTextMgr::setEspionageCostHelp(CvWStringBuffer &szBuffer,
 	}
 }
 
+// <!-- custom: The buttons left of the diplomacy screen's header text: the leader's, the civilization's, whose hover lists its unique unit and building, and the traits' (the user's ideas, 2026-12-03).
+// BtS had the state religion's there, or nothing without one.
+// The EXE takes a single button; SelfMod.cpp makes it ask again while isNextTradeScreenTitleIcon says so.
+// A human's screen, the multiplayer one, has no such patch and shows the leader's only. See KI#1082.3. (Claude code Opus 5.5) -->
+namespace
+{
+	int s_iTradeScreenTitleIcon = 0;
+	int s_iTradeScreenTitleIcons = 1;
+	// <!-- custom: The leader's buttons and name, then the attitude's smiley and name; was 0 and 1 (the user's remark, 2026-12-04). (Claude code Opus 5.5) -->
+	enum TradeScreenHeaderPart { HEADER_PART_LEADER, HEADER_PART_ATTITUDE };
+	TradeScreenHeaderPart s_eTradeScreenHeaderPart = HEADER_PART_LEADER;
+}
+
+// <!-- custom: Disabled test log, kept as it found why Mansa Musa's header text doubled (2026-12-03): called at the start of the three functions below, its lines showed the EXE building his header a second time inside the first.
+// To use it again, uncomment it and the calls, such as sasDiploHeaderLog("title", ePlayer), then meet leaders with LLM_Helpers/game_runs/capture_diplomacy.py, on the SASPilot branch.
+// It writes sas_diplo_header.txt in Windows' temporary folder; this shorter form was not compiled. See KI#1082.3. (Claude code Opus 5.5) -->
+//static void sasDiploHeaderLog(char const* szFunction, PlayerTypes ePlayer)
+//{
+//	char szPath[MAX_PATH];
+//	GetTempPathA(MAX_PATH, szPath);
+//	FILE* pFile = fopen((std::string(szPath) + "sas_diplo_header.txt").c_str(), "a");
+//	if (pFile != NULL)
+//	{
+//		fprintf(pFile, "%u %s %d%c", GetTickCount(), szFunction, ePlayer, 10);
+//		fclose(pFile);
+//	}
+//}
+
+bool CvGameTextMgr::isTradeScreenTitleIcons(PlayerTypes ePlayer) const
+{
+	return (smc::BtS_EXE.isDiploScreenSizePatched() && !GET_PLAYER(ePlayer).isHuman());
+}
+
 void CvGameTextMgr::getTradeScreenTitleIcon(CvString& szButton, CvWidgetDataStruct& widgetData, PlayerTypes ePlayer)
 {
-	szButton.clear();
-
-	ReligionTypes eReligion = GET_PLAYER(ePlayer).getStateReligion();
-	if (eReligion != NO_RELIGION)
+	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
+	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
+	//sasDiploHeaderLog("title", ePlayer);
+	std::vector< std::pair<CvString, CvWidgetDataStruct> > aIcons;
+	if (s_eTradeScreenHeaderPart == HEADER_PART_ATTITUDE)
 	{
-		szButton = GC.getInfo(eReligion).getButton();
-		widgetData.m_eWidgetType = WIDGET_HELP_RELIGION;
-		widgetData.m_iData1 = eReligion;
-		widgetData.m_iData2 = -1;
-		widgetData.m_bOption = false;
+		PlayerTypes const eActivePlayer = GC.getGame().getActivePlayer();
+		aIcons.push_back(std::make_pair(CvString(ARTFILEMGR.getInterfaceArtInfo(CvString::format("SAS_EMOJI_%s", GC.getInfo(GET_PLAYER(ePlayer).AI_getAttitude(eActivePlayer)).getType()).c_str())->getPath()), CvWidgetDataStruct(ePlayer, eActivePlayer, false, WIDGET_LEADERHEAD)));
 	}
+	else aIcons.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getLeaderType()).getButton()), CvWidgetDataStruct(kPlayer.getLeaderType(), kPlayer.getCivilizationType(), false, WIDGET_PEDIA_JUMP_TO_LEADER)));
+	if (s_eTradeScreenHeaderPart == HEADER_PART_LEADER && isTradeScreenTitleIcons(ePlayer))
+	{
+		aIcons.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getCivilizationType()).getButton()), CvWidgetDataStruct(kPlayer.getCivilizationType(), -1, false, WIDGET_PEDIA_JUMP_TO_CIV)));
+		FOR_EACH_ENUM(Trait)
+		{
+			if (kPlayer.hasTrait(eLoopTrait))
+				aIcons.push_back(std::make_pair(CvString(ARTFILEMGR.getInterfaceArtInfo(CvString::format("SAS_EMOJI_%s", GC.getInfo(eLoopTrait).getType()).c_str())->getPath()), CvWidgetDataStruct(eLoopTrait, -1, false, WIDGET_PEDIA_JUMP_TO_TRAIT)));
+		}
+	}
+	s_iTradeScreenTitleIcons = aIcons.size();
+	if (s_iTradeScreenTitleIcon >= s_iTradeScreenTitleIcons)
+		s_iTradeScreenTitleIcon = 0;
+	szButton = aIcons[s_iTradeScreenTitleIcon].first;
+	widgetData = aIcons[s_iTradeScreenTitleIcon].second;
+}
+
+bool CvGameTextMgr::isNextTradeScreenTitleIcon()
+{
+	s_iTradeScreenTitleIcon++;
+	if (s_iTradeScreenTitleIcon < s_iTradeScreenTitleIcons)
+		return true;
+	s_iTradeScreenTitleIcon = 0;
+	return false;
+}
+
+bool CvGameTextMgr::isNextTradeScreenHeaderPart()
+{
+	s_eTradeScreenHeaderPart = ((s_eTradeScreenHeaderPart == HEADER_PART_LEADER && !m_szTradeScreenHeaderText.empty()) ? HEADER_PART_ATTITUDE : HEADER_PART_LEADER);
+	return (s_eTradeScreenHeaderPart == HEADER_PART_ATTITUDE);
 }
 
 void CvGameTextMgr::getTradeScreenIcons(std::vector< std::pair<CvString, CvWidgetDataStruct> >& aIconInfos, PlayerTypes ePlayer)
 {
+	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
+	//sasDiploHeaderLog("icons", ePlayer);
 	aIconInfos.clear();
+	// <!-- custom: The state religion's button before the civics, and the civilization's where it has no place at the left.
+	// See getTradeScreenTitleIcon. (Claude code Opus 5.5) -->
+	CvPlayer const& kPlayer = GET_PLAYER(ePlayer);
+	if (!isTradeScreenTitleIcons(ePlayer))
+		aIconInfos.push_back(std::make_pair(CvString(GC.getInfo(kPlayer.getCivilizationType()).getButton()), CvWidgetDataStruct(kPlayer.getCivilizationType(), -1, false, WIDGET_PEDIA_JUMP_TO_CIV)));
+	ReligionTypes const eReligion = kPlayer.getStateReligion();
+	if (eReligion != NO_RELIGION)
+		aIconInfos.push_back(std::make_pair(CvString(GC.getInfo(eReligion).getButton()), CvWidgetDataStruct(eReligion, -1, false, WIDGET_HELP_RELIGION)));
 	FOR_EACH_ENUM(CivicOption)
 	{
 		CivicTypes eCivic = GET_PLAYER(ePlayer).getCivics(eLoopCivicOption);
@@ -20113,10 +20931,11 @@ void CvGameTextMgr::getTradeScreenIcons(std::vector< std::pair<CvString, CvWidge
 
 }
 
-void CvGameTextMgr::getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlayer,
-	PlayerTypes eOtherPlayer, bool bAttitude)
+void CvGameTextMgr::getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlayer, PlayerTypes eOtherPlayer, bool bAttitude)
 {
 	CvPlayerAI const& kPlayer = GET_PLAYER(ePlayer);
+	// <!-- custom: Disabled test log; see sasDiploHeaderLog. (Claude code Opus 5.5) -->
+	//sasDiploHeaderLog("header", ePlayer);
 	szHeader.Format(L"%s - %s", CvWString(kPlayer.getName()).GetCString(),
 			CvWString(kPlayer.getCivilizationDescription()).GetCString());
 	if (bAttitude)
@@ -20124,10 +20943,18 @@ void CvGameTextMgr::getTradeScreenHeader(CvWString& szHeader, PlayerTypes ePlaye
 		szHeader += CvWString::format(L" (%s)", GC.getInfo(
 				kPlayer.AI_getAttitude(eOtherPlayer)).getDescription());
 	}
+	// <!-- custom: The formatted text that SelfMod.cpp's patch shows instead, as the EXE draws the one above as plain text: <img> tags were written out, and font symbols came out blank.
+	// The value is hidden where the attitude's hover hides its parts (SHOW_HIDDEN_ATTITUDE, Random Personalities). See KI#1082.3. (Claude code Opus 5.5) -->
+	m_szTradeScreenHeaderText.clear();
+	if (bAttitude && isTradeScreenTitleIcons(ePlayer))
+	{
+		static bool const bSHOW_HIDDEN_ATTITUDE = GC.getDefineBOOL("SHOW_HIDDEN_ATTITUDE");
+		bool const bShowValue = (GC.getGame().isDebugMode() || (bSHOW_HIDDEN_ATTITUDE && !GC.getGame().isOption(GAMEOPTION_RANDOM_PERSONALITIES)));
+		m_szTradeScreenHeaderText = GC.getPythonCaller()->tradeScreenHeaderText(ePlayer, eOtherPlayer, kPlayer.AI_getAttitudeVal(eOtherPlayer, false), bShowValue, s_eTradeScreenHeaderPart == HEADER_PART_ATTITUDE);
+	}
 }
 // BULL - Finance Advisor - start
-void CvGameTextMgr::buildFinanceSpecialistGoldString(CvWStringBuffer& szBuffer,
-	PlayerTypes ePlayer)
+void CvGameTextMgr::buildFinanceSpecialistGoldString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer)
 {
 	if(ePlayer == NO_PLAYER)
 		return;
@@ -20202,8 +21029,7 @@ void CvGameTextMgr::buildForeignTradeString(CvWStringBuffer& szBuffer, PlayerTyp
 	} // </advc.086>
 } // BULL - Finance Advisor - end
 // BULL - Trade Hover - start  // advc: _MOD_FRACTRADE removed
-void CvGameTextMgr::buildTradeString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer,
-	PlayerTypes eWithPlayer, bool bDomestic, bool bForeign, bool bHeading)
+void CvGameTextMgr::buildTradeString(CvWStringBuffer& szBuffer, PlayerTypes ePlayer, PlayerTypes eWithPlayer, bool bDomestic, bool bForeign, bool bHeading)
 {
 	if(ePlayer == NO_PLAYER)
 		return;
@@ -20318,8 +21144,7 @@ void CvGameTextMgr::buildTradeString(CvWStringBuffer& szBuffer, PlayerTypes ePla
 } // BULL - Trade Hover - end
 // BULL - Leaderhead Relations - start
 // Displays the relations between two leaders only. This is used by the F4:GLANCE and F5:SIT-REP tabs.
-void CvGameTextMgr::parseLeaderHeadRelationsHelp(CvWStringBuffer &szBuffer,
-	PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
+void CvGameTextMgr::parseLeaderHeadRelationsHelp(CvWStringBuffer &szBuffer, PlayerTypes eThisPlayer, PlayerTypes eOtherPlayer)
 {
 	if(eThisPlayer == NO_PLAYER)
 		return;
@@ -20527,8 +21352,7 @@ void CvGameTextMgr::setFoodHelp(CvWStringBuffer &szBuffer, CvCity const& kCity)
 	} // BULL - Building Additional Food - end
 } // BULL - Food Rate Hover - end
 // advc.154:
-void CvGameTextMgr::setCycleUnitHelp(CvWStringBuffer &szBuffer,
-	bool bWorkers, CvUnit const& kUnit)
+void CvGameTextMgr::setCycleUnitHelp(CvWStringBuffer &szBuffer, bool bWorkers, CvUnit const& kUnit)
 {
 	CvWString szHotKey(GC.getInfo(bWorkers ?
 			CONTROL_CYCLEWORKER : CONTROL_CYCLEUNIT_ALT).
@@ -20636,8 +21460,7 @@ void CvGameTextMgr::getGlobeLayerName(GlobeLayerTypes eType, int iOption, CvWStr
 	}
 }
 
-void CvGameTextMgr::getPlotHelp(CvPlot* pMouseOverPlot,
-	CvCity* pCity, CvPlot* pFlagPlot, bool bAlt, CvWStringBuffer& strHelp)
+void CvGameTextMgr::getPlotHelp(CvPlot* pMouseOverPlot, CvCity* pCity, CvPlot* pFlagPlot, bool bAlt, CvWStringBuffer& strHelp)
 {
 	TeamTypes const eActiveTeam = getActiveTeam();
 	CvDLLInterfaceIFaceBase& kUI = gDLL->UI();
@@ -20712,6 +21535,11 @@ void CvGameTextMgr::getPlotHelp(CvPlot* pMouseOverPlot,
 				// Check if any selected unit is unable to enter eTerrain
 				bool bCanAllEnter = true;
 				CvPlot const& kUnitPlot = pSelectedUnit->getPlot();
+
+				// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+				// <!-- custom: code/performance optimization: hoist -->
+				static const int iSHOW_IMPASSABLE_TECH_ERA_DIFFERENCE = GC.getDefineINT("SHOW_IMPASSABLE_TECH_ERA_DIFFERENCE");
+
 				FOR_EACH_UNIT_IN(pUnit, kUnitPlot)
 				{
 					if (!pUnit->IsSelected())
@@ -20726,7 +21554,7 @@ void CvGameTextMgr::getPlotHelp(CvPlot* pMouseOverPlot,
 					if (eReqTech != NO_TECH && !GET_TEAM(eActiveTeam).isHasTech(eReqTech) &&
 						GC.getInfo(eReqTech).getEra() -
 						GET_PLAYER(pSelectedUnit->getOwner()).getCurrentEra() <=
-						GC.getDefineINT("SHOW_IMPASSABLE_TECH_ERA_DIFFERENCE"))
+						iSHOW_IMPASSABLE_TECH_ERA_DIFFERENCE)
 					{
 						if (!strHelp.isEmpty())
 							strHelp.append(NEWLINE);
@@ -20749,7 +21577,7 @@ void CvGameTextMgr::getPlotHelp(CvPlot* pMouseOverPlot,
 		if (eInterfaceMode != INTERFACEMODE_SELECTION)
 		{
 			CvWString szTempBuffer;
-			szTempBuffer.Format(SETCOLR L"%s" ENDCOLR NEWLINE, TEXT_COLOR("COLOR_HIGHLIGHT_TEXT"),
+			szTempBuffer.Format(SETCOLR L"%s" ENDCOLR NEWLINE, TEXT_COLOR(COLOR_HIGHLIGHT_TEXT),
 					GC.getInfo(eInterfaceMode).getDescription());
 			// <advc> Cut from getNukePlotHelp
 			CvUnit* pHeadSelectedUnit = gDLL->UI().getHeadSelectedUnit();
@@ -20783,8 +21611,7 @@ void CvGameTextMgr::getPlotHelp(CvPlot* pMouseOverPlot,
 	}
 }
 
-void CvGameTextMgr::getRebasePlotHelp(CvPlot const& kPlot,
-	CvUnit& kHeadSelectedUnit, CvWString& szHelp)
+void CvGameTextMgr::getRebasePlotHelp(CvPlot const& kPlot, CvUnit& kHeadSelectedUnit, CvWString& szHelp)
 {
 	CvCity const* pCity = kPlot.getPlotCity();
 	if (pCity == NULL)
@@ -20796,7 +21623,7 @@ void CvGameTextMgr::getRebasePlotHelp(CvPlot const& kPlot,
 	int const iUnits = pCity->getPlot().countNumAirUnits(eActiveTeam);
 	bool const bFull = (iUnits >= pCity->getAirUnitCapacity(eActiveTeam));
 	if (bFull)
-		szHelp += CvWString::format(SETCOLR, TEXT_COLOR("COLOR_WARNING_TEXT"));
+		szHelp += CvWString::format(SETCOLR, TEXT_COLOR(COLOR_WARNING_TEXT));
 	// advc.187: Handled by setPlotHelp now
 	/*szHelp += NEWLINE + gDLL->getText("TXT_KEY_CITY_BAR_AIR_UNIT_CAPACITY",
 			iUnits, pCity->getAirUnitCapacity(eActiveTeam));*/
@@ -20805,8 +21632,7 @@ void CvGameTextMgr::getRebasePlotHelp(CvPlot const& kPlot,
 	szHelp += NEWLINE;
 }
 
-void CvGameTextMgr::getNukePlotHelp(CvPlot const& kPlot,
-	CvUnit& kNuke, CvWString& szHelp)
+void CvGameTextMgr::getNukePlotHelp(CvPlot const& kPlot, CvUnit& kNuke, CvWString& szHelp)
 {
 	if (kNuke.canNukeAt(kNuke.getPlot(), kPlot.getX(), kPlot.getY(),
 		kNuke.getTeam())) // kekm.7 (advc)
@@ -20851,8 +21677,7 @@ void CvGameTextMgr::getNukePlotHelp(CvPlot const& kPlot,
 						if (it->isCity() &&
 							(iPass == 0 ?
 							(kNuke.isEnemy(it->getTeam()) &&
-							it->calculateFriendlyCulturePercent(kNuke.getTeam()) >=
-							GC.getDefineINT(CvGlobals::CITY_NUKE_CULTURE_THRESH)) :
+							it->calculateFriendlyCulturePercent(kNuke.getTeam()) >= GC.getDefineINT(CvGlobals::CITY_NUKE_CULTURE_THRESH)) :
 							!GET_TEAM(it->calculateCulturalOwner(true)).
 							isAtWar(kNuke.getTeam())))
 						{
@@ -20888,10 +21713,11 @@ void CvGameTextMgr::getNukePlotHelp(CvPlot const& kPlot,
 
 /*	advc.004c: (Beginning based on getNukePlotHelp; the defense damage part is akin
 	to the MISSION_BOMBARD case in CvDLLWidgetData::parseActionHelp_Mission.) */
-void CvGameTextMgr::getAirBombPlotHelp(CvPlot const& kPlot,
-	CvUnit& kHeadSelectedUnit, CvWString& szHelp)
+void CvGameTextMgr::getAirBombPlotHelp(CvPlot const& kPlot, CvUnit& kHeadSelectedUnit, CvWString& szHelp)
 {
-	CvUnit const* pBestSelectedUnit = gDLL->UI().getSelectionList()->AI().
+	CvSelectionGroup* pSelectionList = gDLL->UI().getSelectionList();
+	// <!-- custom: Retired KI#100's null-selection guard, restoring base AdvCiv 1.14: a crash fix made without a matching PDB, so a recurrence should be traced with a Debug-opt dump. See KI#100 and KI#136. (Claude code Opus 4.5 + GPT-5.2-Codex + Claude code Opus 5.5) -->
+	CvUnit const* pBestSelectedUnit = pSelectionList->AI().
 			AI_bestUnitForMission(MISSION_AIRBOMB, &kPlot);
 	if (pBestSelectedUnit == NULL || !pBestSelectedUnit->canAirBombAt(kPlot))
 		return;
@@ -20901,13 +21727,17 @@ void CvGameTextMgr::getAirBombPlotHelp(CvPlot const& kPlot,
 	CvCity const* pBombardCity = kPlot.getPlotCity();
 	if (pBombardCity != NULL && pBombardCity->isRevealed(eActiveTeam))
 	{
+		// <!-- custom: Was getDefenseModifier(true), without buildings, as AdvCiv's aircraft all ignore them: it said that a Bomber would do no damage to a city that only has Walls. See KI#929. (Claude code Opus 5.5 + GPT-6.2-Sol) -->
 		int const iMaxDamage = (pBombardCity->isVisible(eActiveTeam) ?
-				pBombardCity->getDefenseModifier(true) : MAX_INT);
+				pBombardCity->getDefenseModifier(false) : MAX_INT);
 		int iDamage = 0;
 		for (CLLNode<IDInfo> const* pNode = gDLL->UI().headSelectionListNode();
 			pNode != NULL; pNode = gDLL->UI().nextSelectionListNode(pNode))
 		{
 			CvUnit const& kSelectedUnit = *::getUnit(pNode->m_data);
+			// <!-- custom: Sum only aircraft that can execute Air Bomb at this target now; out-of-range or spent selected aircraft previously inflated the city-defense preview. See KI#393. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+			if (!kSelectedUnit.canMove() || !kSelectedUnit.canAirBombAt(kPlot))
+				continue;
 			iDamage += kSelectedUnit.airBombDefenseDamage(*pBombardCity);
 			if (iDamage >= iMaxDamage)
 			{
@@ -20926,8 +21756,8 @@ void CvGameTextMgr::getAirBombPlotHelp(CvPlot const& kPlot,
 		return;
 	} 
 	// <advc.255>
-	CvUnit::StructureTypes const eStructure = kHeadSelectedUnit.
-			getDestructibleStructureAt(kPlot, true, /* advc.111: */ GC.ctrlKey());
+	// <!-- custom: Use the same target-eligible aircraft chosen for execution when identifying the destructible structure; the arbitrary selection head can be unable to Air Bomb here. See KI#393. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	CvUnit::StructureTypes const eStructure = pBestSelectedUnit->getDestructibleStructureAt(kPlot, true, /* advc.111: */ GC.ctrlKey());
 	if (eStructure == CvUnit::NO_STRUCTURE)
 		return; // </advc.255>
 	// Formula matches dice roll in CvUnit::airBomb
@@ -20967,13 +21797,14 @@ void CvGameTextMgr::getAirBombPlotHelp(CvPlot const& kPlot,
 }
 
 // advc.004c:
-void CvGameTextMgr::getAirStrikePlotHelp(CvPlot const& kPlot,
-	CvUnit& kHeadSelectedUnit, CvWString& szHelp)
+void CvGameTextMgr::getAirStrikePlotHelp(CvPlot const& kPlot, CvUnit& kHeadSelectedUnit, CvWString& szHelp)
 {
+	CvSelectionGroup* pSelectionList = gDLL->UI().getSelectionList();
+	// <!-- custom: Retired KI#100's null-selection guard, restoring base AdvCiv 1.14: a crash fix made without a matching PDB, so a recurrence should be traced with a Debug-opt dump. See KI#100 and KI#136. (Claude code Opus 4.5 + GPT-5.2-Codex + Claude code Opus 5.5) -->
 	int iOddsDummy=-1;
 	bool const bMaxSurvival = GC.altKey(); // advc.048
 	// Matching the call in CvSelectionGroup::groupAttack
-	CvUnit const* pBestSelectedUnit = gDLL->UI().getSelectionList()->AI().
+	CvUnit const* pBestSelectedUnit = pSelectionList->AI().
 			AI_getBestGroupAttacker(&kPlot,
 			false, iOddsDummy, false, false,
 			!bMaxSurvival, bMaxSurvival); // advc.048
@@ -20982,26 +21813,15 @@ void CvGameTextMgr::getAirStrikePlotHelp(CvPlot const& kPlot,
 }
 
 // advc.004c:
-void CvGameTextMgr::getParadropPlotHelp(CvPlot const& kPlot,
-	CvUnit& kHeadSelectedUnit, CvWString& szHelp)
+void CvGameTextMgr::getParadropPlotHelp(CvPlot const& kPlot, CvUnit& kHeadSelectedUnit, CvWString& szHelp)
 {
-	CvUnit const* pBestSelectedUnit = NULL;
-	int iMaxEvasionProb = MIN_INT;
-	FOR_EACH_UNIT_IN(pUnit, *gDLL->UI().getSelectionList())
-	{
-		int iLoopProb = pUnit->evasionProbability();
-		if (iLoopProb > iMaxEvasionProb)
-		{
-			iMaxEvasionProb = iLoopProb;
-			pBestSelectedUnit = pUnit;
-		}
-	}
-	if (pBestSelectedUnit != NULL &&
-		pBestSelectedUnit->canParadropAt(
-		pBestSelectedUnit->plot(), kPlot.getX(), kPlot.getY()))
-	{
+	CvSelectionGroup* pSelectionList = gDLL->UI().getSelectionList();
+	// <!-- custom: Retired KI#100's null-selection guard, restoring base AdvCiv 1.14: a crash fix made without a matching PDB, so a recurrence should be traced with a Debug-opt dump. See KI#100 and KI#136. (Claude code Opus 4.5 + GPT-5.2-Codex + Claude code Opus 5.5) -->
+	// <!-- custom: Ask the mission executor for its first target-eligible Paratrooper.
+	// Ranking all selected units by evasion first could retain a moved/ineligible unit and suppress valid interception help. See KI#393. (ChatGPT-5.6-Sol + GPT-5.6-Sol) -->
+	CvUnit const* pBestSelectedUnit = pSelectionList->AI().AI_bestUnitForMission(MISSION_PARADROP, &kPlot);
+	if (pBestSelectedUnit != NULL)
 		setInterceptPlotHelp(kPlot, *pBestSelectedUnit, szHelp);
-	}
 }
 
 void CvGameTextMgr::getInterfaceCenterText(CvWString& strText)
@@ -21022,8 +21842,14 @@ void CvGameTextMgr::getInterfaceCenterText(CvWString& strText)
 
 void CvGameTextMgr::getTurnTimerText(CvWString& strText)
 {
-	strText.clear();
 	CvGame const& kGame = GC.getGame();
+	// <!-- custom: Observe only the existing turn-count notice branches; keep diagnostic values/calls behind the action gate and omit rapidly changing multiplayer seconds.
+	// A final NONE clears the previous observed notice; Rise & Fall's early-return notice is recorded before that return.
+	// No translated/free-form text is copied. (GPT-6.1-Sol) -->
+	bool const bLogSASHUDCountdown = (gGameRecordLogLevel >= 2 && isSASGameRecordActionTraceEnabled() && kGame.isFinalInitialized() && kGame.getActivePlayer() != NO_PLAYER);
+	SASGameRecordHUDCountdown eSASHUDCountdown = SAS_RECORD_HUD_COUNTDOWN_NONE;
+	int iSASHUDValue = -1, iSASHUDLimit = -1;
+	strText.clear();
 	if (gDLL->UI().getShowInterface() == INTERFACE_SHOW ||
 		gDLL->UI().getShowInterface() == INTERFACE_ADVANCED_START)
 	{
@@ -21065,6 +21891,7 @@ void CvGameTextMgr::getTurnTimerText(CvWString& strText)
 				{
 					strText = gDLL->getText("TXT_KEY_RF_INTERLUDE_COUNTDOWN",
 							autoPlayCountdown);
+					if (bLogSASHUDCountdown) logSASGameRecordHUDCountdown(SAS_RECORD_HUD_COUNTDOWN_RF_INTERLUDE, autoPlayCountdown);
 					return;
 				}
 			} // </advc.700>
@@ -21083,22 +21910,23 @@ void CvGameTextMgr::getTurnTimerText(CvWString& strText)
 
 			if (kGame.isOption(GAMEOPTION_ADVANCED_START) &&
 				!kGame.isOption(GAMEOPTION_ALWAYS_WAR) &&
-				kGame.getElapsedGameTurns() <=
-				GC.getDefineINT(CvGlobals::PEACE_TREATY_LENGTH) &&
+				kGame.getElapsedGameTurns() <= GC.getDefineINT(CvGlobals::PEACE_TREATY_LENGTH) &&
 				/*  advc.250b: No need to (constantly) remind human of
 					"universal" peace when the AI civs have big headstarts. */
 				!kGame.isOption(GAMEOPTION_SPAH))
 			{
 				if(!strText.empty())
 					strText += L" -- ";
-				strText += gDLL->getText("TXT_KEY_MISC_ADVANCED_START_PEACE_REMAINING",
-						GC.getDefineINT(CvGlobals::PEACE_TREATY_LENGTH) - kGame.getElapsedGameTurns());
+				int const iPeaceTurnsRemaining = GC.getDefineINT(CvGlobals::PEACE_TREATY_LENGTH) - kGame.getElapsedGameTurns();
+				strText += gDLL->getText("TXT_KEY_MISC_ADVANCED_START_PEACE_REMAINING", iPeaceTurnsRemaining);
+				if (bLogSASHUDCountdown) { eSASHUDCountdown = SAS_RECORD_HUD_COUNTDOWN_ADVANCED_START_PEACE; iSASHUDValue = iPeaceTurnsRemaining; }
 			}
 			else if (iMinVictoryTurns < MAX_INT)
 			{
 				if (!strText.empty())
 					strText += L" -- ";
 				strText += gDLL->getText("TXT_KEY_MISC_TURNS_LEFT_TO_VICTORY", iMinVictoryTurns);
+				if (bLogSASHUDCountdown) { eSASHUDCountdown = SAS_RECORD_HUD_COUNTDOWN_VICTORY_ARRIVAL; iSASHUDValue = iMinVictoryTurns; }
 			} /* <advc> Merged these two conditions so that more else-if
 				clauses can be added below */
 			else if (kGame.getMaxTurns() > 0 && (kGame.getElapsedGameTurns() >= kGame.getMaxTurns() -
@@ -21107,8 +21935,9 @@ void CvGameTextMgr::getTurnTimerText(CvWString& strText)
 			{
 				if(!strText.empty())
 					strText += L" -- ";
-				strText += gDLL->getText("TXT_KEY_MISC_TURNS_LEFT",
-						kGame.getMaxTurns() - kGame.getElapsedGameTurns());
+				int const iTurnsRemaining = kGame.getMaxTurns() - kGame.getElapsedGameTurns();
+				strText += gDLL->getText("TXT_KEY_MISC_TURNS_LEFT", iTurnsRemaining);
+				if (bLogSASHUDCountdown) { eSASHUDCountdown = SAS_RECORD_HUD_COUNTDOWN_TURN_LIMIT; iSASHUDValue = iTurnsRemaining; }
 			} // <advc.700> The other countdowns take precedence
 			else if(kGame.isOption(GAMEOPTION_RISE_FALL))
 			{
@@ -21121,14 +21950,15 @@ void CvGameTextMgr::getTurnTimerText(CvWString& strText)
 				{
 					strText = gDLL->getText("TXT_KEY_RF_CHAPTER_COUNTDOWN",
 							rfCountdown.first, rfCountdown.second);
+					if (bLogSASHUDCountdown) { eSASHUDCountdown = SAS_RECORD_HUD_COUNTDOWN_RF_CHAPTER; iSASHUDValue = rfCountdown.first; iSASHUDLimit = rfCountdown.second; }
 				}
 			} // </advc.700>
 		}
 	}
+	if (bLogSASHUDCountdown) logSASGameRecordHUDCountdown(eSASHUDCountdown, iSASHUDValue, iSASHUDLimit);
 }
 
-void CvGameTextMgr::getFontSymbols(std::vector< std::vector<wchar> >& aacSymbols,
-	std::vector<int>& aiMaxNumRows)
+void CvGameTextMgr::getFontSymbols(std::vector< std::vector<wchar> >& aacSymbols, std::vector<int>& aiMaxNumRows)
 {
 	std::vector<wchar> acEmpty; // advc (will get copied)
 
@@ -21254,8 +22084,7 @@ void CvGameTextMgr::assignFontIds(int iFirstSymbolCode, int iRowLen)
 	}
 }
 
-void CvGameTextMgr::getCityDataForAS(std::vector<CvWBData>& mapCityList,
-	std::vector<CvWBData>& mapBuildingList, std::vector<CvWBData>& mapAutomateList)
+void CvGameTextMgr::getCityDataForAS(std::vector<CvWBData>& mapCityList, std::vector<CvWBData>& mapBuildingList, std::vector<CvWBData>& mapAutomateList)
 {
 	CvPlayer const& kActivePlayer = GET_PLAYER(getActivePlayer());
 
@@ -21317,6 +22146,11 @@ void CvGameTextMgr::getUnitDataForAS(std::vector<CvWBData>& mapUnitList)
 
 	CvWStringBuffer szBuffer;
 	CvCivilization const& kCiv = kActivePlayer.getCivilization(); // advc.003w
+
+	// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+	// <!-- custom: code/performance optimization: hoist -->
+	static const int iADVANCED_START_MAX_UNITS_PER_CITY = GC.getDefineINT("ADVANCED_START_MAX_UNITS_PER_CITY");
+
 	for (int i = 0; i < kCiv.getNumUnits(); i++)
 	{
 		UnitTypes eUnit = kCiv.unitAt(i);
@@ -21327,7 +22161,7 @@ void CvGameTextMgr::getUnitDataForAS(std::vector<CvWBData>& mapUnitList)
 			szBuffer.clear();
 			setUnitHelp(szBuffer, eUnit);
 
-			int iMaxUnitsPerCity = GC.getDefineINT("ADVANCED_START_MAX_UNITS_PER_CITY");
+			int iMaxUnitsPerCity = iADVANCED_START_MAX_UNITS_PER_CITY;
 			if (iMaxUnitsPerCity >= 0 && GC.getInfo(eUnit).isMilitarySupport())
 			{
 				szBuffer.append(NEWLINE);
@@ -21340,8 +22174,7 @@ void CvGameTextMgr::getUnitDataForAS(std::vector<CvWBData>& mapUnitList)
 	}
 }
 
-void CvGameTextMgr::getImprovementDataForAS(std::vector<CvWBData>& mapImprovementList,
-	std::vector<CvWBData>& mapRouteList)
+void CvGameTextMgr::getImprovementDataForAS(std::vector<CvWBData>& mapImprovementList, std::vector<CvWBData>& mapRouteList)
 {
 	CvPlayer const& kActivePlayer = GET_PLAYER(getActivePlayer());
 
@@ -21433,9 +22266,7 @@ void CvGameTextMgr::getBuildingDataForWB(bool bStickyButton, std::vector<CvWBDat
 	}
 }
 
-void CvGameTextMgr::getTerrainDataForWB(std::vector<CvWBData>& mapTerrainData,
-	std::vector<CvWBData>& mapFeatureData, std::vector<CvWBData>& mapPlotData,
-	std::vector<CvWBData>& mapRouteData)
+void CvGameTextMgr::getTerrainDataForWB(std::vector<CvWBData>& mapTerrainData, std::vector<CvWBData>& mapFeatureData, std::vector<CvWBData>& mapPlotData, std::vector<CvWBData>& mapRouteData)
 {
 	CvWStringBuffer szBuffer;
 
@@ -21605,15 +22436,17 @@ int CvGameTextMgr::getHelpFontSize() const
 		removed, and I don't want to rely on players changing the XML setting
 		after removing it. */
 	if (isGfcThemeModified())
-		iFontSize = ::range(GC.getDefineINT("HELP_FONT_SIZE", 16), 8, 22);
+	{
+		// <!-- custom: make these static const for performance optimization as advised by chatgpt 5 too. -->
+		static const int iHELP_FONT_SIZE_iFontSize = ::range(GC.getDefineINT("HELP_FONT_SIZE", 16), 8, 22);
+
+		iFontSize = iHELP_FONT_SIZE_iFontSize;
+	}
 	return iFontSize;
 } // </advc.002b>
 
 // <advc> Based on BtS and ACO code originally in setCombatPlotHelp
-void CvGameTextMgr::appendCombatModifiers(CvWStringBuffer& szBuffer,
-	CvPlot const& kPlot, CvUnit const& kAttacker, CvUnit const& kDefender,
-	bool bAttackModifiers, bool bACOEnabled,
-	bool bOnlyGeneric, bool bOnlyNonGeneric)
+void CvGameTextMgr::appendCombatModifiers(CvWStringBuffer& szBuffer, CvPlot const& kPlot, CvUnit const& kAttacker, CvUnit const& kDefender, bool bAttackModifiers, bool bACOEnabled, bool bOnlyGeneric, bool bOnlyNonGeneric)
 {
 	CombatModifierOutputParams params;
 	params.m_bACOEnabled = bACOEnabled;
@@ -21796,9 +22629,7 @@ void CvGameTextMgr::appendCombatModifiers(CvWStringBuffer& szBuffer,
 }
 
 
-void CvGameTextMgr::appendCombatModifier(CvWStringBuffer& szBuffer,
-	int iModifier, CombatModifierOutputParams const& kParams,
-	char const* szTextKey, wchar const* szTextArg)
+void CvGameTextMgr::appendCombatModifier(CvWStringBuffer& szBuffer, int iModifier, CombatModifierOutputParams const& kParams, char const* szTextKey, wchar const* szTextArg)
 {
 	if (iModifier == 0)
 		return;
@@ -21824,8 +22655,7 @@ void CvGameTextMgr::appendCombatModifier(CvWStringBuffer& szBuffer,
 }
 
 
-void CvGameTextMgr::appendFirstStrikes(CvWStringBuffer& szBuffer,
-	CvUnit const& kFirstStriker, CvUnit const& kOther, bool bNegativeColor)
+void CvGameTextMgr::appendFirstStrikes(CvWStringBuffer& szBuffer, CvUnit const& kFirstStriker, CvUnit const& kOther, bool bNegativeColor)
 {
 	if (kOther.immuneToFirstStrikes() || kFirstStriker.maxFirstStrikes() <= 0)
 		return;
@@ -21857,9 +22687,7 @@ void CvGameTextMgr::appendFirstStrikes(CvWStringBuffer& szBuffer,
 /*  advc.004w: Based on code cut from setUnitHelp and setBasicUnitHelp (and deleted from
 	setBuildingHelpActual). Units and buildings have the same production speed bonuses. */
 template<OrderTypes eORDER, typename ORDER_DATA1, typename ORDER_DATA2>
-void CvGameTextMgr::setProductionSpeedHelp(CvWStringBuffer& szBuffer,
-	ORDER_DATA1 eData1, ORDER_DATA2 eData2,
-	CvCity const* pCity, bool bCivilopediaText)
+void CvGameTextMgr::setProductionSpeedHelp(CvWStringBuffer& szBuffer, ORDER_DATA1 eData1, ORDER_DATA2 eData2, CvCity const* pCity, bool bCivilopediaText)
 {
 	BOOST_STATIC_ASSERT(eORDER == ORDER_TRAIN || eORDER == ORDER_CONSTRUCT);
 	BOOST_STATIC_ASSERT((eORDER == ORDER_TRAIN) == (is_same_type<ORDER_DATA1,UnitTypes>::value));
@@ -21972,8 +22800,7 @@ void CvGameTextMgr::setProductionSpeedHelp(CvWStringBuffer& szBuffer,
 
 /*	advc.001: Need to link explicitly to the specialist type so that SPECIALIST_SPY
 	gets used and not UNIT_SPY. */
-void CvGameTextMgr::setSpecialistLink(CvWString& szBuffer, SpecialistTypes eSpecialist,
-	bool bPlural)
+void CvGameTextMgr::setSpecialistLink(CvWString& szBuffer, SpecialistTypes eSpecialist, bool bPlural)
 {
 	CvWString szSpecialistType = GC.getInfo(eSpecialist).getType();
 	wchar const* szSpecialistDescr = GC.getInfo(eSpecialist).getDescription();
